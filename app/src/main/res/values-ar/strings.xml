@@ -507,12 +507,15 @@
     <string name="choose_syntax">اختيار النحو (Syntax)</string>
     <string name="syntax_set_to">تم تعيين النحو إلى %1$s</string>
     <string name="syntax_export">تصدير النحو</string>
+    <string name="syntax_import">استيراد نحو</string>
     <string name="syntax_delete">حذف النحو</string>
     <string name="syntax_export_format_title">اختر صيغة التصدير</string>
     <string name="syntax_export_format_json">ملف TextMate JSON (.tmLanguage.json)</string>
     <string name="syntax_export_format_mtsx">ملف نحو MT Manager (.mtsx)</string>
     <string name="syntax_exported">تم تصدير %1$s</string>
     <string name="syntax_export_failed">تعذر تصدير النحو</string>
+    <string name="syntax_imported">تم استيراد %1$s</string>
+    <string name="syntax_import_failed">تعذر استيراد النحو: %1$s</string>
     <string name="syntax_delete_confirm">هل تريد حذف \"%1$s\"؟ يمكن استعادة الأنواع المدمجة عند مسح بيانات التطبيق.</string>
     <string name="syntax_deleted">تم حذف %1$s</string>
     <string name="encoding_set_to">تم تعيين التشفير إلى %1$s</string>
@@ -2755,4 +2758,12 @@
     <string name="crypto_not_archive">النتيجة المحددة ليست أرشيف ZIP/APK.</string>
     <string name="crypto_extract_blocked_entry">تم حظر مسار غير آمن في الأرشيف: %s</string>
     <string name="crypto_save_fail_generic">تعذر حفظ النتيجة.</string>
+    <string name="json_translation_no_strings">لم يتم العثور على نصوص قابلة للترجمة في ملف JSON هذا</string>
+    <string name="json_translation_applied">تم تطبيق %1$d ترجمة في ملف JSON</string>
+    <string name="json_translation_invalid">ملف JSON غير صالح: %1$s</string>
+    <string name="full_class_name_copied">تم نسخ اسم الكلاس بالكامل إلى الحافظة.</string>
+    <string name="copy_diff">نسخ الفروقات</string>
+    <string name="copy_old_smali">نسخ Smali القديم</string>
+    <string name="copy_new_smali">نسخ Smali الجديد</string>
+    <string name="select_copy_text">تحديد ونسخ النص</string>
 </resources>

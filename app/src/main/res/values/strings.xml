@@ -553,12 +553,15 @@
     <string name="choose_syntax">Choose Syntax</string>
     <string name="syntax_set_to">Syntax set to %1$s</string>
     <string name="syntax_export">Export Syntax</string>
+    <string name="syntax_import">Import Syntax</string>
     <string name="syntax_delete">Delete Syntax</string>
     <string name="syntax_export_format_title">Choose Export Format</string>
     <string name="syntax_export_format_json">TextMate JSON (.tmLanguage.json)</string>
     <string name="syntax_export_format_mtsx">MT Manager Syntax (.mtsx)</string>
     <string name="syntax_exported">Exported %1$s</string>
     <string name="syntax_export_failed">Failed to export syntax</string>
+    <string name="syntax_imported">Imported %1$s</string>
+    <string name="syntax_import_failed">Failed to import syntax: %1$s</string>
     <string name="syntax_delete_confirm">Delete \"%1$s\"? Built-in syntaxes can be restored by clearing app data.</string>
     <string name="syntax_deleted">Deleted %1$s</string>
     <string name="encoding_set_to">Encoding set to %1$s</string>
@@ -2822,4 +2825,12 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="crypto_not_archive">Selected result is not a ZIP/APK archive.</string>
     <string name="crypto_extract_blocked_entry">Blocked unsafe archive path: %s</string>
     <string name="crypto_save_fail_generic">Failed to save result.</string>
+    <string name="json_translation_no_strings">No translatable strings found in this JSON file</string>
+    <string name="json_translation_applied">Applied %1$d JSON string translation(s)</string>
+    <string name="json_translation_invalid">Invalid JSON: %1$s</string>
+    <string name="full_class_name_copied">The full class name has been copied to the clipboard.</string>
+    <string name="copy_diff">Copy diff</string>
+    <string name="copy_old_smali">Copy old Smali</string>
+    <string name="copy_new_smali">Copy new Smali</string>
+    <string name="select_copy_text">Select &amp; copy text</string>
 </resources>

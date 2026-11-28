@@ -200,6 +200,45 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                 });
             });
+    @Nullable
+    private Runnable pendingSyntaxImportRefresh;
+    private final ActivityResultLauncher<Intent> syntaxImportLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result == null || result.getResultCode() != Activity.RESULT_OK
+                        || result.getData() == null || result.getData().getData() == null) {
+                    return;
+                }
+                Context ctx = getContext();
+                Activity act = getActivity();
+                if (ctx == null) return;
+                final Context appContext = ctx.getApplicationContext();
+                final android.net.Uri uri = result.getData().getData();
+                AppExecutors.io().execute(() -> {
+                    CustomSyntaxManager.CustomSyntaxInfo imported = null;
+                    Exception error = null;
+                    try {
+                        imported = CustomSyntaxManager.importSyntax(appContext, uri);
+                    } catch (Exception e) {
+                        error = e;
+                        Log.e("UnifiedEditor", "Syntax import failed", e);
+                    }
+                    final CustomSyntaxManager.CustomSyntaxInfo info = imported;
+                    final Exception err = error;
+                    if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                        AppExecutors.runOnUiIfAlive(act, () -> {
+                            if (info != null) {
+                                if (pendingSyntaxImportRefresh != null) {
+                                    pendingSyntaxImportRefresh.run();
+                                }
+                                Extensions.showMessage(act, getString(R.string.syntax_imported, info.displayName));
+                            } else {
+                                String reason = err != null && err.getMessage() != null ? err.getMessage() : "";
+                                Extensions.showMessage(act, getString(R.string.syntax_import_failed, reason));
+                            }
+                        });
+                    }
+                });
+            });
     private LinearLayout searchPanel, replacePanel, linearHeader;
     private SymbolDrawerView symbolInputView;
     private SoraSymbolActionHost symbolActionHost;
@@ -283,6 +322,43 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         default void onSaveAsAxmlRequested() { }
     }
     private EditorCallback callback;
+    private java.io.File pendingJsonTranslationFile;
+    private final ActivityResultLauncher<Intent> jsonTranslationLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                java.io.File staged = pendingJsonTranslationFile;
+                pendingJsonTranslationFile = null;
+                if (result == null || result.getResultCode() != Activity.RESULT_OK) {
+                    if (staged != null) staged.delete();
+                    return;
+                }
+                if (staged == null && result.getData() != null) {
+                    String path = result.getData().getStringExtra(
+                            modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_FILE);
+                    if (path != null && !path.isEmpty()) staged = new java.io.File(path);
+                }
+                if (staged == null) return;
+                final java.io.File resultFile = staged;
+                AppExecutors.io().execute(() -> {
+                    String updated = null;
+                    try {
+                        updated = readUtf8File(resultFile);
+                    } catch (Exception e) {
+                        Log.e("UnifiedEditor", "Failed reading translated JSON", e);
+                    } finally {
+                        resultFile.delete();
+                    }
+                    final String finalText = updated;
+                    Activity act = getActivity();
+                    if (finalText != null && act != null && !act.isFinishing() && !act.isDestroyed()) {
+                        AppExecutors.runOnUiIfAlive(act, () -> {
+                            if (editor != null && !finalText.equals(editor.getText().toString())) {
+                                editor.setText(finalText);
+                                if (callback != null) callback.onContentModified(className);
+                            }
+                        });
+                    }
+                });
+            });
 
     public static UnifiedEditorFragment newInstance(String className, String title, String content, int type) {
         UnifiedEditorFragment fragment = new UnifiedEditorFragment();
@@ -1550,94 +1626,182 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         else if (lt.startsWith("\t")) content.delete(line, 0, line, 1);
     }
 
-        public void showFileMenu(View anchor) {
+    private static final int FILE_MENU_FILE = 0;
+    private static final int FILE_MENU_SEARCH = 1;
+    private static final int FILE_MENU_SYNTAX = 2;
+    private static final int FILE_MENU_TRANSLATE_JSON = 3;
+    private static final int FILE_MENU_PREV_POS = 4;
+    private static final int FILE_MENU_NEXT_POS = 5;
+    private static final int FILE_MENU_JUMP_LINE = 6;
+    private static final int FILE_MENU_LINE_START = 7;
+    private static final int FILE_MENU_LINE_END = 8;
+    private static final int FILE_MENU_WORD_WRAP = 9;
+    private static final int FILE_MENU_READ_ONLY = 10;
+    private static final int FILE_MENU_SMALI_JAVA = 11;
+    private static final int FILE_MENU_INSTRUCTIONS = 12;
+    private static final int FILE_MENU_METHODS = 13;
+    private static final int FILE_MENU_PREFS = 14;
+    private static final int FILE_MENU_CLOSE = 15;
+
+    public void showFileMenu(View anchor) {
         PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
         forceShowIcons(popupMenu);
-        List<String> optionsList = new ArrayList<>();
-        List<Integer> iconsList = new ArrayList<>();
-        optionsList.add(getString(R.string.file)); iconsList.add(R.drawable.baseline_insert_drive_file_24);
-        optionsList.add(getString(R.string.search)); iconsList.add(R.drawable.baseline_search_24);
-        optionsList.add(getString(R.string.syntax)); iconsList.add(R.drawable.baseline_text_snippet_24);
-        optionsList.add(getString(R.string.previous_position)); iconsList.add(R.drawable.keyboard_double_arrow_left_24px);
-        optionsList.add(getString(R.string.next_position)); iconsList.add(R.drawable.keyboard_double_arrow_right_24px);
-        optionsList.add(getString(R.string.jump_to_line)); iconsList.add(R.drawable.jump_to_element_24px);
-        optionsList.add(getString(R.string.start_of_line)); iconsList.add(R.drawable.text_select_jump_to_beginning_24px);
-        optionsList.add(getString(R.string.end_of_line)); iconsList.add(R.drawable.text_select_jump_to_end_24px);
-        optionsList.add(getString(R.string.word_wrap)); iconsList.add(R.drawable.wrap_text_24px);
-        optionsList.add(getString(largeFileMode && !editor.isEditable()
-                ? R.string.editor_enable_editing : R.string.read_only)); iconsList.add(R.drawable.edit_off_24px);
+        Menu menu = popupMenu.getMenu();
+        menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
+        menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
+        menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
+        if (isJsonEditorMode()) {
+            menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
+        }
+        menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
+                .setIcon(R.drawable.keyboard_double_arrow_left_24px)
+                .setEnabled(canGoBack());
+        menu.add(0, FILE_MENU_NEXT_POS, 0, R.string.next_position)
+                .setIcon(R.drawable.keyboard_double_arrow_right_24px)
+                .setEnabled(canGoForward());
+        menu.add(0, FILE_MENU_JUMP_LINE, 0, R.string.jump_to_line).setIcon(R.drawable.jump_to_element_24px);
+        menu.add(0, FILE_MENU_LINE_START, 0, R.string.start_of_line).setIcon(R.drawable.text_select_jump_to_beginning_24px);
+        menu.add(0, FILE_MENU_LINE_END, 0, R.string.end_of_line).setIcon(R.drawable.text_select_jump_to_end_24px);
+        menu.add(0, FILE_MENU_WORD_WRAP, 0, R.string.word_wrap)
+                .setIcon(R.drawable.wrap_text_24px)
+                .setCheckable(true)
+                .setChecked(editor.isWordwrap())
+                .setEnabled(!largeFileMode);
+        menu.add(0, FILE_MENU_READ_ONLY, 0,
+                largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
+                .setIcon(R.drawable.edit_off_24px)
+                .setCheckable(true)
+                .setChecked(!editor.isEditable());
         if (isSmali) {
-            optionsList.add(getString(R.string.smali_to_java)); iconsList.add(R.drawable.ic_java_mt);
-            optionsList.add(getString(R.string.instructions_query)); iconsList.add(R.drawable.ic_instruction_query_mt);
-            optionsList.add(getString(R.string.method_field_list)); iconsList.add(R.drawable.ic_navigation);
+            menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
+            menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
+            menu.add(0, FILE_MENU_METHODS, 0, R.string.method_field_list).setIcon(R.drawable.ic_navigation);
         }
-        optionsList.add(getString(R.string.preferences)); iconsList.add(R.drawable.baseline_settings_24);
-        optionsList.add(getString(R.string.close_file)); iconsList.add(R.drawable.baseline_exit_to_app_24);
-        for (int i = 0; i < optionsList.size(); i++) {
-            MenuItem item = popupMenu.getMenu().add(0, i, 0, optionsList.get(i));
-            item.setIcon(iconsList.get(i));
-            if (i == 3) item.setEnabled(canGoBack());
-            else if (i == 4) item.setEnabled(canGoForward());
-            else if (i == 8) { item.setCheckable(true); item.setChecked(editor.isWordwrap()); item.setEnabled(!largeFileMode); }
-            else if (i == 9) { item.setCheckable(true); item.setChecked(!editor.isEditable()); }
-        }
-        int smaliOffset = isSmali ? 3 : 0;
-        int prefIndex = 10 + smaliOffset;
-        int closeIndex = 11 + smaliOffset;
-        popupMenu.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 0) { showSubFileMenu(anchor); }
-            else if (id == 1) { searchPanel.setVisibility(View.VISIBLE); }
-            else if (id == 2) { showSyntaxDialog(); }
-            else if (id == 3) { navigateHistory(false); }
-            else if (id == 4) { navigateHistory(true); }
-            else if (id == 5) { showJumpToLineDialog(); }
-            else if (id == 6) {
-                Cursor c = editor.getCursor();
-                recordPosition(c.getLeftLine(), c.getLeftColumn());
-                editor.setSelection(c.getLeftLine(), 0);
-            } else if (id == 7) {
-                Cursor c2 = editor.getCursor();
-                recordPosition(c2.getLeftLine(), c2.getLeftColumn());
-                editor.setSelection(c2.getLeftLine(), editor.getText().getColumnCount(c2.getLeftLine()));
-            } else if (id == 8) {
-                boolean ww = !editor.isWordwrap();
-                editor.setWordwrap(ww);
-                requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE).edit()
-                        .putBoolean("wrap_text", ww)
-                        .putBoolean("pref_word_wrap", ww)
-                        .apply();
-            } else if (id == 9) {
-                if (largeFileMode && !editor.isEditable()) {
-                    new MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.editor_enable_editing)
-                            .setMessage(R.string.editor_enable_large_editing_warning)
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> editor.setEditable(true)).show();
-                } else editor.setEditable(!editor.isEditable());
-            } else if (isSmali && id == 10) {
-                smali2java();
-            } else if (isSmali && id == 11) {
-                showInstructionsQuery();
-            } else if (isSmali && id == 12) {
-                showMethodFieldList();
-            } else if (id == prefIndex) {
-                if (callback != null) {
-                    callback.onPreferencesRequested();
-                } else {
-                    Activity act = getActivity();
-                    if (act != null) {
-                        Intent settingsIntent = new Intent(act, EditorSettingsActivity.class);
-                        if (isSmali) settingsIntent.putExtra("from_dex", true);
-                        act.startActivity(settingsIntent);
+        menu.add(0, FILE_MENU_PREFS, 0, R.string.preferences).setIcon(R.drawable.baseline_settings_24);
+        menu.add(0, FILE_MENU_CLOSE, 0, R.string.close_file).setIcon(R.drawable.baseline_exit_to_app_24);
+
+        popupMenu.setOnMenuItemClickListener(clicked -> {
+            switch (clicked.getItemId()) {
+                case FILE_MENU_FILE -> showSubFileMenu(anchor);
+                case FILE_MENU_SEARCH -> searchPanel.setVisibility(View.VISIBLE);
+                case FILE_MENU_SYNTAX -> showSyntaxDialog();
+                case FILE_MENU_TRANSLATE_JSON -> openJsonTranslationMode();
+                case FILE_MENU_PREV_POS -> navigateHistory(false);
+                case FILE_MENU_NEXT_POS -> navigateHistory(true);
+                case FILE_MENU_JUMP_LINE -> showJumpToLineDialog();
+                case FILE_MENU_LINE_START -> {
+                    Cursor c = editor.getCursor();
+                    recordPosition(c.getLeftLine(), c.getLeftColumn());
+                    editor.setSelection(c.getLeftLine(), 0);
+                }
+                case FILE_MENU_LINE_END -> {
+                    Cursor c2 = editor.getCursor();
+                    recordPosition(c2.getLeftLine(), c2.getLeftColumn());
+                    editor.setSelection(c2.getLeftLine(), editor.getText().getColumnCount(c2.getLeftLine()));
+                }
+                case FILE_MENU_WORD_WRAP -> {
+                    boolean ww = !editor.isWordwrap();
+                    editor.setWordwrap(ww);
+                    requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE).edit()
+                            .putBoolean("wrap_text", ww)
+                            .putBoolean("pref_word_wrap", ww)
+                            .apply();
+                }
+                case FILE_MENU_READ_ONLY -> {
+                    if (largeFileMode && !editor.isEditable()) {
+                        new MaterialAlertDialogBuilder(requireContext())
+                                .setTitle(R.string.editor_enable_editing)
+                                .setMessage(R.string.editor_enable_large_editing_warning)
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(android.R.string.ok, (d, w) -> editor.setEditable(true)).show();
+                    } else {
+                        editor.setEditable(!editor.isEditable());
                     }
                 }
-            } else if (id == closeIndex) {
-                if (callback != null) callback.onCloseRequested();
+                case FILE_MENU_SMALI_JAVA -> smali2java();
+                case FILE_MENU_INSTRUCTIONS -> showInstructionsQuery();
+                case FILE_MENU_METHODS -> showMethodFieldList();
+                case FILE_MENU_PREFS -> {
+                    if (callback != null) {
+                        callback.onPreferencesRequested();
+                    } else {
+                        Activity act = getActivity();
+                        if (act != null) {
+                            Intent settingsIntent = new Intent(act, EditorSettingsActivity.class);
+                            if (isSmali) settingsIntent.putExtra("from_dex", true);
+                            act.startActivity(settingsIntent);
+                        }
+                    }
+                }
+                case FILE_MENU_CLOSE -> {
+                    if (callback != null) callback.onCloseRequested();
+                }
             }
             return true;
         });
         popupMenu.show();
+    }
+
+    private boolean isJsonEditorMode() {
+        if (isSmali || axml) return false;
+        if ("source.json".equals(syntaxPolicy.requestedScope())) return true;
+        return hasJsonExtension(fileName) || hasJsonExtension(title);
+    }
+
+    private static boolean hasJsonExtension(@Nullable String name) {
+        if (name == null) return false;
+        String lower = name.trim().toLowerCase(Locale.ROOT);
+        return lower.endsWith(".json") || lower.endsWith(".geojson") || lower.endsWith(".har");
+    }
+
+    private void openJsonTranslationMode() {
+        Context ctx = getContext();
+        if (ctx == null || editor == null) return;
+        final String text = editor.getText().toString();
+        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName : (!TextUtils.isEmpty(title) ? title : "json");
+        final Context appCtx = ctx.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            try {
+                java.io.File staged = new java.io.File(appCtx.getCacheDir(),
+                        "json_translation_" + System.currentTimeMillis() + ".json");
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(staged)) {
+                    fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                Activity act = getActivity();
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                    AppExecutors.runOnUiIfAlive(act, () -> {
+                        pendingJsonTranslationFile = staged;
+                        Intent intent = new Intent(act,
+                                modder.hub.dexeditor.activity.TranslationModeActivity.class);
+                        intent.putExtra(modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_FILE,
+                                staged.getAbsolutePath());
+                        intent.putExtra(modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_TITLE,
+                                displayTitle);
+                        jsonTranslationLauncher.launch(intent);
+                    });
+                } else {
+                    staged.delete();
+                }
+            } catch (Exception e) {
+                Log.e("UnifiedEditor", "Failed launching JSON translation mode", e);
+                Activity act = getActivity();
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                    AppExecutors.runOnUiIfAlive(act, () ->
+                            Extensions.showMessage(act, String.valueOf(e.getMessage())));
+                }
+            }
+        });
+    }
+
+    private static String readUtf8File(@NonNull java.io.File file) throws Exception {
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file);
+             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream(
+                     (int) Math.max(256, file.length()))) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) > 0) baos.write(buf, 0, n);
+            return new String(baos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        }
     }
 
     private void showSubFileMenu(View anchor) {
@@ -1774,10 +1938,82 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
         };
 
+        LinearLayout headerRow = new LinearLayout(ctx);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.setPaddingRelative(dpToPx(ctx, 24), dpToPx(ctx, 18),
+                dpToPx(ctx, 16), dpToPx(ctx, 8));
+
+        TextView titleView = new TextView(ctx);
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleView.setText(R.string.choose_syntax);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        titleView.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        titleView.setTextColor(resolveThemeColor(ctx, android.R.attr.textColorPrimary, 0xFF000000));
+        headerRow.addView(titleView);
+
+        int accentColor = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary,
+                resolveThemeColor(ctx, android.R.attr.colorAccent, 0xFF1976D2));
+        LinearLayout importBtn = new LinearLayout(ctx);
+        importBtn.setOrientation(LinearLayout.HORIZONTAL);
+        importBtn.setGravity(Gravity.CENTER_VERTICAL);
+        importBtn.setClickable(true);
+        importBtn.setFocusable(true);
+        importBtn.setContentDescription(getString(R.string.syntax_import));
+        importBtn.setPaddingRelative(dpToPx(ctx, 10), dpToPx(ctx, 6),
+                dpToPx(ctx, 12), dpToPx(ctx, 6));
+        int itemBg = resolveThemeResource(ctx, android.R.attr.selectableItemBackground);
+        if (itemBg != 0) importBtn.setBackgroundResource(itemBg);
+
+        ImageView importIcon = new ImageView(ctx);
+        int iconSize = dpToPx(ctx, 18);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.setMarginEnd(dpToPx(ctx, 4));
+        importIcon.setLayoutParams(iconLp);
+        importIcon.setImageResource(R.drawable.add_24px);
+        importIcon.setColorFilter(accentColor);
+        importBtn.addView(importIcon);
+
+        TextView importLabel = new TextView(ctx);
+        importLabel.setText(R.string.imports);
+        importLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        importLabel.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        importLabel.setTextColor(accentColor);
+        importBtn.addView(importLabel);
+
+        importBtn.setOnClickListener(v -> {
+            pendingSyntaxImportRefresh = () -> {
+                Context aliveCtx = getContext();
+                if (aliveCtx == null) return;
+                entries.clear();
+                entries.addAll(buildVisibleSyntaxEntries(aliveCtx));
+                selectedIndex[0] = indexOfSyntaxScope(entries, currentEffectiveScope(aliveCtx));
+                adapter.notifyDataSetChanged();
+            };
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("*/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            try {
+                syntaxImportLauncher.launch(intent);
+            } catch (Exception e) {
+                Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
+                if (getActivity() != null) {
+                    String reason = e.getMessage() != null ? e.getMessage() : "";
+                    Extensions.showMessage(requireActivity(),
+                            getString(R.string.syntax_import_failed, reason));
+                }
+            }
+        });
+        headerRow.addView(importBtn);
+
         hostDialog[0] = new MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.choose_syntax)
+                .setCustomTitle(headerRow)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.close, null)
+                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null)
                 .show();
     }
 
