@@ -53,6 +53,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -1170,6 +1171,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // after startup, off the cold-start path, so the first open is instant (the left
         // sidebar follows the same deferred pattern via ensureSidebarReady()).
         handler.postDelayed(this::refreshRightMenuDrawer, 600);
+        final int bottomBarTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        final float[] bottomBarDownPos = new float[2];
         bottomBarGestureDetector = new GestureDetectorCompat(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
@@ -1180,8 +1183,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     @Override
                     public boolean onFling(MotionEvent e1, @NonNull MotionEvent e2,
                                            float velocityX, float velocityY) {
-                        // upward movement (px)
-                        if (e1 != null && e1.getY() - e2.getY() > 50 && velocityY < -200) { // negative = upward velocity
+                        if (e1 == null) return false;
+                        float dx = e2.getX() - e1.getX();
+                        float dy = e1.getY() - e2.getY();
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            if (Math.abs(dx) > 50 && Math.abs(velocityX) > 200) {
+                                if (dx < 0 && velocityX < 0) {
+                                    openRightMenuDrawer();
+                                } else if (dx > 0 && velocityX > 0) {
+                                    openSidebarDrawer();
+                                }
+                                return true;
+                            }
+                        } else if (dy > 50 && velocityY < -200) { // negative = upward velocity
                             openBookmarksDrawer();
                             return true;
                         }
@@ -1190,7 +1204,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
 
         bottomBarTouchListener = (v, event) -> {
-            bottomBarGestureDetector.onTouchEvent(event);
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                bottomBarDownPos[0] = event.getRawX();
+                bottomBarDownPos[1] = event.getRawY();
+            } else if (action == MotionEvent.ACTION_MOVE && v.getId() != R.id.bottomBar) {
+                float dx = event.getRawX() - bottomBarDownPos[0];
+                float dy = event.getRawY() - bottomBarDownPos[1];
+                if (dx * dx + dy * dy > bottomBarTouchSlop * bottomBarTouchSlop) {
+                    v.cancelLongPress();
+                    v.setPressed(false);
+                }
+            }
+            boolean handled = bottomBarGestureDetector.onTouchEvent(event);
+            if (handled && action == MotionEvent.ACTION_UP && v.getId() != R.id.bottomBar) {
+                v.cancelLongPress();
+                v.setPressed(false);
+                return true;
+            }
             return v.getId() == R.id.bottomBar;
         };
 
@@ -1732,6 +1763,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    private void openRightMenuDrawer() {
+        if (drawerLayout == null) return;
+        // Open first, build after: drawer animation must not wait on view building.
+        drawerLayout.openDrawer(GravityCompat.END);
+        isRightDrawerOpen = true;
+        startBatteryMonitor();
+        refreshRightMenuDrawer();
+    }
+
     private void toggleRightMenuDrawer() {
         if (drawerLayout == null) return;
         if (drawerLayout.isDrawerOpen(GravityCompat.END)) {
@@ -1739,11 +1779,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             isRightDrawerOpen = false;
             stopBatteryMonitor();
         } else {
-            // Open first, build after: drawer animation must not wait on view building.
-            drawerLayout.openDrawer(GravityCompat.END);
-            isRightDrawerOpen = true;
-            startBatteryMonitor();
-            refreshRightMenuDrawer();
+            openRightMenuDrawer();
         }
     }
 
