@@ -141,6 +141,40 @@ public class NetworkRegressionTest {
         instrumentation.waitForIdleSync();
     }
 
+    @Test public void sftpPinUpdatePreservesSavedCredentialsAndRejectsConflictingKey() throws Exception {
+        NetworkProfileStore store = new NetworkProfileStore(context);
+        NetworkProfile saved = new NetworkProfile();
+        saved.protocol = "sftp";
+        saved.name = "sftp-pin-test-" + UUID.randomUUID();
+        saved.address = "sftp://test.invalid";
+        saved.username = "tester";
+        saved.password = "saved-password";
+        store.put(saved);
+        try {
+            NetworkProfile connected = new NetworkProfile();
+            connected.protocol = saved.protocol;
+            connected.name = saved.name;
+            connected.address = "sftp://TEST.invalid:22/";
+            connected.username = saved.username;
+            connected.password = "temporary-password";
+            connected.hostKeyFingerprint = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+            connected.username = "another-account";
+            assertFalse(store.pinHostKey(connected));
+            connected.username = saved.username;
+            assertTrue(store.pinHostKey(connected));
+            NetworkProfile restored = null;
+            for (NetworkProfile profile : store.load())
+                if (profile.pinId().equals(saved.pinId())) restored = profile;
+            assertNotNull(restored);
+            assertEquals(saved.password, restored.password);
+            assertEquals(connected.hostKeyFingerprint, restored.hostKeyFingerprint);
+            assertFalse(store.pinHostKey(connected));
+            connected.hostKeyFingerprint = "SHA256:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
+            assertThrows(IOException.class, () -> store.pinHostKey(connected));
+            assertThrows(IOException.class, () -> store.put(connected, true));
+        } finally { store.remove(saved); }
+    }
+
     @Test public void mergedMenuOpensEveryProtocolAndDiscovery() {
         launchMain();
         instrumentation.runOnMainSync(() -> {
@@ -156,7 +190,7 @@ public class NetworkRegressionTest {
         awaitText(context.getString(R.string.network_connections));
         AlertDialog first = connectionDialog();
         instrumentation.runOnMainSync(() -> assertEquals(0, ((TabLayout) first.findViewById(R.id.networkTabs)).getSelectedTabPosition()));
-        for (int tab : new int[]{R.string.webdav_client, R.string.network_smb_tab}) {
+        for (int tab : new int[]{R.string.webdav_client, R.string.network_sftp_tab, R.string.network_smb_tab}) {
             click(context.getString(tab));
             assertSame("Protocol tabs must not open another dialog", first, connectionDialog());
         }

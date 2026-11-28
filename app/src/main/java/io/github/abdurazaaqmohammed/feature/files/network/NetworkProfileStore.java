@@ -68,14 +68,46 @@ public final class NetworkProfileStore {
     }
 
     public void put(NetworkProfile profile) throws Exception {
+        put(profile, false);
+    }
+
+    /** A newly learned key must not replace a key saved while the connection was opening. */
+    public void put(NetworkProfile profile, boolean learnedHostKey) throws Exception {
         synchronized (LOCK) {
             List<NetworkProfile> profiles = loadLocked();
+            if (learnedHostKey) for (NetworkProfile stored : profiles) {
+                if (!stored.protocol.equals(profile.protocol)
+                        || !(stored.name.equals(profile.name) || stored.name.equals(profile.previousName))
+                        || !stored.sameEndpoint(profile)) continue;
+                String pinned = stored.pinnedFingerprint();
+                if (!pinned.isEmpty() && !pinned.equals(profile.pinnedFingerprint()))
+                    throw new IOException("The saved SFTP host key changed while connecting. Reconnect using the saved profile.");
+            }
             profiles.removeIf(p -> p.protocol.equals(profile.protocol)
                     && (p.name.equals(profile.name) || p.name.equals(profile.previousName)));
             profiles.add(profile);
             save(profiles);
             if (profile.previousName != null)
                 SidebarPins.replace(context, profile.protocol + ":" + profile.previousName, profile.pinId());
+        }
+    }
+
+    /** Pin an existing profile atomically, without replacing credentials or a concurrent pin. */
+    public boolean pinHostKey(NetworkProfile connected) throws Exception {
+        synchronized (LOCK) {
+            List<NetworkProfile> profiles = loadLocked();
+            for (NetworkProfile stored : profiles) {
+                if (!stored.pinId().equals(connected.pinId()) || !stored.sameEndpoint(connected)) continue;
+                String learned = connected.pinnedFingerprint();
+                String pinned = stored.pinnedFingerprint();
+                if (learned.isEmpty() || pinned.equals(learned)) return false;
+                if (!pinned.isEmpty())
+                    throw new IOException("The saved SFTP host key changed while connecting. Reconnect using the saved profile.");
+                stored.hostKeyFingerprint = learned;
+                save(profiles);
+                return true;
+            }
+            return false;
         }
     }
 

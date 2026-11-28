@@ -67,6 +67,12 @@
 -keep class io.github.abdurazaaqmohammed.feature.ftp.FtpProfile { *; }
 -keep class io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile { *; }
 
+# JSch resolves SFTP algorithms and channel implementations by name.
+-keep class com.jcraft.jsch.** { *; }
+# Optional Windows Pageant support references JNA; Android password authentication
+# never loads that connector, and the desktop dependency is intentionally absent.
+-dontwarn com.sun.jna.**
+
 # SMBJ uses MBassador's annotation-based event subscriptions. EL filters are an
 # optional desktop-only feature; SMBJ never uses them and Android has no javax.el.
 -keepclassmembers class com.hierynomus.smbj.** {

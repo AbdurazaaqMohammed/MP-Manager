@@ -2,6 +2,7 @@
 <resources>
     <string name="network_connections">Network connections</string>
     <string name="network_ftp_tab">FTP</string>
+    <string name="network_sftp_tab">SFTP</string>
     <string name="network_smb_tab">SMB</string>
     <string name="network_discover">Discover servers</string>
     <string name="network_scan_smb">Scan again</string>
@@ -13,6 +14,7 @@
     <string name="webdav_client">WebDAV</string>
     <string name="network_connection_name">Connection name (optional)</string>
     <string name="network_webdav_address">https://server/dav/collection/</string>
+    <string name="network_sftp_address">sftp://server</string>
     <string name="network_smb_address">smb://server/share</string>
     <string name="network_username">Username (blank for anonymous)</string>
     <string name="network_password">Password</string>
@@ -30,6 +32,17 @@
     <string name="network_new_connection">New connection</string>
     <string name="network_remember_ftp">Save FTP connection</string>
     <string name="network_ftp_help">Connect to an FTP or FTPS server. Saved FTP profiles remain available here. Files open as local copies; copy edits back explicitly.</string>
+    <string name="network_sftp_help">Connect to an SFTP server over SSH with a username and password. Use sftp://server or sftp://server:port; the default port is 22. Only password sign-in is supported, and browsing starts in the account\'s home folder, which is the connection root, so a remote path cannot be entered. Files open as local copies; copy edits back explicitly.</string>
+    <string name="network_sftp_username">SFTP username (required)</string>
+    <string name="network_sftp_username_required">Enter the account\'s username</string>
+    <string name="network_sftp_password_required">Enter the account\'s password</string>
+    <string name="network_sftp_key_pinned">SFTP host key pinned on first connection: %1$s</string>
+    <string name="network_sftp_key_fingerprint">Host key fingerprint (optional)</string>
+    <string name="network_sftp_key_help">Optional. Paste the SHA256:… or MD5:… value from your server administrator. If left empty, the first connection trusts and saves the key it sees. To forget or replace a saved key, change this field and save before connecting.</string>
+    <string name="network_sftp_key_invalid">Enter a fingerprint starting with SHA256: or MD5:, or leave the field empty</string>
+    <string name="network_sftp_key_cleared">Host key removed. Save this connection first, then connect so the old saved key is not reused.</string>
+    <string name="network_sftp_key_cleared_saved">Connection saved without a host key. The next connection trusts and saves the key the new server presents.</string>
+    <string name="network_sftp_key_save_first">The host key changed. Save this connection first, then connect, so the old saved key is not reused.</string>
     <string name="network_connection_saved">Connection saved</string>
     <string name="network_delete_connection">Delete saved connection</string>
     <string name="network_delete_connection_confirm">Delete “%1$s” and remove its sidebar pin? Server files are not affected.</string>
