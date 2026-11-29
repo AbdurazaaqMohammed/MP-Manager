@@ -36,7 +36,8 @@
             android:paddingStart="2dp"
             android:paddingEnd="8dp"
             android:textSize="11sp"
-            android:textColor="?android:attr/textColorPrimary" />
+            android:textColor="?android:attr/textColorPrimary"
+            android:textIsSelectable="false" />
     </LinearLayout>
 
     <LinearLayout
@@ -71,7 +72,8 @@
             android:paddingStart="2dp"
             android:paddingEnd="8dp"
             android:textSize="11sp"
-            android:textColor="?android:attr/textColorPrimary" />
+            android:textColor="?android:attr/textColorPrimary"
+            android:textIsSelectable="false" />
     </LinearLayout>
 
 </LinearLayout>

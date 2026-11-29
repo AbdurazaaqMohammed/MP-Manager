@@ -39,6 +39,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -53,6 +54,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -67,26 +69,16 @@ import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Standalone MT-Manager-style DEX translation mode: a two-column
- * original/translation editor over one or more dex files, with MT's menu
- * (Save, Save to dictionary, Dictionary manager, Filter, Replace, Check,
- * Language, Exit) and bottom bar (select all, invert selection, auto
+ * Standalone MT-Manager-style DEX and JSON translation mode: a two-column
+ * original/translation editor over one or more dex files or a parsed JSON file,
+ * with MT's menu (Save, Save to dictionary, Dictionary manager, Filter, Replace,
+ * Check, Language, Exit) and bottom bar (select all, invert selection, auto
  * translate, jump to string, untranslated filter).
- *
- * Loads its own dexes, so it does not depend on the Dex Editor Plus session
- * state. Multi-select via long-press; back press or deselect-all exits.
- *
- * Auto translation calls an external translation API (LibreTranslate, DeepL,
- * Google Cloud Translate or any OpenAI-compatible endpoint) configured by the
- * user with an API key.
- *
- * Saving rewrites string literals through the smali round-trip
- * (getSmaliByType -> replace -> assemble), persists every selected dex, and
- * hands the result back to the caller with the dex editor's 757 result
- * contract so MainActivity offers the usual "update the APK?" prompt with
- * auto-sign.
  */
 public class TranslationModeActivity extends BaseActivity {
+
+    public static final String EXTRA_JSON_FILE = "jsonFilePath";
+    public static final String EXTRA_JSON_TITLE = "jsonTitle";
 
     private static final Pattern LITERAL_PATTERN = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
     private static final String FILTER_HISTORY_KEY = "translation_filter_history";
@@ -100,6 +92,9 @@ public class TranslationModeActivity extends BaseActivity {
     private List<String> dexPaths;
     private String zipFilePath;
     private String zipEntryPath;
+    private String jsonTempPath;
+    private String jsonTitle;
+    private JsonTranslationEngine.Document jsonDocument;
 
     private ClassTree classTree;
     private DexEditorSession session;
@@ -125,6 +120,10 @@ public class TranslationModeActivity extends BaseActivity {
     private FastScrollerRecyclerView list;
     private MaterialToolbar toolbar;
 
+    private boolean isJsonMode() {
+        return jsonTempPath != null && !jsonTempPath.isEmpty();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -134,14 +133,18 @@ public class TranslationModeActivity extends BaseActivity {
         dexPaths = launch.getStringArrayListExtra("SelectedDexFiles");
         zipFilePath = launch.getStringExtra("zipFilePath");
         zipEntryPath = launch.getStringExtra("zipEntryPath");
-        session = new ViewModelProvider(this).get(DexEditorSession.class);
+        jsonTempPath = launch.getStringExtra(EXTRA_JSON_FILE);
+        jsonTitle = launch.getStringExtra(EXTRA_JSON_TITLE);
         retainedView = new ViewModelProvider(this).get(TranslationViewState.class);
-        try {
-            session.initialize(this, launch, savedInstanceState);
-        } catch (Exception e) {
-            showError(e.getMessage());
-            finish();
-            return;
+        if (!isJsonMode()) {
+            session = new ViewModelProvider(this).get(DexEditorSession.class);
+            try {
+                session.initialize(this, launch, savedInstanceState);
+            } catch (Exception e) {
+                showError(e.getMessage());
+                finish();
+                return;
+            }
         }
 
         toolbar = findViewById(R.id.translation_toolbar);
@@ -293,6 +296,10 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void loadStrings() {
+        if (isJsonMode()) {
+            loadJsonStrings();
+            return;
+        }
         if (dexPaths == null || dexPaths.isEmpty()) {
             showError(getString(R.string.file_no_longer_available));
             finish();
@@ -313,22 +320,8 @@ public class TranslationModeActivity extends BaseActivity {
                 Collections.sort(strings);
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     if (isDestroyed() || session.isClosed()) return;
-                    originals.clear();
-                    originals.addAll(strings);
-                    for (Map.Entry<String, String> edit : retainedView.translations.entrySet()) {
-                        adapter.setTranslation(edit.getKey(), edit.getValue());
-                    }
-                    dirty = !retainedView.translations.isEmpty();
-                    loaded = !strings.isEmpty();
-                    adapter.refresh();
+                    applyLoadedStrings(strings, R.string.translation_no_strings);
                     pm.dismiss();
-                    if (getSupportActionBar() != null) {
-                        getSupportActionBar().setSubtitle(
-                                adapter.getModifiedStrings().size() + "/" + originals.size());
-                    }
-                    if (strings.isEmpty()) {
-                        showError(getString(R.string.translation_no_strings));
-                    }
                 });
             } catch (Throwable e) {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
@@ -337,6 +330,63 @@ public class TranslationModeActivity extends BaseActivity {
                 });
             }
         });
+    }
+
+    private void loadJsonStrings() {
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                String raw = readUtf8File(new File(jsonTempPath));
+                JsonTranslationEngine.Document doc = JsonTranslationEngine.parse(raw);
+                List<String> strings = new ArrayList<>(doc.getUniqueStrings());
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    if (isDestroyed()) return;
+                    jsonDocument = doc;
+                    applyLoadedStrings(strings, R.string.json_translation_no_strings);
+                    pm.dismiss();
+                });
+            } catch (IllegalArgumentException e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    showError(getString(R.string.json_translation_invalid, String.valueOf(e.getMessage())));
+                    finish();
+                });
+            } catch (Throwable e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    showError(String.valueOf(e.getMessage()));
+                    finish();
+                });
+            }
+        });
+    }
+
+    private void applyLoadedStrings(List<String> strings, int emptyErrorRes) {
+        originals.clear();
+        originals.addAll(strings);
+        for (Map.Entry<String, String> edit : retainedView.translations.entrySet()) {
+            adapter.setTranslation(edit.getKey(), edit.getValue());
+        }
+        dirty = !retainedView.translations.isEmpty();
+        loaded = !strings.isEmpty();
+        adapter.refresh();
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setSubtitle(
+                    adapter.getModifiedStrings().size() + "/" + originals.size());
+        }
+        if (strings.isEmpty()) {
+            showError(getString(emptyErrorRes));
+        }
+    }
+
+    private static String readUtf8File(File file) throws Exception {
+        try (FileInputStream fis = new FileInputStream(file);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream((int) Math.max(256, file.length()))) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) > 0) baos.write(buf, 0, n);
+            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 
     private void onStringTapped(String original) {
@@ -696,8 +746,6 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void saveTranslations() {
-        // Identical pairs carry no dex change; skip them so unchanged classes
-        // are not re-assembled.
         Map<String, String> changes = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
             if (!entry.getValue().equals(entry.getKey())) {
@@ -706,6 +754,10 @@ public class TranslationModeActivity extends BaseActivity {
         }
         if (changes.isEmpty()) {
             toast(R.string.translation_nothing_to_save);
+            return;
+        }
+        if (isJsonMode()) {
+            saveJsonTranslations(changes);
             return;
         }
         if (classTree == null) {
@@ -783,6 +835,35 @@ public class TranslationModeActivity extends BaseActivity {
         });
     }
 
+    private void saveJsonTranslations(Map<String, String> changes) {
+        if (jsonDocument == null) {
+            showError(getString(R.string.translation_not_loaded));
+            return;
+        }
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                JsonTranslationEngine.ApplyResult applied = jsonDocument.applyTranslations(changes);
+                try (FileOutputStream fos = new FileOutputStream(new File(jsonTempPath))) {
+                    fos.write(applied.jsonText.getBytes(StandardCharsets.UTF_8));
+                }
+                dirty = false;
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    toast(getString(R.string.json_translation_applied, applied.replacedOccurrences));
+                    Intent result = new Intent().putExtra(EXTRA_JSON_FILE, jsonTempPath);
+                    setResult(RESULT_OK, result);
+                    finish();
+                });
+            } catch (Throwable e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    showError(String.valueOf(e.getMessage()));
+                });
+            }
+        });
+    }
+
     /** Same result contract as Dex Editor Plus: MainActivity offers the
      *  "update the APK?" prompt (with auto-sign) for archive-backed dexes. */
     private void returnResultAndFinish() {
@@ -808,6 +889,11 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private String dictionaryBase() {
+        if (isJsonMode() && jsonTitle != null && !jsonTitle.isEmpty()) {
+            String name = new File(jsonTitle).getName();
+            int dot = name.lastIndexOf('.');
+            return dot > 0 ? name.substring(0, dot) : name;
+        }
         String source = zipFilePath != null ? zipFilePath
                 : (dexPaths != null && !dexPaths.isEmpty() ? dexPaths.get(0) : "dex");
         String name = new File(source).getName();

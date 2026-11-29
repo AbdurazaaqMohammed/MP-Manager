@@ -178,6 +178,14 @@ public class SharedEntryActivity extends BaseActivity {
             ItemState item = new ItemState();
             item.uri = uri;
             item.name = guessName(uri);
+            if (SharedPathResolver.isFromOtherUser(uri)) {
+                // Shared from the work profile (or another user): there is no
+                // path to find here, so show the final state right away instead
+                // of a spinner that can only end in "Could not locate".
+                item.resolved = new SharedPathResolver.Result();
+                item.resolved.otherProfile = true;
+                item.resolving = false;
+            }
             items.add(item);
         }
 
@@ -538,10 +546,15 @@ public class SharedEntryActivity extends BaseActivity {
                     getString(R.string.shared_entry_needs_root));
         } else {
             if (allDone()) progress.setVisibility(View.GONE);
-            pathView.setText(R.string.locate_failed);
-            pathHintView.setText(R.string.shared_entry_no_path_hint);
-            setAction(locateBtn, locateHint, false,
-                    getString(R.string.shared_entry_no_path_hint));
+            boolean otherProfile = item.resolved != null && item.resolved.otherProfile;
+            int hint = otherProfile
+                    ? R.string.shared_entry_other_profile_hint
+                    : R.string.shared_entry_no_path_hint;
+            pathView.setText(otherProfile
+                    ? R.string.shared_entry_other_profile
+                    : R.string.locate_failed);
+            pathHintView.setText(hint);
+            setAction(locateBtn, locateHint, false, getString(hint));
         }
         renderFileList();
     }
@@ -873,6 +886,10 @@ public class SharedEntryActivity extends BaseActivity {
             FilePickerDialog.Properties props = new FilePickerDialog.Properties();
             props.selection_mode = FilePickerDialog.SINGLE_MODE;
             props.selection_type = FilePickerDialog.DIR_SELECT;
+            // Own last-path slot: reopen where the previous shared save went
+            // (e.g. Download for work-profile transfers), not wherever some
+            // unrelated picker in the app was last used.
+            props.preferenceKey = "shared_entry_save";
             FilePickerDialog picker = new FilePickerDialog(this, props);
             picker.setTitle(getString(R.string.save_to_folder));
             picker.setDialogSelectionListener(files -> {

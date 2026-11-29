@@ -153,11 +153,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/edpref_advanced">
-       <Preference
-            android:key="pref_import_syntax"
-            android:title="@string/edpref_import_syntax"
-            android:summary="@string/edpref_import_syntax_summary"/>
-
       <Preference
             android:key="pref_bottom_bar_buttons"
             android:title="@string/edpref_bottom_bar"
