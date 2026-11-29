@@ -1316,8 +1316,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml) {
-        FilePickerDialog.Properties props =
-                new FilePickerDialog.Properties();
+        pickSaveCopyDir(tab, text, isExportCopy, plainXml, false);
+    }
+
+    private void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy,
+                                 boolean plainXml, boolean compiledAxml) {
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
         props.root = Environment.getExternalStorageDirectory();
@@ -1332,7 +1336,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (initialName.endsWith(" (root)")) {
                 initialName = initialName.substring(0, initialName.length() - 7);
             }
-            if (plainXml && !initialName.toLowerCase(java.util.Locale.ROOT).endsWith(".xml")) {
+            if ((plainXml || compiledAxml)
+                    && !initialName.toLowerCase(java.util.Locale.ROOT).endsWith(".xml")) {
                 initialName += ".xml";
             }
 
@@ -1362,18 +1367,22 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                             try {
                                 File dest = FileUtils.getUnusedFile(new File(targetDir, finalName));
                                 try (OutputStream os = FileUtils.getOutputStream(dest)) {
-                                    // An explicit plain-XML export must not consult the
-                                    // source's binary format, even after switching tabs.
+                                    // An explicit export must not consult the source format,
+                                    // even after switching tabs.
                                     if (plainXml) {
                                         OutputStreamWriter writer = new OutputStreamWriter(os, StandardCharsets.UTF_8);
                                         writer.write(text);
                                         writer.flush();
+                                    } else if (compiledAxml) {
+                                        os.write(new aXMLEncoder().encodeString(
+                                                text, TextEditorActivity.this,
+                                                tab.resEntries, tab.poolEncoding));
                                     } else {
                                         writeTabPayload(tab, text, os);
                                     }
                                 }
-                                // Exporting plain XML does not save changes to the source.
-                                if (!plainXml) {
+                                // Format exports do not save changes to the source tab.
+                                if (!plainXml && !compiledAxml) {
                                     tab.content = text;
                                     if (isExportCopy) {
                                         tab.exportedCopyPath = dest.getAbsolutePath();
@@ -1586,10 +1595,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             pickSaveCopyDir(t, f.getEditor().getText().toString(), true, true);
             return;
         }
-        t.axml = !t.axml;
-        if (f != null) f.setAxml(t.axml);
-        axml = t.axml;
-        Extensions.showMessage(this, t.axml ? getString(R.string.save_as_axml) : getString(R.string.save_as_plain_xml));
+        if (f == null || f.getEditor() == null) return;
+        // Compile the live editor buffer directly to a new copy. Do not change
+        // the tab's source format: Save must continue to preserve the original.
+        pickSaveCopyDir(t, f.getEditor().getText().toString(), false, false, true);
     }
 
     private boolean isXmlFile(EditorTab tab) {
