@@ -2837,4 +2837,7 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="copy_old_smali">Copy old Smali</string>
     <string name="copy_new_smali">Copy new Smali</string>
     <string name="select_copy_text">Select &amp; copy text</string>
+    <string name="signature_versions">Signature Versions</string>
+    <string name="authentication">Authentication</string>
+    <string name="use_biometrics_short">Use Biometrics</string>
 </resources>

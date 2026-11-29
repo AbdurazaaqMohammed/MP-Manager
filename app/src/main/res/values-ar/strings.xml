@@ -2766,4 +2766,7 @@
     <string name="copy_old_smali">نسخ Smali القديم</string>
     <string name="copy_new_smali">نسخ Smali الجديد</string>
     <string name="select_copy_text">تحديد ونسخ النص</string>
+    <string name="signature_versions">إصدارات التوقيع</string>
+    <string name="authentication">المصادقة</string>
+    <string name="use_biometrics_short">استخدام البصمة</string>
 </resources>
