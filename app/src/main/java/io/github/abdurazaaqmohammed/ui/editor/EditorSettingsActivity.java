@@ -80,23 +80,11 @@ public class EditorSettingsActivity extends BaseActivity {
     }
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
-        private static final int REQUEST_CODE_IMPORT_SYNTAX = 3001;
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             getPreferenceManager().setSharedPreferencesName("editor_prefs");
             setPreferencesFromResource(R.xml.editor_preferences, rootKey);
-
-            Preference importSyntaxPref = findPreference("pref_import_syntax");
-            if (importSyntaxPref != null) {
-                importSyntaxPref.setOnPreferenceClickListener(pref -> {
-                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                    intent.setType("*/*");
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    startActivityForResult(intent, REQUEST_CODE_IMPORT_SYNTAX);
-                    return true;
-                });
-            }
 
             Preference floatingMenu = findPreference("edit_floating_menus");
             if (floatingMenu != null) {
@@ -150,24 +138,6 @@ public class EditorSettingsActivity extends BaseActivity {
             CharSequence summary = p.getSummary();
             return (title != null && title.toString().toLowerCase().contains(q)) ||
                    (summary != null && summary.toString().toLowerCase().contains(q));
-        }
-
-        @Override
-        public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-            super.onActivityResult(requestCode, resultCode, data);
-            if (requestCode == REQUEST_CODE_IMPORT_SYNTAX && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                importSyntaxFile(data.getData());
-            }
-        }
-
-        private void importSyntaxFile(Uri uri) {
-            try {
-                io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.CustomSyntaxInfo info =
-                        io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.importSyntax(requireContext(), uri);
-                showSnack("Imported syntax: " + info.displayName);
-            } catch (Exception e) {
-                showSnack("Failed to import syntax: " + e.getMessage());
-            }
         }
 
         private void showSnack(CharSequence msg) {
