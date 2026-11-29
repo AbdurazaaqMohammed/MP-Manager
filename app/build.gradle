@@ -171,6 +171,11 @@ dependencies {
     implementation 'com.hierynomus:asn-one:0.6.0'
     // SFTP (SSH2) client: maintained JSch fork, pure Java with no native code.
     implementation 'com.github.mwiede:jsch:2.28.8'
+    // SSH transport + SFTP subsystem for the optional, user-started SFTP server.
+    implementation 'org.apache.sshd:sshd-core:2.20.1'
+    implementation 'org.apache.sshd:sshd-sftp:2.20.1'
+    // MINA transport works on the app's API 23 minimum; SSHD's NIO2 transport needs API 26.
+    implementation 'org.apache.sshd:sshd-mina:2.20.1'
     // LSPatch (JingMatrix fork) integrated-mode patcher engine (vendored, see
     // docs/XPOSED_PATCHER.md) — full flavor only — plus the vendored classes it
     // links against: the aXML manifest editor (com.wind.meditor, pxb.android)

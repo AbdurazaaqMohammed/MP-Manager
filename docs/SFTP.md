@@ -20,6 +20,27 @@ deleted.
 Select **Save connection** to retain the connection in encrypted device storage,
 and optionally pin it to the sidebar.
 
+## Hosting an SFTP server
+
+Open the sidebar **FTP Server** dialog and choose **SFTP (SSH)** in the Security
+dropdown, then set an available port, a username, and a password of at least 12
+characters, and start the server. Like the FTP and FTPS options, it shares
+device storage; the first start warns before exposing all shared storage. While
+it runs, the dialog's Stop button and the server's own notification stop it, and
+tapping the notification opens a dedicated screen with the `sftp://address:port`,
+the live status, and the security notes.
+
+The shared folder is the remote root; clients cannot browse above it. Symbolic
+links are not followed or created. The host key is kept in app-private storage
+so it remains stable between starts.
+
+The server stays running in a foreground service until stopped in the app or
+from its notification. Passwords are not saved in preferences. Anyone who can
+reach the phone and knows the credentials can read and change files below the
+selected folder, so use a strong password and enable it only on a trusted
+network. The server accepts password authentication only, provides no shell or
+port forwarding, and limits failed authentication requests.
+
 ## Server identity
 
 The optional host-key field accepts an OpenSSH `SHA256:…` fingerprint or an
@@ -53,3 +74,17 @@ environment before running the command. Optional variables are
 `MP_TEST_SFTP_PORT` (default `22`) and `MP_TEST_SFTP_FINGERPRINT` (empty uses
 trust on first use). Without a host, the live test is reported as skipped; unit
 tests do not establish interoperability with a real server.
+
+The embedded server also has Android instrumentation tests for its actual crypto,
+filesystem providers, and foreground-service lifecycle. With an emulator connected,
+run the focused server checks in an isolated test package:
+
+```powershell
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.package=io.github.abdurazaaqmohammed.feature.files.network' --console=plain
+```
+
+For a host-to-emulator transfer check, start the server from **Tools → SFTP server**,
+forward its port with `adb forward tcp:22222 tcp:2222`, and run the optional live
+test above with `MP_TEST_SFTP_HOST=127.0.0.1`, `MP_TEST_SFTP_PORT=22222`, and the
+credentials entered in the app. Stop the server and remove the forward with
+`adb forward --remove tcp:22222` after testing.

@@ -69,6 +69,8 @@
 
 # JSch resolves SFTP algorithms and channel implementations by name.
 -keep class com.jcraft.jsch.** { *; }
+# SSHD resolves some protocol factories and cryptographic implementations by name.
+-keep class org.apache.sshd.** { *; }
 # Optional Windows Pageant support references JNA; Android password authentication
 # never loads that connector, and the desktop dependency is intentionally absent.
 -dontwarn com.sun.jna.**

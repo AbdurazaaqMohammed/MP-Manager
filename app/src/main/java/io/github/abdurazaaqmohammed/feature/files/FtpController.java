@@ -12,6 +12,8 @@ import android.content.pm.PackageManager;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.ClipboardManager;
 import android.text.format.Formatter;
@@ -25,8 +27,11 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
 import com.lilincpp.github.libezftp.EZFtpClient;
@@ -106,16 +111,22 @@ public class FtpController {
         String[] securityOptions = activity.rss.getStringArray(R.array.ftp_security_options);
         securityInput.setSimpleItems(securityOptions);
         securityInput.setText(securityOptions[0], false);
+        String sftpOption = activity.rss.getString(R.string.ftp_security_sftp);
         profileSpinner = header.findViewById(R.id.profile_spinner);
         profileManageButton = header.findViewById(R.id.manage_profiles);
         new ProfileHelper(activity, null, portInput, userInput, passInput, securityInput, profileSpinner, profileManageButton).setupProfileSpinner(true);
 
-        boolean serverNotStarted = ftpServer == null;
-        portInput.setEnabled(serverNotStarted);
-        userInput.setEnabled(serverNotStarted);
-        passInput.setEnabled(serverNotStarted);
+        // When the embedded SFTP server is already running, present its live settings; a
+        // saved profile may have prefilled the fields with FTP values just before this.
+        if (SftpServerService.isActive()) {
+            securityInput.setText(sftpOption, false);
+            portInput.setText(String.valueOf(SftpServerService.getActivePort()));
+            userInput.setText(SftpServerService.getActiveUsername());
+            passInput.setText("");
+        }
+
         View pl = header.findViewById(R.id.profile_layout);
-        pl.setEnabled(serverNotStarted);
+        boolean serverNotStarted = ftpServer == null && !SftpServerService.isActive();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
             Extensions.showMessage(activity, "Please allow notifications to show FTP server running");
@@ -134,73 +145,174 @@ public class FtpController {
                 .setOnDismissListener(null)
                 .setPositiveButton(serverNotStarted ? start : stop, null)
                 .show();
-                ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
-                    TextView tv = (TextView) v;
-                    boolean wasStarted = stop.equals(tv.getText().toString());
-                    tv.setText(wasStarted ? start : stop);
-                    portInput.setEnabled(wasStarted);
-                    userInput.setEnabled(wasStarted);
-                    passInput.setEnabled(wasStarted);
-                    pl.setEnabled(serverNotStarted);
-                    if (wasStarted) {
-                        if (ftpServer != null) ftpServer.stop();
-                        ftpServer = null;
-                        activity.stopService(serviceIntent);
-                        Extensions.showMessage(activity, activity.rss.getString(R.string.ftp_server_stopped));
-                    } else {
-                        int port = Integer.parseInt(portInput.getText().toString());
-                        String user = userInput.getText().toString();
-                        String pass = passInput.getText().toString();
-                        int securityType = getSecurityTypeIndex(securityInput.getText().toString());
 
-                        try {
-                            Builder builder = new EZFtpServer.Builder()
-                                    .setListenPort(port)
-                                    .addUser(new EZFtpUser(user, pass, Environment.getExternalStorageDirectory().getPath(), EZFtpUserPermission.WRITE));
-                            if (securityType > 0) {
-                                boolean implicit = securityType == 2;
-                                File keystoreFile = FtpsCertificateUtil.ensureKeystore(new File(activity.getCacheDir(), "ftps-keystore.jks"));
-                                builder.setFtps(keystoreFile, FtpsCertificateUtil.getPasswordString(), implicit);
-                            }
-                            ftpServer = builder.create();
-                            ftpServer.start();
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                activity.startForegroundService(serviceIntent);
-                            } else {
-                                activity.startService(serviceIntent);
-                            }
-                            Extensions.showMessage(activity, activity.rss.getString(R.string.ftp_server_started, port));
-                        } catch (Exception e) {
-                            activity.stopService(serviceIntent);
+        TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
+
+        // The button and editable fields always reflect the selected security type, so a
+        // running FTP server does not lock the SFTP form and vice versa. Polling also
+        // reconciles external state changes, such as stopping the server from its
+        // notification while the dialog is open.
+        Runnable refresh = () -> {
+            boolean sftpSelected = sftpOption.contentEquals(securityInput.getText());
+            boolean running = sftpSelected ? SftpServerService.isActive() : ftpServer != null;
+            toggleButton.setText(running ? stop : start);
+            portInput.setEnabled(!running);
+            userInput.setEnabled(!running);
+            passInput.setEnabled(!running);
+            pl.setEnabled(!running);
+        };
+        securityInput.setOnItemClickListener((parent, itemView, position, id) -> refresh.run());
+        Handler refreshHandler = new Handler(Looper.getMainLooper());
+        Runnable refreshPoll = new Runnable() {
+            @Override public void run() {
+                refresh.run();
+                refreshHandler.postDelayed(this, 1200);
+            }
+        };
+        refreshHandler.postDelayed(refreshPoll, 1200);
+        ad.setOnDismissListener(dialog -> refreshHandler.removeCallbacks(refreshPoll));
+        refresh.run();
+
+        toggleButton.setOnClickListener(v -> {
+            TextView tv = (TextView) v;
+            if (sftpOption.contentEquals(securityInput.getText())) {
+                if (stop.equals(tv.getText().toString())) {
+                    activity.stopService(new Intent(activity, SftpServerService.class));
+                    Extensions.showMessage(activity, activity.rss.getString(R.string.sftp_server_stopped_toast));
+                } else {
+                    startSftpFromDialog(portInput, userInput, passInput, tv);
+                }
+                return;
+            }
+            boolean wasStarted = stop.equals(tv.getText().toString());
+            tv.setText(wasStarted ? start : stop);
+            portInput.setEnabled(wasStarted);
+            userInput.setEnabled(wasStarted);
+            passInput.setEnabled(wasStarted);
+            pl.setEnabled(wasStarted);
+            if (wasStarted) {
+                if (ftpServer != null) ftpServer.stop();
+                ftpServer = null;
+                activity.stopService(serviceIntent);
+                Extensions.showMessage(activity, activity.rss.getString(R.string.ftp_server_stopped));
+            } else {
+                String user = userInput.getText().toString();
+                String pass = passInput.getText().toString();
+                int securityType = getSecurityTypeIndex(securityInput.getText().toString());
+
+                try {
+                    int port = Integer.parseInt(portInput.getText().toString().trim());
+                    Builder builder = new EZFtpServer.Builder()
+                            .setListenPort(port)
+                            .addUser(new EZFtpUser(user, pass, Environment.getExternalStorageDirectory().getPath(), EZFtpUserPermission.WRITE));
+                    if (securityType > 0) {
+                        boolean implicit = securityType == 2;
+                        File keystoreFile = FtpsCertificateUtil.ensureKeystore(new File(activity.getCacheDir(), "ftps-keystore.jks"));
+                        builder.setFtps(keystoreFile, FtpsCertificateUtil.getPasswordString(), implicit);
+                    }
+                    ftpServer = builder.create();
+                    ftpServer.start();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        activity.startForegroundService(serviceIntent);
+                    } else {
+                        activity.startService(serviceIntent);
+                    }
+                    Extensions.showMessage(activity, activity.rss.getString(R.string.ftp_server_started, port));
+                } catch (Exception e) {
+                    activity.stopService(serviceIntent);
+                    portInput.setEnabled(true);
+                    userInput.setEnabled(true);
+                    passInput.setEnabled(true);
+                    pl.setEnabled(true);
+                    if (ftpServer != null) ftpServer.stop();
+                    tv.setText(activity.rss.getString(R.string.start));
+                    e.printStackTrace();
+                    Snackbar sb = Snackbar.make(activity.findViewById(R.id.bottomBar), activity.rss.getString(R.string.failed_to_start_ftp_server, e.getMessage()), Snackbar.LENGTH_LONG);
+                    sb.setAction(R.string.error, v1 -> new ErrorUtil(activity).showError(e));
+                    sb.show();
+                }
+                BroadcastReceiver ftpStopReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (ad.isShowing()) {
+                            tv.setText(activity.rss.getString(R.string.start));
                             portInput.setEnabled(true);
                             userInput.setEnabled(true);
                             passInput.setEnabled(true);
-                            pl.setEnabled(true);
-                            if (ftpServer != null) ftpServer.stop();
-                            tv.setText(activity.rss.getString(R.string.start));
-                            e.printStackTrace();
-                            Snackbar sb = Snackbar.make(activity.findViewById(R.id.bottomBar), activity.rss.getString(R.string.failed_to_start_ftp_server, e.getMessage()), Snackbar.LENGTH_LONG);
-                            sb.setAction(R.string.error, v1 -> new ErrorUtil(activity).showError(e));
-                            sb.show();
+                            header.setEnabled(true);
                         }
-                        BroadcastReceiver ftpStopReceiver = new BroadcastReceiver() {
-                            @Override
-                            public void onReceive(Context context, Intent intent) {
-                                if (ad.isShowing()) {
-                                    tv.setText(activity.rss.getString(R.string.start));
-                                    portInput.setEnabled(true);
-                                    userInput.setEnabled(true);
-                                    passInput.setEnabled(true);
-                                    header.setEnabled(true);
-                                }
-                                activity.unregisterReceiver(this);
-                            }
-                        };
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            activity.registerReceiver(ftpStopReceiver, new IntentFilter("io.github.abdurazaaqmohammed.FTP_STOPPED"), Context.RECEIVER_NOT_EXPORTED);
-                        } else activity.registerReceiver(ftpStopReceiver, new IntentFilter("io.github.abdurazaaqmohammed.FTP_STOPPED"));
+                        activity.unregisterReceiver(this);
                     }
-                });
+                };
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    activity.registerReceiver(ftpStopReceiver, new IntentFilter("io.github.abdurazaaqmohammed.FTP_STOPPED"), Context.RECEIVER_NOT_EXPORTED);
+                } else activity.registerReceiver(ftpStopReceiver, new IntentFilter("io.github.abdurazaaqmohammed.FTP_STOPPED"));
+            }
+        });
+    }
+
+    /** Starts the embedded SFTP server from the FTP server dialog form. */
+    private void startSftpFromDialog(EditText portInput, EditText userInput, EditText passInput, TextView toggleButton) {
+        int port;
+        try {
+            port = Integer.parseInt(portInput.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            port = -1;
+        }
+        if (port < 1024 || port > 65535) {
+            portInput.setError(activity.rss.getString(R.string.sftp_server_port_invalid));
+            portInput.requestFocus();
+            return;
+        }
+        String username = userInput.getText().toString().trim();
+        if (!SftpServerConfig.isValidUsername(username)) {
+            userInput.setError(activity.rss.getString(R.string.sftp_server_username_invalid));
+            userInput.requestFocus();
+            return;
+        }
+        String password = passInput.getText().toString();
+        if (!SftpServerConfig.isValidPassword(password)) {
+            passInput.setError(activity.rss.getString(R.string.sftp_server_password_invalid));
+            passInput.requestFocus();
+            return;
+        }
+        // The FTP server in this dialog shares device storage, so SFTP exposes the same root.
+        File root = Environment.getExternalStorageDirectory();
+        if (!SftpServerConfig.isValidRoot(root)) {
+            Extensions.showMessage(activity, activity.rss.getString(R.string.sftp_server_root_invalid));
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(activity,
+                Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
+            activity.permissionLauncher().launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+        }
+        final SftpServerConfig config;
+        try {
+            config = new SftpServerConfig(port, username, password, root);
+        } catch (IllegalArgumentException e) {
+            Extensions.showMessage(activity, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            return;
+        }
+        if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
+            new MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.sftp_server_share_all_title)
+                    .setMessage(R.string.sftp_server_share_all_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.sftp_server_continue, (dialog, which) -> {
+                        SftpServerService.markSharedRootConfirmed(activity, config.root);
+                        startSftp(config, toggleButton);
+                    }).show();
+            return;
+        }
+        startSftp(config, toggleButton);
+    }
+
+    private void startSftp(SftpServerConfig config, TextView toggleButton) {
+        ContextCompat.startForegroundService(activity, SftpServerService.startIntent(activity, config));
+        // Startup is asynchronous: the button and fields reconcile through refreshPoll
+        // once the service reports active, and failures flip back to Start.
+        toggleButton.setText(activity.rss.getString(R.string.stop));
+        Extensions.showMessage(activity, activity.rss.getString(R.string.sftp_server_status_starting));
     }
 
     public void showFtpClientDialog() {

@@ -100,6 +100,7 @@ import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
 import io.github.abdurazaaqmohammed.feature.files.SidebarController;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.ui.viewer.MusicService;
 import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
 import io.github.abdurazaaqmohammed.feature.system.LogcatService;
@@ -3960,6 +3961,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // lives in FtpController, so both must be torn down.
         try {
             stopService(new Intent(this, FtpForegroundService.class));
+            stopService(new Intent(this, SftpServerService.class));
         } catch (Exception ignored) {
         }
         try {
