@@ -1282,6 +1282,8 @@ Strings are sent to the external service you configured.</string>
     <string name="shared_entry_elevated_path">Found via root/Shizuku. Browsing needs elevated access enabled.</string>
     <string name="shared_entry_needs_root">This path needs elevated access (e.g. /data/data). Enable root or Shizuku file access, then try again.</string>
     <string name="shared_entry_no_path_hint">No local path found (e.g. cloud-only or app-private content). Save it to storage first.</string>
+    <string name="shared_entry_other_profile">Shared from another profile</string>
+    <string name="shared_entry_other_profile_hint">This file is in another profile (e.g. the work profile), so it can\'t be located here. Use Save to folder to copy it.</string>
     <string name="shared_entry_potential_match">Potential match — a file with this name was found on storage, but verify it is the right one.</string>
     <string name="shared_entry_nothing_to_save">Nothing to save.</string>
     <string name="shared_entry_no_text">Not a text file.</string>
