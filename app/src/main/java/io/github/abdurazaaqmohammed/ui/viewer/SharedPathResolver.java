@@ -85,6 +85,12 @@ public final class SharedPathResolver {
          * of presenting them as the definite file.
          */
         public boolean potential;
+        /**
+         * True when the content was shared from another Android user/profile
+         * (e.g. the work profile). Its file lives in that profile's storage,
+         * which this process cannot see, so no lookup is attempted.
+         */
+        public boolean otherProfile;
         public String displayName;
         public long size = -1;
     }
@@ -125,6 +131,18 @@ public final class SharedPathResolver {
         } catch (Exception ignored) {
         }
         log("meta: name=" + r.displayName + " size=" + r.size);
+
+        // 0. Cross-profile share (work profile -> personal or back). The system
+        // forwards such Uris as content://<userId>@<authority>/..., and the file
+        // sits in the other profile's storage (/storage/emulated/<userId>, its
+        // /data/user/<userId>), which no step below can reach. Searching anyway
+        // only burns the whole budget and, worse, can "find" an unrelated file
+        // with the same name in this profile. Stop right away.
+        if (isFromOtherUser(uri)) {
+            log("step0 uri belongs to another user/profile, skipping lookup");
+            r.otherProfile = true;
+            return r;
+        }
 
         // 1. file:// — direct, no query at all. The exact path is known.
         try {
@@ -263,6 +281,26 @@ public final class SharedPathResolver {
         }
         log("resolve done: path=" + r.path + " inaccessible=" + r.inaccessible);
         return r;
+    }
+
+    /**
+     * True for content Uris whose authority carries a user id other than ours
+     * ("10@com.example.provider"). The framework adds that prefix when an
+     * intent crosses users/profiles.
+     */
+    public static boolean isFromOtherUser(Uri uri) {
+        if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())) return false;
+        String authority = uri.getEncodedAuthority();
+        if (authority == null) return false;
+        int at = authority.indexOf('@');
+        if (at <= 0) return false;
+        try {
+            int userId = Integer.parseInt(authority.substring(0, at));
+            int myUserId = android.os.Process.myUid() / 100000; // PER_USER_RANGE
+            return userId != myUserId;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static String nameForSearch(Uri uri, Result r) {
