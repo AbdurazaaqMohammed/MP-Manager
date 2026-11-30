@@ -254,9 +254,10 @@ public final class RecycleBin {
      * Returns true when the item ended up in the bin.
      */
     public static boolean moveToBin(Context context, File file, String reason) {
-        if (file == null || !file.exists() || isInsideBin(context, file)) return false;
+        if (file == null || !fileExists(context, file) || isInsideBin(context, file)) return false;
         long origLastMod = file.lastModified();
         File target = freeName(binDir(context), file.getName());
+        boolean isDir = isDir(context, file);
         try {
             if (file.renameTo(target)) {
                 target.setLastModified(origLastMod);
@@ -269,7 +270,19 @@ public final class RecycleBin {
             // Plain I/O failed (root-only path): stage through the elevated backend.
             if (PrivilegeManager.Files.fileOpsOn(context)) {
                 try {
-                    PrivilegeManager.Files.copyFile(context, file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    PrivilegeManager.Files.move(context, file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    if (target.exists()) {
+                        target.setLastModified(origLastMod);
+                        return record(context, file, target, reason, origLastMod);
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    if (isDir) {
+                        PrivilegeManager.Files.copyDir(context, file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    } else {
+                        PrivilegeManager.Files.copyFile(context, file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    }
                     PrivilegeManager.Files.delete(context, file.getAbsolutePath(), true);
                     target.setLastModified(origLastMod);
                     return record(context, file, target, reason, origLastMod);
@@ -345,6 +358,7 @@ public final class RecycleBin {
             target = new File(parent, stem + " (" + (++n) + ")" + ext);
         }
         long restoreTime = entry.lastModified > 0 ? entry.lastModified : entry.file.lastModified();
+        boolean isDir = isDir(context, entry.file);
         try {
             if (entry.file.renameTo(target)) {
                 target.setLastModified(restoreTime);
@@ -358,7 +372,20 @@ public final class RecycleBin {
             }
             if (PrivilegeManager.Files.fileOpsOn(context)) {
                 try {
-                    PrivilegeManager.Files.copyFile(context, entry.file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    PrivilegeManager.Files.move(context, entry.file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    if (fileExists(context, target)) {
+                        target.setLastModified(restoreTime);
+                        forget(context, entry, target);
+                        return new RestoreResult(target, wasRenamed);
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    if (isDir) {
+                        PrivilegeManager.Files.copyDir(context, entry.file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    } else {
+                        PrivilegeManager.Files.copyFile(context, entry.file.getAbsolutePath(), target.getAbsolutePath(), true);
+                    }
                     PrivilegeManager.Files.delete(context, entry.file.getAbsolutePath(), true);
                     target.setLastModified(restoreTime);
                     forget(context, entry, target);
@@ -460,7 +487,31 @@ public final class RecycleBin {
         try {
             if (PrivilegeManager.Files.fileOpsOn(context)) {
                 PrivilegeManager.Files.delete(context, f.getAbsolutePath(), true);
-                return !f.exists();
+                return !PrivilegeManager.Files.exists(context, f.getAbsolutePath());
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isDir(Context context, File f) {
+        if (f == null) return false;
+        if (f.isDirectory()) return true;
+        try {
+            if (PrivilegeManager.Files.fileOpsOn(context)) {
+                return PrivilegeManager.Files.isDirectory(context, f.getAbsolutePath());
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static boolean fileExists(Context context, File f) {
+        if (f == null) return false;
+        if (f.exists()) return true;
+        try {
+            if (PrivilegeManager.Files.fileOpsOn(context)) {
+                return PrivilegeManager.Files.exists(context, f.getAbsolutePath());
             }
         } catch (Exception ignored) {
         }
