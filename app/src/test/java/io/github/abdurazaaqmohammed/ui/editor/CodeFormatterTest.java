@@ -52,4 +52,24 @@ public class CodeFormatterTest {
         assertTrue(CodeFormatter.isXml("<root></root>", "test.xml", null));
         assertFalse(CodeFormatter.isJson("plain text", "test.txt", null));
     }
+
+    @Test
+    public void testXmlPreservesQuotedAttributeAnglesAndSpaces() throws Exception {
+        String xml = "<root><item expr=\"a > b\" label=\"keep   spaces\"/></root>";
+        String formatted = CodeFormatter.format(xml, "layout.xml", "text.xml", "  ");
+        assertTrue(formatted.contains("expr=\"a > b\""));
+        assertTrue(formatted.contains("label=\"keep   spaces\""));
+
+        String compressed = CodeFormatter.compress(formatted, "layout.xml", "text.xml");
+        assertTrue(compressed.contains("expr=\"a > b\""));
+        assertTrue(compressed.contains("label=\"keep   spaces\""));
+    }
+
+    @Test
+    public void testBrokenJsonAndSmaliFormatting() throws Exception {
+        assertEquals("{\"unclosed\": [1, 2", CodeFormatter.format("{\"unclosed\": [1, 2", "bad.json", "source.json"));
+        String smali = ".method public foo()V\nconst/4 v0, 0x1\nreturn-void\n.end method";
+        String formattedSmali = CodeFormatter.format(smali, "Foo.smali", "source.smali");
+        assertTrue(formattedSmali.contains("    const/4 v0, 0x1"));
+    }
 }

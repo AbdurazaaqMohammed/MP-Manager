@@ -140,6 +140,7 @@ public class CompareTextActivity extends BaseActivity {
         searchInput = findViewById(R.id.text_search_input);
 
         diffAdapter = new DiffAdapter();
+        diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
 

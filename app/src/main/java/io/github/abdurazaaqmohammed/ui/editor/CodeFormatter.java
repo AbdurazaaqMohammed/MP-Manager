@@ -2,8 +2,10 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import java.util.Locale;
 
+import modder.hub.dexeditor.smali.SmaliIndentFormatter;
+
 /**
- * Fast, streaming formatter and minifier for code documents (JSON, XML, and plain text).
+ * Fast, streaming formatter and minifier for code documents (JSON, XML, Smali, and general text).
  * <p>
  * Operates in a single streaming pass without allocating heavy object trees, allowing
  * multi-megabyte files (e.g. 4MB+ JSON/XML) to be formatted or compressed in milliseconds
@@ -14,7 +16,7 @@ public final class CodeFormatter {
     private CodeFormatter() {}
 
     /**
-     * Formats code according to detected format (JSON, XML, or general text).
+     * Formats code according to detected format (JSON, XML, Smali, or general text).
      */
     public static String format(CharSequence text, String fileName, String scope) throws Exception {
         return format(text, fileName, scope, "  ");
@@ -26,6 +28,9 @@ public final class CodeFormatter {
     public static String format(CharSequence text, String fileName, String scope, String indent) throws Exception {
         if (text == null || text.length() == 0) return "";
         String input = text.toString();
+        if (isSmali(fileName, scope)) {
+            return SmaliIndentFormatter.format(input);
+        }
         if (isJson(input, fileName, scope)) {
             return formatJson(input, indent);
         }
@@ -33,6 +38,11 @@ public final class CodeFormatter {
             return formatXml(input, indent);
         }
         return formatGeneral(input);
+    }
+
+    private static boolean isSmali(String fileName, String scope) {
+        if (fileName != null && fileName.toLowerCase(Locale.ROOT).endsWith(".smali")) return true;
+        return scope != null && scope.contains("smali");
     }
 
     /**
@@ -78,10 +88,11 @@ public final class CodeFormatter {
         if (json == null || json.isEmpty()) return json;
         String ind = indent != null ? indent : "  ";
         int len = json.length();
-        StringBuilder out = new StringBuilder(len + 1024);
+        StringBuilder out = new StringBuilder(len + Math.min(len / 4, 4096));
         int depth = 0;
         boolean inString = false;
         boolean escape = false;
+        boolean sawToken = false;
 
         for (int i = 0; i < len; i++) {
             char c = json.charAt(i);
@@ -98,42 +109,50 @@ public final class CodeFormatter {
                 continue;
             }
 
-            if (c == '"') {
-                inString = true;
-                out.append(c);
-                continue;
-            }
-
             if (Character.isWhitespace(c)) {
                 continue;
             }
+            sawToken = true;
 
-            if (c == '{' || c == '[') {
+            if (c == '"') {
+                inString = true;
                 out.append(c);
+            } else if (c == '{' || c == '[') {
+                char closing = (c == '{') ? '}' : ']';
                 int next = nextNonWhitespace(json, i + 1, len);
-                if (next < len && ((c == '{' && json.charAt(next) == '}') || (c == '[' && json.charAt(next) == ']'))) {
-                    out.append(json.charAt(next));
+                if (next < len && json.charAt(next) == closing) {
+                    out.append(c).append(closing);
                     i = next;
                 } else {
+                    out.append(c).append('\n');
                     depth++;
-                    out.append('\n');
                     appendIndent(out, ind, depth);
                 }
             } else if (c == '}' || c == ']') {
-                depth = Math.max(0, depth - 1);
+                depth--;
+                if (depth < 0) {
+                    return json;
+                }
                 out.append('\n');
                 appendIndent(out, ind, depth);
                 out.append(c);
             } else if (c == ',') {
-                out.append(c).append('\n');
+                out.append(",\n");
                 appendIndent(out, ind, depth);
             } else if (c == ':') {
-                out.append(c).append(' ');
+                out.append(": ");
             } else {
                 out.append(c);
             }
         }
-        return out.toString().trim();
+
+        if (!sawToken || inString || depth != 0) {
+            return json;
+        }
+        if (json.endsWith("\n")) {
+            out.append('\n');
+        }
+        return out.toString();
     }
 
     public static String compressJson(String json) {
@@ -184,6 +203,22 @@ public final class CodeFormatter {
     // XML Fast Streaming Formatter & Compressor
     // ==========================================
 
+    private static int findXmlTagEnd(String xml, int start) {
+        char quote = 0;
+        int len = xml.length();
+        for (int i = start + 1; i < len; i++) {
+            char ch = xml.charAt(i);
+            if (quote != 0) {
+                if (ch == quote) quote = 0;
+            } else if (ch == '"' || ch == '\'') {
+                quote = ch;
+            } else if (ch == '>') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public static String formatXml(String xml, String indent) {
         if (xml == null || xml.isEmpty()) return xml;
         String ind = indent != null ? indent : "  ";
@@ -194,7 +229,7 @@ public final class CodeFormatter {
         while (i < len) {
             char c = xml.charAt(i);
             if (c == '<') {
-                int tagEnd = xml.indexOf('>', i);
+                int tagEnd = findXmlTagEnd(xml, i);
                 if (tagEnd < 0) {
                     out.append(xml.substring(i));
                     break;
@@ -228,7 +263,7 @@ public final class CodeFormatter {
                         String textContent = xml.substring(i, nextOpen).trim();
                         if (!textContent.isEmpty()) {
                             if (xml.startsWith("</", nextOpen)) {
-                                int closeEnd = xml.indexOf('>', nextOpen);
+                                int closeEnd = findXmlTagEnd(xml, nextOpen);
                                 if (closeEnd > 0) {
                                     out.append(textContent).append(xml, nextOpen, closeEnd + 1).append('\n');
                                     i = closeEnd + 1;
@@ -261,23 +296,33 @@ public final class CodeFormatter {
         int len = xml.length();
         int i = 0;
         boolean inTag = false;
+        char attrQuote = 0;
         while (i < len) {
             char c = xml.charAt(i);
-            if (c == '<') {
-                inTag = true;
-                out.append(c);
-                i++;
-            } else if (c == '>') {
-                inTag = false;
-                out.append(c);
-                i++;
-            } else if (inTag) {
-                if (Character.isWhitespace(c)) {
+            if (inTag) {
+                if (attrQuote != 0) {
+                    out.append(c);
+                    if (c == attrQuote) attrQuote = 0;
+                    i++;
+                } else if (c == '"' || c == '\'') {
+                    attrQuote = c;
+                    out.append(c);
+                    i++;
+                } else if (c == '>') {
+                    inTag = false;
+                    out.append(c);
+                    i++;
+                } else if (Character.isWhitespace(c)) {
                     out.append(' ');
                     while (i + 1 < len && Character.isWhitespace(xml.charAt(i + 1))) i++;
+                    i++;
                 } else {
                     out.append(c);
+                    i++;
                 }
+            } else if (c == '<') {
+                inTag = true;
+                out.append(c);
                 i++;
             } else {
                 if (Character.isWhitespace(c)) {

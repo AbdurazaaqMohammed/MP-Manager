@@ -11,6 +11,8 @@ import com.github.junrar.Archive;
 import com.github.junrar.exception.RarException;
 import com.github.junrar.rarfile.FileHeader;
 
+import androidx.annotation.Nullable;
+
 import io.github.abdurazaaqmohammed.feature.payload.PayloadEntry;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
@@ -305,6 +307,43 @@ public final class ArchiveBrowseUtil {
         }
     }
 
+    /** True when the entry file name looks like an Android OTA payload image. */
+    public static boolean isPayloadFileName(String name) {
+        if (name == null || name.isEmpty()) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return "payload.bin".equals(lower)
+                || lower.endsWith(".payload")
+                || (lower.endsWith(".bin") && lower.contains("payload"));
+    }
+
+    /**
+     * Splits a nested payload path inside a ZIP (e.g. {@code "ota/payload.bin/boot.img"} or
+     * {@code "firmware_payload.bin"}) into {@code {payloadZipPath, innerPartitionName}}, or returns
+     * {@code null} when no segment matches an OTA payload file name.
+     */
+    @Nullable
+    public static String[] splitNestedPayloadPath(String entryPath) {
+        if (entryPath == null || entryPath.isEmpty()) return null;
+        String clean = entryPath.replace('\\', '/');
+        while (clean.startsWith("/")) clean = clean.substring(1);
+        while (clean.endsWith("/")) clean = clean.substring(0, clean.length() - 1);
+        if (clean.isEmpty()) return null;
+        int start = 0;
+        int len = clean.length();
+        while (start <= len) {
+            int slash = clean.indexOf('/', start);
+            String seg = slash == -1 ? clean.substring(start) : clean.substring(start, slash);
+            if (isPayloadFileName(seg)) {
+                String payloadPath = slash == -1 ? clean : clean.substring(0, slash);
+                String inner = slash == -1 ? "" : clean.substring(slash + 1);
+                return new String[]{payloadPath, inner};
+            }
+            if (slash == -1) break;
+            start = slash + 1;
+        }
+        return null;
+    }
+
     /**
      * Opens one entry for reading. The returned stream owns whatever archive
      * handle backs it and closes it when closed.
@@ -314,9 +353,8 @@ public final class ArchiveBrowseUtil {
         String want = stripSlash(normalize(entryPath));
         switch (type) {
             case ZIP: {
-                int payloadIdx = entryPath.indexOf("payload.bin/");
-                if (payloadIdx == -1) payloadIdx = entryPath.indexOf(".payload/");
-                if (payloadIdx != -1) {
+                String[] nested = splitNestedPayloadPath(entryPath);
+                if (nested != null && !nested[1].isEmpty()) {
                     File tmp = File.createTempFile("mp_payload_entry_", ".img");
                     try {
                         extractEntry(archive, entryPath, tmp);
@@ -425,14 +463,9 @@ public final class ArchiveBrowseUtil {
     public static void extractEntry(File archive, String entryPath, File outFile) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         if (type == ArchiveType.ZIP) {
-            int payloadIdx = entryPath.indexOf("payload.bin/");
-            if (payloadIdx == -1) payloadIdx = entryPath.indexOf(".payload/");
-            if (payloadIdx != -1) {
-                int sepLen = entryPath.contains("payload.bin/") ? "payload.bin/".length() : ".payload/".length();
-                int nameLen = entryPath.contains("payload.bin/") ? "payload.bin".length() : ".payload".length();
-                String payloadZipPath = entryPath.substring(0, payloadIdx + nameLen);
-                String partitionName = entryPath.substring(payloadIdx + sepLen);
-                extractNestedPayloadEntry(archive, payloadZipPath, partitionName, outFile);
+            String[] nested = splitNestedPayloadPath(entryPath);
+            if (nested != null && !nested[1].isEmpty()) {
+                extractNestedPayloadEntry(archive, nested[0], nested[1], outFile);
                 return;
             }
             ZipCompat.extractEntry(archive, entryPath, outFile);

@@ -1618,6 +1618,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void formatCurrentDocument() {
+        transformCurrentDocument(false);
+    }
+
+    public void compressCurrentDocument() {
+        transformCurrentDocument(true);
+    }
+
+    private void transformCurrentDocument(boolean compress) {
         if (editor == null) return;
         Activity act = getActivity();
         if (!editor.isEditable()) {
@@ -1625,14 +1633,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             return;
         }
         if (loadingProgress != null) loadingProgress.setVisibility(View.VISIBLE);
-        if (act != null) Extensions.showMessage(act, getString(R.string.formatting_code));
+        if (act != null) {
+            Extensions.showMessage(act, getString(compress ? R.string.compressing_code : R.string.formatting_code));
+        }
 
         final String code = getCode();
         Context ctx = getContext();
         final String currentScope = ctx != null ? currentEffectiveScope(ctx) : null;
         final String name = fileName != null ? fileName : title;
         int tabSize = 4;
-        if (ctx != null) {
+        if (!compress && ctx != null) {
             try {
                 tabSize = Integer.parseInt(ctx.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE)
                         .getString("pref_tab_size", "4"));
@@ -1644,68 +1654,26 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         AppExecutors.io().execute(() -> {
             try {
-                String formatted = CodeFormatter.format(code, name, currentScope, indent);
+                String result = compress
+                        ? CodeFormatter.compress(code, name, currentScope)
+                        : CodeFormatter.format(code, name, currentScope, indent);
                 AppExecutors.runOnUiIfAlive(act, () -> {
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (editor == null || !isAdded()) return;
-                    if (formatted != null && !formatted.equals(code)) {
+                    if (result != null && !result.equals(code)) {
                         Content content = editor.getText();
                         content.beginBatchEdit();
                         try {
                             int lastLine = content.getLineCount() - 1;
                             int lastCol = content.getColumnCount(lastLine);
-                            content.replace(0, 0, lastLine, lastCol, formatted);
+                            content.replace(0, 0, lastLine, lastCol, result);
                         } finally {
                             content.endBatchEdit();
                         }
                     }
-                    if (act != null) Extensions.showMessage(act, getString(R.string.code_formatted));
-                });
-            } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(act, () -> {
-                    if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
-                    if (act != null && isAdded()) {
-                        String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                        Extensions.showMessage(act, getString(R.string.format_failed, msg));
+                    if (act != null) {
+                        Extensions.showMessage(act, getString(compress ? R.string.code_compressed : R.string.code_formatted));
                     }
-                });
-            }
-        });
-    }
-
-    public void compressCurrentDocument() {
-        if (editor == null) return;
-        Activity act = getActivity();
-        if (!editor.isEditable()) {
-            if (act != null) Extensions.showMessage(act, getString(R.string.read_only));
-            return;
-        }
-        if (loadingProgress != null) loadingProgress.setVisibility(View.VISIBLE);
-        if (act != null) Extensions.showMessage(act, getString(R.string.compressing_code));
-
-        final String code = getCode();
-        Context ctx = getContext();
-        final String currentScope = ctx != null ? currentEffectiveScope(ctx) : null;
-        final String name = fileName != null ? fileName : title;
-
-        AppExecutors.io().execute(() -> {
-            try {
-                String compressed = CodeFormatter.compress(code, name, currentScope);
-                AppExecutors.runOnUiIfAlive(act, () -> {
-                    if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
-                    if (editor == null || !isAdded()) return;
-                    if (compressed != null && !compressed.equals(code)) {
-                        Content content = editor.getText();
-                        content.beginBatchEdit();
-                        try {
-                            int lastLine = content.getLineCount() - 1;
-                            int lastCol = content.getColumnCount(lastLine);
-                            content.replace(0, 0, lastLine, lastCol, compressed);
-                        } finally {
-                            content.endBatchEdit();
-                        }
-                    }
-                    if (act != null) Extensions.showMessage(act, getString(R.string.code_compressed));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(act, () -> {

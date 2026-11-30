@@ -166,10 +166,6 @@ public class EditorHelper {
                 tabSize = Integer.parseInt(prefs.getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
             props.deleteMultiSpaces = prefs.getBoolean("pref_use_spaces", true) ? tabSize : 1;
-
-            // Disable aggressive drag-selection on swipe/scroll to allow smooth horizontal panning
-            // without accidentally selecting text when swiping across long lines
-            props.dragSelectAfterLongPress = prefs.getBoolean("pref_drag_select_after_long_press", false);
         }
 
         // 8. Invisible characters (Anti-Obfuscation)

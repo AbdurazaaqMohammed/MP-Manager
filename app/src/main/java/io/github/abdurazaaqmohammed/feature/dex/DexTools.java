@@ -923,22 +923,19 @@ public class DexTools {
         if(zipEntry.isDirectory()) context.loadZipFolderInPane(zipFile, fullPath, pane1, false);
         else {
             final String name = zipEntry.getName();
-            final boolean isPayloadCandidate = "payload.bin".equalsIgnoreCase(name)
-                    || name.endsWith(".payload")
-                    || (name.endsWith(".bin") && (fullPath.toLowerCase(java.util.Locale.ROOT).contains("payload") || name.toLowerCase(java.util.Locale.ROOT).contains("payload")));
-            if (isPayloadCandidate) {
-                boolean isPayload = false;
-                try (InputStream in = io.github.abdurazaaqmohammed.util.archive.ZipCompat.openEntry(zipFile, fullPath)) {
-                    isPayload = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(in);
-                } catch (Exception ignored) {
-                }
-                if (isPayload) {
-                    context.loadZipFolderInPane(zipFile, fullPath, pane1, true);
-                    return;
-                }
-            }
             AppExecutors.io().execute(() -> {
                 try {
+                    if (ArchiveBrowseUtil.isZipLike(zipFile) && ArchiveBrowseUtil.isPayloadFileName(name)) {
+                        boolean isPayload = false;
+                        try (InputStream in = io.github.abdurazaaqmohammed.util.archive.ZipCompat.openEntry(zipFile, fullPath)) {
+                            isPayload = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(in);
+                        } catch (Exception ignored) {
+                        }
+                        if (isPayload) {
+                            context.handler.post(() -> context.loadZipFolderInPane(zipFile, fullPath, pane1, true));
+                            return;
+                        }
+                    }
                     String outputDir = context.getCacheDir() + File.separator + UUID.randomUUID();
                     File tempFolder = new File(outputDir);
                     tempFolder.mkdir();

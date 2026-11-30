@@ -154,6 +154,8 @@ public class CompareDexActivity extends BaseActivity {
             if (horizontalScroller != null && horizontalScroller.computeScrollOffset()) {
                 applyHorizontalScroll(horizontalScroller.getCurrX());
                 if (diffListView != null) diffListView.postOnAnimation(this);
+            } else if (selectionOverlay != null && !selectionOverlay.isDragging()) {
+                selectionOverlay.revealActionMode();
             }
         }
     };
@@ -362,10 +364,17 @@ public class CompareDexActivity extends BaseActivity {
             private boolean isDraggingHorizontal;
             private VelocityTracker velocityTracker;
 
+            private void recycleTracker() {
+                if (velocityTracker != null) {
+                    velocityTracker.recycle();
+                    velocityTracker = null;
+                }
+            }
+
             @Override
             public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
                 if (wordWrap) return false;
-                if (selectionOverlay != null && selectionOverlay.hasActiveSelection()) {
+                if (selectionOverlay != null && selectionOverlay.isDragging()) {
                     return false;
                 }
 
@@ -385,6 +394,10 @@ public class CompareDexActivity extends BaseActivity {
                             horizontalScroller.abortAnimation();
                             rv.removeCallbacks(horizontalFlingRunnable);
                             isDraggingHorizontal = true;
+                            if (selectionOverlay != null) {
+                                selectionOverlay.cancelPendingGesture();
+                                selectionOverlay.hideActionModeTemporarily(2500);
+                            }
                             if (rv.getParent() != null) {
                                 rv.getParent().requestDisallowInterceptTouchEvent(true);
                             }
@@ -395,9 +408,16 @@ public class CompareDexActivity extends BaseActivity {
                         float dx = e.getX() - downX;
                         float dy = e.getY() - downY;
                         if (!isDraggingHorizontal) {
-                            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.15f) {
+                            if (selectionOverlay != null && Math.hypot(dx, dy) > touchSlop * 0.5f) {
+                                selectionOverlay.cancelPendingGesture();
+                            }
+                            if (computeMaxScrollX() > 0 && Math.abs(dx) > touchSlop * 0.75f && Math.abs(dx) > Math.abs(dy)) {
                                 isDraggingHorizontal = true;
                                 lastX = e.getX();
+                                if (selectionOverlay != null) {
+                                    selectionOverlay.cancelPendingGesture();
+                                    selectionOverlay.hideActionModeTemporarily(2500);
+                                }
                                 if (rv.getParent() != null) {
                                     rv.getParent().requestDisallowInterceptTouchEvent(true);
                                 }
@@ -407,6 +427,7 @@ public class CompareDexActivity extends BaseActivity {
                     }
                     case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         isDraggingHorizontal = false;
+                        recycleTracker();
                     }
                 }
                 return isDraggingHorizontal;
@@ -435,6 +456,7 @@ public class CompareDexActivity extends BaseActivity {
                         }
                     }
                     case MotionEvent.ACTION_UP -> {
+                        boolean flinging = false;
                         if (isDraggingHorizontal) {
                             velocityTracker.computeCurrentVelocity(1000, maxFlingVelocity);
                             float vx = velocityTracker.getXVelocity();
@@ -442,20 +464,21 @@ public class CompareDexActivity extends BaseActivity {
                                 int maxScroll = computeMaxScrollX();
                                 horizontalScroller.fling(horizontalScrollX, 0, (int) -vx, 0, 0, maxScroll, 0, 0);
                                 rv.postOnAnimation(horizontalFlingRunnable);
+                                flinging = true;
                             }
                         }
-                        isDraggingHorizontal = false;
-                        if (velocityTracker != null) {
-                            velocityTracker.recycle();
-                            velocityTracker = null;
+                        if (!flinging && selectionOverlay != null && !selectionOverlay.isDragging()) {
+                            selectionOverlay.revealActionMode();
                         }
+                        isDraggingHorizontal = false;
+                        recycleTracker();
                     }
                     case MotionEvent.ACTION_CANCEL -> {
-                        isDraggingHorizontal = false;
-                        if (velocityTracker != null) {
-                            velocityTracker.recycle();
-                            velocityTracker = null;
+                        if (selectionOverlay != null && !selectionOverlay.isDragging()) {
+                            selectionOverlay.revealActionMode();
                         }
+                        isDraggingHorizontal = false;
+                        recycleTracker();
                     }
                 }
             }

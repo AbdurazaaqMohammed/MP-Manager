@@ -181,10 +181,10 @@ public class ArchiveUtil {
                 if (listener != null) listener.checkpoint();
                 String name = e.getName().replace('\\', '/');
                 if (name.isEmpty() || "TRAILER!!!".equals(name)) continue;
-                File target = new File(destDir, name);
+                File target = resolveDestFile(destDir, name);
                 if (e.isDirectory()) {
                     target.mkdirs();
-                } else {
+                } else if (!target.equals(destDir)) {
                     File parent = target.getParentFile();
                     if (parent != null && !parent.exists()) parent.mkdirs();
                     if (listener != null) listener.onFile(archive, target);
@@ -211,10 +211,10 @@ public class ArchiveUtil {
                 if (listener != null) listener.checkpoint();
                 String name = e.getName().replace('\\', '/').trim();
                 if (name.isEmpty()) continue;
-                File target = new File(destDir, name);
+                File target = resolveDestFile(destDir, name);
                 if (e.isDirectory()) {
                     target.mkdirs();
-                } else {
+                } else if (!target.equals(destDir)) {
                     File parent = target.getParentFile();
                     if (parent != null && !parent.exists()) parent.mkdirs();
                     if (listener != null) listener.onFile(archive, target);

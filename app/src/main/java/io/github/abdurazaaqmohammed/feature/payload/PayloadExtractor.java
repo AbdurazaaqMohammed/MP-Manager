@@ -88,6 +88,7 @@ public final class PayloadExtractor {
     private static void extractPartitionCore(RandomAccessFile src, RandomAccessFile dst,
                                              int blockSize, long dataOffsetBase,
                                              PayloadEntry entry, ProgressManager pm) throws IOException {
+        dst.setLength(0);
         if (blockSize <= 0) blockSize = 4096;
         long totalOps = entry.operations.size();
         long processedOps = 0;
@@ -144,6 +145,7 @@ public final class PayloadExtractor {
         byte[] zeroBlock = new byte[blockSize];
 
         try (RandomAccessFile dst = new RandomAccessFile(outFile, "rw")) {
+            dst.setLength(0);
             InputStream is = null;
             long currentStreamPos = 0;
             try {
@@ -225,8 +227,10 @@ public final class PayloadExtractor {
                 try (InputStream is = new MpZstdInputStream(new ByteArrayInputStream(data))) {
                     return readAllBytes(is);
                 }
+            case PayloadEntry.InstallOp.TYPE_DISCARD:
+                return new byte[0];
             default:
-                return data;
+                throw new IOException("Unsupported incremental OTA operation type: " + type);
         }
     }
 

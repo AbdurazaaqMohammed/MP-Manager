@@ -32,7 +32,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -239,6 +238,8 @@ public class HexEditorActivity extends BaseActivity {
     // Search panel state
     private void closeSearchPanel() {
         if (searchValue != null) searchValue.setText("");
+        lastPattern = null;
+        lastMatchPos = -1;
         View focus = getCurrentFocus();
         if (focus != null) focus.clearFocus();
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -520,6 +521,8 @@ public class HexEditorActivity extends BaseActivity {
         dropdown.setText(DATA_TYPES.get(initialIdx), false);
         dropdown.setInputType(android.text.InputType.TYPE_NULL);
         dropdown.setFocusable(false);
+        dropdown.setFocusableInTouchMode(false);
+        dropdown.setLongClickable(false);
         dropdown.setClickable(true);
         dropdown.setOnClickListener(v -> {
             int currentIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
