@@ -204,7 +204,8 @@ public class ArscTextActivity extends BaseActivity {
         fragment = UnifiedEditorFragment.newInstance(null, "ArscText", null, UnifiedEditorFragment.TYPE_TEXT);
         getSupportFragmentManager().beginTransaction().replace(R.id.arsc_text_editor_container, fragment).commit();
         getSupportFragmentManager().executePendingTransactions();
-        fragment.setFileName(typeInfo != null ? "type_info.xml" : "resources.json");
+        fragment.setArscResourceSyntax(typeInfo == null);
+        fragment.setFileName(typeInfo != null ? "type_info.xml" : "resources.xml");
         fragment.setCallback(new UnifiedEditorFragment.EditorCallback() {
             public void onContentModified(String className) {
                 if (!loadingText) {

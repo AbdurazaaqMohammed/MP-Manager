@@ -12,7 +12,6 @@ import com.reandroid.arsc.value.ResValue;
 import com.reandroid.arsc.value.ValueType;
 import com.reandroid.graphics.AndroidColor;
 
-import org.json.JSONObject;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -1231,7 +1230,7 @@ public class ArscData {
     public static final int TEXT_ENTRY_CAP = 5000;
 
     public static String typeBlockText(TypeBlock tb, int cap) {
-        JSONObject obj = new JSONObject();
+        StringBuilder text = new StringBuilder();
         try {
             List<Entry> entries = tb.listEntries(true);
             int n = 0;
@@ -1244,12 +1243,12 @@ public class ArscData {
                     continue;
                 }
                 if (name == null) continue;
-                obj.put(name, entryValue(e));
+                text.append(ArscResourceText.serializeLine(name, entryValue(e))).append('\n');
                 if (++n >= cap) break;
             }
-            return obj.toString(2);
+            return text.toString();
         } catch (Exception ex) {
-            return "{}";
+            return "";
         }
     }
 
@@ -1347,14 +1346,12 @@ public class ArscData {
     }
 
     public TextApplyResult applyTypeBlockText(TypeBlock tb, String text) throws Exception {
-        JSONObject obj = new JSONObject(text);
+        List<ArscResourceText.Entry> parsed = ArscResourceText.parse(text);
         TextApplyResult r = new TextApplyResult();
-        Iterator<String> keys = obj.keys();
-        while (keys.hasNext()) {
-            String name = keys.next();
+        for (ArscResourceText.Entry item : parsed) {
+            String name = item.name;
             if (name == null || name.isEmpty()) continue;
-            Object v = obj.opt(name);
-            String vs = (v == null || v == JSONObject.NULL) ? "" : v.toString();
+            String vs = item.value == null ? "" : item.value;
             Entry en = null;
             boolean isNew = false;
             try {
@@ -1379,6 +1376,18 @@ public class ArscData {
                     continue;
                 }
             } catch (Exception ignored) {
+            }
+            if (!isNew && vs.equals(entryValue(en))) {
+                // Untouched entry: the displayed form of some types (dimensions,
+                // references, ...) cannot always be re-encoded by parseNumber.
+                // Leave the raw value/value type alone and do not mark it dirty.
+                continue;
+            }
+            if (isNew) {
+                try {
+                    if (en.getValueType() == null) en.setValueAsString("");
+                } catch (Exception ignored) {
+                }
             }
             if (setEntryValue(en, vs)) {
                 if (isNew) r.created++;
