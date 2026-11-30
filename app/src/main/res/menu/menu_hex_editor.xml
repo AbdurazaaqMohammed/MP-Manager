@@ -30,13 +30,6 @@
         app:showAsAction="ifRoom" />
 
     <item
-        android:id="@+id/action_search"
-        android:title="@string/search"
-        app:iconTint="?attr/colorOnSurface"
-        android:icon="@drawable/ic_inspect"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/action_inspector"
         android:title="@string/inspector"
         app:iconTint="?attr/colorOnSurface"
