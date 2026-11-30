@@ -2034,9 +2034,6 @@
     <string name="upper_case">أحرف كبيرة</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">تم تصدير الأيقونة إلى %1$s</string>
-    <string name="free_style">Free Style</string>
-    <string name="select_images">اختر الصور</string>
-    <string name="collage_saved">تم حفظ الصورة المجمعة في %1$s</string>
     <string name="apply_crop">تطبيق القص</string>
     <string name="crop_canvas">قص اللوحة</string>
 

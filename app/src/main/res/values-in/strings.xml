@@ -2076,9 +2076,6 @@
     <string name="upper_case">Huruf besar</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Ikon diekspor ke %1$s</string>
-    <string name="free_style">Gaya Bebas</string>
-    <string name="select_images">Pilih Gambar</string>
-    <string name="collage_saved">Kolase gambar disimpan ke %1$s</string>
     <string name="apply_crop">Terapkan Pangkas</string>
     <string name="split_file">Pecah</string>
     <string name="merge_split_files">Gabungkan berkas terpecah</string>

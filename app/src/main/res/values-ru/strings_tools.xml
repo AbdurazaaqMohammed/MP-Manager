@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">Подключения FTP, WebDAV и SMB</string>
     <string name="tool_layout_subtitle">Просмотр приложения и его макета на экране</string>
     <string name="tool_color_subtitle">Выбор цвета с любого экрана</string>
-    <string name="tool_freestyle_subtitle">Создание и редактирование визуальных композиций</string>
     <string name="screen_ocr_title">Копирование текста с экрана</string>
     <string name="screen_ocr_subtitle">Офлайн-распознавание текста на экранах и изображениях</string>
 </resources>

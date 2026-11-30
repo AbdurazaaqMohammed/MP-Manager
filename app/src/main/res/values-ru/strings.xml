@@ -2084,9 +2084,6 @@
     <string name="upper_case">Верхний регистр</string>
     <string name="hash_label">ХЕШ</string>
     <string name="icon_saved">Значок экспортирован в %1$s</string>
-    <string name="free_style">Свободный стиль</string>
-    <string name="select_images">Выбрать изображения</string>
-    <string name="collage_saved">Коллаж сохранён в %1$s</string>
     <string name="apply_crop">Применить обрезку</string>
     <string name="split_file">Разделить</string>
     <string name="merge_split_files">Объединить разделённые файлы</string>

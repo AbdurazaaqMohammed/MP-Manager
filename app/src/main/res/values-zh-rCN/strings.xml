@@ -2127,9 +2127,6 @@ Layout Inspector
     <string name="upper_case">大写</string>
     <string name="hash_label">哈希</string>
     <string name="icon_saved">图标已导出到 %1$s</string>
-    <string name="free_style">自由拼贴</string>
-    <string name="select_images">选择图片</string>
-    <string name="collage_saved">图片拼贴已保存到 %1$s</string>
     <string name="apply_crop">应用裁剪</string>
     <string name="split_file">拆分</string>
     <string name="merge_split_files">合并拆分文件</string>

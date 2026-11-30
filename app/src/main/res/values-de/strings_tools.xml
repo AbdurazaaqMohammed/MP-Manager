@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP-, WebDAV- und SMB-Verbindungen</string>
     <string name="tool_layout_subtitle">App und Layout auf dem Bildschirm untersuchen</string>
     <string name="tool_color_subtitle">Farben auf jedem Bildschirm aufnehmen</string>
-    <string name="tool_freestyle_subtitle">Visuelle Kompositionen erstellen und bearbeiten</string>
     <string name="screen_ocr_title">Bildschirmtext kopieren</string>
     <string name="screen_ocr_subtitle">Offline-Texterkennung für Bildschirme und Bilder</string>
 </resources>

@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP, WebDAV and SMB connections</string>
     <string name="tool_layout_subtitle">Inspect the app and layout on screen</string>
     <string name="tool_color_subtitle">Pick colors from any screen</string>
-    <string name="tool_freestyle_subtitle">Create and edit visual compositions</string>
     <string name="screen_ocr_title">Copy text on screen</string>
     <string name="screen_ocr_subtitle">Offline OCR for screens and images</string>
 </resources>

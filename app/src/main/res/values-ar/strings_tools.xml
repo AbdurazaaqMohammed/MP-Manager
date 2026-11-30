@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">اتصالات FTP وWebDAV وSMB</string>
     <string name="tool_layout_subtitle">فحص التطبيق والتخطيط على الشاشة</string>
     <string name="tool_color_subtitle">التقاط الألوان من أي شاشة</string>
-    <string name="tool_freestyle_subtitle">إنشاء التصاميم المرئية وتحريرها</string>
     <string name="screen_ocr_title">نسخ النص من الشاشة</string>
     <string name="screen_ocr_subtitle">التعرف على نصوص الشاشات والصور دون اتصال</string>
 </resources>

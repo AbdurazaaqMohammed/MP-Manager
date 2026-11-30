@@ -2176,9 +2176,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="upper_case">Büyük harf</string>
     <string name="hash_label">KARMA</string>
     <string name="icon_saved">Simge şuraya dışa aktarıldı: %1$s</string>
-    <string name="free_style">Serbest Stil</string>
-    <string name="select_images">Görselleri Seç</string>
-    <string name="collage_saved">Görsel kolajı şuraya kaydedildi: %1$s</string>
     <string name="apply_crop">Kırpmayı Uygula</string>
     <string name="crop_canvas">Tuvali Kırp</string>
 

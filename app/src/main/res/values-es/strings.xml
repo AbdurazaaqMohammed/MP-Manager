@@ -2100,9 +2100,6 @@ Layout Inspector
     <string name="upper_case">Mayúsculas</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Icono exportado a %1$s</string>
-    <string name="free_style">Estilo libre</string>
-    <string name="select_images">Seleccionar imágenes</string>
-    <string name="collage_saved">Collage de imágenes guardado en %1$s</string>
     <string name="apply_crop">Aplicar recorte</string>
     <string name="split_file">Dividir</string>
     <string name="merge_split_files">Combinar archivos divididos</string>
