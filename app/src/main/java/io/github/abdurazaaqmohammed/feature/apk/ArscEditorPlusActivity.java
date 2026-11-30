@@ -65,14 +65,10 @@ import com.reandroid.arsc.value.ValueType;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -1237,35 +1233,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     private void openTypeInfo(ArscData.Node node) {
         if (node == null || node.parent == null || !(node.parent.tag instanceof SpecTypePair spec)) return;
-        try {
-            int typeId = spec.getId();
-            StringBuilder sb = new StringBuilder();
-            sb.append("<?xml version='1.0' encoding='utf-8' ?>\n");
-            sb.append(String.format(Locale.US, "<type id=\"0x%02x\">\n", typeId));
-
-            List<ResourceEntry> entries = ArscData.resourcesOf(spec);
-            Collections.sort(entries, (a, b) -> Integer.compare(a.getResourceId(), b.getResourceId()));
-            for (ResourceEntry entry : entries) {
-                if (entry == null) continue;
-                String name = entry.getName();
-                int resId = entry.getResourceId();
-                sb.append(String.format(Locale.US, "  <entry id=\"0x%08x\" name=\"%s\" />\n", resId, name != null ? name : ""));
-            }
-            sb.append("</type>\n");
-
-            String typeName = spec.getTypeName();
-            File tempXml = new File(getCacheDir(), (typeName != null ? typeName : "type") + "_type_info.xml");
-            try (FileOutputStream fos = new FileOutputStream(tempXml)) {
-                fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
-            }
-
-            Intent intent = new Intent(this, TextEditorActivity.class);
-            intent.setAction(Intent.ACTION_VIEW);
-            intent.setData(Uri.fromFile(tempXml));
-            startActivity(intent);
-        } catch (Exception e) {
-            Extensions.showMessage(this, "Failed to generate type-info: " + e.getMessage());
-        }
+        startActivityForResult(ArscTextActivity.createTypeInfoIntent(this, data, spec,
+                node.parent.key + "/type-info"), REQ_TEXT);
     }
 
     void openTextPage(TypeBlock tb, String highlightName) {

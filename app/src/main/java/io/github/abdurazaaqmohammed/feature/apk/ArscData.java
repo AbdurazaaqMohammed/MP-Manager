@@ -16,6 +16,7 @@ import org.json.JSONObject;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -23,8 +24,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -35,6 +38,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.ParserConfigurationException;
 
 public class ArscData {
 
@@ -1254,6 +1259,91 @@ public class ArscData {
         public int skippedComplex;
         public int invalid;
         public final List<String> badNames = new ArrayList<>();
+    }
+
+    public static String typeInfoText(SpecTypePair spec) {
+        StringBuilder text = new StringBuilder("<?xml version='1.0' encoding='utf-8' ?>\n");
+        text.append(String.format(Locale.US, "<type id=\"0x%02x\">\n", spec.getId()));
+        List<ResourceEntry> entries = resourcesOf(spec);
+        Collections.sort(entries, (a, b) -> Integer.compare(a.getResourceId(), b.getResourceId()));
+        for (ResourceEntry entry : entries) {
+            String name = escapeXml(entry.getName()).replace("\"", "&quot;")
+                    .replace("\t", "&#9;").replace("\n", "&#10;").replace("\r", "&#13;");
+            text.append(String.format(Locale.US, "  <entry id=\"0x%08x\" name=\"%s\" />\n",
+                    entry.getResourceId(), name));
+        }
+        return text.append("</type>\n").toString();
+    }
+
+    /** Rename by resource ID so every configuration keeps its value and identity. */
+    public TextApplyResult applyTypeInfoText(SpecTypePair spec, String text) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setExpandEntityReferences(false);
+        for (String feature : new String[]{"http://apache.org/xml/features/disallow-doctype-decl",
+                "http://xml.org/sax/features/external-general-entities",
+                "http://xml.org/sax/features/external-parameter-entities"}) {
+            try {
+                factory.setFeature(feature, feature.contains("disallow-doctype"));
+            } catch (ParserConfigurationException ignored) {
+                // Older Android parsers expose fewer features; reject doctypes below too.
+            }
+        }
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setEntityResolver((publicId, systemId) -> { throw new IOException("External entities are not supported."); });
+        Document document = builder.parse(new InputSource(new StringReader(text)));
+        if (document.getDoctype() != null) throw new IOException("Doctypes are not supported.");
+        Element root = document.getDocumentElement();
+        if (!"type".equals(root.getTagName()) || parseTypeInfoId(root.getAttribute("id")) != spec.getId()) {
+            throw new IOException("Keep the original type ID; type-info edits rename entries only.");
+        }
+        Map<Integer, ResourceEntry> entries = new LinkedHashMap<>();
+        for (ResourceEntry entry : resourcesOf(spec)) entries.put(entry.getResourceId(), entry);
+        Map<Integer, String> names = new LinkedHashMap<>();
+        NodeList children = root.getChildNodes();
+        // Validate the entire document before mutating the live table.
+        for (int i = 0; i < children.getLength(); i++) {
+            if (!(children.item(i) instanceof Element element)) continue;
+            if (!"entry".equals(element.getTagName()) || element.getElementsByTagName("*").getLength() != 0) {
+                throw new IOException("Expected an entry with its original ID and a name.");
+            }
+            int id = parseTypeInfoId(element.getAttribute("id"));
+            String name = element.getAttribute("name");
+            if (!entries.containsKey(id) || names.containsKey(id) || name.isEmpty()) {
+                throw new IOException("Each entry needs its original, unique ID and a non-empty name.");
+            }
+            names.put(id, name);
+        }
+        if (names.size() != entries.size()) {
+            throw new IOException("Keep all entries and their IDs; type-info edits rename entries only.");
+        }
+        TextApplyResult result = new TextApplyResult();
+        Map<ResourceEntry, String> previousNames = new LinkedHashMap<>();
+        for (Map.Entry<Integer, String> edit : names.entrySet()) {
+            ResourceEntry entry = entries.get(edit.getKey());
+            if (!edit.getValue().equals(entry.getName())) previousNames.put(entry, entry.getName());
+        }
+        try {
+            for (ResourceEntry entry : previousNames.keySet()) {
+                entry.setName(names.get(entry.getResourceId()));
+                result.updated++;
+            }
+        } catch (Exception e) {
+            for (Map.Entry<ResourceEntry, String> previous : previousNames.entrySet()) {
+                previous.getKey().setName(previous.getValue());
+            }
+            throw e;
+        }
+        if (result.updated > 0) pushHistory("Type-info edit (" + result.updated + ")", () -> {
+            for (Map.Entry<ResourceEntry, String> previous : previousNames.entrySet()) {
+                previous.getKey().setName(previous.getValue());
+            }
+        });
+        return result;
+    }
+
+    private static int parseTypeInfoId(String text) throws IOException {
+        if (!text.matches("0[xX][0-9a-fA-F]{1,8}")) throw new IOException("Invalid resource ID: " + text);
+        return (int) Long.parseLong(text.substring(2), 16);
     }
 
     public TextApplyResult applyTypeBlockText(TypeBlock tb, String text) throws Exception {
