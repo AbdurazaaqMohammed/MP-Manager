@@ -576,7 +576,8 @@ public final class DiffSelectionOverlayView extends View {
                 startTipX = coords[0];
                 startLineTop = coords[1];
                 startLineBottom = coords[2];
-                startHandleVisible = startLineBottom >= 0 && startLineTop <= getHeight();
+                startHandleVisible = startLineBottom >= 0 && startLineTop <= getHeight()
+                        && startTipX >= scratchRect.left && startTipX <= scratchRect.right;
                 updateCachedColumnBounds(startVh, side, start.subLine);
                 if (startHandleVisible) {
                     float[] bulbCenter = computeBulbCenter(startTipX, startLineBottom, true);
@@ -594,7 +595,8 @@ public final class DiffSelectionOverlayView extends View {
                 endTipX = coords[0];
                 endLineTop = coords[1];
                 endLineBottom = coords[2];
-                endHandleVisible = endLineBottom >= 0 && endLineTop <= getHeight();
+                endHandleVisible = endLineBottom >= 0 && endLineTop <= getHeight()
+                        && endTipX >= scratchRect.left && endTipX <= scratchRect.right;
                 updateCachedColumnBounds(endVh, side, end.subLine);
                 if (endHandleVisible) {
                     float[] bulbCenter = computeBulbCenter(endTipX, endLineBottom, false);
@@ -612,7 +614,7 @@ public final class DiffSelectionOverlayView extends View {
         int safeOffset = Math.max(0, Math.min(offset, tv.getText().length()));
         int visualLine = layout.getLineForOffset(safeOffset);
         float primaryX = layout.getPrimaryHorizontal(safeOffset);
-        float tipX = scratchRect.left + tv.getTotalPaddingLeft() + primaryX;
+        float tipX = scratchRect.left + tv.getTotalPaddingLeft() + primaryX - tv.getScrollX();
         float topY = scratchRect.top + tv.getTotalPaddingTop() + layout.getLineTop(visualLine);
         float botY = scratchRect.top + tv.getTotalPaddingTop() + layout.getLineBottom(visualLine);
         return new float[]{tipX, topY, botY};

@@ -223,9 +223,8 @@ public class DualDiffCanvasView extends View {
             public boolean onFling(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float velocityX, float velocityY) {
                 if (!draggingMinimap) {
                     if (!wordWrap) {
-                        flingLeftPane = activeTouchLeftPane;
-                        float curX = flingLeftPane ? leftScrollX : rightScrollX;
-                        float maxX = flingLeftPane ? maxLeftScrollX : maxRightScrollX;
+                        float curX = leftScrollX;
+                        float maxX = Math.max(maxLeftScrollX, maxRightScrollX);
                         float vx = Math.abs(velocityX) > Math.abs(velocityY) * 0.65f ? -velocityX : 0f;
                         float vy = Math.abs(velocityY) > Math.abs(velocityX) * 0.65f ? -velocityY : 0f;
                         scroller.fling((int) curX, (int) scrollY, (int) vx, (int) vy,
@@ -429,11 +428,8 @@ public class DualDiffCanvasView extends View {
     }
 
     private void scrollPaneX(boolean isLeft, float dx) {
-        if (isLeft) {
-            leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, leftScrollX + dx));
-        } else {
-            rightScrollX = Math.max(0f, Math.min(maxRightScrollX, rightScrollX + dx));
-        }
+        leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, leftScrollX + dx));
+        rightScrollX = Math.max(0f, Math.min(maxRightScrollX, rightScrollX + dx));
         postInvalidateOnAnimation();
     }
 
@@ -576,11 +572,8 @@ public class DualDiffCanvasView extends View {
         if (scroller.computeScrollOffset()) {
             scrollY = Math.max(0f, Math.min(maxScrollY, scroller.getCurrY()));
             if (!wordWrap) {
-                if (flingLeftPane) {
-                    leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, scroller.getCurrX()));
-                } else {
-                    rightScrollX = Math.max(0f, Math.min(maxRightScrollX, scroller.getCurrX()));
-                }
+                leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, scroller.getCurrX()));
+                rightScrollX = Math.max(0f, Math.min(maxRightScrollX, scroller.getCurrX()));
             }
             postInvalidateOnAnimation();
         }
