@@ -1712,6 +1712,13 @@ Strings are sent to the external service you configured.</string>
     <string name="uninstall_roots">Uninstall (root)</string>
     <string name="whole_words">Whole words</string>
     <string name="toggle_comment">Toggle comment</string>
+    <string name="compress_code">Compress code</string>
+    <string name="format_code">Format code</string>
+    <string name="compressing_code">Compressing code…</string>
+    <string name="formatting_code">Formatting code…</string>
+    <string name="code_compressed">Code compressed</string>
+    <string name="code_formatted">Code formatted</string>
+    <string name="format_failed">Failed to format: %s</string>
     <string name="close_file">Close file</string>
     <string name="method_field_list">Method/Field list</string>
     <string name="instructions_query">Instructions query</string>

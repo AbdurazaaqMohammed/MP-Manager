@@ -1170,6 +1170,13 @@ Layout Inspector
     <string name="uninstall_roots">卸载 (root)</string>
     <string name="whole_words">全字匹配</string>
     <string name="toggle_comment">切换注释</string>
+    <string name="compress_code">压缩代码</string>
+    <string name="format_code">格式化代码</string>
+    <string name="compressing_code">正在压缩代码…</string>
+    <string name="formatting_code">正在格式化代码…</string>
+    <string name="code_compressed">代码已压缩</string>
+    <string name="code_formatted">代码已格式化</string>
+    <string name="format_failed">格式化失败：%s</string>
     <string name="close_file">关闭文件</string>
     <string name="method_field_list">方法/字段列表</string>
     <string name="instructions_query">指令查询</string>

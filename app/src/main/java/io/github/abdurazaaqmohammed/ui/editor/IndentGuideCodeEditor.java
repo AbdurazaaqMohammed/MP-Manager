@@ -71,6 +71,16 @@ public class IndentGuideCodeEditor extends CodeEditor {
     }
 
     @Override
+    public boolean onTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && !isWordwrap()) {
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
+        }
+        return super.onTouchEvent(event);
+    }
+
+    @Override
     protected void createLayout(boolean clearWordwrap) {
         if (!isWordwrap()) {
             super.createLayout(clearWordwrap);

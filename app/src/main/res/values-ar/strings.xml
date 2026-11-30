@@ -1432,6 +1432,13 @@
     <string name="uninstall_roots">إلغاء التثبيت (روت)</string>
     <string name="whole_words">كلمات كاملة</string>
     <string name="toggle_comment">تبديل التعليق</string>
+    <string name="compress_code">ضغط الكود</string>
+    <string name="format_code">تنسيق الكود</string>
+    <string name="compressing_code">جاري ضغط الكود…</string>
+    <string name="formatting_code">جاري تنسيق الكود…</string>
+    <string name="code_compressed">تم ضغط الكود</string>
+    <string name="code_formatted">تم تنسيق الكود</string>
+    <string name="format_failed">فشل التنسيق: %s</string>
     <string name="close_file">إغلاق الملف</string>
     <string name="method_field_list">قائمة الدوال/الحقول (Method/Field list)</string>
     <string name="instructions_query">استعلام التعليمات</string>

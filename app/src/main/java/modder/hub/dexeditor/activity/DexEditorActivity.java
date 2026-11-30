@@ -1108,6 +1108,12 @@ public class DexEditorActivity extends BaseActivity {
             } else if (id == R.id.toggle_comment) {
                 toggleComment(editorFragment);
                 return true;
+            } else if (id == R.id.compress_code) {
+                if (editorFragment != null) editorFragment.compressCurrentDocument();
+                return true;
+            } else if (id == R.id.format_code) {
+                if (editorFragment != null) editorFragment.formatCurrentDocument();
+                return true;
             } else if (id == R.id.customize_edit_menu) {
                 startActivity(new Intent(DexEditorActivity.this, EditFloatingMenusActivity.class));
                 return true;
