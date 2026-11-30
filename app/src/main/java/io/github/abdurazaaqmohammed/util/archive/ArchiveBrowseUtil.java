@@ -11,12 +11,20 @@ import com.github.junrar.Archive;
 import com.github.junrar.exception.RarException;
 import com.github.junrar.rarfile.FileHeader;
 
+import io.github.abdurazaaqmohammed.feature.payload.PayloadEntry;
+import io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor;
+import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
+import org.apache.commons.compress.archivers.ar.ArArchiveEntry;
+import org.apache.commons.compress.archivers.ar.ArArchiveInputStream;
+import org.apache.commons.compress.archivers.cpio.CpioArchiveEntry;
+import org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream;
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
 import org.apache.commons.compress.archivers.sevenz.SevenZFile;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+import org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 
 import java.io.BufferedInputStream;
@@ -61,7 +69,7 @@ public final class ArchiveBrowseUtil {
 
     /** Archive container kinds detectable from file content. */
     public enum ArchiveType {
-        ZIP, SEVEN_Z, RAR, TAR, GZIP, BZIP2, XZ, ZSTD, BACKUP,
+        ZIP, SEVEN_Z, RAR, TAR, GZIP, BZIP2, XZ, ZSTD, BACKUP, PAYLOAD, CPIO, AR, LZ4,
         /** Not a recognizable archive (or one this build cannot list). */
         NONE
     }
@@ -104,6 +112,16 @@ public final class ArchiveBrowseUtil {
                 && magic[3] == 'X' && magic[4] == 'Z' && magic[5] == 0x00) return ArchiveType.XZ;
         if (n >= 4 && magic[0] == 0x28 && magic[1] == (byte) 0xB5 && magic[2] == 0x2F
                 && magic[3] == (byte) 0xFD) return ArchiveType.ZSTD;
+        if (n >= 4 && magic[0] == 0x04 && magic[1] == 0x22 && magic[2] == 0x4D
+                && magic[3] == 0x18) return ArchiveType.LZ4;
+        if (n >= 4 && magic[0] == 'C' && magic[1] == 'r' && magic[2] == 'A' && magic[3] == 'U')
+            return ArchiveType.PAYLOAD;
+        if (n >= 8 && magic[0] == '!' && magic[1] == '<' && magic[2] == 'a' && magic[3] == 'r'
+                && magic[4] == 'c' && magic[5] == 'h' && magic[6] == '>' && magic[7] == '\n')
+            return ArchiveType.AR;
+        if (n >= 6 && magic[0] == '0' && magic[1] == '7' && magic[2] == '0' && magic[3] == '7'
+                && magic[4] == '0' && (magic[5] == '1' || magic[5] == '2' || magic[5] == '7'))
+            return ArchiveType.CPIO;
         ArchiveType type = looksLikeTar(head, n) ? ArchiveType.TAR : (n >= 14 && (new String(head, 0, Math.min(n, 64), StandardCharsets.US_ASCII).startsWith("MIUI BACKUP") || new String(head, 0, Math.min(n, 64), StandardCharsets.US_ASCII).startsWith("ANDROID BACKUP")) ? ArchiveType.BACKUP : ArchiveType.NONE);
         if (type != ArchiveType.NONE) return type;
         if (SplitArchiveUtil.isSplitArchive(file)) {
@@ -230,14 +248,60 @@ public final class ArchiveBrowseUtil {
             case GZIP:
             case BZIP2:
             case XZ:
-            case ZSTD: {
+            case ZSTD:
+            case LZ4: {
                 // A compressor stream wrapping a tar is browsed as that tar, so
                 // mislabeled .tar.gz archives list the tar's real entry names.
                 if (isTarPayload(archive, type)) return listTar(archive, type);
                 return listSingleCompressed(archive, type);
             }
+            case PAYLOAD:
+                return listPayload(archive);
+            case CPIO:
+                return listCpio(archive);
+            case AR:
+                return listAr(archive);
             default:
                 throw new IOException("Unsupported archive format: " + archive.getName());
+        }
+    }
+
+    private static List<RawEntry> listPayload(File archive) throws IOException {
+        PayloadParser.PayloadInfo info = PayloadParser.parse(archive);
+        List<RawEntry> out = new ArrayList<>(info.partitions.size());
+        for (PayloadEntry pe : info.partitions) {
+            out.add(new RawEntry(pe.getFileName(), false, Math.max(0, pe.size), archive.lastModified()));
+        }
+        return out;
+    }
+
+    private static List<RawEntry> listCpio(File archive) throws IOException {
+        try (CpioArchiveInputStream cpio = new CpioArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)))) {
+            List<RawEntry> out = new ArrayList<>();
+            CpioArchiveEntry e;
+            while ((e = cpio.getNextEntry()) != null) {
+                String name = e.getName().replace('\\', '/');
+                if (name.isEmpty() || "TRAILER!!!".equals(name) || stripSlash(name).isEmpty()) continue;
+                long mtime = e.getTime() > 0 ? e.getTime() * 1000 : 0;
+                out.add(new RawEntry(normalizeDir(e.isDirectory(), name), e.isDirectory(),
+                        Math.max(0, e.getSize()), mtime));
+            }
+            return out;
+        }
+    }
+
+    private static List<RawEntry> listAr(File archive) throws IOException {
+        try (ArArchiveInputStream ar = new ArArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)))) {
+            List<RawEntry> out = new ArrayList<>();
+            ArArchiveEntry e;
+            while ((e = ar.getNextEntry()) != null) {
+                String name = e.getName().replace('\\', '/').trim();
+                if (name.isEmpty() || stripSlash(name).isEmpty()) continue;
+                long mtime = e.getLastModified() > 0 ? e.getLastModified() * 1000 : 0;
+                out.add(new RawEntry(normalizeDir(e.isDirectory(), name), e.isDirectory(),
+                        Math.max(0, e.getSize()), mtime));
+            }
+            return out;
         }
     }
 
@@ -249,8 +313,22 @@ public final class ArchiveBrowseUtil {
         ArchiveType type = detectArchiveType(archive);
         String want = stripSlash(normalize(entryPath));
         switch (type) {
-            case ZIP:
+            case ZIP: {
+                int payloadIdx = entryPath.indexOf("payload.bin/");
+                if (payloadIdx == -1) payloadIdx = entryPath.indexOf(".payload/");
+                if (payloadIdx != -1) {
+                    File tmp = File.createTempFile("mp_payload_entry_", ".img");
+                    try {
+                        extractEntry(archive, entryPath, tmp);
+                        return new DeletingFileInputStream(tmp);
+                    } catch (IOException | RuntimeException e) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                        throw e;
+                    }
+                }
                 return ZipCompat.openEntry(archive, entryPath);
+            }
             case SEVEN_Z: {
                 SevenZFile sz = openSevenZ(archive, null);
                 try {
@@ -286,17 +364,77 @@ public final class ArchiveBrowseUtil {
             case BZIP2:
             case XZ:
             case ZSTD:
+            case LZ4:
                 if (isTarPayload(archive, type)) return openTarEntry(archive, type, want, entryPath);
                 return openSingleCompressed(archive, type);
+            case PAYLOAD: {
+                File tmp = File.createTempFile("mp_payload_entry_", ".img");
+                try {
+                    extractEntry(archive, entryPath, tmp);
+                    return new DeletingFileInputStream(tmp);
+                } catch (IOException | RuntimeException e) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    throw e;
+                }
+            }
+            case CPIO:
+                return openCpioEntry(archive, want, entryPath);
+            case AR:
+                return openArEntry(archive, want, entryPath);
             default:
                 throw new IOException("Unsupported archive format: " + archive.getName());
         }
+    }
+
+    private static InputStream openCpioEntry(File archive, String want, String originalPath) throws IOException {
+        CpioArchiveInputStream cpio = new CpioArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)));
+        try {
+            CpioArchiveEntry e;
+            while ((e = cpio.getNextEntry()) != null) {
+                if (!stripSlash(normalize(e.getName())).equals(want)) continue;
+                if (e.isDirectory()) break;
+                return cpio;
+            }
+        } catch (IOException | RuntimeException e) {
+            closeQuietly(cpio);
+            throw e;
+        }
+        closeQuietly(cpio);
+        throw new IOException("Entry not found: " + originalPath);
+    }
+
+    private static InputStream openArEntry(File archive, String want, String originalPath) throws IOException {
+        ArArchiveInputStream ar = new ArArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)));
+        try {
+            ArArchiveEntry e;
+            while ((e = ar.getNextEntry()) != null) {
+                if (!stripSlash(normalize(e.getName().trim())).equals(want)) continue;
+                if (e.isDirectory()) break;
+                return ar;
+            }
+        } catch (IOException | RuntimeException e) {
+            closeQuietly(ar);
+            throw e;
+        }
+        closeQuietly(ar);
+        throw new IOException("Entry not found: " + originalPath);
     }
 
     /** Extracts one entry into {@code outFile}, restoring its stored mtime. */
     public static void extractEntry(File archive, String entryPath, File outFile) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         if (type == ArchiveType.ZIP) {
+            int payloadIdx = entryPath.indexOf("payload.bin/");
+            if (payloadIdx == -1) payloadIdx = entryPath.indexOf(".payload/");
+            if (payloadIdx != -1) {
+                int sepLen = entryPath.contains("payload.bin/") ? "payload.bin/".length() : ".payload/".length();
+                int nameLen = entryPath.contains("payload.bin/") ? "payload.bin".length() : ".payload".length();
+                String payloadZipPath = entryPath.substring(0, payloadIdx + nameLen);
+                String partitionName = entryPath.substring(payloadIdx + sepLen);
+                extractNestedPayloadEntry(archive, payloadZipPath, partitionName, outFile);
+                return;
+            }
             ZipCompat.extractEntry(archive, entryPath, outFile);
             return;
         }
@@ -334,7 +472,8 @@ public final class ArchiveBrowseUtil {
             case GZIP:
             case BZIP2:
             case XZ:
-            case ZSTD: {
+            case ZSTD:
+            case LZ4: {
                 if (isTarPayload(archive, type)) {
                     if (extractTarEntry(archive, type, want, outFile)) return;
                     break;
@@ -344,10 +483,87 @@ public final class ArchiveBrowseUtil {
                 }
                 return;
             }
+            case PAYLOAD: {
+                PayloadParser.PayloadInfo info = PayloadParser.parse(archive);
+                for (PayloadEntry pe : info.partitions) {
+                    if (pe.getFileName().equalsIgnoreCase(want) || pe.name.equalsIgnoreCase(want)) {
+                        PayloadExtractor.extractPartitionToFile(archive, info, pe, outFile, null);
+                        return;
+                    }
+                }
+                throw new IOException("Partition not found in payload: " + entryPath);
+            }
+            case CPIO: {
+                if (extractCpioEntry(archive, want, outFile)) return;
+                break;
+            }
+            case AR: {
+                if (extractArEntry(archive, want, outFile)) return;
+                break;
+            }
             default:
                 throw new IOException("Unsupported archive format: " + archive.getName());
         }
         throw new IOException("Entry not found: " + entryPath);
+    }
+
+    public static void extractNestedPayloadEntry(File zipFile, String payloadZipPath, String partitionName, File outFile) throws IOException {
+        String cleanZipPath = payloadZipPath.replace('\\', '/');
+        while (cleanZipPath.startsWith("/")) cleanZipPath = cleanZipPath.substring(1);
+        String cacheKey = zipFile.getAbsolutePath() + "!" + cleanZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
+        PayloadParser.PayloadInfo info = PayloadParser.getCached(cacheKey);
+        if (info == null) {
+            try (InputStream in = ZipCompat.openEntry(zipFile, cleanZipPath)) {
+                info = PayloadParser.parse(in, zipFile);
+                PayloadParser.putCached(cacheKey, info);
+            }
+        }
+        String want = stripSlash(normalize(partitionName));
+        for (PayloadEntry pe : info.partitions) {
+            if (pe.getFileName().equalsIgnoreCase(want) || pe.name.equalsIgnoreCase(want)) {
+                PayloadExtractor.extractPartitionFromZip(zipFile, cleanZipPath, info, pe, outFile, null);
+                return;
+            }
+        }
+        throw new IOException("Partition " + partitionName + " not found in nested payload " + payloadZipPath);
+    }
+
+    private static boolean extractCpioEntry(File archive, String want, File outFile) throws IOException {
+        try (CpioArchiveInputStream cpio = new CpioArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)))) {
+            CpioArchiveEntry e;
+            while ((e = cpio.getNextEntry()) != null) {
+                if (!stripSlash(normalize(e.getName())).equals(want)) continue;
+                if (e.isDirectory()) {
+                    outFile.mkdirs();
+                    return true;
+                }
+                try (OutputStream os = new FileOutputStream(outFile)) {
+                    copy(cpio, os);
+                }
+                if (e.getTime() > 0) outFile.setLastModified(e.getTime() * 1000);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean extractArEntry(File archive, String want, File outFile) throws IOException {
+        try (ArArchiveInputStream ar = new ArArchiveInputStream(new BufferedInputStream(new FileInputStream(archive)))) {
+            ArArchiveEntry e;
+            while ((e = ar.getNextEntry()) != null) {
+                if (!stripSlash(normalize(e.getName().trim())).equals(want)) continue;
+                if (e.isDirectory()) {
+                    outFile.mkdirs();
+                    return true;
+                }
+                try (OutputStream os = new FileOutputStream(outFile)) {
+                    copy(ar, os);
+                }
+                if (e.getLastModified() > 0) outFile.setLastModified(e.getLastModified() * 1000);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** CRC-32 of one entry's uncompressed bytes, or -1 when it cannot be read. */
@@ -512,6 +728,7 @@ public final class ArchiveBrowseUtil {
             if (wrapper == ArchiveType.XZ) return new XZCompressorInputStream(raw, true);
             // The app's zstd stream closes the underlying stream too.
             if (wrapper == ArchiveType.ZSTD) return new MpZstdInputStream(raw);
+            if (wrapper == ArchiveType.LZ4) return new FramedLZ4CompressorInputStream(raw, true);
             return raw;
         } catch (IOException e) {
             closeQuietly(raw);
@@ -609,6 +826,7 @@ public final class ArchiveBrowseUtil {
             if (type == ArchiveType.GZIP) return new GzipCompressorInputStream(raw, true);
             if (type == ArchiveType.BZIP2) return new BZip2CompressorInputStream(raw, true);
             if (type == ArchiveType.ZSTD) return new MpZstdInputStream(raw);
+            if (type == ArchiveType.LZ4) return new FramedLZ4CompressorInputStream(raw, true);
             return new XZCompressorInputStream(raw, true);
         } catch (IOException e) {
             closeQuietly(raw);
@@ -659,7 +877,7 @@ public final class ArchiveBrowseUtil {
     /** archive.tar.gz → archive.tar; archive.bin → archive.bin (unchanged). */
     public static String stripCompressorExtension(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
-        for (String ext : new String[]{".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tgz", ".tbz2", ".txz", ".tzst", ".gz", ".bz2", ".xz", ".zst", ".zstd"}) {
+        for (String ext : new String[]{".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz4", ".tgz", ".tbz2", ".txz", ".tzst", ".gz", ".bz2", ".xz", ".zst", ".zstd", ".lz4"}) {
             if (lower.endsWith(ext) && name.length() > ext.length())
                 return name.substring(0, name.length() - ext.length());
         }

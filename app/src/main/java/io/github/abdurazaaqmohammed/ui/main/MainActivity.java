@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.feature.diff.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
@@ -2564,6 +2565,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    private static boolean isNestedPayloadPath(String path) {
+        if (TextUtils.isEmpty(path)) return false;
+        String clean = path.replace('\\', '/').replaceAll("/+$", "");
+        return clean.equals("payload.bin") || clean.endsWith("/payload.bin")
+                || clean.endsWith(".payload")
+                || (clean.endsWith(".bin") && clean.toLowerCase(Locale.ROOT).contains("payload"));
+    }
+
+    private static String getNestedPayloadZipPath(String path) {
+        if (TextUtils.isEmpty(path)) return "";
+        String clean = path.replace('\\', '/');
+        while (clean.startsWith("/")) clean = clean.substring(1);
+        int idx = clean.indexOf("payload.bin");
+        if (idx != -1) return clean.substring(0, idx + "payload.bin".length());
+        idx = clean.indexOf(".payload");
+        if (idx != -1) {
+            int slash = clean.indexOf('/', idx);
+            return slash == -1 ? clean : clean.substring(0, slash);
+        }
+        return clean.replaceAll("/+$", "");
+    }
+
     /**
      * Background-safe half of an archive listing: entry scan + filter. Works
      * for every browsable archive format — zip via the central directory, the
@@ -2572,6 +2595,37 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private ZipRead readZipFolder(File zipFile, String path) throws IOException {
         List<ZipEntryInfo> entries = new ArrayList<>();
         ZipEntryInfo parent = null;
+        if (isNestedPayloadPath(path)) {
+            String payloadZipPath = getNestedPayloadZipPath(path);
+            String parentFull = null;
+            int lastSlash = payloadZipPath.lastIndexOf('/');
+            if (lastSlash != -1) {
+                parentFull = payloadZipPath.substring(0, lastSlash + 1);
+            } else {
+                parentFull = "";
+            }
+            parent = new ZipEntryInfo("..", parentFull, true, 0L, 0L, zipFile);
+            entries.add(parent);
+
+            String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
+            io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
+                    io.github.abdurazaaqmohammed.feature.payload.PayloadParser.getCached(cacheKey);
+            if (info == null) {
+                try (InputStream in = ZipCompat.openEntry(zipFile, payloadZipPath)) {
+                    info = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.parse(in, zipFile);
+                    io.github.abdurazaaqmohammed.feature.payload.PayloadParser.putCached(cacheKey, info);
+                }
+            }
+
+            for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
+                String pName = pe.getFileName();
+                String fullEntryPath = payloadZipPath + "/" + pName;
+                ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
+                if (isNotHidden(infoEntry)) entries.add(infoEntry);
+            }
+            return new ZipRead(entries, parent);
+        }
+
         HashSet<String> seenDirs = new HashSet<>() {
         };
         {

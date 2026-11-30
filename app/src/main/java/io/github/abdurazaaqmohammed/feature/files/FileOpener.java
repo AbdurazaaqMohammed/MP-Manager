@@ -1871,7 +1871,7 @@ public class FileOpener {
                 openWithDefaultOrDialog(file, fileName);
             }
         } else if (("payload.bin".equalsIgnoreCase(fileName) || fileName.endsWith(".bin") || fileName.endsWith(".payload")) && PayloadParser.isPayload(file)) {
-            PayloadDialog.showForPayload(context, file, pane1);
+            openArchiveOrDefault(file, fileName);
         } else if(HashUtil.isChecksumFile(fileName)) {
             // Entry names resolve next to the manifest: when the manifest was
             // staged from an elevated folder, keep the original parent as the

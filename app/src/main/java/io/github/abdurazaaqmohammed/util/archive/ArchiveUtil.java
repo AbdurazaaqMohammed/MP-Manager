@@ -80,6 +80,10 @@ public class ArchiveUtil {
                 || lower.endsWith(".pak") || lower.endsWith(".mtz") || lower.endsWith(".whl")
                 || lower.endsWith(".unitypackage")
                 || lower.endsWith(".win") || lower.matches(".*\\.win\\d+$")
+                || lower.endsWith(".cpio") || lower.endsWith(".cpi")
+                || lower.endsWith(".deb") || lower.endsWith(".ar")
+                || lower.endsWith(".lz4")
+                || lower.equals("payload.bin") || lower.endsWith(".payload")
                 || SplitArchiveUtil.isSplitArchiveName(fileName);
     }
 
@@ -133,6 +137,7 @@ public class ArchiveUtil {
             case BZIP2:
             case XZ:
             case ZSTD:
+            case LZ4:
                 if (ArchiveBrowseUtil.isTarPayload(archive, type)) {
                     extractTar(ArchiveBrowseUtil.openTar(archive, type), archive, destDir, preserveTime, listener);
                 } else {
@@ -140,9 +145,90 @@ public class ArchiveUtil {
                             destDir, ArchiveBrowseUtil.stripCompressorExtension(archive.getName()), listener);
                 }
                 return;
+            case PAYLOAD:
+                extractPayload(archive, destDir, listener);
+                return;
+            case CPIO:
+                extractCpio(archive, destDir, preserveTime, listener);
+                return;
+            case AR:
+                extractAr(archive, destDir, preserveTime, listener);
+                return;
             default:
                 if (isMiuiOrAndroidBackup(archive)) extractBackupArchive(archive, destDir, preserveTime, listener);
                 else throw new IOException("Unsupported archive format: " + archive.getName());
+        }
+    }
+
+    private static void extractPayload(File archive, File destDir, FileUtils.TransferListener listener) throws IOException {
+        io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
+                io.github.abdurazaaqmohammed.feature.payload.PayloadParser.parse(archive);
+        for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
+            if (listener != null) listener.checkpoint();
+            File out = new File(destDir, pe.getFileName());
+            if (listener != null) listener.onFile(archive, out);
+            io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor.extractPartition(archive, info, pe, destDir, null);
+            if (listener != null) listener.onBytes(pe.size);
+        }
+    }
+
+    private static void extractCpio(File archive, File destDir, boolean preserveTime, FileUtils.TransferListener listener) throws IOException {
+        try (org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream cpio =
+                     new org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE))) {
+            org.apache.commons.compress.archivers.cpio.CpioArchiveEntry e;
+            byte[] buf = new byte[BUFFER_SIZE];
+            while ((e = cpio.getNextEntry()) != null) {
+                if (listener != null) listener.checkpoint();
+                String name = e.getName().replace('\\', '/');
+                if (name.isEmpty() || "TRAILER!!!".equals(name)) continue;
+                File target = new File(destDir, name);
+                if (e.isDirectory()) {
+                    target.mkdirs();
+                } else {
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    if (listener != null) listener.onFile(archive, target);
+                    try (OutputStream os = new FileOutputStream(target)) {
+                        int r;
+                        while ((r = cpio.read(buf)) != -1) {
+                            if (listener != null) listener.checkpoint();
+                            os.write(buf, 0, r);
+                            if (listener != null) listener.onBytes(r);
+                        }
+                    }
+                    if (preserveTime && e.getTime() > 0) target.setLastModified(e.getTime() * 1000);
+                }
+            }
+        }
+    }
+
+    private static void extractAr(File archive, File destDir, boolean preserveTime, FileUtils.TransferListener listener) throws IOException {
+        try (org.apache.commons.compress.archivers.ar.ArArchiveInputStream ar =
+                     new org.apache.commons.compress.archivers.ar.ArArchiveInputStream(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE))) {
+            org.apache.commons.compress.archivers.ar.ArArchiveEntry e;
+            byte[] buf = new byte[BUFFER_SIZE];
+            while ((e = ar.getNextEntry()) != null) {
+                if (listener != null) listener.checkpoint();
+                String name = e.getName().replace('\\', '/').trim();
+                if (name.isEmpty()) continue;
+                File target = new File(destDir, name);
+                if (e.isDirectory()) {
+                    target.mkdirs();
+                } else {
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    if (listener != null) listener.onFile(archive, target);
+                    try (OutputStream os = new FileOutputStream(target)) {
+                        int r;
+                        while ((r = ar.read(buf)) != -1) {
+                            if (listener != null) listener.checkpoint();
+                            os.write(buf, 0, r);
+                            if (listener != null) listener.onBytes(r);
+                        }
+                    }
+                    if (preserveTime && e.getLastModified() > 0) target.setLastModified(e.getLastModified() * 1000);
+                }
+            }
         }
     }
 
