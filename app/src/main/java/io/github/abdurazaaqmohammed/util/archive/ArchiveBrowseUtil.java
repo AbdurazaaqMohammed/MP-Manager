@@ -20,6 +20,7 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
@@ -29,6 +30,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -628,11 +630,25 @@ public final class ArchiveBrowseUtil {
                 skip = (xlen[0] & 0xFF) | ((xlen[1] & 0xFF) << 8);
             }
             for (int i = 0; i < skip; i++) if (in.read() < 0) return null;
-            StringBuilder sb = new StringBuilder();
+            // Collect the raw FNAME bytes first: the gzip spec mandates
+            // ISO-8859-1, but tools on Chinese systems write UTF-8 or GBK
+            // names here. Decoding byte-by-byte as chars produced mojibake.
+            ByteArrayOutputStream raw = new ByteArrayOutputStream();
             int b;
-            while ((b = in.read()) > 0) sb.append((char) b);
-            if (sb.length() == 0) return null;
-            String name = sb.toString().replace('\\', '/');
+            while ((b = in.read()) > 0) raw.write(b);
+            // FNAME must be NUL-terminated; reaching EOF means a malformed
+            // header, so fall back to the archive's own file name.
+            if (b != 0) return null;
+            byte[] nameBytes = raw.toByteArray();
+            if (nameBytes.length == 0) return null;
+            Charset charset = ZipCharset.charsetFor(nameBytes, false);
+            if (charset.equals(ZipCharset.legacyCharset())) {
+                // gzip's historical/spec reading is ISO-8859-1. When the zip
+                // heuristic has no better evidence, keep the old byte-for-byte
+                // result (e.g. "café.txt" written as Latin-1) instead of CP437.
+                charset = StandardCharsets.ISO_8859_1;
+            }
+            String name = new String(nameBytes, charset).replace('\\', '/');
             name = name.substring(name.lastIndexOf('/') + 1).trim();
             return name.isEmpty() ? null : name;
         } catch (Exception e) {
