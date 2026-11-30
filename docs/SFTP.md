@@ -2,9 +2,18 @@
 
 Open **Network connections → SFTP**, enter `sftp://server` (or
 `sftp://server:2222` for a custom port), then enter the account's username and
-password. Port 22 is the default. Browsing starts in the account's home directory;
-the address does not accept a remote path. Private-key authentication is not
-supported.
+choose the authentication method: a password, or a private key. Port 22 is the
+default. Browsing starts in the account's home directory; the address does not
+accept a remote path.
+
+For **private key** authentication, open **Sign-in method → Private key** and
+tap **Choose private key file** to select a `.key` or extensionless OpenSSH/PEM
+private key through the system file picker. The key's display name is inferred
+from the chosen file; there is no manual paste or label field. An optional
+passphrase can be supplied for an encrypted key. The key is deciphered locally;
+only the public-key handshake is sent to the server, and this mode does not fall
+back to password authentication. Saved connections keep the key contents in the
+same encrypted device storage as passwords.
 
 You can browse, create folders, copy files to and from the server, rename entries,
 and delete files or folders. Opening a file downloads a local copy; copy it back

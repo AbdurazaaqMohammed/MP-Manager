@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import okhttp3.HttpUrl;
@@ -14,12 +15,23 @@ public final class NetworkProfile {
     public String username = "";
     public String password = "";
     public String domain = "";
+    /** SFTP authentication: "password" (the legacy default) or "private_key" (key only). */
+    public String authentication = "password";
+    /** PEM contents of the SFTP private key; used only when {@link #usesPrivateKey()} is true. */
+    public String privateKey = "";
+    /** Passphrase that deciphers an encrypted {@link #privateKey}; empty means none. */
+    public String privateKeyPassphrase = "";
+    /** Short display label for the private key (never sent to the server). */
+    public String privateKeyName = "";
     /** Pinned SSH host key for SFTP, in OpenSSH form (for example {@code SHA256:...}); empty until first use. */
     public String hostKeyFingerprint = "";
     transient String previousName;
 
     public String pinId() { return protocol + ":" + name; }
     public String storageIdentity() { return canonicalAddress() + "\u0000" + username + "\u0000" + domain; }
+
+    /** True when this profile authenticates with a private key rather than a password. */
+    public boolean usesPrivateKey() { return "private_key".equals(authentication); }
 
     public void validate() {
         if (protocol.equals("webdav")) {
@@ -41,8 +53,13 @@ public final class NetworkProfile {
                     || (uri.getPath() != null && !uri.getPath().isEmpty() && !uri.getPath().equals("/")))
                 throw new IllegalArgumentException("Enter sftp://host (optional :port); no path, user or query");
             validateSftpUsername(username);
-            if (password == null || password.isEmpty())
-                throw new IllegalArgumentException("An SFTP password is required");
+            if (usesPrivateKey()) {
+                if (privateKey == null || privateKey.trim().isEmpty())
+                    throw new IllegalArgumentException("An SFTP private key is required");
+            } else {
+                if (password == null || password.isEmpty())
+                    throw new IllegalArgumentException("An SFTP password is required");
+            }
             // A pinned key is trusted input: reject garbage instead of silently re-pinning.
             fingerprintOf(hostKeyFingerprint);
         } else throw new IllegalArgumentException("Unknown network protocol");
@@ -127,8 +144,17 @@ public final class NetworkProfile {
         if (protocol.equals("webdav")) return new WebDavClient(address, username, password);
         if (protocol.equals("sftp")) {
             URI uri = sftpUri();
-            return new SftpClient(hostOf(uri), uri.getPort() == -1 ? 22 : uri.getPort(),
-                    username, password, pinnedFingerprint());
+            int port = uri.getPort() == -1 ? 22 : uri.getPort();
+            String pin = pinnedFingerprint();
+            if (usesPrivateKey()) {
+                // The key contents and passphrase are parsed locally by JSch; neither is sent
+                // to the server except as proof of possession through the public-key handshake.
+                byte[] key = privateKey.getBytes(StandardCharsets.UTF_8);
+                byte[] passphrase = privateKeyPassphrase == null || privateKeyPassphrase.isEmpty()
+                        ? null : privateKeyPassphrase.getBytes(StandardCharsets.UTF_8);
+                return new SftpClient(hostOf(uri), port, username, key, passphrase, privateKeyName, pin);
+            }
+            return new SftpClient(hostOf(uri), port, username, password, pin);
         }
         URI uri = smbUri();
         String host = uri.getHost();

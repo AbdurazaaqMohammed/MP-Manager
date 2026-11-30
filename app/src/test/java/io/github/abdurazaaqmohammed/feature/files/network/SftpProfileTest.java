@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import com.google.gson.Gson;
+
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -135,5 +137,83 @@ public class SftpProfileTest {
         NetworkProfile otherHost = profile("sftp://elsewhere", "alice");
         assertFalse(first.sameEndpoint(otherHost));
         assertFalse(first.sameEndpoint(null));
+    }
+
+    // --- private-key authentication ------------------------------------------------------
+
+    private static final String SAMPLE_KEY =
+            "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n";
+
+    @Test public void passwordIsTheLegacyDefault() {
+        NetworkProfile profile = profile("sftp://host", "alice");
+        assertEquals("password", profile.authentication);
+        assertFalse(profile.usesPrivateKey());
+        profile.validate();
+        // A profile written before authentication existed still means password auth.
+        profile.password = "";
+        assertThrows(IllegalArgumentException.class, profile::validate);
+    }
+
+    @Test public void keyAuthRequiresKeyContentsInsteadOfPassword() {
+        NetworkProfile profile = profile("sftp://host", "alice");
+        profile.authentication = "private_key";
+        profile.password = "";
+        profile.privateKey = SAMPLE_KEY;
+        assertTrue(profile.usesPrivateKey());
+        profile.validate();
+
+        profile.privateKey = "";
+        assertThrows(IllegalArgumentException.class, profile::validate);
+        profile.privateKey = null;
+        assertThrows(IllegalArgumentException.class, profile::validate);
+        profile.privateKey = "   ";
+        assertThrows(IllegalArgumentException.class, profile::validate);
+    }
+
+    @Test public void unknownAuthenticationValueBehavesLikePassword() {
+        NetworkProfile profile = profile("sftp://host", "alice");
+        profile.authentication = "something-else";
+        assertFalse(profile.usesPrivateKey());
+        profile.validate();
+    }
+
+    @Test public void sftpClientRejectsEmptyPrivateKeyBeforeConnecting() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new SftpClient("host", 22, "alice", new byte[0], null, "key", ""));
+    }
+
+    @Test public void privateKeyProfileSurvivesGsonRoundTripWithPin() {
+        NetworkProfile profile = profile("sftp://host:2222", "alice");
+        profile.name = "nas";
+        profile.authentication = "private_key";
+        profile.privateKey = SAMPLE_KEY;
+        profile.privateKeyPassphrase = "p@ssphrase";
+        profile.privateKeyName = "laptop key";
+        profile.hostKeyFingerprint = VALID_PIN;
+        Gson gson = new Gson();
+        NetworkProfile restored = gson.fromJson(gson.toJson(profile), NetworkProfile.class);
+        assertEquals("private_key", restored.authentication);
+        assertTrue(restored.usesPrivateKey());
+        assertEquals(SAMPLE_KEY, restored.privateKey);
+        assertEquals("p@ssphrase", restored.privateKeyPassphrase);
+        assertEquals("laptop key", restored.privateKeyName);
+        assertEquals(VALID_PIN, restored.hostKeyFingerprint);
+        assertEquals(profile.pinId(), restored.pinId());
+        assertEquals(profile.canonicalAddress(), restored.canonicalAddress());
+        restored.validate();
+    }
+
+    @Test public void legacyJsonDefaultsToPasswordAuthWithoutKeyFields() {
+        String json = "{\"protocol\":\"sftp\",\"address\":\"sftp://host\",\"username\":\"alice\","
+                + "\"password\":\"secret\",\"hostKeyFingerprint\":\"" + VALID_PIN + "\"}";
+        NetworkProfile legacy = new Gson().fromJson(json, NetworkProfile.class);
+        assertEquals("password", legacy.authentication);
+        assertFalse(legacy.usesPrivateKey());
+        assertEquals("", legacy.privateKey);
+        assertEquals("", legacy.privateKeyPassphrase);
+        assertEquals("", legacy.privateKeyName);
+        assertEquals(VALID_PIN, legacy.pinnedFingerprint());
+        // The pin from a legacy profile is unchanged by the new key fields.
+        legacy.validate();
     }
 }

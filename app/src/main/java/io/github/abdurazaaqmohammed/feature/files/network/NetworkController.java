@@ -57,6 +57,9 @@ public final class NetworkController {
     private final ConcurrentHashMap<String, RemoteSpace.Report> spaceReports = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> spaceCheckTimes = new ConcurrentHashMap<>();
     private final ActivityResultLauncher<String> localPermission;
+    /** Registered here, before STARTED; a dialog cannot register it lazily on click. */
+    private final ActivityResultLauncher<String[]> privateKeyPicker;
+    private Consumer<PrivateKeyImporter.Result> keyImportCallback;
 
     public NetworkController(MainActivity activity) {
         this.activity = activity;
@@ -67,6 +70,37 @@ public final class NetworkController {
             if (granted) { if (pending != null) pending.run(); }
             else Extensions.showMessage(activity, R.string.network_permission_denied);
         });
+        // "*/*" deliberately: OpenSSH private keys often have no suffix, so no extension filter.
+        privateKeyPicker = activity.registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            Consumer<PrivateKeyImporter.Result> callback = keyImportCallback;
+            keyImportCallback = null;
+            if (uri == null || callback == null || closed || activity.isDestroyed()) return;
+            AppExecutors.io().execute(() -> {
+                try {
+                    PrivateKeyImporter.Result result = new PrivateKeyImporter(activity).read(uri);
+                    activity.handler.post(() -> {
+                        if (!closed && !activity.isDestroyed()) callback.accept(result);
+                    });
+                } catch (PrivateKeyImporter.TooLargeException e) {
+                    activity.handler.post(() -> {
+                        if (!closed && !activity.isDestroyed())
+                            Extensions.showMessage(activity, R.string.network_sftp_key_import_too_large);
+                    });
+                } catch (Exception e) {
+                    activity.handler.post(() -> {
+                        if (!closed && !activity.isDestroyed())
+                            Extensions.showMessage(activity, R.string.network_sftp_key_import_failed);
+                    });
+                }
+            });
+        });
+    }
+
+    /** Opens the private key document picker and delivers the imported contents on the UI thread. */
+    public void choosePrivateKey(Consumer<PrivateKeyImporter.Result> onPicked) {
+        if (closed) return;
+        keyImportCallback = onPicked;
+        privateKeyPicker.launch(new String[]{"*/*"});
     }
 
     public void showConnections() { showConnectionDialog("ftp"); }
@@ -494,6 +528,7 @@ public final class NetworkController {
     public void close() {
         closed = true;
         pendingConnection = null;
+        keyImportCallback = null;
         if (connections != null) connections.close();
         workers.shutdownNow();
         // Socket/logoff teardown must not block Android's UI thread.

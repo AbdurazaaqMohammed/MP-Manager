@@ -267,6 +267,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private String currentCharset = "UTF-8";
     private boolean saved = true;
     private boolean axml = false;
+    /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
+    private boolean arscResourceSyntax = false;
 
     private boolean matchCase = false, regex = false, wholeWord = false, replaceMode = false;
     private String lastSearchQuery;
@@ -937,6 +939,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             editor.setColorScheme(ecs); // fresh per-call instance: safe to theme
         }
         applyPackEditorColors();
+        if (arscResourceSyntax) ArscResourceLanguage.applyColors(editor.getColorScheme());
         recordAppliedThemeSignature();
     }
 
@@ -1111,6 +1114,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (largeFileMode) {
             editor.setWordwrap(false);
         }
+        // updateEditorUI() applies auto syntax and then preferences; the scheme
+        // can be replaced again by theme/pack code, so re-register ARSC colors last.
+        if (arscResourceSyntax) ArscResourceLanguage.applyColors(editor.getColorScheme());
     }
 
     private static void syncLanguageTabSize(Language lang, int tabSize) {
@@ -2192,11 +2198,29 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (editor != null) applyAutoSyntax();
     }
 
+    /**
+     * Enables the dedicated highlighting for the ARSC resource editor. Only
+     * ArscTextActivity calls this; ordinary XML files keep their normal syntax.
+     */
+    public void setArscResourceSyntax(boolean enabled) {
+        this.arscResourceSyntax = enabled;
+        if (editor != null) applyAutoSyntax();
+    }
+
     /** Re-detects and applies highlighting from the current file name / axml flag. */
     public void applyAutoSyntax() {
         if (isSmali) return;
         if (largeFileMode) { applySyntax(null); return; }
+        if (arscResourceSyntax) { applyArscResourceSyntax(); return; }
         applySyntax(resolveAutoScope());
+    }
+
+    private void applyArscResourceSyntax() {
+        if (editor == null) return;
+        ArscResourceLanguage language = new ArscResourceLanguage(editor);
+        editor.setEditorLanguage(language);
+        syntaxPolicy.recordExternalApplied("arsc-resource", language);
+        applySchemePreference();
     }
 
     @Nullable

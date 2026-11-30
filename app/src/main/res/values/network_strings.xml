@@ -32,10 +32,23 @@
     <string name="network_new_connection">New connection</string>
     <string name="network_remember_ftp">Save FTP connection</string>
     <string name="network_ftp_help">Connect to an FTP or FTPS server. Saved FTP profiles remain available here. Files open as local copies; copy edits back explicitly.</string>
-    <string name="network_sftp_help">Connect to an SFTP server over SSH with a username and password. Use sftp://server or sftp://server:port; the default port is 22. Only password sign-in is supported, and browsing starts in the account\'s home folder, which is the connection root, so a remote path cannot be entered. Files open as local copies; copy edits back explicitly.</string>
+    <string name="network_sftp_help">Connect to an SFTP server over SSH with a username, then sign in with a password or an imported private key. Use sftp://server or sftp://server:port; the default port is 22. Browsing starts in the account\'s home folder, which is the connection root, so a remote path cannot be entered. Files open as local copies; copy edits back explicitly.</string>
     <string name="network_sftp_username">SFTP username (required)</string>
     <string name="network_sftp_username_required">Enter the account\'s username</string>
     <string name="network_sftp_password_required">Enter the account\'s password</string>
+    <string name="network_sftp_auth">Sign-in method</string>
+    <string-array name="network_sftp_auth_options">
+        <item>Password</item>
+        <item>Private key</item>
+    </string-array>
+    <string name="network_sftp_choose_key">Choose private key file</string>
+    <string name="network_sftp_key_none">No private key selected</string>
+    <string name="network_sftp_key_selected">Private key: %1$s</string>
+    <string name="network_sftp_key_passphrase">Key passphrase (optional)</string>
+    <string name="network_sftp_key_required">Choose a private key file to sign in with</string>
+    <string name="network_sftp_key_imported">Private key imported: %1$s</string>
+    <string name="network_sftp_key_import_too_large">Private key file is too large (maximum 1 MB)</string>
+    <string name="network_sftp_key_import_failed">Could not read the private key file</string>
     <string name="network_sftp_key_pinned">SFTP host key pinned on first connection: %1$s</string>
     <string name="network_sftp_key_fingerprint">Host key fingerprint (optional)</string>
     <string name="network_sftp_key_help">Optional. Paste the SHA256:… or MD5:… value from your server administrator. If left empty, the first connection trusts and saves the key it sees. To forget or replace a saved key, change this field and save before connecting.</string>

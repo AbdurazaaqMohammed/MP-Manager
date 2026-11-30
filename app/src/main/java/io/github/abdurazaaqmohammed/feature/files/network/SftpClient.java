@@ -3,7 +3,9 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.HostKey;
 import com.jcraft.jsch.HostKeyRepository;
+import com.jcraft.jsch.Identity;
 import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 import com.jcraft.jsch.SftpATTRS;
 import com.jcraft.jsch.SftpException;
@@ -14,11 +16,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * SFTP over SSH with password authentication.
+ * SFTP over SSH with password or private-key authentication.
  *
  * <p>Paths stay relative to the login home directory: JSch only ever sees absolute
  * paths built from {@link ChannelSftp#getHome()}, so the working directory is never
@@ -138,29 +143,82 @@ public final class SftpClient implements RemoteClient {
 
     public SftpClient(String host, int port, String username, String password,
                       String pinnedFingerprint) throws IOException {
+        this(host, port, username, pinnedFingerprint, passwordBytes(password), null, null, null);
+    }
+
+    /**
+     * Opens an SFTP session authenticated only with the given PEM private-key contents.
+     * No password is offered: the passphrase merely deciphers the key locally before the
+     * public-key handshake, and {@code keyName} is only a local display label.
+     */
+    public SftpClient(String host, int port, String username, byte[] privateKey, byte[] passphrase,
+                      String keyName, String pinnedFingerprint) throws IOException {
+        this(host, port, username, pinnedFingerprint, null, privateKey, passphrase, keyName);
+    }
+
+    private static byte[] passwordBytes(String password) {
+        return password == null ? null : password.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Single decision point for both authentication modes; null privateKey means password auth. */
+    private SftpClient(String host, int port, String username, String pinnedFingerprint,
+                       byte[] password, byte[] privateKey, byte[] passphrase, String keyName)
+            throws IOException {
         if (host == null || host.isEmpty() || host.indexOf('/') >= 0 || host.indexOf('\\') >= 0
                 || host.indexOf('@') >= 0 || port < 1 || port > 65535)
             throw new IllegalArgumentException("Invalid SFTP host or port");
         if (username == null || username.trim().isEmpty() || username.indexOf(':') >= 0
                 || username.indexOf('@') >= 0)
             throw new IllegalArgumentException("An SFTP username is required");
-        if (password == null || password.isEmpty())
+        boolean keyAuth = privateKey != null;
+        if (keyAuth) {
+            if (privateKey.length == 0)
+                throw new IllegalArgumentException("An SFTP private key is required");
+        } else if (password == null || password.length == 0) {
             throw new IllegalArgumentException("An SFTP password is required");
+        }
         // Fail on a malformed pin before any network activity rather than re-pinning silently.
         PinRepository pins = new PinRepository(NetworkProfile.fingerprintOf(pinnedFingerprint));
+
+        JSch jsch = new JSch();
+        if (keyAuth) {
+            String identityName = keyName == null || keyName.trim().isEmpty()
+                    ? username + "@" + host : keyName;
+            try {
+                // Pass the public key as null so JSch derives it from the private key.
+                jsch.addIdentity(identityName, privateKey, null, passphrase);
+            } catch (JSchException e) {
+                // Never surface the raw JSch message: a parser may echo key material for
+                // some formats. Report only the two distinct, secret-free failure classes.
+                throw privateKeyError(e);
+            } finally {
+                // JSch copies and clears the passphrase it uses; clear our copy too.
+                if (passphrase != null) Arrays.fill(passphrase, (byte) 0);
+            }
+            // Without the right passphrase an encrypted key is added but cannot sign. Fail
+            // here with a clear message instead of a generic authentication rejection.
+            for (Identity identity : jsch.getIdentityRepository().getIdentities()) {
+                if (identity.isEncrypted())
+                    throw new IOException("SFTP private key is encrypted; its passphrase is required");
+            }
+        }
 
         Session opened = null;
         ChannelSftp openedChannel = null;
         String openedHome = "/";
         try {
-            JSch jsch = new JSch();
             opened = jsch.getSession(username, host, port);
             // Reject any key that disagrees with the pin; ask/yes would prompt or refuse later.
             opened.setConfig("StrictHostKeyChecking", "ask");
             opened.setHostKeyRepository(pins);
-            opened.setConfig("PreferredAuthentications", "password,keyboard-interactive");
-            // The byte[] overload avoids a long-lived immutable copy of the password.
-            opened.setPassword(password.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if (keyAuth) {
+                // Key-only: never fall back to password or keyboard-interactive.
+                opened.setConfig("PreferredAuthentications", "publickey");
+            } else {
+                opened.setConfig("PreferredAuthentications", "password,keyboard-interactive");
+                // The byte[] overload avoids a long-lived immutable copy of the password.
+                opened.setPassword(password);
+            }
             opened.setTimeout(SOCKET_TIMEOUT_MS);
             opened.connect(CONNECT_TIMEOUT_MS);
             ChannelSftp sftp = (ChannelSftp) opened.openChannel("sftp");
@@ -182,6 +240,14 @@ public final class SftpClient implements RemoteClient {
         channel = openedChannel;
         home = openedHome;
         hostKeys = pins;
+    }
+
+    /** Maps a key-parsing JSchException to a stable, secret-free message. */
+    private static IOException privateKeyError(JSchException e) {
+        String detail = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+        if (detail.contains("passphrase"))
+            return new IOException("SFTP private key passphrase is incorrect");
+        return new IOException("SFTP private key could not be read (invalid format, type or cipher)");
     }
 
     private static void closeQuietly(ChannelSftp c, Session s) {
