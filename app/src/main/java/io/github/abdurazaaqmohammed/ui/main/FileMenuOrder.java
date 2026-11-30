@@ -47,9 +47,16 @@ public final class FileMenuOrder {
     public static final String RESTORE = "restore";
     public static final String SPLIT = "split";
     public static final String MERGE_SPLIT = "merge_split";
+    public static final String WEB_PREVIEW_OPEN = "web_preview_open";
+    public static final String WEB_PREVIEW_PROJECT = "web_preview_project";
+    public static final String WEB_PREVIEW_ADD_LIBRARY = "web_preview_add_library";
+    public static final String WEB_PREVIEW_INSPECT = "web_preview_inspect";
+    public static final String WEB_PREVIEW_REFRESH = "web_preview_refresh";
 
     public static final String[] DEFAULT_ORDER = {
             COPY, MOVE, RENAME, DELETE, SHARE, OPEN_WITH,
+            WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
+            WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, PROPERTIES,
             RESTORE, CMD, CHECK, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
             CMP_ZIP, CMP_ARSC, CMP_TEXT, CMP_HASH, CMP_APK, CMP_DEX,
@@ -194,6 +201,11 @@ public final class FileMenuOrder {
             case RESTORE -> context.getString(R.string.restore);
             case SPLIT -> context.getString(R.string.split_file);
             case MERGE_SPLIT -> context.getString(R.string.merge_split_files);
+            case WEB_PREVIEW_OPEN -> context.getString(R.string.wp_action_open_preview);
+            case WEB_PREVIEW_PROJECT -> context.getString(R.string.wp_action_open_project_preview);
+            case WEB_PREVIEW_ADD_LIBRARY -> context.getString(R.string.wp_action_add_library);
+            case WEB_PREVIEW_INSPECT -> context.getString(R.string.wp_action_inspect_structure);
+            case WEB_PREVIEW_REFRESH -> context.getString(R.string.wp_action_refresh_detection);
             default -> {
                 String pluginTitle = null;
                 try {
@@ -237,6 +249,11 @@ public final class FileMenuOrder {
             case BATCH_STRIP_META -> R.drawable.baseline_delete_24;
             case HIDE -> R.drawable.visibility_off_24px;
             case RESTORE -> R.drawable.undo_24px;
+            case WEB_PREVIEW_OPEN -> R.drawable.ic_web_browser_code_24;
+            case WEB_PREVIEW_PROJECT -> R.drawable.ic_web_layers_24;
+            case WEB_PREVIEW_ADD_LIBRARY -> R.drawable.add_24px;
+            case WEB_PREVIEW_INSPECT -> R.drawable.ic_inspect;
+            case WEB_PREVIEW_REFRESH -> R.drawable.ic_refresh;
             default -> {
                 try {
                     int icon = ExtensionIcons.resId(context,

@@ -402,6 +402,40 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
         <activity
+            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity"
+            android:exported="false"
+            android:label="@string/web_preview_studio_title"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity"
+            android:exported="false"
+            android:label="@string/tool_web_live_reload_title"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity"
+            android:exported="false"
+            android:label="@string/tool_web_responsive_title"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity"
+            android:exported="false"
+            android:label="@string/tool_web_console_title"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity"
+            android:exported="false"
+            android:label="@string/tool_web_project_preview_title"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
             android:name="io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"

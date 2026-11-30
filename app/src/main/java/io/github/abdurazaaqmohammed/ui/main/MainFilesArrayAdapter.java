@@ -78,6 +78,10 @@ import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -1227,6 +1231,24 @@ final View.OnClickListener originalClickListener;
                 final List<Object> finalDexCompare1 = dexCompareItems1;
                 final List<Object> finalDexCompare2 = dexCompareItems2;
 
+                ProjectStructureReport webPreviewReport = null;
+                if (!multi && !isInZip && file != null && file.canRead() && WebProjectDetector.isQuickCandidate(file)) {
+                    webPreviewReport = WebProjectDetector.detectSync(file);
+                    if (webPreviewReport != null && webPreviewReport.isPreviewable()) {
+                        visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.WEB_PREVIEW_OPEN,
+                                FileMenuOrder.labelFor(context, FileMenuOrder.WEB_PREVIEW_OPEN, direction)));
+                        visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.WEB_PREVIEW_PROJECT,
+                                FileMenuOrder.labelFor(context, FileMenuOrder.WEB_PREVIEW_PROJECT, direction)));
+                        visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.WEB_PREVIEW_ADD_LIBRARY,
+                                FileMenuOrder.labelFor(context, FileMenuOrder.WEB_PREVIEW_ADD_LIBRARY, direction)));
+                        visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.WEB_PREVIEW_INSPECT,
+                                FileMenuOrder.labelFor(context, FileMenuOrder.WEB_PREVIEW_INSPECT, direction)));
+                        visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.WEB_PREVIEW_REFRESH,
+                                FileMenuOrder.labelFor(context, FileMenuOrder.WEB_PREVIEW_REFRESH, direction)));
+                    }
+                }
+                final ProjectStructureReport finalWebPreviewReport = webPreviewReport;
+
                 // Long-press Copy/Move: copy or move the selection into the
                 // SAME pane — the user navigates folders there and pastes via
                 // the floating buttons. Tap keeps the classic opposite-pane flow.
@@ -1409,6 +1431,33 @@ final View.OnClickListener originalClickListener;
                                     SplitDialog.showMerge(context, partsToMerge);
                                 } else {
                                     SplitDialog.showMerge(context, file);
+                                }
+                                return;
+                            case FileMenuOrder.WEB_PREVIEW_OPEN:
+                                if (file != null) {
+                                    WebPreviewActionHandler.openWithWebPreview(
+                                            context, file, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, null);
+                                }
+                                return;
+                            case FileMenuOrder.WEB_PREVIEW_PROJECT:
+                                if (file != null) {
+                                    WebPreviewActionHandler.openWithWebPreview(
+                                            context, file, WebPreviewManager.ToolTarget.LIVE_RELOAD, null);
+                                }
+                                return;
+                            case FileMenuOrder.WEB_PREVIEW_ADD_LIBRARY:
+                                if (file != null) {
+                                    WebPreviewActionHandler.addToLibrary(context, file);
+                                }
+                                return;
+                            case FileMenuOrder.WEB_PREVIEW_INSPECT:
+                                if (file != null && finalWebPreviewReport != null) {
+                                    WebPreviewActionHandler.inspectStructure(context, file, finalWebPreviewReport);
+                                }
+                                return;
+                            case FileMenuOrder.WEB_PREVIEW_REFRESH:
+                                if (file != null) {
+                                    WebPreviewActionHandler.refreshDetection(context, file, refreshed -> notifyItemChanged(finalPosition));
                                 }
                                 return;
                             default:

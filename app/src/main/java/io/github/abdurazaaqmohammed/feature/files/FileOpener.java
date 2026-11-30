@@ -72,6 +72,7 @@ import net.lingala.zip4j.model.enums.CompressionMethod;
 
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.StickerPreviewDialog;
@@ -1794,7 +1795,7 @@ public class FileOpener {
         });
     }
 
-    /** Backup safety first, then explicit defaults and ordinary dispatch on the original file. */
+    /** Backup safety first, then smart Web Preview prompt (if eligible), explicit defaults and ordinary dispatch. */
     public void handleFileClick(File file, String fileName) {
         try {
             context.clearGreen(pane1);
@@ -1803,8 +1804,9 @@ public class FileOpener {
             handleBackupClick(file, fileName);
             return;
         }
-        openWithSavedDefaults(file, fileName, null, null,
-                () -> dispatchFileClick(file, fileName));
+        WebPreviewActionHandler.handleFileOpen(context, file, fileName, () ->
+                openWithSavedDefaults(file, fileName, null, null,
+                        () -> dispatchFileClick(file, fileName)));
     }
 
     private void handleBackupClick(File file, String fileName) {

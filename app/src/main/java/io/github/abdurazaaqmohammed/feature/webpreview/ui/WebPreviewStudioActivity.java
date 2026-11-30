@@ -1,0 +1,532 @@
+package io.github.abdurazaaqmohammed.feature.webpreview.ui;
+
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.core.widget.ImageViewCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
+import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
+import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+
+/**
+ * Dedicated Web Preview Studio landing activity inside MP Manager's Tools ecosystem.
+ * Houses the Add Web Project import workflow, 4 independent Studio tool entries,
+ * Recent Previews, and the searchable Web Preview Library.
+ */
+public class WebPreviewStudioActivity extends BaseActivity {
+
+    @Override
+    protected boolean shouldAutoMinimize() {
+        // No ParkedState representation for this tool; never minimize it silently.
+        return false;
+    }
+
+    private WebPreviewLibrary library;
+    private LibraryAdapter libraryAdapter;
+    private RecentAdapter recentAdapter;
+    private View recentSection;
+    private TextView emptyView;
+    private String currentQuery = "";
+
+    private final ActivityResultLauncher<Uri> safFolderLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(),
+            uri -> {
+                if (uri == null) return;
+                new Thread(() -> {
+                    WebProject project = WebProjectImporter.buildFromSafTree(this, uri);
+                    runOnUiThread(() -> handleImportedProject(project));
+                }).start();
+            });
+
+    private final ActivityResultLauncher<String[]> safHtmlLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            uri -> {
+                if (uri == null) return;
+                new Thread(() -> {
+                    File staged = WebProjectImporter.resolveOrCopyUriToCache(this, uri, "index.html");
+                    WebProject project = staged != null ? WebProjectImporter.buildFromLocalTarget(staged) : null;
+                    runOnUiThread(() -> handleImportedProject(project));
+                }).start();
+            });
+
+    private final ActivityResultLauncher<String[]> safZipLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            uri -> {
+                if (uri == null) return;
+                new Thread(() -> {
+                    File staged = WebProjectImporter.resolveOrCopyUriToCache(this, uri, "project.zip");
+                    runOnUiThread(() -> {
+                        if (staged != null) importArchiveFile(staged);
+                        else Toast.makeText(this, R.string.wp_corrupt_archive, Toast.LENGTH_SHORT).show();
+                    });
+                }).start();
+            });
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_web_preview_studio);
+        library = WebPreviewManager.library(this);
+
+        MaterialToolbar toolbar = findViewById(R.id.wp_studio_toolbar);
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationOnClickListener(v -> finish());
+
+        MaterialButton addProjectBtn = findViewById(R.id.btn_add_web_project);
+        addProjectBtn.setOnClickListener(v -> showImportMethodDialog());
+
+        findViewById(R.id.card_tool_live_reload).setOnClickListener(v ->
+                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD,
+                        WebPreviewManager.resolveProjectFromIntent(this, getIntent())));
+        findViewById(R.id.card_tool_responsive).setOnClickListener(v ->
+                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR,
+                        WebPreviewManager.resolveProjectFromIntent(this, getIntent())));
+        findViewById(R.id.card_tool_js_console).setOnClickListener(v ->
+                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE,
+                        WebPreviewManager.resolveProjectFromIntent(this, getIntent())));
+        findViewById(R.id.card_tool_project_preview).setOnClickListener(v ->
+                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW,
+                        WebPreviewManager.resolveProjectFromIntent(this, getIntent())));
+        AnimatedBadgeViewHelper.bindGlobeOnlyIcon(
+                findViewById(R.id.icon_tool_project_preview),
+                28,
+                getString(R.string.tool_web_project_preview_title));
+
+        recentSection = findViewById(R.id.recent_section);
+        RecyclerView recentList = findViewById(R.id.recent_projects_list);
+        recentList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        recentAdapter = new RecentAdapter();
+        recentList.setAdapter(recentAdapter);
+
+        RecyclerView libraryList = findViewById(R.id.wp_library_list);
+        libraryList.setLayoutManager(new LinearLayoutManager(this));
+        libraryAdapter = new LibraryAdapter();
+        libraryList.setAdapter(libraryAdapter);
+
+        emptyView = findViewById(R.id.wp_library_empty);
+        TextInputEditText searchInput = findViewById(R.id.wp_library_search);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentQuery = s == null ? "" : s.toString();
+                refreshLibraryLists();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        refreshLibraryLists();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshLibraryLists();
+    }
+
+    private void refreshLibraryLists() {
+        List<WebProject> recent = library.getRecentProjects();
+        recentSection.setVisibility(recent.isEmpty() ? View.GONE : View.VISIBLE);
+        recentAdapter.submit(recent);
+
+        List<WebProject> items = library.search(currentQuery);
+        libraryAdapter.submit(items);
+        emptyView.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void showImportMethodDialog() {
+        String[] options = {
+                getString(R.string.wp_import_html_file) + "\n" + getString(R.string.wp_import_html_file_desc),
+                getString(R.string.wp_import_folder) + "\n" + getString(R.string.wp_import_folder_desc),
+                getString(R.string.wp_import_archive) + "\n" + getString(R.string.wp_import_archive_desc)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.wp_choose_import_method)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) pickHtmlFile();
+                    else if (which == 1) showFolderPickerSourceDialog();
+                    else pickZipArchive();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void pickHtmlFile() {
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.FILE_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        props.extensions = new String[]{"html", "htm"};
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.wp_import_html_file));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) {
+                safHtmlLauncher.launch(new String[]{"text/html"});
+                return;
+            }
+            File f = new File(files[0]);
+            if (!HtmlEntryPointResolver.isHtmlFileName(f.getName())) {
+                Toast.makeText(this, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            new Thread(() -> {
+                WebProject p = WebProjectImporter.buildFromLocalTarget(f);
+                runOnUiThread(() -> handleImportedProject(p));
+            }).start();
+        });
+        picker.show();
+    }
+
+    private void showFolderPickerSourceDialog() {
+        String[] items = {
+                getString(R.string.wp_import_folder_saf),
+                getString(R.string.wp_import_folder_local)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.wp_import_folder)
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        safFolderLauncher.launch(null);
+                    } else {
+                        pickLocalFolder();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void pickLocalFolder() {
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.wp_import_folder_local));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) return;
+            File dir = new File(files[0]);
+            new Thread(() -> {
+                WebProject p = WebProjectImporter.buildFromLocalTarget(dir);
+                runOnUiThread(() -> handleImportedProject(p));
+            }).start();
+        });
+        picker.show();
+    }
+
+    private void pickZipArchive() {
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.FILE_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        props.extensions = new String[]{"zip"};
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.wp_import_archive));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) {
+                safZipLauncher.launch(new String[]{"application/zip", "application/x-zip-compressed"});
+                return;
+            }
+            importArchiveFile(new File(files[0]));
+        });
+        picker.show();
+    }
+
+    private void importArchiveFile(File zipFile) {
+        Toast.makeText(this, R.string.wp_archive_inspecting, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (result.hasZipSlipViolation) {
+                    Toast.makeText(this, R.string.wp_zip_slip_blocked, Toast.LENGTH_LONG).show();
+                }
+                if (result.errorMessage != null && result.subProjects.isEmpty()) {
+                    Toast.makeText(this, R.string.wp_corrupt_archive, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (result.subProjects.isEmpty()) {
+                    Toast.makeText(this, R.string.wp_unsupported_project_error, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (result.subProjects.size() > 1) {
+                    String[] labels = new String[result.subProjects.size()];
+                    for (int i = 0; i < result.subProjects.size(); i++) {
+                        ArchiveProjectAnalyzer.ArchiveSubProject sp = result.subProjects.get(i);
+                        labels[i] = sp.displayName + " (" + sp.report.selectedEntry + ")";
+                    }
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.wp_archive_multi_project_title)
+                            .setItems(labels, (d, which) -> finishArchiveSubProjectImport(zipFile, result.subProjects.get(which)))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                } else {
+                    finishArchiveSubProjectImport(zipFile, result.subProjects.get(0));
+                }
+            });
+        }).start();
+    }
+
+    private void finishArchiveSubProjectImport(File zipFile, ArchiveProjectAnalyzer.ArchiveSubProject sub) {
+        List<String> entries = sub.report.entryRelativePaths();
+        if (entries.size() > 1) {
+            WebPreviewUiHelper.showEntryPointChooser(this, entries, sub.report.selectedEntry, chosen -> {
+                WebProject p = WebProjectImporter.buildFromArchiveSubProject(zipFile, sub, chosen);
+                handleImportedProject(p);
+            });
+        } else {
+            WebProject p = WebProjectImporter.buildFromArchiveSubProject(zipFile, sub, sub.report.selectedEntry);
+            handleImportedProject(p);
+        }
+    }
+
+    private void handleImportedProject(@Nullable WebProject project) {
+        if (isFinishing() || isDestroyed()) return;
+        if (project == null) {
+            Toast.makeText(this, R.string.wp_unsupported_project_error, Toast.LENGTH_LONG).show();
+            return;
+        }
+        library.addOrUpdate(project);
+        refreshLibraryLists();
+        Toast.makeText(this, getString(R.string.wp_added_to_library, project.displayName), Toast.LENGTH_SHORT).show();
+        WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
+    }
+
+    private void showProjectActionsMenu(View anchor, WebProject project) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, R.string.wp_action_open_project_preview);
+        menu.getMenu().add(0, 2, 1, R.string.tool_web_live_reload_title);
+        menu.getMenu().add(0, 3, 2, R.string.tool_web_responsive_title);
+        menu.getMenu().add(0, 4, 3, R.string.tool_web_console_title);
+        menu.getMenu().add(0, 5, 4, R.string.wp_action_change_entry);
+        menu.getMenu().add(0, 6, 5, R.string.wp_action_inspect_structure);
+        menu.getMenu().add(0, 7, 6, R.string.wp_action_rescan);
+        menu.getMenu().add(0, 8, 7, R.string.wp_action_rename);
+        menu.getMenu().add(0, 9, 8, R.string.wp_action_remove);
+        menu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
+                case 2 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, project);
+                case 3 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, project);
+                case 4 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, project);
+                case 5 -> WebPreviewUiHelper.showEntryPointChooser(this, project.availableEntries, project.safeEntryPath(), entry -> {
+                    library.setEntryPoint(project.id, entry);
+                    refreshLibraryLists();
+                });
+                case 6 -> new Thread(() -> {
+                    ProjectStructureReport report = WebPreviewManager.rescanProject(this, project);
+                    runOnUiThread(() -> {
+                        refreshLibraryLists();
+                        WebPreviewUiHelper.showProjectStructureDialog(this, report, entry -> {
+                            library.setEntryPoint(project.id, entry);
+                            WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
+                        });
+                    });
+                }).start();
+                case 7 -> new Thread(() -> {
+                    ProjectStructureReport report = WebPreviewManager.rescanProject(this, project);
+                    runOnUiThread(() -> {
+                        refreshLibraryLists();
+                        Toast.makeText(this, getString(R.string.wp_rescan_done,
+                                WebPreviewUiHelper.statusLabel(this, report.status)), Toast.LENGTH_SHORT).show();
+                    });
+                }).start();
+                case 8 -> WebPreviewUiHelper.showRenameDialog(this, project, this::refreshLibraryLists);
+                case 9 -> {
+                    library.remove(project.id);
+                    refreshLibraryLists();
+                    Toast.makeText(this, R.string.wp_removed_from_library, Toast.LENGTH_SHORT).show();
+                }
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private final class RecentAdapter extends RecyclerView.Adapter<RecentAdapter.VH> {
+        private final List<WebProject> items = new ArrayList<>();
+
+        void submit(List<WebProject> list) {
+            items.clear();
+            items.addAll(list);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            MaterialCardView card = new MaterialCardView(parent.getContext());
+            int m = dpPx(4);
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(m, m, m, m);
+            card.setLayoutParams(lp);
+            card.setRadius(dpPx(16));
+            card.setStrokeWidth(dpPx(1));
+            card.setCardElevation(0);
+            card.setStrokeColor(MaterialColors.getColor(parent, com.google.android.material.R.attr.colorOutlineVariant, 0xFF888888));
+            card.setCardBackgroundColor(MaterialColors.getColor(parent, com.google.android.material.R.attr.colorSurfaceContainerLow, 0xFFF5F5F5));
+
+            TextView tv = new TextView(parent.getContext());
+            tv.setPadding(dpPx(14), dpPx(10), dpPx(14), dpPx(10));
+            tv.setTextColor(MaterialColors.getColor(parent, com.google.android.material.R.attr.colorOnSurface, 0xFF000000));
+            card.addView(tv);
+            return new VH(card, tv);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            WebProject p = items.get(position);
+            h.label.setText(p.displayName + " · " + p.safeEntryPath());
+            h.itemView.setOnClickListener(v ->
+                    WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, p));
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static final class VH extends RecyclerView.ViewHolder {
+            final TextView label;
+            VH(View itemView, TextView label) {
+                super(itemView);
+                this.label = label;
+            }
+        }
+    }
+
+    private final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.VH> {
+        private final List<WebProject> items = new ArrayList<>();
+
+        void submit(List<WebProject> list) {
+            items.clear();
+            items.addAll(list);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_web_project, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            WebProject p = items.get(position);
+            if (p.type == WebProjectType.HTML_FILE) {
+                h.icon.setVisibility(View.GONE);
+                AnimatedBadgeViewHelper.bindGlobeOnlyIcon(h.composeIcon, 28, null);
+            } else {
+                AnimatedBadgeViewHelper.clearIcon(h.composeIcon);
+                h.icon.setVisibility(View.VISIBLE);
+                int iconRes = switch (p.type) {
+                    case ARCHIVE -> R.drawable.baseline_folder_zip_24;
+                    case FOLDER, SAF_TREE -> R.drawable.folder_24px;
+                    default -> R.drawable.ic_globe_transparent_interior;
+                };
+                h.icon.setImageResource(iconRes);
+                ImageViewCompat.setImageTintList(h.icon, ColorStateList.valueOf(
+                        MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32)));
+            }
+
+            h.title.setText(p.displayName);
+            String typeStr = WebPreviewUiHelper.typeLabel(WebPreviewStudioActivity.this, p.type);
+            String entryStr = getString(R.string.wp_entry_point, p.safeEntryPath());
+            h.meta.setText(typeStr + "  ·  " + entryStr);
+
+            h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, p.detectionStatus));
+            if (p.detectionStatus == DetectionStatus.PARTIALLY_SUPPORTED) {
+                h.status.setTextColor(0xFFE6A100);
+            } else if (p.detectionStatus == DetectionStatus.UNSUPPORTED) {
+                h.status.setTextColor(MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorError, 0xFFB3261E));
+            } else {
+                h.status.setTextColor(MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32));
+            }
+
+            h.path.setText(p.originalPath != null ? p.originalPath : "");
+            String imported = getString(R.string.wp_imported_at, WebPreviewUiHelper.formatDateTime(p.importTimestamp));
+            String lastPrev = p.lastPreviewedTimestamp > 0
+                    ? getString(R.string.wp_last_previewed, WebPreviewUiHelper.formatDateTime(p.lastPreviewedTimestamp))
+                    : getString(R.string.wp_never_previewed);
+            h.dates.setText(imported + "  ·  " + lastPrev);
+
+            h.itemView.setOnClickListener(v ->
+                    WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, p));
+            h.itemView.setOnLongClickListener(v -> {
+                showProjectActionsMenu(h.moreBtn, p);
+                return true;
+            });
+            h.moreBtn.setOnClickListener(v -> showProjectActionsMenu(v, p));
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static final class VH extends RecyclerView.ViewHolder {
+            final ImageView icon;
+            final ComposeView composeIcon;
+            final TextView title, meta, status, path, dates;
+            final ImageButton moreBtn;
+
+            VH(View v) {
+                super(v);
+                icon = v.findViewById(R.id.wp_item_icon);
+                composeIcon = v.findViewById(R.id.wp_item_compose_icon);
+                title = v.findViewById(R.id.wp_item_title);
+                meta = v.findViewById(R.id.wp_item_meta);
+                status = v.findViewById(R.id.wp_item_status);
+                path = v.findViewById(R.id.wp_item_path);
+                dates = v.findViewById(R.id.wp_item_dates);
+                moreBtn = v.findViewById(R.id.wp_item_more);
+            }
+        }
+    }
+}

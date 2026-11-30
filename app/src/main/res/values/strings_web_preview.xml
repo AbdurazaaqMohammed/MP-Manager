@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cat_web_preview">Web Preview Studio</string>
+
+    <string name="web_preview_studio_title">Web Preview Studio</string>
+    <string name="web_preview_studio_subtitle">HTML, CSS, JS preview, inspector and library</string>
+    <string name="web_preview_studio_hint">Preview complete HTML/CSS/JS websites, inspect responsive viewports, watch file changes live, and debug scripts.</string>
+
+    <string name="tool_web_live_reload_title">Live Reload</string>
+    <string name="tool_web_live_reload_subtitle">Watch HTML/CSS/JS changes and refresh automatically</string>
+    <string name="tool_web_responsive_title">Responsive Inspector</string>
+    <string name="tool_web_responsive_subtitle">Test mobile, tablet, custom sizes, orientation &amp; DPR</string>
+    <string name="tool_web_console_title">JavaScript Console</string>
+    <string name="tool_web_console_subtitle">Capture logs, JS exceptions and failed requests</string>
+    <string name="tool_web_project_preview_title">Project Preview</string>
+    <string name="tool_web_project_preview_subtitle">Browse multi-page local HTML projects and assets</string>
+
+    <string name="wp_add_web_project">Add Web Project</string>
+    <string name="wp_choose_import_method">Choose Import Method</string>
+    <string name="wp_import_html_file">Add HTML File</string>
+    <string name="wp_import_html_file_desc">Pick an .html or .htm file and detect its sibling assets</string>
+    <string name="wp_import_folder">Add Folder (SAF / Local)</string>
+    <string name="wp_import_folder_desc">Select an entire project directory with full asset support</string>
+    <string name="wp_import_archive">Add Compressed Archive (ZIP)</string>
+    <string name="wp_import_archive_desc">Inspect ZIP contents, detect projects and preview safely</string>
+
+    <string name="wp_import_folder_saf">System Folder Picker (SAF)</string>
+    <string name="wp_import_folder_local">MP Manager Folder Browser</string>
+
+    <string name="wp_recent_previews">Recent Previews</string>
+    <string name="wp_library_title">Web Preview Library</string>
+    <string name="wp_library_search_hint">Search library by name, entry or path</string>
+    <string name="wp_library_empty">No web projects in your library yet.\nTap Add Web Project or long-press any HTML file, folder, or ZIP in the file manager.</string>
+    <string name="wp_no_project_selected">No web project selected. Choose a project from your library or import one.</string>
+    <string name="wp_select_project">Select Project</string>
+    <string name="wp_switch_project">Switch Project</string>
+    <string name="wp_independent_tools">Studio Tools</string>
+
+    <string name="wp_status_supported">Supported</string>
+    <string name="wp_status_partial">Partially Supported</string>
+    <string name="wp_status_unsupported">Unsupported</string>
+
+    <string name="wp_type_html">HTML File</string>
+    <string name="wp_type_folder">Folder</string>
+    <string name="wp_type_archive">ZIP Archive</string>
+    <string name="wp_type_saf">SAF Folder</string>
+
+    <string name="wp_entry_point">Entry: %1$s</string>
+    <string name="wp_imported_at">Imported: %1$s</string>
+    <string name="wp_last_previewed">Last previewed: %1$s</string>
+    <string name="wp_never_previewed">Not previewed yet</string>
+    <string name="wp_missing_deps_count">%1$d missing dependencies</string>
+
+    <string name="wp_action_open_preview">Open with Web Preview</string>
+    <string name="wp_action_open_project_preview">Open in Project Preview</string>
+    <string name="wp_action_add_library">Add to Web Preview Library</string>
+    <string name="wp_action_inspect_structure">Inspect Project Structure</string>
+    <string name="wp_action_refresh_detection">Refresh Project Detection</string>
+
+    <string name="wp_action_rename">Rename Display Name</string>
+    <string name="wp_action_change_entry">Change Entry HTML File</string>
+    <string name="wp_action_rescan">Re-scan Project</string>
+    <string name="wp_action_refresh_deps">Refresh Dependencies</string>
+    <string name="wp_action_remove">Remove from Library</string>
+
+    <string name="wp_added_to_library">Added \"%1$s\" to Web Preview Library</string>
+    <string name="wp_removed_from_library">Removed from Web Preview Library</string>
+    <string name="wp_renamed_toast">Project renamed</string>
+    <string name="wp_rescan_done">Project re-scanned: %1$s</string>
+    <string name="wp_detection_refreshed">Project detection refreshed: %1$s</string>
+    <string name="wp_unsupported_project_error">No valid HTML entry point was found in the selected item.</string>
+    <string name="wp_archive_inspecting">Inspecting archive…</string>
+    <string name="wp_archive_extracting">Preparing project workspace…</string>
+    <string name="wp_archive_multi_project_title">Select Web Project in Archive</string>
+    <string name="wp_select_entry_title">Select HTML Entry Point</string>
+    <string name="wp_zip_slip_blocked">Blocked unsafe archive entry path (ZIP Slip protection).</string>
+    <string name="wp_corrupt_archive">Unable to read archive or archive is corrupted.</string>
+
+    <!-- Live Reload -->
+    <string name="wp_lr_auto_monitor">Auto Monitor</string>
+    <string name="wp_lr_watching">Watching: %1$s</string>
+    <string name="wp_lr_paused">Monitoring paused</string>
+    <string name="wp_lr_manual_refresh">Reload Now</string>
+    <string name="wp_lr_reloads_count">Reloads: %1$d</string>
+    <string name="wp_lr_mode_css_hot">CSS Hot Swap</string>
+    <string name="wp_lr_mode_full">State-Preserving Reload</string>
+    <string name="wp_lr_last_change">Last change: %1$s (%2$s)</string>
+    <string name="wp_lr_waiting_changes">Waiting for HTML, CSS, or JS edits…</string>
+
+    <!-- Responsive Inspector -->
+    <string name="wp_ri_preset_mobile_s">Mobile S</string>
+    <string name="wp_ri_preset_mobile_m">Mobile M</string>
+    <string name="wp_ri_preset_mobile_l">Mobile L</string>
+    <string name="wp_ri_preset_tablet">Tablet</string>
+    <string name="wp_ri_preset_desktop">Desktop</string>
+    <string name="wp_ri_preset_custom">Custom</string>
+    <string name="wp_ri_width_hint">W (px)</string>
+    <string name="wp_ri_height_hint">H (px)</string>
+    <string name="wp_ri_rotate">Rotate</string>
+    <string name="wp_ri_dpr_label">DPR: %1$sx</string>
+    <string name="wp_ri_zoom_label">Zoom: %1$d%%</string>
+    <string name="wp_ri_dimensions_readout">%1$d × %2$d px · %3$s · %4$sx · %5$d%%</string>
+    <string name="wp_ri_portrait">Portrait</string>
+    <string name="wp_ri_landscape">Landscape</string>
+    <string name="wp_ri_fit">Fit</string>
+
+    <!-- JavaScript Console -->
+    <string name="wp_jc_filter_all">All</string>
+    <string name="wp_jc_filter_log">Log</string>
+    <string name="wp_jc_filter_warn">Warn</string>
+    <string name="wp_jc_filter_error">Error</string>
+    <string name="wp_jc_filter_network">Failed Req</string>
+    <string name="wp_jc_search_hint">Search console messages or URLs</string>
+    <string name="wp_jc_clear">Clear</string>
+    <string name="wp_jc_empty">No console output yet</string>
+    <string name="wp_jc_toggle_preview">Toggle Preview</string>
+    <string name="wp_jc_details_title">Log Entry Details</string>
+    <string name="wp_jc_copy_details">Copy Details</string>
+    <string name="wp_jc_copied">Copied to clipboard</string>
+
+    <!-- Project Preview -->
+    <string name="wp_pp_explorer">Project Explorer</string>
+    <string name="wp_pp_switch_entry">Switch Entry</string>
+    <string name="wp_pp_inspect">Structure</string>
+    <string name="wp_pp_no_files">No files found in project</string>
+    <string name="wp_pp_current_page">Page: %1$s</string>
+
+    <!-- Structure Dialog -->
+    <string name="wp_struct_title">Project Structure</string>
+    <string name="wp_struct_status">Detection Status: %1$s</string>
+    <string name="wp_struct_root">Location: %1$s</string>
+    <string name="wp_struct_counts">HTML: %1$d · CSS: %2$d · JS: %3$d · Images: %4$d · Fonts: %5$d</string>
+    <string name="wp_struct_entries">HTML Entry Points</string>
+    <string name="wp_struct_missing_deps">Missing Referenced Dependencies</string>
+    <string name="wp_struct_no_missing">All detected local references are present.</string>
+    <string name="wp_external_link_title">Open External Link?</string>
+    <string name="wp_external_link_msg">This preview blocked navigating away to an external URL:\n%1$s\n\nDo you want to open it in an external browser?</string>
+    <string name="wp_open_external">Open Externally</string>
+    <string name="wp_preview_badge_cd">Web Preview Available</string>
+
+    <!-- Navigation Drawer & Smart File Opening Dialog -->
+    <string name="web_preview_studio_drawer_title">Web Project Preview Studio</string>
+    <string name="wp_open_choice_preview_code">Preview Code</string>
+    <string name="wp_open_choice_preview_code_desc">Render and run the file in the app browser</string>
+    <string name="wp_open_choice_open_file">Open File</string>
+    <string name="wp_open_choice_open_file_desc">Open using editor or file viewer</string>
+    <string name="wp_open_choice_preview_web">Preview in Web</string>
+    <string name="wp_open_choice_preview_folder_desc">Open and preview the project in the browser</string>
+    <string name="wp_open_choice_open_folder">Open Folder</string>
+    <string name="wp_open_choice_open_folder_desc">Display folder contents</string>
+    <string name="wp_open_choice_preview_zip_desc">Preview the project without extracting</string>
+    <string name="wp_open_choice_open_zip">Open Compressed Folder</string>
+    <string name="wp_open_choice_open_zip_desc">Display archive contents</string>
+    <string name="wp_open_subtitle_html">HTML File (%1$s)</string>
+    <string name="wp_open_subtitle_folder">Web Project Folder</string>
+    <string name="wp_open_subtitle_zip">Compressed Archive (%1$s)</string>
+    <string name="wp_open_incomplete_warning">Incomplete project: %1$d missing dependencies (%2$s)</string>
+
+    <!-- File Action Screen (SharedEntryActivity) -->
+    <string name="shared_entry_web_preview">Preview Code (Web Preview)</string>
+    <string name="shared_entry_web_preview_permission_error">Unable to read this folder or file due to storage permissions.</string>
+
+    <!-- Mobile Live Coding Workspace (Live Reload) -->
+    <string name="wp_lc_live_preview_title">Live Preview</string>
+    <string name="wp_lc_code_editor_title">Code Editor</string>
+    <string name="wp_lc_project_files_title">Project Files</string>
+    <string name="wp_lc_live_sync_on">Live Sync: On</string>
+    <string name="wp_lc_live_sync_off">Live Sync: Off</string>
+    <string name="wp_lc_track_code_toggle">Track Edited Code in Preview</string>
+    <string name="wp_lc_track_code_on">Track Edited Code in Preview: On</string>
+    <string name="wp_lc_track_code_off">Track Edited Code in Preview: Off</string>
+    <string name="wp_lc_previous_projects">Previous Projects</string>
+    <string name="wp_lc_project_info">Project Info</string>
+    <string name="wp_lc_active_project_badge">Active</string>
+    <string name="wp_lc_no_recent_projects">No previous projects in history yet.</string>
+    <string name="wp_lc_btn_explorer">Project File Explorer</string>
+    <string name="wp_lc_btn_preview_file">Preview in Live View</string>
+    <string name="wp_lc_btn_expand_editor">Expand Editor</string>
+    <string name="wp_lc_btn_expand_preview">Expand Preview</string>
+    <string name="wp_lc_btn_expand_files">Expand Files</string>
+    <string name="wp_lc_restore_split">Restore Split View</string>
+    <string name="wp_lc_expand_panel">Expand Panel</string>
+    <string name="wp_lc_inspect_tap">Select Element in Preview</string>
+    <string name="wp_lc_immersive_mode">Immersive Preview</string>
+    <string name="wp_lc_save_file">Save File</string>
+    <string name="wp_lc_save_all">Save All</string>
+    <string name="wp_lc_saved_toast">Saved %1$s</string>
+    <string name="wp_lc_saved_all_toast">Saved %1$d file(s)</string>
+    <string name="wp_lc_save_failed">Failed to save %1$s: %2$s</string>
+    <string name="wp_lc_readonly_notice">Read-only project (live memory preview active)</string>
+    <string name="wp_lc_unsaved_dot">Modified</string>
+    <string name="wp_lc_unsaved_dialog_title">Unsaved Changes</string>
+    <string name="wp_lc_unsaved_dialog_msg">You have %1$d unsaved file(s). Save before leaving?</string>
+    <string name="wp_lc_discard">Discard</string>
+    <string name="wp_lc_search_code_hint">Find in current file…</string>
+    <string name="wp_lc_search_files_hint">Filter project files…</string>
+    <string name="wp_lc_new_file">New Project File</string>
+    <string name="wp_lc_new_file_hint">e.g. css/theme.css or about.html</string>
+    <string name="wp_lc_new_file_error">Invalid path or file already exists inside project.</string>
+    <string name="wp_lc_cursor_pos">Ln %1$d, Col %2$d</string>
+    <string name="wp_lc_tracking_fallback_js">JS line %1$d (no static DOM element)</string>
+    <string name="wp_lc_tracking_no_match">No matching element in preview</string>
+    <string name="wp_lc_tracking_source_jumped">Jumped to %1$s (Ln %2$d)</string>
+    <string name="wp_lc_format_code">Auto-Indent Lines</string>
+    <string name="wp_lc_fold_all">Collapse All Folds</string>
+    <string name="wp_lc_unfold_all">Expand All Folds</string>
+    <string name="wp_lc_toggle_wrap">Toggle Word Wrap</string>
+    <string name="wp_lc_entry_badge">Entry</string>
+    <string name="wp_lc_binary_asset_title">Project Asset</string>
+    <string name="wp_lc_binary_asset_info">Path: %1$s\nType: %2$s\nSize: %3$s</string>
+    <string name="wp_lc_copy_rel_path">Copy Relative Path</string>
+    <string name="wp_lc_error_dismiss">Dismiss</string>
+    <string name="wp_lc_close_tab_unsaved">Close \"%1$s\" without saving changes?</string>
+    <string name="wp_lc_workspace_help">Live Coding Tips</string>
+    <string name="wp_lc_workspace_help_msg">• Drag the middle handle to resize Preview &amp; Editor.\n• Edits sync live before saving to disk; tap Save to persist.\n• Enable Track Mode to highlight edited HTML/CSS in the preview, or tap the target icon to pick an element in Preview and jump to its HTML line.\n• Project Files browses only the active project workspace.</string>
+
+    <!-- Eruda Mobile Developer Tools -->
+    <string name="wp_eruda_dev_tools">Eruda Developer Tools</string>
+    <string name="wp_eruda_toggle_cd">Toggle Eruda Developer Tools</string>
+    <string name="wp_eruda_back_to_editor">Return to Code Editor</string>
+    <string name="wp_eruda_close">Close Eruda</string>
+    <string name="wp_eruda_load_failed">Unable to initialize Eruda Developer Tools on this page.</string>
+</resources>

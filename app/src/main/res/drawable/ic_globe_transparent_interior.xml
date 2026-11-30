@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="?attr/colorPrimary"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Outer globe outline: no fill, fully transparent inside -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M256,66 A190,190 0 1,0 256,446 A190,190 0 1,0 256,66 Z"
+        android:strokeColor="#7368EC"
+        android:strokeWidth="18" />
+    <!-- Equator -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M66,256 H446"
+        android:strokeColor="#7368EC"
+        android:strokeLineCap="round"
+        android:strokeWidth="13" />
+    <!-- Meridians -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M256,66 C206,116 178,184 178,256 C178,328 206,396 256,446"
+        android:strokeColor="#7368EC"
+        android:strokeLineCap="round"
+        android:strokeWidth="13" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M256,66 C306,116 334,184 334,256 C334,328 306,396 256,446"
+        android:strokeColor="#7368EC"
+        android:strokeLineCap="round"
+        android:strokeWidth="13" />
+    <!-- Latitude lines -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M103,164 C145,190 198,204 256,204 C314,204 367,190 409,164"
+        android:strokeColor="#7368EC"
+        android:strokeLineCap="round"
+        android:strokeWidth="12" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M103,348 C145,322 198,308 256,308 C314,308 367,322 409,348"
+        android:strokeColor="#7368EC"
+        android:strokeLineCap="round"
+        android:strokeWidth="12" />
+</vector>

@@ -70,7 +70,17 @@ public final class ToolRegistry {
             new Definition("free_style", R.string.free_style, R.string.tool_freestyle_subtitle,
                     R.drawable.image_24px, R.string.cat_media, "plugins", false, false),
             new Definition("file_crypto", R.string.file_crypto_title, R.string.file_crypto_subtitle,
-                    R.drawable.ic_shield_24, R.string.cat_storage, null, false, false));
+                    R.drawable.ic_shield_24, R.string.cat_storage, null, false, false),
+            new Definition("web_preview_studio", R.string.web_preview_studio_title, R.string.web_preview_studio_subtitle,
+                    R.drawable.ic_web_browser_code_24, R.string.cat_web_preview, "tools", true, false),
+            new Definition("web_live_reload", R.string.tool_web_live_reload_title, R.string.tool_web_live_reload_subtitle,
+                    R.drawable.ic_rotate_cw_24, R.string.cat_web_preview, "tools", false, false),
+            new Definition("web_responsive_inspector", R.string.tool_web_responsive_title, R.string.tool_web_responsive_subtitle,
+                    R.drawable.ic_web_devices_24, R.string.cat_web_preview, "tools", false, false),
+            new Definition("web_js_console", R.string.tool_web_console_title, R.string.tool_web_console_subtitle,
+                    R.drawable.terminal_24px, R.string.cat_web_preview, "tools", false, false),
+            new Definition("web_project_preview", R.string.tool_web_project_preview_title, R.string.tool_web_project_preview_subtitle,
+                    R.drawable.ic_web_layers_24, R.string.cat_web_preview, "tools", false, false));
 
     private ToolRegistry() {}
 
@@ -165,7 +175,8 @@ public final class ToolRegistry {
     }
 
     public static String[] categoriesInOrder(Context context) {
-        return new String[]{context.getString(R.string.cat_text), context.getString(R.string.cat_storage),
+        return new String[]{context.getString(R.string.cat_web_preview),
+                context.getString(R.string.cat_text), context.getString(R.string.cat_storage),
                 context.getString(R.string.cat_network), context.getString(R.string.cat_device),
                 context.getString(R.string.cat_media), context.getString(R.string.cat_math),
                 context.getString(R.string.cat_time), context.getString(R.string.cat_rand)};
@@ -173,6 +184,7 @@ public final class ToolRegistry {
 
     public static String localizeCategory(Context context, String category) {
         int resource = switch (category) {
+            case "Web Preview Studio" -> R.string.cat_web_preview;
             case "Text & Security" -> R.string.cat_text;
             case "Storage & Apps" -> R.string.cat_storage;
             case "Wi-Fi & Network" -> R.string.cat_network;

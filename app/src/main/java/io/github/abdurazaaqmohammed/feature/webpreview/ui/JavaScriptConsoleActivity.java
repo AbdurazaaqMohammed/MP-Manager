@@ -1,0 +1,329 @@
+package io.github.abdurazaaqmohammed.feature.webpreview.ui;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
+import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+
+/**
+ * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
+ * JS exceptions, rendering errors, and failed resource requests with filtering, search,
+ * timestamps, and expandable details.
+ */
+public class JavaScriptConsoleActivity extends BaseActivity {
+
+    @Override
+    protected boolean shouldAutoMinimize() {
+        return false;
+    }
+
+    private final JavaScriptConsole console = new JavaScriptConsole();
+    private WebViewEngine engine;
+    private WebProject currentProject;
+
+    private MaterialToolbar toolbar;
+    private ProgressBar progressBar;
+    private View previewContainer;
+    private View previewEmpty;
+    private TextView consoleEmpty;
+    private ConsoleAdapter adapter;
+
+    private ConsoleLogEntry.LogLevel activeLevelFilter = null;
+    private String activeSearchQuery = "";
+
+    private final JavaScriptConsole.Listener consoleListener = () -> runOnUiThread(this::refreshLogs);
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_web_js_console);
+
+        toolbar = findViewById(R.id.jc_toolbar);
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.getMenu().add(0, 1, 0, R.string.wp_lr_manual_refresh)
+                .setIcon(R.drawable.ic_refresh).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        toolbar.getMenu().add(0, 2, 1, R.string.wp_jc_toggle_preview).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, 3, 2, R.string.wp_switch_project).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, 4, 3, R.string.web_preview_studio_title).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> {
+                    if (currentProject != null) engine.loadEntry(engine.getCurrentRelativePath());
+                    return true;
+                }
+                case 2 -> {
+                    previewContainer.setVisibility(previewContainer.getVisibility() == View.VISIBLE
+                            ? View.GONE : View.VISIBLE);
+                    return true;
+                }
+                case 3 -> {
+                    WebPreviewUiHelper.showProjectSwitcher(this, this::loadProject);
+                    return true;
+                }
+                case 4 -> {
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, currentProject);
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        progressBar = findViewById(R.id.jc_progress);
+        previewContainer = findViewById(R.id.jc_preview_container);
+        previewEmpty = findViewById(R.id.jc_preview_empty);
+        consoleEmpty = findViewById(R.id.jc_empty);
+
+        WebView webView = findViewById(R.id.jc_webview);
+        engine = new WebViewEngine(this, webView, console);
+        engine.setCallbacks(new WebViewEngine.EngineCallbacks() {
+            @Override
+            public void onPageProgress(int progress) {
+                progressBar.setProgress(progress);
+                progressBar.setVisibility(progress < 100 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onExternalNavigationBlocked(Uri uri) {
+                WebPreviewUiHelper.confirmExternalNavigation(JavaScriptConsoleActivity.this, uri);
+            }
+        });
+
+        RecyclerView logList = findViewById(R.id.jc_log_list);
+        logList.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new ConsoleAdapter();
+        logList.setAdapter(adapter);
+
+        ChipGroup filters = findViewById(R.id.jc_filter_chips);
+        filters.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            int id = checkedIds.get(0);
+            if (id == R.id.jc_chip_log) activeLevelFilter = ConsoleLogEntry.LogLevel.LOG;
+            else if (id == R.id.jc_chip_warn) activeLevelFilter = ConsoleLogEntry.LogLevel.WARN;
+            else if (id == R.id.jc_chip_error) activeLevelFilter = ConsoleLogEntry.LogLevel.ERROR;
+            else if (id == R.id.jc_chip_network) activeLevelFilter = ConsoleLogEntry.LogLevel.NETWORK;
+            else activeLevelFilter = null;
+            refreshLogs();
+        });
+
+        findViewById(R.id.jc_clear_btn).setOnClickListener(v -> console.clear());
+
+        TextInputEditText searchInput = findViewById(R.id.jc_search_input);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                activeSearchQuery = s == null ? "" : s.toString();
+                refreshLogs();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        previewEmpty.setOnClickListener(v ->
+                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
+
+        console.addListener(consoleListener);
+        refreshLogs();
+        loadProject(WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+    }
+
+    private void loadProject(@Nullable WebProject project) {
+        currentProject = project;
+        if (project == null) {
+            previewEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        previewEmpty.setVisibility(View.GONE);
+        toolbar.setSubtitle(project.displayName + " · " + project.safeEntryPath());
+        WebPreviewManager.library(this).markPreviewed(project.id);
+        console.clear();
+
+        new Thread(() -> {
+            try {
+                File root = WebPreviewManager.prepareWorkspaceRoot(this, project);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    engine.bindProject(project, root);
+                    engine.loadEntry(project.safeEntryPath());
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void refreshLogs() {
+        List<ConsoleLogEntry> filtered = console.filter(activeLevelFilter, activeSearchQuery);
+        adapter.submit(filtered);
+        consoleEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void showEntryDetailsDialog(ConsoleLogEntry entry) {
+        StringBuilder details = new StringBuilder();
+        details.append("Level: ").append(entry.level.name()).append("\n");
+        details.append("Time: ").append(ConsoleAdapter.TIME_FMT.format(new Date(entry.timestampMs))).append("\n");
+        if (!entry.sourceUrl.isEmpty()) {
+            details.append("Source: ").append(entry.sourceUrl);
+            if (entry.lineNumber > 0) details.append(":").append(entry.lineNumber);
+            details.append("\n");
+        }
+        if (entry.httpStatus != 0) {
+            details.append("Status: ").append(entry.httpStatus).append("\n");
+        }
+        details.append("\nMessage:\n").append(entry.message);
+        if (!entry.stackTrace.isEmpty()) {
+            details.append("\n\nStack Trace:\n").append(entry.stackTrace);
+        }
+        String text = details.toString();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.wp_jc_details_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.wp_jc_copy_details, (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("console_log", text));
+                        Toast.makeText(this, R.string.wp_jc_copied, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.ok, null)
+                .show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (engine != null) engine.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (engine != null) engine.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        console.removeListener(consoleListener);
+        if (engine != null) engine.destroy();
+        super.onDestroy();
+    }
+
+    private final class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.VH> {
+        static final SimpleDateFormat TIME_FMT = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
+        private final List<ConsoleLogEntry> items = new ArrayList<>();
+        private final Set<Long> expandedIds = new HashSet<>();
+
+        void submit(List<ConsoleLogEntry> list) {
+            items.clear();
+            items.addAll(list);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_console_log, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            ConsoleLogEntry e = items.get(position);
+            h.badge.setText(e.level.name());
+            int badgeColor = switch (e.level) {
+                case ERROR -> 0xFFB3261E;
+                case WARN -> 0xFFE6A100;
+                case NETWORK -> 0xFF8E24AA;
+                case LOG -> 0xFF2E7D32;
+            };
+            h.badge.setTextColor(badgeColor);
+            h.timestamp.setText(TIME_FMT.format(new Date(e.timestampMs)));
+
+            String src = e.sourceUrl;
+            if (!src.isEmpty() && e.lineNumber > 0) src += ":" + e.lineNumber;
+            h.source.setText(src);
+            h.message.setText(e.message);
+
+            boolean expanded = expandedIds.contains(e.id);
+            boolean hasExtra = !e.stackTrace.isEmpty() || e.httpStatus != 0 || !e.requestType.isEmpty();
+            if (expanded && hasExtra) {
+                StringBuilder extra = new StringBuilder();
+                if (!e.requestType.isEmpty()) extra.append("Type: ").append(e.requestType).append("  ");
+                if (e.httpStatus != 0) extra.append("Code: ").append(e.httpStatus);
+                if (!e.stackTrace.isEmpty()) {
+                    if (extra.length() > 0) extra.append("\n");
+                    extra.append(e.stackTrace);
+                }
+                h.stackPreview.setText(extra.toString());
+                h.stackPreview.setVisibility(View.VISIBLE);
+            } else {
+                h.stackPreview.setVisibility(View.GONE);
+            }
+
+            h.itemView.setOnClickListener(v -> {
+                if (expandedIds.contains(e.id)) expandedIds.remove(e.id);
+                else expandedIds.add(e.id);
+                notifyItemChanged(h.getBindingAdapterPosition());
+            });
+            h.itemView.setOnLongClickListener(v -> {
+                showEntryDetailsDialog(e);
+                return true;
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static final class VH extends RecyclerView.ViewHolder {
+            final TextView badge, timestamp, source, message, stackPreview;
+
+            VH(View v) {
+                super(v);
+                badge = v.findViewById(R.id.console_level_badge);
+                timestamp = v.findViewById(R.id.console_timestamp);
+                source = v.findViewById(R.id.console_source);
+                message = v.findViewById(R.id.console_message);
+                stackPreview = v.findViewById(R.id.console_stack_preview);
+            }
+        }
+    }
+}

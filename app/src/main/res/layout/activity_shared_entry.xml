@@ -179,6 +179,26 @@
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/sharedEntryWebPreview"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:icon="@drawable/ic_web_browser_code_24"
+                app:iconGravity="textStart"
+                android:text="@string/shared_entry_web_preview" />
+
+            <TextView
+                android:id="@+id/sharedEntryWebPreviewHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="6dp"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/sharedEntryImage"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"

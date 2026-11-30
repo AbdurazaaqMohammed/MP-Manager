@@ -55,6 +55,16 @@
                         android:contentDescription="@string/save"/>
 
                     <ImageButton
+                        android:id="@+id/btn_web_preview"
+                        android:layout_width="48dp"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_eye_mt"
+                        app:tint="?attr/colorControlNormal"
+                        android:visibility="gone"
+                        android:contentDescription="@string/wp_action_open_preview"/>
+
+                    <ImageButton
                         android:id="@+id/btn_edit"
                         android:layout_width="48dp"
                         android:layout_height="match_parent"

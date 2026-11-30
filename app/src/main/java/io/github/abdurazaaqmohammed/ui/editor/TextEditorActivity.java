@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
@@ -69,6 +70,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.GlobalEditorPreviewHelper;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
@@ -119,7 +122,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private DrawerLayout drawerLayout;
     private FastScrollerRecyclerView tabsRecyclerView;
     private TabRowAdapter tabAdapter;
-    private ImageButton btnUndo, btnRedo, btnSave, btnEdit, btnFile;
+    private ImageButton btnUndo, btnRedo, btnSave, btnWebPreview, btnEdit, btnFile;
+    private int previewCheckToken = 0;
 
     private Uri currentFileUri;
     private File currentFile;
@@ -140,6 +144,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         setContentView(R.layout.activity_editor);
 
         initViews();
+        WebProjectDetector.init(this);
         setupListeners();
         initEditorFragment();
         ParkedTextState parked = takeParkedState(ParkedTextState.class);
@@ -249,6 +254,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (editorFragment != null) {
             editorFragment.loadBottomBarFunctions();
         }
+        updateWebPreviewButtonVisibility();
     }
 
     @Override
@@ -410,8 +416,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         btnUndo = findViewById(R.id.btn_undo);
         btnRedo = findViewById(R.id.btn_redo);
         btnSave = findViewById(R.id.btn_save);
+        btnWebPreview = findViewById(R.id.btn_web_preview);
         btnEdit = findViewById(R.id.btn_edit);
         btnFile = findViewById(R.id.btn_file);
+        if (btnWebPreview != null) {
+            TooltipCompat.setTooltipText(btnWebPreview, getString(R.string.wp_action_open_preview));
+        }
 
         tabsRecyclerView = findViewById(R.id.tabs_recycler_view);
         tabsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -474,6 +484,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             pickSaveCopyDir(tab, text != null ? text : "", true);
             return true;
         });
+
+        if (btnWebPreview != null) {
+            btnWebPreview.setOnClickListener(v -> previewCurrentHtmlTab());
+        }
 
         btnEdit.setOnClickListener(v -> {
             UnifiedEditorFragment f = getFragment();
@@ -612,6 +626,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (!t.loaded && !t.loading) loadTabContent(t);
         updateTitleBar();
         updateTabsList();
+        updateWebPreviewButtonVisibility();
         tabsRecyclerView.scrollToPosition(index);
     }
 
@@ -1054,6 +1069,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             // session persist an empty snapshot for a tab with no content.
             tab.modified = false;
             updateTabsList();
+            updateWebPreviewButtonVisibility();
             if (getCurrentTab() != tab) return;
             String message = error == null || error.getMessage() == null
                     ? getString(R.string.cannot_open_item) : error.getMessage();
@@ -1095,6 +1111,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 }
             }
             updateTabsList();
+            if (getCurrentTab() == tab) {
+                updateWebPreviewButtonVisibility();
+            }
         });
     }
 
@@ -1909,5 +1928,128 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 });
             }
         });
+    }
+
+    private String resolveTabEffectiveName(@Nullable EditorTab tab) {
+        if (tab == null) return "";
+        if (tab.zipEntryPath != null && !tab.zipEntryPath.isEmpty()) {
+            return new File(tab.zipEntryPath).getName();
+        }
+        if (tab.rootOriginalPath != null && !tab.rootOriginalPath.isEmpty()) {
+            return new File(tab.rootOriginalPath).getName();
+        }
+        if (tab.file != null) {
+            return tab.file.getName();
+        }
+        return tab.title != null ? tab.title : "";
+    }
+
+    private CharSequence resolveTabSample(@Nullable EditorTab tab) {
+        if (tab == null) return null;
+        if (tab.document != null) return tab.document;
+        return tab.content;
+    }
+
+    private void updateWebPreviewButtonVisibility() {
+        if (btnWebPreview == null) return;
+        final int token = ++previewCheckToken;
+        final EditorTab tab = getCurrentTab();
+        if (tab == null) {
+            btnWebPreview.setVisibility(View.GONE);
+            return;
+        }
+        final String effectiveName = resolveTabEffectiveName(tab);
+        if (!GlobalEditorPreviewHelper.isHtmlTabNameCandidate(
+                effectiveName, tab.axml, tab.abx, tab.loadFailed)) {
+            btnWebPreview.setVisibility(View.GONE);
+            return;
+        }
+        final boolean hasUriFallback = tab.fileUri != null;
+        final boolean loaded = tab.loaded;
+        final CharSequence sample = loaded ? resolveTabSample(tab) : null;
+        if (loaded && GlobalEditorPreviewHelper.containsBinaryNullByte(sample)) {
+            btnWebPreview.setVisibility(View.GONE);
+            return;
+        }
+        final File targetFile = tab.file;
+        if (targetFile == null) {
+            btnWebPreview.setVisibility(loaded && hasUriFallback ? View.VISIBLE : View.GONE);
+            return;
+        }
+        new Thread(() -> {
+            boolean eligible = GlobalEditorPreviewHelper.isTabPreviewEligibleSync(
+                    effectiveName,
+                    targetFile,
+                    hasUriFallback,
+                    loaded,
+                    sample,
+                    tab.axml,
+                    tab.abx,
+                    tab.loadFailed);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || btnWebPreview == null) return;
+                if (previewCheckToken != token || getCurrentTab() != tab) return;
+                btnWebPreview.setVisibility(eligible ? View.VISIBLE : View.GONE);
+            });
+        }, "web-preview-eye-check").start();
+    }
+
+    private void previewCurrentHtmlTab() {
+        EditorTab tab = getCurrentTab();
+        if (tab == null) return;
+        String effectiveName = resolveTabEffectiveName(tab);
+        if (!GlobalEditorPreviewHelper.isHtmlTabNameCandidate(
+                effectiveName, tab.axml, tab.abx, tab.loadFailed)) {
+            updateWebPreviewButtonVisibility();
+            return;
+        }
+        if (tab.modified && !tab.readOnly && (tab.file != null || tab.fileUri != null)) {
+            saveFile(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (tab.zipFilePath != null && !tab.zipFilePath.isEmpty()
+                        && tab.file != null && tab.file.isFile()
+                        && new File(tab.zipFilePath).isFile()) {
+                    tab.pendingArchiveUpdate = true;
+                    persistSession();
+                }
+                launchWebPreviewForTab(tab);
+            });
+        } else {
+            launchWebPreviewForTab(tab);
+        }
+    }
+
+    private void launchWebPreviewForTab(EditorTab tab) {
+        if (tab == null || isFinishing() || isDestroyed()) return;
+        final String effectiveName = resolveTabEffectiveName(tab);
+        UnifiedEditorFragment f = getFragment();
+        final String bufferText = (f != null && f.getEditor() != null && getCurrentTab() == tab)
+                ? f.getEditor().getText().toString()
+                : tabText(tab);
+        final File targetFile = tab.file;
+        final String zipFile = tab.zipFilePath;
+        final String zipEntry = tab.zipEntryPath;
+        final boolean archiveEdited = tab.pendingArchiveUpdate || tab.modified;
+
+        new Thread(() -> {
+            GlobalEditorPreviewHelper.PreviewLaunchSpec spec =
+                    GlobalEditorPreviewHelper.resolveLaunchSpec(
+                            this,
+                            targetFile,
+                            effectiveName,
+                            zipFile,
+                            zipEntry,
+                            archiveEdited,
+                            bufferText);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (spec == null) {
+                    updateWebPreviewButtonVisibility();
+                    Extensions.showMessage(this, getString(R.string.cannot_open_item));
+                    return;
+                }
+                GlobalEditorPreviewHelper.launchPreview(this, spec);
+            });
+        }, "web-preview-eye-launch").start();
     }
 }
