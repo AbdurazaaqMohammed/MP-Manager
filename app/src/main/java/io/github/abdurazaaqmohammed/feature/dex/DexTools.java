@@ -7,8 +7,10 @@ import io.github.abdurazaaqmohammed.feature.apk.DexMergeUtil;
 import io.github.abdurazaaqmohammed.feature.apk.DexRepairEngine;
 import io.github.abdurazaaqmohammed.feature.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.feature.apk.DexStringUtil;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import java.util.concurrent.atomic.AtomicBoolean;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
@@ -943,7 +945,7 @@ public class DexTools {
                     tempFile.createNewFile();
                     // One generic stage covers every browsable archive format; the
                     // special cases below work on the staged copy.
-                    ArchiveBrowseUtil.extractEntry(zipFile, fullPath, tempFile);
+                    ArchivePasswordPrompt.extractEntry(context, zipFile, fullPath, tempFile);
                     context.handler.post(() -> openWith.openWithDefaults(tempFile, name, zipFile, fullPath, () -> {
                     if(name.endsWith(".dex")) {
                         if (ArchiveBrowseUtil.isZipLike(zipFile))
@@ -977,7 +979,9 @@ public class DexTools {
                     }
                     }));
                 } catch (Exception e) {
-                    new ErrorUtil(context).showError(e);
+                    if (!TransferCancelledException.isCancellation(e)) {
+                        new ErrorUtil(context).showError(e);
+                    }
                 }
             });
         }

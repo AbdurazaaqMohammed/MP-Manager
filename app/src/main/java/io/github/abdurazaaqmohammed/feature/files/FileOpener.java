@@ -12,7 +12,9 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
@@ -2025,7 +2027,7 @@ public class FileOpener {
     private File stageZipEntry(ZipEntryInfo zipEntry) throws IOException {
         if (zipEntry == null || zipEntry.isDirectory() || zipEntry.getFullPath() == null) throw new IOException(context.getString(R.string.cannot_open_item));
         File out = new File(context.getCacheDir(), "zip_entry_" + System.currentTimeMillis() + "_" + zipEntry.getName().replaceAll("[^a-zA-Z0-9._-]", "_"));
-        ArchiveBrowseUtil.extractEntry(zipEntry.getZipFile(), zipEntry.getFullPath(), out);
+        ArchivePasswordPrompt.extractEntry(context, zipEntry.getZipFile(), zipEntry.getFullPath(), out);
         return out;
     }
 
@@ -2047,7 +2049,9 @@ public class FileOpener {
                     }
                 });
             } catch (Exception e) {
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                if (!TransferCancelledException.isCancellation(e)) {
+                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
             }
         });
     }
@@ -2057,19 +2061,26 @@ public class FileOpener {
         AppExecutors.io().execute(() -> {
             ArrayList<Uri> uris = new ArrayList<>();
             IOException failure = null;
+            boolean cancelled = false;
             for (ZipEntryInfo entry : entries) {
                 if (entry == null || entry.isDirectory()) continue;
                 try {
                     File staged = stageZipEntry(entry);
                     uris.add(FileProvider.getUriForFile(context, context.getPackageName() + ".provider", staged));
                 } catch (IOException e) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        cancelled = true;
+                        break;
+                    }
                     if (failure == null) failure = e;
                 }
             }
             final IOException finalFailure = failure;
+            final boolean wasCancelled = cancelled;
             context.handler.post(() -> {
                 try {
                     if (uris.isEmpty()) {
+                        if (wasCancelled) return;
                         if (finalFailure != null) new ErrorUtil(context).showError(finalFailure);
                         else Extensions.showMessage(context, R.string.cannot_open_item);
                         return;

@@ -3,7 +3,9 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.feature.diff.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
@@ -2495,9 +2497,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
                 return;
             }
-            final ZipRead read;
+            final ZipRead[] readHolder = new ZipRead[1];
             try {
-                read = readZipFolder(zipFile, path);
+                ArchivePasswordPrompt.runWithPassword(
+                        this, zipFile, false,
+                        () -> handler.post(() -> {
+                            handler.removeCallbacks(showProgressRunnable);
+                            if (zipPm[0] != null) {
+                                try { zipPm[0].dismiss(); } catch (Exception ignored) {}
+                                zipPm[0] = null;
+                            }
+                        }),
+                        pw -> readHolder[0] = readZipFolder(zipFile, path, pw));
             } catch (OutOfMemoryError oom) {
                 // A huge central directory can exhaust the heap; an Error is
                 // not caught below and would crash instead of reporting.
@@ -2514,6 +2525,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
                 });
+                if (TransferCancelledException.isCancellation(e)) {
+                    return;
+                }
                 if (zipFile != null && !zipFile.exists()) {
                     File fallback = zipFile.getParentFile();
                     while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
@@ -2530,6 +2544,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
                 return;
             }
+            final ZipRead read = readHolder[0];
             try {
                 sortZipEntries(read.entries, zipFile.getPath() + "!" + path);
             } catch (Exception ignored) {
@@ -2579,7 +2594,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * for every browsable archive format — zip via the central directory, the
      * other formats through {@link ArchiveBrowseUtil}.
      */
-    private ZipRead readZipFolder(File zipFile, String path) throws IOException {
+    private ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException {
         List<ZipEntryInfo> entries = new ArrayList<>();
         ZipEntryInfo parent = null;
         String[] nested = ArchiveBrowseUtil.isZipLike(zipFile) ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
@@ -2589,7 +2604,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
                     io.github.abdurazaaqmohammed.feature.payload.PayloadParser.getCached(cacheKey);
             if (info == null) {
-                try (InputStream raw = ZipCompat.openEntry(zipFile, payloadZipPath);
+                try (InputStream raw = ZipCompat.openEntry(zipFile, payloadZipPath, password);
                      java.io.BufferedInputStream bis = new java.io.BufferedInputStream(raw)) {
                     bis.mark(16);
                     if (io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(bis)) {
@@ -2638,7 +2653,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             // with 100k+ entries tripled their footprint here.
             Map<String, long[]> dirStats = new HashMap<>();
             Map<String, ZipEntryInfo> dirEntries = new HashMap<>();
-            for (ArchiveBrowseUtil.RawEntry re : ArchiveBrowseUtil.listEntries(zipFile)) {
+            for (ArchiveBrowseUtil.RawEntry re : ArchiveBrowseUtil.listEntries(zipFile, password)) {
                 String entryPath = re.path();
                 if (!entryPath.startsWith(prefix) || entryPath.equals(prefix)) continue;
                 boolean isDir = re.isDirectory();

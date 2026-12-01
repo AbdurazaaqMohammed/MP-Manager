@@ -1314,7 +1314,9 @@ final View.OnClickListener originalClickListener;
                                         AppExecutors.runOnUiIfAlive(context, () -> new CompareDexOptionsDialog(context, f1, f2).show());
                                     }
                                 } catch (Exception e) {
-                                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                    if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                        AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                    }
                                 }
                             });
                         }
@@ -1345,7 +1347,9 @@ final View.OnClickListener originalClickListener;
                                 AppExecutors.runOnUiIfAlive(context, () -> new CompareArscDialog(context, f1.getAbsolutePath(), f2.getAbsolutePath()).show());
                             }
                         } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                            if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                            }
                         }
                     });
                     return;
@@ -1765,7 +1769,8 @@ final View.OnClickListener originalClickListener;
         if (o instanceof File f) return f;
         if (o instanceof ZipEntryInfo z) {
             File tmp = File.createTempFile("cmp_entry_", "_" + z.getName(), context.getCacheDir());
-            ArchiveBrowseUtil.extractEntry(z.getZipFile(), z.getFullPath(), tmp);
+            io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt.extractEntry(
+                    context, z.getZipFile(), z.getFullPath(), tmp);
             return tmp;
         }
         return null;

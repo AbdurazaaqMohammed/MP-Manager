@@ -43,7 +43,9 @@ import java.io.RandomAccessFile;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -192,15 +194,38 @@ public final class ArchiveBrowseUtil {
     public static void invalidateCache(File archive) {
         if (archive != null) {
             entriesCache.remove(archive.getAbsolutePath());
+            ArchivePasswordSession.remove(archive);
         }
     }
 
     public static void clearCache() {
         entriesCache.clear();
+        ArchivePasswordSession.clear();
+    }
+
+    /** Returns the cached session password for {@code archive}, or {@code null}. */
+    @Nullable
+    public static char[] getCachedPassword(File archive) {
+        return ArchivePasswordSession.get(archive);
+    }
+
+    /** Caches a working password in memory for this archive version. */
+    public static void putCachedPassword(File archive, @Nullable char[] password) {
+        ArchivePasswordSession.put(archive, password);
+    }
+
+    /** Clears any cached password for {@code archive}. */
+    public static void clearCachedPassword(File archive) {
+        ArchivePasswordSession.remove(archive);
     }
 
     /** Every entry in the archive, directories marked by a trailing '/'. Cached in memory for instant browsing. */
     public static List<RawEntry> listEntries(File archive) throws IOException {
+        return listEntries(archive, getCachedPassword(archive));
+    }
+
+    /** Lists entries in {@code archive} using {@code password} when headers are encrypted. */
+    public static List<RawEntry> listEntries(File archive, @Nullable char[] password) throws IOException {
         if (archive == null || !archive.exists() || archive.length() == 0) {
             return new ArrayList<>();
         }
@@ -211,12 +236,12 @@ public final class ArchiveBrowseUtil {
         if (ce != null && ce.lastModified == mtime && ce.length == len) {
             return ce.entries;
         }
-        List<RawEntry> result = doListEntries(archive);
+        List<RawEntry> result = doListEntries(archive, password);
         entriesCache.put(key, new CacheEntry(mtime, len, result));
         return result;
     }
 
-    private static List<RawEntry> doListEntries(File archive) throws IOException {
+    private static List<RawEntry> doListEntries(File archive, @Nullable char[] password) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         switch (type) {
             case ZIP: {
@@ -230,7 +255,7 @@ public final class ArchiveBrowseUtil {
                 return out;
             }
             case SEVEN_Z: {
-                try (SevenZFile sz = openSevenZ(archive, null)) {
+                try (SevenZFile sz = openSevenZ(archive, password)) {
                     List<RawEntry> out = new ArrayList<>();
                     for (SevenZArchiveEntry e : sz.getEntries()) {
                         String name = e.getName().replace('\\', '/');
@@ -243,7 +268,7 @@ public final class ArchiveBrowseUtil {
                 }
             }
             case RAR:
-                return listRar(archive);
+                return listRar(archive, password);
             case TAR:
             case BACKUP:
                 return listTar(archive, type);
@@ -349,6 +374,14 @@ public final class ArchiveBrowseUtil {
      * handle backs it and closes it when closed.
      */
     public static InputStream openEntry(File archive, String entryPath) throws IOException {
+        return openEntry(archive, entryPath, getCachedPassword(archive));
+    }
+
+    /**
+     * Opens one entry for reading using an optional {@code password}. The returned
+     * stream owns whatever archive handle backs it and closes it when closed.
+     */
+    public static InputStream openEntry(File archive, String entryPath, @Nullable char[] password) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         String want = stripSlash(normalize(entryPath));
         switch (type) {
@@ -357,7 +390,7 @@ public final class ArchiveBrowseUtil {
                 if (nested != null && !nested[1].isEmpty()) {
                     File tmp = File.createTempFile("mp_payload_entry_", ".img");
                     try {
-                        extractEntry(archive, entryPath, tmp);
+                        extractEntry(archive, entryPath, tmp, password);
                         return new DeletingFileInputStream(tmp);
                     } catch (IOException | RuntimeException e) {
                         //noinspection ResultOfMethodCallIgnored
@@ -365,10 +398,10 @@ public final class ArchiveBrowseUtil {
                         throw e;
                     }
                 }
-                return ZipCompat.openEntry(archive, entryPath);
+                return ZipCompat.openEntry(archive, entryPath, password);
             }
             case SEVEN_Z: {
-                SevenZFile sz = openSevenZ(archive, null);
+                SevenZFile sz = openSevenZ(archive, password);
                 try {
                     for (SevenZArchiveEntry e : sz.getEntries()) {
                         if (!stripSlash(normalize(e.getName())).equals(want)) continue;
@@ -377,7 +410,7 @@ public final class ArchiveBrowseUtil {
                     }
                 } catch (IOException | RuntimeException e) {
                     closeQuietly(sz);
-                    throw e;
+                    throw wrapSevenZPasswordErrorIfNeeded(e, password);
                 }
                 closeQuietly(sz);
                 throw new IOException("Entry not found: " + entryPath);
@@ -387,7 +420,7 @@ public final class ArchiveBrowseUtil {
                 // temp file and stream from that; the file deletes itself on close.
                 File tmp = File.createTempFile("mp_rar_entry_", ".tmp");
                 try {
-                    extractRarEntry(archive, want, tmp);
+                    extractRarEntry(archive, want, tmp, password);
                     return new DeletingFileInputStream(tmp);
                 } catch (IOException | RuntimeException e) {
                     //noinspection ResultOfMethodCallIgnored
@@ -461,14 +494,19 @@ public final class ArchiveBrowseUtil {
 
     /** Extracts one entry into {@code outFile}, restoring its stored mtime. */
     public static void extractEntry(File archive, String entryPath, File outFile) throws IOException {
+        extractEntry(archive, entryPath, outFile, getCachedPassword(archive));
+    }
+
+    /** Extracts one entry into {@code outFile} using an optional password, restoring its mtime. */
+    public static void extractEntry(File archive, String entryPath, File outFile, @Nullable char[] password) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         if (type == ArchiveType.ZIP) {
             String[] nested = splitNestedPayloadPath(entryPath);
             if (nested != null && !nested[1].isEmpty()) {
-                extractNestedPayloadEntry(archive, nested[0], nested[1], outFile);
+                extractNestedPayloadEntry(archive, nested[0], nested[1], outFile, password);
                 return;
             }
-            ZipCompat.extractEntry(archive, entryPath, outFile);
+            ZipCompat.extractEntry(archive, entryPath, outFile, password);
             return;
         }
         String want = stripSlash(normalize(entryPath));
@@ -477,7 +515,7 @@ public final class ArchiveBrowseUtil {
             parent.mkdirs();
         switch (type) {
             case SEVEN_Z: {
-                try (SevenZFile sz = openSevenZ(archive, null)) {
+                try (SevenZFile sz = openSevenZ(archive, password)) {
                     for (SevenZArchiveEntry e : sz.getEntries()) {
                         if (!stripSlash(normalize(e.getName())).equals(want)) continue;
                         if (e.isDirectory()) {
@@ -487,6 +525,10 @@ public final class ArchiveBrowseUtil {
                         }
                         try (InputStream in = sz.getInputStream(e); OutputStream os = new FileOutputStream(outFile)) {
                             copy(in, os);
+                        } catch (IOException | RuntimeException ex) {
+                            //noinspection ResultOfMethodCallIgnored
+                            outFile.delete();
+                            throw wrapSevenZPasswordErrorIfNeeded(ex, password);
                         }
                         if (e.getLastModifiedDate() != null) outFile.setLastModified(e.getLastModifiedDate().getTime());
                         return;
@@ -495,7 +537,7 @@ public final class ArchiveBrowseUtil {
                 throw new IOException("Entry not found: " + entryPath);
             }
             case RAR:
-                extractRarEntry(archive, want, outFile);
+                extractRarEntry(archive, want, outFile, password);
                 return;
             case TAR:
             case BACKUP: {
@@ -541,12 +583,17 @@ public final class ArchiveBrowseUtil {
     }
 
     public static void extractNestedPayloadEntry(File zipFile, String payloadZipPath, String partitionName, File outFile) throws IOException {
+        extractNestedPayloadEntry(zipFile, payloadZipPath, partitionName, outFile, null);
+    }
+
+    public static void extractNestedPayloadEntry(File zipFile, String payloadZipPath, String partitionName,
+                                                 File outFile, @Nullable char[] password) throws IOException {
         String cleanZipPath = payloadZipPath.replace('\\', '/');
         while (cleanZipPath.startsWith("/")) cleanZipPath = cleanZipPath.substring(1);
         String cacheKey = zipFile.getAbsolutePath() + "!" + cleanZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
         PayloadParser.PayloadInfo info = PayloadParser.getCached(cacheKey);
         if (info == null) {
-            try (InputStream in = ZipCompat.openEntry(zipFile, cleanZipPath)) {
+            try (InputStream in = ZipCompat.openEntry(zipFile, cleanZipPath, password)) {
                 info = PayloadParser.parse(in, zipFile);
                 PayloadParser.putCached(cacheKey, info);
             }
@@ -559,6 +606,86 @@ public final class ArchiveBrowseUtil {
             }
         }
         throw new IOException("Partition " + partitionName + " not found in nested payload " + payloadZipPath);
+    }
+
+    /**
+     * Extracts multiple requested entries from {@code archive}, scanning solid RAR/7z
+     * archives in a single pass instead of re-opening per entry.
+     */
+    public static void extractEntries(File archive, Map<String, File> targetsByEntryPath,
+                                      @Nullable char[] password,
+                                      @Nullable FileUtils.TransferListener listener) throws IOException {
+        if (targetsByEntryPath == null || targetsByEntryPath.isEmpty()) return;
+        ArchiveType type = detectArchiveType(archive);
+        if (type == ArchiveType.RAR) {
+            extractRarEntries(archive, normalizeTargets(targetsByEntryPath), password, listener);
+            return;
+        }
+        if (type == ArchiveType.SEVEN_Z) {
+            extractSevenZEntries(archive, normalizeTargets(targetsByEntryPath), password, listener);
+            return;
+        }
+        for (Map.Entry<String, File> item : targetsByEntryPath.entrySet()) {
+            if (listener != null) listener.checkpoint();
+            File target = item.getValue();
+            if (listener != null) listener.onFile(archive, target);
+            extractEntry(archive, item.getKey(), target, password);
+            if (listener != null && target.isFile()) listener.onBytes(Math.max(0L, target.length()));
+        }
+    }
+
+    private static Map<String, File> normalizeTargets(Map<String, File> rawTargets) {
+        Map<String, File> map = new HashMap<>(rawTargets.size());
+        for (Map.Entry<String, File> e : rawTargets.entrySet()) {
+            map.put(stripSlash(normalize(e.getKey())), e.getValue());
+        }
+        return map;
+    }
+
+    private static void extractSevenZEntries(File archive, Map<String, File> wantMap,
+                                             @Nullable char[] password,
+                                             @Nullable FileUtils.TransferListener listener) throws IOException {
+        int remaining = wantMap.size();
+        try (SevenZFile sz = openSevenZ(archive, password)) {
+            for (SevenZArchiveEntry e : sz.getEntries()) {
+                if (listener != null) listener.checkpoint();
+                String key = stripSlash(normalize(e.getName()));
+                File outFile = wantMap.get(key);
+                if (outFile == null) continue;
+                File parent = outFile.getParentFile();
+                if (parent != null) //noinspection ResultOfMethodCallIgnored
+                    parent.mkdirs();
+                if (e.isDirectory()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    outFile.mkdirs();
+                } else {
+                    if (listener != null) listener.onFile(archive, outFile);
+                    try (InputStream in = sz.getInputStream(e); OutputStream os = new FileOutputStream(outFile)) {
+                        copy(in, os);
+                        if (listener != null) listener.onBytes(Math.max(0L, e.getSize()));
+                    } catch (IOException | RuntimeException ex) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.delete();
+                        throw wrapSevenZPasswordErrorIfNeeded(ex, password);
+                    }
+                    if (e.getLastModifiedDate() != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.setLastModified(e.getLastModifiedDate().getTime());
+                    }
+                }
+                if (--remaining == 0) break;
+            }
+        }
+    }
+
+    private static IOException wrapSevenZPasswordErrorIfNeeded(Exception e, @Nullable char[] password) {
+        if (ArchiveUtil.isPasswordError(e)) {
+            return e instanceof IOException ? (IOException) e : new IOException(e);
+        }
+        if (password != null && password.length > 0) {
+            return new ArchiveUtil.ArchivePasswordException(true, "Failed to decrypt 7z entry", e);
+        }
+        return e instanceof IOException ? (IOException) e : new IOException(e);
     }
 
     private static boolean extractCpioEntry(File archive, String want, File outFile) throws IOException {
@@ -779,11 +906,27 @@ public final class ArchiveBrowseUtil {
         return sb.length() == 0 && b == -1 ? null : sb.toString();
     }
 
-    private static List<RawEntry> listRar(File archive) throws IOException {
+    static Archive openRarArchive(File archive, @Nullable char[] password) throws IOException, RarException {
+        String passStr = (password == null || password.length == 0) ? null : new String(password);
         File first = SplitArchiveUtil.findFirstPart(archive);
-        try (Archive rar = (first != null && SplitArchiveUtil.isRarSplit(first))
-                ? new Archive(new com.github.junrar.volume.FileVolumeManager(first), null, (String) null)
-                : new Archive(archive)) {
+        if (first != null && SplitArchiveUtil.isRarSplit(first)) {
+            return new Archive(new com.github.junrar.volume.FileVolumeManager(first), null, passStr);
+        }
+        return passStr == null ? new Archive(archive) : new Archive(archive, passStr);
+    }
+
+    static boolean isRarPasswordException(boolean encryptedEntry, RarException e) {
+        if (ArchiveUtil.isPasswordError(e)) return true;
+        if (!encryptedEntry) return false;
+        if (e.getClass().getSimpleName().contains("Crc")) return true;
+        String msg = e.getMessage();
+        if (msg == null) return false;
+        String lower = msg.toLowerCase(Locale.ROOT);
+        return lower.contains("password") || lower.contains("crc") || lower.contains("decrypt");
+    }
+
+    private static List<RawEntry> listRar(File archive, @Nullable char[] password) throws IOException {
+        try (Archive rar = openRarArchive(archive, password)) {
             List<RawEntry> out = new ArrayList<>();
             for (FileHeader fh : rar.getFileHeaders()) {
                 String name = fh.getFileName().replace('\\', '/');
@@ -794,32 +937,74 @@ public final class ArchiveBrowseUtil {
             }
             return out;
         } catch (RarException e) {
+            if (ArchiveUtil.isPasswordError(e)) {
+                throw new ArchiveUtil.ArchivePasswordException(
+                        password != null && password.length > 0,
+                        "Failed to read RAR archive: " + archive.getName(), e);
+            }
             throw new IOException("Failed to read RAR archive: " + archive.getName(), e);
         }
     }
 
-    private static void extractRarEntry(File archive, String want, File outFile) throws IOException {
-        File first = SplitArchiveUtil.findFirstPart(archive);
-        try (Archive rar = (first != null && SplitArchiveUtil.isRarSplit(first))
-                ? new Archive(new com.github.junrar.volume.FileVolumeManager(first), null, (String) null)
-                : new Archive(archive)) {
+    private static void extractRarEntry(File archive, String want, File outFile, @Nullable char[] password) throws IOException {
+        Map<String, File> single = Collections.singletonMap(want, outFile);
+        if (!extractRarEntries(archive, single, password, null)) {
+            throw new IOException("Entry not found: " + want);
+        }
+    }
+
+    private static boolean extractRarEntries(File archive, Map<String, File> wantMap,
+                                             @Nullable char[] password,
+                                             @Nullable FileUtils.TransferListener listener) throws IOException {
+        boolean encryptedSeen = false;
+        boolean matchedAny = false;
+        int remaining = wantMap.size();
+        try (Archive rar = openRarArchive(archive, password)) {
             for (FileHeader fh : rar.getFileHeaders()) {
-                if (!stripSlash(normalize(fh.getFileName())).equals(want)) continue;
+                if (listener != null) listener.checkpoint();
+                String key = stripSlash(normalize(fh.getFileName()));
+                File outFile = wantMap.get(key);
+                if (outFile == null) continue;
+                matchedAny = true;
+                File parent = outFile.getParentFile();
+                if (parent != null) //noinspection ResultOfMethodCallIgnored
+                    parent.mkdirs();
                 if (fh.isDirectory()) {
                     //noinspection ResultOfMethodCallIgnored
                     outFile.mkdirs();
-                    return;
+                } else {
+                    if (fh.isEncrypted() || rar.isPasswordProtected()) {
+                        encryptedSeen = true;
+                        if (password == null || password.length == 0) {
+                            throw new ArchiveUtil.ArchivePasswordException(false,
+                                    "RAR archive requires password: " + archive.getName());
+                        }
+                    }
+                    if (listener != null) listener.onFile(archive, outFile);
+                    try (OutputStream os = new FileOutputStream(outFile)) {
+                        rar.extractFile(fh, os);
+                        if (listener != null) listener.onBytes(Math.max(0L, fh.getFullUnpackSize()));
+                    } catch (Throwable extractErr) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.delete();
+                        throw extractErr;
+                    }
+                    if (fh.getMTime() != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.setLastModified(fh.getMTime().getTime());
+                    }
                 }
-                try (OutputStream os = new FileOutputStream(outFile)) {
-                    rar.extractFile(fh, os);
-                }
-                if (fh.getMTime() != null) outFile.setLastModified(fh.getMTime().getTime());
-                return;
+                if (--remaining == 0) break;
             }
+            return matchedAny;
         } catch (RarException e) {
+            if (isRarPasswordException(encryptedSeen, e)) {
+                throw new ArchiveUtil.ArchivePasswordException(
+                        password != null && password.length > 0,
+                        "Failed to read RAR archive: " + archive.getName(), e);
+            }
             throw new IOException("Failed to read RAR archive: " + archive.getName(), e);
         }
-        throw new IOException("Entry not found: " + want);
     }
 
     /**

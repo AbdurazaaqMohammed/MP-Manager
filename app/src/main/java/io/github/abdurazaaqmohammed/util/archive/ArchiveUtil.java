@@ -454,8 +454,12 @@ public class ArchiveUtil {
             // RAR file headers stay readable without the password (unless the
             // archive header itself is encrypted), so ask the library whether
             // any entry needs one instead of waiting for extraction to fail.
-            try (Archive rar = new Archive(archive)) {
-                return rar.isPasswordProtected();
+            try (Archive rar = ArchiveBrowseUtil.openRarArchive(archive, null)) {
+                if (rar.isPasswordProtected()) return true;
+                for (FileHeader fh : rar.getFileHeaders()) {
+                    if (fh.isEncrypted()) return true;
+                }
+                return false;
             } catch (RarException e) {
                 if (isPasswordError(e)) return true;
                 throw new IOException("Failed to read RAR archive", e);
@@ -464,18 +468,35 @@ public class ArchiveUtil {
         return false;
     }
 
+    /** Raised when an encrypted archive or entry requires or rejects a password. */
+    public static class ArchivePasswordException extends IOException {
+        public final boolean wrongPassword;
+
+        public ArchivePasswordException(boolean wrongPassword, String message) {
+            super(message);
+            this.wrongPassword = wrongPassword;
+        }
+
+        public ArchivePasswordException(boolean wrongPassword, String message, Throwable cause) {
+            super(message, cause);
+            this.wrongPassword = wrongPassword;
+        }
+    }
+
     /**
      * True when the failure is a password problem (missing or wrong), as
      * opposed to a corrupted archive or I/O error, so the caller can re-prompt.
      */
     public static boolean isPasswordError(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ArchivePasswordException) return true;
             if (t instanceof ZipException
                     && ((ZipException) t).getType() == ZipException.Type.WRONG_PASSWORD)
                 return true;
             if (t instanceof PasswordRequiredException) return true;
             if (t instanceof WrongPasswordException) return true;
             if (t instanceof UnsupportedRarEncryptedException) return true;
+            if (ArchivePasswordSession.isKnownPasswordMessage(t.getMessage())) return true;
             if (t == t.getCause()) break;
         }
         return false;
@@ -483,23 +504,33 @@ public class ArchiveUtil {
 
     private static void extractRar(File archive, File destDir, boolean preserveTime, char[] password,
                                    FileUtils.TransferListener listener) throws IOException {
-        String passStr = password == null ? null : new String(password);
-        File first = SplitArchiveUtil.isRarSplit(archive) ? SplitArchiveUtil.findFirstPart(archive) : archive;
-        try (Archive rar = (first != null && SplitArchiveUtil.isRarSplit(first))
-                ? new Archive(new com.github.junrar.volume.FileVolumeManager(first), null, passStr)
-                : (passStr == null ? new Archive(archive) : new Archive(archive, passStr))) {
+        boolean encryptedSeen = false;
+        try (Archive rar = ArchiveBrowseUtil.openRarArchive(archive, password)) {
+            if (rar.isPasswordProtected() && (password == null || password.length == 0)) {
+                throw new ArchivePasswordException(false, "RAR archive requires password");
+            }
             FileHeader fh;
             while ((fh = rar.nextFileHeader()) != null) {
                 if (listener != null) listener.checkpoint();
                 File out = resolveDestFile(destDir, fh.getFileName());
                 if (fh.isDirectory()) out.mkdirs();
                 else {
+                    if (fh.isEncrypted() || rar.isPasswordProtected()) {
+                        encryptedSeen = true;
+                        if (password == null || password.length == 0) {
+                            throw new ArchivePasswordException(false, "RAR archive requires password");
+                        }
+                    }
                     if (listener != null) listener.onFile(archive, out);
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
                         rar.extractFile(fh, os);
                         if (listener != null) listener.onBytes(Math.max(0L, fh.getFullUnpackSize()));
+                    } catch (Throwable extractErr) {
+                        //noinspection ResultOfMethodCallIgnored
+                        out.delete();
+                        throw extractErr;
                     }
                     if (preserveTime && fh.getMTime() != null) {
                         //noinspection ResultOfMethodCallIgnored
@@ -508,6 +539,10 @@ public class ArchiveUtil {
                 }
             }
         } catch (RarException e) {
+            if (ArchiveBrowseUtil.isRarPasswordException(encryptedSeen, e)) {
+                throw new ArchivePasswordException(password != null && password.length > 0,
+                        "Failed to extract RAR archive", e);
+            }
             throw new IOException("Failed to extract RAR archive", e);
         }
     }
