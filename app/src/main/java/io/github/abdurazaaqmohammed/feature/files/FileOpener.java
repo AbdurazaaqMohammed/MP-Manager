@@ -1726,12 +1726,17 @@ public class FileOpener {
             try {
                 if (asRoot) {
                     ShellSession.ShellResult r = PrivilegeManager.Root.execute(context,
-                            "sh " + ShellQuote.escapeShellArg(script.getAbsolutePath()), 120);
+                            "sh " + ShellQuote.escapeShellArg(script.getAbsolutePath()) + " </dev/null", 120);
                     exitCode = r.exitCode();
                     out = r.output();
                     err = r.error();
                 } else {
                     Process process = new ProcessBuilder("sh", script.getAbsolutePath()).start();
+                    // Close stdin immediately so non-interactive scripts hit EOF instead of hanging on read.
+                    try {
+                        process.getOutputStream().close();
+                    } catch (Exception ignored) {
+                    }
                     StringBuilder outSb = new StringBuilder();
                     StringBuilder errSb = new StringBuilder();
                     Thread drainOut = new Thread(() -> {
