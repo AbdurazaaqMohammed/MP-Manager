@@ -117,6 +117,7 @@ public class SettingsController {
     private final MainActivity host;
     private final ExternalSettingLauncher externalSettingLauncher;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable refreshShortcutsUi;
 
     public SettingsController(MainActivity activity) {
         this(activity, activity, activity::launchExternalSetting);
@@ -422,10 +423,61 @@ public class SettingsController {
         View btnImport = settingsDialog.findViewById(R.id.btn_import_settings);
         if (btnImport != null) btnImport.setOnClickListener(v -> performImportSettings());
 
+        setupShortcutsSettings(settingsDialog);
         setupClearCache(settingsDialog);
 
         settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
         setupPluginSettings(settingsDialog, settings);
+    }
+
+    private void setupShortcutsSettings(ViewFinder root) {
+        LinearLayout container = root.findViewById(R.id.shortcutsButtonsContainer);
+        MaterialButton resetBtn = root.findViewById(R.id.btnResetShortcuts);
+        if (container == null) return;
+
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        TextView[] summaries = new TextView[io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values().length];
+        io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId[] buttons =
+                io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values();
+
+        refreshShortcutsUi = () -> {
+            for (int i = 0; i < buttons.length; i++) {
+                if (summaries[i] != null) {
+                    summaries[i].setText(BottomBarShortcutCatalog.describeTarget(
+                            activity, BottomBarShortcutCatalog.getTarget(activity, buttons[i])));
+                }
+            }
+            if (resetBtn != null) {
+                resetBtn.setEnabled(BottomBarShortcutCatalog.hasAnyCustom(activity));
+            }
+        };
+
+        container.removeAllViews();
+        for (int i = 0; i < buttons.length; i++) {
+            final io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId btnId = buttons[i];
+            View row = inflater.inflate(R.layout.item_shortcut_button_row, container, false);
+            ImageView icon = row.findViewById(R.id.shortcutButtonIcon);
+            TextView title = row.findViewById(R.id.shortcutButtonTitle);
+            TextView summary = row.findViewById(R.id.shortcutButtonSummary);
+            icon.setImageResource(BottomBarShortcutCatalog.buttonIconRes(btnId));
+            title.setText(BottomBarShortcutCatalog.buttonLabelRes(btnId));
+            summaries[i] = summary;
+            row.setOnClickListener(v -> BottomBarShortcutPickerDialog.show(activity, btnId, refreshShortcutsUi));
+            container.addView(row);
+        }
+
+        if (resetBtn != null) {
+            resetBtn.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.shortcut_reset_all)
+                    .setMessage(R.string.shortcut_reset_confirm)
+                    .setPositiveButton(R.string.reset, (d, w) -> {
+                        BottomBarShortcutCatalog.resetAll(activity);
+                        refreshShortcutsUi.run();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show());
+        }
+        refreshShortcutsUi.run();
     }
 
     public void persist(ViewFinder root) {
@@ -1632,6 +1684,7 @@ public class SettingsController {
                     Extensions.showMessage(activity, activity.getString(R.string.settings_imported));
                     refreshFileLists();
                     refreshSidebar();
+                    if (refreshShortcutsUi != null) refreshShortcutsUi.run();
                 } catch (Exception e) {
                     Extensions.showMessage(activity, activity.getString(R.string.import_settings_failed) + ": " + e.getMessage());
                 }

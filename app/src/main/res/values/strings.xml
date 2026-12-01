@@ -2844,4 +2844,23 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="signature_versions">Signature Versions</string>
     <string name="authentication">Authentication</string>
     <string name="use_biometrics_short">Use Biometrics</string>
+    <string name="shortcuts_title">Shortcuts</string>
+    <string name="shortcuts_subtitle">Customize long-press actions for the bottom bar buttons</string>
+    <string name="shortcut_default">Default (Show description)</string>
+    <string name="shortcut_default_short">Default</string>
+    <string name="shortcut_picker_title">Shortcut: %1$s</string>
+    <string name="shortcut_search_hint">Search actions...</string>
+    <string name="shortcut_cat_right">Right menu</string>
+    <string name="shortcut_cat_left">Left menu</string>
+    <string name="shortcut_sub_tool">Tools</string>
+    <string name="shortcut_sub_storage">Storage</string>
+    <string name="shortcut_sub_bookmark">Bookmark</string>
+    <string name="shortcut_sub_pin">Pinned</string>
+    <string name="shortcut_sub_plugin">Plugin</string>
+    <string name="shortcut_reset_all">Reset all</string>
+    <string name="shortcut_reset_confirm">Reset all bottom button long-press shortcuts to default?</string>
+    <string name="shortcut_action_unavailable">This action is not available here</string>
+    <string name="shortcut_toggle_on">%1$s: ON</string>
+    <string name="shortcut_toggle_off">%1$s: OFF</string>
+    <string name="shortcut_no_matches">No matching actions found</string>
 </resources>

@@ -98,6 +98,9 @@ import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
 import io.github.abdurazaaqmohammed.feature.files.SidebarController;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
@@ -247,6 +250,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
     private final BookmarkStore bookmarkStore = new BookmarkStore(this);
     private final SidebarController sidebar = new SidebarController(this);
+    private boolean lastCanGoBack;
+    private boolean lastCanGoForward;
+
+    public RightMenuController getRightMenu() { return rightMenu; }
+    public SidebarController getSidebar() { return sidebar; }
     /** Same-pane copy/move: long-press Copy/Move in the file menu, navigate, paste. */
     private final SamePanePasteController samePanePaste = new SamePanePasteController(this);
     private final BookmarksController bookmarksUI = new BookmarksController(this);
@@ -1380,7 +1388,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             });
             View addButton = findViewById(R.id.addButton);
-            addButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
             addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
                     Extensions.showMessage(this, R.string.network_ftp_create_unsupported);
@@ -1480,7 +1488,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
 
             View syncPaneButton = findViewById(R.id.syncPaneButton);
-            syncPaneButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(syncPaneButton, BottomBarShortcuts.ButtonId.SYNC);
             syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 if (a instanceof RemoteFilesArrayAdapter remote) {
@@ -1532,7 +1540,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             setupPluginToolbarButton();
 
             View upButton = findViewById(R.id.upButton);
-            upButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(upButton, BottomBarShortcuts.ButtonId.UP);
             upButton.setOnClickListener(v -> {
                 boolean isPane1 = lastPaneSelected == 1;
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
@@ -1732,8 +1740,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void setupNavigationButtons() {
         View backButton = findViewById(R.id.backButton);
         View forwardButton = findViewById(R.id.forwardButton);
-        backButton.setOnLongClickListener(this::showMsgOnLongPress);
-        forwardButton.setOnLongClickListener(this::showMsgOnLongPress);
+        bindBottomLongPress(backButton, BottomBarShortcuts.ButtonId.BACK);
+        bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
         backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
         forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
         updateNavigationButtons();
@@ -1899,9 +1907,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public void applyNavButtons(boolean canGoBack, boolean canGoForward) {
-        findViewById(R.id.backButton).setEnabled(canGoBack);
-        findViewById(R.id.forwardButton).setEnabled(canGoForward);
-        findViewById(R.id.addButton).setEnabled(!(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter));
+        lastCanGoBack = canGoBack;
+        lastCanGoForward = canGoForward;
+        applyBottomButtonEnabled(R.id.backButton, canGoBack, BottomBarShortcuts.ButtonId.BACK);
+        applyBottomButtonEnabled(R.id.forwardButton, canGoForward, BottomBarShortcuts.ButtonId.FORWARD);
+        applyBottomButtonEnabled(R.id.addButton,
+                !(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter),
+                BottomBarShortcuts.ButtonId.ADD);
     }
 
     @Override
@@ -2910,6 +2922,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .show();
     }
 
+    private void bindBottomLongPress(View view, BottomBarShortcuts.ButtonId buttonId) {
+        if (view == null) return;
+        view.setOnLongClickListener(v -> {
+            if (BottomBarShortcutExecutor.handleLongPress(this, v, buttonId)) {
+                return true;
+            }
+            return showMsgOnLongPress(v);
+        });
+    }
+
+    private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarShortcuts.ButtonId buttonId) {
+        View v = findViewById(viewId);
+        if (v != null) {
+            v.setEnabled(normalEnabled || BottomBarShortcutCatalog.hasCustom(this, buttonId));
+        }
+    }
+
     private boolean showMsgOnLongPress(View v) {
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         CharSequence contentDescription = v.getContentDescription();
@@ -3659,7 +3688,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         paneHighlight.onPaneSelected(pane, true);
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
         boolean b = a instanceof MainFilesArrayAdapter;
-        findViewById(R.id.syncPaneButton).setEnabled(b || a instanceof RemoteFilesArrayAdapter);
+        applyBottomButtonEnabled(R.id.syncPaneButton,
+                b || a instanceof RemoteFilesArrayAdapter,
+                BottomBarShortcuts.ButtonId.SYNC);
         if (b) {
             MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) a;
             if (adapter.isInZip) {
@@ -3794,6 +3825,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             paneHighlight.attach();
             paneHighlight.reload();
+        } catch (Exception ignored) {
+        }
+        try {
+            applyNavButtons(lastCanGoBack, lastCanGoForward);
+            RecyclerView.Adapter<?> cur = getCurrentPane().getAdapter();
+            applyBottomButtonEnabled(R.id.syncPaneButton,
+                    cur instanceof MainFilesArrayAdapter || cur instanceof RemoteFilesArrayAdapter,
+                    BottomBarShortcuts.ButtonId.SYNC);
         } catch (Exception ignored) {
         }
         try {

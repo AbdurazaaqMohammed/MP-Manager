@@ -2773,4 +2773,23 @@
     <string name="signature_versions">إصدارات التوقيع</string>
     <string name="authentication">المصادقة</string>
     <string name="use_biometrics_short">استخدام البصمة</string>
+    <string name="shortcuts_title">الاختصارات</string>
+    <string name="shortcuts_subtitle">تخصيص إجراءات الضغط المطوّل لأزرار الشريط السفلي</string>
+    <string name="shortcut_default">الافتراضي (عرض الوصف)</string>
+    <string name="shortcut_default_short">الافتراضي</string>
+    <string name="shortcut_picker_title">اختصار: %1$s</string>
+    <string name="shortcut_search_hint">ابحث عن إجراء...</string>
+    <string name="shortcut_cat_right">القائمة اليمين</string>
+    <string name="shortcut_cat_left">القائمة الشمال</string>
+    <string name="shortcut_sub_tool">الأدوات</string>
+    <string name="shortcut_sub_storage">التخزين</string>
+    <string name="shortcut_sub_bookmark">المفضلة</string>
+    <string name="shortcut_sub_pin">مثبّت</string>
+    <string name="shortcut_sub_plugin">إضافة</string>
+    <string name="shortcut_reset_all">إعادة تعيين الكل</string>
+    <string name="shortcut_reset_confirm">إعادة تعيين جميع اختصارات الضغط المطوّل للأزرار السفلية إلى الافتراضي؟</string>
+    <string name="shortcut_action_unavailable">هذا الإجراء غير متاح في السياق الحالي</string>
+    <string name="shortcut_toggle_on">%1$s: مفعّل</string>
+    <string name="shortcut_toggle_off">%1$s: معطّل</string>
+    <string name="shortcut_no_matches">لا توجد إجراءات مطابقة</string>
 </resources>

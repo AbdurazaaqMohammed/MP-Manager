@@ -663,20 +663,67 @@ public class SidebarController {
             File file = entry.file();
             activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
         } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
-            String id = entry.id();
-            if (id != null && id.startsWith(SidebarPins.SAF_PREFIX)) {
-                activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
-            } else if (id != null && id.startsWith(SidebarPins.FTP_PREFIX)) {
-                activity.getFtp().connectProfile(id.substring(SidebarPins.FTP_PREFIX.length()),
-                        activity.lastPaneSelected == 1);
-            } else if (id != null && (id.startsWith(SidebarPins.SFTP_PREFIX) || id.startsWith(SidebarPins.WEBDAV_PREFIX)
-                    || id.startsWith(SidebarPins.SMB_PREFIX))) {
-                activity.getNetwork().connectProfile(id, activity.lastPaneSelected == 1);
-            }
+            openPinnedEntry(entry.id());
         } else {
             openSidebarTool(entry.id());
         }
         activity.closeSidebarDrawer();
+    }
+
+    private boolean openPinnedEntry(String id) {
+        if (id == null) return false;
+        if (id.startsWith(SidebarPins.SAF_PREFIX)) {
+            activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
+            return true;
+        }
+        if (id.startsWith(SidebarPins.FTP_PREFIX)) {
+            activity.getFtp().connectProfile(id.substring(SidebarPins.FTP_PREFIX.length()),
+                    activity.lastPaneSelected == 1);
+            return true;
+        }
+        if (id.startsWith(SidebarPins.SFTP_PREFIX)
+                || id.startsWith(SidebarPins.WEBDAV_PREFIX)
+                || id.startsWith(SidebarPins.SMB_PREFIX)) {
+            activity.getNetwork().connectProfile(id, activity.lastPaneSelected == 1);
+            return true;
+        }
+        return false;
+    }
+
+    /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts}. */
+    public boolean executeShortcut(String payload) {
+        if (payload == null || payload.isEmpty()) return false;
+        String storagePath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_STORAGE_PREFIX);
+        if (storagePath != null) {
+            activity.loadFolderInPaneAsync(new File(storagePath), activity.lastPaneSelected == 1, true);
+            return true;
+        }
+        String bookmarkPath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
+        if (bookmarkPath != null) {
+            File target = new File(bookmarkPath);
+            activity.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
+                    activity.lastPaneSelected == 1, true);
+            return true;
+        }
+        String pinId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_PIN_PREFIX);
+        if (pinId != null) {
+            if (!openPinnedEntry(pinId)) {
+                Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+            }
+            return true;
+        }
+        String toolId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_TOOL_PREFIX);
+        if (toolId != null) {
+            if (!openSidebarToolChecked(toolId)) {
+                Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+            }
+            return true;
+        }
+        return false;
     }
 
     /** Long-press on a pinned row: unpin (or jump to the source screen). */
@@ -711,20 +758,29 @@ public class SidebarController {
     }
 
     private void openSidebarTool(String id) {
-        if (ToolLauncher.open(activity, id)) return;
-        if (id == null) return;
+        openSidebarToolChecked(id);
+    }
+
+    private boolean openSidebarToolChecked(String id) {
+        if (ToolLauncher.open(activity, id)) return true;
+        if (id == null) return false;
         if (id.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
-            openPackTool(id.substring(SidebarAdapter.PACK_TOOL_PREFIX.length()));
+            return openPackTool(id.substring(SidebarAdapter.PACK_TOOL_PREFIX.length()));
         } else if (id.startsWith(SidebarToolSelection.CUSTOM_TOOL_PREFIX)) {
-            openCustomTool(id.substring(SidebarToolSelection.CUSTOM_TOOL_PREFIX.length()));
+            return openCustomTool(id.substring(SidebarToolSelection.CUSTOM_TOOL_PREFIX.length()));
         } else if (id.startsWith("ext:")) {
-            openExternalSidebar(id);
+            return openExternalSidebar(id);
         } else {
             SidebarAction extension = ExtensionRegistry.findSidebar(id);
             if (extension != null) {
-                try { extension.open(activity); } catch (Exception ignored) {}
+                try {
+                    extension.open(activity);
+                    return true;
+                } catch (Exception ignored) {
+                }
             }
         }
+        return false;
     }
 
     /** Main-activity-owned dialogs used by the shared hub/shortcut launcher. */
@@ -741,29 +797,32 @@ public class SidebarController {
     }
 
     /** Launches an installed pack tool in the shared runner activity. */
-    private void openPackTool(String packAndToolId) {
+    private boolean openPackTool(String packAndToolId) {
         int dot = packAndToolId.indexOf('.');
-        if (dot <= 0) return;
+        if (dot <= 0) return false;
         String toolId = packAndToolId.substring(dot + 1);
         ToolPlugin tool = PluginRegistry.findCustom(toolId);
-        String title = tool != null ? tool.title(activity) : null;
+        if (tool == null) return false;
+        String title = tool.title(activity);
         if (title == null || title.isEmpty()) title = toolId;
         Intent intent = new Intent(activity, ToolRunnerActivity.class);
         intent.putExtra("tool_id", toolId);
         intent.putExtra("tool_title", title);
         activity.startActivity(intent);
+        return true;
     }
 
     /** Launches a host-registered custom plugin tool added from the hub. */
-    private void openCustomTool(String pluginId) {
+    private boolean openCustomTool(String pluginId) {
         ToolPlugin tool = PluginRegistry.findCustom(pluginId);
-        if (tool == null) return;
+        if (tool == null) return false;
         String title = tool.title(activity);
         if (title == null || title.isEmpty()) title = pluginId;
         Intent intent = new Intent(activity, ToolRunnerActivity.class);
         intent.putExtra("tool_id", pluginId);
         intent.putExtra("tool_title", title);
         activity.startActivity(intent);
+        return true;
     }
 
     /**
@@ -774,11 +833,11 @@ public class SidebarController {
      * {@code ext:pkg/pluginId@sidebar.footer} form, so saved drag order and
      * hidden state apply to hook rows like built-ins.
      */
-    private void openExternalSidebar(String id) {
+    private boolean openExternalSidebar(String id) {
         try {
             ExternalActions.Entry found = ExternalActions.findById(
                     ExternalActions.sidebarEntries(activity), id);
-            if (found == null) return;
+            if (found == null) return false;
             Intent intent = ExternalActions.intent(activity, found,
                     PluginContracts.ACTION_SIDEBAR_OPEN);
             PluginTrust.ensureTrusted(activity, found.plugin, () -> {
@@ -787,7 +846,9 @@ public class SidebarController {
                 } catch (Exception ignored) {
                 }
             });
+            return true;
         } catch (Exception ignored) {
+            return false;
         }
     }
 
