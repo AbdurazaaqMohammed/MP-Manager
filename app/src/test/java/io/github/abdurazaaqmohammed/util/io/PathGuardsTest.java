@@ -57,4 +57,29 @@ public class PathGuardsTest {
         assertFalse(PathGuards.canStepUpTo("/", null, true, true, false));
         assertFalse(PathGuards.canStepUpTo("/", "/storage", true, true, false));
     }
+
+    @Test
+    public void shizukuTraversesRestrictedDataParentsUpToRootWithoutBreakingEmulatedStop() {
+        // Stepping up /data/local/tmp -> /data/local -> /data -> / works under Shizuku.
+        assertTrue(PathGuards.isShizukuUpTarget("/data/local", false));
+        assertTrue(PathGuards.canStepUpTo("/data/local/tmp", "/data/local",
+                false, false, PathGuards.isShizukuUpTarget("/data/local", false)));
+
+        assertTrue(PathGuards.isShizukuUpTarget("/data", false));
+        assertTrue(PathGuards.canStepUpTo("/data/local", "/data",
+                false, false, PathGuards.isShizukuUpTarget("/data", false)));
+
+        assertTrue(PathGuards.isShizukuUpTarget("/", false));
+        assertTrue(PathGuards.canStepUpTo("/data", "/",
+                false, false, PathGuards.isShizukuUpTarget("/", false)));
+
+        // Once at "/", Shizuku also stops so Back triggers exit.
+        assertFalse(PathGuards.canStepUpTo("/", "/",
+                false, false, PathGuards.isShizukuUpTarget("/", false)));
+
+        // User storage top boundary still stops at /storage/emulated/0 even under Shizuku.
+        assertFalse(PathGuards.isShizukuUpTarget("/storage/emulated", false));
+        assertFalse(PathGuards.canStepUpTo("/storage/emulated/0", "/storage/emulated",
+                false, false, PathGuards.isShizukuUpTarget("/storage/emulated", false)));
+    }
 }

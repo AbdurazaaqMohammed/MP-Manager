@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import java.io.File;
@@ -60,26 +62,16 @@ final class LsListingSupport {
                     continue;
                 }
                 if (trimmed.isEmpty() || trimmed.startsWith("total ")) continue;
-                Matcher matcher = RootManager.LS_LONG_LINE.matcher(line);
-                if (!matcher.matches()) continue;
-                String rawMode = matcher.group(1);
-                char type = rawMode.charAt(0);
-                if (type != '-' && type != 'd' && type != 'l') continue;
-                String name = matcher.group(4);
-                int arrow = name.indexOf(" -> ");
-                if (arrow > 0) name = name.substring(0, arrow);
-                if (name.isEmpty() || ".".equals(name) || "..".equals(name)) continue;
+                ParsedLsRow row = parseLsLongLine(line);
+                if (row == null) continue;
+                if (row.type != '-' && row.type != 'd' && row.type != 'l') continue;
+                if (".".equals(row.name) || "..".equals(row.name)) continue;
 
-                long size = parseLongSafe(matcher.group(2), 0L);
-                long mtime = RootManager.parseLsDateTimeFlexible(matcher.group(3));
-                String mode = rawMode.length() > 1 ? rawMode.substring(1) : null;
-                boolean isDir = type == 'd';
-                boolean isLink = type == 'l';
-                if (isLink) {
-                    linkIdxByName.put(name, files.size());
+                if (row.isLink) {
+                    linkIdxByName.put(row.name, files.size());
                 }
-                files.add(makeEntry(cleanParent, name, isDir, !isDir, isLink,
-                        isDir ? 0L : Math.max(0L, size), mtime, mode, asShizukuFile));
+                files.add(makeEntry(cleanParent, row.name, row.isDir, !row.isDir, row.isLink,
+                        row.isDir ? 0L : Math.max(0L, row.size), row.mtime, row.mode, asShizukuFile));
             } else {
                 if (line.length() < 3) continue;
                 if (line.startsWith("D:") || line.startsWith("F:")) {
@@ -127,6 +119,60 @@ final class LsListingSupport {
                     dir ? 0L : size, mtime, mode, asShizukuFile));
         }
         return files.toArray(asShizukuFile ? new ShizukuFile[0] : new File[0]);
+    }
+
+    /** Parses probed traversable children from {@link ShizukuTraversablePaths}. */
+    static File[] parseTraversableProbeOutput(String dirPath, String stdout, boolean asShizukuFile) {
+        List<ShizukuTraversablePaths.ProbedChild> records = ShizukuTraversablePaths.parseProbeRecords(stdout);
+        if (records.isEmpty()) return null;
+        String cleanParent = PathGuards.normalizePath(dirPath);
+        List<File> files = new ArrayList<>(records.size());
+        for (ShizukuTraversablePaths.ProbedChild record : records) {
+            ParsedLsRow meta = record.lsLine != null ? parseLsLongLine(record.lsLine) : null;
+            boolean isLink = meta != null && meta.isLink;
+            long mtime = meta != null ? meta.mtime : 0L;
+            String mode = meta != null ? meta.mode : null;
+            files.add(makeEntry(cleanParent, record.name, true, false, isLink,
+                    0L, mtime, mode, asShizukuFile));
+        }
+        return files.toArray(asShizukuFile ? new ShizukuFile[0] : new File[0]);
+    }
+
+    private static ParsedLsRow parseLsLongLine(String line) {
+        if (line == null) return null;
+        Matcher matcher = RootManager.LS_LONG_LINE.matcher(line);
+        if (!matcher.matches()) return null;
+        String rawMode = matcher.group(1);
+        char type = rawMode.charAt(0);
+        String name = matcher.group(4);
+        int arrow = name.indexOf(" -> ");
+        if (arrow > 0) name = name.substring(0, arrow);
+        if (name.isEmpty()) return null;
+        long size = parseLongSafe(matcher.group(2), 0L);
+        long mtime = RootManager.parseLsDateTimeFlexible(matcher.group(3));
+        String mode = rawMode.length() > 1 ? rawMode.substring(1) : null;
+        return new ParsedLsRow(type, name, size, mtime, mode, type == 'd', type == 'l');
+    }
+
+    private static final class ParsedLsRow {
+        final char type;
+        final String name;
+        final long size;
+        final long mtime;
+        final String mode;
+        final boolean isDir;
+        final boolean isLink;
+
+        ParsedLsRow(char type, String name, long size, long mtime, String mode,
+                    boolean isDir, boolean isLink) {
+            this.type = type;
+            this.name = name;
+            this.size = size;
+            this.mtime = mtime;
+            this.mode = mode;
+            this.isDir = isDir;
+            this.isLink = isLink;
+        }
     }
 
     private static File makeEntry(String cleanParent, String name, boolean isDir, boolean isFile,

@@ -53,7 +53,7 @@ public final class PathGuards {
             "/mnt", "/mnt/media_rw"
     };
 
-    private static String normalizePath(String path) {
+    public static String normalizePath(String path) {
         if (path == null) return "";
         return path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
     }
@@ -95,12 +95,36 @@ public final class PathGuards {
                 || cur.matches("^/storage/emulated/\\d+$")) {
             return false;
         }
-        if ("/storage/emulated".equals(tgt) || "/".equals(tgt) && !targetCanRead) {
+        if ("/storage/emulated".equals(tgt)) {
+            return false;
+        }
+        if ("/".equals(tgt) && !targetCanRead && !shizukuAllowedTarget) {
             return false;
         }
         if ("/storage".equals(tgt) && !targetCanRead) {
             return false;
         }
         return targetCanRead || shizukuAllowedTarget;
+    }
+
+    /**
+     * Returns {@code true} when Shizuku may step up into {@code targetPath}
+     * (binder-allowed app-private storage, traversable restricted system trees,
+     * root-side directories, or {@code /}), while never unlocking top-level
+     * user-storage wrappers ({@code /storage}, {@code /storage/emulated}, {@code /sdcard}).
+     */
+    public static boolean isShizukuUpTarget(String targetPath, boolean shizukuBinderAllowed) {
+        if (shizukuBinderAllowed) return true;
+        String tgt = normalizePath(targetPath);
+        if (tgt.isEmpty()) return false;
+        if ("/storage".equals(tgt)
+                || "/storage/emulated".equals(tgt)
+                || "/sdcard".equals(tgt)
+                || tgt.matches("^/storage/emulated/\\d+$")) {
+            return false;
+        }
+        return "/".equals(tgt)
+                || ShizukuTraversablePaths.isTraversableOrDescendant(tgt)
+                || isRootOnlyPath(tgt);
     }
 }

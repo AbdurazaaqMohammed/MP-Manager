@@ -270,10 +270,12 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             try {
                 targetCanRead = target.canRead();
             } catch (Exception ignored) {}
+            String targetPath = target.getAbsolutePath();
             boolean shizukuAllowed = backend == PrivilegeManager.Backend.SHIZUKU
-                    && PrivilegeManager.Shizuku.isAllowed(target.getAbsolutePath());
+                    && PathGuards.isShizukuUpTarget(targetPath,
+                            PrivilegeManager.Shizuku.isAllowed(targetPath));
             String currentPath = current != null ? current.getAbsolutePath() : null;
-            if (!PathGuards.canStepUpTo(currentPath, target.getAbsolutePath(),
+            if (!PathGuards.canStepUpTo(currentPath, targetPath,
                     rootBrowse, targetCanRead, shizukuAllowed)) {
                 return false;
             }

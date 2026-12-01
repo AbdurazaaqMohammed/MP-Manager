@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 
@@ -123,10 +124,21 @@ public class ShizukuFile extends File {
         // Guard against listing a file as a folder or running two separate shell spawns
         // for symlinks: LsListingSupport checks -d, lists, and resolves symlinks in one pass.
         ShizukuShell.Result r = ShizukuShell.exec(LsListingSupport.buildSingleCallLsCommand(path));
-        if (!r.success || r.stdout == null) return null;
+        if (!r.success || r.stdout == null) {
+            return r.exitCode == 4 ? null : tryListTraversableChildren(path);
+        }
         String cleanParent = (path.endsWith("/") && path.length() > 1)
                 ? path.substring(0, path.length() - 1) : path;
         return LsListingSupport.parseLsWithLinksOutput(cleanParent, r.stdout, true);
+    }
+
+    private static File[] tryListTraversableChildren(String path) {
+        String probeCmd = ShizukuTraversablePaths.buildProbeCommand(path);
+        if (probeCmd == null) return null;
+        ShizukuShell.Result probe = ShizukuShell.exec(probeCmd);
+        if (!probe.success || probe.stdout == null) return null;
+        File[] children = LsListingSupport.parseTraversableProbeOutput(path, probe.stdout, true);
+        return (children == null || children.length == 0) ? null : children;
     }
 
     // ======== File overrides backed by shell ========
