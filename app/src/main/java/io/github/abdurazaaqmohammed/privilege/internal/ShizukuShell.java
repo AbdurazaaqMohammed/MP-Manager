@@ -563,16 +563,24 @@ public final class ShizukuShell {
         }
     }
 
-    /** Starts {@code command} and exposes its stdout as a stream. */
-    public static Stream execStream(String command) throws IOException {
+    /** Starts {@code command} over Shizuku with open stdin/stdout/stderr pipes. */
+    public static Process startInteractiveProcess(String command) throws IOException {
+        return spawnRemoteProcess(command);
+    }
+
+    private static ShizukuRemoteProcess spawnRemoteProcess(String command) throws IOException {
         if (!isGranted()) throw new IOException("Shizuku not granted");
         try {
-            ShizukuRemoteProcess p = (ShizukuRemoteProcess) new ShizukuProcessFactory()
+            return (ShizukuRemoteProcess) new ShizukuProcessFactory()
                     .newProcess(new String[]{"sh", "-c", command}, null, "/");
-            return new Stream(p);
         } catch (Throwable t) {
             throw new IOException(t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), t);
         }
+    }
+
+    /** Starts {@code command} and exposes its stdout as a stream. */
+    public static Stream execStream(String command) throws IOException {
+        return new Stream(spawnRemoteProcess(command));
     }
 
     public static final class Result {

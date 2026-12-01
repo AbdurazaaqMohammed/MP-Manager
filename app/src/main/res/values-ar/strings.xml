@@ -2511,6 +2511,8 @@
     <string name="command_shell_subtitle">تنفيذ أوامر الشيل و ADB بصلاحيات الروت أو شيزوكو</string>
     <string name="command_title">نافذة الأوامر</string>
     <string name="command_hint">أدخل أمر الشيل أو ADB هنا</string>
+    <string name="command_input_hint">أرسل مدخلاً إلى العملية الجارية…</string>
+    <string name="shell_stop_confirm">ما زالت هناك عملية قيد التشغيل، هل تريد إيقافها؟</string>
     <string name="clear_all">مسح الكل</string>
     <string name="clear_all_message">هل تريد مسح كل السجلات من هذه الشاشة؟</string>
     <string name="bookmark_added_message">تمت إضافة \'%s\' إلى الإشارات المرجعية</string>
