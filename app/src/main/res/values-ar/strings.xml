@@ -2793,4 +2793,6 @@
     <string name="shortcut_toggle_off">%1$s: معطّل</string>
     <string name="shortcut_no_matches">لا توجد إجراءات مطابقة</string>
     <string name="invalid_filename">اسم ملف غير صالح</string>
+    <string name="comparison_file_saved">تم حفظ ملف المقارنة</string>
+    <string name="preparing_file">جارٍ تجهيز الملف...</string>
 </resources>

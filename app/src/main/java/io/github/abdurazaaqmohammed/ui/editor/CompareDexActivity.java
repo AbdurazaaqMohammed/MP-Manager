@@ -17,6 +17,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.text.InputType;
 import android.text.Selection;
 import android.text.Spannable;
@@ -58,12 +59,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -88,6 +92,7 @@ import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.dex.DexCompareEngine;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -1090,7 +1095,20 @@ public class CompareDexActivity extends BaseActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(diffScreen ? R.menu.menu_compare_dex_diff : R.menu.menu_compare_dex_list, menu);
+        if (!diffScreen && toolbar != null) {
+            toolbar.post(() -> PopupMenus.installOverflowItemLongClick(
+                    toolbar, R.id.action_export_compare_result, this::exportMtcrWithPicker));
+        }
         return true;
+    }
+
+    @Override
+    public boolean onMenuOpened(int featureId, Menu menu) {
+        if (!diffScreen && toolbar != null) {
+            toolbar.post(() -> PopupMenus.attachOpenOverflowItemLongClick(
+                    toolbar, R.id.action_export_compare_result, this::exportMtcrWithPicker));
+        }
+        return super.onMenuOpened(featureId, menu);
     }
 
     @Override
@@ -1973,101 +1991,225 @@ public class CompareDexActivity extends BaseActivity {
         progress.setText(exportingLabel);
         progress.show();
 
+        final List<DexCompareEngine.ComparedClass> snapshot = new ArrayList<>(allClasses);
         AppExecutors.io().execute(() -> {
-            int threads = Math.min(6, Math.max(2, Runtime.getRuntime().availableProcessors()));
-            ExecutorService pool = Executors.newFixedThreadPool(threads);
             try {
-                try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(outFile), 131072))) {
-                    zos.setLevel(1);
-                    JSONObject info = new JSONObject();
-                    List<String> paths1 = getIntent().getStringArrayListExtra(EXTRA_FILES1);
-                    List<String> paths2 = getIntent().getStringArrayListExtra(EXTRA_FILES2);
-                    info.put("file1", paths1 != null && !paths1.isEmpty() ? paths1.get(0) : names1);
-                    info.put("file2", paths2 != null && !paths2.isEmpty() ? paths2.get(0) : names2);
-                    info.put("ignoreDebugInfo", compareOptions.ignoreDebugInfo);
-                    info.put("ignoreNopInstruction", compareOptions.ignoreNopInstructions);
-                    info.put("ignoreOptimize", compareOptions.ignoreOptimizations);
-                    info.put("ignoreRegister", compareOptions.ignoreRegisterCount);
-                    info.put("type", "dex");
-                    info.put("versionCode", 24011893);
-
-                    zos.putNextEntry(new ZipEntry("info.json"));
-                    zos.write(info.toString().getBytes(StandardCharsets.UTF_8));
-                    zos.closeEntry();
-
-                    final int total = allClasses.size();
-                    final int batchSize = 64;
-                    List<Future<byte[][]>> futures = new ArrayList<>(batchSize);
-                    for (int start = 0; start < total; start += batchSize) {
-                        int end = Math.min(total, start + batchSize);
-                        futures.clear();
-                        for (int i = start; i < end; i++) {
-                            final DexCompareEngine.ComparedClass cc = allClasses.get(i);
-                            futures.add(pool.submit(() -> {
-                                byte[] leftBytes = null;
-                                byte[] rightBytes = null;
-                                if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.REMOVED) {
-                                    String inner = cc.type.startsWith("L") && cc.type.endsWith(";")
-                                            ? cc.type.substring(1, cc.type.length() - 1)
-                                            : cc.type;
-                                    String smaliL = mtcrZipFile != null
-                                            ? readZipEntryText(mtcrZipFile, "a/" + inner)
-                                            : engine.smaliLeft(cc.type);
-                                    if (smaliL != null && !smaliL.isEmpty()) {
-                                        leftBytes = smaliL.getBytes(StandardCharsets.UTF_8);
-                                    }
-                                }
-                                if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.ADDED) {
-                                    String inner = cc.type.startsWith("L") && cc.type.endsWith(";")
-                                            ? cc.type.substring(1, cc.type.length() - 1)
-                                            : cc.type;
-                                    String smaliR = mtcrZipFile != null
-                                            ? readZipEntryText(mtcrZipFile, "b/" + inner)
-                                            : engine.smaliRight(cc.type);
-                                    if (smaliR != null && !smaliR.isEmpty()) {
-                                        rightBytes = smaliR.getBytes(StandardCharsets.UTF_8);
-                                    }
-                                }
-                                return new byte[][]{leftBytes, rightBytes};
-                            }));
-                        }
-                        for (int i = start; i < end; i++) {
-                            DexCompareEngine.ComparedClass cc = allClasses.get(i);
-                            byte[][] pair = futures.get(i - start).get();
-                            String inner = cc.type.startsWith("L") && cc.type.endsWith(";")
-                                    ? cc.type.substring(1, cc.type.length() - 1)
-                                    : cc.type;
-                            if (pair[0] != null) {
-                                zos.putNextEntry(new ZipEntry("a/" + inner));
-                                zos.write(pair[0]);
-                                zos.closeEntry();
-                            }
-                            if (pair[1] != null) {
-                                zos.putNextEntry(new ZipEntry("b/" + inner));
-                                zos.write(pair[1]);
-                                zos.closeEntry();
-                            }
-                        }
-                        if (end == total || (end % 256) == 0) {
-                            final int doneCount = end;
-                            AppExecutors.runOnUiIfAlive(CompareDexActivity.this,
-                                    () -> progress.setText(exportingLabel + " (" + doneCount + "/" + total + ")"));
-                        }
-                    }
-                }
+                writeMtcrArchive(outFile, snapshot, () -> false, (doneCount, total) ->
+                        AppExecutors.runOnUiIfAlive(CompareDexActivity.this,
+                                () -> progress.setText(exportingLabel + " (" + doneCount + "/" + total + ")")));
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     progress.dismiss();
                     Extensions.showMessage(CompareDexActivity.this, getString(R.string.exported_to_X, outFile.getAbsolutePath()));
                 });
             } catch (Exception e) {
+                CompareDexExportSupport.deleteQuietly(outFile);
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     progress.dismiss();
                     new ErrorUtil(CompareDexActivity.this).showError(e);
                 });
-            } finally {
-                pool.shutdownNow();
             }
         });
+    }
+
+    /**
+     * Long-press export: begins generating the `.mtcr` file in internal cache immediately while
+     * letting the user choose destination folder and filename (remembering its own last folder).
+     */
+    private void exportMtcrWithPicker() {
+        if (allClasses.isEmpty()) {
+            Extensions.showMessage(this, R.string.nothing_to_export);
+            return;
+        }
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date());
+        String defaultName = "Compare dex_" + timestamp + ".mtcr";
+        File cacheDir = new File(getCacheDir(), "compare_dex_export");
+        CompareDexExportSupport.cleanupStaleExportCache(cacheDir);
+        cacheDir.mkdirs();
+        File cacheFile = new File(cacheDir, "pending_" + timestamp + "_" + System.nanoTime() + ".mtcr");
+
+        final List<DexCompareEngine.ComparedClass> snapshot = new ArrayList<>(allClasses);
+        final CompareDexExportSupport.PendingSaveExport state =
+                new CompareDexExportSupport.PendingSaveExport(cacheFile);
+
+        AppExecutors.io().execute(() -> {
+            Throwable err = null;
+            try {
+                writeMtcrArchive(cacheFile, snapshot, state::isCancelled, null);
+            } catch (Throwable t) {
+                err = t;
+            }
+            CompareDexExportSupport.PendingSaveExport.Action action = state.onCacheGenerated(err);
+            handlePendingSaveAction(state, action);
+        });
+
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = "compare_dex_export";
+        props.allowFileNameInput = true;
+        props.defaultFileName = defaultName;
+        props.requiredExtension = ".mtcr";
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.export));
+        picker.setOnCancelListener(() -> {
+            CompareDexExportSupport.PendingSaveExport.Action action = state.onUserCancelled();
+            if (action == CompareDexExportSupport.PendingSaveExport.Action.CLEANUP_CACHE) {
+                CompareDexExportSupport.deleteQuietly(cacheFile);
+            }
+        });
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
+            File target = new File(files[0]);
+            CompareDexExportSupport.PendingSaveExport.Action action = state.onTargetChosen(target);
+            if (action == CompareDexExportSupport.PendingSaveExport.Action.WAIT_FOR_CACHE) {
+                ProgressManager waitProgress = new ProgressManager(this, true);
+                waitProgress.setText(getString(R.string.preparing_file));
+                if (state.attachWaitingDismiss(waitProgress::dismiss)) {
+                    waitProgress.show();
+                }
+            } else {
+                AppExecutors.io().execute(() -> handlePendingSaveAction(state, action));
+            }
+        });
+        picker.show();
+    }
+
+    private void handlePendingSaveAction(
+            CompareDexExportSupport.PendingSaveExport state,
+            CompareDexExportSupport.PendingSaveExport.Action action) {
+        if (action == CompareDexExportSupport.PendingSaveExport.Action.NONE) return;
+        if (action == CompareDexExportSupport.PendingSaveExport.Action.CLEANUP_CACHE) {
+            CompareDexExportSupport.deleteQuietly(state.cacheFile);
+            return;
+        }
+        if (action == CompareDexExportSupport.PendingSaveExport.Action.SHOW_ERROR) {
+            CompareDexExportSupport.deleteQuietly(state.cacheFile);
+            final Throwable err = state.getError();
+            AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                state.dismissWaiting();
+                new ErrorUtil(CompareDexActivity.this).showError(err);
+            });
+            return;
+        }
+        if (action == CompareDexExportSupport.PendingSaveExport.Action.MOVE_TO_TARGET) {
+            File target = state.getChosenTarget();
+            try {
+                CompareDexExportSupport.moveExportFile(state.cacheFile, target);
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    state.dismissWaiting();
+                    Extensions.showMessage(CompareDexActivity.this, R.string.comparison_file_saved);
+                });
+            } catch (Exception e) {
+                CompareDexExportSupport.deleteQuietly(state.cacheFile);
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    state.dismissWaiting();
+                    new ErrorUtil(CompareDexActivity.this).showError(e);
+                });
+            }
+        }
+    }
+
+    private interface CancelCheck {
+        boolean isCancelled();
+    }
+
+    private interface ExportProgress {
+        void onBatch(int doneCount, int total);
+    }
+
+    private void writeMtcrArchive(File outFile,
+                                  List<DexCompareEngine.ComparedClass> snapshot,
+                                  CancelCheck cancelCheck,
+                                  @Nullable ExportProgress onProgress) throws Exception {
+        int threads = Math.min(6, Math.max(2, Runtime.getRuntime().availableProcessors()));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(outFile), 131072))) {
+            zos.setLevel(1);
+            JSONObject info = new JSONObject();
+            List<String> paths1 = getIntent().getStringArrayListExtra(EXTRA_FILES1);
+            List<String> paths2 = getIntent().getStringArrayListExtra(EXTRA_FILES2);
+            info.put("file1", paths1 != null && !paths1.isEmpty() ? paths1.get(0) : names1);
+            info.put("file2", paths2 != null && !paths2.isEmpty() ? paths2.get(0) : names2);
+            info.put("ignoreDebugInfo", compareOptions.ignoreDebugInfo);
+            info.put("ignoreNopInstruction", compareOptions.ignoreNopInstructions);
+            info.put("ignoreOptimize", compareOptions.ignoreOptimizations);
+            info.put("ignoreRegister", compareOptions.ignoreRegisterCount);
+            info.put("type", "dex");
+            info.put("versionCode", 24011893);
+
+            zos.putNextEntry(new ZipEntry("info.json"));
+            zos.write(info.toString().getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            final int total = snapshot.size();
+            final int batchSize = 64;
+            List<Future<byte[][]>> futures = new ArrayList<>(batchSize);
+            for (int start = 0; start < total; start += batchSize) {
+                if (cancelCheck.isCancelled() || Thread.currentThread().isInterrupted()) {
+                    throw new IOException("Export cancelled");
+                }
+                int end = Math.min(total, start + batchSize);
+                futures.clear();
+                for (int i = start; i < end; i++) {
+                    final DexCompareEngine.ComparedClass cc = snapshot.get(i);
+                    futures.add(pool.submit(() -> {
+                        if (cancelCheck.isCancelled()) return new byte[][]{null, null};
+                        byte[] leftBytes = null;
+                        byte[] rightBytes = null;
+                        String inner = entryPathForClass(cc.type);
+                        if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.REMOVED) {
+                            String smaliL = mtcrZipFile != null
+                                    ? readZipEntryText(mtcrZipFile, "a/" + inner)
+                                    : engine.smaliLeft(cc.type);
+                            if (smaliL != null && !smaliL.isEmpty()) {
+                                leftBytes = smaliL.getBytes(StandardCharsets.UTF_8);
+                            }
+                        }
+                        if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.ADDED) {
+                            String smaliR = mtcrZipFile != null
+                                    ? readZipEntryText(mtcrZipFile, "b/" + inner)
+                                    : engine.smaliRight(cc.type);
+                            if (smaliR != null && !smaliR.isEmpty()) {
+                                rightBytes = smaliR.getBytes(StandardCharsets.UTF_8);
+                            }
+                        }
+                        return new byte[][]{leftBytes, rightBytes};
+                    }));
+                }
+                for (int i = start; i < end; i++) {
+                    if (cancelCheck.isCancelled()) {
+                        throw new IOException("Export cancelled");
+                    }
+                    DexCompareEngine.ComparedClass cc = snapshot.get(i);
+                    byte[][] pair = futures.get(i - start).get();
+                    String inner = cc.type.startsWith("L") && cc.type.endsWith(";")
+                            ? cc.type.substring(1, cc.type.length() - 1)
+                            : cc.type;
+                    if (pair[0] != null) {
+                        zos.putNextEntry(new ZipEntry("a/" + inner));
+                        zos.write(pair[0]);
+                        zos.closeEntry();
+                    }
+                    if (pair[1] != null) {
+                        zos.putNextEntry(new ZipEntry("b/" + inner));
+                        zos.write(pair[1]);
+                        zos.closeEntry();
+                    }
+                }
+                if (onProgress != null && (end == total || (end % 256) == 0)) {
+                    onProgress.onBatch(end, total);
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static String entryPathForClass(String type) {
+        return type.startsWith("L") && type.endsWith(";")
+                ? type.substring(1, type.length() - 1)
+                : type;
     }
 
     private static String readZipEntryText(ZipFile zf, String entryName) {
