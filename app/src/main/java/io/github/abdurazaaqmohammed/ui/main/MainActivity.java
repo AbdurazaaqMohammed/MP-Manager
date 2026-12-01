@@ -1838,9 +1838,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         clearSearchResults(adapter.pane1);
                     } else {
                         boolean handled = navigateOnBack && adapter.goUpOnBack();
-                        if (!handled && navigateOnBack) {
-                            handled = navigateBack(adapter.pane1);
-                        }
                         if (!handled) handleBackToExit();
                     }
                 } else if (!navigateOnBack) handleBackToExit();

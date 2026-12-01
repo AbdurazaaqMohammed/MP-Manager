@@ -215,15 +215,16 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     /** Parent folder / parent archive location the ".." row navigates to. */
     public boolean goUp(boolean blink) {
-        Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
         context.clearGreen(pane1);
         context.setSelectedPane(pane1 ? 1 : 2);
         if (isSearchResultsMode) {
+            Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             context.clearSearchResults(pane1);
             return true;
         }
         if (isInZip) {
             if (upZipFile == null) return false;
+            Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             if (upZipPath == null) {
                 final String exitedName = upZipFile.getName();
                 context.leaveArchive(upZipFile, pane1);
@@ -240,35 +241,44 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         }
         File current = pane1 ? context.pane1Folder : context.pane2Folder;
         File target = upFile;
+        boolean virtualOriginResolved = false;
         if (BootInspectManager.isBootInspectFolder(current)) {
             BootInspectManager.checkAndRepackIfNeeded(context, current, pane1);
             File resolved = BootInspectManager.getParentOrImageOrigin(current);
-            if (resolved != null) target = resolved;
+            if (resolved != null) {
+                target = resolved;
+                virtualOriginResolved = true;
+            }
         } else if (SystemImageMountManager.isMountedFolder(current)) {
             File resolved = SystemImageMountManager.getParentOrImageOrigin(current);
             if (resolved != null && !resolved.equals(current.getParentFile())) {
                 target = resolved;
+                virtualOriginResolved = true;
                 SystemImageMountManager.checkUnmountOnExit(context, current);
             }
         }
         if (target == null && current != null) {
             target = current.getParentFile();
         }
-        if (target == null) return context.navigateBack(pane1);
-        if (current != null && target.equals(current)) {
-            File parentDir = current.getParentFile();
-            if (parentDir != null && !parentDir.equals(current)) {
-                target = parentDir;
-            } else {
-                return context.navigateBack(pane1);
+        if (target == null || target.equals(current)) {
+            return false;
+        }
+        if (!virtualOriginResolved && !(current instanceof SafFile)) {
+            PrivilegeManager.Backend backend = PrivilegeManager.Files.active(context);
+            boolean rootBrowse = backend == PrivilegeManager.Backend.ROOT;
+            boolean targetCanRead = false;
+            try {
+                targetCanRead = target.canRead();
+            } catch (Exception ignored) {}
+            boolean shizukuAllowed = backend == PrivilegeManager.Backend.SHIZUKU
+                    && PrivilegeManager.Shizuku.isAllowed(target.getAbsolutePath());
+            String currentPath = current != null ? current.getAbsolutePath() : null;
+            if (!PathGuards.canStepUpTo(currentPath, target.getAbsolutePath(),
+                    rootBrowse, targetCanRead, shizukuAllowed)) {
+                return false;
             }
         }
-        if (pane1 && target.equals(context.pane1Folder) && (current == null || target.equals(current))) {
-            return context.navigateBack(pane1);
-        }
-        if (!pane1 && target.equals(context.pane2Folder) && (current == null || target.equals(current))) {
-            return context.navigateBack(pane1);
-        }
+        Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
         final String exitedName = current != null ? current.getName() : null;
         context.loadFolderInPaneAsync(target, pane1, true, () -> {
             if (blink && exitedName != null) {
