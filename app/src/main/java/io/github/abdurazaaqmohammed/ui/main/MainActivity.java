@@ -127,6 +127,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.lilincpp.github.libezftp.EZFtpFile;
@@ -272,6 +273,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final ApkResultHandler apkResults = new ApkResultHandler(this);
     private final UpdateController updates = new UpdateController(this);
     private final PaneHighlightController paneHighlight = new PaneHighlightController(this);
+    private Snackbar activeArchivePasswordSnackbar;
+    private String pane1PasswordNoticeArchive;
+    private String pane2PasswordNoticeArchive;
 
     /**
      * Cold-start listing worker: listFiles/filter/sort run here so first paint
@@ -2308,6 +2312,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * on {@link #listingExecutor} and only bind here.
      */
     private void bindListedFolder(File folder, File[] files, boolean pane1, boolean addToHistory) {
+        clearArchivePasswordNotice(pane1);
         // Callers pass a fully sorted array (Arrays.sort + sortFiles); the
         // build-button scan below relies on that order for binarySearch.
         try {
@@ -2630,7 +2635,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
                     if (isNotHidden(infoEntry)) entries.add(infoEntry);
                 }
-                return new ZipRead(entries, parent);
+                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
             }
         }
 
@@ -2692,10 +2697,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (info2 != null) info2.setAggregated(e.getValue()[0], e.getValue()[1]);
             }
         }
-        return new ZipRead(entries, parent);
+        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
     }
 
-    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent) {
+    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected) {
     }
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
@@ -2733,6 +2738,64 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (isCurrentPane) setMultiSelectModeUI(false);
             updateNavigationButtons();
         }
+        maybeShowArchivePasswordNotice(read, zipFile, pane1);
+    }
+
+    private void clearArchivePasswordNotice(boolean pane1) {
+        if (pane1) pane1PasswordNoticeArchive = null;
+        else pane2PasswordNoticeArchive = null;
+        if (activeArchivePasswordSnackbar != null) {
+            try {
+                activeArchivePasswordSnackbar.dismiss();
+            } catch (Exception ignored) {
+            }
+            activeArchivePasswordSnackbar = null;
+        }
+    }
+
+    private void maybeShowArchivePasswordNotice(ZipRead read, File zipFile, boolean pane1) {
+        if (zipFile == null || !read.passwordProtected) {
+            clearArchivePasswordNotice(pane1);
+            return;
+        }
+        String archiveKey = zipFile.getAbsolutePath() + ":" + zipFile.lastModified() + ":" + zipFile.length();
+        String prev = pane1 ? pane1PasswordNoticeArchive : pane2PasswordNoticeArchive;
+        if (ArchiveBrowseUtil.getCachedPassword(zipFile) != null) {
+            if (pane1) pane1PasswordNoticeArchive = archiveKey;
+            else pane2PasswordNoticeArchive = archiveKey;
+            return;
+        }
+        if (archiveKey.equals(prev)) return;
+        if (pane1) pane1PasswordNoticeArchive = archiveKey;
+        else pane2PasswordNoticeArchive = archiveKey;
+
+        View anchorRoot = findViewById(R.id.drawer_layout);
+        if (anchorRoot == null) anchorRoot = findViewById(android.R.id.content);
+        if (anchorRoot == null) return;
+        if (activeArchivePasswordSnackbar != null) {
+            try {
+                activeArchivePasswordSnackbar.dismiss();
+            } catch (Exception ignored) {
+            }
+        }
+        Snackbar sb = Snackbar.make(anchorRoot, R.string.archive_password_protected_notice, Snackbar.LENGTH_LONG);
+        View bottomBar = findViewById(R.id.bottomBar);
+        if (bottomBar != null) sb.setAnchorView(bottomBar);
+        sb.setAction(R.string.enter, v -> AppExecutors.io().execute(() -> {
+            try {
+                boolean unlocked = ArchivePasswordPrompt.promptAndCache(MainActivity.this, zipFile);
+                if (unlocked) {
+                    AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                            Extensions.showMessage(MainActivity.this, R.string.password_saved_for_session));
+                }
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                    if (!isFinishing() && !isDestroyed()) new ErrorUtil(MainActivity.this).showError(e);
+                });
+            }
+        }));
+        activeArchivePasswordSnackbar = sb;
+        sb.show();
     }
 
     private void updatePaneEmptyState(boolean pane1, boolean empty) {

@@ -142,4 +142,33 @@ public final class ArchivePasswordPrompt {
         runWithPassword(activity, archive, true, null,
                 pw -> ArchiveBrowseUtil.extractEntries(archive, targets, pw, listener));
     }
+
+    /**
+     * Prompts the user for {@code archive}'s password, validates it against the archive,
+     * and stores it in the session cache on success. Returns {@code false} if cancelled.
+     */
+    public static boolean promptAndCache(Activity activity, File archive) throws IOException {
+        boolean wrongRetry = false;
+        while (true) {
+            char[] pw = prompt(activity, wrongRetry);
+            if (pw == null) return false;
+            if (pw.length == 0) {
+                wrongRetry = true;
+                continue;
+            }
+            try {
+                ArchiveBrowseUtil.verifyPassword(archive, pw);
+                ArchiveBrowseUtil.putCachedPassword(archive, pw);
+                return true;
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e)) return false;
+                if (!ArchiveUtil.isPasswordError(e)) {
+                    if (e instanceof IOException io) throw io;
+                    throw new IOException(e);
+                }
+                ArchiveBrowseUtil.clearCachedPassword(archive);
+                wrongRetry = true;
+            }
+        }
+    }
 }

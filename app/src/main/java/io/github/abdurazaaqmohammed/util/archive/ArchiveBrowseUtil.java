@@ -22,6 +22,8 @@ import org.apache.commons.compress.archivers.cpio.CpioArchiveEntry;
 import org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream;
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
 import org.apache.commons.compress.archivers.sevenz.SevenZFile;
+import org.apache.commons.compress.archivers.sevenz.SevenZMethod;
+import org.apache.commons.compress.archivers.sevenz.SevenZMethodConfiguration;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
@@ -179,7 +181,9 @@ public final class ArchiveBrowseUtil {
         return true;
     }
 
-    private record CacheEntry(long lastModified, long length, List<RawEntry> entries) {}
+    private record CacheEntry(long lastModified, long length, List<RawEntry> entries, boolean encrypted) {}
+
+    private record ListingResult(List<RawEntry> entries, boolean encrypted) {}
 
     private static final int MAX_CACHE_SIZE = 16;
     private static final Map<String, CacheEntry> entriesCache = Collections.synchronizedMap(
@@ -236,42 +240,145 @@ public final class ArchiveBrowseUtil {
         if (ce != null && ce.lastModified == mtime && ce.length == len) {
             return ce.entries;
         }
-        List<RawEntry> result = doListEntries(archive, password);
-        entriesCache.put(key, new CacheEntry(mtime, len, result));
-        return result;
+        ListingResult result = doListEntries(archive, password);
+        entriesCache.put(key, new CacheEntry(mtime, len, result.entries, result.encrypted));
+        return result.entries;
     }
 
-    private static List<RawEntry> doListEntries(File archive, @Nullable char[] password) throws IOException {
+    /**
+     * Returns whether cached or inspected headers indicate {@code archive} contains encrypted entries.
+     */
+    public static boolean hasEncryptedEntries(File archive) {
+        if (archive == null || !archive.exists() || archive.length() == 0) return false;
+        CacheEntry ce = entriesCache.get(archive.getAbsolutePath());
+        if (ce != null && ce.lastModified == archive.lastModified() && ce.length == archive.length()) {
+            return ce.encrypted;
+        }
+        try {
+            return ArchiveUtil.needsPassword(archive);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Verifies {@code password} against the first encrypted entry in {@code archive}.
+     * Throws {@link ArchiveUtil.ArchivePasswordException} when incorrect.
+     */
+    public static void verifyPassword(File archive, @Nullable char[] password) throws IOException {
+        if (archive == null || !archive.isFile()) throw new IOException("Not a file: " + archive);
+        ArchiveType type = detectArchiveType(archive);
+        if (type == ArchiveType.ZIP) {
+            net.lingala.zip4j.model.FileHeader best = null;
+            for (net.lingala.zip4j.model.FileHeader fh : ZipCompat.listHeaders(archive)) {
+                if (fh.isDirectory() || !fh.isEncrypted()) continue;
+                if (best == null
+                        || (fh.getUncompressedSize() > 0 && best.getUncompressedSize() <= 0)
+                        || (fh.getUncompressedSize() > 0 && fh.getUncompressedSize() < best.getUncompressedSize())) {
+                    best = fh;
+                }
+            }
+            if (best == null) return;
+            try (InputStream in = ZipCompat.openEntry(archive, best.getFileName(), password)) {
+                byte[] probe = new byte[4096];
+                if (best.getUncompressedSize() <= 65536) {
+                    while (in.read(probe) != -1) {
+                        // Drain small encrypted entries so ZipCrypto CRC / AES MAC runs end-to-end.
+                    }
+                } else {
+                    //noinspection ResultOfMethodCallIgnored
+                    in.read(probe);
+                }
+            } catch (IOException e) {
+                if (ArchiveUtil.isPasswordError(e)) {
+                    throw new ArchiveUtil.ArchivePasswordException(password != null && password.length > 0, e.getMessage(), e);
+                }
+                throw e;
+            }
+            return;
+        }
+        if (type == ArchiveType.SEVEN_Z) {
+            try (SevenZFile sz = openSevenZ(archive, password)) {
+                SevenZArchiveEntry entry;
+                byte[] probe = new byte[64];
+                while ((entry = sz.getNextEntry()) != null) {
+                    if (!entry.isDirectory()) {
+                        try {
+                            //noinspection ResultOfMethodCallIgnored
+                            sz.read(probe);
+                        } catch (IOException | RuntimeException ex) {
+                            throw wrapSevenZPasswordErrorIfNeeded(ex, password);
+                        }
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+        if (type == ArchiveType.RAR) {
+            try (Archive rar = openRarArchive(archive, password)) {
+                for (FileHeader fh : rar.getFileHeaders()) {
+                    if (!fh.isDirectory() && (fh.isEncrypted() || rar.isPasswordProtected())) {
+                        try (InputStream in = rar.getInputStream(fh)) {
+                            byte[] probe = new byte[64];
+                            //noinspection ResultOfMethodCallIgnored
+                            in.read(probe);
+                        }
+                        break;
+                    }
+                }
+            } catch (RarException e) {
+                if (isRarPasswordException(true, e)) {
+                    throw new ArchiveUtil.ArchivePasswordException(password != null && password.length > 0,
+                            "Wrong RAR password", e);
+                }
+                throw new IOException("Failed to verify RAR password", e);
+            }
+        }
+    }
+
+    private static ListingResult doListEntries(File archive, @Nullable char[] password) throws IOException {
         ArchiveType type = detectArchiveType(archive);
         switch (type) {
             case ZIP: {
                 List<RawEntry> out = new ArrayList<>();
+                boolean encrypted = false;
                 for (net.lingala.zip4j.model.FileHeader fh : ZipCompat.listHeaders(archive)) {
+                    if (fh.isEncrypted()) encrypted = true;
                     boolean dir = fh.isDirectory();
                     out.add(new RawEntry(normalizeDir(dir, fh.getFileName()), dir,
                             Math.max(0, fh.getUncompressedSize()),
                             Math.max(0, fh.getLastModifiedTime())));
                 }
-                return out;
+                return new ListingResult(out, encrypted);
             }
             case SEVEN_Z: {
                 try (SevenZFile sz = openSevenZ(archive, password)) {
                     List<RawEntry> out = new ArrayList<>();
+                    boolean encrypted = false;
                     for (SevenZArchiveEntry e : sz.getEntries()) {
+                        if (!encrypted && e.getContentMethods() != null) {
+                            for (SevenZMethodConfiguration mc : e.getContentMethods()) {
+                                if (mc != null && mc.getMethod() == SevenZMethod.AES256SHA256) {
+                                    encrypted = true;
+                                    break;
+                                }
+                            }
+                        }
                         String name = e.getName().replace('\\', '/');
                         if (name.isEmpty()) continue;
                         long mtime = e.getLastModifiedDate() != null ? e.getLastModifiedDate().getTime() : 0;
                         out.add(new RawEntry(normalizeDir(e.isDirectory(), name), e.isDirectory(),
                                 Math.max(0, e.getSize()), mtime));
                     }
-                    return out;
+                    return new ListingResult(out, encrypted);
                 }
             }
             case RAR:
-                return listRar(archive, password);
+                return listRarWithEncryptionFlag(archive, password);
             case TAR:
             case BACKUP:
-                return listTar(archive, type);
+                return new ListingResult(listTar(archive, type), false);
             case GZIP:
             case BZIP2:
             case XZ:
@@ -279,15 +386,15 @@ public final class ArchiveBrowseUtil {
             case LZ4: {
                 // A compressor stream wrapping a tar is browsed as that tar, so
                 // mislabeled .tar.gz archives list the tar's real entry names.
-                if (isTarPayload(archive, type)) return listTar(archive, type);
-                return listSingleCompressed(archive, type);
+                if (isTarPayload(archive, type)) return new ListingResult(listTar(archive, type), false);
+                return new ListingResult(listSingleCompressed(archive, type), false);
             }
             case PAYLOAD:
-                return listPayload(archive);
+                return new ListingResult(listPayload(archive), false);
             case CPIO:
-                return listCpio(archive);
+                return new ListingResult(listCpio(archive), false);
             case AR:
-                return listAr(archive);
+                return new ListingResult(listAr(archive), false);
             default:
                 throw new IOException("Unsupported archive format: " + archive.getName());
         }
@@ -925,17 +1032,19 @@ public final class ArchiveBrowseUtil {
         return lower.contains("password") || lower.contains("crc") || lower.contains("decrypt");
     }
 
-    private static List<RawEntry> listRar(File archive, @Nullable char[] password) throws IOException {
+    private static ListingResult listRarWithEncryptionFlag(File archive, @Nullable char[] password) throws IOException {
         try (Archive rar = openRarArchive(archive, password)) {
             List<RawEntry> out = new ArrayList<>();
+            boolean encrypted = rar.isPasswordProtected();
             for (FileHeader fh : rar.getFileHeaders()) {
+                if (fh.isEncrypted()) encrypted = true;
                 String name = fh.getFileName().replace('\\', '/');
                 if (name.isEmpty()) continue;
                 long mtime = fh.getMTime() != null ? fh.getMTime().getTime() : 0;
                 out.add(new RawEntry(normalizeDir(fh.isDirectory(), name), fh.isDirectory(),
                         Math.max(0, fh.getUnpSize()), mtime));
             }
-            return out;
+            return new ListingResult(out, encrypted);
         } catch (RarException e) {
             if (ArchiveUtil.isPasswordError(e)) {
                 throw new ArchiveUtil.ArchivePasswordException(

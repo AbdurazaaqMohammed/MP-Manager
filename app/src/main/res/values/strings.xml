@@ -2867,4 +2867,7 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="comparison_file_saved">Comparison file saved</string>
     <string name="preparing_file">Preparing file...</string>
     <string name="reorder_pinned_items">Reorder pinned items</string>
+    <string name="archive_password_protected_notice">This archive is password-protected</string>
+    <string name="enter">Enter</string>
+    <string name="password_saved_for_session">Password saved for this session</string>
 </resources>

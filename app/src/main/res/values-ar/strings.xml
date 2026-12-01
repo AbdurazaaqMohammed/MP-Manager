@@ -2796,4 +2796,7 @@
     <string name="comparison_file_saved">تم حفظ ملف المقارنة</string>
     <string name="preparing_file">جارٍ تجهيز الملف...</string>
     <string name="reorder_pinned_items">إعادة ترتيب العناصر المثبّتة</string>
+    <string name="archive_password_protected_notice">هذا الأرشيف محمي بكلمة مرور</string>
+    <string name="enter">إدخال</string>
+    <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
 </resources>
