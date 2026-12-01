@@ -2795,4 +2795,5 @@
     <string name="invalid_filename">اسم ملف غير صالح</string>
     <string name="comparison_file_saved">تم حفظ ملف المقارنة</string>
     <string name="preparing_file">جارٍ تجهيز الملف...</string>
+    <string name="reorder_pinned_items">إعادة ترتيب العناصر المثبّتة</string>
 </resources>

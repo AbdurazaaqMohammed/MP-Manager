@@ -852,6 +852,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         bookmarksUI.moveBookmark(key, fromPath, toPath);
     }
 
+    public void saveBookmarkOrder(String key, List<File> ordered) {
+        bookmarksUI.saveBookmarkOrder(key, ordered);
+    }
+
     public RecyclerView getCurrentPane() {
         return findViewById(lastPaneSelected == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
     }

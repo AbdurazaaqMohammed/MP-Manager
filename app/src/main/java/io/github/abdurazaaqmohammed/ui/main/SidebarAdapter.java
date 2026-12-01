@@ -30,6 +30,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +79,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
 
         void onEntryLongPressed(SidebarEntry entry, View view);
 
-        void onEntryDragHandleTouched(SidebarEntry entry, View view);
+        void onEntryDragHandleTouched(SidebarEntry entry, RecyclerView.ViewHolder holder);
 
         void onEntryHideRequested(SidebarEntry entry);
     }
@@ -585,8 +586,125 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         entries.add(Math.max(0, Math.min(to, entries.size())), moved);
         if (moved.type == EntryType.BOOKMARK) syncBookmarkSources();
         if (moved.type == EntryType.TOOL) syncToolOrder();
+        if (moved.type == EntryType.PIN) syncPinnedOrder();
         dispatchEntriesDiff();
         return true;
+    }
+
+    /** Returns true when {@code dragged} can interactively swap across {@code target} in-place. */
+    public boolean canDragMove(@Nullable SidebarEntry dragged, @Nullable SidebarEntry target) {
+        if (dragged == null || target == null || dragged.type == EntryType.STORAGE) return false;
+        if (dragged.type == EntryType.HEADER) return target.type == EntryType.HEADER;
+        return dragged.type == target.type && Objects.equals(dragged.section, target.section);
+    }
+
+    /**
+     * Smoothly reorders items or section blocks during {@code ItemTouchHelper} dragging via
+     * {@link #notifyItemMoved(int, int)} without rebuilding or detaching the active ViewHolder.
+     */
+    public boolean dragMoveEntry(int fromPos, int toPos) {
+        if (fromPos < 0 || toPos < 0 || fromPos >= entries.size() || toPos >= entries.size() || fromPos == toPos) {
+            return false;
+        }
+        SidebarEntry dragged = entries.get(fromPos);
+        SidebarEntry target = entries.get(toPos);
+        if (!canDragMove(dragged, target)) return false;
+
+        if (dragged.type == EntryType.HEADER) {
+            return dragMoveSectionBlock(dragged.section, target.section);
+        }
+
+        int step = fromPos < toPos ? 1 : -1;
+        for (int i = fromPos + step; step > 0 ? i <= toPos : i >= toPos; i += step) {
+            if (!canDragMove(dragged, entries.get(i))) return false;
+        }
+        for (int i = fromPos; i != toPos; i += step) {
+            Collections.swap(entries, i, i + step);
+            notifyItemMoved(i, i + step);
+        }
+        if (dragged.type == EntryType.BOOKMARK) syncBookmarkSources();
+        else if (dragged.type == EntryType.TOOL) syncToolOrder();
+        else if (dragged.type == EntryType.PIN) syncPinnedOrder();
+        lastSnapshots = captureSnapshots();
+        return true;
+    }
+
+    private boolean dragMoveSectionBlock(String sourceSection, String targetSection) {
+        if (sourceSection == null || targetSection == null || sourceSection.equals(targetSection)) return false;
+        int sIdx = sectionOrder.indexOf(sourceSection);
+        int tIdx = sectionOrder.indexOf(targetSection);
+        if (sIdx < 0 || tIdx < 0 || sIdx == tIdx) return false;
+
+        int srcStart = -1;
+        int srcEnd = -1;
+        int dstStart = -1;
+        int dstEnd = -1;
+        for (int i = 0; i < entries.size(); i++) {
+            SidebarEntry e = entries.get(i);
+            if (sourceSection.equals(e.section)) {
+                if (srcStart < 0) srcStart = i;
+                srcEnd = i;
+            } else if (targetSection.equals(e.section)) {
+                if (dstStart < 0) dstStart = i;
+                dstEnd = i;
+            }
+        }
+        if (srcStart < 0 || dstStart < 0) return false;
+
+        if (srcStart > dstStart) {
+            // Moving source section block up before target header.
+            int count = srcEnd - srcStart + 1;
+            for (int k = 0; k < count; k++) {
+                moveSingleItemWithNotify(srcStart + k, dstStart + k);
+            }
+        } else {
+            // Moving intermediate + target section rows up before source so source shifts cleanly after target.
+            int moveUpStart = srcEnd + 1;
+            int count = dstEnd - srcEnd;
+            for (int k = 0; k < count; k++) {
+                moveSingleItemWithNotify(moveUpStart + k, srcStart + k);
+            }
+        }
+
+        int step = sIdx < tIdx ? 1 : -1;
+        for (int i = sIdx; i != tIdx; i += step) {
+            Collections.swap(sectionOrder, i, i + step);
+        }
+        lastSnapshots = captureSnapshots();
+        return true;
+    }
+
+    private void moveSingleItemWithNotify(int from, int to) {
+        if (from == to) return;
+        SidebarEntry moved = entries.remove(from);
+        entries.add(to, moved);
+        notifyItemMoved(from, to);
+    }
+
+    private void syncPinnedOrder() {
+        List<SidebarEntry> ordered = new ArrayList<>();
+        for (SidebarEntry entry : entries) {
+            if (entry.type == EntryType.PIN) ordered.add(entry);
+        }
+        for (SidebarEntry existing : pinned) {
+            if (!ordered.contains(existing)) ordered.add(existing);
+        }
+        pinned.clear();
+        pinned.addAll(ordered);
+    }
+
+    public List<String> getPinnedOrderIds() {
+        List<String> ids = new ArrayList<>();
+        for (SidebarEntry entry : pinned) {
+            if (entry.id != null && !entry.id.isEmpty()) ids.add(entry.id);
+        }
+        return ids;
+    }
+
+    public List<File> getBookmarkListForGroup(String groupKey) {
+        if ("bookmarks".equals(groupKey)) return new ArrayList<>(defaultBookmarks);
+        List<File> group = groups.get(groupKey);
+        return group == null ? new ArrayList<>() : new ArrayList<>(group);
     }
 
     private void syncBookmarkSources() {
@@ -646,11 +764,12 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         if (entry == null) return;
         int type = holder.viewType;
         if (type == 0) {
+            holder.itemView.setElevation(0f);
             holder.headerTitle.setText(entry.label);
             holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.INVISIBLE);
             holder.headerDragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                    callbacks.onEntryDragHandleTouched(entry, v);
+                    callbacks.onEntryDragHandleTouched(entry, holder);
                 }
                 return true;
             });
@@ -751,6 +870,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         holder.optionText.setAlpha(hidden ? 0.55f : 1f);
         view.setAlpha(hidden ? 0.7f : 1f);
         view.setTranslationY(0f);
+        view.setElevation(0f);
         holder.optionDragHandle.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.INVISIBLE);
         holder.optionHideButton.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.INVISIBLE);
         holder.optionHideButton.setContentDescription(context.getString(hidden ? R.string.restore_sidebar_item : R.string.hide));
@@ -759,7 +879,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         });
         holder.optionDragHandle.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                callbacks.onEntryDragHandleTouched(entry, v);
+                callbacks.onEntryDragHandleTouched(entry, holder);
             }
             return true;
         });

@@ -72,10 +72,10 @@ public final class BookmarkShortcutDialog {
 
     public BookmarkShortcutDialog(MainActivity activity, File file, String label) {
         this.activity = activity;
-        this.file = file;
+        this.file = SafFs.isSaf(file) ? SafFs.wrap(file) : file;
         this.label = label;
-        directory = file.isDirectory() || (!file.isFile() && !SafFs.isSaf(file));
-        spec = FileIconSpec.forPath(file.getPath(), directory, activity.theme);
+        directory = this.file.isDirectory() || (!this.file.isFile() && !SafFs.isSaf(this.file));
+        spec = FileIconSpec.forPath(this.file.getPath(), directory, activity.theme);
         foreground = spec.foreground();
         background = spec.background();
     }

@@ -2866,4 +2866,5 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="invalid_filename">Invalid file name</string>
     <string name="comparison_file_saved">Comparison file saved</string>
     <string name="preparing_file">Preparing file...</string>
+    <string name="reorder_pinned_items">Reorder pinned items</string>
 </resources>

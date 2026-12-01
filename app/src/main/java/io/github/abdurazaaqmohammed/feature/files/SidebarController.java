@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 
 import android.content.BroadcastReceiver;
-import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -12,11 +11,9 @@ import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.view.DragEvent;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 
@@ -24,6 +21,7 @@ import androidx.preference.PreferenceManager;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -50,6 +48,10 @@ import android.net.Uri;
 
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
@@ -102,18 +104,10 @@ public class SidebarController {
     private SidebarAdapter sidebarAdapter;
     private RecyclerView sidebarList;
     private SwipeRefreshLayout sidebarRefresh;
+    private ItemTouchHelper sidebarTouchHelper;
     private boolean sidebarOrganizeMode;
-    private View organizeDragView;
-    private View organizeDragCard;
-    private SidebarAdapter.SidebarEntry organizeDragEntry;
-    private float organizeDownX;
-    private float organizeDownY;
-    private boolean organizeDragStarted;
-    private final Runnable organizeLongPressRunnable = () -> {
-        if (!sidebarOrganizeMode || organizeDragStarted || organizeDragView == null || organizeDragEntry == null) return;
-        organizeDragStarted = true;
-        startSidebarDrag(organizeDragView, organizeDragEntry);
-    };
+    private SidebarAdapter.EntryType activeDragType;
+    private String activeDragSection;
     private BroadcastReceiver storageRefreshReceiver;
     /**
      * False until the first drawer open: gathering sidebar data costs
@@ -133,10 +127,7 @@ public class SidebarController {
         sidebarAdapter = new SidebarAdapter(activity, new SidebarAdapter.Callbacks() {
             @Override
             public void onEntryClicked(SidebarAdapter.SidebarEntry entry, View view) {
-                if (sidebarOrganizeMode) {
-                    if (entry != null && entry.type() != SidebarAdapter.EntryType.HEADER) startSidebarDrag(view, entry);
-                    return;
-                }
+                if (sidebarOrganizeMode) return;
                 openSidebarEntry(entry);
             }
 
@@ -191,8 +182,11 @@ public class SidebarController {
             }
 
             @Override
-            public void onEntryDragHandleTouched(SidebarAdapter.SidebarEntry entry, View view) {
-                if (sidebarOrganizeMode) startSidebarDrag(view, entry);
+            public void onEntryDragHandleTouched(SidebarAdapter.SidebarEntry entry, RecyclerView.ViewHolder holder) {
+                if (sidebarOrganizeMode && sidebarTouchHelper != null && holder != null
+                        && entry != null && entry.type() != SidebarAdapter.EntryType.STORAGE) {
+                    sidebarTouchHelper.startDrag(holder);
+                }
             }
 
             @Override
@@ -252,7 +246,7 @@ public class SidebarController {
             }
         });
         sidebarList.setAdapter(sidebarAdapter);
-        sidebarList.setOnDragListener((v, event) -> handleSidebarDrag(event));
+        attachSidebarTouchHelper();
         sidebarRefresh = activity.findViewById(R.id.sidebarRefresh);
         if (sidebarRefresh != null) {
             sidebarRefresh.setOnRefreshListener(() -> {
@@ -341,47 +335,97 @@ public class SidebarController {
         }
     }
 
-    private boolean handleOrganizeTouch(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            organizeDragStarted = false;
-            organizeDownX = event.getX();
-            organizeDownY = event.getY();
-            View child = sidebarList.findChildViewUnder(event.getX(), event.getY());
-            int position = child != null ? sidebarList.getChildAdapterPosition(child) : RecyclerView.NO_POSITION;
-            organizeDragEntry = sidebarAdapter.getEntry(position);
-            organizeDragView = child;
-            organizeDragCard = organizeDragView;
-            if (organizeDragEntry != null && organizeDragView != null) {
-                activity.handler.postDelayed(organizeLongPressRunnable, ViewConfiguration.getLongPressTimeout());
+    private void attachSidebarTouchHelper() {
+        final float density = activity.getResources().getDisplayMetrics().density;
+        sidebarTouchHelper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
+            @Override
+            public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                if (!sidebarOrganizeMode || sidebarAdapter == null) return 0;
+                SidebarAdapter.SidebarEntry entry = sidebarAdapter.getEntry(viewHolder.getBindingAdapterPosition());
+                if (entry == null || entry.type() == SidebarAdapter.EntryType.STORAGE) return 0;
+                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
             }
-            return true;
-        }
-        if (event.getActionMasked() == MotionEvent.ACTION_MOVE && !organizeDragStarted
-                && Math.hypot(event.getX() - organizeDownX, event.getY() - organizeDownY)
-                > ViewConfiguration.get(activity).getScaledTouchSlop()) {
-            activity.handler.removeCallbacks(organizeLongPressRunnable);
-        }
-        if (event.getActionMasked() == MotionEvent.ACTION_UP
-                || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-            if (!organizeDragStarted) activity.handler.removeCallbacks(organizeLongPressRunnable);
-            return false;
-        }
-        return organizeDragStarted;
+
+            @Override
+            public boolean canDropOver(@NonNull RecyclerView recyclerView,
+                                       @NonNull RecyclerView.ViewHolder current,
+                                       @NonNull RecyclerView.ViewHolder target) {
+                if (sidebarAdapter == null) return false;
+                return sidebarAdapter.canDragMove(
+                        sidebarAdapter.getEntry(current.getBindingAdapterPosition()),
+                        sidebarAdapter.getEntry(target.getBindingAdapterPosition()));
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                if (sidebarAdapter == null) return false;
+                return sidebarAdapter.dragMoveEntry(
+                        viewHolder.getBindingAdapterPosition(),
+                        target.getBindingAdapterPosition());
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return sidebarOrganizeMode;
+            }
+
+            @Override
+            public int interpolateOutOfBoundsScroll(@NonNull RecyclerView recyclerView,
+                                                    int viewSize, int viewSizeOutOfBounds,
+                                                    int totalSize, long msSinceStartScroll) {
+                return ProgressiveEdgeScroller.interpolateOutOfBoundsScroll(
+                        viewSize, viewSizeOutOfBounds, totalSize, msSinceStartScroll);
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                super.onSelectedChanged(viewHolder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    SidebarAdapter.SidebarEntry entry = sidebarAdapter != null
+                            ? sidebarAdapter.getEntry(viewHolder.getBindingAdapterPosition()) : null;
+                    activeDragType = entry != null ? entry.type() : null;
+                    activeDragSection = entry != null ? entry.section() : null;
+                    Haptics.perform(viewHolder.itemView, Haptics.Event.LONG_PRESS);
+                    viewHolder.itemView.setElevation(8f * density);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                viewHolder.itemView.setElevation(0f);
+                SidebarAdapter.EntryType type = activeDragType;
+                String section = activeDragSection;
+                activeDragType = null;
+                activeDragSection = null;
+                persistSidebarOrderAfterDrag(type, section);
+            }
+        });
+        sidebarTouchHelper.attachToRecyclerView(sidebarList);
     }
 
-    private void startSidebarDrag(View view, SidebarAdapter.SidebarEntry entry) {
-        View card = view;
-        while (card.getParent() instanceof View && card.getParent() != sidebarList) {
-            card = (View) card.getParent();
-        }
-        organizeDragCard = card;
-        ClipData data = ClipData.newPlainText("sidebar", entry.dragPayload());
-        View.DragShadowBuilder shadow = new View.DragShadowBuilder(card);
-        card.setAlpha(0.45f);
-        if (Build.VERSION.SDK_INT >= 24) {
-            card.startDragAndDrop(data, shadow, null, 0);
-        } else {
-            card.startDrag(data, shadow, null, 0);
+    private void persistSidebarOrderAfterDrag(SidebarAdapter.EntryType type, String section) {
+        if (sidebarAdapter == null || type == null) return;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        if (type == SidebarAdapter.EntryType.HEADER) {
+            prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
+        } else if (type == SidebarAdapter.EntryType.PIN) {
+            SidebarPins.saveOrder(activity, sidebarAdapter.getPinnedOrderIds());
+        } else if (type == SidebarAdapter.EntryType.TOOL) {
+            prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
+        } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
+            String groupKey = "bookmarks".equals(section)
+                    ? "bookmarks"
+                    : (section.startsWith("bookmark_group:") ? section.substring("bookmark_group:".length()) : null);
+            if (groupKey != null) {
+                activity.saveBookmarkOrder(groupKey, sidebarAdapter.getBookmarkListForGroup(groupKey));
+            }
         }
     }
 
@@ -393,16 +437,11 @@ public class SidebarController {
             sidebarRefresh.setEnabled(!enabled);
         }
         if (sidebarList != null) {
-            sidebarList.setAlpha(enabled ? 0.85f : 1.0f);
-            if (enabled) sidebarList.setOnTouchListener((v, event) -> handleOrganizeTouch(event));
-            else sidebarList.setOnTouchListener(null);
+            sidebarList.setAlpha(1.0f);
         }
         if (!enabled) {
-            activity.handler.removeCallbacks(organizeLongPressRunnable);
-            organizeDragStarted = false;
-            organizeDragView = null;
-            organizeDragCard = null;
-            organizeDragEntry = null;
+            activeDragType = null;
+            activeDragSection = null;
         }
         ImageButton organizeButton = activity.findViewById(R.id.sidebarOrganizeButton);
         organizeButton.setImageResource(enabled ? R.drawable.baseline_check_circle_24 : R.drawable.edit_24px);
@@ -595,14 +634,17 @@ public class SidebarController {
                 ftpProfiles.put(profile.getName(), profile);
         } catch (Exception ignored) {}
         try {
+            Map<String, String> customLabels = SidebarPins.getLabels(activity);
             for (String pin : SidebarPins.get(activity)) {
                 if (pin.startsWith(SidebarPins.SAF_PREFIX)) {
                     String uri = pin.substring(SidebarPins.SAF_PREFIX.length());
-                    String label;
-                    try {
-                        label = DocumentsBrowserActivity.treeDisplayName(activity, Uri.parse(uri));
-                    } catch (Exception ignored) {
-                        label = uri;
+                    String label = customLabels.get(pin);
+                    if (label == null || label.isEmpty()) {
+                        try {
+                            label = DocumentsBrowserActivity.treeDisplayName(activity, Uri.parse(uri));
+                        } catch (Exception ignored) {
+                            label = uri;
+                        }
                     }
                     if (label == null || label.isEmpty()) label = uri;
                     data.pinned.add(new SidebarAdapter.SidebarEntry(SidebarAdapter.EntryType.PIN,
@@ -726,35 +768,236 @@ public class SidebarController {
         return false;
     }
 
-    /** Long-press on a pinned row: unpin (or jump to the source screen). */
+    /** Long-press on a pinned row: edit, move, shortcut, unpin, or manage providers. */
     private void showPinMenu(SidebarAdapter.SidebarEntry entry, View view) {
         String id = entry.id();
-        boolean pinnedNow = id != null && SidebarPins.isPinned(activity, id);
+        if (id == null) return;
+        Haptics.perform(view, Haptics.Event.LONG_PRESS);
+        List<String> pins = SidebarPins.get(activity);
+        boolean pinnedNow = pins.contains(id);
+        boolean isSaf = id.startsWith(SidebarPins.SAF_PREFIX);
+
         PopupMenu menu = new PopupMenu(activity, view);
-        if (pinnedNow) menu.getMenu().add(0, 1, 0, R.string.unpin_from_sidebar);
-        if (id != null && id.startsWith(SidebarPins.SAF_PREFIX)) {
-            menu.getMenu().add(0, 2, 1, R.string.sidebar_documents);
-        } else if (id != null) {
-            menu.getMenu().add(0, 2, 1, R.string.edit);
+        PopupMenus.forceShowIcons(menu);
+        int order = 0;
+        if (isSaf) {
+            menu.getMenu().add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
+            if (pins.size() > 1) {
+                menu.getMenu().add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
+            }
+            if (pins.indexOf(id) > 0) {
+                menu.getMenu().add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
+            }
+            menu.getMenu().add(0, 5, order++, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
+            if (pinnedNow) {
+                menu.getMenu().add(0, 1, order++, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
+            }
+            menu.getMenu().add(0, 6, order, R.string.sidebar_documents).setIcon(R.drawable.folder_24px);
+        } else {
+            menu.getMenu().add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
+            if (pins.size() > 1) {
+                menu.getMenu().add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
+            }
+            if (pins.indexOf(id) > 0) {
+                menu.getMenu().add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
+            }
+            if (pinnedNow) {
+                menu.getMenu().add(0, 1, order, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
+            }
         }
         menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
+            Haptics.perform(view, Haptics.Event.ACTION);
+            int itemId = item.getItemId();
+            if (itemId == 1) {
                 SidebarPins.remove(activity, id);
-                refreshSidebar(getSidebarSectionOrder());
+                refreshSidebarAsync(getSidebarSectionOrder());
                 return true;
             }
-            if (item.getItemId() == 2) {
-                if (id.startsWith(SidebarPins.SAF_PREFIX))
-                    activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class));
-                else if (id.startsWith(SidebarPins.FTP_PREFIX))
+            if (itemId == 2) {
+                if (isSaf) {
+                    showEditPinLabelDialog(id, entry.label());
+                } else if (id.startsWith(SidebarPins.FTP_PREFIX)) {
                     activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length()));
-                else activity.getNetwork().editProfile(id);
+                    activity.closeSidebarDrawer();
+                } else {
+                    activity.getNetwork().editProfile(id);
+                    activity.closeSidebarDrawer();
+                }
+                return true;
+            }
+            if (itemId == 3) {
+                showPinnedReorderDialog();
+                return true;
+            }
+            if (itemId == 4) {
+                if (SidebarPins.moveToTop(activity, id)) {
+                    refreshSidebarAsync(getSidebarSectionOrder());
+                }
+                return true;
+            }
+            if (itemId == 5 && isSaf) {
+                Uri treeUri = Uri.parse(id.substring(SidebarPins.SAF_PREFIX.length()));
+                new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show();
+                activity.closeSidebarDrawer();
+                return true;
+            }
+            if (itemId == 6 && isSaf) {
+                activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class));
                 activity.closeSidebarDrawer();
                 return true;
             }
             return false;
         });
         menu.show();
+    }
+
+    private void showEditPinLabelDialog(String pinId, String currentLabel) {
+        EditText input = new EditText(activity);
+        input.setSingleLine(true);
+        if (currentLabel != null) {
+            input.setText(currentLabel);
+            input.setSelection(currentLabel.length());
+        }
+        int pad = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+        FrameLayout container = new FrameLayout(activity);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(input);
+
+        activity.dialogUtil.getDialogBuilder()
+                .setTitle(R.string.edit)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String next = input.getText() == null ? "" : input.getText().toString().trim();
+                    SidebarPins.setCustomLabel(activity, pinId, next);
+                    refreshSidebarAsync(getSidebarSectionOrder());
+                })
+                .setNeutralButton(R.string.reset, (d, w) -> {
+                    SidebarPins.setCustomLabel(activity, pinId, null);
+                    refreshSidebarAsync(getSidebarSectionOrder());
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showPinnedReorderDialog() {
+        List<SidebarAdapter.SidebarEntry> rows = new ArrayList<>();
+        if (sidebarAdapter != null) {
+            for (int i = 0; i < sidebarAdapter.getItemCount(); i++) {
+                SidebarAdapter.SidebarEntry se = sidebarAdapter.getEntry(i);
+                if (se != null && se.type() == SidebarAdapter.EntryType.PIN) rows.add(se);
+            }
+        }
+        if (rows.size() <= 1) return;
+
+        final float density = activity.getResources().getDisplayMetrics().density;
+        RecyclerView rv = new RecyclerView(activity);
+        rv.setLayoutManager(new LinearLayoutManager(activity));
+        rv.setClipToPadding(false);
+        int pad = (int) (12 * density);
+        rv.setPadding(pad, pad, pad, pad);
+
+        class PinVH extends RecyclerView.ViewHolder {
+            final ImageView icon;
+            final TextView name;
+            final ImageView handle;
+
+            PinVH(View itemView) {
+                super(itemView);
+                icon = itemView.findViewById(R.id.bookmarkIcon);
+                name = itemView.findViewById(R.id.bookmarkName);
+                handle = itemView.findViewById(R.id.bookmarkDragHandle);
+            }
+        }
+
+        class PinAdapter extends RecyclerView.Adapter<PinVH> {
+            @NonNull
+            @Override
+            public PinVH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                View view = activity.getLayoutInflater().inflate(R.layout.item_bookmark, parent, false);
+                return new PinVH(view);
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull PinVH holder, int position) {
+                SidebarAdapter.SidebarEntry entry = rows.get(position);
+                holder.name.setText(entry.label());
+                if (entry.id() != null && entry.id().startsWith(SidebarPins.SAF_PREFIX)) {
+                    holder.icon.setColorFilter(null);
+                    holder.icon.setImageDrawable(FileIconSpec.FOLDER.drawable(activity));
+                } else {
+                    holder.icon.setImageResource(entry.icon() != 0 ? entry.icon() : R.drawable.folder_24px);
+                }
+                holder.handle.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public int getItemCount() {
+                return rows.size();
+            }
+        }
+
+        PinAdapter pinAdapter = new PinAdapter();
+        rv.setAdapter(pinAdapter);
+
+        ItemTouchHelper helper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder vh,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                int from = vh.getBindingAdapterPosition();
+                int to = target.getBindingAdapterPosition();
+                if (from < 0 || to < 0 || from == to) return false;
+                Collections.swap(rows, from, to);
+                pinAdapter.notifyItemMoved(from, to);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return true;
+            }
+
+            @Override
+            public int interpolateOutOfBoundsScroll(@NonNull RecyclerView recyclerView, int viewSize, int viewSizeOutOfBounds, int totalSize, long msSinceStartScroll) {
+                return ProgressiveEdgeScroller.interpolateOutOfBoundsScroll(viewSize, viewSizeOutOfBounds, totalSize, msSinceStartScroll);
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                super.onSelectedChanged(viewHolder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    Haptics.perform(viewHolder.itemView, Haptics.Event.LONG_PRESS);
+                    viewHolder.itemView.setElevation(8f * density);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                viewHolder.itemView.setElevation(0f);
+            }
+        });
+        helper.attachToRecyclerView(rv);
+
+        activity.dialogUtil.getDialogBuilder()
+                .setTitle(R.string.reorder_pinned_items)
+                .setMessage(R.string.drag_to_reorder)
+                .setView(rv)
+                .setPositiveButton(R.string.close, null)
+                .setOnDismissListener(d -> {
+                    List<String> newIds = new ArrayList<>(rows.size());
+                    for (SidebarAdapter.SidebarEntry se : rows) {
+                        if (se.id() != null) newIds.add(se.id());
+                    }
+                    SidebarPins.saveOrder(activity, newIds);
+                    refreshSidebarAsync(getSidebarSectionOrder());
+                })
+                .show();
     }
 
     private void openSidebarTool(String id) {
@@ -852,72 +1095,12 @@ public class SidebarController {
         }
     }
 
-    private boolean handleSidebarDrag(DragEvent event) {
-        if (event.getAction() == DragEvent.ACTION_DRAG_STARTED) {
-            return event.getClipDescription() != null;
-        }
-        if (event.getAction() == DragEvent.ACTION_DRAG_ENDED) {
-            if (organizeDragCard != null) organizeDragCard.setAlpha(1f);
-            for (int i = 0; i < sidebarList.getChildCount(); i++) {
-                sidebarList.getChildAt(i).setAlpha(1f);
-            }
-            organizeDragCard = null;
-            return true;
-        }
-        if (event.getAction() == DragEvent.ACTION_DROP && sidebarAdapter != null) {
-            String payload = event.getClipData() == null || event.getClipData().getItemCount() == 0
-                    ? null : event.getClipData().getItemAt(0).getText().toString();
-            SidebarAdapter.SidebarEntry source = sidebarAdapter.findByPayload(payload);
-            View dropChild = sidebarList.findChildViewUnder(event.getX(), event.getY());
-            int dropPos = dropChild != null ? sidebarList.getChildAdapterPosition(dropChild) : RecyclerView.NO_POSITION;
-            if (dropPos == RecyclerView.NO_POSITION) {
-                float y = event.getY();
-                for (int i = 0; i < sidebarList.getChildCount(); i++) {
-                    View child = sidebarList.getChildAt(i);
-                    if (y >= child.getTop() && y <= child.getBottom()) {
-                        dropPos = sidebarList.getChildAdapterPosition(child);
-                        break;
-                    }
-                }
-            }
-            SidebarAdapter.SidebarEntry target = sidebarAdapter.getEntry(dropPos);
-            if (source == null || target == null) return false;
-            if (source.type() == SidebarAdapter.EntryType.HEADER) {
-                String targetSection = target.section();
-                if (targetSection != null && !source.section().equals(targetSection)) {
-                    sidebarAdapter.moveSection(source.section(), targetSection);
-                    List<String> order = sidebarAdapter.getSectionOrder();
-                    PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                            .putString("sidebar_section_order", AppGson.get().toJson(order)).apply();
-                }
-                return true;
-            }
-            if (!source.section().equals(target.section())) return false;
-            if (source.type() == SidebarAdapter.EntryType.BOOKMARK) {
-                persistSidebarBookmarkMove(source, target);
-            }
-            if (sidebarAdapter.moveEntry(source, target) && source.type() == SidebarAdapter.EntryType.TOOL) {
-                PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                        .putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
-            }
-            return true;
-        }
-        return true;
-    }
-
     private void showSidebarBookmarkMenu(SidebarAdapter.SidebarEntry entry, View anchor) {
         String[] parts = entry.id().split("\\u0001", -1);
         if (parts.length < 3) return;
         int index = activity.findBookmarkIndex(parts[1], parts[2]);
         if (index < 0) return;
         activity.showBookmarkMenu(parts[1], index, anchor);
-    }
-
-    private void persistSidebarBookmarkMove(SidebarAdapter.SidebarEntry source, SidebarAdapter.SidebarEntry target) {
-        String[] sourceParts = source.id().split("\\u0001", -1);
-        String[] targetParts = target.id().split("\\u0001", -1);
-        if (sourceParts.length < 3 || targetParts.length < 3 || !sourceParts[1].equals(targetParts[1])) return;
-        activity.moveBookmark(sourceParts[1], sourceParts[2], targetParts[2]);
     }
 
     public void unregister() {
