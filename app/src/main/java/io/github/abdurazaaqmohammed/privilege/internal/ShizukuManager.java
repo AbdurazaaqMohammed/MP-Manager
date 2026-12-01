@@ -750,6 +750,11 @@ public final class ShizukuManager {
         }
     }
 
+    private static boolean isSharedStoragePath(String path) {
+        String n = normalize(path);
+        return n != null && (n.startsWith("/storage/emulated/") || "/sdcard".equals(n) || n.startsWith("/sdcard/"));
+    }
+
     public static void copyFile(Context context, String src, String dest) throws IOException {
         try {
             if (useShell(src) || useShell(dest)) {
@@ -759,7 +764,14 @@ public final class ShizukuManager {
                 // cp, not "cat > dest": the shell copies in the kernel instead of
                 // pushing every byte through a pipe, which is what makes a copy from
                 // Android/data as fast as the same copy in a native file manager.
-                cmd.append("cp -pf -- ").append(shellArg(src)).append(' ').append(shellArg(dest));
+                // Shared FUSE storage rejects chmod/chown/utimes from cp -p; fall back to cp -f.
+                String copyCmd = "cp -pf -- " + shellArg(src) + ' ' + shellArg(dest);
+                if (isSharedStoragePath(dest)) {
+                    cmd.append('(').append(copyCmd)
+                            .append(" || cp -f -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                } else {
+                    cmd.append(copyCmd);
+                }
                 throwIfShellFails(cmd.toString(), "copy", 600);
                 return;
             }
@@ -785,10 +797,18 @@ public final class ShizukuManager {
                 File destParent = new File(dest).getParentFile();
                 StringBuilder cmd = new StringBuilder();
                 if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
-                cmd.append("((mkdir -p ").append(shellArg(dest))
-                        .append(" && (tar -c -C ").append(shellArg(src))
-                        .append(" . | tar -x -C ").append(shellArg(dest))
-                        .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                if (isSharedStoragePath(dest)) {
+                    cmd.append("((mkdir -p ").append(shellArg(dest))
+                            .append(" && (tar -c -C ").append(shellArg(src))
+                            .append(" . | tar -xom -C ").append(shellArg(dest))
+                            .append(")) || (rm -rf -- ").append(shellArg(dest))
+                            .append(" && cp -rf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append("))");
+                } else {
+                    cmd.append("((mkdir -p ").append(shellArg(dest))
+                            .append(" && (tar -c -C ").append(shellArg(src))
+                            .append(" . | tar -x -C ").append(shellArg(dest))
+                            .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                }
                 throwIfShellFails(cmd.toString(), "copy", 300);
                 return;
             }

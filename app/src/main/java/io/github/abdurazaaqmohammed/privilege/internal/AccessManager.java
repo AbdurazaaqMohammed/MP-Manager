@@ -944,8 +944,17 @@ public final class AccessManager {
             return;
         }
         if (backend == Backend.SHIZUKU) {
+            File parent = dst.getParentFile();
+            if (parent != null && !parent.isDirectory()) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
+            }
             try (OutputStream os = new FileOutputStream(dst)) {
                 ShizukuManager.streamFrom(context, srcAbs, os, Long.MAX_VALUE);
+            } catch (IOException e) {
+                //noinspection ResultOfMethodCallIgnored
+                dst.delete();
+                throw e;
             }
             long t = ShizukuManager.getMtime(context, srcAbs);
             if (t > 0) {
@@ -970,30 +979,39 @@ public final class AccessManager {
             return;
         }
         if (backend == Backend.SHIZUKU) {
-            File[] kids = ShizukuManager.listWithStat(context, srcAbs);
-            if (kids == null) throw new IOException("Cannot list " + srcAbs);
-            if (!dst.isDirectory() && !dst.mkdirs() && !dst.isDirectory()) {
-                throw new IOException("Cannot create staging dir");
-            }
-            for (File k : kids) {
-                File d = new File(dst, k.getName());
-                if (k.isDirectory()) {
-                    stageTree(context, srcAbs + "/" + k.getName(), d);
-                } else {
-                    try (OutputStream os = new FileOutputStream(d)) {
-                        ShizukuManager.streamFrom(context, srcAbs + "/" + k.getName(), os,
-                                Long.MAX_VALUE);
-                    }
-                    long t = k.lastModified();
-                    if (t > 0) {
-                        //noinspection ResultOfMethodCallIgnored
-                        d.setLastModified(t);
-                    }
-                }
-            }
+            stageTreeShizuku(context, srcAbs, dst, new java.util.HashSet<>(), 0);
             return;
         }
         throw new IOException("No elevated access enabled");
+    }
+
+    private static void stageTreeShizuku(Context context, String srcAbs, File dst,
+                                         java.util.Set<String> visitedDirs, int depth) throws IOException {
+        if (depth > 64) return;
+        String cleanSrc = PathGuards.normalizePath(srcAbs);
+        if (cleanSrc.isEmpty()) cleanSrc = srcAbs;
+        if (!visitedDirs.add(cleanSrc)) return;
+
+        File[] kids = ShizukuManager.listWithStat(context, srcAbs);
+        if (kids == null) throw new IOException("Cannot list " + srcAbs);
+        if (!dst.isDirectory() && !dst.mkdirs() && !dst.isDirectory()) {
+            throw new IOException("Cannot create staging dir");
+        }
+        String base = srcAbs.endsWith("/") && srcAbs.length() > 1
+                ? srcAbs.substring(0, srcAbs.length() - 1) : srcAbs;
+        for (File k : kids) {
+            String childPath = "/".equals(base) ? "/" + k.getName() : base + "/" + k.getName();
+            File d = new File(dst, k.getName());
+            if (k.isDirectory()) {
+                if (k instanceof ShizukuFile sf && sf.isLink()) {
+                    // Skip symlinked directories to avoid copying outside target trees or looping.
+                    continue;
+                }
+                stageTreeShizuku(context, childPath, d, visitedDirs, depth + 1);
+            } else {
+                stageFile(context, childPath, d);
+            }
+        }
     }
 
     /**
