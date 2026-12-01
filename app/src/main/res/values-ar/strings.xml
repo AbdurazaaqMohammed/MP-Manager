@@ -2792,4 +2792,5 @@
     <string name="shortcut_toggle_on">%1$s: مفعّل</string>
     <string name="shortcut_toggle_off">%1$s: معطّل</string>
     <string name="shortcut_no_matches">لا توجد إجراءات مطابقة</string>
+    <string name="invalid_filename">اسم ملف غير صالح</string>
 </resources>

@@ -563,6 +563,7 @@ public class ToolsHubActivity extends BaseActivity {
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.FILE_SELECT;
         props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = "tools_hub_pick_apk";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.tools_hub_pick_apk, pack.id));
         picker.setDialogSelectionListener(files -> {

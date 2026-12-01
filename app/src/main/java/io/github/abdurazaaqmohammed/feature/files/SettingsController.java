@@ -1014,6 +1014,7 @@ public class SettingsController {
         props.selection_type = FilePickerDialog.FILE_SELECT;
         props.root = Environment.getExternalStorageDirectory();
         props.extensions = new String[]{"ttf", "otf"};
+        props.preferenceKey = "settings_custom_font";
         FilePickerDialog picker = new FilePickerDialog(activity, props);
         picker.setTitle(activity.getString(R.string.app_font));
         picker.setDialogSelectionListener(files -> {
@@ -1082,12 +1083,12 @@ public class SettingsController {
         homeTv1.setText(homeDirPath(1));
         homeTv2.setText(homeDirPath(2));
         root.findViewById(R.id.pickHomeBtn1).setOnClickListener(v ->
-                pickDirInto(homeTv1, chosen -> {
+                pickDirInto(homeTv1, "settings_home_1", chosen -> {
                     settings.edit().putString("home1", chosen).apply();
                     if (host != null) host.setHomeDir1(new File(chosen));
                 }));
         root.findViewById(R.id.pickHomeBtn2).setOnClickListener(v ->
-                pickDirInto(homeTv2, chosen -> {
+                pickDirInto(homeTv2, "settings_home_2", chosen -> {
                     settings.edit().putString("home2", chosen).apply();
                     if (host != null) host.setHomeDir2(new File(chosen));
                 }));
@@ -1095,14 +1096,14 @@ public class SettingsController {
         TextView appPathTv = root.findViewById(R.id.appPathTv);
         appPathTv.setText(UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()));
         root.findViewById(R.id.pickAppPathBtn).setOnClickListener(v ->
-                pickDirInto(appPathTv, chosen -> {
+                pickDirInto(appPathTv, "settings_app_path", chosen -> {
                     settings.edit().putString("app_path_dir", chosen).apply();
                 }));
 
         TextView apkExtractPathTv = root.findViewById(R.id.apkExtractPathTv);
         apkExtractPathTv.setText(UiPrefs.apkExtractDir(activity, UiPrefs.defaultApkExtractDir(activity)));
         root.findViewById(R.id.pickApkExtractPathBtn).setOnClickListener(v ->
-                pickDirInto(apkExtractPathTv, chosen -> {
+                pickDirInto(apkExtractPathTv, "settings_apk_extract", chosen -> {
                     settings.edit().putString("apk_extract_dir", chosen).apply();
                 }));
     }
@@ -1111,11 +1112,12 @@ public class SettingsController {
         void onPicked(String path);
     }
 
-    private void pickDirInto(TextView label, DirPicked cb) {
+    private void pickDirInto(TextView label, String preferenceKey, DirPicked cb) {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
         props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = preferenceKey;
         FilePickerDialog picker = new FilePickerDialog(activity, props);
         picker.setTitle(activity.getString(R.string.pick_folder));
         picker.setDialogSelectionListener(files -> {
@@ -1167,7 +1169,7 @@ public class SettingsController {
         TextView recycleBinPathTv = root.findViewById(R.id.recycleBinPathTv);
         recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
         root.findViewById(R.id.pickRecycleBinBtn).setOnClickListener(v ->
-                pickDirInto(recycleBinPathTv, chosen -> {
+                pickDirInto(recycleBinPathTv, "settings_recycle_bin", chosen -> {
                     RecycleBin.setBinDir(activity, chosen);
                     recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
                 }));
@@ -1645,6 +1647,7 @@ public class SettingsController {
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.FILE_AND_DIR_SELECT;
         props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = "settings_export_backup";
         FilePickerDialog picker = new FilePickerDialog(activity, props);
         picker.setTitle(activity.getString(R.string.export_settings));
         picker.setDialogSelectionListener(files -> {
@@ -1674,6 +1677,7 @@ public class SettingsController {
         props.selection_type = FilePickerDialog.FILE_SELECT;
         props.extensions = new String[]{"json"};
         props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = "settings_import_backup";
         FilePickerDialog picker = new FilePickerDialog(activity, props);
         picker.setTitle(activity.getString(R.string.import_settings));
         picker.setDialogSelectionListener(files -> {

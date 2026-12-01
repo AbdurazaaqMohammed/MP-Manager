@@ -266,6 +266,7 @@ public final class BookmarkShortcutDialog {
                         FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
                         properties.root = Environment.getExternalStorageDirectory();
                         properties.extensions = new String[]{"png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif"};
+                        properties.preferenceKey = "shortcut_custom_image";
                         FilePickerDialog picker = new FilePickerDialog(activity, properties);
                         picker.setTitle(activity.getString(R.string.shortcut_choose_image));
                         picker.setDialogSelectionListener(paths -> {

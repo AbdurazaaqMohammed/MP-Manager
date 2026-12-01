@@ -483,6 +483,7 @@ public final class PartitionDumperDialog {
         properties.selection_type = folder ? FilePickerDialog.DIR_SELECT : FilePickerDialog.FILE_SELECT;
         properties.root = Environment.getExternalStorageDirectory();
         properties.offset = defaultDirectory(activity);
+        properties.preferenceKey = folder ? "partition_dump_folder" : "partition_flash_image";
         if (!folder) properties.extensions = new String[]{"img", "bin"};
         return new FilePickerDialog(activity, properties);
     }

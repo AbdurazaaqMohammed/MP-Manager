@@ -951,6 +951,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             props2.root = root;
             props2.offset = videoDir != null && videoDir.isDirectory() ? videoDir : root;
             props2.extensions = SubtitleUtil.getSupportedExtensions();
+            props2.preferenceKey = "media_player_subtitles";
             FilePickerDialog picker = new FilePickerDialog(this, props2);
             picker.setTitle(getString(R.string.load_external_subtitles));
             picker.setDialogSelectionListener(files -> {

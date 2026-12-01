@@ -2863,4 +2863,5 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="shortcut_toggle_on">%1$s: ON</string>
     <string name="shortcut_toggle_off">%1$s: OFF</string>
     <string name="shortcut_no_matches">No matching actions found</string>
+    <string name="invalid_filename">Invalid file name</string>
 </resources>
