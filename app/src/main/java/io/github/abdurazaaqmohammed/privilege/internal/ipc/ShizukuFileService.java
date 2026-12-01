@@ -28,10 +28,19 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 
@@ -61,6 +70,12 @@ public class ShizukuFileService extends IFileService.Stub {
     private String error = "";
 
     private Context context;
+
+    private final ExecutorService probeExecutor = Executors.newFixedThreadPool(4, r -> {
+        Thread t = new Thread(r, "mp-shizuku-probe");
+        t.setDaemon(true);
+        return t;
+    });
 
     public ShizukuFileService() {
     }
@@ -387,6 +402,7 @@ public class ShizukuFileService extends IFileService.Stub {
 
     @Override
     public void destroy() {
+        probeExecutor.shutdownNow();
         System.exit(0);
     }
 
@@ -500,58 +516,119 @@ public class ShizukuFileService extends IFileService.Stub {
             return null;
         }
         File[] kids = dir.listFiles();
-        if (kids == null) {
-            fail("Cannot list directory");
-            return null;
+        if (kids != null) {
+            List<String> out = new ArrayList<>(kids.length);
+            for (File k : kids) {
+                String line = statLineForFile(k);
+                if (line != null) out.add(line);
+            }
+            return out;
         }
-        List<String> out = new ArrayList<>(kids.length);
-        for (File k : kids) {
-            String name = k.getName();
-            if (name.equals(".") || name.equals("..")) continue;
-            boolean isDir = k.isDirectory();
-            boolean isLink = false;
-            String modeStr = "-";
-            long mtime = k.lastModified();
-            try {
-                android.system.StructStat lst = android.system.Os.lstat(k.getPath());
-                isLink = android.system.OsConstants.S_ISLNK(lst.st_mode);
-                if (!isLink
-                        && !android.system.OsConstants.S_ISDIR(lst.st_mode)
-                        && !android.system.OsConstants.S_ISREG(lst.st_mode)) {
-                    continue;
-                }
-                int modeBits = lst.st_mode & 07777;
-                if (isLink) {
-                    try {
-                        modeBits = android.system.Os.stat(k.getPath()).st_mode & 07777;
-                    } catch (Throwable broken) {
-                        if (mtime <= 0 && lst.st_mtime > 0) mtime = lst.st_mtime * 1000L;
+        List<String> probed = probeTraversableChildren(canon(dirPath));
+        if (probed != null && !probed.isEmpty()) return probed;
+        fail("Cannot list directory");
+        return null;
+    }
+
+    private List<String> probeTraversableChildren(String cleanParent) {
+        if (cleanParent == null || cleanParent.isEmpty()) return null;
+        Map<String, List<String>> candidates = ShizukuTraversablePaths.candidateTargetsByDirectChild(cleanParent);
+        if (candidates.isEmpty()) return null;
+        String prefix = "/".equals(cleanParent) ? "/" : cleanParent + "/";
+        List<Future<String>> futures = new ArrayList<>(candidates.size());
+        for (Map.Entry<String, List<String>> entry : candidates.entrySet()) {
+            final String childName = entry.getKey();
+            final List<String> probes = entry.getValue();
+            futures.add(probeExecutor.submit(() -> {
+                File childDir = new File(prefix + childName);
+                if (!childDir.isDirectory()) return null;
+                boolean reachable = false;
+                for (String p : probes) {
+                    File pf = new File(p);
+                    if (pf.isDirectory() && pf.list() != null) {
+                        reachable = true;
+                        break;
                     }
                 }
-                modeStr = Integer.toOctalString(modeBits);
+                return reachable ? statLineForFile(childDir) : null;
+            }));
+        }
+        List<String> out = new ArrayList<>(futures.size());
+        for (Future<String> f : futures) {
+            try {
+                String line = f.get(4, TimeUnit.SECONDS);
+                if (line != null) out.add(line);
             } catch (Throwable ignored) {
             }
-            out.add(name + "\037" + (isDir ? "1" : "0") + "\037"
-                    + (isDir ? 0 : Math.max(0, k.length())) + "\037"
-                    + Math.max(0L, mtime) + "\037"
-                    + (isLink ? "1" : "0") + "\037"
-                    + modeStr);
         }
         return out;
+    }
+
+    private static String statLineForFile(File k) {
+        String name = k.getName();
+        if (name.equals(".") || name.equals("..")) return null;
+        boolean isDir = k.isDirectory();
+        boolean isLink = false;
+        String modeStr = "-";
+        long mtime = k.lastModified();
+        try {
+            android.system.StructStat lst = android.system.Os.lstat(k.getPath());
+            isLink = android.system.OsConstants.S_ISLNK(lst.st_mode);
+            if (!isLink
+                    && !android.system.OsConstants.S_ISDIR(lst.st_mode)
+                    && !android.system.OsConstants.S_ISREG(lst.st_mode)) {
+                return null;
+            }
+            int modeBits = lst.st_mode & 07777;
+            if (isLink) {
+                try {
+                    modeBits = android.system.Os.stat(k.getPath()).st_mode & 07777;
+                } catch (Throwable broken) {
+                    if (mtime <= 0 && lst.st_mtime > 0) mtime = lst.st_mtime * 1000L;
+                }
+            }
+            modeStr = Integer.toOctalString(modeBits);
+        } catch (Throwable ignored) {
+        }
+        return name + "\037" + (isDir ? "1" : "0") + "\037"
+                + (isDir ? 0 : Math.max(0, k.length())) + "\037"
+                + Math.max(0L, mtime) + "\037"
+                + (isLink ? "1" : "0") + "\037"
+                + modeStr;
     }
 
     @Override
     public long dirSize(String dirPath) {
         File dir = checked(dirPath);
         if (dir == null) return -1;
-        return du(dir);
+        return duSafe(dir);
     }
 
-    private long du(File f) {
-        if (f.isFile()) return f.length();
-        long total = 0;
-        File[] kids = f.listFiles();
-        if (kids != null) for (File k : kids) total += du(k);
+    private static long duSafe(File root) {
+        long total = 0L;
+        Set<String> visitedInodes = new HashSet<>();
+        ArrayDeque<File> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            File current = stack.pop();
+            try {
+                android.system.StructStat st = android.system.Os.lstat(current.getPath());
+                if (android.system.OsConstants.S_ISLNK(st.st_mode)) continue;
+                if (android.system.OsConstants.S_ISREG(st.st_mode)) {
+                    total += Math.max(0L, st.st_size);
+                    continue;
+                }
+                if (android.system.OsConstants.S_ISDIR(st.st_mode)) {
+                    if (!visitedInodes.add(st.st_dev + ":" + st.st_ino)) continue;
+                    File[] kids = current.listFiles();
+                    if (kids != null) {
+                        for (File k : kids) stack.push(k);
+                    }
+                }
+            } catch (Throwable ignored) {
+                if (current.isFile()) total += Math.max(0L, current.length());
+            }
+        }
         return total;
     }
 

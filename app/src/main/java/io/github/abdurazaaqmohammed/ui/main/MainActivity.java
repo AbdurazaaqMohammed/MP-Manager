@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -3230,8 +3231,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             RecyclerView.Adapter<?> adapter = pane != null ? pane.getAdapter() : null;
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
-                if (filesAdapter.isInZip) loadZipFolderInPane(pane1 ? pane1Folder : pane2Folder, filesAdapter.currentZipPath, pane1, false);
-                else loadFolderInPaneAsync(pane1 ? pane1Folder : pane2Folder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
+                File targetFolder = pane1 ? pane1Folder : pane2Folder;
+                if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
+                else {
+                    if (targetFolder != null) ShizukuListingCache.invalidatePath(targetFolder.getAbsolutePath());
+                    loadFolderInPaneAsync(targetFolder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
+                }
             } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter && ftpAdapter.getItemCount() > 0)
                 fetchFtpDirAndLoad(ftpAdapter.getItem(0).remoteParent(), pane1);
             else if (adapter instanceof RemoteFilesArrayAdapter remote)

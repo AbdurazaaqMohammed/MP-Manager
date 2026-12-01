@@ -19,14 +19,25 @@ import java.util.regex.Matcher;
 final class LsListingSupport {
 
     static final String LINKS_MARKER = "__MP_LINKS__";
+    static final String TRAVERSABLE_FALLBACK_MARKER = "__MP_TRAVERSABLE_FALLBACK__";
+
+    static final class ParsedListing {
+        final File[] files;
+        final boolean traversableFallback;
+
+        ParsedListing(File[] files, boolean traversableFallback) {
+            this.files = files;
+            this.traversableFallback = traversableFallback;
+        }
+    }
 
     private LsListingSupport() {
     }
 
     /**
      * Builds a single shell script that validates {@code dirPath} as a directory,
-     * runs {@code ls -la}, and appends resolved directory/file hints for any
-     * symlinks found in the same pass.
+     * runs {@code ls -la}, and resolves symlink targets in the same pass only when
+     * symlinks are actually present.
      */
     static String buildSingleCallLsCommand(String dirPath) {
         String clean = (dirPath.endsWith("/") && dirPath.length() > 1)
@@ -35,8 +46,12 @@ final class LsListingSupport {
         String cleanArg = ShellQuote.escapeShellArg(clean);
         String targetArg = ShellQuote.escapeShellArg(listTarget);
         return "test -d " + cleanArg + " || exit 4; "
-                + "LC_ALL=C ls -la -- " + targetArg + " || exit 1; "
+                + "__mp_ls=$(LC_ALL=C ls -la -- " + targetArg + ") || exit 1; "
+                + "printf '%s\\n' \"$__mp_ls\"; "
                 + "printf '" + LINKS_MARKER + "\\n'; "
+                + "__mp_nl='\n'; "
+                + "case \"$__mp_ls\" in "
+                + "l*|*\"$__mp_nl\"l*) "
                 + "p=" + cleanArg + "; p=${p%/}; "
                 + "for f in \"$p\"/* \"$p\"/.*; do "
                 + "[ -L \"$f\" ] || continue; "
@@ -44,7 +59,32 @@ final class LsListingSupport {
                 + "[ \"$n\" = \".\" ] || [ \"$n\" = \"..\" ] && continue; "
                 + "if [ -d \"$f\" ] || [ -d \"$f/\" ]; then printf 'D:%s\\n' \"$n\"; "
                 + "elif [ -e \"$f\" ] || [ -L \"$f\" ]; then printf 'F:%s\\n' \"$n\"; fi; "
-                + "done";
+                + "done ;; esac";
+    }
+
+    /**
+     * Combines directory listing and traversable-child probing into one shell invocation so
+     * traverse-only parents like {@code /data} do not pay a second process launch on failure.
+     */
+    static String buildSingleCallLsOrProbeCommand(String dirPath) {
+        String lsCmd = buildSingleCallLsCommand(dirPath);
+        String probeCmd = ShizukuTraversablePaths.buildProbeCommand(dirPath);
+        if (probeCmd == null) return lsCmd;
+        return "( " + lsCmd + " ) || ( __mp_ec=$?; [ \"$__mp_ec\" -eq 4 ] && exit 4; "
+                + "printf '" + TRAVERSABLE_FALLBACK_MARKER + "\\n'; " + probeCmd + " )";
+    }
+
+    static ParsedListing parseSinglePassOutput(String dirPath, String stdout, boolean asShizukuFile) {
+        if (stdout == null) return new ParsedListing(null, false);
+        int markerIdx = stdout.indexOf(TRAVERSABLE_FALLBACK_MARKER);
+        if (markerIdx >= 0) {
+            String tail = stdout.substring(markerIdx + TRAVERSABLE_FALLBACK_MARKER.length());
+            File[] children = parseTraversableProbeOutput(dirPath, tail, asShizukuFile);
+            return new ParsedListing((children == null || children.length == 0) ? null : children, true);
+        }
+        String cleanParent = PathGuards.normalizePath(dirPath);
+        if (cleanParent.isEmpty()) cleanParent = dirPath;
+        return new ParsedListing(parseLsWithLinksOutput(cleanParent, stdout, asShizukuFile), false);
     }
 
     static File[] parseLsWithLinksOutput(String cleanParent, String output, boolean asShizukuFile) {
