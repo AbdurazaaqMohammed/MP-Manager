@@ -974,6 +974,9 @@ public class DexTools {
                         // archive entries instead of falling through to open-with.
                         context.handler.post(() -> new ChecksumDialogs(context, dialogUtil)
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
+                    } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
+                        context.handler.post(() -> context.startActivity(
+                                io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity.intentForDiffFile(context, tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }

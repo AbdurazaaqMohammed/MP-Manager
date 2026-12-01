@@ -102,7 +102,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
         if (FileUtils.matchExt(extension, FileUtils.AUDIO_EXTS)) return AUDIO;
         if (FileUtils.matchExt(extension, FileUtils.ARCHIVE_EXTS)) return ARCHIVE;
         if (extension.equals(".pdf")) return PDF;
-        if (extension.equals(".dex")) return DEX;
+        if (extension.equals(".dex") || extension.equals(".mtcr") || extension.equals(".dexdiff")) return DEX;
         if (extension.equals(".arsc")) return ARSC;
         FileIconSpec codeSpec = codeSpecForExt(extension);
         if (codeSpec != null) return codeSpec;

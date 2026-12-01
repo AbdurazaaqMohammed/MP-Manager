@@ -623,7 +623,8 @@ public class CompareDexActivity extends BaseActivity {
             mtcrFilePath = getIntent().getStringExtra(EXTRA_MTCR_FILE);
         } else if (getIntent().getData() != null && getIntent().getData().getPath() != null) {
             String path = getIntent().getData().getPath();
-            if (path.endsWith(".mtcr") || path.endsWith(".dexdiff")) {
+            String lower = path.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".mtcr") || lower.endsWith(".dexdiff")) {
                 mtcrFilePath = path;
             }
         }

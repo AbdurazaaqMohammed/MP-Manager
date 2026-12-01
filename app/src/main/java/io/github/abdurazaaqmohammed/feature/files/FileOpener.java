@@ -381,6 +381,7 @@ public class FileOpener {
             actionNames.clear();
             actionIcons.clear();
             for (OpenWithOrder.Option opt : visibleOptions) {
+                if (OpenWithOrder.BUILTIN_DEX_COMPARE.equals(opt.id) && !isCompareDiffName(fileName)) continue;
                 actionIds.add(opt.id);
                 actionNames.add(context.getString(opt.labelRes));
                 actionIcons.add(opt.iconRes);
@@ -514,6 +515,30 @@ public class FileOpener {
     private static final String BUILTIN_SQLITE = OpenWithOrder.BUILTIN_SQLITE;
     private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
+    private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
+
+    public static boolean isCompareDiffName(String fileName) {
+        if (fileName == null) return false;
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".mtcr") || lower.endsWith(".dexdiff");
+    }
+
+    private static boolean isCompareDiffContent(File file) {
+        if (file == null || !file.isFile() || !appReadable(file)) return false;
+        try {
+            return ArchiveBrowseUtil.isZipLike(file)
+                    && MimeUtil.MIME_DEX_COMPARE.equals(MimeUtil.getRealMimeType(file));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void openCompareDex(File file) {
+        withReadableCopy(file, readable -> {
+            context.startActivity(CompareDexActivity.intentForDiffFile(context, readable));
+            notifyFileOpened(readable);
+        });
+    }
 
     private static boolean isDrawableXml(File file, File zipFile, String zipEntryPath) {
         if (zipEntryPath != null) {
@@ -702,6 +727,10 @@ public class FileOpener {
                     }
                 });
                 return;
+            case BUILTIN_DEX_COMPARE:
+                if (file == null) return;
+                openCompareDex(file);
+                return;
             default:
                 return;
         }
@@ -753,6 +782,10 @@ public class FileOpener {
         String key = builtinDefaultKey(fileName);
         String def = PreferenceManager.getDefaultSharedPreferences(context).getString(key, null);
         if (def == null) return false;
+        if (isCompareDiffName(fileName) && BUILTIN_ARCHIVE.equals(def)) {
+            PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+            return false;
+        }
         switch (def) {
             case BUILTIN_TEXT:
             case BUILTIN_ARCHIVE:
@@ -772,6 +805,7 @@ public class FileOpener {
             case BUILTIN_SQLITE:
             case BUILTIN_ARM64:
             case BUILTIN_BOOT:
+            case BUILTIN_DEX_COMPARE:
                 runBuiltinTool(def, file, fileName, zipFile, zipEntryPath);
                 return true;
             default:
@@ -926,6 +960,9 @@ public class FileOpener {
             }
         }
         if (!anyDefault) return false;
+        if (isCompareDiffName(fileName)) {
+            return prefs.contains(defaultAppKey(MimeUtil.MIME_DEX_COMPARE));
+        }
         String byName = MimeUtil.getMimeTypeFromExtension(MimeUtil.logicalDisplayName(fileName));
         if (byName != null && prefs.contains(defaultAppKey(byName))) return true;
         if (prefs.contains(defaultAppKey("application/octet-stream"))) return true;
@@ -1938,17 +1975,15 @@ public class FileOpener {
                 withReadableCopy(file, readable -> showPdfViewer(readable, fileName));
             } else if (FileUtils.matchExt(ext, FileUtils.HTML_EXTS)) {
                 withReadableCopy(file, readable -> showHtmlViewer(readable, fileName));
-            } else if (fileName.endsWith(".mtcr") || fileName.endsWith(".dexdiff")) {
-                withReadableCopy(file, readable -> {
-                    Intent intent = new Intent(context, CompareDexActivity.class)
-                            .putExtra(CompareDexActivity.EXTRA_MTCR_FILE, readable.getAbsolutePath());
-                    context.startActivity(intent);
-                });
+            } else if (isCompareDiffName(fileName)) {
+                openCompareDex(file);
             } else if (fileName.equals("libapp.so") || fileName.equals("libflutter.so")) {
                 withReadableCopy(file, readable -> FlutterToolsDialog.showForLibrary(context, readable, fileName));
             } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
+            } else if (isCompareDiffContent(file)) {
+                openCompareDex(file);
             } else if (ArchiveBrowseUtil.isBrowsable(file)) {
                 // Unhandled extension but the bytes are an archive (zip/7z/rar/
                 // tar/gz/...): an .epub lands here. The user's default app wins
@@ -2606,9 +2641,11 @@ public class FileOpener {
     }
 
     private static boolean appReadable(File file) {
+        if (file == null) return false;
         try {
-            if (PrivilegeManager.Shizuku.isAndroidDataPath(file))
+            if (PrivilegeManager.Shizuku.isAndroidDataPath(file) || file.getClass() != File.class) {
                 return new File(file.getAbsolutePath()).canRead();
+            }
             return true;
         } catch (Exception e) {
             return true;
