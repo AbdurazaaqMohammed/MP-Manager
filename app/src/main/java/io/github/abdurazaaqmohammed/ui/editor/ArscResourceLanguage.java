@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
-import android.os.Bundle;
-
 import androidx.annotation.NonNull;
 
 import io.github.abdurazaaqmohammed.feature.apk.ArscResourceText;
@@ -66,18 +64,40 @@ public final class ArscResourceLanguage extends EmptyLanguage {
         scheme.setColor(ATTR_COLOR_ID, dark ? ATTR_DARK : ATTR_LIGHT);
     }
 
+    /** Build spans in ascending line order; determine() finalizes the last line index. */
+    static MappedSpans buildSpans(Content content) {
+        int lineCount = content.getLineCount();
+        MappedSpans.Builder builder = new MappedSpans.Builder(lineCount);
+        long tagStyle = TextStyle.makeStyle(TAG_COLOR_ID);
+        long attrStyle = TextStyle.makeStyle(ATTR_COLOR_ID);
+        long normal = TextStyle.makeStyle(EditorColorScheme.TEXT_NORMAL);
+
+        for (int line = 0; line < lineCount; line++) {
+            String text = content.getLine(line).toString();
+            List<ArscResourceText.Token> tokens = ArscResourceText.tokenize(text);
+            if (tokens.isEmpty()) {
+                builder.add(line, SpanFactory.obtainNoExt(0, normal));
+                continue;
+            }
+            for (ArscResourceText.Token token : tokens) {
+                long style = switch (token.kind) {
+                    case TAG_OPEN, BRACKET, TAG_CLOSE -> tagStyle;
+                    case ATTR_ASSIGN -> attrStyle;
+                    default -> normal;
+                };
+                builder.add(line, SpanFactory.obtainNoExt(token.start, style));
+            }
+        }
+        builder.determine(lineCount - 1);
+        return builder.build();
+    }
+
     private static final class ArscAnalyzeManager extends BaseAnalyzeManager {
 
         private final CodeEditor editor;
 
         ArscAnalyzeManager(CodeEditor editor) {
             this.editor = editor;
-        }
-
-        @Override
-        public void reset(@NonNull ContentReference content, @NonNull Bundle extraArguments) {
-            super.reset(content, extraArguments);
-            analyze();
         }
 
         @Override
@@ -106,35 +126,9 @@ public final class ArscResourceLanguage extends EmptyLanguage {
             Content content = ref.getReference();
             if (content == null) return;
 
-            int lineCount = content.getLineCount();
-            MappedSpans.Builder builder = new MappedSpans.Builder(lineCount);
-            builder.determine(lineCount);
-
             EditorColorScheme scheme = editor == null ? null : editor.getColorScheme();
             applyColors(scheme);
-
-            long tagStyle = TextStyle.makeStyle(TAG_COLOR_ID);
-            long attrStyle = TextStyle.makeStyle(ATTR_COLOR_ID);
-            long normal = TextStyle.makeStyle(EditorColorScheme.TEXT_NORMAL);
-
-            for (int line = 0; line < lineCount; line++) {
-                CharSequence seq = content.getLine(line);
-                String text = seq == null ? "" : seq.toString();
-                List<ArscResourceText.Token> tokens = ArscResourceText.tokenize(text);
-                if (tokens.isEmpty()) {
-                    builder.add(line, SpanFactory.obtainNoExt(0, normal));
-                    continue;
-                }
-                for (ArscResourceText.Token token : tokens) {
-                    long style = switch (token.kind) {
-                        case TAG_OPEN, BRACKET, TAG_CLOSE -> tagStyle;
-                        case ATTR_ASSIGN -> attrStyle;
-                        default -> normal;
-                    };
-                    builder.add(line, SpanFactory.obtainNoExt(token.start, style));
-                }
-            }
-            receiver.setStyles(this, new Styles(builder.build()));
+            receiver.setStyles(this, new Styles(buildSpans(content)));
         }
     }
 }
