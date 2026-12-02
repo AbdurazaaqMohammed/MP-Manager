@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP, WebDAV 및 SMB 연결</string>
     <string name="tool_layout_subtitle">화면의 앱 및 레이아웃 검사</string>
     <string name="tool_color_subtitle">어떤 화면에서든 색상 선택</string>
-    <string name="tool_freestyle_subtitle">시각적 구성을 만들고 편집</string>
     <string name="screen_ocr_title">화면의 텍스트 복사</string>
     <string name="screen_ocr_subtitle">화면과 이미지의 오프라인 OCR</string>
 </resources>

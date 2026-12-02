@@ -7,8 +7,10 @@ import io.github.abdurazaaqmohammed.feature.apk.DexMergeUtil;
 import io.github.abdurazaaqmohammed.feature.apk.DexRepairEngine;
 import io.github.abdurazaaqmohammed.feature.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.feature.apk.DexStringUtil;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import java.util.concurrent.atomic.AtomicBoolean;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
@@ -923,20 +925,19 @@ public class DexTools {
         if(zipEntry.isDirectory()) context.loadZipFolderInPane(zipFile, fullPath, pane1, false);
         else {
             final String name = zipEntry.getName();
-            final boolean isPayloadCandidate = "payload.bin".equalsIgnoreCase(name)
-                    || name.endsWith(".payload")
-                    || (name.endsWith(".bin") && (fullPath.toLowerCase(java.util.Locale.ROOT).contains("payload") || name.toLowerCase(java.util.Locale.ROOT).contains("payload")));
-            final ProgressManager[] pmHolder = new ProgressManager[1];
-            if (isPayloadCandidate) {
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    ProgressManager pm = new ProgressManager(context, true);
-                    pm.setText(context.getString(R.string.extracting) + " " + name + "...");
-                    pm.show();
-                    pmHolder[0] = pm;
-                });
-            }
             AppExecutors.io().execute(() -> {
                 try {
+                    if (ArchiveBrowseUtil.isZipLike(zipFile) && ArchiveBrowseUtil.isPayloadFileName(name)) {
+                        boolean isPayload = false;
+                        try (InputStream in = io.github.abdurazaaqmohammed.util.archive.ZipCompat.openEntry(zipFile, fullPath)) {
+                            isPayload = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(in);
+                        } catch (Exception ignored) {
+                        }
+                        if (isPayload) {
+                            context.handler.post(() -> context.loadZipFolderInPane(zipFile, fullPath, pane1, true));
+                            return;
+                        }
+                    }
                     String outputDir = context.getCacheDir() + File.separator + UUID.randomUUID();
                     File tempFolder = new File(outputDir);
                     tempFolder.mkdir();
@@ -944,16 +945,7 @@ public class DexTools {
                     tempFile.createNewFile();
                     // One generic stage covers every browsable archive format; the
                     // special cases below work on the staged copy.
-                    ArchiveBrowseUtil.extractEntry(zipFile, fullPath, tempFile);
-                    if (isPayloadCandidate) {
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            if (pmHolder[0] != null) pmHolder[0].dismiss();
-                        });
-                        if (io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(tempFile)) {
-                            context.handler.post(() -> io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, tempFile, pane1));
-                            return;
-                        }
-                    }
+                    ArchivePasswordPrompt.extractEntry(context, zipFile, fullPath, tempFile);
                     context.handler.post(() -> openWith.openWithDefaults(tempFile, name, zipFile, fullPath, () -> {
                     if(name.endsWith(".dex")) {
                         if (ArchiveBrowseUtil.isZipLike(zipFile))
@@ -982,17 +974,17 @@ public class DexTools {
                         // archive entries instead of falling through to open-with.
                         context.handler.post(() -> new ChecksumDialogs(context, dialogUtil)
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
+                    } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
+                        context.handler.post(() -> context.startActivity(
+                                io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity.intentForDiffFile(context, tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }
                     }));
                 } catch (Exception e) {
-                    if (isPayloadCandidate) {
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            if (pmHolder[0] != null) pmHolder[0].dismiss();
-                        });
+                    if (!TransferCancelledException.isCancellation(e)) {
+                        new ErrorUtil(context).showError(e);
                     }
-                    new ErrorUtil(context).showError(e);
                 }
             });
         }

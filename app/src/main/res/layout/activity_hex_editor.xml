@@ -18,6 +18,12 @@
         app:titleTextColor="?attr/colorOnSurface" />
 
     <include
+        android:id="@+id/searchPanel"
+        layout="@layout/view_hex_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <include
         android:id="@+id/hexHeader"
         layout="@layout/item_hex_row" />
 
@@ -114,14 +120,6 @@
             android:textSize="14sp" />
     </LinearLayout>
     </LinearLayout>
-
-    <include
-        android:id="@+id/searchPanel"
-        layout="@layout/view_hex_search"
-        android:layout_width="300dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:visibility="gone" />
 
     <include
         android:id="@+id/inspectorPanel"

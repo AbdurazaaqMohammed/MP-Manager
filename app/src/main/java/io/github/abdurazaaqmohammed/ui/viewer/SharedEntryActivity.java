@@ -45,11 +45,13 @@ import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.text.MimeUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -124,6 +126,7 @@ public class SharedEntryActivity extends BaseActivity {
     private MaterialButton imageBtn;
     private MaterialButton mediaBtn;
     private MaterialButton hexBtn;
+    private MaterialButton compareDexBtn;
     private MaterialButton archiveBtn;
     private MaterialButton saveBtn;
     private TextView locateHint;
@@ -169,6 +172,7 @@ public class SharedEntryActivity extends BaseActivity {
         imageBtn = findViewById(R.id.sharedEntryImage);
         mediaBtn = findViewById(R.id.sharedEntryMedia);
         hexBtn = findViewById(R.id.sharedEntryHex);
+        compareDexBtn = findViewById(R.id.sharedEntryCompareDex);
         archiveBtn = findViewById(R.id.sharedEntryArchive);
         saveBtn = findViewById(R.id.sharedEntrySave);
         locateHint = findViewById(R.id.sharedEntryLocateHint);
@@ -216,6 +220,7 @@ public class SharedEntryActivity extends BaseActivity {
         imageBtn.setOnClickListener(v -> openImageEditor());
         mediaBtn.setOnClickListener(v -> openMediaPlayer());
         hexBtn.setOnClickListener(v -> openHexEditor());
+        compareDexBtn.setOnClickListener(v -> openCompareDex());
         archiveBtn.setOnClickListener(v -> openArchiveViewer());
         saveBtn.setOnClickListener(v -> pickSaveFolder());
 
@@ -362,6 +367,7 @@ public class SharedEntryActivity extends BaseActivity {
         boolean allMedia = hasUris;
         boolean anyArchive = false;
         boolean allArchive = hasUris;
+        boolean allDexCompare = hasUris;
         for (ItemState item : items) {
             String mime = effectiveMime(item);
             String ext = extensionOf(item.name);
@@ -369,6 +375,7 @@ public class SharedEntryActivity extends BaseActivity {
             boolean textLike = isTextLike(mime, ext);
             boolean media = isMedia(mime, ext);
             boolean archive = isArchive(mime, ext);
+            boolean dexCompare = isDexCompareFile(mime, ext);
             anyImage |= image;
             anyTextLike |= textLike;
             allImages &= image;
@@ -376,6 +383,7 @@ public class SharedEntryActivity extends BaseActivity {
             allMedia &= media;
             anyArchive |= archive;
             allArchive &= archive;
+            allDexCompare &= dexCompare;
         }
 
         // Save works for any stream, plus shared text saved as a .txt file.
@@ -411,6 +419,11 @@ public class SharedEntryActivity extends BaseActivity {
         boolean hexOk = hasUris && items.size() == 1;
         setAction(hexBtn, hexHint, hexOk,
                 hexOk ? null : getString(R.string.shared_entry_single_file));
+
+        // Compare DEX: shown when opening a single .mtcr / .dexdiff comparison file.
+        boolean dexCompareOk = items.size() == 1 && allDexCompare;
+        compareDexBtn.setVisibility(dexCompareOk ? View.VISIBLE : View.GONE);
+        compareDexBtn.setEnabled(dexCompareOk);
 
         // Archive viewer needs exactly one archive.
         boolean archiveOk = items.size() == 1 && anyArchive && allArchive;
@@ -464,6 +477,14 @@ public class SharedEntryActivity extends BaseActivity {
             item.resolved = r;
             item.resolving = false;
             if (item.name == null || item.name.isEmpty()) item.name = r.displayName;
+            if (!r.inaccessible && r.path != null
+                    && (item.mime == null || "application/zip".equalsIgnoreCase(item.mime)
+                    || "application/octet-stream".equalsIgnoreCase(item.mime))) {
+                String sniffed = MimeUtil.getRealMimeType(new File(r.path));
+                if (MimeUtil.MIME_DEX_COMPARE.equalsIgnoreCase(sniffed)) {
+                    item.mime = MimeUtil.MIME_DEX_COMPARE;
+                }
+            }
             // Re-inspect once on-disk path resolves (important for folders and local dependency warnings)
             item.webPreviewChecked = false;
             final int index = i;
@@ -475,9 +496,17 @@ public class SharedEntryActivity extends BaseActivity {
         AppExecutors.runOnUiIfAlive(SharedEntryActivity.this, () -> {
             progress.setVisibility(View.GONE);
             progress.setIndeterminate(false);
+            updateCapabilities();
             updateWebPreviewCapability();
             renderSelection();
             renderFileList();
+            String action = getIntent() != null ? getIntent().getAction() : null;
+            if (!cancelled && Intent.ACTION_VIEW.equals(action) && items.size() == 1) {
+                ItemState only = items.get(0);
+                if (isDexCompareFile(effectiveMime(only), extensionOf(only.name))) {
+                    openCompareDex();
+                }
+            }
         });
     }
 
@@ -817,6 +846,22 @@ public class SharedEntryActivity extends BaseActivity {
         } catch (Exception e) {
             Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
             return false;
+        }
+    }
+
+    private void openCompareDex() {
+        ItemState item = current();
+        if (item == null || items.size() != 1) return;
+        File direct = usableResolvedPath(item);
+        if (direct != null) {
+            startActivity(CompareDexActivity.intentForDiffFile(this, direct));
+            finish();
+        } else {
+            stageTempCopy(item, staged -> {
+                if (cancelled || isFinishing() || isDestroyed()) return;
+                startActivity(CompareDexActivity.intentForDiffFile(this, staged));
+                finish();
+            });
         }
     }
 
@@ -1256,7 +1301,13 @@ public class SharedEntryActivity extends BaseActivity {
         return ext != null && MEDIA_EXTS.contains(ext);
     }
 
+    private static boolean isDexCompareFile(String mime, String ext) {
+        if (mime != null && MimeUtil.MIME_DEX_COMPARE.equalsIgnoreCase(mime)) return true;
+        return "mtcr".equals(ext) || "dexdiff".equals(ext);
+    }
+
     private static boolean isArchive(String mime, String ext) {
+        if (isDexCompareFile(mime, ext)) return false;
         if (mime != null && ARCHIVE_MIMES.contains(mime.toLowerCase(Locale.US))) return true;
         return ext != null && ARCHIVE_EXTS.contains(ext);
     }

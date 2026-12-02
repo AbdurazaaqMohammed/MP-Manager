@@ -8,14 +8,20 @@ import android.os.Build;
 import android.util.Log;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -54,7 +60,11 @@ public final class ShizukuShell {
                     Log.d(TAG, "binder received, granted=" + isGranted());
                     notifyBinderCallbacks();
                 });
-                Shizuku.addBinderDeadListener(() -> Log.d(TAG, "binder dead"));
+                Shizuku.addBinderDeadListener(() -> {
+                    Log.d(TAG, "binder dead");
+                    ShizukuListingCache.clearAll();
+                    shutdownPool();
+                });
             }
             Log.d(TAG, "warmUp: binder=" + Shizuku.getBinder() + " ping=" + Shizuku.pingBinder());
         } catch (Throwable t) {
@@ -161,6 +171,10 @@ public final class ShizukuShell {
             Log.d(TAG, "exec: not granted, refusing: " + command);
             return new Result(false, "", "Shizuku not granted", -1);
         }
+        if (progress == null && canUsePooledShell(command)) {
+            Result pooled = PersistentPool.tryExec(command, timeoutSeconds);
+            if (pooled != null) return pooled;
+        }
         try {
             ShizukuRemoteProcess p =
                     (ShizukuRemoteProcess) new ShizukuProcessFactory()
@@ -188,6 +202,168 @@ public final class ShizukuShell {
         } catch (Throwable t) {
             Log.d(TAG, "exec failed: " + command, t);
             return new Result(false, "", t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), -1);
+        }
+    }
+
+    public static void shutdownPool() {
+        PersistentPool.shutdown();
+    }
+
+    static boolean canUsePooledShell(String command) {
+        return command != null && !command.isEmpty() && command.indexOf('\0') < 0;
+    }
+
+    /**
+     * Parses a stdout/stderr line for {@code markerPrefix + exitOrEmpty + "__"}, returning
+     * extracted content before the sentinel (if any) and setting {@code outCode[0]} when found.
+     */
+    static boolean consumeMarkedLine(String line, String markerPrefix, StringBuilder target, int[] outCode) {
+        int idx = line.indexOf(markerPrefix);
+        if (idx < 0) {
+            target.append(line).append('\n');
+            return false;
+        }
+        int end = line.indexOf("__", idx + markerPrefix.length());
+        if (end < 0) {
+            target.append(line).append('\n');
+            return false;
+        }
+        if (idx > 0) target.append(line, 0, idx);
+        if (outCode != null && outCode.length > 0) {
+            String codeStr = line.substring(idx + markerPrefix.length(), end);
+            try {
+                outCode[0] = codeStr.isEmpty() ? 0 : Integer.parseInt(codeStr);
+            } catch (NumberFormatException ignored) {
+                outCode[0] = -1;
+            }
+        }
+        return true;
+    }
+
+    /** Small pool of interactive `sh` workers avoiding repeated process-spawn overhead on rapid reads. */
+    private static final class PersistentPool {
+        private static final int MAX_IDLE = 2;
+        private static final ArrayDeque<Worker> IDLE = new ArrayDeque<>(MAX_IDLE);
+        private static final AtomicLong SEQ = new AtomicLong(1L);
+
+        static Result tryExec(String command, long timeoutSeconds) {
+            Worker w = borrow();
+            if (w == null) return null;
+            Result r = null;
+            boolean reusable = false;
+            try {
+                r = w.exec(command, timeoutSeconds);
+                reusable = r != null && w.isAlive();
+            } catch (Throwable ignored) {
+            } finally {
+                if (reusable) recycle(w);
+                else w.closeQuietly();
+            }
+            return r;
+        }
+
+        private static Worker borrow() {
+            synchronized (IDLE) {
+                while (!IDLE.isEmpty()) {
+                    Worker w = IDLE.pop();
+                    if (w.isAlive()) return w;
+                    w.closeQuietly();
+                }
+            }
+            try {
+                return new Worker();
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+
+        private static void recycle(Worker w) {
+            synchronized (IDLE) {
+                if (IDLE.size() < MAX_IDLE && w.isAlive()) {
+                    IDLE.push(w);
+                    return;
+                }
+            }
+            w.closeQuietly();
+        }
+
+        static void shutdown() {
+            synchronized (IDLE) {
+                while (!IDLE.isEmpty()) IDLE.pop().closeQuietly();
+            }
+        }
+
+        private static final class Worker {
+            private final ShizukuRemoteProcess process;
+            private final BufferedWriter stdin;
+            private final BufferedReader stdout;
+            private final BufferedReader stderr;
+            private volatile boolean broken;
+
+            Worker() throws Throwable {
+                this.process = (ShizukuRemoteProcess) new ShizukuProcessFactory()
+                        .newProcess(new String[]{"sh"}, null, "/");
+                this.stdin = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+                this.stdout = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+                this.stderr = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8));
+            }
+
+            boolean isAlive() {
+                return !broken;
+            }
+
+            Result exec(String command, long timeoutSeconds) throws Exception {
+                final long id = SEQ.getAndIncrement();
+                final String outPrefix = "\u001E__MP_O_" + id + ":";
+                final String errPrefix = "\u001E__MP_E_" + id + ":";
+                final StringBuilder out = new StringBuilder();
+                final StringBuilder err = new StringBuilder();
+                final int[] rc = new int[]{-1};
+
+                CompletableFuture<Boolean> outDone = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        String line;
+                        while ((line = stdout.readLine()) != null) {
+                            if (consumeMarkedLine(line, outPrefix, out, rc)) return true;
+                        }
+                    } catch (IOException ignored) {
+                    }
+                    return false;
+                });
+
+                CompletableFuture<Boolean> errDone = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        String line;
+                        while ((line = stderr.readLine()) != null) {
+                            if (consumeMarkedLine(line, errPrefix, err, null)) return true;
+                        }
+                    } catch (IOException ignored) {
+                    }
+                    return false;
+                });
+
+                stdin.write("(\n");
+                stdin.write(command);
+                stdin.write("\n)\n__mp_rc=$?\nprintf '\\036__MP_O_" + id + ":%d__\\n' \"$__mp_rc\"\n"
+                        + "printf '\\036__MP_E_" + id + ":__\\n' >&2\n");
+                stdin.flush();
+
+                boolean okOut = outDone.get(timeoutSeconds, TimeUnit.SECONDS);
+                boolean okErr = errDone.get(Math.min(5L, timeoutSeconds), TimeUnit.SECONDS);
+                if (!okOut || !okErr) {
+                    broken = true;
+                    return null;
+                }
+                return new Result(rc[0] == 0, out.toString(), err.toString(), rc[0]);
+            }
+
+            void closeQuietly() {
+                broken = true;
+                try { stdin.close(); } catch (Throwable ignored) {}
+                try { stdout.close(); } catch (Throwable ignored) {}
+                try { stderr.close(); } catch (Throwable ignored) {}
+                try { process.destroy(); } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -387,16 +563,24 @@ public final class ShizukuShell {
         }
     }
 
-    /** Starts {@code command} and exposes its stdout as a stream. */
-    public static Stream execStream(String command) throws IOException {
+    /** Starts {@code command} over Shizuku with open stdin/stdout/stderr pipes. */
+    public static Process startInteractiveProcess(String command) throws IOException {
+        return spawnRemoteProcess(command);
+    }
+
+    private static ShizukuRemoteProcess spawnRemoteProcess(String command) throws IOException {
         if (!isGranted()) throw new IOException("Shizuku not granted");
         try {
-            ShizukuRemoteProcess p = (ShizukuRemoteProcess) new ShizukuProcessFactory()
+            return (ShizukuRemoteProcess) new ShizukuProcessFactory()
                     .newProcess(new String[]{"sh", "-c", command}, null, "/");
-            return new Stream(p);
         } catch (Throwable t) {
             throw new IOException(t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), t);
         }
+    }
+
+    /** Starts {@code command} and exposes its stdout as a stream. */
+    public static Stream execStream(String command) throws IOException {
+        return new Stream(spawnRemoteProcess(command));
     }
 
     public static final class Result {

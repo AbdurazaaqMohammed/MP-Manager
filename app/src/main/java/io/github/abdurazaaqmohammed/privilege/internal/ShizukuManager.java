@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.ipc.IFileService;
 import io.github.abdurazaaqmohammed.privilege.internal.ipc.ShizukuConnection;
 import io.github.abdurazaaqmohammed.privilege.internal.ipc.ShizukuFileService;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
@@ -123,14 +124,22 @@ public final class ShizukuManager {
         return s;
     }
 
-    /** Returns the bound user service without long waits, briefly awaiting initial bind if ready. */
-    private static IFileService readServiceFast(Context context) {
+    /** Returns the bound user service without blocking non-Android/data paths if still binding. */
+    private static IFileService readServiceFastForPath(Context context, String path) {
         if (!ready()) return null;
         IFileService s = ShizukuConnection.peek();
         if (s == null && context != null) {
-            s = ShizukuConnection.await(context, 1500);
+            if (isAllowed(path)) {
+                s = ShizukuConnection.await(context, 1500);
+            } else {
+                ShizukuConnection.ensureBackground(context);
+            }
         }
         return s;
+    }
+
+    private static IFileService readServiceFast(Context context) {
+        return readServiceFastForPath(context, null);
     }
 
     static Boolean existsBinderIfConnected(String path) {
@@ -160,7 +169,7 @@ public final class ShizukuManager {
     }
 
     private static File[] listWithBinder(Context context, String dirPath, boolean asShizukuFile) {
-        IFileService s = readServiceFast(context);
+        IFileService s = readServiceFastForPath(context, dirPath);
         if (s == null) return null;
         try {
             List<String> lines = s.dirStat(dirPath);
@@ -235,15 +244,15 @@ public final class ShizukuManager {
         return ShellQuote.escapeShellArg(path);
     }
 
-    /** Directory listing over the shell, in the same shape {@link #listWithStat} returns. */
-    private static File[] listWithShell(String dirPath) {
+    /** Directory listing over the shell, including single-pass traversable probing. */
+    private static LsListingSupport.ParsedListing listWithShellResult(String dirPath) {
         try {
             ShizukuShell.Result r = ShizukuShell.exec(
-                    LsListingSupport.buildSingleCallLsCommand(dirPath), 30);
-            if (r == null || !r.success || r.exitCode != 0 || r.stdout == null) return null;
-            String clean = (dirPath.endsWith("/") && dirPath.length() > 1)
-                    ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-            return LsListingSupport.parseLsWithLinksOutput(clean, r.stdout, false);
+                    LsListingSupport.buildSingleCallLsOrProbeCommand(dirPath), 30);
+            if (r == null || r.exitCode == 4 || r.stdout == null) return null;
+            LsListingSupport.ParsedListing parsed = LsListingSupport.parseSinglePassOutput(dirPath, r.stdout, false);
+            if (parsed.files == null && !r.success && !parsed.traversableFallback) return null;
+            return parsed;
         } catch (Throwable e) {
             return null;
         }
@@ -363,35 +372,61 @@ public final class ShizukuManager {
     }
 
     public static boolean exists(Context context, String path) {
+        ShizukuListingCache.StatEntry cached = ShizukuListingCache.getStatIfFresh(path);
+        if (cached != null) return cached.exists;
         if (ShizukuConnection.peek() == null) ShizukuConnection.ensureBackground(context);
+        boolean res;
         try {
-            IFileService s = readServiceFast(context);
-            if (s != null) return s.pathExists(path);
-            if (!isAllowed(path)) return shellTest(path, "-e");
-            return false;
+            IFileService s = readServiceFastForPath(context, path);
+            if (s != null) {
+                res = s.pathExists(path);
+                ShizukuListingCache.putStat(path, res, res ? null : Boolean.FALSE);
+                return res;
+            }
+            res = !isAllowed(path) && shellTest(path, "-e");
         } catch (Throwable e) {
-            return !isAllowed(path) && shellTest(path, "-e");
+            res = !isAllowed(path) && shellTest(path, "-e");
         }
+        ShizukuListingCache.putStat(path, res, res ? null : Boolean.FALSE);
+        return res;
     }
 
     public static boolean isDirectory(Context context, String path) {
+        ShizukuListingCache.StatEntry cached = ShizukuListingCache.getStatIfFresh(path);
+        if (cached != null && cached.isDirectory != null) return cached.exists && cached.isDirectory;
         if (ShizukuConnection.peek() == null) ShizukuConnection.ensureBackground(context);
+        boolean res;
         try {
-            IFileService s = readServiceFast(context);
-            if (s != null) return s.pathIsDir(path);
-            if (!isAllowed(path)) return shellTest(path, "-d");
-            return false;
+            IFileService s = readServiceFastForPath(context, path);
+            if (s != null) {
+                res = s.pathIsDir(path);
+                ShizukuListingCache.putStat(path, res ? true : (cached != null && cached.exists), res);
+                return res;
+            }
+            res = !isAllowed(path) && shellTest(path, "-d");
         } catch (Throwable e) {
-            return !isAllowed(path) && shellTest(path, "-d");
+            res = !isAllowed(path) && shellTest(path, "-d");
         }
+        ShizukuListingCache.putStat(path, res ? true : (cached != null && cached.exists), res);
+        return res;
     }
 
     public static boolean isFile(Context context, String path) {
+        ShizukuListingCache.StatEntry cached = ShizukuListingCache.getStatIfFresh(path);
+        if (cached != null && cached.isDirectory != null) return cached.exists && !cached.isDirectory;
         if (ShizukuConnection.peek() == null) ShizukuConnection.ensureBackground(context);
         try {
-            IFileService s = readServiceFast(context);
-            if (s != null) return s.pathIsFile(path);
-            if (!isAllowed(path)) return !shellTest(path, "-d") && shellTest(path, "-e");
+            IFileService s = readServiceFastForPath(context, path);
+            if (s != null) {
+                boolean res = s.pathIsFile(path);
+                if (res) ShizukuListingCache.putStat(path, true, false);
+                return res;
+            }
+            if (!isAllowed(path)) {
+                boolean res = !shellTest(path, "-d") && shellTest(path, "-e");
+                if (res) ShizukuListingCache.putStat(path, true, false);
+                return res;
+            }
             return false;
         } catch (Throwable e) {
             return !isAllowed(path) && !shellTest(path, "-d") && shellTest(path, "-e");
@@ -547,16 +582,28 @@ public final class ShizukuManager {
 
     public static File[] listWithStat(Context context, String dirPath) {
         if (dirPath == null || dirPath.isEmpty()) return null;
-        IFileService s = readServiceFast(context);
-        if (s != null) {
-            try {
-                List<String> lines = s.dirStat(dirPath);
-                if (lines == null) return null;
-                return LsListingSupport.parseDirStatLines(dirPath, lines, false);
-            } catch (Throwable ignored) {
+        return ShizukuListingCache.getOrFetchDirectory(dirPath, false, () -> {
+            IFileService s = readServiceFastForPath(context, dirPath);
+            if (s != null) {
+                try {
+                    List<String> lines = s.dirStat(dirPath);
+                    if (lines != null) {
+                        boolean traversableOnly = !isAllowed(dirPath)
+                                && !"/".equals(PathGuards.normalizePath(dirPath))
+                                && !ShizukuTraversablePaths.candidateTargetsByDirectChild(dirPath).isEmpty();
+                        return new ShizukuListingCache.FetchResult(
+                                LsListingSupport.parseDirStatLines(dirPath, lines, false),
+                                traversableOnly);
+                    }
+                } catch (Throwable ignored) {
+                }
             }
-        }
-        return useShell(dirPath) ? listWithShell(dirPath) : null;
+            if (!useShell(dirPath)) return new ShizukuListingCache.FetchResult(null, false);
+            LsListingSupport.ParsedListing parsed = listWithShellResult(dirPath);
+            return parsed == null
+                    ? new ShizukuListingCache.FetchResult(null, false)
+                    : new ShizukuListingCache.FetchResult(parsed.files, parsed.traversableFallback);
+        });
     }
 
     public static long streamFrom(Context context, String srcPath, OutputStream out, long maxBytes) throws IOException {
@@ -651,101 +698,133 @@ public final class ShizukuManager {
     }
 
     public static void streamTo(Context context, File localSrc, String dstPath) throws IOException {
-        if (useShell(dstPath)) {
-            streamToShell(localSrc, dstPath);
-            return;
-        }
-        requireAllowed(dstPath);
-        if (isTopLevel(dstPath)) throw new IOException("Refusing protected top-level path");
-        if (localSrc == null || !localSrc.isFile() || !localSrc.canRead()) {
-            throw new IOException("Staged file unreadable");
-        }
-        if (localSrc.length() > ShizukuFileService.MAX_BYTES) throw new IOException("File too large");
-        IFileService s = serviceSync(context);
-        ParcelFileDescriptor[] pipe;
         try {
-            pipe = ParcelFileDescriptor.createPipe();
-        } catch (Exception e) {
-            throw new IOException("Pipe failed: " + e.getMessage());
-        }
-        final ParcelFileDescriptor writeEnd = pipe[1];
-        final File src = localSrc;
-        Thread pump = new Thread(() -> {
-            try (InputStream in = new FileInputStream(src);
-                 OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            } catch (Exception ignored) {
+            if (useShell(dstPath)) {
+                streamToShell(localSrc, dstPath);
+                return;
             }
-        });
-        pump.start();
-        long written;
-        try {
-            written = s.writeFile(dstPath, pipe[0], ShizukuFileService.MAX_BYTES);
-        } catch (Exception e) {
-            throw new IOException("Shizuku write failed: " + e.getMessage());
-        } finally {
+            requireAllowed(dstPath);
+            if (isTopLevel(dstPath)) throw new IOException("Refusing protected top-level path");
+            if (localSrc == null || !localSrc.isFile() || !localSrc.canRead()) {
+                throw new IOException("Staged file unreadable");
+            }
+            if (localSrc.length() > ShizukuFileService.MAX_BYTES) throw new IOException("File too large");
+            IFileService s = serviceSync(context);
+            ParcelFileDescriptor[] pipe;
             try {
-                pipe[0].close();
-            } catch (Exception ignored) {
+                pipe = ParcelFileDescriptor.createPipe();
+            } catch (Exception e) {
+                throw new IOException("Pipe failed: " + e.getMessage());
             }
+            final ParcelFileDescriptor writeEnd = pipe[1];
+            final File src = localSrc;
+            Thread pump = new Thread(() -> {
+                try (InputStream in = new FileInputStream(src);
+                     OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                } catch (Exception ignored) {
+                }
+            });
+            pump.start();
+            long written;
+            try {
+                written = s.writeFile(dstPath, pipe[0], ShizukuFileService.MAX_BYTES);
+            } catch (Exception e) {
+                throw new IOException("Shizuku write failed: " + e.getMessage());
+            } finally {
+                try {
+                    pipe[0].close();
+                } catch (Exception ignored) {
+                }
+            }
+            try {
+                pump.join(60000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (written < 0) throw new IOException(serviceError(s));
+        } finally {
+            ShizukuListingCache.invalidateTree(dstPath);
         }
-        try {
-            pump.join(60000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        if (written < 0) throw new IOException(serviceError(s));
+    }
+
+    private static boolean isSharedStoragePath(String path) {
+        String n = normalize(path);
+        return n != null && (n.startsWith("/storage/emulated/") || "/sdcard".equals(n) || n.startsWith("/sdcard/"));
     }
 
     public static void copyFile(Context context, String src, String dest) throws IOException {
-        if (useShell(src) || useShell(dest)) {
-            File destParent = new File(dest).getParentFile();
-            StringBuilder cmd = new StringBuilder();
-            if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
-            // cp, not "cat > dest": the shell copies in the kernel instead of
-            // pushing every byte through a pipe, which is what makes a copy from
-            // Android/data as fast as the same copy in a native file manager.
-            cmd.append("cp -pf -- ").append(shellArg(src)).append(' ').append(shellArg(dest));
-            throwIfShellFails(cmd.toString(), "copy", 600);
-            return;
-        }
-        requireAllowed(src);
-        requireAllowed(dest);
-        if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
-        IFileService s = serviceSync(context);
         try {
-            if (!s.copyFile(src, dest)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("copy failed: " + e.getMessage());
+            if (useShell(src) || useShell(dest)) {
+                File destParent = new File(dest).getParentFile();
+                StringBuilder cmd = new StringBuilder();
+                if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
+                // cp, not "cat > dest": the shell copies in the kernel instead of
+                // pushing every byte through a pipe, which is what makes a copy from
+                // Android/data as fast as the same copy in a native file manager.
+                // Shared FUSE storage rejects chmod/chown/utimes from cp -p; fall back to cp -f.
+                String copyCmd = "cp -pf -- " + shellArg(src) + ' ' + shellArg(dest);
+                if (isSharedStoragePath(dest)) {
+                    cmd.append('(').append(copyCmd)
+                            .append(" || cp -f -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                } else {
+                    cmd.append(copyCmd);
+                }
+                throwIfShellFails(cmd.toString(), "copy", 600);
+                return;
+            }
+            requireAllowed(src);
+            requireAllowed(dest);
+            if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.copyFile(src, dest)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("copy failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(dest);
         }
     }
 
     public static void copyDir(Context context, String src, String dest) throws IOException {
-        if (useShell(src) || useShell(dest)) {
-            File destParent = new File(dest).getParentFile();
-            StringBuilder cmd = new StringBuilder();
-            if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
-            cmd.append("((mkdir -p ").append(shellArg(dest))
-                    .append(" && (tar -c -C ").append(shellArg(src))
-                    .append(" . | tar -x -C ").append(shellArg(dest))
-                    .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
-            throwIfShellFails(cmd.toString(), "copy", 300);
-            return;
-        }
-        requireAllowed(src);
-        requireAllowed(dest);
-        if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
-        IFileService s = serviceSync(context);
         try {
-            if (!s.copyDir(src, dest)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("copy failed: " + e.getMessage());
+            if (useShell(src) || useShell(dest)) {
+                File destParent = new File(dest).getParentFile();
+                StringBuilder cmd = new StringBuilder();
+                if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
+                if (isSharedStoragePath(dest)) {
+                    cmd.append("((mkdir -p ").append(shellArg(dest))
+                            .append(" && (tar -c -C ").append(shellArg(src))
+                            .append(" . | tar -xom -C ").append(shellArg(dest))
+                            .append(")) || (rm -rf -- ").append(shellArg(dest))
+                            .append(" && cp -rf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append("))");
+                } else {
+                    cmd.append("((mkdir -p ").append(shellArg(dest))
+                            .append(" && (tar -c -C ").append(shellArg(src))
+                            .append(" . | tar -x -C ").append(shellArg(dest))
+                            .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                }
+                throwIfShellFails(cmd.toString(), "copy", 300);
+                return;
+            }
+            requireAllowed(src);
+            requireAllowed(dest);
+            if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.copyDir(src, dest)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("copy failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(dest);
         }
     }
 
@@ -799,35 +878,55 @@ public final class ShizukuManager {
                 service.add(op);
             }
         }
-        if (shellOps > 0) {
-            try {
-                throwIfShellFails(shell.toString(), "move", batchTimeout(ops), progress, control);
-            } catch (IOException e) {
-                // mv can exit non-zero after the data landed (a failed preserve
-                // step on a cross-filesystem move). Trust the filesystem over
-                // the exit code, or the caller's fallback would recycle the
-                // good destination and re-copy from a vanished source.
-                if (!moveCompletedDespiteError(context, ops)) throw e;
-            }
-        }
-        if (service.isEmpty()) return;
-        IFileService s = serviceSync(context);
-        for (CopyOp op : service) {
-            try {
-                // Same guards the single rename uses: the binder path must not
-                // be talked into touching protected top-level locations.
-                requireAllowed(op.src);
-                requireAllowed(op.dest);
-                if (isTopLevel(op.src) || isTopLevel(op.dest)) {
-                    throw new IOException("Refusing protected top-level path");
+        try {
+            if (shellOps > 0) {
+                try {
+                    throwIfShellFails(shell.toString(), "move", batchTimeout(ops), progress, control);
+                } catch (IOException e) {
+                    // mv can exit non-zero after the data landed (a failed preserve
+                    // step on a cross-filesystem move). Trust the filesystem over
+                    // the exit code, or the caller's fallback would recycle the
+                    // good destination and re-copy from a vanished source.
+                    if (!moveCompletedDespiteError(context, ops)) throw e;
                 }
-                if (!s.renamePath(op.src, op.dest)) throw new IOException(serviceError(s));
-                filesDone += Math.max(0, op.files);
-                bytesDone += Math.max(0L, op.bytes);
-                if (progress != null) progress.onProgress(filesDone, bytesDone);
-            } catch (Exception e) {
-                throw new IOException("move failed: " + e.getMessage(), e);
             }
+            if (service.isEmpty()) return;
+            IFileService s = serviceSync(context);
+            for (CopyOp op : service) {
+                try {
+                    // Same guards the single rename uses: the binder path must not
+                    // be talked into touching protected top-level locations.
+                    requireAllowed(op.src);
+                    requireAllowed(op.dest);
+                    if (isTopLevel(op.src) || isTopLevel(op.dest)) {
+                        throw new IOException("Refusing protected top-level path");
+                    }
+                    if (!s.renamePath(op.src, op.dest)) throw new IOException(serviceError(s));
+                    filesDone += Math.max(0, op.files);
+                    bytesDone += Math.max(0L, op.bytes);
+                    if (progress != null) progress.onProgress(filesDone, bytesDone);
+                } catch (Exception e) {
+                    throw new IOException("move failed: " + e.getMessage(), e);
+                }
+            }
+        } finally {
+            invalidateCopyOps(ops, true);
+        }
+    }
+
+    private static void invalidateCopyOps(List<CopyOp> ops, boolean includeSources) {
+        if (ops == null) return;
+        for (CopyOp op : ops) {
+            if (op == null) continue;
+            if (includeSources) ShizukuListingCache.invalidateTree(op.src);
+            ShizukuListingCache.invalidateTree(op.dest);
+        }
+    }
+
+    private static void invalidatePaths(List<String> paths) {
+        if (paths == null) return;
+        for (String path : paths) {
+            ShizukuListingCache.invalidateTree(path);
         }
     }
 
@@ -886,79 +985,91 @@ public final class ShizukuManager {
                 service.add(op);
             }
         }
-        if (shellOps > 0) {
-            throwIfShellFails(shell.toString(), "copy", batchTimeout(ops), progress, control);
-        }
-        if (service.isEmpty()) return;
-        IFileService s = serviceSync(context);
-        for (CopyOp op : service) {
-            requireAllowed(op.src);
-            requireAllowed(op.dest);
-            if (isTopLevel(op.src) || isTopLevel(op.dest)) throw new IOException("Refusing protected top-level path");
-            if (op.destExists && op.directory) {
+        try {
+            if (shellOps > 0) {
+                throwIfShellFails(shell.toString(), "copy", batchTimeout(ops), progress, control);
+            }
+            if (service.isEmpty()) return;
+            IFileService s = serviceSync(context);
+            for (CopyOp op : service) {
+                requireAllowed(op.src);
+                requireAllowed(op.dest);
+                if (isTopLevel(op.src) || isTopLevel(op.dest)) throw new IOException("Refusing protected top-level path");
+                if (op.destExists && op.directory) {
+                    try {
+                        s.deletePath(op.dest);
+                    } catch (Exception ignored) {
+                    }
+                }
+                boolean ok;
+                if (op.directory) {
+                    try {
+                        ok = s.copyDir(op.src, op.dest);
+                    } catch (RemoteException e) {
+                        throw new IOException("copy failed: " + e.getMessage());
+                    }
+                } else {
+                    try {
+                        ok = s.copyFile(op.src, op.dest);
+                    } catch (RemoteException e) {
+                        throw new IOException("copy failed: " + e.getMessage());
+                    }
+                }
+                if (!ok) throw new IOException(serviceError(s));
                 try {
-                    s.deletePath(op.dest);
+                    s.touchMtime(op.dest, s.pathMtime(op.src));
                 } catch (Exception ignored) {
                 }
+                filesDone += Math.max(0, op.files);
+                bytesDone += Math.max(0L, op.bytes);
+                if (progress != null) progress.onProgress(filesDone, bytesDone);
             }
-            boolean ok;
-            if (op.directory) {
-                try {
-                    ok = s.copyDir(op.src, op.dest);
-                } catch (RemoteException e) {
-                    throw new IOException("copy failed: " + e.getMessage());
-                }
-            } else {
-                try {
-                    ok = s.copyFile(op.src, op.dest);
-                } catch (RemoteException e) {
-                    throw new IOException("copy failed: " + e.getMessage());
-                }
-            }
-            if (!ok) throw new IOException(serviceError(s));
-            try {
-                s.touchMtime(op.dest, s.pathMtime(op.src));
-            } catch (Exception ignored) {
-            }
-            filesDone += Math.max(0, op.files);
-            bytesDone += Math.max(0L, op.bytes);
-            if (progress != null) progress.onProgress(filesDone, bytesDone);
+        } finally {
+            invalidateCopyOps(ops, false);
         }
     }
 
     public static void mkdir(Context context, String path) throws IOException {
-        if (useShell(path)) {
-            throwIfShellFails("mkdir -p " + shellArg(path), "mkdir", 30);
-            return;
-        }
-        requireAllowed(path);
-        IFileService s = serviceSync(context);
         try {
-            if (!s.mkdir(path)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("mkdir failed: " + e.getMessage());
+            if (useShell(path)) {
+                throwIfShellFails("mkdir -p " + shellArg(path), "mkdir", 30);
+                return;
+            }
+            requireAllowed(path);
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.mkdir(path)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("mkdir failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(path);
         }
     }
 
     public static void delete(Context context, String path) throws IOException {
-        if (useShell(path)) {
-            if (PathGuards.isPathBlocked(path)) throw new IOException("Blocked: refusing to delete critical path");
-            throwIfShellFails("rm -rf " + shellArg(path), "delete", 120);
-            return;
-        }
-        requireAllowed(path);
-        if (isTopLevel(path)) throw new IOException("Refusing protected top-level path");
-        IFileService s = serviceSync(context);
         try {
-            if (!s.deletePath(path)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            if (deleteViaShell(path)) return;
-            throw e;
-        } catch (Exception e) {
-            if (deleteViaShell(path)) return;
-            throw new IOException("delete failed: " + e.getMessage());
+            if (useShell(path)) {
+                if (PathGuards.isPathBlocked(path)) throw new IOException("Blocked: refusing to delete critical path");
+                throwIfShellFails("rm -rf " + shellArg(path), "delete", 120);
+                return;
+            }
+            requireAllowed(path);
+            if (isTopLevel(path)) throw new IOException("Refusing protected top-level path");
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.deletePath(path)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                if (deleteViaShell(path)) return;
+                throw e;
+            } catch (Exception e) {
+                if (deleteViaShell(path)) return;
+                throw new IOException("delete failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(path);
         }
     }
 
@@ -997,55 +1108,59 @@ public final class ShizukuManager {
             }
         }
         int done = 0;
-        if (!shellPaths.isEmpty()) {
-            StringBuilder shell = new StringBuilder(ShellProgress.reportPid());
-            final int chunk = 32;
-            final AtomicBoolean failed =
-                    new AtomicBoolean(false);
-            ShellProgress.Listener relay = new ShellProgress.Listener() {
-                @Override
-                public void onProgress(int filesDone, long bytesDone) {
-                    if (progress != null) progress.onProgress(filesDone, bytesDone);
-                }
+        try {
+            if (!shellPaths.isEmpty()) {
+                StringBuilder shell = new StringBuilder(ShellProgress.reportPid());
+                final int chunk = 32;
+                final AtomicBoolean failed =
+                        new AtomicBoolean(false);
+                ShellProgress.Listener relay = new ShellProgress.Listener() {
+                    @Override
+                    public void onProgress(int filesDone, long bytesDone) {
+                        if (progress != null) progress.onProgress(filesDone, bytesDone);
+                    }
 
-                @Override
-                public void onFailure() {
-                    failed.set(true);
+                    @Override
+                    public void onFailure() {
+                        failed.set(true);
+                    }
+                };
+                for (int i = 0; i < shellPaths.size(); i += chunk) {
+                    int end = Math.min(shellPaths.size(), i + chunk);
+                    shell.append(" ; rm -rf --");
+                    for (int j = i; j < end; j++) shell.append(' ').append(shellArg(shellPaths.get(j)));
+                    shell.append(ShellProgress.reportFailure());
+                    shell.append(ShellProgress.reportAlways(end, 0L));
                 }
-            };
-            for (int i = 0; i < shellPaths.size(); i += chunk) {
-                int end = Math.min(shellPaths.size(), i + chunk);
-                shell.append(" ; rm -rf --");
-                for (int j = i; j < end; j++) shell.append(' ').append(shellArg(shellPaths.get(j)));
-                shell.append(ShellProgress.reportFailure());
-                shell.append(ShellProgress.reportAlways(end, 0L));
+                throwIfShellFails(shell.toString(), "delete", Math.max(30, shellPaths.size() * 30), relay, control);
+                if (failed.get()) throw new IOException("delete failed: some paths could not be removed");
+                done = shellPaths.size();
             }
-            throwIfShellFails(shell.toString(), "delete", Math.max(30, shellPaths.size() * 30), relay, control);
-            if (failed.get()) throw new IOException("delete failed: some paths could not be removed");
-            done = shellPaths.size();
-        }
-        if (service.isEmpty()) return;
-        IFileService s = serviceSync(context);
-        for (String path : service) {
-            try {
-                if (!s.deletePath(path)) throw new IOException(serviceError(s));
-            } catch (IOException e) {
-                if (deleteViaShell(path)) {
-                    done++;
-                    if (progress != null) progress.onProgress(done, 0L);
-                    continue;
+            if (service.isEmpty()) return;
+            IFileService s = serviceSync(context);
+            for (String path : service) {
+                try {
+                    if (!s.deletePath(path)) throw new IOException(serviceError(s));
+                } catch (IOException e) {
+                    if (deleteViaShell(path)) {
+                        done++;
+                        if (progress != null) progress.onProgress(done, 0L);
+                        continue;
+                    }
+                    throw e;
+                } catch (Exception e) {
+                    if (deleteViaShell(path)) {
+                        done++;
+                        if (progress != null) progress.onProgress(done, 0L);
+                        continue;
+                    }
+                    throw new IOException("delete failed: " + e.getMessage());
                 }
-                throw e;
-            } catch (Exception e) {
-                if (deleteViaShell(path)) {
-                    done++;
-                    if (progress != null) progress.onProgress(done, 0L);
-                    continue;
-                }
-                throw new IOException("delete failed: " + e.getMessage());
+                done++;
+                if (progress != null) progress.onProgress(done, 0L);
             }
-            done++;
-            if (progress != null) progress.onProgress(done, 0L);
+        } finally {
+            invalidatePaths(paths);
         }
     }
 
@@ -1099,31 +1214,35 @@ public final class ShizukuManager {
             }
         };
 
-        if (!shellPaths.isEmpty()) {
-            StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
-            for (String path : shellPaths) {
-                String arg = shellArg(path);
-                cmd.append(" ; find ").append(arg).append(" -depth -type d 2>/dev/null")
-                        .append(" | while IFS= read -r d; do rm -rf -- \"$d\" 2>/dev/null;")
-                        .append(" echo @@MPPROG 1 0; done");
-                cmd.append(" ; rm -rf -- ").append(arg).append(" ; echo @@MPPROG 1 0");
+        try {
+            if (!shellPaths.isEmpty()) {
+                StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
+                for (String path : shellPaths) {
+                    String arg = shellArg(path);
+                    cmd.append(" ; find ").append(arg).append(" -depth -type d 2>/dev/null")
+                            .append(" | while IFS= read -r d; do rm -rf -- \"$d\" 2>/dev/null;")
+                            .append(" echo @@MPPROG 1 0; done");
+                    cmd.append(" ; rm -rf -- ").append(arg).append(" ; echo @@MPPROG 1 0");
+                }
+                throwIfShellFails(cmd.toString(), "delete", Math.max(120, shellPaths.size() * 60), relay, control);
+                if (failed.get()) throw new IOException("delete failed: some paths could not be removed");
             }
-            throwIfShellFails(cmd.toString(), "delete", Math.max(120, shellPaths.size() * 60), relay, control);
-            if (failed.get()) throw new IOException("delete failed: some paths could not be removed");
-        }
 
-        if (service.isEmpty()) return;
-        IFileService s = serviceSync(context);
-        for (String path : service) {
-            try {
-                if (!s.deletePath(path)) throw new IOException(serviceError(s));
-            } catch (IOException e) {
-                if (!deleteViaShell(path)) throw e;
-            } catch (Exception e) {
-                if (!deleteViaShell(path)) throw new IOException("delete failed: " + e.getMessage());
+            if (service.isEmpty()) return;
+            IFileService s = serviceSync(context);
+            for (String path : service) {
+                try {
+                    if (!s.deletePath(path)) throw new IOException(serviceError(s));
+                } catch (IOException e) {
+                    if (!deleteViaShell(path)) throw e;
+                } catch (Exception e) {
+                    if (!deleteViaShell(path)) throw new IOException("delete failed: " + e.getMessage());
+                }
+                done[0]++;
+                if (progress != null) progress.onProgress(done[0], 0L);
             }
-            done[0]++;
-            if (progress != null) progress.onProgress(done[0], 0L);
+        } finally {
+            invalidatePaths(paths);
         }
     }
 
@@ -1171,59 +1290,72 @@ public final class ShizukuManager {
     }
 
     public static void rename(Context context, String oldPath, String newPath) throws IOException {
-        if (useShell(oldPath) || useShell(newPath)) {
-            try {
-                throwIfShellFails("mv " + shellArg(oldPath) + " " + shellArg(newPath), "rename", 120);
-            } catch (IOException e) {
-                if (!moveCompletedDespiteError(context,
-                        Collections.singletonList(new CopyOp(oldPath, newPath, false, false, 1, 0L)))) throw e;
-            }
-            return;
-        }
-        requireAllowed(oldPath);
-        requireAllowed(newPath);
-        if (isTopLevel(oldPath) || isTopLevel(newPath)) {
-            throw new IOException("Refusing protected top-level path");
-        }
-        IFileService s = serviceSync(context);
         try {
-            if (!s.renamePath(oldPath, newPath)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("rename failed: " + e.getMessage());
+            if (useShell(oldPath) || useShell(newPath)) {
+                try {
+                    throwIfShellFails("mv " + shellArg(oldPath) + " " + shellArg(newPath), "rename", 120);
+                } catch (IOException e) {
+                    if (!moveCompletedDespiteError(context,
+                            Collections.singletonList(new CopyOp(oldPath, newPath, false, false, 1, 0L)))) throw e;
+                }
+                return;
+            }
+            requireAllowed(oldPath);
+            requireAllowed(newPath);
+            if (isTopLevel(oldPath) || isTopLevel(newPath)) {
+                throw new IOException("Refusing protected top-level path");
+            }
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.renamePath(oldPath, newPath)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("rename failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(oldPath);
+            ShizukuListingCache.invalidateTree(newPath);
         }
     }
 
     public static void touch(Context context, String path) throws IOException {
-        if (useShell(path)) {
-            throwIfShellFails("touch " + shellArg(path), "touch", 30);
-            return;
-        }
-        requireAllowed(path);
-        IFileService s = serviceSync(context);
         try {
-            if (!s.touchPath(path)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("touch failed: " + e.getMessage());
+            if (useShell(path)) {
+                throwIfShellFails("touch " + shellArg(path), "touch", 30);
+                return;
+            }
+            requireAllowed(path);
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.touchPath(path)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("touch failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(path);
         }
     }
 
     public static void touchMtime(Context context, String path, long millis) throws IOException {
-        if (useShell(path)) {
-            if (!touchMtimeShell(path, millis)) throw new IOException("touch failed");
-            return;
-        }
-        requireAllowed(path);
-        IFileService s = serviceSync(context);
         try {
-            if (!s.touchMtime(path, millis)) throw new IOException(serviceError(s));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("touch failed: " + e.getMessage());
+            if (useShell(path)) {
+                if (!touchMtimeShell(path, millis)) throw new IOException("touch failed");
+                return;
+            }
+            requireAllowed(path);
+            IFileService s = serviceSync(context);
+            try {
+                if (!s.touchMtime(path, millis)) throw new IOException(serviceError(s));
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("touch failed: " + e.getMessage());
+            }
+        } finally {
+            ShizukuListingCache.invalidateTree(path);
         }
     }
 

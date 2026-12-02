@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">Koneksi FTP, WebDAV, dan SMB</string>
     <string name="tool_layout_subtitle">Periksa aplikasi dan tata letak di layar</string>
     <string name="tool_color_subtitle">Ambil warna dari layar mana pun</string>
-    <string name="tool_freestyle_subtitle">Buat dan edit komposisi visual</string>
     <string name="screen_ocr_title">Salin teks di layar</string>
     <string name="screen_ocr_subtitle">OCR offline untuk layar dan gambar</string>
 </resources>

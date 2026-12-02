@@ -3,9 +3,13 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.feature.diff.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -97,6 +101,9 @@ import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
 import io.github.abdurazaaqmohammed.feature.files.SidebarController;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
@@ -121,6 +128,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.lilincpp.github.libezftp.EZFtpFile;
@@ -246,6 +254,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
     private final BookmarkStore bookmarkStore = new BookmarkStore(this);
     private final SidebarController sidebar = new SidebarController(this);
+    private boolean lastCanGoBack;
+    private boolean lastCanGoForward;
+
+    public RightMenuController getRightMenu() { return rightMenu; }
+    public SidebarController getSidebar() { return sidebar; }
     /** Same-pane copy/move: long-press Copy/Move in the file menu, navigate, paste. */
     private final SamePanePasteController samePanePaste = new SamePanePasteController(this);
     private final BookmarksController bookmarksUI = new BookmarksController(this);
@@ -261,6 +274,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final ApkResultHandler apkResults = new ApkResultHandler(this);
     private final UpdateController updates = new UpdateController(this);
     private final PaneHighlightController paneHighlight = new PaneHighlightController(this);
+    private Snackbar activeArchivePasswordSnackbar;
+    private String pane1PasswordNoticeArchive;
+    private String pane2PasswordNoticeArchive;
 
     /**
      * Cold-start listing worker: listFiles/filter/sort run here so first paint
@@ -841,6 +857,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         bookmarksUI.moveBookmark(key, fromPath, toPath);
     }
 
+    public void saveBookmarkOrder(String key, List<File> ordered) {
+        bookmarksUI.saveBookmarkOrder(key, ordered);
+    }
+
     public RecyclerView getCurrentPane() {
         return findViewById(lastPaneSelected == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
     }
@@ -1379,7 +1399,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             });
             View addButton = findViewById(R.id.addButton);
-            addButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
             addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
                     Extensions.showMessage(this, R.string.network_ftp_create_unsupported);
@@ -1479,7 +1499,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
 
             View syncPaneButton = findViewById(R.id.syncPaneButton);
-            syncPaneButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(syncPaneButton, BottomBarShortcuts.ButtonId.SYNC);
             syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 if (a instanceof RemoteFilesArrayAdapter remote) {
@@ -1531,7 +1551,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             setupPluginToolbarButton();
 
             View upButton = findViewById(R.id.upButton);
-            upButton.setOnLongClickListener(this::showMsgOnLongPress);
+            bindBottomLongPress(upButton, BottomBarShortcuts.ButtonId.UP);
             upButton.setOnClickListener(v -> {
                 boolean isPane1 = lastPaneSelected == 1;
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
@@ -1731,8 +1751,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void setupNavigationButtons() {
         View backButton = findViewById(R.id.backButton);
         View forwardButton = findViewById(R.id.forwardButton);
-        backButton.setOnLongClickListener(this::showMsgOnLongPress);
-        forwardButton.setOnLongClickListener(this::showMsgOnLongPress);
+        bindBottomLongPress(backButton, BottomBarShortcuts.ButtonId.BACK);
+        bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
         backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
         forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
         updateNavigationButtons();
@@ -1837,9 +1857,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         clearSearchResults(adapter.pane1);
                     } else {
                         boolean handled = navigateOnBack && adapter.goUpOnBack();
-                        if (!handled && navigateOnBack) {
-                            handled = navigateBack(adapter.pane1);
-                        }
                         if (!handled) handleBackToExit();
                     }
                 } else if (!navigateOnBack) handleBackToExit();
@@ -1901,9 +1918,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public void applyNavButtons(boolean canGoBack, boolean canGoForward) {
-        findViewById(R.id.backButton).setEnabled(canGoBack);
-        findViewById(R.id.forwardButton).setEnabled(canGoForward);
-        findViewById(R.id.addButton).setEnabled(!(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter));
+        lastCanGoBack = canGoBack;
+        lastCanGoForward = canGoForward;
+        applyBottomButtonEnabled(R.id.backButton, canGoBack, BottomBarShortcuts.ButtonId.BACK);
+        applyBottomButtonEnabled(R.id.forwardButton, canGoForward, BottomBarShortcuts.ButtonId.FORWARD);
+        applyBottomButtonEnabled(R.id.addButton,
+                !(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter),
+                BottomBarShortcuts.ButtonId.ADD);
     }
 
     @Override
@@ -2292,6 +2313,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * on {@link #listingExecutor} and only bind here.
      */
     private void bindListedFolder(File folder, File[] files, boolean pane1, boolean addToHistory) {
+        clearArchivePasswordNotice(pane1);
         // Callers pass a fully sorted array (Arrays.sort + sortFiles); the
         // build-button scan below relies on that order for binarySearch.
         try {
@@ -2485,9 +2507,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
                 return;
             }
-            final ZipRead read;
+            final ZipRead[] readHolder = new ZipRead[1];
             try {
-                read = readZipFolder(zipFile, path);
+                ArchivePasswordPrompt.runWithPassword(
+                        this, zipFile, false,
+                        () -> handler.post(() -> {
+                            handler.removeCallbacks(showProgressRunnable);
+                            if (zipPm[0] != null) {
+                                try { zipPm[0].dismiss(); } catch (Exception ignored) {}
+                                zipPm[0] = null;
+                            }
+                        }),
+                        pw -> readHolder[0] = readZipFolder(zipFile, path, pw));
             } catch (OutOfMemoryError oom) {
                 // A huge central directory can exhaust the heap; an Error is
                 // not caught below and would crash instead of reporting.
@@ -2504,6 +2535,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
                 });
+                if (TransferCancelledException.isCancellation(e)) {
+                    return;
+                }
                 if (zipFile != null && !zipFile.exists()) {
                     File fallback = zipFile.getParentFile();
                     while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
@@ -2520,6 +2554,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
                 return;
             }
+            final ZipRead read = readHolder[0];
             try {
                 sortZipEntries(read.entries, zipFile.getPath() + "!" + path);
             } catch (Exception ignored) {
@@ -2569,9 +2604,42 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * for every browsable archive format — zip via the central directory, the
      * other formats through {@link ArchiveBrowseUtil}.
      */
-    private ZipRead readZipFolder(File zipFile, String path) throws IOException {
+    private ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException {
         List<ZipEntryInfo> entries = new ArrayList<>();
         ZipEntryInfo parent = null;
+        String[] nested = ArchiveBrowseUtil.isZipLike(zipFile) ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
+        if (nested != null) {
+            String payloadZipPath = nested[0];
+            String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
+            io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
+                    io.github.abdurazaaqmohammed.feature.payload.PayloadParser.getCached(cacheKey);
+            if (info == null) {
+                try (InputStream raw = ZipCompat.openEntry(zipFile, payloadZipPath, password);
+                     java.io.BufferedInputStream bis = new java.io.BufferedInputStream(raw)) {
+                    bis.mark(16);
+                    if (io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(bis)) {
+                        bis.reset();
+                        info = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.parse(bis, zipFile);
+                        io.github.abdurazaaqmohammed.feature.payload.PayloadParser.putCached(cacheKey, info);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            if (info != null) {
+                int lastSlash = payloadZipPath.lastIndexOf('/');
+                String parentFull = lastSlash != -1 ? payloadZipPath.substring(0, lastSlash + 1) : "";
+                parent = new ZipEntryInfo("..", parentFull, true, 0L, 0L, zipFile);
+                entries.add(parent);
+                for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
+                    String pName = pe.getFileName();
+                    String fullEntryPath = payloadZipPath + "/" + pName;
+                    ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
+                    if (isNotHidden(infoEntry)) entries.add(infoEntry);
+                }
+                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
+            }
+        }
+
         HashSet<String> seenDirs = new HashSet<>() {
         };
         {
@@ -2595,7 +2663,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             // with 100k+ entries tripled their footprint here.
             Map<String, long[]> dirStats = new HashMap<>();
             Map<String, ZipEntryInfo> dirEntries = new HashMap<>();
-            for (ArchiveBrowseUtil.RawEntry re : ArchiveBrowseUtil.listEntries(zipFile)) {
+            for (ArchiveBrowseUtil.RawEntry re : ArchiveBrowseUtil.listEntries(zipFile, password)) {
                 String entryPath = re.path();
                 if (!entryPath.startsWith(prefix) || entryPath.equals(prefix)) continue;
                 boolean isDir = re.isDirectory();
@@ -2630,10 +2698,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (info2 != null) info2.setAggregated(e.getValue()[0], e.getValue()[1]);
             }
         }
-        return new ZipRead(entries, parent);
+        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
     }
 
-    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent) {
+    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected) {
     }
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
@@ -2671,6 +2739,64 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (isCurrentPane) setMultiSelectModeUI(false);
             updateNavigationButtons();
         }
+        maybeShowArchivePasswordNotice(read, zipFile, pane1);
+    }
+
+    private void clearArchivePasswordNotice(boolean pane1) {
+        if (pane1) pane1PasswordNoticeArchive = null;
+        else pane2PasswordNoticeArchive = null;
+        if (activeArchivePasswordSnackbar != null) {
+            try {
+                activeArchivePasswordSnackbar.dismiss();
+            } catch (Exception ignored) {
+            }
+            activeArchivePasswordSnackbar = null;
+        }
+    }
+
+    private void maybeShowArchivePasswordNotice(ZipRead read, File zipFile, boolean pane1) {
+        if (zipFile == null || !read.passwordProtected) {
+            clearArchivePasswordNotice(pane1);
+            return;
+        }
+        String archiveKey = zipFile.getAbsolutePath() + ":" + zipFile.lastModified() + ":" + zipFile.length();
+        String prev = pane1 ? pane1PasswordNoticeArchive : pane2PasswordNoticeArchive;
+        if (ArchiveBrowseUtil.getCachedPassword(zipFile) != null) {
+            if (pane1) pane1PasswordNoticeArchive = archiveKey;
+            else pane2PasswordNoticeArchive = archiveKey;
+            return;
+        }
+        if (archiveKey.equals(prev)) return;
+        if (pane1) pane1PasswordNoticeArchive = archiveKey;
+        else pane2PasswordNoticeArchive = archiveKey;
+
+        View anchorRoot = findViewById(R.id.drawer_layout);
+        if (anchorRoot == null) anchorRoot = findViewById(android.R.id.content);
+        if (anchorRoot == null) return;
+        if (activeArchivePasswordSnackbar != null) {
+            try {
+                activeArchivePasswordSnackbar.dismiss();
+            } catch (Exception ignored) {
+            }
+        }
+        Snackbar sb = Snackbar.make(anchorRoot, R.string.archive_password_protected_notice, Snackbar.LENGTH_LONG);
+        View bottomBar = findViewById(R.id.bottomBar);
+        if (bottomBar != null) sb.setAnchorView(bottomBar);
+        sb.setAction(R.string.enter, v -> AppExecutors.io().execute(() -> {
+            try {
+                boolean unlocked = ArchivePasswordPrompt.promptAndCache(MainActivity.this, zipFile);
+                if (unlocked) {
+                    AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                            Extensions.showMessage(MainActivity.this, R.string.password_saved_for_session));
+                }
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                    if (!isFinishing() && !isDestroyed()) new ErrorUtil(MainActivity.this).showError(e);
+                });
+            }
+        }));
+        activeArchivePasswordSnackbar = sb;
+        sb.show();
     }
 
     private void updatePaneEmptyState(boolean pane1, boolean empty) {
@@ -2877,6 +3003,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void bindBottomLongPress(View view, BottomBarShortcuts.ButtonId buttonId) {
+        if (view == null) return;
+        view.setOnLongClickListener(v -> {
+            if (BottomBarShortcutExecutor.handleLongPress(this, v, buttonId)) {
+                return true;
+            }
+            return showMsgOnLongPress(v);
+        });
+    }
+
+    private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarShortcuts.ButtonId buttonId) {
+        View v = findViewById(viewId);
+        if (v != null) {
+            v.setEnabled(normalEnabled || BottomBarShortcutCatalog.hasCustom(this, buttonId));
+        }
     }
 
     private boolean showMsgOnLongPress(View v) {
@@ -3088,8 +3231,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             RecyclerView.Adapter<?> adapter = pane != null ? pane.getAdapter() : null;
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
-                if (filesAdapter.isInZip) loadZipFolderInPane(pane1 ? pane1Folder : pane2Folder, filesAdapter.currentZipPath, pane1, false);
-                else loadFolderInPaneAsync(pane1 ? pane1Folder : pane2Folder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
+                File targetFolder = pane1 ? pane1Folder : pane2Folder;
+                if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
+                else {
+                    if (targetFolder != null) ShizukuListingCache.invalidatePath(targetFolder.getAbsolutePath());
+                    loadFolderInPaneAsync(targetFolder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
+                }
             } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter && ftpAdapter.getItemCount() > 0)
                 fetchFtpDirAndLoad(ftpAdapter.getItem(0).remoteParent(), pane1);
             else if (adapter instanceof RemoteFilesArrayAdapter remote)
@@ -3628,7 +3775,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         paneHighlight.onPaneSelected(pane, true);
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
         boolean b = a instanceof MainFilesArrayAdapter;
-        findViewById(R.id.syncPaneButton).setEnabled(b || a instanceof RemoteFilesArrayAdapter);
+        applyBottomButtonEnabled(R.id.syncPaneButton,
+                b || a instanceof RemoteFilesArrayAdapter,
+                BottomBarShortcuts.ButtonId.SYNC);
         if (b) {
             MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) a;
             if (adapter.isInZip) {
@@ -3763,6 +3912,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             paneHighlight.attach();
             paneHighlight.reload();
+        } catch (Exception ignored) {
+        }
+        try {
+            applyNavButtons(lastCanGoBack, lastCanGoForward);
+            RecyclerView.Adapter<?> cur = getCurrentPane().getAdapter();
+            applyBottomButtonEnabled(R.id.syncPaneButton,
+                    cur instanceof MainFilesArrayAdapter || cur instanceof RemoteFilesArrayAdapter,
+                    BottomBarShortcuts.ButtonId.SYNC);
         } catch (Exception ignored) {
         }
         try {

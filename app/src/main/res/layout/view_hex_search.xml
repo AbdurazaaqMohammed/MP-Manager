@@ -3,160 +3,217 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="6dp">
 
+    <!-- Row 1: Search Input + Up/Down Navigation Arrows -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <EditText
+            android:id="@+id/searchValue"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:text="@string/search"
+            android:background="@drawable/bg_hex_search_input"
+            android:hint="@string/value_to_find"
+            android:imeOptions="actionSearch"
+            android:inputType="textNoSuggestions"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textColorHint="?attr/colorOnSurfaceVariant"
+            android:textSize="15sp" />
+
+        <ImageButton
+            android:id="@+id/btnSearchPrev"
+            android:layout_width="38dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/previous"
+            android:src="@drawable/arrow_drop_up_24px"
+            app:tint="?attr/colorPrimary" />
+
+        <ImageButton
+            android:id="@+id/btnSearchNext"
+            android:layout_width="38dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search"
+            android:src="@drawable/arrow_drop_down_24px"
+            app:tint="?attr/colorPrimary" />
 
         <ImageButton
             android:id="@+id/btnCloseSearch"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/close"
             android:src="@drawable/close_24px"
-            app:tint="?attr/colorOnSurfaceVariant"
-            />
+            app:tint="?attr/colorPrimary" />
     </LinearLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/searchValue"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/value_to_find"
-            android:inputType="text"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <AutoCompleteTextView
-        android:id="@+id/searchType"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/data_type"
-        android:inputType="none"
-        android:textSize="14sp" />
-
-    <CheckBox
-        android:id="@+id/searchBigEndian"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/big_endian"
-        android:textColor="?attr/colorOnSurface" />
-
+    <!-- Row 2: Data Type Dropdown + Big Endian Checkbox + Replace Toggle -->
     <LinearLayout
-        android:id="@+id/replaceHeaderRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/replaceExpandArrow"
+        <AutoCompleteTextView
+            android:id="@+id/searchType"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="▸"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="18sp"
-            tools:ignore="HardcodedText" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/replace"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:cursorVisible="false"
+            android:drawableEnd="@drawable/arrow_drop_down_24px"
+            android:drawablePadding="2dp"
+            android:drawableTint="?attr/colorOnSurfaceVariant"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:inputType="none"
+            android:minHeight="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp" />
+            android:textSize="14sp"
+            tools:ignore="LabelFor" />
+
+        <CheckBox
+            android:id="@+id/searchBigEndian"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:minHeight="36dp"
+            android:text="@string/big_endian"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="14sp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/replaceHeaderRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="36dp"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/replaceExpandArrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="▸"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="16sp"
+                tools:ignore="HardcodedText" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/replace"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- Expandable Replace Section -->
     <LinearLayout
         android:id="@+id/replaceArea"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="vertical"
         android:visibility="gone">
 
-        <com.google.android.material.textfield.TextInputLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <EditText
                 android:id="@+id/replaceValue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_hex_search_input"
                 android:hint="@string/replace_with"
-                android:inputType="text"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:imeOptions="actionDone"
+                android:inputType="textNoSuggestions"
+                android:maxLines="1"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textSize="15sp" />
 
-        <AutoCompleteTextView
-            android:id="@+id/replaceType"
+            <Button
+                android:id="@+id/btnDoReplace"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/replace"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/replace_data_type"
-            android:inputType="none"
-            android:textSize="14sp" />
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <CheckBox
-            android:id="@+id/replaceBigEndian"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/big_endian"
-            android:textColor="?attr/colorOnSurface" />
+            <AutoCompleteTextView
+                android:id="@+id/replaceType"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:drawableEnd="@drawable/arrow_drop_down_24px"
+                android:drawablePadding="2dp"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:inputType="none"
+                android:minHeight="36dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp"
+                tools:ignore="LabelFor" />
+
+            <CheckBox
+                android:id="@+id/replaceBigEndian"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:minHeight="36dp"
+                android:text="@string/big_endian"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnSearchNext"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="@string/search" />
-
-        <Button
-            android:id="@+id/btnSearchPrev"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:text="@string/previous" />
-    </LinearLayout>
-
-    <Button
-        android:id="@+id/btnDoReplace"
-        style="?attr/materialButtonOutlinedStyle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/replace" />
 </LinearLayout>

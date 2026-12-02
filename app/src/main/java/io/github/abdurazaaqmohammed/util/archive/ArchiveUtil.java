@@ -80,6 +80,10 @@ public class ArchiveUtil {
                 || lower.endsWith(".pak") || lower.endsWith(".mtz") || lower.endsWith(".whl")
                 || lower.endsWith(".unitypackage")
                 || lower.endsWith(".win") || lower.matches(".*\\.win\\d+$")
+                || lower.endsWith(".cpio") || lower.endsWith(".cpi")
+                || lower.endsWith(".deb") || lower.endsWith(".ar")
+                || lower.endsWith(".lz4")
+                || lower.equals("payload.bin") || lower.endsWith(".payload")
                 || SplitArchiveUtil.isSplitArchiveName(fileName);
     }
 
@@ -133,6 +137,7 @@ public class ArchiveUtil {
             case BZIP2:
             case XZ:
             case ZSTD:
+            case LZ4:
                 if (ArchiveBrowseUtil.isTarPayload(archive, type)) {
                     extractTar(ArchiveBrowseUtil.openTar(archive, type), archive, destDir, preserveTime, listener);
                 } else {
@@ -140,9 +145,90 @@ public class ArchiveUtil {
                             destDir, ArchiveBrowseUtil.stripCompressorExtension(archive.getName()), listener);
                 }
                 return;
+            case PAYLOAD:
+                extractPayload(archive, destDir, listener);
+                return;
+            case CPIO:
+                extractCpio(archive, destDir, preserveTime, listener);
+                return;
+            case AR:
+                extractAr(archive, destDir, preserveTime, listener);
+                return;
             default:
                 if (isMiuiOrAndroidBackup(archive)) extractBackupArchive(archive, destDir, preserveTime, listener);
                 else throw new IOException("Unsupported archive format: " + archive.getName());
+        }
+    }
+
+    private static void extractPayload(File archive, File destDir, FileUtils.TransferListener listener) throws IOException {
+        io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
+                io.github.abdurazaaqmohammed.feature.payload.PayloadParser.parse(archive);
+        for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
+            if (listener != null) listener.checkpoint();
+            File out = new File(destDir, pe.getFileName());
+            if (listener != null) listener.onFile(archive, out);
+            io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor.extractPartition(archive, info, pe, destDir, null);
+            if (listener != null) listener.onBytes(pe.size);
+        }
+    }
+
+    private static void extractCpio(File archive, File destDir, boolean preserveTime, FileUtils.TransferListener listener) throws IOException {
+        try (org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream cpio =
+                     new org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE))) {
+            org.apache.commons.compress.archivers.cpio.CpioArchiveEntry e;
+            byte[] buf = new byte[BUFFER_SIZE];
+            while ((e = cpio.getNextEntry()) != null) {
+                if (listener != null) listener.checkpoint();
+                String name = e.getName().replace('\\', '/');
+                if (name.isEmpty() || "TRAILER!!!".equals(name)) continue;
+                File target = resolveDestFile(destDir, name);
+                if (e.isDirectory()) {
+                    target.mkdirs();
+                } else if (!target.equals(destDir)) {
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    if (listener != null) listener.onFile(archive, target);
+                    try (OutputStream os = new FileOutputStream(target)) {
+                        int r;
+                        while ((r = cpio.read(buf)) != -1) {
+                            if (listener != null) listener.checkpoint();
+                            os.write(buf, 0, r);
+                            if (listener != null) listener.onBytes(r);
+                        }
+                    }
+                    if (preserveTime && e.getTime() > 0) target.setLastModified(e.getTime() * 1000);
+                }
+            }
+        }
+    }
+
+    private static void extractAr(File archive, File destDir, boolean preserveTime, FileUtils.TransferListener listener) throws IOException {
+        try (org.apache.commons.compress.archivers.ar.ArArchiveInputStream ar =
+                     new org.apache.commons.compress.archivers.ar.ArArchiveInputStream(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE))) {
+            org.apache.commons.compress.archivers.ar.ArArchiveEntry e;
+            byte[] buf = new byte[BUFFER_SIZE];
+            while ((e = ar.getNextEntry()) != null) {
+                if (listener != null) listener.checkpoint();
+                String name = e.getName().replace('\\', '/').trim();
+                if (name.isEmpty()) continue;
+                File target = resolveDestFile(destDir, name);
+                if (e.isDirectory()) {
+                    target.mkdirs();
+                } else if (!target.equals(destDir)) {
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    if (listener != null) listener.onFile(archive, target);
+                    try (OutputStream os = new FileOutputStream(target)) {
+                        int r;
+                        while ((r = ar.read(buf)) != -1) {
+                            if (listener != null) listener.checkpoint();
+                            os.write(buf, 0, r);
+                            if (listener != null) listener.onBytes(r);
+                        }
+                    }
+                    if (preserveTime && e.getLastModified() > 0) target.setLastModified(e.getLastModified() * 1000);
+                }
+            }
         }
     }
 
@@ -368,8 +454,12 @@ public class ArchiveUtil {
             // RAR file headers stay readable without the password (unless the
             // archive header itself is encrypted), so ask the library whether
             // any entry needs one instead of waiting for extraction to fail.
-            try (Archive rar = new Archive(archive)) {
-                return rar.isPasswordProtected();
+            try (Archive rar = ArchiveBrowseUtil.openRarArchive(archive, null)) {
+                if (rar.isPasswordProtected()) return true;
+                for (FileHeader fh : rar.getFileHeaders()) {
+                    if (fh.isEncrypted()) return true;
+                }
+                return false;
             } catch (RarException e) {
                 if (isPasswordError(e)) return true;
                 throw new IOException("Failed to read RAR archive", e);
@@ -378,18 +468,35 @@ public class ArchiveUtil {
         return false;
     }
 
+    /** Raised when an encrypted archive or entry requires or rejects a password. */
+    public static class ArchivePasswordException extends IOException {
+        public final boolean wrongPassword;
+
+        public ArchivePasswordException(boolean wrongPassword, String message) {
+            super(message);
+            this.wrongPassword = wrongPassword;
+        }
+
+        public ArchivePasswordException(boolean wrongPassword, String message, Throwable cause) {
+            super(message, cause);
+            this.wrongPassword = wrongPassword;
+        }
+    }
+
     /**
      * True when the failure is a password problem (missing or wrong), as
      * opposed to a corrupted archive or I/O error, so the caller can re-prompt.
      */
     public static boolean isPasswordError(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ArchivePasswordException) return true;
             if (t instanceof ZipException
                     && ((ZipException) t).getType() == ZipException.Type.WRONG_PASSWORD)
                 return true;
             if (t instanceof PasswordRequiredException) return true;
             if (t instanceof WrongPasswordException) return true;
             if (t instanceof UnsupportedRarEncryptedException) return true;
+            if (ArchivePasswordSession.isKnownPasswordMessage(t.getMessage())) return true;
             if (t == t.getCause()) break;
         }
         return false;
@@ -397,23 +504,33 @@ public class ArchiveUtil {
 
     private static void extractRar(File archive, File destDir, boolean preserveTime, char[] password,
                                    FileUtils.TransferListener listener) throws IOException {
-        String passStr = password == null ? null : new String(password);
-        File first = SplitArchiveUtil.isRarSplit(archive) ? SplitArchiveUtil.findFirstPart(archive) : archive;
-        try (Archive rar = (first != null && SplitArchiveUtil.isRarSplit(first))
-                ? new Archive(new com.github.junrar.volume.FileVolumeManager(first), null, passStr)
-                : (passStr == null ? new Archive(archive) : new Archive(archive, passStr))) {
+        boolean encryptedSeen = false;
+        try (Archive rar = ArchiveBrowseUtil.openRarArchive(archive, password)) {
+            if (rar.isPasswordProtected() && (password == null || password.length == 0)) {
+                throw new ArchivePasswordException(false, "RAR archive requires password");
+            }
             FileHeader fh;
             while ((fh = rar.nextFileHeader()) != null) {
                 if (listener != null) listener.checkpoint();
                 File out = resolveDestFile(destDir, fh.getFileName());
                 if (fh.isDirectory()) out.mkdirs();
                 else {
+                    if (fh.isEncrypted() || rar.isPasswordProtected()) {
+                        encryptedSeen = true;
+                        if (password == null || password.length == 0) {
+                            throw new ArchivePasswordException(false, "RAR archive requires password");
+                        }
+                    }
                     if (listener != null) listener.onFile(archive, out);
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
                         rar.extractFile(fh, os);
                         if (listener != null) listener.onBytes(Math.max(0L, fh.getFullUnpackSize()));
+                    } catch (Throwable extractErr) {
+                        //noinspection ResultOfMethodCallIgnored
+                        out.delete();
+                        throw extractErr;
                     }
                     if (preserveTime && fh.getMTime() != null) {
                         //noinspection ResultOfMethodCallIgnored
@@ -422,6 +539,10 @@ public class ArchiveUtil {
                 }
             }
         } catch (RarException e) {
+            if (ArchiveBrowseUtil.isRarPasswordException(encryptedSeen, e)) {
+                throw new ArchivePasswordException(password != null && password.length > 0,
+                        "Failed to extract RAR archive", e);
+            }
             throw new IOException("Failed to extract RAR archive", e);
         }
     }

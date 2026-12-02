@@ -2140,9 +2140,6 @@
 <string name="upper_case">बड़े अक्षर</string>
 <string name="hash_label">हैश</string>
 <string name="icon_saved">आइकॉन निर्यात हुआ: %1$s</string>
-<string name="free_style">फ़्री स्टाइल</string>
-<string name="select_images">इमेज चुनें</string>
-<string name="collage_saved">इमेज कोलाज सेव हुआ: %1$s</string>
 <string name="apply_crop">क्रॉप लागू करें</string>
 <string name="crop_canvas">क्रॉप कैनवस</string>
 <string name="split_file">विभाजित करें</string>

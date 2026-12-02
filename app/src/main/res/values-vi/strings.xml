@@ -2118,9 +2118,6 @@
     <string name="upper_case">Chữ in hoa</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Đã xuất biểu tượng tới %1$s</string>
-    <string name="free_style">Phong cách tự do</string>
-    <string name="select_images">Chọn ảnh</string>
-    <string name="collage_saved">Đã lưu ảnh ghép vào %1$s</string>
     <string name="apply_crop">Áp dụng cắt</string>
     <string name="crop_canvas">Khung cắt</string>
     <string name="split_file">Chia tệp</string>

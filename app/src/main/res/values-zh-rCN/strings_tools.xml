@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP、WebDAV 和 SMB 连接</string>
     <string name="tool_layout_subtitle">检查屏幕上的应用和布局</string>
     <string name="tool_color_subtitle">从任意屏幕取色</string>
-    <string name="tool_freestyle_subtitle">创建和编辑视觉作品</string>
     <string name="screen_ocr_title">复制屏幕上的文字</string>
     <string name="screen_ocr_subtitle">离线识别屏幕和图片中的文字</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal.ipc;
 
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.privilege.internal.ipc.ShizukuFileService;
 
 import android.content.ComponentName;
@@ -57,6 +59,7 @@ public final class ShizukuConnection {
         @Override
         public void onServiceDisconnected(ComponentName name) {
             service = null;
+            ShizukuListingCache.clearAll();
         }
     };
 
@@ -106,6 +109,8 @@ public final class ShizukuConnection {
             CountDownLatch waiting = latch;
             latch = null;
             if (waiting != null) waiting.countDown();
+            ShizukuListingCache.clearAll();
+            ShizukuShell.shutdownPool();
         }
     }
 }

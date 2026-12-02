@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP、WebDAV、SMB接続</string>
     <string name="tool_layout_subtitle">画面上のアプリとレイアウトを確認</string>
     <string name="tool_color_subtitle">画面上の色を取得</string>
-    <string name="tool_freestyle_subtitle">ビジュアル作品を作成・編集</string>
     <string name="screen_ocr_title">画面上のテキストをコピー</string>
     <string name="screen_ocr_subtitle">画面や画像をオフラインでOCR</string>
 </resources>

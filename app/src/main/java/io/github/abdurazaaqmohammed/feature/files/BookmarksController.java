@@ -735,12 +735,6 @@ public class BookmarksController {
                         if (fromPos < 0 || toPos < 0 || fromPos == toPos) return false;
                         Collections.swap(reorderItems, fromPos, toPos);
                         reorderAdapter.notifyItemMoved(fromPos, toPos);
-                        activeController.items.clear();
-                        activeController.items.addAll(reorderItems);
-                        persistBookmarkOrder(activeController);
-                         if (activeController.key.equals("bookmarks")) BookmarksController.this.bookmarks = activeController.items;
-                        activeController.adapter.notifyDataSetChanged();
-                        activity.refreshSidebar(activity.getSidebarSectionOrder());
                         return true;
                     }
 
@@ -771,6 +765,12 @@ public class BookmarksController {
                     public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder) {
                         super.clearView(rv, viewHolder);
                         viewHolder.itemView.setElevation(0f);
+                        activeController.items.clear();
+                        activeController.items.addAll(reorderItems);
+                        persistBookmarkOrder(activeController);
+                        if (activeController.key.equals("bookmarks")) BookmarksController.this.bookmarks = activeController.items;
+                        activeController.adapter.notifyDataSetChanged();
+                        activity.refreshSidebar(activity.getSidebarSectionOrder());
                     }
                 });
         touchHelper.attachToRecyclerView(recyclerView);
@@ -860,5 +860,24 @@ public class BookmarksController {
         controller.items.add(to, file);
         persistBookmarkOrder(controller);
         controller.adapter.notifyDataSetChanged();
+    }
+
+    /** Persists a full reordered bookmark list (for in-place sidebar drag). */
+    public void saveBookmarkOrder(String key, List<File> ordered) {
+        if (ordered == null) return;
+        BookmarkListController controller = key.equals("bookmarks")
+                ? mainBookmarkController : groupControllers.get(key);
+        if (controller != null) {
+            controller.items.clear();
+            controller.items.addAll(ordered);
+            persistBookmarkOrder(controller);
+            if ("bookmarks".equals(key)) this.bookmarks = controller.items;
+            controller.adapter.notifyDataSetChanged();
+        } else if ("bookmarks".equals(key)) {
+            this.bookmarks = new ArrayList<>(ordered);
+            store.saveBookmarks(ordered);
+        } else {
+            store.saveGroup(key, ordered);
+        }
     }
 }

@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP, WebDAV और SMB कनेक्शन</string>
     <string name="tool_layout_subtitle">स्क्रीन पर ऐप और लेआउट की जाँच करें</string>
     <string name="tool_color_subtitle">किसी भी स्क्रीन से रंग चुनें</string>
-    <string name="tool_freestyle_subtitle">दृश्य रचनाएँ बनाएँ और संपादित करें</string>
     <string name="screen_ocr_title">स्क्रीन पर मौजूद टेक्स्ट कॉपी करें</string>
     <string name="screen_ocr_subtitle">स्क्रीन और चित्रों के लिए ऑफ़लाइन OCR</string>
 </resources>

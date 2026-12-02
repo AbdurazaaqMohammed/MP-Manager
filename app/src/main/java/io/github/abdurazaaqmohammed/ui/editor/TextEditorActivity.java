@@ -1344,6 +1344,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
         props.root = Environment.getExternalStorageDirectory();
+        props.preferenceKey = "text_editor_save_copy";
         FilePickerDialog picker =
                 new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.save_copy));
