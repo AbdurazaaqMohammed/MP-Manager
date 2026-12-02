@@ -111,151 +111,204 @@ public class RightMenuController {
         for (String id : order) {
             if (hidden.contains(id)) continue;
             switch (id) {
-                case RightMenuOrder.FILTER:
-                    addRightDrawerItem(container, R.drawable.baseline_filter_list_24, activity.getString(R.string.filter), v -> {
-                        LinearLayout topBar = activity.findViewById(R.id.topBar);
-                        LinearLayout pathLayout = (LinearLayout) topBar.getChildAt(1);
-                        TextInputLayout filterBox = sortFilter.filterBarBox();
-                        EditText filterBar = filterBox.getEditText();
-                        if (pathLayout.getVisibility() == View.VISIBLE) {
-                            pathLayout.setVisibility(View.GONE);
-                            filterBox.setVisibility(View.VISIBLE);
-                            if (filterBar != null) {
-                                filterBar.requestFocus();
-                                filterBar.post(() -> {
-                                    try {
-                                        InputMethodManager imm = (InputMethodManager) activity.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
-                                        if (imm != null) imm.showSoftInput(filterBar, InputMethodManager.SHOW_IMPLICIT);
-                                    } catch (Exception ignored) {}
-                                });
-                            }
-                        } else {
-                            pathLayout.setVisibility(View.VISIBLE);
-                            filterBox.setVisibility(View.GONE);
-                            if (filterBar != null) filterBar.setText("");
-                            try {
-                                InputMethodManager imm = (InputMethodManager) activity.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
-                                if (imm != null) imm.hideSoftInputFromWindow(topBar.getWindowToken(), 0);
-                            } catch (Exception ignored) {}
-                        }
-                    });
-                    break;
-                case RightMenuOrder.SEARCH:
-                    addRightDrawerItem(container, R.drawable.baseline_search_24, activity.getString(R.string.search), v -> activity.showSearchDialog());
-                    break;
-                case RightMenuOrder.XML_SEARCH:
-                    addRightDrawerItem(container, R.drawable.baseline_search_24, activity.getString(R.string.xml_search), v -> fileSearch.showXmlSearchDialog());
-                    break;
                 case RightMenuOrder.SEARCH_RESULTS:
                     if (fileSearch.hasSearchResults()) {
-                        addRightDrawerItem(container, R.drawable.ic_eye_mt, activity.getString(R.string.search_results), v -> fileSearch.showLastSearchResultsDialog());
+                        addRightDrawerItem(container, R.drawable.ic_eye_mt, activity.getString(R.string.search_results), v -> executeAction(id));
                     }
                     break;
                 case RightMenuOrder.CLEAR_SEARCH:
                     if (inSearchMode) {
-                        addRightDrawerItem(container, R.drawable.close_24px, activity.getString(R.string.clear_search_results), v -> activity.clearSearchResults(activity.lastPaneSelected == 1));
+                        addRightDrawerItem(container, R.drawable.close_24px, activity.getString(R.string.clear_search_results), v -> executeAction(id));
                     }
                     break;
                 case RightMenuOrder.MINIMIZED_PROCESSES:
                     if (!MinimizedEditors.isEmpty()) {
-                        addRightDrawerItem(container, R.drawable.ic_arrow_up_mt, activity.getString(R.string.minimized_processes), v -> MinimizedEditors.showListDialog(activity));
+                        addRightDrawerItem(container, R.drawable.ic_arrow_up_mt, activity.getString(R.string.minimized_processes), v -> executeAction(id));
                     }
-                    break;
-                case RightMenuOrder.TASKS:
-                    addRightDrawerItem(container, R.drawable.baseline_task_24,
-                            activity.getString(R.string.tasks), v -> OperationTasksDialog.show(activity));
-                    break;
-                case RightMenuOrder.SELECT_ALL:
-                    addRightDrawerItem(container, R.drawable.baseline_select_all_24, activity.getString(R.string.menu_select_all), v -> {
-                        RecyclerView.Adapter a = activity.getCurrentPane().getAdapter();
-                        if (a instanceof MainFilesArrayAdapter) ((MainFilesArrayAdapter) a).selectAll();
-                    });
-                    break;
-                case RightMenuOrder.SORT:
-                    addRightDrawerItem(container, R.drawable.baseline_sort_24, activity.getString(R.string.sort), v -> activity.showSortDialog());
-                    break;
-                case RightMenuOrder.COMPARE_FOLDERS:
-                    addRightDrawerItem(container, R.drawable.baseline_compare_24, activity.getString(R.string.compare_folders), v -> activity.performFolderCompare());
                     break;
                 case RightMenuOrder.SHOW_SYSTEM_HIDDEN:
                     addRightDrawerCheckbox(container, R.drawable.visibility_off_24px,
                             activity.getString(R.string.menu_show_system_hidden),
                             prefs.getBoolean("show_system_hidden", false),
-                            (buttonView, isChecked) -> {
-                                prefs.edit().putBoolean("show_system_hidden", isChecked).apply();
-                                activity.reloadCurrentFolder();
-                            });
+                            (buttonView, isChecked) -> setHiddenPref(prefs, "show_system_hidden", isChecked));
                     break;
                 case RightMenuOrder.SHOW_MANUAL_HIDDEN:
                     addRightDrawerCheckbox(container, R.drawable.visibility_off_24px,
                             activity.getString(R.string.menu_show_manual_hidden),
                             prefs.getBoolean("show_manually_hidden", false),
-                            (buttonView, isChecked) -> {
-                                prefs.edit().putBoolean("show_manually_hidden", isChecked).apply();
-                                activity.reloadCurrentFolder();
-                            });
+                            (buttonView, isChecked) -> setHiddenPref(prefs, "show_manually_hidden", isChecked));
                     break;
-                case RightMenuOrder.SHOW_FOLDER_SIZE:
-                    addRightDrawerItem(container, R.drawable.folder_24px, activity.getString(R.string.show_folder_size), v -> {
-                        String[] folderSizeLabels = {
-                                activity.getString(R.string.folder_size_user_space),
-                                activity.getString(R.string.folder_size_all),
-                                activity.getString(R.string.folder_size_none)
-                        };
-                        int currentMode = UiPrefs.folderSizeMode(activity);
-                        if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_USER;
-                        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                                .setTitle(R.string.show_folder_size)
-                                .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
-                                    prefs.edit().putInt(UiPrefs.FOLDER_SIZE_KEY, which).apply();
-                                    d.dismiss();
-                                    activity.reloadCurrentFolder();
-                                })
-                                .create();
-                        dialog.setCanceledOnTouchOutside(true);
-                        dialog.show();
-                        Window win = dialog.getWindow();
-                        if (win != null) {
-                            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-                            int width = (int) (280 * dm.density);
-                            win.setLayout(Math.min((int) (dm.widthPixels * 0.75f), width), ViewGroup.LayoutParams.WRAP_CONTENT);
-                        }
-                    });
-                    break;
-                case RightMenuOrder.ADD_BOOKMARK:
-                    addRightDrawerItem(container, R.drawable.baseline_bookmark_24, activity.getString(R.string.menu_add_bookmark), v -> {
-                        boolean isPane1 = activity.lastPaneSelected == 1;
-                        File toBookmark = isPane1 ? activity.pane1Folder : activity.pane2Folder;
-                        activity.addBookmark(toBookmark);
-                        Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, toBookmark.getName()));
-                    });
-                    break;
-                case RightMenuOrder.SET_AS_HOME:
-                    addRightDrawerItem(container, R.drawable.baseline_home_24, activity.getString(R.string.set_as_home), v -> {
-                        boolean isPane1 = activity.lastPaneSelected == 1;
-                        PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                                .putString(isPane1 ? "home1" : "home2", (isPane1 ? activity.pane1Folder : activity.pane2Folder).getPath())
-                                .apply();
-                        Extensions.showMessage(activity, activity.rss.getString(R.string.set_as_home));
-                    });
-                    break;
-                case RightMenuOrder.SWAP_PANES:
-                    addRightDrawerItem(container, R.drawable.baseline_swap_horiz_24, activity.getString(R.string.menu_swap_panes), v -> {
-                        File temp = activity.pane1Folder;
-                        activity.pane1Folder = activity.pane2Folder;
-                        activity.pane2Folder = temp;
-                        activity.loadFolderInPane(activity.pane1Folder, true);
-                        activity.loadFolderInPane(activity.pane2Folder, false);
-                    });
-                    break;
-                case RightMenuOrder.PREFERENCES:
-                    addRightDrawerItem(container, R.drawable.baseline_settings_24, activity.getString(R.string.preferences), v -> activity.showSettingsDialog());
-                    break;
-                case RightMenuOrder.EXIT:
-                    addRightDrawerItem(container, R.drawable.baseline_exit_to_app_24, activity.getString(R.string.exit), v -> activity.exitApp());
+                default:
+                    addRightDrawerItem(container, RightMenuOrder.iconFor(id),
+                            RightMenuOrder.labelFor(activity, id), v -> executeAction(id));
                     break;
             }
         }
+    }
+
+    /** Executes any {@link RightMenuOrder} action directly (used by drawer rows and shortcuts). */
+    public boolean executeAction(String id) {
+        if (id == null) return false;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
+        boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
+                && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
+        switch (id) {
+            case RightMenuOrder.FILTER: {
+                LinearLayout topBar = activity.findViewById(R.id.topBar);
+                LinearLayout pathLayout = (LinearLayout) topBar.getChildAt(1);
+                TextInputLayout filterBox = sortFilter.filterBarBox();
+                EditText filterBar = filterBox.getEditText();
+                if (pathLayout.getVisibility() == View.VISIBLE) {
+                    pathLayout.setVisibility(View.GONE);
+                    filterBox.setVisibility(View.VISIBLE);
+                    if (filterBar != null) {
+                        filterBar.requestFocus();
+                        filterBar.post(() -> {
+                            try {
+                                InputMethodManager imm = (InputMethodManager) activity.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
+                                if (imm != null) imm.showSoftInput(filterBar, InputMethodManager.SHOW_IMPLICIT);
+                            } catch (Exception ignored) {}
+                        });
+                    }
+                } else {
+                    pathLayout.setVisibility(View.VISIBLE);
+                    filterBox.setVisibility(View.GONE);
+                    if (filterBar != null) filterBar.setText("");
+                    try {
+                        InputMethodManager imm = (InputMethodManager) activity.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
+                        if (imm != null) imm.hideSoftInputFromWindow(topBar.getWindowToken(), 0);
+                    } catch (Exception ignored) {}
+                }
+                return true;
+            }
+            case RightMenuOrder.SEARCH:
+                activity.showSearchDialog();
+                return true;
+            case RightMenuOrder.XML_SEARCH:
+                fileSearch.showXmlSearchDialog();
+                return true;
+            case RightMenuOrder.SEARCH_RESULTS:
+                if (fileSearch.hasSearchResults()) {
+                    fileSearch.showLastSearchResultsDialog();
+                } else {
+                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                }
+                return true;
+            case RightMenuOrder.CLEAR_SEARCH:
+                if (inSearchMode) {
+                    activity.clearSearchResults(activity.lastPaneSelected == 1);
+                } else {
+                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                }
+                return true;
+            case RightMenuOrder.MINIMIZED_PROCESSES:
+                if (!MinimizedEditors.isEmpty()) {
+                    MinimizedEditors.showListDialog(activity);
+                } else {
+                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                }
+                return true;
+            case RightMenuOrder.TASKS:
+                OperationTasksDialog.show(activity);
+                return true;
+            case RightMenuOrder.SELECT_ALL:
+                if (curAdapter instanceof MainFilesArrayAdapter) {
+                    ((MainFilesArrayAdapter) curAdapter).selectAll();
+                }
+                return true;
+            case RightMenuOrder.SORT:
+                activity.showSortDialog();
+                return true;
+            case RightMenuOrder.COMPARE_FOLDERS:
+                activity.performFolderCompare();
+                return true;
+            case RightMenuOrder.SHOW_SYSTEM_HIDDEN:
+                toggleHiddenPref(prefs, "show_system_hidden", R.string.menu_show_system_hidden);
+                return true;
+            case RightMenuOrder.SHOW_MANUAL_HIDDEN:
+                toggleHiddenPref(prefs, "show_manually_hidden", R.string.menu_show_manual_hidden);
+                return true;
+            case RightMenuOrder.SHOW_FOLDER_SIZE: {
+                String[] folderSizeLabels = {
+                        activity.getString(R.string.folder_size_user_space),
+                        activity.getString(R.string.folder_size_all),
+                        activity.getString(R.string.folder_size_none)
+                };
+                int currentMode = UiPrefs.folderSizeMode(activity);
+                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_USER;
+                AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.show_folder_size)
+                        .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
+                            prefs.edit().putInt(UiPrefs.FOLDER_SIZE_KEY, which).apply();
+                            d.dismiss();
+                            activity.reloadCurrentFolder();
+                        })
+                        .create();
+                dialog.setCanceledOnTouchOutside(true);
+                dialog.show();
+                Window win = dialog.getWindow();
+                if (win != null) {
+                    DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+                    int width = (int) (280 * dm.density);
+                    win.setLayout(Math.min((int) (dm.widthPixels * 0.75f), width), ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                return true;
+            }
+            case RightMenuOrder.ADD_BOOKMARK: {
+                boolean isPane1 = activity.lastPaneSelected == 1;
+                File toBookmark = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+                if (toBookmark != null) {
+                    activity.addBookmark(toBookmark);
+                    Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, toBookmark.getName()));
+                }
+                return true;
+            }
+            case RightMenuOrder.SET_AS_HOME: {
+                boolean isPane1 = activity.lastPaneSelected == 1;
+                File homeFolder = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+                if (homeFolder != null) {
+                    PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                            .putString(isPane1 ? "home1" : "home2", homeFolder.getPath())
+                            .apply();
+                    Extensions.showMessage(activity, activity.rss.getString(R.string.set_as_home));
+                }
+                return true;
+            }
+            case RightMenuOrder.SWAP_PANES: {
+                File temp = activity.pane1Folder;
+                activity.pane1Folder = activity.pane2Folder;
+                activity.pane2Folder = temp;
+                activity.loadFolderInPane(activity.pane1Folder, true);
+                activity.loadFolderInPane(activity.pane2Folder, false);
+                return true;
+            }
+            case RightMenuOrder.PREFERENCES:
+                activity.showSettingsDialog();
+                return true;
+            case RightMenuOrder.EXIT:
+                activity.exitApp();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void setHiddenPref(SharedPreferences prefs, String key, boolean isChecked) {
+        prefs.edit().putBoolean(key, isChecked).apply();
+        activity.reloadCurrentFolder();
+        if (activity.isSameLocationInPanes()) {
+            activity.reloadPane(activity.lastPaneSelected != 1, true);
+        }
+    }
+
+    private void toggleHiddenPref(SharedPreferences prefs, String key, int labelRes) {
+        boolean next = !prefs.getBoolean(key, false);
+        setHiddenPref(prefs, key, next);
+        Extensions.showMessage(activity, activity.getString(
+                next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
+                activity.getString(labelRes)));
+        build();
     }
 
     private void addRightDrawerCheckbox(LinearLayout container, int iconRes, String title, boolean initialValue, CompoundButton.OnCheckedChangeListener onChecked) {

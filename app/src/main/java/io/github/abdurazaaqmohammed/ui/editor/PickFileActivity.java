@@ -81,7 +81,7 @@ public class PickFileActivity extends BaseActivity {
         props.root = startDirectory();
         if (initialDirectory != null) props.offset = new File(initialDirectory);
         props.extensions = extensionsFor(intent);
-        props.preferenceKey = "saf_pick";
+        props.preferenceKey = tree ? "saf_pick_tree" : "saf_pick_file";
         props.restoreLastPath = initialDirectory == null;
 
         picker = new FilePickerDialog(this, props);

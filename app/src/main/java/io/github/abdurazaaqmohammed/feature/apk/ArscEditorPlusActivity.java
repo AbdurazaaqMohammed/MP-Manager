@@ -1318,6 +1318,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.FILE_SELECT;
         props.extensions = new String[]{".zip", ".apk", ".apks", ".xapk"};
+        props.preferenceKey = "arsc_import_zip";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.select_zip));
         picker.setDialogSelectionListener(files -> {
@@ -1375,6 +1376,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.preferenceKey = "arsc_export_strings";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.select_directory));
         picker.setDialogSelectionListener(files -> {
@@ -1413,6 +1415,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.FILE_SELECT;
         props.extensions = new String[]{".xml"};
+        props.preferenceKey = "arsc_import_strings";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.select_strings_file));
         picker.setDialogSelectionListener(files -> {
@@ -1514,6 +1517,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.preferenceKey = "arsc_export_entries";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.select_directory));
         picker.setDialogSelectionListener(files -> {
@@ -1531,6 +1535,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.preferenceKey = "arsc_export_entries";
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.select_directory));
         picker.setDialogSelectionListener(files -> {

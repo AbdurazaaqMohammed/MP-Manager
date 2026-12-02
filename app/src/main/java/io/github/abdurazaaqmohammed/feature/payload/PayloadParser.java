@@ -1,12 +1,18 @@
 package io.github.abdurazaaqmohammed.feature.payload;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * High-performance, zero-dependency parser for Android OTA payload.bin files.
@@ -15,6 +21,35 @@ import java.util.List;
 public final class PayloadParser {
 
     public static final byte[] MAGIC = {'C', 'r', 'A', 'U'};
+
+    private static final Map<String, PayloadInfo> infoCache = Collections.synchronizedMap(
+            new LinkedHashMap<String, PayloadInfo>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, PayloadInfo> eldest) {
+                    return size() > 16;
+                }
+            }
+    );
+
+    public static void invalidateCache(File file) {
+        if (file != null) {
+            infoCache.remove(file.getAbsolutePath());
+        }
+    }
+
+    public static void clearCache() {
+        infoCache.clear();
+    }
+
+    public static PayloadInfo getCached(String key) {
+        return key == null ? null : infoCache.get(key);
+    }
+
+    public static void putCached(String key, PayloadInfo info) {
+        if (key != null && info != null) {
+            infoCache.put(key, info);
+        }
+    }
 
     public static class PayloadInfo {
         public final File file;
@@ -48,68 +83,131 @@ public final class PayloadParser {
     private PayloadParser() {
     }
 
+    public static boolean isPayload(byte[] head, int len) {
+        return len >= 4 && head[0] == MAGIC[0] && head[1] == MAGIC[1] && head[2] == MAGIC[2] && head[3] == MAGIC[3];
+    }
+
+    public static boolean isPayload(InputStream in) {
+        if (in == null) return false;
+        try {
+            byte[] magic = new byte[4];
+            int n = in.read(magic);
+            return isPayload(magic, n);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     public static boolean isPayload(File file) {
         if (file == null || !file.isFile() || file.length() < 24) return false;
         try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
             byte[] magic = new byte[4];
             raf.readFully(magic);
-            return magic[0] == MAGIC[0] && magic[1] == MAGIC[1] && magic[2] == MAGIC[2] && magic[3] == MAGIC[3];
+            return isPayload(magic, 4);
         } catch (Exception ignored) {
             return false;
         }
     }
 
     public static PayloadInfo parse(File file) throws IOException {
-        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
-            byte[] magic = new byte[4];
-            raf.readFully(magic);
-            if (magic[0] != MAGIC[0] || magic[1] != MAGIC[1] || magic[2] != MAGIC[2] || magic[3] != MAGIC[3]) {
-                throw new IOException("Not a valid Android OTA payload: invalid CrAU magic");
-            }
+        if (file == null || !file.isFile()) {
+            throw new IOException("File does not exist: " + file);
+        }
+        String key = file.getAbsolutePath() + ":" + file.lastModified() + ":" + file.length();
+        PayloadInfo cached = infoCache.get(key);
+        if (cached != null) return cached;
 
-            long version = raf.readLong();
-            long manifestSize = raf.readLong();
-            long metadataSigSize = 0;
-            long headerLen = 4 + 8 + 8;
-            if (version >= 2) {
-                metadataSigSize = raf.readInt() & 0xFFFFFFFFL;
-                headerLen += 4;
-            }
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
+            PayloadInfo info = parse(in, file, 0);
+            infoCache.put(key, info);
+            return info;
+        }
+    }
 
-            if (manifestSize <= 0 || manifestSize > 64 * 1024 * 1024) {
-                throw new IOException("Invalid manifest size: " + manifestSize);
-            }
+    public static PayloadInfo parse(InputStream in, File fileRef) throws IOException {
+        return parse(in, fileRef, 0);
+    }
 
-            byte[] manifestBytes = new byte[(int) manifestSize];
-            raf.readFully(manifestBytes);
+    public static PayloadInfo parse(InputStream in, File fileRef, long baseOffsetInContainer) throws IOException {
+        byte[] magic = new byte[4];
+        readFully(in, magic, 0, 4);
+        if (magic[0] != MAGIC[0] || magic[1] != MAGIC[1] || magic[2] != MAGIC[2] || magic[3] != MAGIC[3]) {
+            throw new IOException("Not a valid Android OTA payload: invalid CrAU magic");
+        }
 
-            long dataOffsetBase = headerLen + manifestSize + metadataSigSize;
+        byte[] header = new byte[16];
+        readFully(in, header, 0, 16);
+        long version = readLongBE(header, 0);
+        long manifestSize = readLongBE(header, 8);
+        long metadataSigSize = 0;
+        long headerLen = 4 + 8 + 8;
+        if (version >= 2) {
+            byte[] sigBytes = new byte[4];
+            readFully(in, sigBytes, 0, 4);
+            metadataSigSize = readIntBE(sigBytes, 0) & 0xFFFFFFFFL;
+            headerLen += 4;
+        }
 
-            ByteBuffer buf = ByteBuffer.wrap(manifestBytes);
-            int blockSize = 4096;
-            List<PayloadEntry> partitions = new ArrayList<>();
+        if (manifestSize <= 0 || manifestSize > 64 * 1024 * 1024) {
+            throw new IOException("Invalid manifest size: " + manifestSize);
+        }
 
-            while (buf.hasRemaining()) {
-                long tag = readVarint(buf);
-                int fieldNum = (int) (tag >>> 3);
-                int wireType = (int) (tag & 0x07);
+        byte[] manifestBytes = new byte[(int) manifestSize];
+        readFully(in, manifestBytes, 0, (int) manifestSize);
 
-                if (fieldNum == 3 && wireType == 0) { // block_size
-                    blockSize = (int) readVarint(buf);
-                } else if (fieldNum == 13 && wireType == 2) { // repeated PartitionUpdate
-                    int len = (int) readVarint(buf);
-                    int limit = buf.position() + len;
-                    PayloadEntry entry = parsePartitionUpdate(buf, limit);
-                    if (entry != null) {
-                        partitions.add(entry);
-                    }
-                    buf.position(limit);
-                } else {
-                    skipField(buf, wireType);
+        long dataOffsetBase = baseOffsetInContainer + headerLen + manifestSize + metadataSigSize;
+
+        ByteBuffer buf = ByteBuffer.wrap(manifestBytes);
+        int blockSize = 4096;
+        List<PayloadEntry> partitions = new ArrayList<>();
+
+        while (buf.hasRemaining()) {
+            long tag = readVarint(buf);
+            int fieldNum = (int) (tag >>> 3);
+            int wireType = (int) (tag & 0x07);
+
+            if (fieldNum == 3 && wireType == 0) { // block_size
+                blockSize = (int) readVarint(buf);
+            } else if (fieldNum == 13 && wireType == 2) { // repeated PartitionUpdate
+                int len = (int) readVarint(buf);
+                int limit = buf.position() + len;
+                PayloadEntry entry = parsePartitionUpdate(buf, limit);
+                if (entry != null) {
+                    partitions.add(entry);
                 }
+                buf.position(limit);
+            } else {
+                skipField(buf, wireType);
             }
+        }
 
-            return new PayloadInfo(file, version, blockSize, manifestSize, metadataSigSize, dataOffsetBase, partitions);
+        return new PayloadInfo(fileRef, version, blockSize, manifestSize, metadataSigSize, dataOffsetBase, partitions);
+    }
+
+    private static long readLongBE(byte[] b, int off) {
+        return (((long) b[off] & 0xFF) << 56)
+                | (((long) b[off + 1] & 0xFF) << 48)
+                | (((long) b[off + 2] & 0xFF) << 40)
+                | (((long) b[off + 3] & 0xFF) << 32)
+                | (((long) b[off + 4] & 0xFF) << 24)
+                | (((long) b[off + 5] & 0xFF) << 16)
+                | (((long) b[off + 6] & 0xFF) << 8)
+                | ((long) b[off + 7] & 0xFF);
+    }
+
+    private static int readIntBE(byte[] b, int off) {
+        return ((b[off] & 0xFF) << 24)
+                | ((b[off + 1] & 0xFF) << 16)
+                | ((b[off + 2] & 0xFF) << 8)
+                | (b[off + 3] & 0xFF);
+    }
+
+    private static void readFully(InputStream in, byte[] buf, int off, int len) throws IOException {
+        int total = 0;
+        while (total < len) {
+            int r = in.read(buf, off + total, len - total);
+            if (r < 0) throw new IOException("Unexpected end of payload stream");
+            total += r;
         }
     }
 

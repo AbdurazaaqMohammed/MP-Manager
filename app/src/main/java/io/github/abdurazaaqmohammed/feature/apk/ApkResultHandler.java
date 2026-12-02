@@ -29,12 +29,14 @@ import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 import net.lingala.zip4j.model.enums.CompressionMethod;
+import net.lingala.zip4j.model.enums.EncryptionMethod;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -177,7 +179,8 @@ public class ApkResultHandler {
                                     try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
                                     List<String> addedNames = new ArrayList<>();
                                     byte[] preservedSigBlock = isApk ? ApkSignaturePreserver.extractSigningBlock(zipFile) : null;
-                                    try (ZipFile zf = new ZipFile(zipFile)) {
+                                    char[] cachedPassword = ArchiveBrowseUtil.getCachedPassword(zipFile);
+                                    try (ZipFile zf = ZipCompat.openZip(zipFile, cachedPassword)) {
                                         if (modifiedFileName.startsWith("classes") && modifiedFileName.endsWith(".dex")) {
                                             File modifiedFile = new File(path);
                                             File folder = modifiedFile.getParentFile();
@@ -232,6 +235,12 @@ public class ApkResultHandler {
                                                 zp.setCompressionMethod(store ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
                                                 if (!store) {
                                                     zp.setCompressionLevel(CompressionLevel.ULTRA);
+                                                }
+                                                if (cachedPassword != null && cachedPassword.length > 0
+                                                        && ((origHeader != null && origHeader.isEncrypted()) || zf.isEncrypted())) {
+                                                    zp.setEncryptFiles(true);
+                                                    EncryptionMethod em = origHeader != null ? origHeader.getEncryptionMethod() : EncryptionMethod.AES;
+                                                    zp.setEncryptionMethod(em != null && em != EncryptionMethod.NONE ? em : EncryptionMethod.AES);
                                                 }
                                                 if (entryName != null) zp.setFileNameInZip(entryName);
                                                 zf.addFile(path, zp);

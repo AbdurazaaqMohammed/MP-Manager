@@ -141,18 +141,36 @@ public final class ZipCompat {
      * name lookup matches the decoded names produced by {@link #listHeaders}.
      */
     public static InputStream openEntry(File zip, String entryName) throws IOException {
+        return openEntry(zip, entryName, null);
+    }
+
+    /** Like {@link #openEntry(File, String)} with an optional password for encrypted entries. */
+    public static InputStream openEntry(File zip, String entryName, char[] password) throws IOException {
         if (zip == null || entryName == null) throw new IOException("Missing archive or entry name");
         File target = SplitArchiveUtil.isZipSplit(zip) ? SplitArchiveUtil.findFirstPart(zip) : zip;
         if (target == null || !target.exists()) target = zip;
         ZipFile zf = null;
+        boolean encryptedEntry = false;
+        boolean hasPassword = password != null && password.length > 0;
         try {
-            zf = openZip(target);
+            zf = openZip(target, password);
             FileHeader fh = zf.getFileHeader(entryName);
             if (fh == null) throw new IOException("Entry not found: " + entryName);
-            return closeZipWithStream(zf, zf.getInputStream(fh));
+            encryptedEntry = fh.isEncrypted();
+            if (encryptedEntry && !hasPassword) {
+                throw new ArchiveUtil.ArchivePasswordException(false,
+                        "Encrypted entry requires password: " + entryName);
+            }
+            return closeZipWithStream(zf, zf.getInputStream(fh), encryptedEntry, hasPassword);
         } catch (IOException | RuntimeException zip4jFailure) {
             closeQuietly(zf);
-            if (isPasswordProblem(zip4jFailure)) throw asIoException(zip4jFailure);
+            if (isPasswordProblem(zip4jFailure) || zip4jFailure instanceof ArchiveUtil.ArchivePasswordException) {
+                throw asIoException(zip4jFailure);
+            }
+            if (encryptedEntry) {
+                throw new ArchiveUtil.ArchivePasswordException(hasPassword,
+                        "Failed to decrypt ZIP entry: " + entryName, zip4jFailure);
+            }
             try {
                 return openRawEntry(target, entryName);
             } catch (IOException directFailure) {
@@ -249,9 +267,22 @@ public final class ZipCompat {
      * zip4j streams read straight from the {@link ZipFile}'s file handle, so the
      * handle has to stay open for as long as the returned stream lives.
      */
-    private static InputStream closeZipWithStream(ZipFile zf, InputStream stream) {
+    private static InputStream closeZipWithStream(ZipFile zf, InputStream stream,
+                                                  boolean encryptedEntry, boolean hasPassword) {
         return new FilterInputStream(stream) {
             private boolean closed;
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                try {
+                    return super.read(b, off, len);
+                } catch (IOException e) {
+                    if (encryptedEntry && !isPasswordProblem(e)) {
+                        throw new ArchiveUtil.ArchivePasswordException(hasPassword, e.getMessage(), e);
+                    }
+                    throw e;
+                }
+            }
 
             @Override
             public void close() throws IOException {
@@ -259,6 +290,11 @@ public final class ZipCompat {
                 closed = true;
                 try {
                     super.close();
+                } catch (IOException e) {
+                    if (encryptedEntry && !isPasswordProblem(e)) {
+                        throw new ArchiveUtil.ArchivePasswordException(hasPassword, e.getMessage(), e);
+                    }
+                    throw e;
                 } finally {
                     try {
                         zf.close();
@@ -286,14 +322,23 @@ public final class ZipCompat {
 
     /** Extracts a single entry, flattening it into {@code outFile}. */
     public static void extractEntry(File zip, String entryName, File outFile) throws IOException {
+        extractEntry(zip, entryName, outFile, null);
+    }
+
+    /** Extracts a single entry using an optional password, deleting incomplete output on failure. */
+    public static void extractEntry(File zip, String entryName, File outFile, char[] password) throws IOException {
         File parent = outFile.getParentFile();
         if (parent != null) //noinspection ResultOfMethodCallIgnored
             parent.mkdirs();
-        try (InputStream in = openEntry(zip, entryName);
+        try (InputStream in = openEntry(zip, entryName, password);
              OutputStream out = new BufferedOutputStream(new FileOutputStream(outFile), COPY_BUFFER)) {
             byte[] buf = new byte[COPY_BUFFER];
             int n;
             while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+        } catch (IOException | RuntimeException e) {
+            //noinspection ResultOfMethodCallIgnored
+            outFile.delete();
+            throw e;
         }
     }
 

@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">اتصال‌های FTP، WebDAV و SMB</string>
     <string name="tool_layout_subtitle">بررسی برنامه و چیدمان روی صفحه</string>
     <string name="tool_color_subtitle">برداشت رنگ از هر صفحه</string>
-    <string name="tool_freestyle_subtitle">ایجاد و ویرایش ترکیب‌های بصری</string>
     <string name="screen_ocr_title">کپی متن روی صفحه</string>
     <string name="screen_ocr_subtitle">تشخیص آفلاین متن در صفحه‌ها و تصاویر</string>
 </resources>

@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">FTP, WebDAV ve SMB bağlantıları</string>
     <string name="tool_layout_subtitle">Ekrandaki uygulamayı ve düzeni inceleyin</string>
     <string name="tool_color_subtitle">Herhangi bir ekrandan renk seçin</string>
-    <string name="tool_freestyle_subtitle">Görsel kompozisyonlar oluşturun ve düzenleyin</string>
     <string name="screen_ocr_title">Ekrandaki metni kopyala</string>
     <string name="screen_ocr_subtitle">Ekranlar ve görseller için çevrimdışı OCR</string>
 </resources>

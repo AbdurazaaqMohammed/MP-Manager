@@ -23,14 +23,15 @@ import android.text.style.ForegroundColorSpan;
 import android.util.Base64;
 import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -236,11 +237,13 @@ public class HexEditorActivity extends BaseActivity {
 
     // Search panel state
     private void closeSearchPanel() {
+        if (searchValue != null) searchValue.setText("");
+        lastPattern = null;
+        lastMatchPos = -1;
         View focus = getCurrentFocus();
         if (focus != null) focus.clearFocus();
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null && focus != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
-        searchPanel.setVisibility(View.GONE);
     }
 
     /** Tap anywhere outside an open side panel dismisses it along with the keyboard. */
@@ -252,10 +255,8 @@ public class HexEditorActivity extends BaseActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && searchPanel != null && inspectorPanel != null) {
-            if (searchPanel.getVisibility() == View.VISIBLE && !isTouchInside(searchPanel, event)) {
-                closeSearchPanel();
-            } else if (inspectorPanel.getVisibility() == View.VISIBLE && !isTouchInside(inspectorPanel, event)) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && inspectorPanel != null) {
+            if (inspectorPanel.getVisibility() == View.VISIBLE && !isTouchInside(inspectorPanel, event)) {
                 inspectorPanel.setVisibility(View.GONE);
             }
         }
@@ -464,19 +465,31 @@ public class HexEditorActivity extends BaseActivity {
         replaceType = searchPanel.findViewById(R.id.replaceType);
         replaceBigEndian = searchPanel.findViewById(R.id.replaceBigEndian);
 
-        setupDropdown(searchType, idx -> {
+        setupDropdown(searchType, false, idx -> {
             searchTypeIndex = idx;
             searchBigEndian.setEnabled(endianApplies(idx));
         });
-        setupDropdown(replaceType, idx -> {
+        searchBigEndian.setEnabled(endianApplies(searchTypeIndex));
+        setupDropdown(replaceType, true, idx -> {
             replaceTypeIndex = idx;
             replaceBigEndian.setEnabled(endianApplies(idx));
         });
+        replaceBigEndian.setEnabled(endianApplies(replaceTypeIndex));
 
-        searchPanel.findViewById(R.id.btnCloseSearch).setOnClickListener(v -> closeSearchPanel());
+        View closeBtn = searchPanel.findViewById(R.id.btnCloseSearch);
+        if (closeBtn != null) closeBtn.setOnClickListener(v -> closeSearchPanel());
         searchPanel.findViewById(R.id.btnSearchNext).setOnClickListener(v -> findNext());
         searchPanel.findViewById(R.id.btnSearchPrev).setOnClickListener(v -> findPrev());
         searchPanel.findViewById(R.id.btnDoReplace).setOnClickListener(v -> replaceCurrentMatch());
+
+        searchValue.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                findNext();
+                return true;
+            }
+            return false;
+        });
 
         View headerRow = searchPanel.findViewById(R.id.replaceHeaderRow);
         View replaceArea = searchPanel.findViewById(R.id.replaceArea);
@@ -503,12 +516,26 @@ public class HexEditorActivity extends BaseActivity {
         void onTypeSelected(int index);
     }
 
-    private void setupDropdown(AutoCompleteTextView dropdown, TypeSelectedListener listener) {
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, DATA_TYPES);
-        dropdown.setAdapter(typeAdapter);
-        dropdown.setText(DATA_TYPES.get(0), false);
-        dropdown.setOnItemClickListener((parent, view, position, id) -> listener.onTypeSelected(position));
-        dropdown.setOnClickListener(v -> dropdown.showDropDown());
+    private void setupDropdown(AutoCompleteTextView dropdown, boolean isReplace, TypeSelectedListener listener) {
+        int initialIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
+        dropdown.setText(DATA_TYPES.get(initialIdx), false);
+        dropdown.setInputType(android.text.InputType.TYPE_NULL);
+        dropdown.setFocusable(false);
+        dropdown.setFocusableInTouchMode(false);
+        dropdown.setLongClickable(false);
+        dropdown.setClickable(true);
+        dropdown.setOnClickListener(v -> {
+            int currentIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(isReplace ? R.string.replace_data_type : R.string.data_type)
+                    .setSingleChoiceItems(DATA_TYPES.toArray(new CharSequence[0]), currentIdx, (dialog, which) -> {
+                        dropdown.setText(DATA_TYPES.get(which), false);
+                        listener.onTypeSelected(which);
+                        dialog.dismiss();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        });
     }
 
     private void setupHeader() {
@@ -1876,8 +1903,7 @@ public class HexEditorActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        if(inspectorPanel.getVisibility() == View.VISIBLE) inspectorPanel.setVisibility(View.GONE);
-        else if(searchPanel.getVisibility() == View.VISIBLE) closeSearchPanel();
+        if (inspectorPanel != null && inspectorPanel.getVisibility() == View.VISIBLE) inspectorPanel.setVisibility(View.GONE);
         else confirmDiscardAndFinish();
     }
 
@@ -1912,13 +1938,8 @@ public class HexEditorActivity extends BaseActivity {
         else if (id == R.id.action_save) saveChanges();
         else if (id == R.id.action_goto) showGotoDialog();
         else if (id == R.id.action_revert) revertChanges();
-        else if (id == R.id.action_search) {
-            if (searchPanel.getVisibility() == View.VISIBLE) closeSearchPanel();
-            else searchPanel.setVisibility(View.VISIBLE);
-            inspectorPanel.setVisibility(View.GONE);
-        } else if (id == R.id.action_inspector) {
+        else if (id == R.id.action_inspector) {
             inspectorPanel.setVisibility(inspectorPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
-            searchPanel.setVisibility(View.GONE);
             updateInspector();
         } else if (id == R.id.action_paste_from) showPasteFromDialog();
         else if (id == R.id.action_exit) confirmDiscardAndFinish();

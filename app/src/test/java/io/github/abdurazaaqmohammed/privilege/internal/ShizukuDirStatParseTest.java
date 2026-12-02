@@ -100,4 +100,32 @@ public class ShizukuDirStatParseTest {
         assertFalse(ShizukuFile.isAndroidDataPath(""));
         assertFalse(ShizukuFile.isAndroidDataPath((String) null));
     }
+
+    @Test
+    public void parseTraversableProbeOutputProducesReadableShizukuDirectories() {
+        String probeOut = String.join("\n",
+                io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths.ENTRY_MARKER + "anr",
+                "drwxrwxr-x 2 system system 3452 2026-11-27 22:51 /data/anr",
+                io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths.ENTRY_MARKER + "local",
+                "drwxr-x--x 11 root root 3452 2026-12-01 08:29 /data/local"
+        );
+        File[] files = LsListingSupport.parseTraversableProbeOutput("/data/", probeOut, true);
+        assertNotNull(files);
+        assertEquals(2, files.length);
+
+        ShizukuFile anr = (ShizukuFile) files[0];
+        assertEquals("/data/anr", anr.getAbsolutePath());
+        assertEquals("anr", anr.getName());
+        assertTrue(anr.isDirectory());
+        assertFalse(anr.isFile());
+        assertTrue(anr.canRead());
+        assertTrue(anr.hasStat());
+        assertEquals("rwxrwxr-x", anr.getMode());
+        assertTrue(anr.lastModified() > 0L);
+
+        ShizukuFile local = (ShizukuFile) files[1];
+        assertEquals("/data/local", local.getAbsolutePath());
+        assertTrue(local.isDirectory());
+        assertEquals("rwxr-x--x", local.getMode());
+    }
 }

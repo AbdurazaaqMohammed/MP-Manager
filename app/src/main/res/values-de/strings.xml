@@ -2140,9 +2140,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="upper_case">Großbuchstaben</string>
 <string name="hash_label">HASH</string>
 <string name="icon_saved">Symbol exportiert nach %1$s</string>
-<string name="free_style">Free Style</string>
-<string name="select_images">Bilder auswählen</string>
-<string name="collage_saved">Bildcollage gespeichert unter %1$s</string>
 <string name="apply_crop">Zuschnitt anwenden</string>
 <string name="crop_canvas">Zuschnitt-Leinwand</string>
 <string name="split_file">Teilen</string>

@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.editor;
 
 import java.util.function.UnaryOperator;
 
+import io.github.abdurazaaqmohammed.ui.editor.CodeFormatter;
 import io.github.rosemoe.sora.lang.format.AsyncFormatter;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.TextRange;
@@ -42,88 +43,7 @@ public final class StructuredCodeFormatter {
      * input unchanged when quotes or brackets are unbalanced.
      */
     public static String formatJson(String raw) {
-        if (raw == null || raw.isEmpty()) {
-            return raw;
-        }
-        int len = raw.length();
-        StringBuilder out = new StringBuilder(len + Math.min(len / 4, 4096));
-        boolean inString = false;
-        boolean escaped = false;
-        boolean sawToken = false;
-        int depth = 0;
-
-        for (int i = 0; i < len; i++) {
-            char c = raw.charAt(i);
-            if (inString) {
-                out.append(c);
-                if (escaped) {
-                    escaped = false;
-                } else if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inString = false;
-                }
-                continue;
-            }
-
-            if (Character.isWhitespace(c)) {
-                continue;
-            }
-            sawToken = true;
-            if (c == '"') {
-                inString = true;
-                out.append(c);
-            } else if (c == '{' || c == '[') {
-                char closing = (c == '{') ? '}' : ']';
-                int nextIdx = nextNonWhitespace(raw, i + 1);
-                if (nextIdx >= 0 && raw.charAt(nextIdx) == closing) {
-                    out.append(c).append(closing);
-                    i = nextIdx;
-                } else {
-                    out.append(c).append('\n');
-                    depth++;
-                    appendIndent(out, depth);
-                }
-            } else if (c == '}' || c == ']') {
-                depth--;
-                if (depth < 0) {
-                    return raw;
-                }
-                out.append('\n');
-                appendIndent(out, depth);
-                out.append(c);
-            } else if (c == ',') {
-                out.append(",\n");
-                appendIndent(out, depth);
-            } else if (c == ':') {
-                out.append(": ");
-            } else {
-                out.append(c);
-            }
-        }
-
-        if (!sawToken || inString || depth != 0) {
-            return raw;
-        }
-        if (raw.endsWith("\n")) {
-            out.append('\n');
-        }
-        return out.toString();
-    }
-
-    private static int nextNonWhitespace(String s, int from) {
-        for (int i = from; i < s.length(); i++) {
-            if (!Character.isWhitespace(s.charAt(i))) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static void appendIndent(StringBuilder out, int depth) {
-        for (int i = 0; i < depth; i++) {
-            out.append(INDENT_UNIT);
-        }
+        return CodeFormatter.formatJson(raw, INDENT_UNIT);
     }
 
     private static final class TransformFormatter extends AsyncFormatter {

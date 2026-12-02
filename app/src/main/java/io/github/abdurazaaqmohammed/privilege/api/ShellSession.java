@@ -20,6 +20,14 @@ public interface ShellSession {
 
     Result exec(String command);
 
+    /**
+     * Starts a streaming process with open stdin/stdout/stderr pipes.
+     * Returns {@code null} when this session does not support interactive processes.
+     */
+    default Process startProcess(String command) throws java.io.IOException {
+        return null;
+    }
+
     /** True when the backing privilege channel is granted and usable. */
     boolean isGranted();
 

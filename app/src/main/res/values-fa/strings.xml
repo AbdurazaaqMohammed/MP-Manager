@@ -2124,9 +2124,6 @@ com/gms/
     <string name="upper_case">حروف بزرگ</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">‏نماد به %1$s برون‌بری شد</string>
-    <string name="free_style">سبک آزاد</string>
-    <string name="select_images">انتخاب تصاویر</string>
-    <string name="collage_saved">‏کلاژ تصویر در %1$s ذخیره شد</string>
     <string name="apply_crop">اعمال برش</string>
     <string name="split_file">تقسیم</string>
     <string name="merge_split_files">ادغام پرونده‌های تقسیم‌شده</string>

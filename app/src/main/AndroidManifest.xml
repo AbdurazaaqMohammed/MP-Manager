@@ -292,18 +292,6 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name="io.github.abdurazaaqmohammed.feature.freestyle.FreeStylePickerActivity"
-            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:label="@string/free_style"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
-        <activity
-            android:name="io.github.abdurazaaqmohammed.feature.freestyle.FreeStyleCanvasActivity"
-            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:label="@string/free_style"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
         <!-- Direct picker entry point for resolvers that offer activities. -->
         <activity
             android:name="io.github.abdurazaaqmohammed.ui.editor.PickFileActivity"

@@ -2140,9 +2140,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="upper_case">Majuscules</string>
 <string name="hash_label">EMPREINTE</string>
 <string name="icon_saved">Icône exportée vers %1$s</string>
-<string name="free_style">Composition libre</string>
-<string name="select_images">Sélectionner des images</string>
-<string name="collage_saved">Collage d’images enregistré dans %1$s</string>
 <string name="apply_crop">Appliquer le recadrage</string>
 <string name="crop_canvas">Zone de recadrage</string>
 <string name="split_file">Diviser</string>

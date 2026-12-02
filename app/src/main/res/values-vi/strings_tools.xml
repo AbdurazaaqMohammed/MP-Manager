@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">Kết nối FTP, WebDAV và SMB</string>
     <string name="tool_layout_subtitle">Kiểm tra ứng dụng và bố cục trên màn hình</string>
     <string name="tool_color_subtitle">Lấy màu từ bất kỳ màn hình nào</string>
-    <string name="tool_freestyle_subtitle">Tạo và chỉnh sửa bố cục hình ảnh</string>
     <string name="screen_ocr_title">Sao chép văn bản trên màn hình</string>
     <string name="screen_ocr_subtitle">OCR ngoại tuyến cho màn hình và hình ảnh</string>
 </resources>
