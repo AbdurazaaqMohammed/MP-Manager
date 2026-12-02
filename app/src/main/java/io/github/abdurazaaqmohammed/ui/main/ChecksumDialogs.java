@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -248,7 +250,7 @@ public class ChecksumDialogs {
             File tmpFile = null;
             try {
                 tmpFile = File.createTempFile("zip_entry_", ".tmp", context.getCacheDir());
-                ArchiveBrowseUtil.extractEntry(zipFile, entryPath, tmpFile);
+                ArchivePasswordPrompt.extractEntry(context, zipFile, entryPath, tmpFile);
                 Map<String, String> hashes = HashUtil.hashAll(tmpFile);
                 if (out != null) {
                     out.clear();
@@ -264,7 +266,9 @@ public class ChecksumDialogs {
                 context.handler.post(() -> {
                     for (TextView tv : views.values()) tv.setText("—");
                 });
-                new ErrorUtil(context).showError(e);
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
             } finally {
                 if (tmpFile != null) tmpFile.delete();
             }
@@ -573,7 +577,7 @@ public class ChecksumDialogs {
                             ? manifestEntryPath.substring(0, manifestEntryPath.lastIndexOf('/')) : "";
                     File tmp = File.createTempFile("manifest_", ".tmp", context.getCacheDir());
                     try {
-                        ArchiveBrowseUtil.extractEntry(archive, manifestEntryPath, tmp);
+                        ArchivePasswordPrompt.extractEntry(context, archive, manifestEntryPath, tmp);
                         List<HashUtil.ManifestEntry> entries;
                         try (BufferedReader br = HashUtil.openManifestReader(new FileInputStream(tmp))) {
                             entries = HashUtil.parseManifest(algorithm, br);
@@ -582,7 +586,7 @@ public class ChecksumDialogs {
                             String zipPath = base.isEmpty() ? rel : base + "/" + rel;
                             final File f = File.createTempFile("zipchk_", ".bin", context.getCacheDir());
                             try {
-                                ArchiveBrowseUtil.extractEntry(archive, zipPath, f);
+                                ArchivePasswordPrompt.extractEntry(context, archive, zipPath, f);
                             } catch (Exception e) {
                                 //noinspection ResultOfMethodCallIgnored
                                 f.delete();
@@ -606,7 +610,9 @@ public class ChecksumDialogs {
                 });
             } catch (Exception e) {
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
             }
         });
     }

@@ -78,6 +78,14 @@
                 android:icon="@drawable/ic_hash_mt"
                 android:title="Toggle comment" />
             <item
+                android:id="@+id/compress_code"
+                android:icon="@drawable/ic_compress_code_mt"
+                android:title="@string/compress_code" />
+            <item
+                android:id="@+id/format_code"
+                android:icon="@drawable/ic_format_code_mt"
+                android:title="@string/format_code" />
+            <item
                 android:id="@+id/customize_edit_menu"
                 android:icon="@drawable/ic_setting_mt"
                 android:title="@string/customize" />

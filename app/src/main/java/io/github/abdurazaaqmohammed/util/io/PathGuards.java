@@ -53,13 +53,78 @@ public final class PathGuards {
             "/mnt", "/mnt/media_rw"
     };
 
+    public static String normalizePath(String path) {
+        if (path == null) return "";
+        return path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+    }
+
     public static boolean isRootOnlyPath(String path) {
         if (path == null) return false;
-        String normalized = path.endsWith("/") && path.length() > 1
-                ? path.substring(0, path.length() - 1) : path;
+        String normalized = normalizePath(path);
         for (String prefix : ROOT_ONLY_PREFIXES) {
             if (normalized.equals(prefix) || normalized.startsWith(prefix + "/")) return true;
         }
         return false;
+    }
+
+    /**
+     * Checks whether navigating "up" from {@code currentPath} to {@code targetPath} is
+     * valid for the current privilege level. Non-root browsing stops at user storage
+     * boundaries ({@code /storage/emulated/<id>}, {@code /storage/emulated}, {@code /sdcard},
+     * {@code /storage}, {@code /}) or unreadable parent directories, while root browsing
+     * climbs to {@code "/"} and stops there.
+     */
+    public static boolean canStepUpTo(String currentPath,
+                                        String targetPath,
+                                        boolean rootBrowseActive,
+                                        boolean targetCanRead,
+                                        boolean shizukuAllowedTarget) {
+        String tgt = normalizePath(targetPath);
+        if (tgt.isEmpty()) return false;
+        String cur = normalizePath(currentPath);
+        if (!cur.isEmpty() && cur.equals(tgt)) return false;
+
+        if (rootBrowseActive) {
+            return !"/".equals(cur);
+        }
+
+        if ("/".equals(cur)
+                || "/storage".equals(cur)
+                || "/storage/emulated".equals(cur)
+                || "/sdcard".equals(cur)
+                || cur.matches("^/storage/emulated/\\d+$")) {
+            return false;
+        }
+        if ("/storage/emulated".equals(tgt)) {
+            return false;
+        }
+        if ("/".equals(tgt) && !targetCanRead && !shizukuAllowedTarget) {
+            return false;
+        }
+        if ("/storage".equals(tgt) && !targetCanRead) {
+            return false;
+        }
+        return targetCanRead || shizukuAllowedTarget;
+    }
+
+    /**
+     * Returns {@code true} when Shizuku may step up into {@code targetPath}
+     * (binder-allowed app-private storage, traversable restricted system trees,
+     * root-side directories, or {@code /}), while never unlocking top-level
+     * user-storage wrappers ({@code /storage}, {@code /storage/emulated}, {@code /sdcard}).
+     */
+    public static boolean isShizukuUpTarget(String targetPath, boolean shizukuBinderAllowed) {
+        if (shizukuBinderAllowed) return true;
+        String tgt = normalizePath(targetPath);
+        if (tgt.isEmpty()) return false;
+        if ("/storage".equals(tgt)
+                || "/storage/emulated".equals(tgt)
+                || "/sdcard".equals(tgt)
+                || tgt.matches("^/storage/emulated/\\d+$")) {
+            return false;
+        }
+        return "/".equals(tgt)
+                || ShizukuTraversablePaths.isTraversableOrDescendant(tgt)
+                || isRootOnlyPath(tgt);
     }
 }

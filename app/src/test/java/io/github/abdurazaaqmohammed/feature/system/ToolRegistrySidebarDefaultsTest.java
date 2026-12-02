@@ -19,10 +19,10 @@ import java.util.List;
 public class ToolRegistrySidebarDefaultsTest {
 
     private static final List<String> HUB_ONLY = Arrays.asList(
-            "screen_ocr", "partition_dumper", "app_ops", "set_edit", "wifi", "frida_console", "free_style");
+            "screen_ocr", "partition_dumper", "app_ops", "set_edit", "wifi", "frida_console");
 
     @Test
-    public void sevenToolsAreNoLongerDefaultSidebarEntries() {
+    public void hubOnlyToolsAreNoLongerDefaultSidebarEntries() {
         for (String id : HUB_ONLY) {
             assertFalse("expected hub-only: " + id, ToolRegistry.isDefaultSidebarTool(id));
         }
@@ -36,7 +36,6 @@ public class ToolRegistrySidebarDefaultsTest {
         assertEquals("tools", sectionOf("set_edit"));
         assertEquals("plugins", sectionOf("wifi"));
         assertEquals("plugins", sectionOf("frida_console"));
-        assertEquals("plugins", sectionOf("free_style"));
     }
 
     private static String sectionOf(String id) {
@@ -50,13 +49,13 @@ public class ToolRegistrySidebarDefaultsTest {
     public void remainingDefaultToolsSectionIsUnchanged() {
         List<String> ids = ToolRegistry.sidebarIds("tools");
         assertEquals(Arrays.asList("tools", "extract", "documents", "recycle_bin",
-                "ftp_server", "network_client", "web_preview_studio"), ids);
+                "ftp_server", "network_client", "command_shell", "web_preview_studio"), ids);
     }
 
     @Test
     public void remainingDefaultPluginsSectionIsUnchanged() {
         List<String> ids = ToolRegistry.sidebarIds("plugins");
-        assertEquals(Arrays.asList("mcp_server", "command_shell", "logcat", "layout", "color_picker"), ids);
+        assertEquals(Arrays.asList("mcp_server", "logcat", "layout", "color_picker"), ids);
     }
 
     @Test
@@ -87,7 +86,6 @@ public class ToolRegistrySidebarDefaultsTest {
         assertEquals("partition_dumper", ToolRegistry.canonicalId("partitiondumper"));
         assertEquals("app_ops", ToolRegistry.canonicalId("app_ops"));
         assertEquals("set_edit", ToolRegistry.canonicalId("setedit"));
-        assertEquals("free_style", ToolRegistry.canonicalId("free_style"));
         assertEquals("screen_ocr", ToolRegistry.canonicalId("screen_ocr"));
     }
 

@@ -7,6 +7,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
+import android.os.SystemClock;
 import android.text.Layout;
 import android.util.AttributeSet;
 import android.view.ActionMode;
@@ -15,6 +16,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -96,6 +98,10 @@ public final class DiffSelectionOverlayView extends View {
     private float lastDragX;
     private float lastDragY;
     private boolean autoScrollScheduled;
+    private float touchSlop;
+    private float gestureDownX;
+    private float gestureDownY;
+    private boolean gestureCancelled;
 
     private int cachedColLeft = -1;
     private int cachedColRight = -1;
@@ -134,6 +140,7 @@ public final class DiffSelectionOverlayView extends View {
     private void init(Context context) {
         setWillNotDraw(false);
         float density = context.getResources().getDisplayMetrics().density;
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         handleRadius = 10f * density;
         float touchRadius = 32f * density;
         handleTouchRadiusSq = touchRadius * touchRadius;
@@ -180,6 +187,9 @@ public final class DiffSelectionOverlayView extends View {
 
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView r, int newState) {
+                if (newState != RecyclerView.SCROLL_STATE_IDLE && dragMode == DRAG_NONE) {
+                    cancelPendingGesture();
+                }
                 if (activeActionMode == null || dragMode != DRAG_NONE) return;
                 if (newState != RecyclerView.SCROLL_STATE_IDLE) {
                     hideActionModeTemporarily(2500);
@@ -192,9 +202,25 @@ public final class DiffSelectionOverlayView extends View {
         rv.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
             @Override
             public boolean onInterceptTouchEvent(@NonNull RecyclerView r, @NonNull MotionEvent e) {
-                gestureDetector.onTouchEvent(e);
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    gestureCancelled = false;
+                    gestureDownX = e.getX();
+                    gestureDownY = e.getY();
+                } else if (dragMode == DRAG_NONE && !gestureCancelled) {
+                    if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL) {
+                        cancelPendingGesture();
+                    } else if (action == MotionEvent.ACTION_MOVE) {
+                        double dist = Math.hypot(e.getX() - gestureDownX, e.getY() - gestureDownY);
+                        if (dist > touchSlop * 0.6f) {
+                            cancelPendingGesture();
+                        }
+                    }
+                }
+                if (!gestureCancelled) {
+                    gestureDetector.onTouchEvent(e);
+                }
                 if (dragMode == DRAG_LONG_PRESS) {
-                    int action = e.getActionMasked();
                     if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                         finishDragInteraction();
                     }
@@ -221,6 +247,24 @@ public final class DiffSelectionOverlayView extends View {
             public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
             }
         });
+    }
+
+    /** Cancels any armed long-press timer when an external pan/scroll takes over the gesture. */
+    public void cancelPendingGesture() {
+        gestureCancelled = true;
+        if (gestureDetector != null) {
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+            try {
+                gestureDetector.onTouchEvent(cancel);
+            } finally {
+                cancel.recycle();
+            }
+        }
+    }
+
+    public boolean isDragging() {
+        return dragMode != DRAG_NONE;
     }
 
     public boolean isSideSelected(int side) {
@@ -252,7 +296,8 @@ public final class DiffSelectionOverlayView extends View {
     }
 
     private void beginLongPressSelection(@NonNull MotionEvent e) {
-        if (recyclerView == null || host == null || host.getRowCount() == 0) return;
+        if (gestureCancelled || recyclerView == null || host == null || host.getRowCount() == 0) return;
+        if (recyclerView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return;
 
         View child = findChildNearY(e.getY());
         if (child == null) return;
@@ -576,7 +621,8 @@ public final class DiffSelectionOverlayView extends View {
                 startTipX = coords[0];
                 startLineTop = coords[1];
                 startLineBottom = coords[2];
-                startHandleVisible = startLineBottom >= 0 && startLineTop <= getHeight();
+                startHandleVisible = startLineBottom >= 0 && startLineTop <= getHeight()
+                        && startTipX >= scratchRect.left && startTipX <= scratchRect.right;
                 updateCachedColumnBounds(startVh, side, start.subLine);
                 if (startHandleVisible) {
                     float[] bulbCenter = computeBulbCenter(startTipX, startLineBottom, true);
@@ -594,7 +640,8 @@ public final class DiffSelectionOverlayView extends View {
                 endTipX = coords[0];
                 endLineTop = coords[1];
                 endLineBottom = coords[2];
-                endHandleVisible = endLineBottom >= 0 && endLineTop <= getHeight();
+                endHandleVisible = endLineBottom >= 0 && endLineTop <= getHeight()
+                        && endTipX >= scratchRect.left && endTipX <= scratchRect.right;
                 updateCachedColumnBounds(endVh, side, end.subLine);
                 if (endHandleVisible) {
                     float[] bulbCenter = computeBulbCenter(endTipX, endLineBottom, false);
@@ -612,7 +659,7 @@ public final class DiffSelectionOverlayView extends View {
         int safeOffset = Math.max(0, Math.min(offset, tv.getText().length()));
         int visualLine = layout.getLineForOffset(safeOffset);
         float primaryX = layout.getPrimaryHorizontal(safeOffset);
-        float tipX = scratchRect.left + tv.getTotalPaddingLeft() + primaryX;
+        float tipX = scratchRect.left + tv.getTotalPaddingLeft() + primaryX - tv.getScrollX();
         float topY = scratchRect.top + tv.getTotalPaddingTop() + layout.getLineTop(visualLine);
         float botY = scratchRect.top + tv.getTotalPaddingTop() + layout.getLineBottom(visualLine);
         return new float[]{tipX, topY, botY};
@@ -747,13 +794,13 @@ public final class DiffSelectionOverlayView extends View {
         lastContentRect.set(outRect);
     }
 
-    private void hideActionModeTemporarily(long durationMs) {
+    void hideActionModeTemporarily(long durationMs) {
         if (activeActionMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             activeActionMode.hide(durationMs);
         }
     }
 
-    private void revealActionMode() {
+    void revealActionMode() {
         if (activeActionMode == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             activeActionMode.hide(0);

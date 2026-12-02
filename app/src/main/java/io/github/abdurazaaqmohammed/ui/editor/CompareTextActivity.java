@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -64,6 +65,7 @@ public class CompareTextActivity extends BaseActivity {
 
     private static final int REQUEST_EXPORT_DIFF = 4201;
     private static final String PREF_FILE = "compare_text_prefs";
+    private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
 
     /** Layout used by the diff view. */
@@ -123,7 +125,14 @@ public class CompareTextActivity extends BaseActivity {
         diffContainer = findViewById(R.id.text_diff_container);
         progressBar = findViewById(R.id.text_compare_progress);
         diffCanvasView = findViewById(R.id.text_diff_canvas);
-        wordWrap = getSharedPreferences(PREF_FILE, MODE_PRIVATE).getBoolean(PREF_WORD_WRAP, true);
+        SharedPreferences textPrefs = getSharedPreferences(PREF_FILE, MODE_PRIVATE);
+        String savedMode = textPrefs.getString(PREF_VIEW_MODE, ViewMode.SIDE_BY_SIDE.name());
+        try {
+            viewMode = ViewMode.valueOf(savedMode);
+        } catch (Exception ignored) {
+            viewMode = ViewMode.SIDE_BY_SIDE;
+        }
+        wordWrap = textPrefs.getBoolean(PREF_WORD_WRAP, true);
         diffCanvasView.setWordWrap(wordWrap);
         diffListView = findViewById(R.id.text_diff_list);
         emptyView = findViewById(R.id.text_diff_empty);
@@ -131,6 +140,7 @@ public class CompareTextActivity extends BaseActivity {
         searchInput = findViewById(R.id.text_search_input);
 
         diffAdapter = new DiffAdapter();
+        diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
 
@@ -768,6 +778,8 @@ public class CompareTextActivity extends BaseActivity {
 
     private void setViewMode(ViewMode mode) {
         viewMode = mode;
+        getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                .putString(PREF_VIEW_MODE, mode.name()).apply();
         diffAdapter.setUnified(isUnified());
         diffAdapter.notifyDataSetChanged();
         syncActiveViewVisibility();
@@ -850,8 +862,12 @@ public class CompareTextActivity extends BaseActivity {
                 side.newText.setText(DualDiffCanvasView.sanitizeDisplayText(line.newLine));
                 side.old.setBackgroundColor(backgroundColor(line.tag, true));
                 side.newText.setBackgroundColor(backgroundColor(line.tag, false));
+                side.old.setHorizontallyScrolling(!wordWrap);
+                side.newText.setHorizontallyScrolling(!wordWrap);
             } else if (holder instanceof UnifiedHolder unifiedHolder) {
                 bindUnified(unifiedHolder, line);
+                unifiedHolder.textOld.setHorizontallyScrolling(!wordWrap);
+                unifiedHolder.textNew.setHorizontallyScrolling(!wordWrap);
             }
         }
 

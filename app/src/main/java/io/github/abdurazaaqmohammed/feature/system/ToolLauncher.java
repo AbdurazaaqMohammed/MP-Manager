@@ -12,7 +12,6 @@ import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
-import io.github.abdurazaaqmohammed.feature.freestyle.FreeStylePickerActivity;
 import io.github.abdurazaaqmohammed.feature.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
@@ -82,7 +81,6 @@ public final class ToolLauncher {
             case "command_shell" -> CommandShellActivity.class;
             case "app_ops" -> AppOpsActivity.class;
             case "set_edit" -> SetEditActivity.class;
-            case "free_style" -> FreeStylePickerActivity.class;
             case "web_preview_studio" -> WebPreviewStudioActivity.class;
             case "web_live_reload" -> LiveReloadActivity.class;
             case "web_responsive_inspector" -> ResponsiveInspectorActivity.class;

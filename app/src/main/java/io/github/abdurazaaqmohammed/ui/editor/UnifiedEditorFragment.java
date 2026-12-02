@@ -1528,16 +1528,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         for (int i = 0; i < baseOptions.length; i++) {
             popupMenu.getMenu().add(0, i, 0, baseOptions[i]).setIcon(baseIcons[i]);
         }
-        if (isSmali) {
-            popupMenu.getMenu().add(0, 12, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
-        }
-        popupMenu.getMenu().add(0, 13, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
+        popupMenu.getMenu().add(0, EDIT_ACTION_TOGGLE_COMMENT, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
+        popupMenu.getMenu().add(0, EDIT_ACTION_COMPRESS_CODE, 0, R.string.compress_code).setIcon(R.drawable.ic_compress_code_mt);
+        popupMenu.getMenu().add(0, EDIT_ACTION_FORMAT_CODE, 0, R.string.format_code).setIcon(R.drawable.ic_format_code_mt);
+        popupMenu.getMenu().add(0, EDIT_ACTION_CUSTOMIZE, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
         popupMenu.setOnMenuItemClickListener(item -> {
             executeEditAction(item.getItemId());
             return true;
         });
         popupMenu.show();
     }
+
+    private static final int EDIT_ACTION_TOGGLE_COMMENT = 12;
+    private static final int EDIT_ACTION_COMPRESS_CODE = 13;
+    private static final int EDIT_ACTION_FORMAT_CODE = 14;
+    private static final int EDIT_ACTION_CUSTOMIZE = 15;
 
     private void executeEditAction(int which) {
         Cursor cursor = editor.getCursor();
@@ -1593,13 +1598,93 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 if (line == rightLine) decreaseIndent(content, line);
                 else { content.beginBatchEdit(); for (int i = line; i <= rightLine; i++) decreaseIndent(content, i); content.endBatchEdit(); }
                 break;
-            case 12:
+            case EDIT_ACTION_TOGGLE_COMMENT:
                 toggleComment();
                 break;
-            case 13:
+            case EDIT_ACTION_COMPRESS_CODE:
+                compressCurrentDocument();
+                break;
+            case EDIT_ACTION_FORMAT_CODE:
+                formatCurrentDocument();
+                break;
+            case EDIT_ACTION_CUSTOMIZE:
                 startActivity(new Intent(requireContext(), EditFloatingMenusActivity.class));
                 break;
+            default:
+                if (which == R.id.compress_code) compressCurrentDocument();
+                else if (which == R.id.format_code) formatCurrentDocument();
+                break;
         }
+    }
+
+    public void formatCurrentDocument() {
+        transformCurrentDocument(false);
+    }
+
+    public void compressCurrentDocument() {
+        transformCurrentDocument(true);
+    }
+
+    private void transformCurrentDocument(boolean compress) {
+        if (editor == null) return;
+        Activity act = getActivity();
+        if (!editor.isEditable()) {
+            if (act != null) Extensions.showMessage(act, getString(R.string.read_only));
+            return;
+        }
+        if (loadingProgress != null) loadingProgress.setVisibility(View.VISIBLE);
+        if (act != null) {
+            Extensions.showMessage(act, getString(compress ? R.string.compressing_code : R.string.formatting_code));
+        }
+
+        final String code = getCode();
+        Context ctx = getContext();
+        final String currentScope = ctx != null ? currentEffectiveScope(ctx) : null;
+        final String name = fileName != null ? fileName : title;
+        int tabSize = 4;
+        if (!compress && ctx != null) {
+            try {
+                tabSize = Integer.parseInt(ctx.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE)
+                        .getString("pref_tab_size", "4"));
+            } catch (Exception ignored) {}
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tabSize; i++) sb.append(' ');
+        final String indent = sb.toString();
+
+        AppExecutors.io().execute(() -> {
+            try {
+                String result = compress
+                        ? CodeFormatter.compress(code, name, currentScope)
+                        : CodeFormatter.format(code, name, currentScope, indent);
+                AppExecutors.runOnUiIfAlive(act, () -> {
+                    if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
+                    if (editor == null || !isAdded()) return;
+                    if (result != null && !result.equals(code)) {
+                        Content content = editor.getText();
+                        content.beginBatchEdit();
+                        try {
+                            int lastLine = content.getLineCount() - 1;
+                            int lastCol = content.getColumnCount(lastLine);
+                            content.replace(0, 0, lastLine, lastCol, result);
+                        } finally {
+                            content.endBatchEdit();
+                        }
+                    }
+                    if (act != null) {
+                        Extensions.showMessage(act, getString(compress ? R.string.code_compressed : R.string.code_formatted));
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(act, () -> {
+                    if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
+                    if (act != null && isAdded()) {
+                        String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        Extensions.showMessage(act, getString(R.string.format_failed, msg));
+                    }
+                });
+            }
+        });
     }
 
     private void toggleComment() {
@@ -1607,16 +1692,36 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         Cursor cursor = editor.getCursor();
         int line = cursor.getLeftLine();
         int rightLine = cursor.getRightLine();
-        for (int i = line; i <= rightLine; i++) {
-            String lt = content.getLineString(i);
-            String trimmed = lt.trim();
-            if (trimmed.startsWith("#")) {
-                int idx = lt.indexOf('#');
-                content.delete(i, idx, i, idx + 1);
-            } else {
-                int indent = lt.length() - lt.trim().length();
-                content.insert(i, Math.max(indent, 0), "#");
+        String commentPrefix = isSmali ? "#" : "//";
+        String targetName = (fileName != null ? fileName : title);
+        if (targetName != null) {
+            String lower = targetName.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".smali")
+                    || lower.endsWith(".properties") || lower.endsWith(".prop") || lower.endsWith(".conf")
+                    || lower.endsWith(".ini") || lower.endsWith(".yaml") || lower.endsWith(".yml")) {
+                commentPrefix = "#";
             }
+        }
+        content.beginBatchEdit();
+        try {
+            for (int i = line; i <= rightLine; i++) {
+                String lt = content.getLineString(i);
+                String trimmed = lt.trim();
+                if (trimmed.startsWith("#")) {
+                    int idx = lt.indexOf('#');
+                    int delLen = (idx + 1 < lt.length() && lt.charAt(idx + 1) == ' ') ? 2 : 1;
+                    content.delete(i, idx, i, idx + delLen);
+                } else if (trimmed.startsWith("//")) {
+                    int idx = lt.indexOf("//");
+                    int delLen = (idx + 2 < lt.length() && lt.charAt(idx + 2) == ' ') ? 3 : 2;
+                    content.delete(i, idx, i, idx + delLen);
+                } else {
+                    int indent = lt.length() - trimmed.length();
+                    content.insert(i, Math.max(indent, 0), commentPrefix + " ");
+                }
+            }
+        } finally {
+            content.endBatchEdit();
         }
     }
 
@@ -2195,8 +2300,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Re-detects and applies highlighting from the current file name / axml flag. */
     public void applyAutoSyntax() {
         if (isSmali) return;
-        if (largeFileMode) { applySyntax(null); return; }
-        applySyntax(resolveAutoScope());
+        String autoScope = resolveAutoScope();
+        if (largeFileMode) {
+            if ("source.json".equals(autoScope) || "text.xml".equals(autoScope)) {
+                applySyntax(autoScope);
+            } else {
+                applySyntax(null);
+            }
+            return;
+        }
+        applySyntax(autoScope);
     }
 
     @Nullable
@@ -2293,7 +2406,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies a TextMate scope (null = plain text), loading the grammar lazily off-thread. */
     public void applySyntax(String scope) {
         if (editor == null) return;
-        if (largeFileMode) scope = null;
         // Theme/pack state changed since the last application: the recorded
         // applied language still belongs to the PREVIOUS TextMate registry, so
         // the same-scope SKIP_APPLIED shortcut would keep serving the old pack
@@ -2350,7 +2462,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     syntaxPolicy.onResultDropped(generation);
                     return;
                 }
-                if (syntaxPolicy.isCurrent(generation) && !largeFileMode) {
+                if (syntaxPolicy.isCurrent(generation)) {
                     if (language != null) {
                         setTextMateLanguage(language, languageRegistry, generation);
                     } else {

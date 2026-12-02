@@ -1,12 +1,25 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
+import android.view.MenuItem;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ListAdapter;
+import android.widget.ListView;
 import android.widget.PopupMenu;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.view.menu.ActionMenuItemView;
+import androidx.appcompat.view.menu.MenuPopupHelper;
+import androidx.appcompat.widget.ActionMenuView;
+import androidx.appcompat.widget.Toolbar;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
- * PopupMenu helpers. Extracted from MainActivity.forceShowIcons.
+ * PopupMenu and Toolbar overflow helpers. Extracted from MainActivity.forceShowIcons.
  */
 public final class PopupMenus {
 
@@ -24,5 +37,150 @@ public final class PopupMenus {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Installs a long-press handler on {@code toolbar}'s overflow popup so holding the row
+     * belonging to {@code targetMenuItemId} runs {@code onLongPress} instead of triggering click.
+     */
+    public static void installOverflowItemLongClick(@NonNull Toolbar toolbar,
+                                                    int targetMenuItemId,
+                                                    @NonNull Runnable onLongPress) {
+        ActionMenuView menuView = findActionMenuView(toolbar);
+        if (menuView == null) return;
+        menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress));
+        hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress);
+    }
+
+    /** Re-attaches the long-press listener whenever the overflow popup opens via menu key or button. */
+    public static void attachOpenOverflowItemLongClick(@NonNull Toolbar toolbar,
+                                                       int targetMenuItemId,
+                                                       @NonNull Runnable onLongPress) {
+        tryAttachOverflowPopup(toolbar, targetMenuItemId, onLongPress, 0);
+    }
+
+    private static void hookOverflowButtonTouch(Toolbar toolbar,
+                                                ActionMenuView menuView,
+                                                int targetMenuItemId,
+                                                Runnable onLongPress) {
+        for (int i = 0; i < menuView.getChildCount(); i++) {
+            View child = menuView.getChildAt(i);
+            if (child instanceof ActionMenuItemView) continue;
+            if (Boolean.TRUE.equals(child.getTag(targetMenuItemId))) continue;
+            child.setTag(targetMenuItemId, Boolean.TRUE);
+            child.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                        || event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    toolbar.post(() -> tryAttachOverflowPopup(toolbar, targetMenuItemId, onLongPress, 0));
+                }
+                return false;
+            });
+        }
+    }
+
+    @Nullable
+    private static ActionMenuView findActionMenuView(Toolbar toolbar) {
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            View child = toolbar.getChildAt(i);
+            if (child instanceof ActionMenuView amv) return amv;
+        }
+        return null;
+    }
+
+    private static void tryAttachOverflowPopup(Toolbar toolbar,
+                                               int targetMenuItemId,
+                                               Runnable onLongPress,
+                                               int attempt) {
+        ListView listView = findOverflowListView(toolbar);
+        if (listView == null) {
+            if (attempt < 5) {
+                toolbar.postDelayed(() ->
+                        tryAttachOverflowPopup(toolbar, targetMenuItemId, onLongPress, attempt + 1), 25L);
+            }
+            return;
+        }
+        if (Boolean.TRUE.equals(listView.getTag(targetMenuItemId))) return;
+        listView.setTag(targetMenuItemId, Boolean.TRUE);
+        final AdapterView.OnItemLongClickListener existing = listView.getOnItemLongClickListener();
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            ListAdapter adapter = parent != null && parent.getAdapter() instanceof ListAdapter la ? la : null;
+            Object entry = adapter != null && position >= 0 && position < adapter.getCount()
+                    ? adapter.getItem(position) : null;
+            if (entry instanceof MenuItem menuItem && menuItem.getItemId() == targetMenuItemId) {
+                Haptics.perform(view, Haptics.Event.LONG_PRESS);
+                toolbar.dismissPopupMenus();
+                onLongPress.run();
+                return true;
+            }
+            return existing != null && existing.onItemLongClick(parent, view, position, id);
+        });
+    }
+
+    @Nullable
+    private static ListView findOverflowListView(Toolbar toolbar) {
+        ActionMenuView menuView = findActionMenuView(toolbar);
+        if (menuView == null) return null;
+        try {
+            Object presenter = findFieldValue(menuView, "mPresenter", null);
+            if (presenter == null) {
+                presenter = findFieldByTypeName(menuView, "ActionMenuPresenter");
+            }
+            if (presenter == null) return null;
+            MenuPopupHelper helper = null;
+            Object rawHelper = findFieldValue(presenter, "mOverflowPopup", MenuPopupHelper.class);
+            if (rawHelper instanceof MenuPopupHelper mph) helper = mph;
+            if (helper == null || !helper.isShowing()) return null;
+            Object popup = helper.getPopup();
+            Method getListView = popup.getClass().getMethod("getListView");
+            Object lv = getListView.invoke(popup);
+            return lv instanceof ListView listView ? listView : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Object findFieldValue(Object target, String name, @Nullable Class<?> expectedType) {
+        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (NoSuchFieldException ignored) {
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        if (expectedType != null) {
+            for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field f : c.getDeclaredFields()) {
+                    if (expectedType.isAssignableFrom(f.getType())) {
+                        try {
+                            f.setAccessible(true);
+                            return f.get(target);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Object findFieldByTypeName(Object target, String typeSimpleName) {
+        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (f.getType().getSimpleName().contains(typeSimpleName)) {
+                    try {
+                        f.setAccessible(true);
+                        return f.get(target);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return null;
     }
 }

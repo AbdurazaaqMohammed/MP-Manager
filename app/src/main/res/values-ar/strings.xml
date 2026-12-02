@@ -1432,6 +1432,13 @@
     <string name="uninstall_roots">إلغاء التثبيت (روت)</string>
     <string name="whole_words">كلمات كاملة</string>
     <string name="toggle_comment">تبديل التعليق</string>
+    <string name="compress_code">ضغط الكود</string>
+    <string name="format_code">تنسيق الكود</string>
+    <string name="compressing_code">جاري ضغط الكود…</string>
+    <string name="formatting_code">جاري تنسيق الكود…</string>
+    <string name="code_compressed">تم ضغط الكود</string>
+    <string name="code_formatted">تم تنسيق الكود</string>
+    <string name="format_failed">فشل التنسيق: %s</string>
     <string name="close_file">إغلاق الملف</string>
     <string name="method_field_list">قائمة الدوال/الحقول (Method/Field list)</string>
     <string name="instructions_query">استعلام التعليمات</string>
@@ -2027,9 +2034,6 @@
     <string name="upper_case">أحرف كبيرة</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">تم تصدير الأيقونة إلى %1$s</string>
-    <string name="free_style">Free Style</string>
-    <string name="select_images">اختر الصور</string>
-    <string name="collage_saved">تم حفظ الصورة المجمعة في %1$s</string>
     <string name="apply_crop">تطبيق القص</string>
     <string name="crop_canvas">قص اللوحة</string>
 
@@ -2507,6 +2511,8 @@
     <string name="command_shell_subtitle">تنفيذ أوامر الشيل و ADB بصلاحيات الروت أو شيزوكو</string>
     <string name="command_title">نافذة الأوامر</string>
     <string name="command_hint">أدخل أمر الشيل أو ADB هنا</string>
+    <string name="command_input_hint">أرسل مدخلاً إلى العملية الجارية…</string>
+    <string name="shell_stop_confirm">ما زالت هناك عملية قيد التشغيل، هل تريد إيقافها؟</string>
     <string name="clear_all">مسح الكل</string>
     <string name="clear_all_message">هل تريد مسح كل السجلات من هذه الشاشة؟</string>
     <string name="bookmark_added_message">تمت إضافة \'%s\' إلى الإشارات المرجعية</string>
@@ -2766,4 +2772,33 @@
     <string name="copy_old_smali">نسخ Smali القديم</string>
     <string name="copy_new_smali">نسخ Smali الجديد</string>
     <string name="select_copy_text">تحديد ونسخ النص</string>
+    <string name="signature_versions">إصدارات التوقيع</string>
+    <string name="authentication">المصادقة</string>
+    <string name="use_biometrics_short">استخدام البصمة</string>
+    <string name="shortcuts_title">الاختصارات</string>
+    <string name="shortcuts_subtitle">تخصيص إجراءات الضغط المطوّل لأزرار الشريط السفلي</string>
+    <string name="shortcut_default">الافتراضي (عرض الوصف)</string>
+    <string name="shortcut_default_short">الافتراضي</string>
+    <string name="shortcut_picker_title">اختصار: %1$s</string>
+    <string name="shortcut_search_hint">ابحث عن إجراء...</string>
+    <string name="shortcut_cat_right">القائمة اليمين</string>
+    <string name="shortcut_cat_left">القائمة الشمال</string>
+    <string name="shortcut_sub_tool">الأدوات</string>
+    <string name="shortcut_sub_storage">التخزين</string>
+    <string name="shortcut_sub_bookmark">المفضلة</string>
+    <string name="shortcut_sub_pin">مثبّت</string>
+    <string name="shortcut_sub_plugin">إضافة</string>
+    <string name="shortcut_reset_all">إعادة تعيين الكل</string>
+    <string name="shortcut_reset_confirm">إعادة تعيين جميع اختصارات الضغط المطوّل للأزرار السفلية إلى الافتراضي؟</string>
+    <string name="shortcut_action_unavailable">هذا الإجراء غير متاح في السياق الحالي</string>
+    <string name="shortcut_toggle_on">%1$s: مفعّل</string>
+    <string name="shortcut_toggle_off">%1$s: معطّل</string>
+    <string name="shortcut_no_matches">لا توجد إجراءات مطابقة</string>
+    <string name="invalid_filename">اسم ملف غير صالح</string>
+    <string name="comparison_file_saved">تم حفظ ملف المقارنة</string>
+    <string name="preparing_file">جارٍ تجهيز الملف...</string>
+    <string name="reorder_pinned_items">إعادة ترتيب العناصر المثبّتة</string>
+    <string name="archive_password_protected_notice">هذا الأرشيف محمي بكلمة مرور</string>
+    <string name="enter">إدخال</string>
+    <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
 </resources>

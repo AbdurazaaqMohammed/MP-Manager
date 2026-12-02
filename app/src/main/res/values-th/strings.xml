@@ -2114,9 +2114,6 @@ androidx/
 <string name="upper_case">ตัวพิมพ์ใหญ่</string>
 <string name="hash_label">HASH</string>
 <string name="icon_saved">ส่งออกไอคอนไปยัง %1$s แล้ว</string>
-<string name="free_style">ฟรีสไตล์</string>
-<string name="select_images">เลือกรูปภาพ</string>
-<string name="collage_saved">บันทึกภาพต่อกันไปยัง %1$s แล้ว</string>
 <string name="apply_crop">ใช้การครอบตัด</string>
 <string name="split_file">แบ่งไฟล์</string>
 <string name="merge_split_files">รวมไฟล์ที่แบ่งไว้</string>

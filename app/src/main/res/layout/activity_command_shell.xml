@@ -153,56 +153,64 @@
                         android:hint="@string/search" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Command Box Frame -->
-                <FrameLayout
+                <!-- Command Box Row -->
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="10dp"
-                    android:layout_marginVertical="4dp">
+                    android:layout_marginVertical="4dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
                     <androidx.appcompat.widget.AppCompatImageButton
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="start|center"
                         android:src="@drawable/ic_numbers"
                         android:background="@null"
                         android:importantForAccessibility="no"
                         android:clickable="false" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
+                    <FrameLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:hint="@string/command_hint"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginEnd="50dp"
-                        app:expandedHintEnabled="false">
+                        android:layout_weight="1"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp">
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/shell_command"
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/shell_command_layout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="textMultiLine"
-                            android:gravity="center_vertical"
-                            android:imeOptions="actionSend"
-                            android:cursorVisible="true"
-                            android:paddingBottom="10dp"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="38dp"
-                            android:paddingTop="10dp" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:hint="@string/command_hint"
+                            app:expandedHintEnabled="false">
 
-                    <!-- Bookmark Star Toggle inside Command Box -->
-                    <androidx.appcompat.widget.AppCompatImageButton
-                        android:id="@+id/bookmark"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center|end"
-                        android:layout_marginEnd="56dp"
-                        android:src="@drawable/ic_star"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:visibility="gone"
-                        android:contentDescription="@string/bookmarks" />
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/shell_command"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textMultiLine"
+                                android:gravity="center_vertical"
+                                android:imeOptions="actionSend"
+                                android:cursorVisible="true"
+                                android:paddingBottom="10dp"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="38dp"
+                                android:paddingTop="10dp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Bookmark Star Toggle inside Command Box -->
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/bookmark"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center|end"
+                            android:layout_marginEnd="8dp"
+                            android:src="@drawable/ic_star"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:visibility="gone"
+                            android:contentDescription="@string/bookmarks" />
+                    </FrameLayout>
 
                     <!-- Dynamic Send / Help Button -->
                     <com.google.android.material.button.MaterialButton
@@ -210,11 +218,21 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="?attr/materialIconButtonFilledTonalStyle"
-                        android:layout_gravity="end|center"
                         app:iconTint="?attr/colorPrimary"
                         app:icon="@drawable/ic_help"
                         android:contentDescription="@string/examples" />
-                </FrameLayout>
+
+                    <!-- Dedicated Stop Button shown only while a process is running -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/stop_process"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        style="?attr/materialIconButtonFilledTonalStyle"
+                        app:iconTint="?attr/colorError"
+                        app:icon="@drawable/ic_cancel"
+                        android:visibility="gone"
+                        android:contentDescription="@string/stop" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
 
                 <!-- Command Suggestions / Auto-Complete -->
                 <androidx.recyclerview.widget.RecyclerView

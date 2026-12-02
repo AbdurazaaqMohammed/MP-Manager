@@ -29,6 +29,11 @@ public class LegacyShellSession implements ShellSession {
     }
 
     @Override
+    public Process startProcess(String command) throws java.io.IOException {
+        return ShizukuShell.startInteractiveProcess(command);
+    }
+
+    @Override
     public boolean isGranted() {
         return ShizukuShell.isGranted();
     }

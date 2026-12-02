@@ -2128,9 +2128,6 @@
 <string name="upper_case">Maiúsculas</string>
 <string name="hash_label">HASH</string>
 <string name="icon_saved">Ícone exportado para %1$s</string>
-<string name="free_style">Estilo livre</string>
-<string name="select_images">Selecionar imagens</string>
-<string name="collage_saved">Colagem de imagens guardada em %1$s</string>
 <string name="apply_crop">Aplicar recorte</string>
 <string name="crop_canvas">Tela de recorte</string>
 <string name="split_file">Dividir</string>

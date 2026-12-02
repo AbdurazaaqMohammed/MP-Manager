@@ -1355,6 +1355,7 @@ public class ImageEditActivity extends BaseActivity {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.preferenceKey = "image_edit_save_folder";
         if (pictures != null && pictures.isDirectory()) props.offset = pictures;
         FilePickerDialog picker = new FilePickerDialog(this, props);
         picker.setTitle(getString(R.string.save_to_folder));

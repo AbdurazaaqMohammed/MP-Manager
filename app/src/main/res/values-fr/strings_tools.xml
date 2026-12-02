@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">Connexions FTP, WebDAV et SMB</string>
     <string name="tool_layout_subtitle">Inspecter l’application et sa mise en page à l’écran</string>
     <string name="tool_color_subtitle">Prélever des couleurs sur n’importe quel écran</string>
-    <string name="tool_freestyle_subtitle">Créer et modifier des compositions visuelles</string>
     <string name="screen_ocr_title">Copier le texte à l’écran</string>
     <string name="screen_ocr_subtitle">OCR hors ligne pour les écrans et les images</string>
 </resources>

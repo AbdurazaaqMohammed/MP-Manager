@@ -18,7 +18,6 @@
     <string name="tool_network_subtitle">การเชื่อมต่อ FTP, WebDAV และ SMB</string>
     <string name="tool_layout_subtitle">ตรวจสอบแอปและเลย์เอาต์บนหน้าจอ</string>
     <string name="tool_color_subtitle">เลือกสีจากหน้าจอใดก็ได้</string>
-    <string name="tool_freestyle_subtitle">สร้างและแก้ไขงานจัดองค์ประกอบภาพ</string>
     <string name="screen_ocr_title">คัดลอกข้อความบนหน้าจอ</string>
     <string name="screen_ocr_subtitle">OCR แบบออฟไลน์สำหรับหน้าจอและรูปภาพ</string>
 </resources>

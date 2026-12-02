@@ -15,6 +15,8 @@ import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -22,6 +24,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -32,15 +35,19 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import org.apache.commons.io.FilenameUtils;
 
@@ -50,6 +57,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -67,7 +75,6 @@ public class FilePickerDialog {
     private static final String PREF_SORT = "custom_picker_sort";
     private static final String PREF_REVERSE = "custom_picker_reverse";
     private static final String PREF_FILTER = "custom_picker_filter";
-    private static final String PREF_LAST_PATH = "custom_picker_last_path";
 
     public interface OnFileSelectedListener {
         void onFileSelected(String[] files);
@@ -81,20 +88,30 @@ public class FilePickerDialog {
         public String[] extensions;
         public String preferenceKey;
         public boolean restoreLastPath = true;
+        public boolean allowFileNameInput = false;
+        public String defaultFileName;
+        public String fileNameHint;
+        public String requiredExtension;
     }
 
     private final Context context;
     private final Properties props;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger loadGeneration = new AtomicInteger(0);
     private SharedPreferences settings;
     private OnFileSelectedListener listener;
     private String title;
     private AlertDialog dialog;
     private TextView pathView;
+    private TextInputLayout fileNameLayout;
+    private TextInputEditText fileNameInput;
     private PickerIconLoader iconLoader;
     private PickerAdapter adapter;
     private final Set<String> selectedPaths = new LinkedHashSet<>();
     private final List<File> entries = new ArrayList<>();
     private File currentDir;
+    private File loadedDir;
+    private File[] loadedRawFiles;
     private String nameFilter = "";
     private Runnable cancelListener;
     private boolean delivered;
@@ -125,8 +142,27 @@ public class FilePickerDialog {
         iconLoader = new PickerIconLoader(context);
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_file_picker, null);
         pathView = view.findViewById(R.id.file_picker_path);
+        fileNameLayout = view.findViewById(R.id.file_picker_filename_layout);
+        fileNameInput = view.findViewById(R.id.file_picker_filename);
         ImageButton sortButton = view.findViewById(R.id.file_picker_sort);
         EditText searchView = view.findViewById(R.id.file_picker_search);
+        if (props.allowFileNameInput && fileNameLayout != null && fileNameInput != null) {
+            fileNameLayout.setVisibility(View.VISIBLE);
+            if (!TextUtils.isEmpty(props.fileNameHint)) fileNameLayout.setHint(props.fileNameHint);
+            if (!TextUtils.isEmpty(props.defaultFileName)) {
+                fileNameInput.setText(props.defaultFileName);
+                int dot = props.defaultFileName.lastIndexOf('.');
+                if (dot > 0) fileNameInput.setSelection(0, dot);
+                else fileNameInput.setSelection(props.defaultFileName.length());
+            }
+            fileNameInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+                @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+                @Override public void afterTextChanged(Editable s) {
+                    if (fileNameLayout.getError() != null) fileNameLayout.setError(null);
+                }
+            });
+        }
         searchView.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -181,19 +217,28 @@ public class FilePickerDialog {
                 .setTitle(title != null ? title : context.getString(R.string.select))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null);
-        if (props.selection_mode == MULTI_MODE) {
+        if (props.allowFileNameInput) {
+            builder.setPositiveButton(R.string.save, null);
+        } else if (props.selection_mode == MULTI_MODE) {
             builder.setPositiveButton(R.string.select, (d, w) -> returnSelection());
         } else if (props.selection_type == DIR_SELECT || props.selection_type == FILE_AND_DIR_SELECT) {
             builder.setPositiveButton(R.string.select, (d, w) -> selectAndReturn(new String[]{currentDir.getAbsolutePath()}));
         }
         dialog = builder.create();
         dialog.setOnDismissListener(d -> {
+            loadGeneration.incrementAndGet();
             if (!delivered && cancelListener != null) cancelListener.run();
         });
         loadDirectory(currentDir);
         // Refresh when the dialog window regains focus (files may have changed while open).
         try {
             dialog.setOnShowListener(d -> {
+                if (props.allowFileNameInput) {
+                    Button saveBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                    if (saveBtn != null) {
+                        saveBtn.setOnClickListener(v1 -> confirmFileNameSave());
+                    }
+                }
                 try {
                     Window w = dialog.getWindow();
                     if (w != null && w.getDecorView() != null) vFocusHelper(w.getDecorView());
@@ -235,17 +280,59 @@ public class FilePickerDialog {
     }
 
     private String prefLastPath() {
-        return props.preferenceKey == null ? PREF_LAST_PATH : PREF_LAST_PATH + '_' + props.preferenceKey;
+        return FilePickerSupport.resolveLastPathPreferenceKey(props.preferenceKey);
+    }
+
+    private void confirmFileNameSave() {
+        String raw = fileNameInput != null && fileNameInput.getText() != null
+                ? fileNameInput.getText().toString() : "";
+        String normalized = FilePickerSupport.normalizeSaveFileName(raw, props.requiredExtension);
+        if (normalized == null) {
+            if (fileNameLayout != null) fileNameLayout.setError(context.getString(R.string.invalid_filename));
+            return;
+        }
+        if (fileNameLayout != null) fileNameLayout.setError(null);
+        File targetDir = currentDir != null ? currentDir : resolveStartDir();
+        selectAndReturn(new String[]{new File(targetDir, normalized).getAbsolutePath()});
     }
 
     private void loadDirectory(File dir) {
+        if (dir == null) return;
+        final boolean dirChanged = !dir.equals(loadedDir);
         currentDir = dir;
+        pathView.setText(dir.getAbsolutePath());
+        if (props.restoreLastPath) {
+            settings.edit().putString(prefLastPath(), dir.getAbsolutePath()).apply();
+        }
+        if (!dirChanged && loadedRawFiles != null) {
+            bindRawFiles(loadedRawFiles);
+            return;
+        }
         entries.clear();
+        adapter.notifyDataSetChanged();
+        final int seq = loadGeneration.incrementAndGet();
+        AppExecutors.io().execute(() -> {
+            File[] raw = fetchRawDirectoryEntries(dir);
+            mainHandler.post(() -> {
+                if (seq != loadGeneration.get() || !dir.equals(currentDir)) return;
+                if (context instanceof Activity a && (a.isFinishing() || a.isDestroyed())) return;
+                loadedDir = dir;
+                loadedRawFiles = raw;
+                bindRawFiles(raw);
+            });
+        });
+    }
+
+    @Nullable
+    private File[] fetchRawDirectoryEntries(File dir) {
         File[] files = dir.listFiles();
         boolean needsStat = files == null || files.length == 0;
         if (files != null) {
             for (File entry : files) {
-                if (!entry.isDirectory() && !entry.isFile()) needsStat = true;
+                if (!entry.isDirectory() && !entry.isFile()) {
+                    needsStat = true;
+                    break;
+                }
             }
         }
         if (needsStat && PrivilegeManager.Files.fileOpsConfigured(context)
@@ -259,6 +346,11 @@ public class FilePickerDialog {
             } catch (Exception ignored) {
             }
         }
+        return files;
+    }
+
+    private void bindRawFiles(@Nullable File[] files) {
+        entries.clear();
         if (files != null) {
             List<File> list = new ArrayList<>();
             for (File f : files) {
@@ -272,8 +364,6 @@ public class FilePickerDialog {
             entries.addAll(list);
         }
         adapter.notifyDataSetChanged();
-        pathView.setText(dir.getAbsolutePath());
-        settings.edit().putString(prefLastPath(), dir.getAbsolutePath()).apply();
     }
 
     private boolean passesExtension(File f) {
@@ -367,11 +457,14 @@ public class FilePickerDialog {
 
     public void dismiss() {
         cancelListener = null;
+        loadGeneration.incrementAndGet();
         if (dialog != null) dialog.dismiss();
     }
 
     public void refresh() {
         try {
+            loadedDir = null;
+            loadedRawFiles = null;
             if (currentDir != null) loadDirectory(currentDir);
         } catch (Exception ignored) { }
     }
@@ -379,6 +472,11 @@ public class FilePickerDialog {
     private void handleClick(File f) {
         if (f.isDirectory()) {
             loadDirectory(f);
+        } else if (props.allowFileNameInput && fileNameInput != null) {
+            String name = f.getName();
+            fileNameInput.setText(name);
+            fileNameInput.setSelection(name.length());
+            if (fileNameLayout != null) fileNameLayout.setError(null);
         } else {
             if (props.selection_mode == MULTI_MODE) toggleSelection(f);
             else selectAndReturn(new String[]{f.getAbsolutePath()});

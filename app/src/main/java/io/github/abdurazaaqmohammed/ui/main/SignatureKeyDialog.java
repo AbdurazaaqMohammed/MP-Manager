@@ -113,12 +113,35 @@ public class SignatureKeyDialog {
         view3.setChecked(prefs.getBoolean("v3", true));
         view4.setChecked(prefs.getBoolean("v4", false));
 
+        View col1 = view.findViewById(R.id.col_v1);
+        View col2 = view.findViewById(R.id.col_v2);
+        View col3 = view.findViewById(R.id.col_v3);
+        View col4 = view.findViewById(R.id.col_v4);
+        if (col1 != null) col1.setOnClickListener(v -> view1.toggle());
+        if (col2 != null) col2.setOnClickListener(v -> view2.toggle());
+        if (col3 != null) col3.setOnClickListener(v -> view3.toggle());
+        if (col4 != null) col4.setOnClickListener(v -> view4.toggle());
+
         CompoundButton cbZipalign = view.findViewById(R.id.cb_zipalign);
         cbZipalign.setChecked(prefs.getBoolean("zipalign", true));
 
         CompoundButton cbBiometric = view.findViewById(R.id.cb_biometric);
-        cbBiometric.setVisibility(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? View.VISIBLE : View.GONE);
+        boolean hasBiometrics = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+        cbBiometric.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
         cbBiometric.setChecked(prefs.getBoolean("useBiometrics", false));
+
+        View colSavePass = view.findViewById(R.id.col_remember_password);
+        if (colSavePass != null) colSavePass.setOnClickListener(v -> cbSavePassword.toggle());
+
+        View bioContainer = view.findViewById(R.id.biometric_container);
+        View authDivider = view.findViewById(R.id.auth_divider);
+        if (bioContainer != null) {
+            bioContainer.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
+            bioContainer.setOnClickListener(v -> cbBiometric.toggle());
+        }
+        if (authDivider != null) {
+            authDivider.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
+        }
 
         ArrayAdapter<String> ddAdapter = new ArrayAdapter<>(activity, android.R.layout.simple_dropdown_item_1line, signaturePaths);
 
@@ -184,6 +207,7 @@ public class SignatureKeyDialog {
         });
 
         ScrollView scrollView = new ScrollView(activity);
+        scrollView.setFillViewport(true);
         // Full width: a plain addView() would let the content wrap, and the
         // dialog's first UNSPECIFIED-width measure pass then collapses weighted
         // rows to zero width (text renders one character per line in Russian).
@@ -419,6 +443,15 @@ public class SignatureKeyDialog {
         view3.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v3", c).apply());
         view4.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v4", c).apply());
 
+        View col1 = view.findViewById(R.id.col_v1);
+        View col2 = view.findViewById(R.id.col_v2);
+        View col3 = view.findViewById(R.id.col_v3);
+        View col4 = view.findViewById(R.id.col_v4);
+        if (col1 != null) col1.setOnClickListener(v -> view1.toggle());
+        if (col2 != null) col2.setOnClickListener(v -> view2.toggle());
+        if (col3 != null) col3.setOnClickListener(v -> view3.toggle());
+        if (col4 != null) col4.setOnClickListener(v -> view4.toggle());
+
         CompoundButton cbZipalign = view.findViewById(R.id.cb_zipalign);
         cbZipalign.setChecked(prefs.getBoolean("zipalign", true));
         cbZipalign.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("zipalign", c).apply());
@@ -449,10 +482,24 @@ public class SignatureKeyDialog {
             }
         });
 
+        View colSavePass = view.findViewById(R.id.col_remember_password);
+        if (colSavePass != null) colSavePass.setOnClickListener(v -> cbSavePassword.toggle());
+
         CompoundButton cbBiometric = view.findViewById(R.id.cb_biometric);
-        cbBiometric.setVisibility(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? View.VISIBLE : View.GONE);
+        boolean hasBiometrics = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+        cbBiometric.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
         cbBiometric.setChecked(prefs.getBoolean("useBiometrics", false));
         cbBiometric.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("useBiometrics", c).apply());
+
+        View bioContainer = view.findViewById(R.id.biometric_container);
+        View authDivider = view.findViewById(R.id.auth_divider);
+        if (bioContainer != null) {
+            bioContainer.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
+            bioContainer.setOnClickListener(v -> cbBiometric.toggle());
+        }
+        if (authDivider != null) {
+            authDivider.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
+        }
 
         File keysDir = UiPrefs.keysDir(activity);
         String PREF_SIGNATURE_PATHS = "signature_key_paths";

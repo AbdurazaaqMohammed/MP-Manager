@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 
@@ -118,24 +119,43 @@ public class ShizukuFile extends File {
         if (folder == null) return null;
         if (!ShizukuShell.isGranted()) return null;
         String path = folder.getAbsolutePath();
-        File[] viaBinder = ShizukuManager.listBinderAsShizukuFiles(context, path);
-        if (viaBinder != null) return viaBinder;
-        // Guard against listing a file as a folder or running two separate shell spawns
-        // for symlinks: LsListingSupport checks -d, lists, and resolves symlinks in one pass.
-        ShizukuShell.Result r = ShizukuShell.exec(LsListingSupport.buildSingleCallLsCommand(path));
-        if (!r.success || r.stdout == null) return null;
-        String cleanParent = (path.endsWith("/") && path.length() > 1)
-                ? path.substring(0, path.length() - 1) : path;
-        return LsListingSupport.parseLsWithLinksOutput(cleanParent, r.stdout, true);
+        return ShizukuListingCache.getOrFetchDirectory(path, true, () -> {
+            File[] viaBinder = ShizukuManager.listBinderAsShizukuFiles(context, path);
+            if (viaBinder != null) {
+                boolean traversableOnly = !isAndroidDataPath(path)
+                        && !"/".equals(PathGuards.normalizePath(path))
+                        && !ShizukuTraversablePaths.candidateTargetsByDirectChild(path).isEmpty();
+                return new ShizukuListingCache.FetchResult(viaBinder, traversableOnly);
+            }
+            // Guard against listing a file as a folder or running two separate shell spawns
+            // for symlinks or traversable parents: single-pass command handles both.
+            ShizukuShell.Result r = ShizukuShell.exec(LsListingSupport.buildSingleCallLsOrProbeCommand(path));
+            if (r.exitCode == 4 || r.stdout == null) {
+                return new ShizukuListingCache.FetchResult(null, false);
+            }
+            LsListingSupport.ParsedListing parsed = LsListingSupport.parseSinglePassOutput(path, r.stdout, true);
+            if (parsed.files == null && !r.success && !parsed.traversableFallback) {
+                return new ShizukuListingCache.FetchResult(null, false);
+            }
+            return new ShizukuListingCache.FetchResult(parsed.files, parsed.traversableFallback);
+        });
     }
 
     // ======== File overrides backed by shell ========
 
     @Override
     public boolean exists() {
-        Boolean binderExists = ShizukuManager.existsBinderIfConnected(getAbsolutePath());
-        if (binderExists != null) return binderExists;
-        return ShizukuShell.exec("[ -e " + ShellQuote.escapeShellArg(getAbsolutePath()) + " ]").success;
+        String path = getAbsolutePath();
+        ShizukuListingCache.StatEntry cached = ShizukuListingCache.getStatIfFresh(path);
+        if (cached != null) return cached.exists;
+        Boolean binderExists = ShizukuManager.existsBinderIfConnected(path);
+        if (binderExists != null) {
+            ShizukuListingCache.putStat(path, binderExists, binderExists ? directory : Boolean.FALSE);
+            return binderExists;
+        }
+        boolean ok = ShizukuShell.exec("[ -e " + ShellQuote.escapeShellArg(path) + " ]").success;
+        ShizukuListingCache.putStat(path, ok, ok ? null : Boolean.FALSE);
+        return ok;
     }
 
     @Override
@@ -202,24 +222,35 @@ public class ShizukuFile extends File {
 
     @Override
     public boolean mkdir() {
-        return ShizukuShell.exec("mkdir " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        boolean ok = ShizukuShell.exec("mkdir " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        if (ok) ShizukuListingCache.invalidateTree(getAbsolutePath());
+        return ok;
     }
 
     @Override
     public boolean mkdirs() {
-        return ShizukuShell.exec("mkdir -p " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        boolean ok = ShizukuShell.exec("mkdir -p " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        if (ok) ShizukuListingCache.invalidateTree(getAbsolutePath());
+        return ok;
     }
 
     @Override
     public boolean delete() {
         if (PathGuards.isPathBlocked(getAbsolutePath())) return false;
-        return ShizukuShell.exec("rm -rf " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        boolean ok = ShizukuShell.exec("rm -rf " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        if (ok) ShizukuListingCache.invalidateTree(getAbsolutePath());
+        return ok;
     }
 
     @Override
     public boolean renameTo(File dest) {
-        if (PathGuards.isPathBlocked(getAbsolutePath())) return false;
-        return ShizukuShell.exec("mv " + ShellQuote.escapeShellArg(getAbsolutePath()) + " " + ShellQuote.escapeShellArg(dest.getAbsolutePath())).success;
+        if (dest == null || PathGuards.isPathBlocked(getAbsolutePath())) return false;
+        boolean ok = ShizukuShell.exec("mv " + ShellQuote.escapeShellArg(getAbsolutePath()) + " " + ShellQuote.escapeShellArg(dest.getAbsolutePath())).success;
+        if (ok) {
+            ShizukuListingCache.invalidateTree(getAbsolutePath());
+            ShizukuListingCache.invalidateTree(dest.getAbsolutePath());
+        }
+        return ok;
     }
 
     /**
@@ -227,15 +258,27 @@ public class ShizukuFile extends File {
      * Used before opening/sharing files that the app process cannot read directly.
      */
     public File materializeTo(Context context) throws IOException {
-        File cacheDir = new File(context.getCacheDir(), "shizuku");
-        File out = new File(cacheDir, getName());
-        if (out.exists()) out.delete();
-        cacheDir.mkdirs();
+        String keyHash = Integer.toHexString(getAbsolutePath().hashCode());
+        File scopedDir = new File(new File(context.getCacheDir(), "shizuku"), keyHash);
+        File out = new File(scopedDir, getName());
+        if (out.exists()) deleteRecursivelyQuietly(out);
+        scopedDir.mkdirs();
         // cp rather than "cat > ...": one kernel-side copy instead of the bytes
         // crossing a shell pipe, and the mode is preserved as a side effect.
-        ShizukuShell.Result r = ShizukuShell.exec("cp -pf -- " + ShellQuote.escapeShellArg(getAbsolutePath()) + " " + ShellQuote.escapeShellArg(out.getAbsolutePath()));
+        String flags = isDirectory() ? "cp -rpf -- " : "cp -pf -- ";
+        ShizukuShell.Result r = ShizukuShell.exec(flags + ShellQuote.escapeShellArg(getAbsolutePath()) + " " + ShellQuote.escapeShellArg(out.getAbsolutePath()));
         if (!r.success) throw new IOException("Shizuku copy failed: " + r.stderr);
         return out;
+    }
+
+    private static void deleteRecursivelyQuietly(File target) {
+        if (target == null || !target.exists()) return;
+        File[] kids = target.listFiles();
+        if (kids != null) {
+            for (File k : kids) deleteRecursivelyQuietly(k);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        target.delete();
     }
 
     @Override
