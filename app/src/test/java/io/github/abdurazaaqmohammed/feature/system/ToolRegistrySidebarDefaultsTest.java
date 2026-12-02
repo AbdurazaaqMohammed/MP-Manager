@@ -50,7 +50,7 @@ public class ToolRegistrySidebarDefaultsTest {
     public void remainingDefaultToolsSectionIsUnchanged() {
         List<String> ids = ToolRegistry.sidebarIds("tools");
         assertEquals(Arrays.asList("tools", "extract", "documents", "recycle_bin",
-                "ftp_server", "network_client"), ids);
+                "ftp_server", "network_client", "web_preview_studio"), ids);
     }
 
     @Test
