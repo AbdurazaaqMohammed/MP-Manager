@@ -1,6 +1,7 @@
 -dontwarn org.xmlpull.v1.**
 -dontwarn org.kxml2.io.**
 -dontwarn android.content.res.**
+# Blanket org.** warning suppression hides optional desktop library gaps; review missing_rules.txt before narrowing.
 -dontwarn org.**
 
 -keep class org.apache.commons.compress.** { *; }
@@ -63,7 +64,6 @@
 # Gson models: fields are read/written reflectively; shrinking would drop
 # them and silently lose stored user data.
 -keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
 -keep class io.github.abdurazaaqmohammed.feature.ftp.FtpProfile { *; }
 -keep class io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile { *; }
 
@@ -188,11 +188,9 @@
 #    version of key store" -> IOException. Keep the impls whole.
 -keep class android.sun.security.provider.JavaKeyStore { *; }
 -keep class android.sun.security.provider.JavaKeyStore$** { *; }
--keep class android.sun.security.provider.JavaKeyStoreProvider { *; }
 -keep class android.sun.security.pkcs12.PKCS12KeyStore { *; }
 -keep class android.sun.security.pkcs12.PKCS12KeyStore$** { *; }
 -keep class android.sun.security.pkcs.EncryptedPrivateKeyInfo { *; }
--keep class android.sun.security.x509.** { *; }
 
 # 10) Clone APK: bin.zip (ApkCloner's ZipFile) registers its ZipExtraField
 #     impls by Class.newInstance() in a static map; R8 kept the classes
