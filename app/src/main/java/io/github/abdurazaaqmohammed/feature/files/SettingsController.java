@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
 
@@ -85,9 +86,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.rosan.dhizuku.api.Dhizuku;
@@ -424,6 +427,7 @@ public class SettingsController {
         if (btnImport != null) btnImport.setOnClickListener(v -> performImportSettings());
 
         setupShortcutsSettings(settingsDialog);
+        setupBottomBarSettings(settingsDialog);
         setupClearCache(settingsDialog);
 
         settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
@@ -478,6 +482,132 @@ public class SettingsController {
                     .show());
         }
         refreshShortcutsUi.run();
+    }
+
+    /**
+     * Dynamic primary buttons: the classic five stay the default, and users can
+     * replace, remove, reorder or append file long-press actions (max 10).
+     * These are tap actions; long-press shortcuts remain in the card below.
+     */
+    private void setupBottomBarSettings(ViewFinder root) {
+        LinearLayout container = root.findViewById(R.id.bottomBarButtonsContainer);
+        MaterialButton addButton = root.findViewById(R.id.btnAddBottomBarButton);
+        MaterialButton resetButton = root.findViewById(R.id.btnResetBottomBarButtons);
+        if (container == null) return;
+
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        Runnable[] refresh = new Runnable[1];
+
+        refresh[0] = () -> {
+            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+            container.removeAllViews();
+            for (int i = 0; i < items.size(); i++) {
+                final BottomBarItems.Item item = items.get(i);
+                final int index = i;
+                View row = inflater.inflate(R.layout.item_bottom_bar_button_row, container, false);
+                ImageView icon = row.findViewById(R.id.bottomBarButtonIcon);
+                TextView title = row.findViewById(R.id.bottomBarButtonTitle);
+                TextView summary = row.findViewById(R.id.bottomBarButtonSummary);
+                View up = row.findViewById(R.id.bottomBarButtonUp);
+                View down = row.findViewById(R.id.bottomBarButtonDown);
+                View remove = row.findViewById(R.id.bottomBarButtonRemove);
+
+                icon.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
+                title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
+                summary.setText(BottomBarButtonCatalog.summaryForItem(activity, item));
+
+                setRowControlActive(up, index > 0);
+                setRowControlActive(down, index < items.size() - 1);
+                setRowControlActive(remove, items.size() > 1);
+
+                row.setOnClickListener(v -> {
+                    Set<String> unavailable = new HashSet<>();
+                    for (BottomBarItems.Item other : items) {
+                        if (!other.equals(item)) unavailable.add(other.rawValue());
+                    }
+                    BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
+                        List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                        updated.set(index, picked);
+                        BottomBarButtonCatalog.save(activity, updated);
+                        refresh[0].run();
+                    });
+                });
+                up.setOnClickListener(v -> {
+                    if (index > 0) moveBottomBarButton(items, index, -1, refresh[0]);
+                });
+                down.setOnClickListener(v -> {
+                    if (index < items.size() - 1) moveBottomBarButton(items, index, 1, refresh[0]);
+                });
+                remove.setOnClickListener(v -> {
+                    if (items.size() <= 1) {
+                        Extensions.showMessage(activity, R.string.bottom_bar_min_buttons);
+                        return;
+                    }
+                    List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                    updated.remove(index);
+                    BottomBarButtonCatalog.save(activity, updated);
+                    refresh[0].run();
+                });
+                container.addView(row);
+            }
+            if (addButton != null) {
+                addButton.setEnabled(items.size() < BottomBarItems.MAX_BUTTONS);
+            }
+            if (resetButton != null) {
+                resetButton.setEnabled(!BottomBarItems.isDefault(items));
+            }
+        };
+
+        if (addButton != null) {
+            addButton.setOnClickListener(v -> {
+                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+                if (items.size() >= BottomBarItems.MAX_BUTTONS) {
+                    Extensions.showMessage(activity, R.string.bottom_bar_max_reached);
+                    return;
+                }
+                Set<String> unavailable = new HashSet<>();
+                for (BottomBarItems.Item item : items) unavailable.add(item.rawValue());
+                BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
+                    List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                    updated.add(picked);
+                    BottomBarButtonCatalog.save(activity, updated);
+                    if (refresh[0] != null) refresh[0].run();
+                });
+            });
+        }
+
+        if (resetButton != null) {
+            resetButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.bottom_bar_reset)
+                    .setMessage(R.string.bottom_bar_reset_confirm)
+                    .setPositiveButton(R.string.reset, (dialog, which) -> {
+                        BottomBarButtonCatalog.reset(activity);
+                        if (refresh[0] != null) refresh[0].run();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show());
+        }
+
+        refresh[0].run();
+    }
+
+    private void moveBottomBarButton(List<BottomBarItems.Item> items, int index, int delta,
+                                     Runnable refresh) {
+        int target = index + delta;
+        if (target < 0 || target >= items.size()) return;
+        List<BottomBarItems.Item> updated = new ArrayList<>(items);
+        BottomBarItems.Item moved = updated.get(index);
+        updated.set(index, updated.get(target));
+        updated.set(target, moved);
+        BottomBarButtonCatalog.save(activity, updated);
+        if (refresh != null) refresh.run();
+    }
+
+    private static void setRowControlActive(View view, boolean active) {
+        if (view == null) return;
+        // Keep the control clickable so a tap at a boundary never falls through
+        // to the row's "replace action" handler; listeners guard the bounds.
+        view.setAlpha(active ? 1f : 0.38f);
     }
 
     public void persist(ViewFinder root) {

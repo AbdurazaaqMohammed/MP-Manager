@@ -12,9 +12,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
@@ -68,16 +65,6 @@ public class MainSettingsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        View content = getWindow().getDecorView().findViewById(android.R.id.content);
-        if (content != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
-                Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                v.setPadding(sys.left, sys.top, sys.right, 0);
-                return insets;
-            });
-            ViewCompat.requestApplyInsets(content);
-        }
         setContentView(R.layout.dialog_settings);
 
         MaterialToolbar toolbar = findViewById(R.id.settingsToolbar);
@@ -130,26 +117,21 @@ public class MainSettingsActivity extends BaseActivity {
     }
 
     /**
-     * Looks views up across every page, since the sections live inside the
-     * ViewPager2 instead of one inflated layout.
-     */
-    private static final class MultiRootView implements SettingsController.ViewFinder {
-        private final List<View> pages;
-
-        MultiRootView(List<View> pages) {
-            this.pages = pages;
-        }
+         * Looks views up across every page, since the sections live inside the
+         * ViewPager2 instead of one inflated layout.
+         */
+        private record MultiRootView(List<View> pages) implements SettingsController.ViewFinder {
 
         @Nullable
-        @Override
-        public <T extends View> T findViewById(int id) {
-            for (View page : pages) {
-                T v = page.findViewById(id);
-                if (v != null) return v;
+            @Override
+            public <T extends View> T findViewById(int id) {
+                for (View page : pages) {
+                    T v = page.findViewById(id);
+                    if (v != null) return v;
+                }
+                return null;
             }
-            return null;
         }
-    }
 
     private final class PagesAdapter extends RecyclerView.Adapter<PagesAdapter.PageHolder> {
 
@@ -178,7 +160,7 @@ public class MainSettingsActivity extends BaseActivity {
             return pages.size();
         }
 
-        final class PageHolder extends RecyclerView.ViewHolder {
+        static final class PageHolder extends RecyclerView.ViewHolder {
             PageHolder(@NonNull View itemView) {
                 super(itemView);
             }

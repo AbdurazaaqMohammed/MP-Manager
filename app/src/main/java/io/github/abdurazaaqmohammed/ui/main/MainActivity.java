@@ -346,6 +346,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return bottomBarTouchListener;
     }
 
+    private boolean bottomBarCanScrollHorizontally() {
+        View scroll = findViewById(R.id.bottomBarScroll);
+        return scroll instanceof android.widget.HorizontalScrollView hsv
+                && (hsv.canScrollHorizontally(-1) || hsv.canScrollHorizontally(1));
+    }
+
     public File[] paneFiles(boolean pane1) {
         return pane1 ? currentPane1Files : currentPane2Files;
     }
@@ -361,6 +367,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private GestureDetectorCompat bottomBarGestureDetector;
     private View.OnTouchListener bottomBarTouchListener;
+    private BottomBarViewBinder bottomBarBinder;
     private ListView historyList;
 
     public ArrayList<File> getBookmarks() {
@@ -870,6 +877,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // The bar cell width depends on the window width; it is not recreated
+        // for orientation because MainActivity handles configuration changes.
+        handler.post(() -> {
+            try {
+                refreshBottomBar();
+            } catch (Exception ignored) {
+            }
+        });
         if (systemTheme) {
             int currentNightMode = newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
             if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
@@ -1208,6 +1223,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         float dx = e2.getX() - e1.getX();
                         float dy = e1.getY() - e2.getY();
                         if (Math.abs(dx) > Math.abs(dy)) {
+                            // A bar wider than the screen scrolls; a horizontal
+                            // swipe there must not also open a drawer.
+                            if (bottomBarCanScrollHorizontally()) return false;
                             if (Math.abs(dx) > 50 && Math.abs(velocityX) > 200) {
                                 if (dx < 0 && velocityX < 0) {
                                     openRightMenuDrawer();
@@ -1251,6 +1269,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         for (int i = 0; i < bottomBar.getChildCount(); i++) {
             bottomBar.getChildAt(i).setOnTouchListener(bottomBarTouchListener);
         }
+        bottomBarBinder = new BottomBarViewBinder(this);
+        bottomBarBinder.bind();
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 
@@ -1400,7 +1420,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
             View addButton = findViewById(R.id.addButton);
             bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
-            addButton.setOnClickListener(v -> {
+            if (addButton != null) addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
                     Extensions.showMessage(this, R.string.network_ftp_create_unsupported);
                     return;
@@ -1500,7 +1520,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
             View syncPaneButton = findViewById(R.id.syncPaneButton);
             bindBottomLongPress(syncPaneButton, BottomBarShortcuts.ButtonId.SYNC);
-            syncPaneButton.setOnClickListener(v -> {
+            if (syncPaneButton != null) syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 if (a instanceof RemoteFilesArrayAdapter remote) {
                     loadFolderInPane(remote.folder, lastPaneSelected != 1, true);
@@ -1552,7 +1572,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
             View upButton = findViewById(R.id.upButton);
             bindBottomLongPress(upButton, BottomBarShortcuts.ButtonId.UP);
-            upButton.setOnClickListener(v -> {
+            if (upButton != null) upButton.setOnClickListener(v -> {
                 boolean isPane1 = lastPaneSelected == 1;
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 if ((a instanceof MainFilesArrayAdapter adapter)) {
@@ -1751,10 +1771,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void setupNavigationButtons() {
         View backButton = findViewById(R.id.backButton);
         View forwardButton = findViewById(R.id.forwardButton);
-        bindBottomLongPress(backButton, BottomBarShortcuts.ButtonId.BACK);
-        bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
-        backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
-        forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
+        if (backButton != null) {
+            bindBottomLongPress(backButton, BottomBarShortcuts.ButtonId.BACK);
+            backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
+        }
+        if (forwardButton != null) {
+            bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
+            forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
+        }
         updateNavigationButtons();
     }
 
@@ -3022,7 +3046,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
-    private boolean showMsgOnLongPress(View v) {
+    boolean showMsgOnLongPress(View v) {
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         CharSequence contentDescription = v.getContentDescription();
         if(!TextUtils.isEmpty(contentDescription)) Extensions.showMessage(this, contentDescription);
@@ -3892,6 +3916,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     protected void onResume() {
         super.onResume();
         checkPendingEditorResult(getIntent());
+        // Bottom bar button layout may have been edited in Settings.
+        try {
+            refreshBottomBar();
+        } catch (Exception ignored) {
+        }
         isBackPressedToExit = false;
         handler.removeCallbacks(resetExitPrompt);
         // Toolbar hook entries may have changed (install/uninstall while away).
@@ -4318,6 +4347,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public void showSettingsDialog() {
         startActivity(new Intent(this, MainSettingsActivity.class));
+    }
+
+    /** Rebuilds the configurable primary bottom bar from preferences. */
+    public void refreshBottomBar() {
+        if (bottomBarBinder != null) bottomBarBinder.bind();
     }
 
     /** Re-applies the active-pane highlight style after it changes in Settings. */

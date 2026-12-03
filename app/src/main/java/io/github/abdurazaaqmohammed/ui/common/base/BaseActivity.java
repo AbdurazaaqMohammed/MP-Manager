@@ -1,10 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.base;
 
 
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-
-import android.R;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -13,12 +9,15 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 /**
  * Single place for activity-wide UI behaviour.
@@ -61,12 +60,12 @@ public abstract class BaseActivity extends AppCompatActivity {
         editorOwnerId = EditorTasks.bind(this, savedInstanceState);
         EditorTasks.syncActivityTaskRecents(this);
         MinimizedEditors.rebind(this);
-        View content = getWindow().getDecorView().findViewById(R.id.content);
+        View content = getWindow().getDecorView().findViewById(android.R.id.content);
         if (content != null) {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+                v.setPadding(sys.left, sys.top, sys.right, findViewById(R.id.settingsBottomNav) == null ? sys.bottom : 0);
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);

@@ -1659,6 +1659,113 @@ final View.OnClickListener originalClickListener;
     }
 
     /**
+     * Runs a file long-press menu action against the current selection. Used by
+     * configurable bottom-bar buttons so they share the exact same dispatcher,
+     * visibility rules and safety guards as the row menu. Returns true when the
+     * action was scheduled (or rejected with its own message).
+     */
+    public boolean executeFileMenuAction(String actionId) {
+        if (actionId == null || selectedPositions.isEmpty()) return false;
+        // Snapshot on the UI thread before any background menu building. The
+        // user can keep selecting or navigate panes while this runs, so the
+        // dispatch below only proceeds if the adapter and selection are still
+        // the ones this action was started for.
+        final Set<Integer> selectionSnapshot = new HashSet<>(selectedPositions);
+        // These two row-menu entries are silently skipped inside archives;
+        // surface that instead of leaving a dead bottom-bar button.
+        if (isInZip && (FileMenuOrder.COMPRESS.equals(actionId)
+                || FileMenuOrder.BOOKMARK.equals(actionId))) {
+            AppExecutors.runOnUiIfAlive(context,
+                    () -> Extensions.showMessage(context, R.string.shortcut_action_unavailable));
+            return true;
+        }
+        int menuPosition = -1;
+        for (int position : selectionSnapshot) {
+            if (position > 0 && position < values.length) {
+                menuPosition = position;
+                break;
+            }
+        }
+        if (menuPosition < 0) return false;
+
+        Object selected = values[menuPosition];
+        final File file;
+        final ZipEntryInfo entry;
+        final String fileName;
+        if (selected instanceof File selectedFile) {
+            file = selectedFile;
+            entry = null;
+            fileName = selectedFile.getName();
+        } else if (selected instanceof ZipEntryInfo selectedEntry) {
+            file = null;
+            entry = selectedEntry;
+            fileName = selectedEntry.getName();
+        } else {
+            return false;
+        }
+
+        final int statePosition = menuPosition;
+        final Object stateItem = selected;
+        AppExecutors.io().execute(() -> {
+            try {
+                if (!selectionSnapshot.equals(selectedPositions)) return;
+                RowMenuState state = buildRowMenuState(statePosition, file, entry, fileName, stateItem);
+                if (!state.multi) return;
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (!isCurrentPaneAdapter()
+                            || !selectionSnapshot.equals(selectedPositions)
+                            || !state.multi
+                            || !selectedTargetPaths(selectionSnapshot)
+                                    .equals(new HashSet<>(state.targetPaths))) {
+                        return;
+                    }
+                    if (!isVisibleFileMenuAction(state, actionId)) {
+                        Extensions.showMessage(context, R.string.shortcut_action_unavailable);
+                        return;
+                    }
+                    dispatchRowMenuAction(state, actionId);
+                });
+            } catch (Exception e) {
+                boolean stale = !selectionSnapshot.equals(selectedPositions);
+                try {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        if (!stale) new ErrorUtil(context).showError(e);
+                    });
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        return true;
+    }
+
+    private boolean isCurrentPaneAdapter() {
+        RecyclerView pane = context.getCurrentPane();
+        return pane != null && pane.getAdapter() == this;
+    }
+
+    /** Paths represented by a selection, matching buildRowMenuState's list. */
+    private Set<String> selectedTargetPaths(Set<Integer> positions) {
+        Set<String> paths = new HashSet<>();
+        if (positions == null) return paths;
+        for (int position : positions) {
+            if (position < 0 || position >= values.length) continue;
+            Object value = values[position];
+            if (value instanceof File selectedFile) paths.add(selectedFile.getPath());
+            else if (value instanceof ZipEntryInfo selectedEntry) paths.add(selectedEntry.getFullPath());
+        }
+        return paths;
+    }
+
+    private static boolean isVisibleFileMenuAction(RowMenuState state, String actionId) {
+        if (state == null || actionId == null) return false;
+        if (state.disabledIds.contains(actionId)) return false;
+        for (FileMenuOrder.MenuItem item : state.visibleMenu) {
+            if (item != null && actionId.equals(item.id())) return true;
+        }
+        return false;
+    }
+
+    /**
      * Builds and shows a row's long-press menu on demand. Previously this ran
      * on a fresh thread for every bound row (menu model, URI staging, dialog
      * inflation) whether or not the user ever long-pressed it. Press-time
