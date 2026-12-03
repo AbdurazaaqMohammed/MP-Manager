@@ -54,6 +54,7 @@ public class RootManager {
     private final Context context;
     private volatile Boolean rootAvailable = null;
     private final Object lock = new Object();
+    private final Object rootProbeLock = new Object();
     private final PersistentRootShell queryShell;
 
     /** Shared with {@link ShizukuManager}, whose shell fallback parses the same output. */
@@ -149,10 +150,20 @@ public class RootManager {
     public boolean isRootAvailable() {
         Boolean cached = rootAvailable;
         if (cached != null) return cached;
-        boolean available = checkRoot();
-        rootAvailable = available;
+        boolean available;
+        synchronized (rootProbeLock) {
+            cached = rootAvailable;
+            if (cached != null) return cached;
+            available = checkRoot();
+            rootAvailable = available;
+        }
         notifyDocumentRootsChanged();
         return available;
+    }
+
+    /** Last verified root status, or null if not yet probed. Never executes su. */
+    public Boolean peekRootAvailable() {
+        return rootAvailable;
     }
 
     /** Availability already confirmed by the app; never starts su. */

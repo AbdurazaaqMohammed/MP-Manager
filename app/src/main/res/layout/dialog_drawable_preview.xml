@@ -61,45 +61,35 @@
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp" />
 
-    <LinearLayout
+    <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="4dp">
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/drawableBackgroundBtn"
+            style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minWidth="0dp"
-            android:singleLine="true"
-            android:text="@string/drawable_preview_background"
-            android:textSize="11sp" />
+            android:text="@string/drawable_preview_background" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/drawableXmlBtn"
+            style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minWidth="0dp"
-            android:singleLine="true"
-            android:text="@string/drawable_preview_xml_source"
-            android:textSize="11sp" />
+            android:text="@string/drawable_preview_xml_source" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/drawableShareBtn"
+            style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minWidth="0dp"
-            android:singleLine="true"
-            android:text="@string/drawable_preview_share_png"
-            android:textSize="11sp" />
-    </LinearLayout>
+            android:text="@string/drawable_preview_share_png" />
+    </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
     <LinearLayout
         android:id="@+id/drawableLevelRow"

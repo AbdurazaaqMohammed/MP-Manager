@@ -12,6 +12,10 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
     <style name="Theme.MyApp.Light" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
         <item name="android:statusBarColor">?attr/colorSurface</item>
@@ -23,5 +27,9 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
 </resources>

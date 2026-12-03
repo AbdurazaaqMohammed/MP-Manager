@@ -27,6 +27,17 @@ public final class HookRegistry {
         cachedAt = 0;
     }
 
+    public static synchronized boolean isCacheFresh() {
+        if (cached == null) return false;
+        long now;
+        try {
+            now = SystemClock.elapsedRealtime();
+        } catch (Throwable ignored) {
+            return false;
+        }
+        return now - cachedAt >= 0 && now - cachedAt < CACHE_TTL_MS;
+    }
+
     public static List<ExternalActions.Entry> entries(Context context, String hookId) {
         List<ExternalActions.Entry> out = new ArrayList<>();
         if (!PluginHooks.isActionHook(hookId)) return out;

@@ -20,6 +20,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.GravityCompat;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -233,10 +234,8 @@ public class StorageUtil {
 
         for (StorageInfo si : infos) {
             View row = inflater.inflate(R.layout.item_storage, storageContainer, false);
-            row.setOnClickListener(v -> {
-                ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1);
-                ctx.closeSidebarDrawer();
-            });
+            row.setOnClickListener(v -> ctx.runFromDrawer(GravityCompat.START, () ->
+                    ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1)));
             row.setOnLongClickListener(v -> {
                 PopupMenu menu = new PopupMenu(ctx, v);
                 String s = ctx.rss.getString(R.string.manage_storage);
@@ -244,10 +243,11 @@ public class StorageUtil {
                 menu.getMenu().add(ctx.rss.getString(R.string.open_location));
                 menu.setOnMenuItemClickListener(item -> {
                     if (s.equals(item.getTitle().toString())) {
-                        ctx.startActivity(new Intent(ctx, StorageManagerActivity.class));
+                        ctx.runFromDrawer(GravityCompat.START, () ->
+                                ctx.startActivity(new Intent(ctx, StorageManagerActivity.class)));
                     } else {
-                        ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1);
-                        ctx.closeSidebarDrawer();
+                        ctx.runFromDrawer(GravityCompat.START, () ->
+                                ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1));
                     }
                     return true;
                 });

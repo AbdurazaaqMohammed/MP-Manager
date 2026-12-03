@@ -46,24 +46,58 @@ public final class ShizukuManager {
     private static final Pattern ALLOWED =
             Pattern.compile("^(?:/storage/emulated/\\d+|/sdcard)/Android/(data|obb|media)(/.*)?$");
 
+    private static volatile Boolean cachedRunning;
+    private static volatile Boolean cachedPermission;
+
     private ShizukuManager() {
     }
 
+    public static Boolean peekRunningCached() {
+        return cachedRunning;
+    }
+
+    public static Boolean peekPermissionCached() {
+        return cachedPermission;
+    }
+
+    public static boolean isRunningCached() {
+        return Boolean.TRUE.equals(cachedRunning);
+    }
+
+    public static boolean hasPermissionCached() {
+        return Boolean.TRUE.equals(cachedRunning) && Boolean.TRUE.equals(cachedPermission);
+    }
+
     public static boolean isRunning() {
-        if (Build.VERSION.SDK_INT < 23) return false;
+        if (Build.VERSION.SDK_INT < 23) {
+            cachedRunning = false;
+            return false;
+        }
         try {
-            if (Shizuku.isPreV11()) return false;
-            return Shizuku.pingBinder();
+            if (Shizuku.isPreV11()) {
+                cachedRunning = false;
+                return false;
+            }
+            boolean running = Shizuku.pingBinder();
+            cachedRunning = running;
+            return running;
         } catch (Throwable e) {
+            cachedRunning = false;
             return false;
         }
     }
 
     public static boolean hasPermission() {
         try {
-            if (!isRunning()) return false;
-            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+            if (!isRunning()) {
+                cachedPermission = false;
+                return false;
+            }
+            boolean granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+            cachedPermission = granted;
+            return granted;
         } catch (Throwable e) {
+            cachedPermission = false;
             return false;
         }
     }

@@ -105,6 +105,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import modder.hub.dexeditor.GraphDot.DrawFlowDiagram;
 import modder.hub.dexeditor.GraphDot.Method;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import modder.hub.dexeditor.activity.AIOverViewActivity;
 import modder.hub.dexeditor.activity.DexEditorActivity;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
@@ -719,7 +720,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         final String proto = parsed[1];
         final String sClass = slashClass;
         if (overrideCount > 0) {
-            new MaterialAlertDialogBuilder(activity)
+            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.find_usages)
                     .setMessage(activity.getString(R.string.overriding_methods_found, overrideCount))
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -732,8 +733,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                         dismiss();
                         if (a != null) a.searchMethodUsages(sClass, mName, proto, false);
                     })
-                    .setNeutralButton(android.R.string.cancel, null)
-                    .show();
+                    .setNeutralButton(android.R.string.cancel, null));
         } else {
             dismiss();
             activity.searchMethodUsages(slashClass, mName, proto, false);

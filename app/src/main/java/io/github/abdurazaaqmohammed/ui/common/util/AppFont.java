@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
+import android.util.LruCache;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
@@ -18,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * App-wide custom font ("Font" appearance setting). The chosen typeface file is
@@ -32,6 +35,10 @@ public final class AppFont {
     private static Typeface sTypeface;
     private static String sLoadedPath;
     private static int sEpoch;
+    private static final Object FONT_LIST_LOCK = new Object();
+    private static volatile List<File> sSystemFontsCache;
+    private static final LruCache<String, Typeface> PREVIEW_CACHE = new LruCache<>(32);
+    private static final Set<String> FAILED_PREVIEW_PATHS = ConcurrentHashMap.newKeySet();
 
     private AppFont() {
     }
@@ -61,19 +68,51 @@ public final class AppFont {
         return sTypeface;
     }
 
-    /** Font files shipped with the device (system + product partitions). */
+    /** Font files shipped with the device (system + product partitions). Cached once per process. */
     public static List<File> systemFonts() {
-        List<File> out = new ArrayList<>();
-        for (String dir : new String[]{"/system/fonts", "/system/font", "/product/fonts", "/system_ext/fonts"}) {
-            File[] files = new File(dir).listFiles();
-            if (files == null) continue;
-            for (File f : files) {
-                String n = f.getName().toLowerCase(Locale.ROOT);
-                if (n.endsWith(".ttf") || n.endsWith(".otf")) out.add(f);
+        List<File> cached = sSystemFontsCache;
+        if (cached != null) return new ArrayList<>(cached);
+        synchronized (FONT_LIST_LOCK) {
+            cached = sSystemFontsCache;
+            if (cached != null) return new ArrayList<>(cached);
+            List<File> out = new ArrayList<>();
+            for (String dir : new String[]{"/system/fonts", "/system/font", "/product/fonts", "/system_ext/fonts"}) {
+                File[] files = new File(dir).listFiles();
+                if (files == null) continue;
+                for (File f : files) {
+                    String n = f.getName().toLowerCase(Locale.ROOT);
+                    if (n.endsWith(".ttf") || n.endsWith(".otf")) out.add(f);
+                }
             }
+            Collections.sort(out, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+            sSystemFontsCache = Collections.unmodifiableList(out);
+            return new ArrayList<>(sSystemFontsCache);
         }
-        Collections.sort(out, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        return out;
+    }
+
+    public static List<File> peekSystemFontsCached() {
+        List<File> cached = sSystemFontsCache;
+        return cached == null ? null : new ArrayList<>(cached);
+    }
+
+    public static Typeface peekPreviewTypeface(String path) {
+        if (path == null || path.isEmpty() || FAILED_PREVIEW_PATHS.contains(path)) return null;
+        return PREVIEW_CACHE.get(path);
+    }
+
+    public static Typeface previewTypefaceCached(String path) {
+        if (path == null || path.isEmpty() || FAILED_PREVIEW_PATHS.contains(path)) return null;
+        Typeface cached = PREVIEW_CACHE.get(path);
+        if (cached != null) return cached;
+        try {
+            Typeface tf = Typeface.createFromFile(path);
+            if (tf != null) PREVIEW_CACHE.put(path, tf);
+            else FAILED_PREVIEW_PATHS.add(path);
+            return tf;
+        } catch (Exception e) {
+            FAILED_PREVIEW_PATHS.add(path);
+            return null;
+        }
     }
 
     public static String displayName(File font) {

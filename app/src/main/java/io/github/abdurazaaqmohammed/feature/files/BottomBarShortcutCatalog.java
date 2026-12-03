@@ -34,7 +34,10 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /**
  * Android-side SharedPreferences access and categorized action inventory
@@ -50,7 +53,45 @@ public final class BottomBarShortcutCatalog {
             String subtitle,
             int iconRes) {}
 
+    private static final long ACTIONS_CACHE_TTL_MS = 15_000L;
+    private static final Object ACTIONS_CACHE_LOCK = new Object();
+    private static volatile List<ActionItem> sCachedActions;
+    private static volatile long sCachedActionsAt;
+    private static volatile int sCachedPackageEpoch = -1;
+
     private BottomBarShortcutCatalog() {}
+
+    public static void invalidateCache() {
+        synchronized (ACTIONS_CACHE_LOCK) {
+            sCachedActions = null;
+            sCachedActionsAt = 0L;
+            sCachedPackageEpoch = -1;
+        }
+    }
+
+    public static List<ActionItem> peekCachedActions() {
+        List<ActionItem> cached = sCachedActions;
+        if (cached != null && sCachedPackageEpoch == PackageMetaCache.packageEpoch()) {
+            return new ArrayList<>(cached);
+        }
+        return null;
+    }
+
+    public static List<ActionItem> getActionsCached(Context context) {
+        long now;
+        try {
+            now = android.os.SystemClock.elapsedRealtime();
+        } catch (Throwable ignored) {
+            now = System.currentTimeMillis();
+        }
+        int epoch = PackageMetaCache.packageEpoch();
+        List<ActionItem> cached = sCachedActions;
+        if (cached != null && sCachedPackageEpoch == epoch
+                && now - sCachedActionsAt >= 0 && now - sCachedActionsAt < ACTIONS_CACHE_TTL_MS) {
+            return new ArrayList<>(cached);
+        }
+        return collectAllActions(context);
+    }
 
     public static ShortcutTarget getTarget(Context context, ButtonId button) {
         if (context == null || button == null) return BottomBarShortcuts.DEFAULT_TARGET;
@@ -124,14 +165,27 @@ public final class BottomBarShortcutCatalog {
     }
 
     public static String describeTarget(Context context, ShortcutTarget target) {
+        return describeTarget(context, target, null);
+    }
+
+    public static String describeTarget(Context context, ShortcutTarget target, List<ActionItem> prebuiltActions) {
         if (target == null || !target.isCustom()) {
             return context.getString(R.string.shortcut_default);
         }
         String raw = target.rawValue();
-        for (ActionItem item : collectAllActions(context)) {
+        List<ActionItem> actions = prebuiltActions != null ? prebuiltActions : getActionsCached(context);
+        for (ActionItem item : actions) {
             if (raw.equals(item.encodedValue)) {
                 return categoryLabel(context, item.category) + " · " + item.title;
             }
+        }
+        return describeTargetFast(context, target);
+    }
+
+    /** Fast non-blocking description using cached/local target info without scanning storage or PM. */
+    public static String describeTargetFast(Context context, ShortcutTarget target) {
+        if (target == null || !target.isCustom()) {
+            return context.getString(R.string.shortcut_default);
         }
         return categoryLabel(context, target.category()) + " · " + fallbackLabel(context, target);
     }
@@ -142,9 +196,9 @@ public final class BottomBarShortcutCatalog {
             String path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
             if (path == null) path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_STORAGE_PREFIX);
             if (path != null) {
-                File f = new File(path);
+                File f = SafFs.wrap(new File(path));
                 String name = f.getName();
-                return TextUtils.isEmpty(name) ? path : name;
+                return TextUtils.isEmpty(name) ? SafFile.displayPathOf(f) : name;
             }
             String pin = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_PIN_PREFIX);
             if (pin != null) return pin;
@@ -160,9 +214,21 @@ public final class BottomBarShortcutCatalog {
     }
 
     public static List<ActionItem> collectAllActions(Context context) {
+        int epoch = PackageMetaCache.packageEpoch();
         List<ActionItem> items = new ArrayList<>();
         collectRightMenuActions(context, items);
         collectLeftMenuActions(context, items);
+        long now;
+        try {
+            now = android.os.SystemClock.elapsedRealtime();
+        } catch (Throwable ignored) {
+            now = System.currentTimeMillis();
+        }
+        synchronized (ACTIONS_CACHE_LOCK) {
+            sCachedActions = java.util.Collections.unmodifiableList(new ArrayList<>(items));
+            sCachedActionsAt = now;
+            sCachedPackageEpoch = epoch;
+        }
         return items;
     }
 
@@ -312,14 +378,16 @@ public final class BottomBarShortcutCatalog {
     private static void addBookmarkItems(List<ActionItem> out, String subLabel, List<File> files,
                                          Map<String, String> labels, Set<String> seenPaths) {
         if (files == null) return;
-        for (File f : files) {
-            if (f == null || TextUtils.isEmpty(f.getPath()) || !seenPaths.add(f.getPath())) continue;
+        for (File rawFile : files) {
+            if (rawFile == null || TextUtils.isEmpty(rawFile.getPath()) || !seenPaths.add(rawFile.getPath())) continue;
+            File f = SafFs.wrap(rawFile);
             String customLabel = labels != null ? labels.get(f.getPath()) : null;
+            String displayPath = SafFile.displayPathOf(f);
             String name = !TextUtils.isEmpty(customLabel) ? customLabel
-                    : (TextUtils.isEmpty(f.getName()) ? f.getPath() : f.getName());
+                    : (TextUtils.isEmpty(f.getName()) ? displayPath : f.getName());
             int icon = f.isDirectory() ? R.drawable.folder_24px : R.drawable.baseline_bookmark_24;
             addLeftAction(out, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX + f.getPath(),
-                    name, subLabel + " · " + f.getPath(), icon);
+                    name, subLabel + " · " + displayPath, icon);
         }
     }
 

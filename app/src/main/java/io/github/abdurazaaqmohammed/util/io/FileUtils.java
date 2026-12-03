@@ -304,11 +304,32 @@ public class FileUtils {
         return destinationFile;
     }
     
+    private static final Object DEBUG_KEYSTORE_LOCK = new Object();
+    private static volatile String sValidatedKeystorePath;
+    private static volatile long sValidatedKeystoreSize = -1L;
+    private static volatile long sValidatedKeystoreMtime = -1L;
+
     public static File getDebugKeystore(Context context) throws IOException {
         File destinationFile = new File(context.getFilesDir(), "debug.keystore");
-        if (!destinationFile.exists() || !isDebugKeystoreValid(destinationFile)) {
-            try (InputStream is = context.getAssets().open("debug.keystore")) {
-                copyFile(is, destinationFile);
+        String path = destinationFile.getAbsolutePath();
+        if (destinationFile.isFile()) {
+            long len = destinationFile.length();
+            long mtime = destinationFile.lastModified();
+            if (len > 0 && path.equals(sValidatedKeystorePath)
+                    && len == sValidatedKeystoreSize && mtime == sValidatedKeystoreMtime) {
+                return destinationFile;
+            }
+        }
+        synchronized (DEBUG_KEYSTORE_LOCK) {
+            if (!destinationFile.exists() || !isDebugKeystoreValid(destinationFile)) {
+                try (InputStream is = context.getAssets().open("debug.keystore")) {
+                    copyFile(is, destinationFile);
+                }
+            }
+            if (destinationFile.isFile()) {
+                sValidatedKeystorePath = path;
+                sValidatedKeystoreSize = destinationFile.length();
+                sValidatedKeystoreMtime = destinationFile.lastModified();
             }
         }
         return destinationFile;

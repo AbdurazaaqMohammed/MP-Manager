@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -1355,6 +1356,7 @@ public class CompareDexActivity extends BaseActivity {
                 })
                 .setNegativeButton(R.string.close, null)
                 .show();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             tv.requestFocus();
             CharSequence content = tv.getText();

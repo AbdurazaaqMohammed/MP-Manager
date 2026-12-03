@@ -34,65 +34,61 @@
             <Spinner
                 android:id="@+id/spinner_dex_version"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:minHeight="44dp" />
         </LinearLayout>
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_all_debug"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_all_debug_info" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_debug_source"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_debug_info_source" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_debug_line"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_debug_info_line" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_debug_param"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_debug_info_param" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_debug_prologue"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_debug_info_prologue" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remove_debug_local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remove_debug_info_local" />
@@ -105,22 +101,20 @@
             android:alpha="0.6"
             android:background="?attr/colorOutlineVariant" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_remember_options"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/remember_settings" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_autosave_background"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:minHeight="0dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:text="@string/save_in_background" />

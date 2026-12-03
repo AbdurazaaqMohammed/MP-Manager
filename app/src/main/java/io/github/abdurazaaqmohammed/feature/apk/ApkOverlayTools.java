@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayProfiles;
@@ -229,31 +230,34 @@ public class ApkOverlayTools {
         String packageName = packageInfo != null ? packageInfo.packageName : "";
         String mainActivity = ToastInjectorUtil.findMainLauncherActivity(context, filePath, packageName);
 
-        CharSequence[] displayItems = new CharSequence[activities.size()];
+        List<String> displayItems = new ArrayList<>(activities.size());
         boolean[] checked = new boolean[activities.size()];
-        final Set<Integer> selectedIndices = new HashSet<>();
-        if(!TextUtils.isEmpty(mainActivity)) for (int i = 0; i < activities.size(); i++) {
+        for (int i = 0; i < activities.size(); i++) {
             String name = activities.get(i).name;
-            boolean isMain = name.equals(mainActivity);
-            displayItems[i] = isMain ? name + " (Main)" : name;
+            boolean isMain = !TextUtils.isEmpty(mainActivity) && name.equals(mainActivity);
+            displayItems.add(isMain ? name + " (Main)" : name);
             checked[i] = isMain;
-            if (isMain) selectedIndices.add(i);
         }
 
-        dialogUtil.getDialogBuilder()
+        LinearLayout panel = UiButtons.createMultiChoicePanel(
+                context,
+                displayItems,
+                checked,
+                context.getString(android.R.string.selectAll),
+                context.getString(R.string.invert_selection));
+        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.select_activity))
-                .setMultiChoiceItems(displayItems, checked, (dialog, which, isChecked) -> {
-                    if (isChecked) selectedIndices.add(which);
-                    else selectedIndices.remove(which);
-                })
+                .setView(panel)
                 .setPositiveButton(context.getString(R.string.next_button), (dialog, which) -> {
-                    if (selectedIndices.isEmpty()) return;
                     List<String> selectedActivities = new ArrayList<>();
-                    for (int idx : selectedIndices) selectedActivities.add(activities.get(idx).name);
+                    for (int idx = 0; idx < checked.length; idx++) {
+                        if (checked[idx]) selectedActivities.add(activities.get(idx).name);
+                    }
+                    if (selectedActivities.isEmpty()) return;
                     showToastMessageDialog(file, selectedActivities);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .create());
     }
 
     private static class OverlayForm {
@@ -1474,19 +1478,22 @@ public class ApkOverlayTools {
             header.setTypeface(null, Typeface.BOLD);
             header.setTextSize(15);
             advProps.addView(header);
-            LinearLayout styleRow2 = new LinearLayout(context);
-            styleRow2.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton copyBtn = new MaterialButton(context);
-            copyBtn.setText(context.getString(R.string.copy_style));
+            io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow2 =
+                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+            styleRow2.setGapsDp(8, 6);
+            styleRow2.setPadding(0, dp(4), 0, dp(4));
+            MaterialButton copyBtn = UiButtons.create(
+                    context, context.getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(copyBtn);
             copyBtn.setOnClickListener(x -> {
                 styleClipboard = OverlayInjectorUtil.copyWidget(w);
                 Extensions.showMessage(context, context.getString(R.string.style_copied_format, w.kind));
                 showAdvProps[0].run();
             });
-            styleRow2.addView(copyBtn, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton pasteBtn = new MaterialButton(context);
-            pasteBtn.setText(context.getString(R.string.paste_style));
+            styleRow2.addView(copyBtn);
+            MaterialButton pasteBtn = UiButtons.create(
+                    context, context.getString(R.string.paste_style), UiButtons.Variant.TONAL);
+            UiButtons.configureCompactPill(pasteBtn);
             boolean canPaste = styleClipboard != null && w.kind.equals(styleClipboard.kind);
             pasteBtn.setEnabled(canPaste);
             pasteBtn.setAlpha(canPaste ? 1f : 0.5f);
@@ -1497,18 +1504,23 @@ public class ApkOverlayTools {
                 showAdvProps[0].run();
                 Extensions.showMessage(context, context.getString(R.string.style_pasted));
             });
-            styleRow2.addView(pasteBtn, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            advProps.addView(styleRow2);
-            MaterialButton delBtn = new MaterialButton(context);
-            delBtn.setText(context.getString(R.string.delete_widget));
+            styleRow2.addView(pasteBtn);
+            advProps.addView(styleRow2, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            MaterialButton delBtn = UiButtons.create(
+                    context, context.getString(R.string.delete_widget), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(delBtn);
+            UiButtons.applyErrorStyle(delBtn, true);
             delBtn.setOnClickListener(x -> {
                 advWidgets.remove(w);
                 advSelected[0] = null;
                 renderAdv[0].run();
                 showAdvProps[0].run();
             });
-            advProps.addView(delBtn);
+            LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            delLp.topMargin = dp(4);
+            advProps.addView(delBtn, delLp);
             if (w.kind.equals("image")) {
                 ImageView thumb = new ImageView(context);
                 thumb.setAdjustViewBounds(true);
@@ -1522,14 +1534,15 @@ public class ApkOverlayTools {
                 }
                 advProps.addView(thumb, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, dp(160)));
-                MaterialButton pickBtn = new MaterialButton(context);
-                pickBtn.setText(context.getString(R.string.choose_image));
+                MaterialButton pickBtn = UiButtons.create(
+                        context, context.getString(R.string.choose_image), UiButtons.Variant.TONAL);
                 pickBtn.setOnClickListener(x -> pickImage((bmp, b64) -> {
                     w.imageB64 = b64;
                     renderAdv[0].run();
                     showAdvProps[0].run();
                 }));
-                advProps.addView(pickBtn);
+                advProps.addView(pickBtn, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return;
             }
             EditText textInput = new EditText(context);
@@ -1575,21 +1588,23 @@ public class ApkOverlayTools {
             attachFormatMenu(textInput);
             LinearLayout colorRow = new LinearLayout(context);
             colorRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton fontBtn = new MaterialButton(context);
-            fontBtn.setText(widgetFontLabel(w));
+            MaterialButton fontBtn = UiButtons.create(context, widgetFontLabel(w), UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(fontBtn);
             fontBtn.setOnClickListener(x -> showFontPicker(w, fontBtn));
             colorRow.addView(fontBtn, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             advProps.addView(colorRow);
-            LinearLayout styleRow = new LinearLayout(context);
-            styleRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton boldBtn = new MaterialButton(context);
-            boldBtn.setText("B");
+            io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow =
+                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+            styleRow.setGapsDp(6, 6);
+            styleRow.setPadding(0, dp(4), 0, dp(4));
+            MaterialButton boldBtn = UiButtons.create(context, "B", UiButtons.Variant.TONAL);
+            UiButtons.configureCompactPill(boldBtn);
             final boolean[] isBold = {(w.fontStyle & 1) != 0};
             final boolean[] isItalic = {(w.fontStyle & 2) != 0};
             boldBtn.setAlpha(isBold[0] ? 1f : 0.55f);
-            MaterialButton italicBtn = new MaterialButton(context);
-            italicBtn.setText("I");
+            MaterialButton italicBtn = UiButtons.create(context, "I", UiButtons.Variant.TONAL);
+            UiButtons.configureCompactPill(italicBtn);
             italicBtn.setAlpha(isItalic[0] ? 1f : 0.55f);
             boldBtn.setOnClickListener(x -> {
                 isBold[0] = !isBold[0];
@@ -1603,12 +1618,11 @@ public class ApkOverlayTools {
                 italicBtn.setAlpha(isItalic[0] ? 1f : 0.55f);
                 renderAdv[0].run();
             });
-            styleRow.addView(boldBtn, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            styleRow.addView(italicBtn, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton inheritBtn = new MaterialButton(context);
-            inheritBtn.setText(context.getString(R.string.dialog_font));
+            styleRow.addView(boldBtn);
+            styleRow.addView(italicBtn);
+            MaterialButton inheritBtn = UiButtons.create(
+                    context, context.getString(R.string.dialog_font), UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(inheritBtn);
             inheritBtn.setOnClickListener(x -> {
                 w.font = "";
                 w.fontPath = "";
@@ -1616,14 +1630,19 @@ public class ApkOverlayTools {
                 renderAdv[0].run();
                 Extensions.showMessage(context, "Using dialog font");
             });
-            styleRow.addView(inheritBtn, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 2f));
-            advProps.addView(styleRow);
+            styleRow.addView(inheritBtn);
+            advProps.addView(styleRow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (w.kind.equals("button")) {
-                LinearLayout btnBgRow = new LinearLayout(context);
-                btnBgRow.setOrientation(LinearLayout.HORIZONTAL);
-                MaterialButton bgBtn = new MaterialButton(context);
-                bgBtn.setText(w.btnBg == 0 ? context.getString(R.string.bg_color_label) : context.getString(R.string.bg_format, shortHex(w.btnBg)));
+                io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar btnBgRow =
+                        new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+                btnBgRow.setGapsDp(8, 6);
+                btnBgRow.setPadding(0, dp(2), 0, dp(4));
+                MaterialButton bgBtn = UiButtons.create(
+                        context,
+                        w.btnBg == 0 ? context.getString(R.string.bg_color_label) : context.getString(R.string.bg_format, shortHex(w.btnBg)),
+                        UiButtons.Variant.OUTLINED);
+                UiButtons.configureCompactPill(bgBtn);
                 bgBtn.setOnClickListener(x -> showColorWheel(w.btnBg == 0 ? -7829368 : w.btnBg, (argb, hex) -> {
                     w.btnBg = argb;
                     bgBtn.setText(context.getString(R.string.bg_format, hex));
@@ -1635,10 +1654,12 @@ public class ApkOverlayTools {
                     renderAdv[0].run();
                     return true;
                 });
-                btnBgRow.addView(bgBtn, new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                MaterialButton gradBtn = new MaterialButton(context);
-                gradBtn.setText(w.btnBg2 == 0 ? context.getString(R.string.gradient_label) : context.getString(R.string.grad_format, shortHex(w.btnBg2)));
+                btnBgRow.addView(bgBtn);
+                MaterialButton gradBtn = UiButtons.create(
+                        context,
+                        w.btnBg2 == 0 ? context.getString(R.string.gradient_label) : context.getString(R.string.grad_format, shortHex(w.btnBg2)),
+                        UiButtons.Variant.OUTLINED);
+                UiButtons.configureCompactPill(gradBtn);
                 gradBtn.setOnClickListener(x -> showColorWheel(w.btnBg2 == 0 ? -16776961 : w.btnBg2, (argb, hex) -> {
                     w.btnBg2 = argb;
                     gradBtn.setText(context.getString(R.string.grad_format, hex));
@@ -1651,9 +1672,9 @@ public class ApkOverlayTools {
                     Extensions.showMessage(context, "Gradient cleared (long-press clears)");
                     return true;
                 });
-                btnBgRow.addView(gradBtn, new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                advProps.addView(btnBgRow);
+                btnBgRow.addView(gradBtn);
+                advProps.addView(btnBgRow, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 LinearLayout btnShapeRow = new LinearLayout(context);
                 btnShapeRow.setOrientation(LinearLayout.HORIZONTAL);
                 EditText cornerInput = new EditText(context);
@@ -1722,8 +1743,11 @@ public class ApkOverlayTools {
                     public void afterTextChanged(Editable s) {
                     }
                 });
-                MaterialButton borderBtn = new MaterialButton(context);
-                borderBtn.setText(w.btnBorderColor == -1 ? context.getString(R.string.border_color) : context.getString(R.string.border_format, shortHex(w.btnBorderColor)));
+                MaterialButton borderBtn = UiButtons.create(
+                        context,
+                        w.btnBorderColor == -1 ? context.getString(R.string.border_color) : context.getString(R.string.border_format, shortHex(w.btnBorderColor)),
+                        UiButtons.Variant.OUTLINED);
+                UiButtons.configureCompactPill(borderBtn);
                 borderBtn.setOnClickListener(x -> showColorWheel(
                         w.btnBorderColor == -1 ? -1 : w.btnBorderColor, (argb, hex) -> {
                             w.btnBorderColor = argb;
@@ -1836,7 +1860,9 @@ public class ApkOverlayTools {
                     renderAdv[0].run();
                 });
                 renderBtnAnim[0].run();
-                MaterialAutoCompleteTextView actionTv = new MaterialAutoCompleteTextView(context);
+                TextInputLayout actionBox = UiFields.dropdownBox(context, context.rss.getString(R.string.tap_action));
+                MaterialAutoCompleteTextView actionTv = new MaterialAutoCompleteTextView(actionBox.getContext());
+                UiFields.ensureInputPadding(actionTv);
                 String dismiss = context.rss.getString(R.string.dismiss);
                 String openUrl = context.rss.getString(R.string.open_url);
                 actionTv.setAdapter(new ArrayAdapter<>(context,
@@ -1845,7 +1871,6 @@ public class ApkOverlayTools {
                 actionTv.setInputType(InputType.TYPE_NULL);
                 actionTv.setCursorVisible(false);
                 actionTv.setOnClickListener(vv -> actionTv.showDropDown());
-                TextInputLayout actionBox = UiFields.box(context, context.rss.getString(R.string.tap_action));
                 actionBox.addView(actionTv);
                 advProps.addView(actionBox);
                 EditText urlInput = new EditText(context);
@@ -2755,10 +2780,13 @@ public class ApkOverlayTools {
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         layout.addView(autosign);
 
-        MaterialButton signSettings = new MaterialButton(context);
-        signSettings.setText(R.string.sign_set);
+        MaterialButton signSettings = UiButtons.create(
+                context, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
         signSettings.setOnClickListener(uiHelper.showSignSettingsDialog());
-        layout.addView(signSettings);
+        LinearLayout.LayoutParams ssLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ssLp.topMargin = dp(4);
+        layout.addView(signSettings, ssLp);
 
         dialogUtil.getDialogBuilder()
                 .setTitle(R.string.remove_all_toasts)

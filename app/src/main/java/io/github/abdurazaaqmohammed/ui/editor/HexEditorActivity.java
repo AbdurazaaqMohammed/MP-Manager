@@ -1539,7 +1539,8 @@ public class HexEditorActivity extends BaseActivity {
                 .setView(UiFields.wrap(this, input, getString(R.string.hex_paste_bytes), 16))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     try {
-                        byte[] data = parsePastedBytes(formatIndex, input.getText().toString());
+                        CharSequence pastedCs = input.getText();
+                        byte[] data = parsePastedBytes(formatIndex, pastedCs == null ? "" : pastedCs.toString());
                         if (data == null || data.length == 0) {
                             Extensions.showMessage(this, getString(R.string.hex_nothing_to_paste));
                             return;

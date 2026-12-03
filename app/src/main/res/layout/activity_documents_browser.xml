@@ -23,7 +23,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/docs_add"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/docs_add_location" />

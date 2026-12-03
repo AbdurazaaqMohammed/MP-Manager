@@ -99,11 +99,24 @@ public class EditorHelper {
 
     private static final java.util.Map<CodeEditor, Runnable> pendingScans = new java.util.WeakHashMap<>();
 
+    /** Reads the unified word-wrap toggle with legacy key fallback. */
+    public static boolean isWordWrapEnabled(SharedPreferences prefs) {
+        return prefs != null && prefs.getBoolean("wrap_text", prefs.getBoolean("pref_word_wrap", false));
+    }
+
     /**
      * Applies unified editor preferences across all CodeEditor instances in MP-Manager
      * (Smali EditorFragment, TextEditor UnifiedEditorFragment, etc.).
      */
     public static void applyCommonEditorPreferences(CodeEditor editor, SharedPreferences prefs) {
+        applyCommonEditorPreferences(editor, prefs, true);
+    }
+
+    /**
+     * Applies unified editor preferences while allowing large-file hosts to manage
+     * word-wrap once on their own without briefly enabling wrap on the main thread.
+     */
+    public static void applyCommonEditorPreferences(CodeEditor editor, SharedPreferences prefs, boolean applyWordWrap) {
         if (editor == null || prefs == null) return;
 
         // 1. Line spacing
@@ -127,9 +140,11 @@ public class EditorHelper {
         editor.setPinLineNumber(pinLineNum);
 
         // 5. Word wrap & anti-word-breaking with two-way key sync
-        boolean wordWrap = prefs.getBoolean("wrap_text", prefs.getBoolean("pref_word_wrap", false));
+        boolean wordWrap = isWordWrapEnabled(prefs);
         boolean antiWordBreak = prefs.getBoolean("pref_wrap_without_splitting_words", true);
-        editor.setWordwrap(wordWrap, antiWordBreak, true);
+        if (applyWordWrap) {
+            editor.setWordwrap(wordWrap, antiWordBreak, true);
+        }
         if (prefs.getBoolean("wrap_text", false) != prefs.getBoolean("pref_word_wrap", false)) {
             prefs.edit().putBoolean("wrap_text", wordWrap).putBoolean("pref_word_wrap", wordWrap).apply();
         }
@@ -200,11 +215,12 @@ public class EditorHelper {
                     int lineCount = text.getLineCount();
                     int foundCount = 0;
                     final int MAX_HINTS = 500;
+                    final int MAX_LINE_SCAN_CHARS = 16384;
 
                     for (int line = 0; line < lineCount && foundCount < MAX_HINTS; line++) {
                         String lineStr = text.getLineString(line);
                         if (lineStr == null) continue;
-                        int len = lineStr.length();
+                        int len = Math.min(lineStr.length(), MAX_LINE_SCAN_CHARS);
                         for (int col = 0; col < len && foundCount < MAX_HINTS; col++) {
                             char c = lineStr.charAt(col);
                             String label = getInvisibleCharLabel(c);

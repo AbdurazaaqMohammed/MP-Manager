@@ -130,8 +130,9 @@ public class ToolRunnerActivity extends BaseActivity {
         msg.setText(loadError);
         msg.setTextSize(14);
         err.addView(msg);
-        MaterialButton retry = new MaterialButton(this);
-        retry.setText(R.string.tool_retry);
+        MaterialButton retry = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                this, R.string.tool_retry,
+                io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
         retry.setOnClickListener(v -> recreate());
         err.addView(retry);
         box.addView(err);

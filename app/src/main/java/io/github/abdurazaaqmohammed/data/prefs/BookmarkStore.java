@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.data.prefs;
 
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
 import android.content.Context;
@@ -52,7 +53,7 @@ public final class BookmarkStore {
                 if (paths != null) {
                     for (String path : paths) {
                         if (!TextUtils.isEmpty(path)) {
-                            File bookmarked = new File(path);
+                            File bookmarked = SafFs.wrap(new File(path));
                             out.add(bookmarked);
                         }
                     }
@@ -62,7 +63,7 @@ public final class BookmarkStore {
                 for (String bookmark : savedBookmarks) {
                     bookmark = bookmark.trim();
                     if (!TextUtils.isEmpty(bookmark)) {
-                        File bookmarked = new File(bookmark);
+                        File bookmarked = SafFs.wrap(new File(bookmark));
                         out.add(bookmarked);
                     }
                 }
@@ -127,7 +128,7 @@ public final class BookmarkStore {
                     new TypeToken<List<String>>() {}.getType());
             if (paths == null) return out;
             for (String path : paths) {
-                if (!TextUtils.isEmpty(path)) out.add(new File(path));
+                if (!TextUtils.isEmpty(path)) out.add(SafFs.wrap(new File(path)));
             }
         } catch (Exception ignored) {
         }

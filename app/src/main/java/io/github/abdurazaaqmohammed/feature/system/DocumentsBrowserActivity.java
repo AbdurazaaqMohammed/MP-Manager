@@ -34,6 +34,8 @@ import java.util.Set;
 
 import android.content.Context;
 
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -241,13 +243,9 @@ public class DocumentsBrowserActivity extends BaseActivity {
         input.setSingleLine(true);
         input.setText(currentTitle);
         input.setSelection(currentTitle == null ? 0 : currentTitle.length());
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(input);
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.edit)
-                .setView(container)
+                .setView(UiFields.wrap(this, input, null, 16))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
                     SidebarPins.setCustomLabel(this, SidebarPins.SAF_PREFIX + uri, next);
@@ -259,8 +257,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
                     refreshMainSidebar();
                     loadLocations();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     /** Hands the location to the file manager: it browses it in a pane. */

@@ -56,6 +56,7 @@ public final class ThemePacks {
     private static final String GENERATION_KEY = "selection_generation";
 
     private static volatile Snapshot sCache;
+    private static volatile boolean sCacheResolved;
     private record Discovery(List<Entry> entries, long expiresAt) {}
     private static volatile Discovery discovered;
 
@@ -673,6 +674,7 @@ public final class ThemePacks {
                         && ThemePackContentEquals.sameMetadata(stored, previous)
                         && wallpaperSame && previewSame && iconsSame) {
                     sCache = buildSnapshot(context, pkg, previous);
+                    sCacheResolved = true;
                     return true;
                 }
 
@@ -725,6 +727,7 @@ public final class ThemePacks {
                 activePrefs(context).edit().putString(ACTIVE_KEY, pkg).apply();
                 activated = buildSnapshot(context, pkg, stored);
                 sCache = activated;
+                sCacheResolved = true;
                 committed = true;
             }
             // Notify outside the monitor; listeners may re-enter accessors.
@@ -748,6 +751,7 @@ public final class ThemePacks {
      *  or the store. Used by ThemeRegistry.reload() to force a re-read. */
     public static synchronized void invalidateCachedSnapshot() {
         sCache = null;
+        sCacheResolved = false;
     }
 
     /** Monotonic counter bumped on every selection change (successful
@@ -777,16 +781,20 @@ public final class ThemePacks {
      *  snapshot with no installed provider: store presence alone decides
      *  validity and no signer check runs. */
     public static Snapshot active(Context context) {
-        Snapshot cached = sCache;
-        if (cached != null) return cached;
+        if (sCacheResolved) return sCache;
         boolean deactivated = false;
         Snapshot snapshot = null;
         synchronized (ThemePacks.class) {
+            if (sCacheResolved) return sCache;
             try {
                 if (context == null) return null;
                 context = context.getApplicationContext();
                 String pkg = activePrefs(context).getString(ACTIVE_KEY, null);
-                if (pkg == null || pkg.isEmpty()) return null;
+                if (pkg == null || pkg.isEmpty()) {
+                    sCache = null;
+                    sCacheResolved = true;
+                    return null;
+                }
                 ThemePackStore.StoredSnapshot stored = ThemePackStore.readSnapshot(
                         context.getFilesDir(), pkg);
                 // Local bypass only for genuine local snapshots: reserved
@@ -811,10 +819,12 @@ public final class ThemePacks {
                         ThemePackStore.deletePack(context.getFilesDir(), pkg);
                     }
                     sCache = null;
+                    sCacheResolved = true;
                     deactivated = true;
                 } else {
                     snapshot = buildSnapshot(context, pkg, stored);
                     sCache = snapshot;
+                    sCacheResolved = true;
                 }
             } catch (Exception e) {
                 return null;
@@ -835,6 +845,7 @@ public final class ThemePacks {
                 bumpGeneration(context);
                 activePrefs(context).edit().remove(ACTIVE_KEY).apply();
                 sCache = null;
+                sCacheResolved = true;
             }
         } catch (Exception ignored) {
         }
@@ -932,6 +943,7 @@ public final class ThemePacks {
                 }
                 activated = buildSnapshot(context, pkg, stored);
                 sCache = activated;
+                sCacheResolved = true;
             }
             notifyChanged(activated);
             return true;
@@ -990,12 +1002,14 @@ public final class ThemePacks {
                     }
                     activated = buildSnapshot(context, pkg, snapshot);
                     sCache = activated;
+                    sCacheResolved = true;
                 } else if (pkg.equals(activePrefs(context)
                         .getString(ACTIVE_KEY, null))) {
                     // Saved the currently applied theme: refresh the live
                     // snapshot so readers never see stale state.
                     activated = buildSnapshot(context, pkg, snapshot);
                     sCache = activated;
+                    sCacheResolved = true;
                 }
             }
             if (activated != null) notifyChanged(activated);
@@ -1043,7 +1057,10 @@ public final class ThemePacks {
                     activePrefs(context).edit().remove(ACTIVE_KEY).apply();
                 }
                 ThemePackStore.deletePack(context.getFilesDir(), pkg);
-                sCache = null;
+                if (wasActive) {
+                    sCache = null;
+                    sCacheResolved = true;
+                }
             }
         } catch (Exception ignored) {
         }
@@ -1130,7 +1147,10 @@ public final class ThemePacks {
                     activePrefs(context).edit().remove(ACTIVE_KEY).apply();
                 }
                 ThemePackStore.deletePack(context.getFilesDir(), packageName);
-                sCache = null;
+                if (wasActive) {
+                    sCache = null;
+                    sCacheResolved = true;
+                }
             }
         } catch (Exception ignored) {
         }
@@ -1156,7 +1176,10 @@ public final class ThemePacks {
             synchronized (ThemePacks.class) {
                 String active = activePrefs(context).getString(ACTIVE_KEY, null);
                 isActive = packageName.equals(active);
-                if (isActive) sCache = null; // readers re-verify meanwhile
+                if (isActive) {
+                    sCache = null; // readers re-verify meanwhile
+                    sCacheResolved = false;
+                }
             }
             if (isActive) {
                 final Context app = context;
@@ -1223,6 +1246,7 @@ public final class ThemePacks {
                     activePrefs(app).edit().remove(ACTIVE_KEY).apply();
                     ThemePackStore.deletePack(app.getFilesDir(), pkg);
                     sCache = null;
+                    sCacheResolved = true;
                     deactivated = true;
                 }
             } catch (Exception ignored) {

@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
@@ -252,91 +253,9 @@ public class FileOpener {
             return;
         }
         final List<OpenWithOrder.Option> visibleOptions = new ArrayList<>();
-        final List<String> actionIds = new ArrayList<>(Arrays.asList(
-                BUILTIN_TEXT, BUILTIN_ARCHIVE, BUILTIN_IMAGE,
-                BUILTIN_HEX, BUILTIN_MEDIA, BUILTIN_APK));
-        final List<String> actionNames = new ArrayList<>(Arrays.asList(
-                context.getString(R.string.text_editor),
-                context.getString(R.string.archive_viewer),
-                context.getString(R.string.image_viewer),
-                context.getString(R.string.hex_editor),
-                context.getString(R.string.media_player),
-                context.getString(R.string.apk_info)));
-        final List<Integer> actionIcons = new ArrayList<>(Arrays.asList(
-                R.drawable.baseline_text_snippet_24,
-                R.drawable.baseline_folder_zip_24,
-                R.drawable.image_24px,
-                R.drawable.ic_hash_mt,
-                R.drawable.video_24px,
-                R.drawable.apk_document_24px));
-        final List<Runnable> actionHandlers = new ArrayList<>(Arrays.asList(
-                () -> runBuiltinTool(BUILTIN_TEXT, file, fileName, zipFile, zipEntryPath),
-                () -> runBuiltinTool(BUILTIN_ARCHIVE, file, fileName, zipFile, zipEntryPath),
-                () -> runBuiltinTool(BUILTIN_IMAGE, file, fileName, zipFile, zipEntryPath),
-                () -> runBuiltinTool(BUILTIN_HEX, file, fileName, zipFile, zipEntryPath),
-                () -> runBuiltinTool(BUILTIN_MEDIA, file, fileName, zipFile, zipEntryPath),
-                () -> runBuiltinTool(BUILTIN_APK, file, fileName, zipFile, zipEntryPath)));
-        if (zipFile == null && originalFile != null && file != null
-                && !originalFile.getAbsolutePath().equals(file.getAbsolutePath())) {
-            actionHandlers.set(0, () -> openTextEditorWithOriginal(file, originalFile));
-            actionHandlers.set(3, () -> openHexEditorWithOriginal(file, originalFile));
-        }
-        String lower = fileName.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".ttf") || lower.endsWith(".otf") || lower.endsWith(".woff") || lower.endsWith(".woff2")) {
-            actionIds.add(BUILTIN_FONT);
-            actionNames.add(context.getString(R.string.font_preview));
-            actionIcons.add(R.drawable.uppercase_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_FONT, file, fileName, zipFile, zipEntryPath));
-        }
-        if (lower.endsWith(".pdf")) {
-            actionIds.add(BUILTIN_PDF);
-            actionNames.add(context.getString(R.string.pdf_viewer));
-            actionIcons.add(R.drawable.pdf_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_PDF, file, fileName, zipFile, zipEntryPath));
-        }
-        if (FileUtils.matchExt("." + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT), FileUtils.HTML_EXTS)) {
-            actionIds.add(BUILTIN_HTML);
-            actionNames.add(context.getString(R.string.html_viewer));
-            actionIcons.add(R.drawable.language_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_HTML, file, fileName, zipFile, zipEntryPath));
-        }
-        if (lower.endsWith(".arsc")) {
-            actionIds.add(BUILTIN_ARSC);
-            actionNames.add(context.getString(R.string.arsc_functions));
-            actionIcons.add(R.drawable.apk_document_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_ARSC, file, fileName, zipFile, zipEntryPath));
-        }
-        if (lower.endsWith(".xml")) {
-            actionIds.add(BUILTIN_XML);
-            actionNames.add(context.getString(R.string.xml_functions));
-            actionIcons.add(R.drawable.code_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_XML, file, fileName, zipFile, zipEntryPath));
-        }
-        // A drawable XML is a picture, not a document. Offer the rendered
-        // preview wherever an XML file can be opened (archive entries keep
-        // their full res/ path, loose files are sniffed by root tag).
-        if (lower.endsWith(".xml") && isDrawableXml(file, zipFile, zipEntryPath)) {
-            actionIds.add(BUILTIN_DRAWABLE);
-            actionNames.add(context.getString(R.string.drawable_preview));
-            actionIcons.add(R.drawable.image_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_DRAWABLE, file, fileName,
-                    zipFile, zipEntryPath));
-        }
-        String keyExt = FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
-        if (keyExt.equals("jks") || keyExt.equals("keystore") || keyExt.equals("p12")
-                || keyExt.equals("pfx") || keyExt.equals("pk8") || keyExt.equals("pem")) {
-            actionIds.add(BUILTIN_SIG);
-            actionNames.add(context.getString(R.string.import_signature));
-            actionIcons.add(R.drawable.lock_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_SIG, file, fileName, zipFile, zipEntryPath));
-        }
-        if (keyExt.equals("db") || keyExt.equals("sqlite") || keyExt.equals("sqlite3") || keyExt.equals("db3")
-                || isDatabaseFile(file, fileName)) {
-            actionIds.add(BUILTIN_SQLITE);
-            actionNames.add(context.getString(R.string.sqlite_viewer));
-            actionIcons.add(R.drawable.ic_disk_drive_24px);
-            actionHandlers.add(() -> runBuiltinTool(BUILTIN_SQLITE, file, fileName, zipFile, zipEntryPath));
-        }
+        final List<String> actionIds = new ArrayList<>();
+        final List<String> actionNames = new ArrayList<>();
+        final List<Integer> actionIcons = new ArrayList<>();
 
         GridView gridView = new GridView(context);
         gridView.setNumColumns(3);
@@ -538,17 +457,6 @@ public class FileOpener {
             context.startActivity(CompareDexActivity.intentForDiffFile(context, readable));
             notifyFileOpened(readable);
         });
-    }
-
-    private static boolean isDrawableXml(File file, File zipFile, String zipEntryPath) {
-        if (zipEntryPath != null) {
-            return zipFile != null
-                    ? ApkDrawableRenderer.isDrawableXmlEntry(zipFile, zipEntryPath)
-                    : ApkDrawableRenderer.isDrawableXmlPath(zipEntryPath);
-        }
-        if (file == null) return false;
-        if (ApkDrawableRenderer.isDrawableXmlPath(file.getAbsolutePath())) return true;
-        return ApkDrawableRenderer.isDrawableXmlFile(null, file.getAbsolutePath());
     }
 
     private static String builtinDefaultKey(String fileName) {
@@ -1059,23 +967,26 @@ public class FileOpener {
         }
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         PackageManager pm = context.getPackageManager();
-        List<ResolveInfo> apps = pm.queryIntentActivities(
-                new Intent(Intent.ACTION_VIEW).setDataAndType(uri, chosenMime),
-                PackageManager.MATCH_DEFAULT_ONLY);
-        if (apps.isEmpty()) {
-            Extensions.showMessage(context, R.string.no_apps_found);
-            return;
-        }
-        apps.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(
-                String.valueOf(a.loadLabel(pm)), String.valueOf(b.loadLabel(pm))));
+        List<ResolveInfo> apps = new ArrayList<>();
+
+        LinearLayout wrapper = new LinearLayout(context);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        android.widget.ProgressBar loadingBar = new android.widget.ProgressBar(context);
+        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        loadingBar.setPadding(0, pad, 0, pad);
+        wrapper.addView(loadingBar);
+
         RecyclerView list = new RecyclerView(context);
         list.setLayoutManager(new LinearLayoutManager(context));
+        list.setVisibility(View.GONE);
+        wrapper.addView(list);
+
         AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.rss.getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
-                .setView(list)
+                .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        list.setAdapter(new RecyclerView.Adapter<>() {
+        RecyclerView.Adapter<RecyclerView.ViewHolder> adapter = new RecyclerView.Adapter<>() {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -1083,15 +994,15 @@ public class FileOpener {
                 row.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int pad = (int) (12 * context.getResources().getDisplayMetrics().density + 0.5f);
-                row.setPadding(pad, pad, pad, pad);
+                int rowPad = (int) (12 * context.getResources().getDisplayMetrics().density + 0.5f);
+                row.setPadding(rowPad, rowPad, rowPad, rowPad);
                 ImageView icon = new ImageView(context);
                 int s = (int) (40 * context.getResources().getDisplayMetrics().density + 0.5f);
                 icon.setLayoutParams(new LinearLayout.LayoutParams(s, s));
                 LinearLayout texts = new LinearLayout(context);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                tp.leftMargin = pad;
+                tp.leftMargin = rowPad;
                 TextView name = new TextView(context);
                 name.setTextSize(15);
                 TextView sub = new TextView(context);
@@ -1112,11 +1023,27 @@ public class FileOpener {
                 ImageView icon = (ImageView) row.getChildAt(0);
                 TextView name = (TextView) texts.getChildAt(0);
                 TextView sub = (TextView) texts.getChildAt(1);
-                try {
-                    icon.setImageDrawable(info.loadIcon(pm));
-                } catch (Exception ignored) {
+                String compKey = PackageMetaCache.componentKey(
+                        info.activityInfo.packageName, info.activityInfo.name);
+                android.graphics.drawable.Drawable cachedIcon = PackageMetaCache.peekIcon(compKey);
+                if (cachedIcon != null) {
+                    icon.setTag(null);
+                    icon.setImageDrawable(cachedIcon);
+                } else {
+                    icon.setTag(compKey);
+                    icon.setImageResource(R.drawable.apk_document_24px);
+                    AppExecutors.io().execute(() -> {
+                        android.graphics.drawable.Drawable loaded = PackageMetaCache.getOrLoadIcon(pm, info);
+                        if (loaded != null) {
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                if (compKey.equals(icon.getTag())) {
+                                    icon.setImageDrawable(loaded);
+                                }
+                            });
+                        }
+                    });
                 }
-                String label = String.valueOf(info.loadLabel(pm));
+                String label = PackageMetaCache.getOrLoadLabel(pm, info);
                 name.setText(label);
                 String currentDef = prefs.getString(defaultAppKey(chosenMime), null);
                 boolean isDef = currentDef != null && currentDef.equals(
@@ -1158,8 +1085,36 @@ public class FileOpener {
             public int getItemCount() {
                 return apps.size();
             }
-        });
+        };
+        list.setAdapter(adapter);
         dialogUtil.styleAlertDialog(dialog);
+
+        AppExecutors.io().execute(() -> {
+            List<ResolveInfo> queried = pm.queryIntentActivities(
+                    new Intent(Intent.ACTION_VIEW).setDataAndType(uri, chosenMime),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+            List<ResolveInfo> sorted = queried == null ? new ArrayList<>() : new ArrayList<>(queried);
+            for (ResolveInfo info : sorted) {
+                PackageMetaCache.getOrLoadLabel(pm, info);
+                PackageMetaCache.getOrLoadIcon(pm, info);
+            }
+            sorted.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(
+                    PackageMetaCache.getOrLoadLabel(pm, a),
+                    PackageMetaCache.getOrLoadLabel(pm, b)));
+            AppExecutors.runOnUiIfAlive(context, () -> {
+                if (!dialog.isShowing()) return;
+                loadingBar.setVisibility(View.GONE);
+                if (sorted.isEmpty()) {
+                    dialog.dismiss();
+                    Extensions.showMessage(context, R.string.no_apps_found);
+                    return;
+                }
+                list.setVisibility(View.VISIBLE);
+                apps.clear();
+                apps.addAll(sorted);
+                adapter.notifyDataSetChanged();
+            });
+        });
     }
 
     private void showFontPreview(File file, String fileName) {
@@ -1270,63 +1225,66 @@ public class FileOpener {
     /** Upper bound of dialog.elf.extra options appended to the dialog. */
     private static final int MAX_ELF_HOOK_OPTIONS = 16;
 
+    private void appendBuiltinElfOptions(List<String> labels, List<Runnable> actions,
+                                         File file, String fileName, File originalFile) {
+        labels.add(context.getString(R.string.hex_editor));
+        actions.add(() -> openHexEditorWithOriginal(file, originalFile));
+        labels.add(context.getString(R.string.text_editor));
+        actions.add(() -> openTextEditorWithOriginal(file, originalFile));
+        labels.add(context.getString(R.string.open_with));
+        actions.add(() -> showOpenWithDialog(file, fileName, null, null, originalFile));
+    }
+
     private void showElfOptionsDialog(File file, String fileName, File originalFile) {
-        final boolean hasDisassembler = isValidElfFile(file);
-        List<String> optionsList = new ArrayList<>();
-        if (hasDisassembler) {
-            optionsList.add("ARM64 Disassembler");
-        }
-        optionsList.add(context.getString(R.string.hex_editor));
-        optionsList.add(context.getString(R.string.text_editor));
-        optionsList.add(context.getString(R.string.open_with));
-        final int builtinCount = optionsList.size();
+        final List<String> optionsList = new ArrayList<>();
+        final List<Runnable> optionActions = new ArrayList<>();
+        appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
 
-        // dialog.elf.extra hooks, appended after the built-in options. The
-        // parent registry applies order/hiding and filters disabled packages;
-        // only dedup and the dialog-friendliness cap are added here.
-        List<ExternalActions.Entry> elfHooks = new ArrayList<>();
-        try {
-            Set<String> seenHookIds = new HashSet<>();
-            for (ExternalActions.Entry e : HookRegistry.visibleEntries(context,
-                    PluginContracts.HOOK_ELF_DIALOG_EXTRA)) {
-                if (e == null || e.id == null || e.plugin == null) continue;
-                if (!seenHookIds.add(e.id)) continue;
-                if (elfHooks.size() >= MAX_ELF_HOOK_OPTIONS) break;
-                elfHooks.add(e);
-                optionsList.add(e.title == null || e.title.isEmpty() ? e.id : e.title);
-            }
-        } catch (Exception ignored) {
-        }
-
-        String[] options = optionsList.toArray(new String[0]);
+        ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
+                context, android.R.layout.simple_list_item_1, optionsList);
 
         AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle("ELF: " + fileName)
-                .setItems(options, (d, which) -> {
-                    if (which >= builtinCount) {
-                        int hookIndex = which - builtinCount;
-                        if (hookIndex >= 0 && hookIndex < elfHooks.size()) {
-                            runElfHookAction(elfHooks.get(hookIndex), file);
-                        }
-                        return;
-                    }
-                    int action = which;
-                    if (hasDisassembler) {
-                        if (action == 0) {
-                            openArm64Disassembler(file, originalFile);
-                            return;
-                        }
-                        action--;
-                    }
-                    switch (action) {
-                        case 0 -> openHexEditorWithOriginal(file, originalFile);
-                        case 1 -> openTextEditorWithOriginal(file, originalFile);
-                        case 2 -> showOpenWithDialog(file, fileName, null, null, originalFile);
+                .setAdapter(listAdapter, (d, which) -> {
+                    if (which >= 0 && which < optionActions.size()) {
+                        optionActions.get(which).run();
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         dialogUtil.styleAlertDialog(dialog);
+
+        final Context appCtx = context.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            boolean elf = isValidElfFile(file);
+            List<ExternalActions.Entry> freshHooks = new ArrayList<>();
+            try {
+                Set<String> seenHookIds = new HashSet<>();
+                for (ExternalActions.Entry e : HookRegistry.visibleEntries(appCtx,
+                        PluginContracts.HOOK_ELF_DIALOG_EXTRA)) {
+                    if (e == null || e.id == null || e.plugin == null) continue;
+                    if (!seenHookIds.add(e.id)) continue;
+                    if (freshHooks.size() >= MAX_ELF_HOOK_OPTIONS) break;
+                    freshHooks.add(e);
+                }
+            } catch (Exception ignored) {
+            }
+            AppExecutors.runOnUiIfAlive(context, () -> {
+                if (!dialog.isShowing()) return;
+                optionsList.clear();
+                optionActions.clear();
+                if (elf) {
+                    optionsList.add("ARM64 Disassembler");
+                    optionActions.add(() -> openArm64Disassembler(file, originalFile));
+                }
+                appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
+                for (ExternalActions.Entry e : freshHooks) {
+                    optionsList.add(e.title == null || e.title.isEmpty() ? e.id : e.title);
+                    optionActions.add(() -> runElfHookAction(e, file));
+                }
+                listAdapter.notifyDataSetChanged();
+            });
+        });
     }
 
     /**

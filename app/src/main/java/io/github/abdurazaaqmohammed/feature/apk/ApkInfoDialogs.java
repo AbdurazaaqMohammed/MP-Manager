@@ -210,7 +210,7 @@ public class ApkInfoDialogs {
     private void nativeScanAsync(File file, Consumer<boolean[]> onDone) {
         boolean[] cached = nativeScanCached(file);
         if (cached != null) {
-            context.handler.post(() -> onDone.accept(cached));
+            AppExecutors.runOnUiIfAlive(context, () -> onDone.accept(cached));
             return;
         }
         new Thread(() -> {
@@ -224,7 +224,7 @@ public class ApkInfoDialogs {
                 // Keep all-false fallback, same as the previous synchronous scan.
             }
             setNativeScan(file, r);
-            context.handler.post(() -> onDone.accept(r));
+            AppExecutors.runOnUiIfAlive(context, () -> onDone.accept(r));
         }, "apk-more-native-scan").start();
     }
 
@@ -264,7 +264,7 @@ public class ApkInfoDialogs {
             }
             List<Il2CppDumperUtil.Target> fTargets = found;
             List<String> fAbis = abis;
-            context.handler.post(() -> {
+            AppExecutors.runOnUiIfAlive(context, () -> {
                 targets.addAll(fTargets);
                 if (targets.isEmpty()) {
                     targetView.setText(context.getString(R.string.il2cpp_target_none), false);
@@ -337,7 +337,7 @@ public class ApkInfoDialogs {
                                         target[0], injectProvider, logger);
                                 if (sign[0]) wrapper[0].signApk(out);
                                 pm.dismiss();
-                                context.handler.post(() -> {
+                                AppExecutors.runOnUiIfAlive(context, () -> {
                                     Extensions.showMessage(context, context.getString(R.string.il2cpp_done, out.getName()));
                                     context.refreshAllPanes();
                                 });
@@ -423,7 +423,7 @@ public class ApkInfoDialogs {
             for (String entry : entries) {
                 display.add(entry + "  [" + libs.get(entry) + "]");
             }
-            context.handler.post(() -> {
+            AppExecutors.runOnUiIfAlive(context, () -> {
                 libEntries.addAll(entries);
                 libDisplay.addAll(display);
                 if (display.isEmpty()) {
@@ -495,7 +495,7 @@ public class ApkInfoDialogs {
                                 ApkZipAlignUtil.rebuildApk(file, out, replacements, null, null, null);
                                 if (sign[0]) wrapper[0].signApk(out);
                                 pm.dismiss();
-                                context.handler.post(() -> {
+                                AppExecutors.runOnUiIfAlive(context, () -> {
                                     Extensions.showMessage(context,
                                             context.getString(R.string.libpatcher_done, entry, out.getName()));
                                     context.refreshAllPanes();
@@ -721,7 +721,7 @@ public class ApkInfoDialogs {
                                     }
                                     if (sign[0]) wrapper[0].signApk(opt);
                                     pm.dismiss();
-                                    context.handler.post(context::refreshAllPanes);
+                                    AppExecutors.runOnUiIfAlive(context, context::refreshAllPanes);
                                 } catch (Exception e) {
                                     pm.dismiss();
                                     new ErrorUtil(context).showError(e);
@@ -761,7 +761,8 @@ public class ApkInfoDialogs {
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
             final String[] publicXmlPath = {null};
-            MaterialButton publicXmlInputView = new MaterialButton(context);
+            MaterialButton publicXmlInputView = new MaterialButton(
+                    context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String publiXmlText = context.rss.getString(R.string.public_xml);
             publicXmlInputView.setText(publiXmlText);
             publicXmlInputView.setOnClickListener(v5 -> {
@@ -812,7 +813,7 @@ public class ApkInfoDialogs {
                                 context.refreshAllPanes();
                             } catch (Exception e) {
                                 pm.dismiss();
-                                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
                                 logger.close();
                             }
                         });
@@ -882,14 +883,16 @@ public class ApkInfoDialogs {
                                 options.newCommandExecutor(logger).runCommand();
                                 logger.close();
                                 pm.dismiss();
-                                context.handler.post(() -> {
-                                    dialog2.dismiss();
+                                AppExecutors.runOnUiIfAlive(context, () -> {
+                                    try { dialog2.dismiss(); } catch (Exception ignored) {}
                                     Extensions.showMessage(context, context.rss.getString(R.string.protectd));
                                     context.refreshAllPanes();
                                 });
                             } catch (Exception e) {
                                 pm.dismiss();
-                                context.handler.post(dialog2::dismiss);
+                                AppExecutors.runOnUiIfAlive(context, () -> {
+                                    try { dialog2.dismiss(); } catch (Exception ignored) {}
+                                });
                                 new ErrorUtil(context).showError(e);
                                 logger.close();
                             }
@@ -927,7 +930,7 @@ public class ApkInfoDialogs {
                                         wrapper[0].signApk(cloned);
                                     }
                                     pm.dismiss();
-                                    context.handler.post(context::refreshAllPanes);
+                                    AppExecutors.runOnUiIfAlive(context, context::refreshAllPanes);
                                 } catch (Exception e) { pm.dismiss(); new ErrorUtil(context).showError(e); }
                             });
                         };
@@ -1312,7 +1315,7 @@ public class ApkInfoDialogs {
                             decompiler.runCommand();
                             logger.close();
                             pm.dismiss();
-                            context.handler.post(() -> {
+                            AppExecutors.runOnUiIfAlive(context, () -> {
                                 Extensions.showMessage(context, context.getString(R.string.decompiled_to, outputFile.getName()));
                                 context.reloadCurrentFolder();
                             });
@@ -1389,7 +1392,7 @@ public class ApkInfoDialogs {
                     }
                 } catch (Exception ignored) { }
                 CharSequence finalPerms = perms;
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     permissionsLoaded[0] = true;
                     permissionsLoading[0] = false;
                     apkPermissions.setText(TextUtils.isEmpty(finalPerms) ? context.getString(R.string.permissions_none) : finalPerms);
@@ -1458,7 +1461,7 @@ public class ApkInfoDialogs {
                     // pkgName, so the old code read "" and bailed out early.
                     final String[] pkgHolder = new String[1];
                     try {
-                        context.handler.post(() -> {
+                        AppExecutors.runOnUiIfAlive(context, () -> {
                             CharSequence t = pkgName.getText();
                             String s = t == null ? "" : t.toString().trim();
                             // Wait until the APK-info loader fills pkgName
@@ -1479,7 +1482,7 @@ public class ApkInfoDialogs {
                             try { pkgHolder.wait(100); } catch (InterruptedException ignored) {}
                             try {
                                 final String[] retry = new String[1];
-                                context.handler.post(() -> {
+                                AppExecutors.runOnUiIfAlive(context, () -> {
                                     CharSequence t = pkgName.getText();
                                     String s = t == null ? "" : t.toString().trim();
                                     if (!s.isEmpty()
@@ -1507,7 +1510,7 @@ public class ApkInfoDialogs {
                         } catch (Exception ignored) {}
                     }
                     if (TextUtils.isEmpty(pkgNameStr)) {
-                        context.handler.post(() -> {
+                        AppExecutors.runOnUiIfAlive(context, () -> {
                             rootInfoContent.removeAllViews();
                             TextView empty = new TextView(context);
                             empty.setText(R.string.no_root_info_available);
@@ -1525,7 +1528,7 @@ public class ApkInfoDialogs {
                     // the base path to avoid duplicate-looking rows.
                     final String baseApkPath = (apkPaths != null && !apkPaths.isEmpty())
                             ? apkPaths.get(0) : null;
-                    context.handler.post(() -> {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
                         rootInfoContent.removeAllViews();
                         if (!TextUtils.isEmpty(uid)) addRootInfoRow(rootInfoContent, "UID", uid, null, ad);
                         if (!TextUtils.isEmpty(baseApkPath)) addRootInfoRow(rootInfoContent, "APK Path", baseApkPath, baseApkPath, ad);
@@ -1593,7 +1596,7 @@ public class ApkInfoDialogs {
                 final CharSequence finalComparison = comparison;
                 appMeta[0] = basic.label;
                 appMeta[1] = finalVerName;
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     if (basic.icon != null) apkIcon.setImageDrawable(basic.icon);
                     apkTitle.setText(basic.label);
@@ -1619,7 +1622,7 @@ public class ApkInfoDialogs {
             public void onEntries(int entryCount) {
                 final String sizeText = context.getString(R.string.fs_entries,
                         Formatter.formatFileSize(context, file.length()), entryCount);
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     fileSize.setText(sizeText);
                 });
@@ -1628,7 +1631,7 @@ public class ApkInfoDialogs {
             @Override
             public void onSignature(String label, boolean analyzed, String certSha256, boolean clickable) {
                 sigClickable[0] = analyzed && clickable;
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     signaturesInApk.setText(analyzed ? label : context.rss.getString(android.R.string.unknownName));
                 });
@@ -1636,7 +1639,7 @@ public class ApkInfoDialogs {
 
             @Override
             public void onProtection(boolean protectedApk, String summary) {
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     protectedDisplay.setText(protectedApk ? "⚠️ " + summary
                             : context.getString(R.string.protection_not_found));
@@ -1649,7 +1652,7 @@ public class ApkInfoDialogs {
             public void onNative(boolean il2cpp, boolean nativeLibs, boolean flutter) {
                 // Loader publishes from a pool thread; mirror the other rows and
                 // touch dialog/scan state on the main thread only.
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     setNativeScan(file, new boolean[]{il2cpp, nativeLibs, flutter});
                 });
@@ -1657,7 +1660,7 @@ public class ApkInfoDialogs {
 
             @Override
             public void onInvalid() {
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     ad.dismiss();
                     Uri uri = FileProvider.getUriForFile(context, "io.github.abdurazaaqmohammed.MPManager.provider", file);
@@ -1827,12 +1830,12 @@ public class ApkInfoDialogs {
                 }
 
                 final String finalZipPath = targetZip.getAbsolutePath();
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     Extensions.showMessage(context, context.getString(R.string.icon_saved, targetZip.getName()));
                     context.refreshPaneAfterChange(pane1, null);
                 });
             } catch (Exception e) {
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
             }
         });
     }

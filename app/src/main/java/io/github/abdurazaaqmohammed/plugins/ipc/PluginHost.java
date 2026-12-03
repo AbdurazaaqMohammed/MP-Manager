@@ -301,6 +301,7 @@ public final class PluginHost {
             editor.apply();
             ExternalActions.clearAllCaches();
             HookRegistry.invalidate();
+            io.github.abdurazaaqmohammed.util.misc.PackageMetaCache.invalidateAll();
         } catch (Exception ignored) {
         }
     }
@@ -374,6 +375,7 @@ public final class PluginHost {
             values.apply();
             ExternalActions.clearAllCaches();
             HookRegistry.invalidate();
+            io.github.abdurazaaqmohammed.util.misc.PackageMetaCache.invalidateAll();
             HookOrder.removePackage(context, pkg);
         } catch (Exception ignored) {
         }

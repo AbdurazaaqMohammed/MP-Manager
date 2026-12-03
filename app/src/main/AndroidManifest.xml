@@ -286,7 +286,11 @@
         <service
             android:name="io.github.abdurazaaqmohammed.feature.system.LogcatService"
             android:foregroundServiceType="specialUse"
-            android:exported="false" />
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started system logcat reader" />
+        </service>
         <activity
             android:name="modder.hub.dexeditor.activity.TranslationModeActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
@@ -526,9 +530,13 @@
            </provider>
            <service android:name="com.faith.apkinstaller.APKInstallService" />
            <service
-                android:name=".ftp.FtpForegroundService"
+                android:name="io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService"
                 android:foregroundServiceType="specialUse"
-                android:exported="false" />
+                android:exported="false">
+                <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="User-started FTP file server" />
+            </service>
             <service
                 android:name="io.github.abdurazaaqmohammed.mcp.McpServerService"
                 android:foregroundServiceType="specialUse"
@@ -551,14 +559,14 @@
                android:exported="false"
                android:foregroundServiceType="mediaProjection" />
             <receiver android:name="io.github.abdurazaaqmohammed.mcp.McpStopReceiver" android:exported="false" />
-            <receiver android:name=".ftp.StopReceiver" android:exported="false" />
-            <receiver android:name=".ftp.CopyReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdurazaaqmohammed.ui.main.StopReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdurazaaqmohammed.ui.main.CopyReceiver" android:exported="false" />
             <!-- Pause / cancel tapped in the progress notification. -->
             <receiver
-                android:name="io.github.abdurazaaqmohammed.utils.ProgressActionReceiver"
+                android:name="io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver"
                 android:exported="false" />
             <service
-                android:name="io.github.abdurazaaqmohammed.utils.BackgroundOperationService"
+                android:name="io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService"
                 android:foregroundServiceType="dataSync"
                 android:exported="false" />
             <service

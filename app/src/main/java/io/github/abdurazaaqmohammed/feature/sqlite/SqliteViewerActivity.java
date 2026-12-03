@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -140,8 +142,8 @@ public class SqliteViewerActivity extends BaseActivity {
         tableSpinner.setLayoutParams(spinnerParams);
         controlBar.addView(tableSpinner);
 
-        btnRunSql = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnRunSql.setText("SQL");
+        btnRunSql = UiButtons.create(this, "SQL", UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(btnRunSql);
         btnRunSql.setOnClickListener(v -> showCustomSqlDialog());
         controlBar.addView(btnRunSql);
 
@@ -182,13 +184,13 @@ public class SqliteViewerActivity extends BaseActivity {
         root.addView(hScroll);
 
         // Bottom Pagination Bar
-        LinearLayout paginationBar = new LinearLayout(this);
-        paginationBar.setOrientation(LinearLayout.HORIZONTAL);
-        paginationBar.setGravity(Gravity.CENTER);
-        paginationBar.setPadding(dp(12), dp(6), dp(12), dp(8));
+        ResponsiveButtonBar paginationBar = new ResponsiveButtonBar(this);
+        paginationBar.setFillRowWidth(false);
+        paginationBar.setGapsDp(12, 6);
+        paginationBar.setPadding(dp(12), dp(8), dp(12), dp(8));
 
-        btnPrevPage = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-        btnPrevPage.setText("◀ Prev");
+        btnPrevPage = UiButtons.create(this, R.string.previous, R.drawable.chevron_left_24px, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(btnPrevPage);
         btnPrevPage.setOnClickListener(v -> {
             if (currentPage > 0) {
                 currentPage--;
@@ -198,12 +200,14 @@ public class SqliteViewerActivity extends BaseActivity {
         paginationBar.addView(btnPrevPage);
 
         tvPageInfo = new TextView(this);
-        tvPageInfo.setPadding(dp(16), 0, dp(16), 0);
+        tvPageInfo.setPadding(dp(8), dp(6), dp(8), dp(6));
+        tvPageInfo.setGravity(Gravity.CENTER);
         tvPageInfo.setText("0 / 0");
         paginationBar.addView(tvPageInfo);
 
-        btnNextPage = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-        btnNextPage.setText("Next ▶");
+        btnNextPage = UiButtons.create(this, R.string.next, R.drawable.chevron_right_24px, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(btnNextPage);
+        btnNextPage.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_END);
         btnNextPage.setOnClickListener(v -> {
             if ((currentPage + 1) * PAGE_SIZE < totalRows) {
                 currentPage++;
@@ -212,7 +216,11 @@ public class SqliteViewerActivity extends BaseActivity {
         });
         paginationBar.addView(btnNextPage);
 
-        root.addView(paginationBar);
+        LinearLayout paginationWrap = new LinearLayout(this);
+        paginationWrap.setGravity(Gravity.CENTER_HORIZONTAL);
+        paginationWrap.addView(paginationBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(paginationWrap);
 
         setContentView(root);
     }

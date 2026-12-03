@@ -223,6 +223,14 @@ public final class PrivilegeManager {
 
         public static boolean hasPermission() { return ShizukuManager.hasPermission(); }
 
+        public static Boolean peekRunningCached() { return ShizukuManager.peekRunningCached(); }
+
+        public static Boolean peekPermissionCached() { return ShizukuManager.peekPermissionCached(); }
+
+        public static boolean isRunningCached() { return ShizukuManager.isRunningCached(); }
+
+        public static boolean hasPermissionCached() { return ShizukuManager.hasPermissionCached(); }
+
         public static boolean isDeniedForever() { return ShizukuManager.isDeniedForever(); }
 
         public static boolean ready() { return ShizukuManager.ready(); }
@@ -405,6 +413,8 @@ public final class PrivilegeManager {
 
         public static boolean isRootAvailable(Context context) { return RootManager.getInstance(context).isRootAvailable(); }
 
+        public static Boolean peekRootAvailable(Context context) { return RootManager.getInstance(context).peekRootAvailable(); }
+
         public static boolean isRootAvailableCached(Context context) { return RootManager.getInstance(context).isRootAvailableCached(); }
 
         public static boolean isRootMode(Context context) { return RootManager.getInstance(context).isRootMode(); }
@@ -577,6 +587,69 @@ public final class PrivilegeManager {
         public static String diagnoseExec(Context context) { return NativeToolManager.diagnoseExec(context); }
 
         public static boolean setExecutableChecked(File f) { return NativeToolManager.setExecutableChecked(f); }
+
+    }
+
+    /** Cached IPC facade around optional Dhizuku device-owner delegation. */
+    public static final class Dhizuku {
+
+        private static volatile Boolean cachedAvailable;
+        private static volatile Boolean cachedGranted;
+
+        public static Boolean peekAvailable() {
+            return cachedAvailable;
+        }
+
+        public static Boolean peekGranted() {
+            return cachedGranted;
+        }
+
+        public static boolean isAvailable(Context context) {
+            if (context == null) return false;
+            try {
+                boolean available = com.rosan.dhizuku.api.Dhizuku.init(context);
+                cachedAvailable = available;
+                if (!available) cachedGranted = false;
+                return available;
+            } catch (Throwable t) {
+                cachedAvailable = false;
+                cachedGranted = false;
+                return false;
+            }
+        }
+
+        public static boolean isPermissionGranted(Context context) {
+            if (!isAvailable(context)) return false;
+            try {
+                boolean granted = com.rosan.dhizuku.api.Dhizuku.isPermissionGranted();
+                cachedGranted = granted;
+                return granted;
+            } catch (Throwable t) {
+                cachedGranted = false;
+                return false;
+            }
+        }
+
+        public static void invalidateCache() {
+            cachedAvailable = null;
+            cachedGranted = null;
+        }
+
+        public static void requestPermission(java.util.function.Consumer<Integer> onResult) {
+            try {
+                com.rosan.dhizuku.api.Dhizuku.requestPermission(
+                        new com.rosan.dhizuku.api.DhizukuRequestPermissionListener() {
+                            @Override
+                            public void onRequestPermission(int grantResult) {
+                                cachedGranted = grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                                if (onResult != null) onResult.accept(grantResult);
+                            }
+                        });
+            } catch (Throwable t) {
+                cachedGranted = false;
+                if (onResult != null) onResult.accept(android.content.pm.PackageManager.PERMISSION_DENIED);
+            }
+        }
 
     }
 }
