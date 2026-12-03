@@ -666,7 +666,7 @@ public class DexEditorActivity extends BaseActivity {
         reduceDragSensitivity(explorerViewPager);
 
         new TabLayoutMediator(explorerTabLayout, explorerViewPager, (tab, position) -> {
-            String[] titles = {getString(R.string.explorer), getString(R.string.history), getString(R.string.search), getString(R.string.strings_tab)};
+            String[] titles = {getString(R.string.explorer), getString(R.string.history_tab), getString(R.string.search_tab), getString(R.string.strings_tab)};
             tab.setText(titles[position]);
         }).attach();
 
