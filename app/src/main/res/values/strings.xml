@@ -1127,6 +1127,8 @@ Layout Inspector
     <string name="translation_jump_hint">String number (1..%1$d)</string>
     <string name="translation_string_n">String %1$d</string>
     <string name="translation_hint">Translation</string>
+    <string name="app">App</string>
+    <string name="translation_choose_app">Choose translation app</string>
     <string name="translation_select_app">Select a translation app first (long-press the list in the smali editor)</string>
     <string name="translation_nothing_to_save">No translations to save</string>
     <string name="translation_not_loaded">Dex files are not loaded yet</string>

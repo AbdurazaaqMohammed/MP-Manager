@@ -1,8 +1,10 @@
 package modder.hub.dexeditor.activity;
 
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -24,6 +26,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModel;
@@ -31,6 +35,7 @@ import androidx.lifecycle.ViewModel;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -437,11 +442,29 @@ public class TranslationModeActivity extends BaseActivity {
         container.addView(originalView);
         container.addView(wrap(translationInput, getString(R.string.translation_hint)));
 
+        LinearLayout translationActions = new LinearLayout(this);
+        translationActions.setOrientation(LinearLayout.HORIZONTAL);
+        int actionGap = (int) (8 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actionParams.setMarginEnd(actionGap);
+        MaterialButton apiTranslateButton = new MaterialButton(this);
+        apiTranslateButton.setText("API");
+        apiTranslateButton.setIconResource(R.drawable.ic_translate_mt);
+        translationActions.addView(apiTranslateButton, actionParams);
+
+        MaterialButton appTranslateButton = new MaterialButton(this);
+        appTranslateButton.setText(R.string.app);
+        appTranslateButton.setIconResource(R.drawable.ic_translate_mt);
+        LinearLayout.LayoutParams appActionParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        translationActions.addView(appTranslateButton, appActionParams);
+        container.addView(translationActions);
+
         final AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.translation_string_n, index + 1))
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.translate, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         dialog.show();
@@ -450,10 +473,28 @@ public class TranslationModeActivity extends BaseActivity {
             dirty = true;
             dialog.dismiss();
         });
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            translateSingle(original, translationInput, dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-        });
+        apiTranslateButton.setOnClickListener(v ->
+                translateSingle(original, translationInput, apiTranslateButton));
+        appTranslateButton.setOnClickListener(v -> launchTranslationApp(original));
         showKeyboard(translationInput);
+    }
+
+    /** Opens the Android text-processing chooser so an installed translation app can handle this string. */
+    private void launchTranslationApp(String text) {
+        Intent intent = new Intent(Intent.ACTION_PROCESS_TEXT)
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_PROCESS_TEXT, text)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+        if (getPackageManager().queryIntentActivities(intent, 0).isEmpty()) {
+            toast(R.string.translation_no_services);
+            return;
+        }
+        try {
+            startActivity(Intent.createChooser(intent, getString(R.string.translation_choose_app)));
+        } catch (ActivityNotFoundException e) {
+            toast(R.string.translation_no_services);
+        }
     }
 
     /** API-translates one string and fills the edit field when done. */
@@ -475,7 +516,7 @@ public class TranslationModeActivity extends BaseActivity {
                         Collections.singletonList(text));
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     button.setEnabled(true);
-                    button.setText(R.string.translate);
+                    button.setText("API");
                     if (!out.isEmpty()) {
                         target.setText(out.get(0));
                         target.setSelection(target.getText().length());
@@ -484,7 +525,7 @@ public class TranslationModeActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     button.setEnabled(true);
-                    button.setText(R.string.translate);
+                    button.setText("API");
                     showError(String.valueOf(e.getMessage()));
                 });
             }
