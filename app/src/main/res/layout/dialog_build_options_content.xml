@@ -15,50 +15,62 @@
             android:layout_height="wrap_content"
             android:text="@string/options"
             android:textStyle="bold"
-            android:textSize="16sp"/>
+            android:textSize="16sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/set_extract_native_libs" />
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/set_extract_native_libs"
+            android:textColor="?attr/colorPrimary"
+            android:textStyle="bold" />
 
         <RadioGroup
             android:id="@+id/rg_extract_native_libs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical" />
 
         <!-- dex-lib -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/dex_library_to_use" />
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/dex_library_to_use"
+            android:textColor="?attr/colorPrimary"
+            android:textStyle="bold" />
 
         <RadioGroup
             android:id="@+id/rg_dex_lib"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical" />
 
         <!-- flags -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/flags" />
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/flags"
+            android:textColor="?attr/colorPrimary"
+            android:textStyle="bold" />
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cb_vrd"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/validate_rss_dir_name" />
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cb_no_cache"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ignore_built_cached_dex" />
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cb_dex_profile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -66,31 +78,34 @@
 
         <!-- res-dir -->
         <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/rss_root_dir"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="10dp"
+            android:hint="@string/rss_root_dir">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/et_res_dir"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
+                android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
+
         <LinearLayout
-            android:layout_width="fill_parent"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal"
             android:gravity="center_vertical">
             <com.google.android.material.checkbox.MaterialCheckBox
-                android:text="@string/auto_sign"
-                android:textSize="20sp"
                 android:id="@+id/autosign"
                 android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content" />
+                android:text="@string/auto_sign" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/sign_settings"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:text="@string/sign_set"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />

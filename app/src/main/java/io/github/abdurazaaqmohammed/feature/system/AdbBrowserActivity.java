@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.net.AdbFileService;
 import io.github.abdurazaaqmohammed.util.net.AdbSync;
@@ -94,11 +95,13 @@ public class AdbBrowserActivity extends BaseActivity {
         pathInput.setText(START_PATH);
         pathInput.setTextSize(14);
         controls.addView(pathInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        MaterialButton go = new MaterialButton(this);
-        go.setText("Go");
+        MaterialButton go = UiButtons.create(this, "Go", UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(go);
         go.setOnClickListener(v -> navigate(pathInput.getText().toString().trim()));
-        controls.addView(go, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        goLp.setMarginStart(dp(6));
+        controls.addView(go, goLp);
         root.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

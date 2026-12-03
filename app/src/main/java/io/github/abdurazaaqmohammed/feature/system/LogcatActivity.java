@@ -278,9 +278,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private MaterialButton controlButton(String text, View.OnClickListener onClick) {
-        MaterialButton btn = new MaterialButton(this);
-        btn.setText(text);
-        btn.setTextSize(12);
+        MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                this, text, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
+        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.configureCompactPill(btn);
         btn.setOnClickListener(onClick);
         return btn;
     }

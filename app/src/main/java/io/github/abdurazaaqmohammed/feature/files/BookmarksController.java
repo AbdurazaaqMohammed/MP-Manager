@@ -366,7 +366,8 @@ public class BookmarksController {
             .setView(UiFields.wrap(activity, input, null, 16))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                String name = input.getText().toString().trim();
+                CharSequence nameCs = input.getText();
+                String name = nameCs == null ? "" : nameCs.toString().trim();
                 if (name.isEmpty()) {
                     Extensions.showMessage(activity, R.string.group_name_e);
                     return;

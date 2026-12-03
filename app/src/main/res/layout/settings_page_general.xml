@@ -94,23 +94,26 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/installedThemesButton"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="@string/installed_themes" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/myThemesButton"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
                     android:text="@string/my_themes" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/appIconButton"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.MPManager.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
                     android:text="@string/app_icon_title" />
             </LinearLayout>
 
@@ -271,11 +274,11 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/pickFontBtn"
+                        style="@style/Widget.MPManager.Button.Outlined"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="@string/font_pick"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        android:text="@string/font_pick" />
                 </LinearLayout>
 
                 <com.google.android.material.textfield.TextInputLayout

@@ -22,6 +22,7 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 public class SettingsDialogFragment extends DialogFragment {
 
@@ -90,10 +92,14 @@ public class SettingsDialogFragment extends DialogFragment {
         });
         root.addView(profileListView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        Button addBtn = new Button(getActivity());
-        addBtn.setText(R.string.add_profile);
+        MaterialButton addBtn = UiButtons.create(
+                getActivity(), R.string.add_profile, R.drawable.add_24px, UiButtons.Variant.TONAL);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int m = UiButtons.dp(getActivity(), 12);
+        addLp.setMargins(m, UiButtons.dp(getActivity(), 8), m, UiButtons.dp(getActivity(), 4));
         addBtn.setOnClickListener(v -> showAddDialog());
-        root.addView(addBtn);
+        root.addView(addBtn, addLp);
 
         return new MaterialAlertDialogBuilder(getActivity())
                 .setTitle(R.string.settings)

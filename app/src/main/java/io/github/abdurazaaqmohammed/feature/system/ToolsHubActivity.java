@@ -48,6 +48,7 @@ import java.util.Locale;
 import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
@@ -330,17 +331,25 @@ public class ToolsHubActivity extends BaseActivity {
                 int padding = Math.round(24 * getResources().getDisplayMetrics().density);
                 controls.setPadding(padding, 0, padding, 0);
                 if (hasHooks) {
-                    MaterialButton actions = new MaterialButton(this);
-                    actions.setText(R.string.plugin_hook_actions);
+                    MaterialButton actions = UiButtons.create(
+                            this, R.string.plugin_hook_actions, UiButtons.Variant.TONAL);
                     actions.setOnClickListener(v -> HookOrder.showManager(this, ext.packageName));
-                    controls.addView(actions);
+                    LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ap.topMargin = UiButtons.dp(this, 8);
+                    controls.addView(actions, ap);
                 }
                 if (!events.isEmpty()) {
-                    MaterialButton notifications = new MaterialButton(this);
-                    notifications.setText(PluginHost.eventsEnabled(this, ext.packageName)
-                            ? R.string.plugin_events_disable : R.string.plugin_events_enable);
+                    MaterialButton notifications = UiButtons.create(
+                            this,
+                            PluginHost.eventsEnabled(this, ext.packageName)
+                                    ? R.string.plugin_events_disable : R.string.plugin_events_enable,
+                            UiButtons.Variant.OUTLINED);
                     notifications.setOnClickListener(v -> showEventConsent(ext, events));
-                    controls.addView(notifications);
+                    LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    np.topMargin = UiButtons.dp(this, 8);
+                    controls.addView(notifications, np);
                 }
                 builder.setView(controls);
             }
@@ -560,30 +569,19 @@ public class ToolsHubActivity extends BaseActivity {
         sub.setAlpha(0.6f);
         texts.addView(sub);
         row.addView(texts);
-        MaterialButton open = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        open.setText(getString(R.string.plugin_open));
-        open.setText(installed ? R.string.tools_hub_open : R.string.tools_hub_get);
+        MaterialButton open = UiButtons.create(this,
+                installed ? R.string.tools_hub_open : R.string.tools_hub_get,
+                UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(open);
         open.setEnabled(pack.supportsDevice() && !PackPrompts.isDownloading(pack.id));
         open.setOnClickListener(v -> {
             if (installed) openPackTool(pack, tool);
             else PackPrompts.downloadPack(this, pack, this::rebuildPacks);
         });
         row.addView(open);
-        MaterialButton shortcut = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialIconButtonStyle);
-        shortcut.setIconResource(R.drawable.add_24px);
-        shortcut.setIconPadding(0);
-        shortcut.setIconSize((int) (20 * density));
-        shortcut.setInsetTop(0);
-        shortcut.setInsetBottom(0);
-        shortcut.setMinWidth(0);
-        shortcut.setMinimumWidth(0);
-        shortcut.setMinHeight(0);
-        shortcut.setMinimumHeight(0);
-        shortcut.setPadding((int) (8 * density), 0, (int) (8 * density), 0);
+        MaterialButton shortcut = UiButtons.createIcon(
+                this, R.drawable.add_24px, getString(R.string.plugin_create_shortcut));
         String cs = getString(R.string.plugin_create_shortcut);
-        shortcut.setContentDescription(cs);
         shortcut.setOnLongClickListener(v -> {
             Extensions.showMessage(this, cs);
             return false;

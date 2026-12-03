@@ -99,7 +99,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pick_folder"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -135,7 +135,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pick_folder"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -171,7 +171,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pick_folder"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -207,7 +207,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pick_folder"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
                 </LinearLayout>
 
             </LinearLayout>
@@ -306,7 +306,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pick_folder"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -322,7 +322,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/customize_file_menu"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_marginTop="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch

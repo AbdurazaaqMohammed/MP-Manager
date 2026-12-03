@@ -9,9 +9,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,7 +17,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -70,7 +68,7 @@ public class TranslationExportDialog {
         View view = LayoutInflater.from(activity).inflate(R.layout.dialog_translation_export, null);
 
         TextInputEditText outputPathInput = view.findViewById(R.id.translation_output_path);
-        Spinner formatSpinner = view.findViewById(R.id.translation_format_spinner);
+        MaterialAutoCompleteTextView formatInput = view.findViewById(R.id.translation_format_spinner);
         Button browseButton = view.findViewById(R.id.translation_browse_button);
         outputPathTarget = outputPathInput;
 
@@ -80,26 +78,24 @@ public class TranslationExportDialog {
         if (!downloadsDir.exists()) downloadsDir.mkdirs();
         outputPathInput.setText(downloadsDir.getAbsolutePath());
 
-        // Setup format spinner
+        // Setup format selector
         String[] formats = {"JSON", "MTD"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, formats);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        formatSpinner.setAdapter(adapter);
-        formatSpinner.setSelection(0); // Default to JSON
+        formatInput.setSimpleItems(formats);
+        formatInput.setText(formats[0], false); // Default to JSON
 
         // Browse button to pick output directory
         browseButton.setOnClickListener(v ->
                 dialogUtil.pickDirectory(activity, outputPathInput, dirPickerLauncher));
 
-
-        new MaterialAlertDialogBuilder(activity)
+        dialogUtil.getDialogBuilder()
                 .setTitle(R.string.export_strings)
                 .setView(view)
                 .setPositiveButton(R.string.export, (dialog, which) -> {
-                    String outputPath = outputPathInput.getText().toString().trim();
-                    String format = formatSpinner.getSelectedItem() == null ? "JSON"
-                            : formatSpinner.getSelectedItem().toString().toLowerCase(Locale.US);
+                    CharSequence outputCs = outputPathInput.getText();
+                    String outputPath = outputCs == null ? "" : outputCs.toString().trim();
+                    CharSequence formatCs = formatInput.getText();
+                    String format = (formatCs == null || formatCs.toString().trim().isEmpty())
+                            ? "json" : formatCs.toString().trim().toLowerCase(Locale.US);
 
                     if (outputPath.isEmpty()) {
                         Toast.makeText(activity, R.string.invalid_file_path, Toast.LENGTH_SHORT).show();
@@ -160,7 +156,7 @@ public class TranslationExportDialog {
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (this.entries == null || this.entries.length == 0) {
-                        new MaterialAlertDialogBuilder(activity)
+                        dialogUtil.getDialogBuilder()
                                 .setTitle(R.string.export_strings)
                                 .setMessage(R.string.nothing_to_export)
                                 .setPositiveButton(android.R.string.ok, null)
@@ -187,7 +183,7 @@ public class TranslationExportDialog {
                     previewText.setText(sb.toString());
                     countText.setText(activity.getString(R.string.x_strings_found, this.entries.length));
 
-                    new MaterialAlertDialogBuilder(activity)
+                    dialogUtil.getDialogBuilder()
                             .setTitle(R.string.export_strings)
                             .setMessage(R.string.exporting)
                             .setView(view)

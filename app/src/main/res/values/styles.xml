@@ -16,6 +16,10 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
     <style name="Theme.MyApp.Dark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
         <item name="android:statusBarColor">?attr/colorSurface</item>
@@ -27,6 +31,10 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
 
     <!-- Base (API < 27): windowLightNavigationBar is ignored there, so a
@@ -43,6 +51,10 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
     <style name="Theme.MyApp.Light" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
         <item name="android:statusBarColor">?attr/colorSurface</item>
@@ -54,6 +66,10 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3">
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -88,7 +104,31 @@
 
     <style name="AppCompat.Dialog" parent="@style/ThemeOverlay.Material3.Dialog.Alert">
         <item name="android:windowTitleStyle">@style/RtlOverlay.DialogWindowTitle.AppCompat</item>
-        <item name="buttonBarButtonStyle">@style/Widget.Material3.Button.TextButton.Dialog.Flush</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.MPManager.Dialog.PositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+    </style>
+
+    <style name="ThemeOverlay.MPManager.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.MPManager.Dialog.PositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+    </style>
+
+    <style name="ThemeOverlay.MPManager.AlertDialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.MPManager.Dialog.PositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+        <item name="buttonBarButtonStyle">@style/Widget.MPManager.Dialog.SecondaryButton</item>
+    </style>
+
+    <style name="ThemeOverlay.MPManager.Defaults" parent="android:ThemeOverlay">
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
 
     <style name="HexCell">
@@ -234,8 +274,84 @@
         <item name="cardUseCompatPadding">true</item>
     </style>
     <style name="Widget.MPManager.Button" parent="Widget.Material3.Button">
-        <item name="cornerRadius">14dp</item>
-        <item name="android:minHeight">48dp</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
         <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">18dp</item>
+        <item name="android:minHeight">42dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">18dp</item>
+        <item name="android:minHeight">42dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="cornerRadius">18dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.IconButton" parent="">
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:minWidth">40dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
+
+    <style name="Widget.MPManager.Dialog.PositiveButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">20dp</item>
+        <item name="android:minHeight">42dp</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Dialog.SecondaryButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="cornerRadius">20dp</item>
+        <item name="android:minHeight">42dp</item>
+        <item name="android:minWidth">56dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
     </style>
 </resources>

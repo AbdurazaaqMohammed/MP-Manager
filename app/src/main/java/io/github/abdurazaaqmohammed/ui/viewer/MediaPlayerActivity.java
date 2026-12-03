@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.MediaMetadataRetriever;
@@ -51,6 +51,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
 
 public class MediaPlayerActivity extends BaseActivity implements
         PlayerManager.PlaybackCallback,
@@ -657,14 +658,18 @@ public class MediaPlayerActivity extends BaseActivity implements
             trackArtist.setText(item.artist != null ? item.artist : getString(R.string.music_unknown_artist));
             trackAlbum.setText(item.album != null ? item.album : "");
 
-            if (item.path != null) try (MediaMetadataRetriever mmr = new MediaMetadataRetriever()) {
-                mmr.setDataSource(this, item.uri);
-                byte[] art = mmr.getEmbeddedPicture();
-                if (art != null) artworkView.setImageBitmap(BitmapFactory.decodeByteArray(art, 0, art.length));
-                else artworkView.setImageResource(android.R.drawable.ic_menu_gallery);
-                mmr.release();
-            } catch (Exception e) {
-                artworkView.setImageResource(android.R.drawable.ic_menu_gallery);
+            if (item.path != null) {
+                MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+                try {
+                    mmr.setDataSource(this, item.uri);
+                    Bitmap artBmp = BitmapUtils.decodeSampled(mmr.getEmbeddedPicture(), 1024);
+                    if (artBmp != null) artworkView.setImageBitmap(artBmp);
+                    else artworkView.setImageResource(android.R.drawable.ic_menu_gallery);
+                } catch (Exception e) {
+                    artworkView.setImageResource(android.R.drawable.ic_menu_gallery);
+                } finally {
+                    try { mmr.release(); } catch (Exception ignored) {}
+                }
             }
         }
 

@@ -7,11 +7,13 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/breadcrumb_item"
+        style="@style/Widget.MPManager.Button.Text"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:textSize="13sp"
-        android:paddingHorizontal="6dp" />
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="36dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp" />
 
     <TextView
         android:layout_width="wrap_content"

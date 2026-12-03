@@ -68,6 +68,8 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.plugins.packs.PackPrompts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Capture/setup UI stays in the small host APK; all OCR inference lives in the optional pack. */
@@ -441,7 +443,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         MaterialButton cancel = button(content, android.R.string.cancel, true);
         cancel.setTag("ocr_cancel_reading");
         cancel.setOnClickListener(v -> OcrSession.cancelRecognition());
-        LinearLayout cropRow = row(content);
+        ResponsiveButtonBar cropRow = row(content);
         cropActions = cropRow;
         recognizeButton = rowButton(cropRow, R.string.ocr_recognize);
         recognizeButton.setOnClickListener(v -> OcrSession.recognize(this, preview.region()));
@@ -451,7 +453,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         resultBox.setOrientation(LinearLayout.VERTICAL);
         resultActions = resultBox;
         content.addView(resultBox);
-        LinearLayout selectionRow = row(resultBox);
+        ResponsiveButtonBar selectionRow = row(resultBox);
         rowButton(selectionRow, R.string.ocr_select_all).setOnClickListener(v -> preview.selectAll());
         rowButton(selectionRow, R.string.ocr_clear_selection).setOnClickListener(v -> preview.clearSelection());
         TextInputLayout input = new TextInputLayout(this);
@@ -470,7 +472,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         resultBox.addView(input, new LinearLayout.LayoutParams(-1, -2));
         smartActions = new ChipGroup(this);
         resultBox.addView(smartActions, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout copyRow = row(resultBox);
+        ResponsiveButtonBar copyRow = row(resultBox);
         copyButton = rowButton(copyRow, R.string.ocr_copy);
         copyButton.setOnClickListener(v -> copyText());
         shareButton = rowButton(copyRow, R.string.ocr_share);
@@ -619,27 +621,26 @@ public final class ScreenOcrActivity extends BaseActivity {
     }
 
     private MaterialButton button(LinearLayout parent, int text, boolean outlined) {
-        MaterialButton button = new MaterialButton(this, null, outlined
-                ? com.google.android.material.R.attr.materialButtonOutlinedStyle : com.google.android.material.R.attr.materialButtonStyle);
-        button.setText(text);
+        MaterialButton button = UiButtons.create(this, text,
+                outlined ? UiButtons.Variant.OUTLINED : UiButtons.Variant.TONAL);
         if (text == R.string.ocr_import) button.setTag("ocr_import_button");
         parent.addView(button, new LinearLayout.LayoutParams(-1, -2));
         return button;
     }
 
-    private LinearLayout row(LinearLayout parent) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    private ResponsiveButtonBar row(LinearLayout parent) {
+        ResponsiveButtonBar row = new ResponsiveButtonBar(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(4);
+        params.bottomMargin = dp(4);
+        parent.addView(row, params);
         return row;
     }
 
-    private MaterialButton rowButton(LinearLayout parent, int text) {
-        MaterialButton button = new MaterialButton(this);
-        button.setText(text);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-        params.setMarginEnd(dp(4));
-        parent.addView(button, params);
+    private MaterialButton rowButton(ResponsiveButtonBar parent, int text) {
+        MaterialButton button = UiButtons.create(this, text, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(button);
+        parent.addView(button);
         return button;
     }
 

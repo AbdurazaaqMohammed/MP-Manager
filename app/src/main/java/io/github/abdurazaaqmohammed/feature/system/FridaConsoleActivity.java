@@ -45,7 +45,10 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.feature.apk.frida.FridaConfig;
 import io.github.abdurazaaqmohammed.feature.apk.frida.FridaGadgetPatcher;
 import io.github.abdurazaaqmohammed.feature.apk.frida.FridaModuleDialog;
@@ -98,10 +101,10 @@ public class FridaConsoleActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, pad);
 
-        TextInputLayout packageLayout = new TextInputLayout(this, null,
-                com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle);
-        packageLayout.setHint(getString(R.string.frida_console_target_package));
-        packageView = new MaterialAutoCompleteTextView(this);
+        TextInputLayout packageLayout = UiFields.dropdownBox(
+                this, getString(R.string.frida_console_target_package));
+        packageView = new MaterialAutoCompleteTextView(packageLayout.getContext());
+        UiFields.ensureInputPadding(packageView);
         packageView.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         packageLayout.addView(packageView, new LinearLayout.LayoutParams(
@@ -109,9 +112,7 @@ public class FridaConsoleActivity extends BaseActivity {
         root.addView(packageLayout, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialButton browse = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        browse.setText(R.string.frida_console_browse_apps);
+        MaterialButton browse = UiButtons.create(this, R.string.frida_console_browse_apps, UiButtons.Variant.OUTLINED);
         browse.setOnClickListener(v -> showAppPicker());
         LinearLayout.LayoutParams browseLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -128,9 +129,8 @@ public class FridaConsoleActivity extends BaseActivity {
         moduleSummary.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         configRow.addView(moduleSummary);
-        MaterialButton modulesButton = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        modulesButton.setText(R.string.frida_modules_label);
+        MaterialButton modulesButton = UiButtons.create(this, R.string.frida_modules_label, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(modulesButton);
         modulesButton.setOnClickListener(v -> FridaModuleDialog.show(this, config, this::updateSummary));
         configRow.addView(modulesButton);
         root.addView(configRow);
@@ -152,26 +152,17 @@ public class FridaConsoleActivity extends BaseActivity {
         eternalHint.setAlpha(0.7f);
         root.addView(eternalHint);
 
-        LinearLayout buttonRow = new LinearLayout(this);
-        buttonRow.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar buttonRow = new ResponsiveButtonBar(this);
         buttonRow.setPadding(0, pad / 2, 0, 0);
-        startButton = new MaterialButton(this);
-        startButton.setText(R.string.frida_console_start);
+        startButton = UiButtons.create(this, R.string.frida_console_start, UiButtons.Variant.TONAL);
         startButton.setOnClickListener(v -> startInjection());
-        startButton.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         buttonRow.addView(startButton);
-        stopButton = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        stopButton.setText(R.string.frida_console_stop);
+        stopButton = UiButtons.create(this, R.string.frida_console_stop, UiButtons.Variant.OUTLINED);
         stopButton.setEnabled(false);
         stopButton.setOnClickListener(v -> stopInjection(true));
-        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        stopLp.setMargins(pad / 2, 0, 0, 0);
-        stopButton.setLayoutParams(stopLp);
         buttonRow.addView(stopButton);
-        root.addView(buttonRow);
+        root.addView(buttonRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         console = new TextView(this);
         console.setTypeface(Typeface.MONOSPACE);
@@ -242,9 +233,8 @@ public class FridaConsoleActivity extends BaseActivity {
         root.addView(search, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialButton sortButton = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        sortButton.setText(sortLabel(appSortMode()));
+        MaterialButton sortButton = UiButtons.create(this, sortLabel(appSortMode()), UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(sortButton);
         LinearLayout.LayoutParams sortLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sortLp.setMargins(0, pad / 4, 0, pad / 4);

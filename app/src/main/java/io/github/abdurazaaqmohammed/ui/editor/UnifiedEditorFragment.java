@@ -2604,10 +2604,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setPositiveButton(R.string.go, (dialog, which) -> {
                     CharSequence val = input.getText();
                     if (!TextUtils.isEmpty(val)) {
-                        int line = Integer.parseInt(val.toString()) - 1;
-                        if (line >= 0 && line < editor.getLineCount()) {
-                            recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
-                            editor.setSelection(line, 0);
+                        try {
+                            int line = Integer.parseInt(val.toString().trim()) - 1;
+                            if (line >= 0 && line < editor.getLineCount()) {
+                                recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
+                                editor.setSelection(line, 0);
+                            }
+                        } catch (NumberFormatException ignored) {
                         }
                     }
                 })

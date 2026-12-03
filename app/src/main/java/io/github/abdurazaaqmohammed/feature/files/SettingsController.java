@@ -673,10 +673,12 @@ public class SettingsController {
                     summary.setLayoutParams(sp);
                     box.addView(summary);
                 }
-                MaterialButton btn = new MaterialButton(activity);
-                btn.setText(action.buttonText() == null || action.buttonText().isEmpty()
-                        ? (action.title() == null ? action.id() : action.title())
-                        : action.buttonText());
+                MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                        activity,
+                        action.buttonText() == null || action.buttonText().isEmpty()
+                                ? (action.title() == null ? action.id() : action.title())
+                                : action.buttonText(),
+                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 bp.topMargin = (int) (4 * density);
@@ -720,8 +722,10 @@ public class SettingsController {
                     row.addView(sw);
                     box.addView(row);
                 }
-                MaterialButton setup = new MaterialButton(activity);
-                setup.setText(isAction ? tl : activity.getString(R.string.setup));
+                MaterialButton setup = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                        activity,
+                        isAction ? tl : activity.getString(R.string.setup),
+                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
                 LinearLayout.LayoutParams setupParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 setupParams.topMargin = (int) (4 * density);

@@ -32,6 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -66,38 +68,45 @@ public final class JiaguDumpDialog {
         ArrayAdapter<String> suggestions = new ArrayAdapter<>(activity,
                 android.R.layout.simple_dropdown_item_1line, packages);
 
-        TextInputLayout pkgLayout = new TextInputLayout(activity);
-        pkgLayout.setHint(activity.getString(R.string.jiagu_package_hint));
-        AutoCompleteTextView pkgInput = new AutoCompleteTextView(activity);
+        TextInputLayout pkgLayout = UiFields.box(activity, activity.getString(R.string.jiagu_package_hint));
+        AutoCompleteTextView pkgInput = new AutoCompleteTextView(pkgLayout.getContext());
+        UiFields.ensureInputPadding(pkgInput);
         pkgInput.setAdapter(suggestions);
         pkgInput.setThreshold(1);
         pkgInput.setSingleLine(true);
-        pkgLayout.addView(pkgInput);
+        pkgLayout.addView(pkgInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (prefillPackage != null && !prefillPackage.isEmpty()) {
             pkgInput.setText(prefillPackage);
         }
         // "pick from installed apps" button: full package list with app labels
-        MaterialButton pick = new MaterialButton(
-                activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        pick.setText(R.string.jiagu_pick_app);
+        MaterialButton pick = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                activity, R.string.jiagu_pick_app,
+                io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
         pick.setOnClickListener(v -> showAppPicker(activity, packages, pkgInput));
-        root.addView(pick);
+        LinearLayout.LayoutParams pickLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int fieldGap = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        pickLp.setMargins(0, fieldGap, 0, fieldGap);
+        root.addView(pick, pickLp);
         root.addView(pkgLayout);
 
-        TextInputLayout waitLayout = new TextInputLayout(activity);
-        waitLayout.setHint(activity.getString(R.string.jiagu_wait_hint));
-        EditText waitInput = new EditText(activity);
-        waitInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        TextInputLayout waitLayout = UiFields.box(activity, activity.getString(R.string.jiagu_wait_hint));
+        EditText waitInput = UiFields.field(waitLayout, InputType.TYPE_CLASS_NUMBER);
         waitInput.setText("15");
-        waitLayout.addView(waitInput);
-        root.addView(waitLayout);
+        LinearLayout.LayoutParams waitLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        waitLp.topMargin = fieldGap;
+        root.addView(waitLayout, waitLp);
 
-        TextInputLayout apkLayout = new TextInputLayout(activity);
-        apkLayout.setHint(activity.getString(R.string.jiagu_apk_path_hint));
-        EditText apkInput = new EditText(activity);
+        TextInputLayout apkLayout = UiFields.box(activity, activity.getString(R.string.jiagu_apk_path_hint));
+        EditText apkInput = UiFields.field(apkLayout, InputType.TYPE_CLASS_TEXT);
         apkInput.setSingleLine(true);
-        apkLayout.addView(apkInput);
-        root.addView(apkLayout);
+        LinearLayout.LayoutParams apkLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        apkLp.topMargin = fieldGap;
+        apkLp.bottomMargin = fieldGap;
+        root.addView(apkLayout, apkLp);
 
         TextView logView = new TextView(activity);
         logView.setTypeface(Typeface.MONOSPACE);
@@ -127,6 +136,7 @@ public final class JiaguDumpDialog {
                 .setNeutralButton(R.string.jiagu_dump_start, null)
                 .create();
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             if (!busy.compareAndSet(false, true)) return;
             final String pkg = pkgInput.getText() == null ? "" : pkgInput.getText().toString().trim();

@@ -308,35 +308,27 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Key Action Buttons (Centered Pill Buttons) -->
-    <LinearLayout
+    <!-- Key Action Buttons -->
+    <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_pick_file"
+            style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/pick_file"
-            android:layout_marginEnd="12dp"
-            app:cornerRadius="20dp"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp" />
+            android:text="@string/pick_file" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_reset_key"
+            style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/reset"
-            app:cornerRadius="20dp"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            style="@style/Widget.Material3.Button.OutlinedButton" />
-    </LinearLayout>
+            android:text="@string/reset" />
+    </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
     <!-- Signature Key Dropdown -->
     <com.google.android.material.textfield.TextInputLayout

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.dumper;
 
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -403,9 +404,9 @@ public final class PartitionDumperDialog {
                         : activity.getString(R.string.partition_count_summary, matchedPartitions));
             }
         });
-        new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_dumper_title).setView(content)
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_dumper_title).setView(content)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.partition_refresh, (d, w) -> load(activity)).show();
+                .setNeutralButton(R.string.partition_refresh, (d, w) -> load(activity)));
     }
 
     private static final class PartitionHolder extends RecyclerView.ViewHolder {
@@ -646,7 +647,7 @@ public final class PartitionDumperDialog {
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton(R.string.partition_flash_btn, (d, w) -> flash(activity, targets, image, sparse, length, modified));
                     if (sparse) builder.setNeutralButton(R.string.partition_flash_unsparse_to_file, (d, w) -> unsparse(activity, image));
-                    AlertDialog dialog = builder.show();
+                    AlertDialog dialog = DialogUtil.showHorizontal(builder);
                     if (acknowledge) {
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
                         checkbox.setOnCheckedChangeListener((button, checked) -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(checked));

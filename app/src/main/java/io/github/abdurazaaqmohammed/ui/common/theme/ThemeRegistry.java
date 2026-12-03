@@ -31,6 +31,8 @@ import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.preference.PreferenceManager;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+
 import com.google.android.material.color.ColorRoles;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.DynamicColorsOptions;
@@ -1185,6 +1187,10 @@ public final class ThemeRegistry {
         } catch (Exception ignored) {
         }
         try {
+            activity.getTheme().applyStyle(R.style.ThemeOverlay_MPManager_Defaults, false);
+        } catch (Exception ignored) {
+        }
+        try {
             plugin.apply(activity);
         } catch (Exception ignored) {
         }
@@ -1214,6 +1220,10 @@ public final class ThemeRegistry {
                 Resources.Theme base = activity.getResources().newTheme();
                 base.applyStyle(plugin.styleRes(), true);
                 activity.getTheme().setTo(base);
+            } catch (Exception ignored) {
+            }
+            try {
+                activity.getTheme().applyStyle(R.style.ThemeOverlay_MPManager_Defaults, false);
             } catch (Exception ignored) {
             }
             try {

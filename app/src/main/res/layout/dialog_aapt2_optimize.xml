@@ -30,8 +30,9 @@
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/aapt2_manage_profiles"
-                style="@style/Widget.Material3.Button.IconButton"
+                style="?attr/materialIconButtonFilledTonalStyle"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
                 android:contentDescription="@string/aapt2_profile_manage"
                 app:icon="@drawable/baseline_settings_24" />
         </LinearLayout>
@@ -122,8 +123,11 @@
                 android:layout_weight="1" android:layout_height="wrap_content"
                 android:text="@string/auto_sign" />
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/aapt2_sign_settings" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="@string/sign_set" />
+                android:id="@+id/aapt2_sign_settings"
+                style="@style/Widget.MPManager.Button.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sign_set" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -1061,7 +1061,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             Intent serviceIntent = new Intent(this, ColorPickerService.class)
             .putExtra(ColorPickerService.EXTRA_RESULT_CODE, result.getResultCode())
             .putExtra(ColorPickerService.EXTRA_RESULT_DATA, result.getData());
-            if(Build.VERSION.SDK_INT > Build.VERSION_CODES.O) startForegroundService(serviceIntent);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent);
             else startService(serviceIntent);
         } else {
             Extensions.showMessage(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker));

@@ -71,12 +71,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pp_btn_switch_entry"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="wrap_content"
+                android:minHeight="38dp"
                 android:minWidth="0dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="@string/wp_pp_switch_entry" />
 
             <ImageButton

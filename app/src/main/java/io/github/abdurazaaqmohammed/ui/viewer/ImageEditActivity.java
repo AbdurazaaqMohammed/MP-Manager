@@ -32,6 +32,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.exifinterface.media.ExifInterface;
@@ -39,6 +42,7 @@ import androidx.exifinterface.media.ExifInterface;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.widget.HorizontalScrollView;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -221,18 +225,19 @@ public class ImageEditActivity extends BaseActivity {
         prepareWorkingCopy();
     }
 
-    private LinearLayout buildAspectRow() {
+    private HorizontalScrollView buildAspectRow() {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(4), dp(8), dp(2));
         String[] names = {getString(R.string.free), "1:1", "4:3", "3:4", "16:9", "9:16", getString(R.string.custom)};
         float[] ratios = {0f, 1f, 4f / 3f, 3f / 4f, 16f / 9f, 9f / 16f, -1f};
         for (int i = 0; i < names.length; i++) {
             final float ratio = ratios[i];
-            Button b = new Button(this, null, android.R.attr.buttonStyleSmall);
-            b.setText(names[i]);
-            b.setAllCaps(false);
-            b.setTextSize(11);
+            MaterialButton b = UiButtons.create(this, names[i], UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(b);
             if (ratio < 0) {
                 b.setOnClickListener(v -> showCustomAspectDialog());
             } else {
@@ -243,9 +248,13 @@ public class ImageEditActivity extends BaseActivity {
                     updateInfo();
                 });
             }
-            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.setMarginStart(dp(6));
+            row.addView(b, lp);
         }
-        return row;
+        scroll.addView(row);
+        return scroll;
     }
 
     private void showCustomAspectDialog() {
@@ -292,59 +301,42 @@ public class ImageEditActivity extends BaseActivity {
                 }).show();
     }
 
-    private LinearLayout buildOpsRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
+    private ResponsiveButtonBar buildOpsRow() {
+        ResponsiveButtonBar row = UiButtons.createResponsiveBar(this, false);
+        row.setGapsDp(6, 6);
+        row.setPadding(dp(8), dp(4), dp(8), dp(2));
         String[] names = {getString(R.string.img_rot_l), getString(R.string.img_rot_r), getString(R.string.img_flip_h), getString(R.string.img_flip_v)};
         String[] ops = {"left", "right", "flipH", "flipV"};
         for (int i = 0; i < names.length; i++) {
             final String op = ops[i];
-            MaterialButton b = new MaterialButton(this);
-            b.setText(names[i]);
+            MaterialButton b = UiButtons.create(this, names[i], UiButtons.Variant.TONAL);
+            UiButtons.configureCompactPill(b);
             b.setOnClickListener(v -> applyOp(op));
-            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(b);
         }
         return row;
     }
 
-    private LinearLayout buildMetaRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
-        int pad = dp(4);
-        row.setPadding(pad, 0, pad, 0);
+    private ResponsiveButtonBar buildMetaRow() {
+        ResponsiveButtonBar row = UiButtons.createResponsiveBar(this, false);
+        row.setGapsDp(6, 6);
+        row.setPadding(dp(8), dp(2), dp(8), dp(6));
 
-        MaterialButton exifBtn = new MaterialButton(this);
-        exifBtn.setText(getString(R.string.img_exif));
-        exifBtn.setTextSize(11);
-        exifBtn.setPadding(dp(4), dp(6), dp(4), dp(6));
+        MaterialButton exifBtn = UiButtons.create(this, getString(R.string.img_exif), UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(exifBtn);
         exifBtn.setOnClickListener(v -> showExifEditor());
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p1.setMargins(dp(2), 0, dp(2), 0);
-        row.addView(exifBtn, p1);
+        row.addView(exifBtn);
 
-        MaterialButton resizeBtn = new MaterialButton(this);
-        resizeBtn.setIconResource(R.drawable.ic_size_select);
-        resizeBtn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-        resizeBtn.setIconPadding(dp(4));
-        resizeBtn.setIconSize(dp(16));
-        resizeBtn.setText(getString(R.string.crop));
-        resizeBtn.setTextSize(11);
-        resizeBtn.setPadding(dp(4), dp(6), dp(4), dp(6));
+        MaterialButton resizeBtn = UiButtons.create(
+                this, getString(R.string.crop), R.drawable.ic_size_select, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(resizeBtn);
         resizeBtn.setOnClickListener(v -> showResizeDialog());
-        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p2.setMargins(dp(2), 0, dp(2), 0);
-        row.addView(resizeBtn, p2);
+        row.addView(resizeBtn);
 
-        MaterialButton stripBtn = new MaterialButton(this);
-        stripBtn.setText(getString(R.string.img_strip_meta));
-        stripBtn.setTextSize(11);
-        stripBtn.setPadding(dp(4), dp(6), dp(4), dp(6));
+        MaterialButton stripBtn = UiButtons.create(this, getString(R.string.img_strip_meta), UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(stripBtn);
         stripBtn.setOnClickListener(v -> confirmStripMetadata());
-        LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p3.setMargins(dp(2), 0, dp(2), 0);
-        row.addView(stripBtn, p3);
+        row.addView(stripBtn);
 
         return row;
     }
@@ -1222,7 +1214,7 @@ public class ImageEditActivity extends BaseActivity {
             return;
         }
         if (hasCrop() && isJpeg && !allowLossyCrop && !PrivilegeManager.Native.loadJpegtranJni(this)) {
-            new MaterialAlertDialogBuilder(this)
+            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.img_crop_quality))
                     .setMessage(getString(R.string.img_crop_msg))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -1239,7 +1231,7 @@ public class ImageEditActivity extends BaseActivity {
                                 public void onError(String message) {
                                     showError(message);
                                 }
-                            })).show();
+                            })));
             return;
         }
         doSave();
@@ -1418,7 +1410,7 @@ public class ImageEditActivity extends BaseActivity {
             finish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveAndFinish())
@@ -1426,8 +1418,7 @@ public class ImageEditActivity extends BaseActivity {
                     setResult(RESULT_CANCELED);
                     finish();
                 })
-                .setNeutralButton(android.R.string.cancel, null)
-                .show();
+                .setNeutralButton(android.R.string.cancel, null));
     }
 
     @Override

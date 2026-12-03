@@ -308,6 +308,7 @@ public class FileUtil {
     }
 
     private static void saveBitmap(Bitmap bitmap, String destPath) {
+        if (bitmap == null) return;
         FileUtil.createNewFile(destPath);
         try (FileOutputStream out = new FileOutputStream(destPath)) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
@@ -316,20 +317,29 @@ public class FileUtil {
         }
     }
 
+    private static Bitmap decodeBounded(String path, int maxDim) {
+        try {
+            return decodeSampleBitmapFromPath(path, maxDim, maxDim);
+        } catch (OutOfMemoryError | Exception ignored) {
+            return null;
+        }
+    }
+
     public static Bitmap getScaledBitmap(String path, int max) {
-        Bitmap src = BitmapFactory.decodeFile(path);
+        Bitmap src = decodeBounded(path, Math.max(max, 1));
+        if (src == null || src.getWidth() <= 0 || src.getHeight() <= 0) return null;
 
         int width = src.getWidth();
         int height = src.getHeight();
-        float rate = 0.0f;
+        float rate;
 
         if (width > height) {
             rate = max / (float) width;
-            height = (int) (height * rate);
+            height = Math.max(1, (int) (height * rate));
             width = max;
         } else {
             rate = max / (float) height;
-            width = (int) (width * rate);
+            width = Math.max(1, (int) (width * rate));
             height = max;
         }
 
@@ -367,19 +377,21 @@ public class FileUtil {
     public static void resizeBitmapFileRetainRatio(String fromPath, String destPath, int max) {
         if (!isExistFile(fromPath)) return;
         Bitmap bitmap = getScaledBitmap(fromPath, max);
-        saveBitmap(bitmap, destPath);
+        if (bitmap != null) saveBitmap(bitmap, destPath);
     }
 
     public static void resizeBitmapFileToSquare(String fromPath, String destPath, int max) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, Math.max(max, 1));
+        if (src == null) return;
         Bitmap bitmap = Bitmap.createScaledBitmap(src, max, max, true);
         saveBitmap(bitmap, destPath);
     }
 
     public static void resizeBitmapFileToCircle(String fromPath, String destPath) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         Bitmap bitmap = Bitmap.createBitmap(src.getWidth(),
                 src.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -401,7 +413,8 @@ public class FileUtil {
 
     public static void resizeBitmapFileWithRoundedBorder(String fromPath, String destPath, int pixels) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         Bitmap bitmap = Bitmap.createBitmap(src.getWidth(), src
                 .getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -424,7 +437,8 @@ public class FileUtil {
 
     public static void cropBitmapFileFromCenter(String fromPath, String destPath, int w, int h) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
 
         int width = src.getWidth();
         int height = src.getHeight();
@@ -451,7 +465,8 @@ public class FileUtil {
 
     public static void rotateBitmapFile(String fromPath, String destPath, float angle) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         Matrix matrix = new Matrix();
         matrix.postRotate(angle);
         Bitmap bitmap = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), matrix, true);
@@ -460,7 +475,8 @@ public class FileUtil {
 
     public static void scaleBitmapFile(String fromPath, String destPath, float x, float y) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         Matrix matrix = new Matrix();
         matrix.postScale(x, y);
 
@@ -473,7 +489,8 @@ public class FileUtil {
 
     public static void skewBitmapFile(String fromPath, String destPath, float x, float y) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         Matrix matrix = new Matrix();
         matrix.postSkew(x, y);
 
@@ -486,7 +503,8 @@ public class FileUtil {
 
     public static void setBitmapFileColorFilter(String fromPath, String destPath, int color) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null || src.getWidth() <= 1 || src.getHeight() <= 1) return;
         Bitmap bitmap = Bitmap.createBitmap(src, 0, 0,
                 src.getWidth() - 1, src.getHeight() - 1);
         Paint p = new Paint();
@@ -499,7 +517,8 @@ public class FileUtil {
 
     public static void setBitmapFileBrightness(String fromPath, String destPath, float brightness) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         ColorMatrix cm = new ColorMatrix(new float[]
                 {
                         1, 0, 0, 0, brightness,
@@ -508,7 +527,7 @@ public class FileUtil {
                         0, 0, 0, 1, 0
                 });
 
-        Bitmap bitmap = Bitmap.createBitmap(src.getWidth(), src.getHeight(), src.getConfig());
+        Bitmap bitmap = Bitmap.createBitmap(src.getWidth(), src.getHeight(), src.getConfig() != null ? src.getConfig() : Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint();
         paint.setColorFilter(new ColorMatrixColorFilter(cm));
@@ -518,7 +537,8 @@ public class FileUtil {
 
     public static void setBitmapFileContrast(String fromPath, String destPath, float contrast) {
         if (!isExistFile(fromPath)) return;
-        Bitmap src = BitmapFactory.decodeFile(fromPath);
+        Bitmap src = decodeBounded(fromPath, 2048);
+        if (src == null) return;
         ColorMatrix cm = new ColorMatrix(new float[]
                 {
                         contrast, 0, 0, 0, 0,
@@ -527,7 +547,7 @@ public class FileUtil {
                         0, 0, 0, 1, 0
                 });
 
-        Bitmap bitmap = Bitmap.createBitmap(src.getWidth(), src.getHeight(), src.getConfig());
+        Bitmap bitmap = Bitmap.createBitmap(src.getWidth(), src.getHeight(), src.getConfig() != null ? src.getConfig() : Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint();
         paint.setColorFilter(new ColorMatrixColorFilter(cm));

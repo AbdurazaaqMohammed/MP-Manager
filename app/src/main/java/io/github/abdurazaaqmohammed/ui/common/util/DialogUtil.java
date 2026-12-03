@@ -9,11 +9,13 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.Button;
 import android.view.ViewGroup;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.ButtonBarLayout;
@@ -21,6 +23,9 @@ import androidx.appcompat.widget.ButtonBarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class DialogUtil {
     private final Activity context;
@@ -30,44 +35,78 @@ public class DialogUtil {
     }
 
     public MaterialAlertDialogBuilder getDialogBuilder() {
-        return new MaterialAlertDialogBuilder(context);
+        return new MaterialAlertDialogBuilder(context) {
+            @NonNull
+            @Override
+            public AlertDialog show() {
+                AlertDialog dialog = super.show();
+                keepButtonsHorizontal(dialog);
+                return dialog;
+            }
+        };
+    }
+
+    public static AlertDialog showHorizontal(MaterialAlertDialogBuilder builder) {
+        AlertDialog dialog = builder.show();
+        keepButtonsHorizontal(dialog);
+        return dialog;
     }
 
     /**
-     * Keeps a dialog's action buttons on one horizontal row. Vertical stacking
-     * is disabled globally by the app's overrides of
-     * {@code mtrl_alert_dialog_actions} / {@code m3_alert_dialog_actions}
-     * ({@code app:allowStacking="false"}); this helper re-asserts that at
-     * runtime (covering dialogs whose theme differs) without touching button
-     * sizes, so labels always keep their natural width and stay readable.
-     *
-     * <p>Must be called after the dialog is shown (buttons are only inflated
-     * then), and it does not touch the dialog's own show listener.
+     * Adapts dialog action buttons cleanly: keeps them on a single horizontal
+     * row when labels fit at the user's current font scale, and switches to
+     * full-width stacked pills when huge system font scaling or long labels
+     * would otherwise wrap or crush button text.
      */
     public static void keepButtonsHorizontal(AlertDialog dialog) {
         if (dialog == null) return;
         View decor = dialog.getWindow() == null ? null : dialog.getWindow().getDecorView();
         if (decor == null) return;
-        decor.post(() -> forceButtonsHorizontal(dialog));
-        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                v.post(() -> forceButtonsHorizontal(dialog)));
+        decor.post(() -> applyResponsiveDialogButtons(dialog));
+        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((r - l) != (or - ol)) {
+                v.post(() -> applyResponsiveDialogButtons(dialog));
+            }
+        });
     }
 
-    private static void forceButtonsHorizontal(AlertDialog dialog) {
+    private static void applyResponsiveDialogButtons(AlertDialog dialog) {
         LinearLayout panel = buttonPanel(dialog);
         if (panel == null) return;
         try {
-            if (panel instanceof ButtonBarLayout bar) {
-                // Cheap no-op when already false (guarded inside appcompat).
-                bar.setAllowStacking(false);
-            } else {
-                panel.setOrientation(LinearLayout.HORIZONTAL);
-            }
             Context context = panel.getContext();
-            panel.setPadding(dp(context, 12), panel.getPaddingTop(), dp(context, 12), panel.getPaddingBottom());
-            panel.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            int availWidth = panel.getWidth() - dp(context, 24);
+            if (availWidth <= 0) return;
 
-            // Eliminate any expanding spacers between buttons to prevent huge gaps
+            int[] buttonIds = {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE};
+            List<Button> visibleButtons = new ArrayList<>(3);
+            for (int id : buttonIds) {
+                Button btn = dialog.getButton(id);
+                if (btn != null && btn.getVisibility() == View.VISIBLE) {
+                    visibleButtons.add(btn);
+                }
+            }
+            if (visibleButtons.isEmpty()) return;
+
+            int marginGap = dp(context, 8);
+            int totalNeeded = 0;
+            int minBtnW = dp(context, 56);
+            for (int i = 0; i < visibleButtons.size(); i++) {
+                Button btn = visibleButtons.get(i);
+                CharSequence txt = btn.getText();
+                float textW = txt == null ? 0f : btn.getPaint().measureText(txt, 0, txt.length());
+                int btnPad = dp(context, 32);
+                totalNeeded += Math.max(minBtnW, (int) Math.ceil(textW) + btnPad);
+                if (i > 0) totalNeeded += marginGap;
+            }
+
+            boolean fitsOneRow = totalNeeded <= availWidth;
+
+            if (panel instanceof ButtonBarLayout bar) {
+                bar.setAllowStacking(!fitsOneRow);
+            }
+            panel.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 10));
+
             for (int i = 0; i < panel.getChildCount(); i++) {
                 View child = panel.getChildAt(i);
                 if (!(child instanceof Button)) {
@@ -81,18 +120,43 @@ public class DialogUtil {
                 }
             }
 
-            int[] buttonIds = {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE};
-            for (int id : buttonIds) {
-                Button btn = dialog.getButton(id);
-                if (btn != null && btn.getVisibility() != View.GONE) {
-                    btn.setPadding(dp(btn.getContext(), 8), btn.getPaddingTop(), dp(btn.getContext(), 8), btn.getPaddingBottom());
+            if (fitsOneRow) {
+                panel.setOrientation(LinearLayout.HORIZONTAL);
+                panel.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                for (Button btn : visibleButtons) {
+                    btn.setMaxLines(1);
+                    btn.setEllipsize(TextUtils.TruncateAt.END);
+                    btn.setPadding(dp(context, 14), btn.getPaddingTop(), dp(context, 14), btn.getPaddingBottom());
+                    btn.setMinWidth(dp(context, 56));
+                    btn.setMinimumWidth(dp(context, 56));
+                    ViewGroup.LayoutParams lp = btn.getLayoutParams();
+                    if (lp instanceof LinearLayout.LayoutParams llp) {
+                        llp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        llp.weight = 0;
+                        llp.leftMargin = dp(context, 4);
+                        llp.rightMargin = dp(context, 4);
+                        llp.topMargin = 0;
+                        llp.bottomMargin = 0;
+                        btn.setLayoutParams(llp);
+                    }
+                }
+            } else {
+                panel.setOrientation(LinearLayout.VERTICAL);
+                panel.setGravity(Gravity.FILL_HORIZONTAL);
+                for (Button btn : visibleButtons) {
+                    btn.setMaxLines(2);
+                    btn.setEllipsize(TextUtils.TruncateAt.END);
+                    btn.setPadding(dp(context, 16), btn.getPaddingTop(), dp(context, 16), btn.getPaddingBottom());
                     btn.setMinWidth(0);
                     btn.setMinimumWidth(0);
                     ViewGroup.LayoutParams lp = btn.getLayoutParams();
                     if (lp instanceof LinearLayout.LayoutParams llp) {
+                        llp.width = ViewGroup.LayoutParams.MATCH_PARENT;
                         llp.weight = 0;
-                        llp.leftMargin = dp(btn.getContext(), 4);
-                        llp.rightMargin = dp(btn.getContext(), 4);
+                        llp.leftMargin = 0;
+                        llp.rightMargin = 0;
+                        llp.topMargin = dp(context, 3);
+                        llp.bottomMargin = dp(context, 3);
                         btn.setLayoutParams(llp);
                     }
                 }
