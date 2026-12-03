@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.util.io;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -427,12 +428,11 @@ public class ProgressManager {
      */
     private void confirmCancel() {
         if (control.isCancelled()) return;
-        new MaterialAlertDialogBuilder(activity)
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.progress_cancel_confirm)
                 .setMessage(R.string.progress_cancel_confirm_msg)
                 .setPositiveButton(R.string.cancel, (d, w) -> cancel())
-                .setNegativeButton(R.string.progress_keep_waiting, null)
-                .show();
+                .setNegativeButton(R.string.progress_keep_waiting, null));
     }
 
     public void setText(int id, String append) {

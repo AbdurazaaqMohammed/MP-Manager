@@ -26,6 +26,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
@@ -132,44 +135,41 @@ public class CommandHelper {
             h.cmdText.setPadding(0, dp(4), 0, dp(4));
             h.cmdText.setTextIsSelectable(true);
             h.card.addView(h.cmdText);
-            LinearLayout btnRow = new LinearLayout(context);
-            btnRow.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            ResponsiveButtonBar btnRow = new ResponsiveButtonBar(context);
+            btnRow.setGapsDp(8, 6);
+            btnRow.setPadding(0, UiButtons.dp(context, 4), 0, 0);
 
-            h.copyBtn = new MaterialButton(context);
-            h.copyBtn.setText(multipleFiles ? ("Copy #" + (i + 1)) : "Copy");
-            h.copyBtn.setWidth(0);
-            h.copyBtn.setPadding(5, 0, 5, 0);
-            h.copyBtn.setIconResource(R.drawable.ic_copy);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            h.copyBtn.setLayoutParams(lp);
-            h.copyBtn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+            h.copyBtn = UiButtons.create(
+                    context,
+                    multipleFiles ? (context.rss.getString(android.R.string.copy) + " #" + (i + 1)) : context.rss.getString(android.R.string.copy),
+                    R.drawable.ic_copy,
+                    UiButtons.Variant.OUTLINED);
             btnRow.addView(h.copyBtn);
 
-            h.termuxBtn = new MaterialButton(context);
-            h.termuxBtn.setText(context.rss.getString(R.string.termux));
-            h.termuxBtn.setWidth(0);
-            h.termuxBtn.setPadding(5, 0, 5, 0);
-            h.termuxBtn.setLayoutParams(lp);
-            h.termuxBtn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-            h.termuxBtn.setIconResource(R.drawable.terminal_24px);
+            h.termuxBtn = UiButtons.create(
+                    context,
+                    context.rss.getString(R.string.termux),
+                    R.drawable.terminal_24px,
+                    UiButtons.Variant.TONAL);
             btnRow.addView(h.termuxBtn);
-            h.card.addView(btnRow);
+            h.card.addView(btnRow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             root.addView(h.card);
             if (i < filePaths.size() - 1) root.addView(divider());
             holders.add(h);
         }
         if (multipleFiles) {
             root.addView(spacer(dp(8)));
-            LinearLayout multiBtnRow = new LinearLayout(context);
-            multiBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton copyAllBtn = new MaterialButton(context);
-            copyAllBtn.setText(context.rss.getString(R.string.copy_all));
+            ResponsiveButtonBar multiBtnRow = new ResponsiveButtonBar(context);
+            multiBtnRow.setGapsDp(8, 6);
+            MaterialButton copyAllBtn = UiButtons.create(
+                    context, context.rss.getString(R.string.copy_all), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
             multiBtnRow.addView(copyAllBtn);
-            MaterialButton termuxAllBtn = new MaterialButton(context);
-            termuxAllBtn.setText(context.rss.getString(R.string.run_all_in_termux));
+            MaterialButton termuxAllBtn = UiButtons.create(
+                    context, context.rss.getString(R.string.run_all_in_termux), R.drawable.terminal_24px, UiButtons.Variant.TONAL);
             multiBtnRow.addView(termuxAllBtn);
-            root.addView(multiBtnRow);
+            root.addView(multiBtnRow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             copyAllBtn.setOnClickListener(v -> {
                 StringBuilder sb = new StringBuilder();
                 for (CmdViewHolder hldr : holders) {
@@ -186,7 +186,8 @@ public class CommandHelper {
             });
         }
         root.addView(spacer(dp(8)));
-        MaterialButton manageBtn = new MaterialButton(context);
+        MaterialButton manageBtn = UiButtons.create(
+                context, R.string.manage_profiles, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
         manageBtn.setText(R.string.manage_profiles);
         root.addView(manageBtn);
         ScrollView scroll = new ScrollView(context);
@@ -279,11 +280,11 @@ public class CommandHelper {
         try {
             context.getPackageManager().getPackageInfo("com.termux", PackageManager.GET_ACTIVITIES);
         } catch (PackageManager.NameNotFoundException e) {
-            new MaterialAlertDialogBuilder(context)
+            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(context)
                     .setTitle(R.string.command_helper)
                     .setMessage(R.string.termux_no)
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.get_termux, (dialog, which) -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/termux/termux-app/releases")))).show();
+                    .setPositiveButton(R.string.get_termux, (dialog, which) -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/termux/termux-app/releases")))));
             return;
         }
         Intent intent = new Intent();

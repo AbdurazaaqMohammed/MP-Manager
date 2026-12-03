@@ -10,7 +10,8 @@
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="4dp"
         android:orientation="horizontal"
@@ -70,8 +71,10 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="10dp"
-                    android:layout_marginVertical="4dp">
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/history"
@@ -136,8 +139,10 @@
                     android:layout_height="wrap_content"
                     app:strokeColor="?attr/colorPrimary"
                     app:cardCornerRadius="45dp"
-                    android:layout_marginHorizontal="10dp"
-                    android:layout_marginVertical="4dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -157,8 +162,10 @@
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="10dp"
-                    android:layout_marginVertical="4dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
@@ -312,8 +319,10 @@
                 android:layout_height="wrap_content"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_gravity="bottom|end"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginVertical="24dp"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="24dp"
                 app:icon="@drawable/ic_save"
                 android:text="@string/save"
                 android:visibility="gone"

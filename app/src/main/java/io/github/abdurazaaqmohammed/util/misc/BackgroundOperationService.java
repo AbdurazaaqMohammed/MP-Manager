@@ -9,6 +9,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -38,7 +39,7 @@ public final class BackgroundOperationService extends Service {
                 .setContentTitle(getString(R.string.background_operations))
                 .setContentText(getString(R.string.background_operations_message))
                 .setContentIntent(pending).setOnlyAlertOnce(true).setOngoing(true).build();
-        startForeground(ID, notification);
+        ForegroundServices.start(this, ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         if (wakeLock == null) {
             PowerManager power = getSystemService(PowerManager.class);
             if (power != null) {

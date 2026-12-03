@@ -114,7 +114,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetShortcuts"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/Widget.MPManager.Button.Text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="36dp"
@@ -171,7 +171,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/check_update_now"
-                    style="@style/Widget.Material3.Button.OutlinedButton" />
+                    style="@style/Widget.MPManager.Button.Outlined" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -197,29 +197,24 @@
                     android:textStyle="bold"
                     android:layout_marginBottom="8dp" />
 
-                <LinearLayout
+                <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_export_settings"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/export_settings"
-                        android:layout_marginEnd="6dp"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        style="@style/Widget.MPManager.Button.Outlined" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_import_settings"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/import_settings"
-                        android:layout_marginStart="6dp"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
-                </LinearLayout>
+                        style="@style/Widget.MPManager.Button.Outlined" />
+                </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -259,7 +254,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/clear_cache"
-                    style="@style/Widget.Material3.Button.OutlinedButton" />
+                    style="@style/Widget.MPManager.Button.Outlined" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -268,6 +263,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/about"
-            style="@style/Widget.Material3.Button.OutlinedButton" />
+            style="@style/Widget.MPManager.Button.Outlined" />
     </LinearLayout>
 </ScrollView>

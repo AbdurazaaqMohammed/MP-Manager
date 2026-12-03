@@ -8,11 +8,13 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
 
 public class FtpForegroundService extends Service {
     private static final String CHANNEL_ID = "TaskChannel";
@@ -20,12 +22,17 @@ public class FtpForegroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         createNotificationChannel();
 
         Intent stopIntent = new Intent(this, StopReceiver.class);
         PendingIntent stopPendingIntent = PendingIntent.getBroadcast(this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE);
 
         String ip = intent.getStringExtra("io.github.abdurazaaqmohammed.MPManager.ip");
+        if (ip == null) ip = "";
 
         Intent copyIntent = new Intent(this, CopyReceiver.class);
         copyIntent.putExtra("io.github.abdurazaaqmohammed.MPManager.ip", ip);
@@ -41,7 +48,7 @@ public class FtpForegroundService extends Service {
                 .addAction(R.drawable.baseline_content_copy_24, getString(R.string.ftp_copy_ip), copyPendingIntent)
                 .build();
 
-        startForeground(NOTIFICATION_ID, notification);
+        ForegroundServices.start(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
 
         return START_NOT_STICKY;
     }

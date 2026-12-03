@@ -1743,6 +1743,9 @@ Strings are sent to the external service you configured.</string>
     <string name="batch_import">Batch import</string>
     <string name="export_strings">Export strings</string>
     <string name="export_for_translation">Export for translation</string>
+    <string name="export_format">Select export format</string>
+    <string name="output_directory">Output directory</string>
+    <string name="browse">Browse</string>
     <string name="no_apk_for_translation">Translation export needs an APK; open the file from inside an APK</string>
     <string name="cannot_create_directory">Cannot create output directory</string>
     <string name="x_strings_found">%1$d strings found</string>
@@ -2889,4 +2892,6 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="archive_password_protected_notice">This archive is password-protected</string>
     <string name="enter">Enter</string>
     <string name="password_saved_for_session">Password saved for this session</string>
+    <string name="open_in_pane">Open in pane</string>
+    <string name="recycle_bin_purge_expired">Purge expired now</string>
 </resources>

@@ -51,7 +51,7 @@ public class ApkBatchTools {
             try {
                 String report = ApkCompareUtil.compare(context, f1, f2);
                 pm.dismiss();
-                context.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     TextView tv = new TextView(context);
                     tv.setText(report);
                     tv.setTextIsSelectable(true);
@@ -115,7 +115,7 @@ public class ApkBatchTools {
             pm.dismiss();
             int finalFailed = failed;
             StringBuilder finalFailures = failures;
-            context.handler.post(() -> {
+            AppExecutors.runOnUiIfAlive(context, () -> {
                 if (finalFailed == 0) {
                     Extensions.showMessage(context, context.rss.getString(R.string.opt_done));
                 } else {

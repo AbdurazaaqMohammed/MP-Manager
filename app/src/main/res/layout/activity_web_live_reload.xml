@@ -324,12 +324,12 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/lr_eruda_return_btn"
-                                style="@style/Widget.Material3.Button.TextButton"
+                                style="@style/Widget.MPManager.Button.Tonal"
                                 android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:minHeight="36dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
+                                android:layout_height="wrap_content"
+                                android:minHeight="38dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
                                 android:text="@string/wp_eruda_back_to_editor"
                                 app:icon="@drawable/code_24px"
                                 app:iconSize="16dp" />

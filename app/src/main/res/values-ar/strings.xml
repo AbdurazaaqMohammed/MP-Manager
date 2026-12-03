@@ -1461,6 +1461,9 @@
     <string name="batch_import">استيراد مجمّع</string>
     <string name="export_strings">تصدير النصوص (strings)</string>
     <string name="export_for_translation">التصدير للترجمة</string>
+    <string name="export_format">اختر تنسيق التصدير</string>
+    <string name="output_directory">مجلد الإخراج</string>
+    <string name="browse">استعراض</string>
     <string name="no_apk_for_translation">يتطلب تصدير الترجمة ملف APK؛ افتح الملف من داخل ملف APK</string>
     <string name="cannot_create_directory">لا يمكن إنشاء مجلد الإخراج</string>
     <string name="x_strings_found">تم العثور على %1$d نصوص</string>
@@ -2816,4 +2819,6 @@
     <string name="archive_password_protected_notice">هذا الأرشيف محمي بكلمة مرور</string>
     <string name="enter">إدخال</string>
     <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
+    <string name="open_in_pane">فتح في اللوحة</string>
+    <string name="recycle_bin_purge_expired">تنظيف المنتهية الآن</string>
 </resources>

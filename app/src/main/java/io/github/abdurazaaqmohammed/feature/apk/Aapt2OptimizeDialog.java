@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -205,32 +206,39 @@ final class Aapt2OptimizeDialog {
         chooser.setSelected(adapter.getSelected());
         ListView list = new ListView(activity);
         list.setAdapter(chooser);
-        final Button[] allButton = new Button[1];
+        list.setDivider(null);
+        View content = UiButtons.wrapWithMultiChoiceHeader(
+                activity,
+                list,
+                chooser.getSelected().size(),
+                values.size(),
+                activity.getString(allSelected(chooser) ? R.string.aapt2_clear_all : R.string.aapt2_select_all),
+                v -> {
+                    boolean all = allSelected(chooser);
+                    chooser.setSelected(all ? new ArrayList<>() : chooser.getItems());
+                    UiButtons.MultiChoiceHeader header = (UiButtons.MultiChoiceHeader) ((View) v.getParent().getParent()).getTag();
+                    if (header != null) {
+                        header.updateCount(chooser.getSelected().size(), values.size());
+                        updateSelectAllLabel(header.actionButton, chooser);
+                    }
+                });
+        UiButtons.MultiChoiceHeader header = (UiButtons.MultiChoiceHeader) content.getTag();
         list.setOnItemClickListener((parent, row, position, id) -> {
             chooser.toggleAt(position);
-            if (allButton[0] != null) updateSelectAllLabel(allButton[0], chooser);
+            header.updateCount(chooser.getSelected().size(), values.size());
+            updateSelectAllLabel(header.actionButton, chooser);
         });
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(titleId)
-                .setView(list)
+                .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.aapt2_select_all, null)
                 .setPositiveButton(android.R.string.ok, null)
                 .create();
-        dialog.setOnShowListener(ignored -> {
-            allButton[0] = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-            updateSelectAllLabel(allButton[0], chooser);
-            allButton[0].setOnClickListener(v -> {
-                boolean all = allSelected(chooser);
-                chooser.setSelected(all ? new ArrayList<>() : chooser.getItems());
-                updateSelectAllLabel(allButton[0], chooser);
-            });
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                adapter.setSelected(chooser.getSelected());
-                field.setText(adapter.getValue());
-                dialog.dismiss();
-            });
-        });
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            adapter.setSelected(chooser.getSelected());
+            field.setText(adapter.getValue());
+            dialog.dismiss();
+        }));
         dialog.show();
     }
 

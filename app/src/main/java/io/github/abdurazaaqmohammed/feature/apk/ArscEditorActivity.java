@@ -513,7 +513,9 @@ public class ArscEditorActivity extends BaseActivity {
         root.addView(info);
         EditText input;
         if (type == ValueType.BOOLEAN) {
-            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(this);
+            TextInputLayout boolBox = UiFields.dropdownBox(this, "Value");
+            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(boolBox.getContext());
+            UiFields.ensureInputPadding(boolTv);
             boolTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
             boolean current = false;
             try {
@@ -522,7 +524,6 @@ public class ArscEditorActivity extends BaseActivity {
             }
             boolTv.setText(Boolean.toString(current), false);
             boolTv.setInputType(InputType.TYPE_NULL);
-            TextInputLayout boolBox = UiFields.box(this, "Value");
             boolBox.addView(boolTv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             root.addView(boolBox);
             input = boolTv;

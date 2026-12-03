@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ArscTreeAdapter;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -220,11 +221,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
         int pad = dp(8);
         batchBar.setPadding(pad, pad, pad, pad);
         batchBar.setVisibility(View.GONE);
-        MaterialButton batchCancel = new MaterialButton(this);
-        batchCancel.setText("✕");
+        MaterialButton batchCancel = UiButtons.createIcon(
+                this, R.drawable.ic_close, android.R.string.cancel);
         batchCancel.setOnClickListener(v -> exitBatchMode());
-        MaterialButton batchSelect = new MaterialButton(this);
-        batchSelect.setText("⛶");
+        MaterialButton batchSelect = UiButtons.createIcon(
+                this, R.drawable.baseline_select_all_24, R.string.menu_select_all);
         batchSelect.setOnClickListener(v -> {
             explorerAdapter.selectAll(true);
             updateBatchLabel();
@@ -233,8 +234,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
         batchLabel.setTextSize(14);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         labelParams.leftMargin = pad;
-        MaterialButton batchGo = new MaterialButton(this);
-        batchGo.setText(R.string.save);
+        MaterialButton batchGo = UiButtons.create(
+                this, R.string.save, R.drawable.baseline_check_circle_24, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(batchGo);
         batchGo.setOnClickListener(v -> onBatchGo());
         batchBar.addView(batchCancel);
         batchBar.addView(batchSelect);
@@ -300,8 +302,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
         searchInfo = new TextView(this);
         searchInfo.setTextSize(13);
         page.addView(searchInfo);
-        MaterialButton goBtn = new MaterialButton(this);
-        goBtn.setText(R.string.new_search);
+        MaterialButton goBtn = UiButtons.create(
+                this, R.string.new_search, R.drawable.baseline_search_24, UiButtons.Variant.TONAL);
         goBtn.setOnClickListener(v -> openSearchDialog(lastSearchPath));
         LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         goParams.topMargin = dp(8);
@@ -1046,7 +1048,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.addView(info);
         EditText input;
         if (type == ValueType.BOOLEAN) {
-            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(this);
+            TextInputLayout boolBox = UiFields.dropdownBox(this, getString(R.string.value));
+            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(boolBox.getContext());
+            UiFields.ensureInputPadding(boolTv);
             boolTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
             boolean current = false;
             try {
@@ -1055,7 +1059,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             boolTv.setText(Boolean.toString(current), false);
             boolTv.setInputType(InputType.TYPE_NULL);
-            TextInputLayout boolBox = UiFields.box(this, getString(R.string.value));
             boolBox.addView(boolTv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             root.addView(boolBox);
             input = boolTv;
@@ -1763,8 +1766,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
             TextView text = new TextView(ArscEditorPlusActivity.this);
             text.setTextSize(14);
             LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            MaterialButton revertBtn = new MaterialButton(ArscEditorPlusActivity.this);
-            revertBtn.setText(R.string.revert);
+            MaterialButton revertBtn = UiButtons.create(
+                    ArscEditorPlusActivity.this, R.string.revert, 0, UiButtons.Variant.OUTLINED);
+            UiButtons.configureCompactPill(revertBtn);
             row.addView(text, textParams);
             row.addView(revertBtn);
             return new Holder(row, text, revertBtn);

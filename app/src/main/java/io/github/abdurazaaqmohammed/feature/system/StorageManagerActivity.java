@@ -73,6 +73,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
@@ -164,18 +166,14 @@ public class StorageManagerActivity extends BaseActivity {
         scanBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         scanBar.setMax(100);
         box.addView(scanBar);
-        LinearLayout scanRow = new LinearLayout(this);
-        scanRow.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar scanRow = UiButtons.createResponsiveBar(this, false);
+        scanRow.setPadding(0, dp(6), 0, dp(4));
+        scanBtn = UiButtons.create(this, getString(R.string.storage_scan_now), UiButtons.Variant.PRIMARY);
+        scanRow.addView(scanBtn);
+        stopBtn = UiButtons.create(this, getString(R.string.stop), UiButtons.Variant.OUTLINED);
+        UiButtons.applyErrorStyle(stopBtn, true);
+        scanRow.addView(stopBtn);
         box.addView(scanRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        scanBtn = new MaterialButton(this);
-        scanBtn.setText(getString(R.string.storage_scan_now));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        int m = dp(4);
-        sp.setMargins(m, m, m, m);
-        scanRow.addView(scanBtn, sp);
-        stopBtn = new MaterialButton(this);
-        stopBtn.setText(getString(R.string.stop));
-        scanRow.addView(stopBtn, sp);
         scanBtn.setOnClickListener(v -> startScan());
         stopBtn.setOnClickListener(v -> scanning = false);
         updateScanButtons();
@@ -212,10 +210,14 @@ public class StorageManagerActivity extends BaseActivity {
             confirmDeleteFile(largeVisible.get(pos).file);
             return true;
         });
-        deleteSelectedBtn = new MaterialButton(this);
-        deleteSelectedBtn.setText(getString(R.string.storage_delete_selected));
+        deleteSelectedBtn = UiButtons.create(
+                this, getString(R.string.storage_delete_selected), R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+        UiButtons.applyErrorStyle(deleteSelectedBtn, false);
         deleteSelectedBtn.setVisibility(View.GONE);
-        box.addView(deleteSelectedBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        delLp.topMargin = dp(6);
+        box.addView(deleteSelectedBtn, delLp);
         deleteSelectedBtn.setOnClickListener(v -> confirmDeleteSelected());
         updateDeleteSelectedBtn();
         section(box, getString(R.string.storage_app_caches));
@@ -242,18 +244,21 @@ public class StorageManagerActivity extends BaseActivity {
             }
         });
         box.addView(modeSpinner);
-        LinearLayout cacheRow = new LinearLayout(this);
-        cacheRow.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar cacheRow = UiButtons.createResponsiveBar(this, false);
+        cacheRow.setPadding(0, dp(6), 0, dp(4));
+        MaterialButton loadCache = UiButtons.create(this, getString(R.string.storage_load), UiButtons.Variant.TONAL);
+        cacheRow.addView(loadCache);
+        MaterialButton clearSel = UiButtons.create(this, getString(R.string.storage_clear_selected), UiButtons.Variant.OUTLINED);
+        cacheRow.addView(clearSel);
         box.addView(cacheRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        MaterialButton loadCache = new MaterialButton(this);
-        loadCache.setText(getString(R.string.storage_load));
-        cacheRow.addView(loadCache, sp);
-        MaterialButton clearSel = new MaterialButton(this);
-        clearSel.setText(getString(R.string.storage_clear_selected));
-        cacheRow.addView(clearSel, sp);
-        MaterialButton clearAll = new MaterialButton(this);
-        clearAll.setText(getString(R.string.storage_clear_all));
-        box.addView(clearAll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        MaterialButton clearAll = UiButtons.create(
+                this, getString(R.string.storage_clear_all), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+        UiButtons.applyErrorStyle(clearAll, true);
+        LinearLayout.LayoutParams caLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        caLp.topMargin = dp(2);
+        caLp.bottomMargin = dp(6);
+        box.addView(clearAll, caLp);
         cacheList = new ListView(this);
         cacheList.setOnTouchListener((v, event) -> {
             int action = event.getAction();
@@ -1083,8 +1088,10 @@ public class StorageManagerActivity extends BaseActivity {
                 if (rows.isEmpty()) {
                     if (Build.VERSION.SDK_INT >= 26 && !PrivilegeManager.Permissions.hasUsageAccess(StorageManagerActivity.this) && !rootReady) {
                         cacheStatus.setText(getString(R.string.storage_grant_usage));
-                        MaterialButton grant = new MaterialButton(StorageManagerActivity.this);
-                        grant.setText(getString(R.string.storage_grant_usage_btn));
+                        MaterialButton grant = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                                StorageManagerActivity.this,
+                                getString(R.string.storage_grant_usage_btn),
+                                io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
                         grant.setOnClickListener(v -> PrivilegeManager.Permissions.ensureUsageAccess(StorageManagerActivity.this));
                         ((ViewGroup) cacheList.getParent()).addView(grant, ((ViewGroup) cacheList.getParent()).indexOfChild(cacheList));
                     } else {

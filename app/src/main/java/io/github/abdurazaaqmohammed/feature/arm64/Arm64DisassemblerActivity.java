@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -72,8 +73,11 @@ import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -303,23 +307,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         actionLayout.setOrientation(LinearLayout.HORIZONTAL);
         actionLayout.setGravity(Gravity.CENTER_VERTICAL);
 
-        MaterialButton btnCrypto = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnCrypto.setText("Crypto");
-        btnCrypto.setTextSize(12);
-        btnCrypto.setCornerRadius(dp(16));
-        btnCrypto.setInsetTop(0);
-        btnCrypto.setInsetBottom(0);
-        btnCrypto.setPadding(dp(14), dp(4), dp(14), dp(4));
+        MaterialButton btnCrypto = compactOutlinedButton("Crypto");
         btnCrypto.setOnClickListener(v -> showCryptoDialog());
         actionLayout.addView(btnCrypto);
 
-        MaterialButton btnInfo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnInfo.setText("Info");
-        btnInfo.setTextSize(12);
-        btnInfo.setCornerRadius(dp(16));
-        btnInfo.setInsetTop(0);
-        btnInfo.setInsetBottom(0);
-        btnInfo.setPadding(dp(14), dp(4), dp(14), dp(4));
+        MaterialButton btnInfo = compactOutlinedButton("Info");
         btnInfo.setOnClickListener(v -> showFileInfoDialog());
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -327,13 +319,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnInfo.setLayoutParams(infoParams);
         actionLayout.addView(btnInfo);
 
-        btnGoTo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnGoTo.setText("Go To");
-        btnGoTo.setTextSize(12);
-        btnGoTo.setCornerRadius(dp(16));
-        btnGoTo.setInsetTop(0);
-        btnGoTo.setInsetBottom(0);
-        btnGoTo.setPadding(dp(14), dp(4), dp(14), dp(4));
+        btnGoTo = compactOutlinedButton("Go To");
         btnGoTo.setOnClickListener(v -> showGoToDialog());
         LinearLayout.LayoutParams goToParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -341,13 +327,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnGoTo.setLayoutParams(goToParams);
         actionLayout.addView(btnGoTo);
 
-        btnReview = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnReview.setText("Diff");
-        btnReview.setTextSize(12);
-        btnReview.setCornerRadius(dp(16));
-        btnReview.setInsetTop(0);
-        btnReview.setInsetBottom(0);
-        btnReview.setPadding(dp(14), dp(4), dp(14), dp(4));
+        btnReview = compactOutlinedButton("Diff");
         btnReview.setVisibility(View.GONE);
         btnReview.setOnClickListener(v -> showReviewPatchesDialog());
         LinearLayout.LayoutParams reviewParams = new LinearLayout.LayoutParams(
@@ -356,14 +336,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnReview.setLayoutParams(reviewParams);
         actionLayout.addView(btnReview);
 
-        btnSave = new MaterialButton(this);
-        btnSave.setText("Save");
-        btnSave.setTextSize(12);
-        btnSave.setCornerRadius(dp(16));
-        btnSave.setInsetTop(0);
-        btnSave.setInsetBottom(0);
-        btnSave.setPadding(dp(14), dp(4), dp(14), dp(4));
-        btnSave.setBackgroundColor(0xFF22C55E);
+        btnSave = UiButtons.create(this, "Save", UiButtons.Variant.PRIMARY);
+        UiButtons.configureCompactPill(btnSave);
+        btnSave.setBackgroundTintList(ColorStateList.valueOf(0xFF22C55E));
         btnSave.setTextColor(0xFFFFFFFF);
         btnSave.setVisibility(View.GONE);
         btnSave.setOnClickListener(v -> saveAllPatches());
@@ -510,8 +485,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         disasmHeaderBar.setPadding(dp(10), dp(6), dp(10), dp(6));
         disasmHeaderBar.setBackgroundColor(0x18888888);
 
-        btnBackToFunctions = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnBackToFunctions.setText("← Functions");
+        btnBackToFunctions = compactOutlinedButton("← Functions");
         btnBackToFunctions.setOnClickListener(v -> showFunctionsViewUi());
         disasmHeaderBar.addView(btnBackToFunctions);
 
@@ -523,8 +497,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvDisasmHeader.setPadding(dp(10), 0, dp(4), 0);
         disasmHeaderBar.addView(tvDisasmHeader, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        btnLoadMore = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnLoadMore.setText("Load More");
+        btnLoadMore = compactOutlinedButton("Load More");
         btnLoadMore.setVisibility(View.GONE);
         btnLoadMore.setOnClickListener(v -> loadMoreInstructions());
         LinearLayout.LayoutParams pLoadMore = new LinearLayout.LayoutParams(
@@ -533,14 +506,14 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnLoadMore.setLayoutParams(pLoadMore);
         disasmHeaderBar.addView(btnLoadMore);
 
-        MaterialButton btnExportAsm = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnExportAsm.setText("Export");
+        MaterialButton btnExportAsm = compactOutlinedButton("Export");
         btnExportAsm.setOnClickListener(v -> showExportOptionsDialog());
         disasmHeaderBar.addView(btnExportAsm);
 
-        MaterialButton btnFunctionTools = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnFunctionTools.setText("⋮");
-        LinearLayout.LayoutParams pTools = new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT);
+        MaterialButton btnFunctionTools = UiButtons.createIcon(
+                this, R.drawable.baseline_more_vert_24, getString(R.string.more));
+        LinearLayout.LayoutParams pTools = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pTools.leftMargin = dp(6);
         btnFunctionTools.setLayoutParams(pTools);
         btnFunctionTools.setOnClickListener(v -> showFunctionToolsDialog());
@@ -701,20 +674,17 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         hexControls.setGravity(Gravity.CENTER_VERTICAL);
         hexControls.setPadding(dp(10), dp(2), dp(10), dp(4));
 
-        btnPatchModeToggle = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnPatchModeToggle.setText("PATCH: OFF");
-        btnPatchModeToggle.setTextSize(11);
+        btnPatchModeToggle = compactOutlinedButton("PATCH: OFF");
         btnPatchModeToggle.setOnClickListener(v -> {
             isPatchMode = !isPatchMode;
             btnPatchModeToggle.setText(isPatchMode ? "PATCH: ON" : "PATCH: OFF");
-            btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E : 0xFF888888);
+            btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E
+                    : MaterialColors.getColor(btnPatchModeToggle, com.google.android.material.R.attr.colorOnSurface, 0xFF888888));
             Extensions.showMessage(this, isPatchMode ? "Patch mode enabled (tap a row to edit bytes)" : "Patch mode disabled");
         });
         hexControls.addView(btnPatchModeToggle);
 
-        MaterialButton btnHexGoTo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnHexGoTo.setText("Go To");
-        btnHexGoTo.setTextSize(11);
+        MaterialButton btnHexGoTo = compactOutlinedButton("Go To");
         btnHexGoTo.setOnClickListener(v -> showHexGoToDialog());
         LinearLayout.LayoutParams pHexGo = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -722,9 +692,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnHexGoTo.setLayoutParams(pHexGo);
         hexControls.addView(btnHexGoTo);
 
-        MaterialButton btnHexUndo = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnHexUndo.setText("Undo");
-        btnHexUndo.setTextSize(11);
+        MaterialButton btnHexUndo = compactOutlinedButton("Undo");
         btnHexUndo.setOnClickListener(v -> undoLastPatch());
         LinearLayout.LayoutParams pHexUndo = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -732,12 +700,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnHexUndo.setLayoutParams(pHexUndo);
         hexControls.addView(btnHexUndo);
 
-        btnHexColsToggle = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnHexColsToggle.setText("16 COLS");
-        btnHexColsToggle.setTextSize(11);
-        btnHexColsToggle.setInsetTop(0);
-        btnHexColsToggle.setInsetBottom(0);
-        btnHexColsToggle.setPadding(dp(10), dp(4), dp(10), dp(4));
+        btnHexColsToggle = compactOutlinedButton("16 COLS");
         btnHexColsToggle.setOnClickListener(v -> {
             hexBytesPerRow = (hexBytesPerRow == 16) ? 32 : 16;
             btnHexColsToggle.setText(hexBytesPerRow + " COLS");
@@ -1825,8 +1788,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     ? String.format(Locale.ROOT, "Follow Branch -> %s (0x%08X)", symName, branchTarget)
                     : String.format(Locale.ROOT, "Follow Branch Target (0x%08X) ->", branchTarget);
 
-            MaterialButton btnJumpTarget = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btnJumpTarget.setText(label);
+            MaterialButton btnJumpTarget = UiButtons.create(this, label, UiButtons.Variant.OUTLINED);
             LinearLayout.LayoutParams lpJump = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lpJump.topMargin = dp(8);
             btnJumpTarget.setLayoutParams(lpJump);
@@ -1850,20 +1812,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvFuncExit.setPadding(0, dp(12), 0, dp(4));
         layout.addView(tvFuncExit);
 
-        LinearLayout rowFunc = new LinearLayout(this);
-        rowFunc.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar rowFunc = new ResponsiveButtonBar(this);
 
-        MaterialButton btnFuncTrue = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnFuncTrue.setText("Return 1 (MOV+RET)");
+        MaterialButton btnFuncTrue = compactOutlinedButton("Return 1 (MOV+RET)");
         btnFuncTrue.setEnabled(hasRoomForRet);
-        btnFuncTrue.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        MaterialButton btnFuncFalse = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnFuncFalse.setText("Return 0 (MOV+RET)");
+        MaterialButton btnFuncFalse = compactOutlinedButton("Return 0 (MOV+RET)");
         btnFuncFalse.setEnabled(hasRoomForRet);
-        LinearLayout.LayoutParams pFuncFalse = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        pFuncFalse.leftMargin = dp(8);
-        btnFuncFalse.setLayoutParams(pFuncFalse);
 
         rowFunc.addView(btnFuncTrue);
         rowFunc.addView(btnFuncFalse);
@@ -1876,36 +1831,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvPresets.setPadding(0, dp(10), 0, dp(4));
         layout.addView(tvPresets);
 
-        LinearLayout presetsRow1 = new LinearLayout(this);
-        presetsRow1.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar presetsRow1 = new ResponsiveButtonBar(this);
 
-        MaterialButton btnRet1 = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnRet1.setText("MOV W0, #1");
-        btnRet1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-
-        MaterialButton btnRet0 = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnRet0.setText("MOV W0, #0");
-        LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        p0.leftMargin = dp(8);
-        btnRet0.setLayoutParams(p0);
+        MaterialButton btnRet1 = compactOutlinedButton("MOV W0, #1");
+        MaterialButton btnRet0 = compactOutlinedButton("MOV W0, #0");
 
         presetsRow1.addView(btnRet1);
         presetsRow1.addView(btnRet0);
         layout.addView(presetsRow1);
 
-        LinearLayout presetsRow2 = new LinearLayout(this);
-        presetsRow2.setOrientation(LinearLayout.HORIZONTAL);
-        presetsRow2.setPadding(0, dp(4), 0, 0);
+        ResponsiveButtonBar presetsRow2 = new ResponsiveButtonBar(this);
+        presetsRow2.setPadding(0, dp(6), 0, 0);
 
-        MaterialButton btnNop = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnNop.setText("NOP");
-        btnNop.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-
-        MaterialButton btnRet = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnRet.setText("RET");
-        LinearLayout.LayoutParams pRet = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        pRet.leftMargin = dp(8);
-        btnRet.setLayoutParams(pRet);
+        MaterialButton btnNop = compactOutlinedButton("NOP");
+        MaterialButton btnRet = compactOutlinedButton("RET");
 
         presetsRow2.addView(btnNop);
         presetsRow2.addView(btnRet);
@@ -2187,25 +2126,17 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             tvDiff.setPadding(0, dp(4), 0, dp(6));
             item.addView(tvDiff);
 
-            LinearLayout btnRow = new LinearLayout(this);
-            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            ResponsiveButtonBar btnRow = new ResponsiveButtonBar(this);
 
-            MaterialButton btnJump = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btnJump.setText("View");
-            btnJump.setTextSize(11);
+            MaterialButton btnJump = compactOutlinedButton("View");
             btnJump.setOnClickListener(v -> {
                 if (reviewDialog[0] != null) reviewDialog[0].dismiss();
                 navigateToAddress(addr);
             });
             btnRow.addView(btnJump);
 
-            MaterialButton btnDrop = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btnDrop.setText("Revert");
-            btnDrop.setTextSize(11);
-            btnDrop.setTextColor(0xFFEF5350);
-            LinearLayout.LayoutParams dropLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dropLp.leftMargin = dp(8);
-            btnDrop.setLayoutParams(dropLp);
+            MaterialButton btnDrop = compactOutlinedButton("Revert");
+            UiButtons.applyErrorStyle(btnDrop, true);
             btnDrop.setOnClickListener(v -> {
                 pendingPatches.remove(fileOff);
                 if (inst != null) {
@@ -3524,21 +3455,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             }
         }
 
-        MaterialButton btnPillHex = new MaterialButton(this);
-        btnPillHex.setText("HEX");
-        btnPillHex.setTextSize(12);
-        btnPillHex.setCornerRadius(dp(16));
-        btnPillHex.setInsetTop(0);
-        btnPillHex.setInsetBottom(0);
-        btnPillHex.setPadding(dp(18), dp(4), dp(18), dp(4));
+        MaterialButton btnPillHex = UiButtons.create(this, "HEX", UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(btnPillHex);
 
-        MaterialButton btnPillText = new MaterialButton(this);
-        btnPillText.setText("TEXT");
-        btnPillText.setTextSize(12);
-        btnPillText.setCornerRadius(dp(16));
-        btnPillText.setInsetTop(0);
-        btnPillText.setInsetBottom(0);
-        btnPillText.setPadding(dp(18), dp(4), dp(18), dp(4));
+        MaterialButton btnPillText = UiButtons.create(this, "TEXT", UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(btnPillText);
 
         LinearLayout.LayoutParams pillTextParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -3564,18 +3485,16 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         editorBg.setStroke(dp(1), 0x33888888);
         etEditor.setBackground(editorBg);
 
+        int activeBg = MaterialColors.getColor(toggleBar, com.google.android.material.R.attr.colorPrimary, 0xFF22C55E);
+        int activeFg = MaterialColors.getColor(toggleBar, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF);
+        int idleBg = MaterialColors.getColor(toggleBar, com.google.android.material.R.attr.colorSurfaceVariant, 0x22888888);
+        int idleFg = MaterialColors.getColor(toggleBar, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888);
+
         Runnable updateToggleUi = () -> {
-            if (isHexMode[0]) {
-                btnPillHex.setBackgroundColor(0xFF22C55E);
-                btnPillHex.setTextColor(0xFFFFFFFF);
-                btnPillText.setBackgroundColor(0x22888888);
-                btnPillText.setTextColor(0xFF888888);
-            } else {
-                btnPillText.setBackgroundColor(0xFF22C55E);
-                btnPillText.setTextColor(0xFFFFFFFF);
-                btnPillHex.setBackgroundColor(0x22888888);
-                btnPillHex.setTextColor(0xFF888888);
-            }
+            btnPillHex.setBackgroundTintList(ColorStateList.valueOf(isHexMode[0] ? activeBg : idleBg));
+            btnPillHex.setTextColor(isHexMode[0] ? activeFg : idleFg);
+            btnPillText.setBackgroundTintList(ColorStateList.valueOf(isHexMode[0] ? idleBg : activeBg));
+            btnPillText.setTextColor(isHexMode[0] ? idleFg : activeFg);
         };
 
         etEditor.setText(bytesToSpacedHex(workingBytes));
@@ -3583,7 +3502,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         btnPillHex.setOnClickListener(v -> {
             if (!isHexMode[0]) {
-                String text = etEditor.getText().toString();
+                String text = etEditor.getText() == null ? "" : etEditor.getText().toString();
                 byte[] raw = text.getBytes(StandardCharsets.UTF_8);
                 for (int i = 0; i < count && i < raw.length; i++) {
                     workingBytes[i] = raw[i];
@@ -3596,7 +3515,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         btnPillText.setOnClickListener(v -> {
             if (isHexMode[0]) {
-                byte[] parsed = parseSpacedHex(etEditor.getText().toString());
+                String hexText = etEditor.getText() == null ? "" : etEditor.getText().toString();
+                byte[] parsed = parseSpacedHex(hexText);
                 for (int i = 0; i < count && i < parsed.length; i++) {
                     workingBytes[i] = parsed[i];
                 }
@@ -3620,11 +3540,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         rootLayout.addView(tvRange);
 
         // Checkbox: Backup original file once (.bak)
-        CheckBox cbBackup = new CheckBox(this);
+        com.google.android.material.checkbox.MaterialCheckBox cbBackup =
+                new com.google.android.material.checkbox.MaterialCheckBox(this);
         cbBackup.setText("Backup original file once (.bak)");
         cbBackup.setChecked(true);
         cbBackup.setTextSize(12);
-        cbBackup.setTextColor(0xFFB0B0B0);
+        cbBackup.setTextColor(MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFB0B0B0));
         cbBackup.setPadding(dp(4), 0, 0, 0);
         rootLayout.addView(cbBackup);
 
@@ -3632,13 +3554,14 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle(String.format(Locale.ROOT, "Patch @ 0x%X", displayAddr))
                 .setView(wrapDialogView(rootLayout))
                 .setPositiveButton("APPLY", (d, w) -> {
+                    String editorText = etEditor.getText() == null ? "" : etEditor.getText().toString();
                     if (isHexMode[0]) {
-                        byte[] parsed = parseSpacedHex(etEditor.getText().toString());
+                        byte[] parsed = parseSpacedHex(editorText);
                         for (int i = 0; i < count && i < parsed.length; i++) {
                             workingBytes[i] = parsed[i];
                         }
                     } else {
-                        byte[] raw = etEditor.getText().toString().getBytes(StandardCharsets.UTF_8);
+                        byte[] raw = editorText.getBytes(StandardCharsets.UTF_8);
                         for (int i = 0; i < count && i < raw.length; i++) {
                             workingBytes[i] = raw[i];
                         }
@@ -4326,38 +4249,34 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvDialogTitle.setText(defaultDecrypt ? "Text Decryption" : "Text Encryption");
         tvDialogTitle.setTextSize(18);
         tvDialogTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        tvDialogTitle.setTextColor(0xFFFFFFFF);
+        tvDialogTitle.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
         tvDialogTitle.setPadding(0, 0, 0, dp(12));
         layout.addView(tvDialogTitle);
 
         // Mode Bar (Pill toggle: ENCRYPT | DECRYPT)
-        LinearLayout modeBar = new LinearLayout(this);
-        modeBar.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar modeBar = new ResponsiveButtonBar(this);
         modeBar.setPadding(0, 0, 0, dp(12));
 
-        MaterialButton btnEncrypt = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnEncrypt.setText("ENCRYPT");
-        MaterialButton btnDecrypt = new MaterialButton(this);
-        btnDecrypt.setText("DECRYPT");
+        MaterialButton btnEncrypt = UiButtons.create(this, "ENCRYPT", UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(btnEncrypt);
+        MaterialButton btnDecrypt = UiButtons.create(this, "DECRYPT", UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(btnDecrypt);
+
+        int activeBg = MaterialColors.getColor(modeBar, com.google.android.material.R.attr.colorPrimary, 0xFF22C55E);
+        int activeFg = MaterialColors.getColor(modeBar, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF);
+        int idleBg = MaterialColors.getColor(modeBar, com.google.android.material.R.attr.colorSurfaceVariant, 0x22888888);
+        int idleFg = MaterialColors.getColor(modeBar, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA);
 
         Runnable updateModeColors = () -> {
-            if (isDecryptMode[0]) {
-                btnDecrypt.setBackgroundColor(0xFF22C55E);
-                btnDecrypt.setTextColor(0xFFFFFFFF);
-                btnEncrypt.setBackgroundColor(0x22888888);
-                btnEncrypt.setTextColor(0xFFAAAAAA);
-                tvDialogTitle.setText("Text Decryption");
-            } else {
-                btnEncrypt.setBackgroundColor(0xFF22C55E);
-                btnEncrypt.setTextColor(0xFFFFFFFF);
-                btnDecrypt.setBackgroundColor(0x22888888);
-                btnDecrypt.setTextColor(0xFFAAAAAA);
-                tvDialogTitle.setText("Text Encryption");
-            }
+            btnDecrypt.setBackgroundTintList(ColorStateList.valueOf(isDecryptMode[0] ? activeBg : idleBg));
+            btnDecrypt.setTextColor(isDecryptMode[0] ? activeFg : idleFg);
+            btnEncrypt.setBackgroundTintList(ColorStateList.valueOf(isDecryptMode[0] ? idleBg : activeBg));
+            btnEncrypt.setTextColor(isDecryptMode[0] ? idleFg : activeFg);
+            tvDialogTitle.setText(isDecryptMode[0] ? "Text Decryption" : "Text Encryption");
         };
 
-        modeBar.addView(btnEncrypt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-        modeBar.addView(btnDecrypt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        modeBar.addView(btnEncrypt);
+        modeBar.addView(btnDecrypt);
         layout.addView(modeBar);
 
         // Algorithm
@@ -4468,14 +4387,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tvResultLabel = createFieldLabel("Output");
         resultHeader.addView(tvResultLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        MaterialButton btnCopy = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnCopy.setText("Copy");
-        btnCopy.setTextSize(11);
+        MaterialButton btnCopy = compactOutlinedButton("Copy");
         resultHeader.addView(btnCopy);
 
-        MaterialButton btnClear = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        btnClear.setText("Clear");
-        btnClear.setTextSize(11);
+        MaterialButton btnClear = compactOutlinedButton("Clear");
         LinearLayout.LayoutParams pClear = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pClear.leftMargin = dp(6);
         btnClear.setLayoutParams(pClear);
@@ -4491,7 +4406,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         etResult.setMaxLines(8);
         etResult.setGravity(Gravity.TOP | Gravity.START);
         etResult.setHint("Result will appear here...");
-        etResult.setBackgroundColor(0x18FFFFFF);
+        GradientDrawable resultBg = new GradientDrawable();
+        resultBg.setColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant, 0x18FFFFFF));
+        resultBg.setCornerRadius(dp(8));
+        etResult.setBackground(resultBg);
+        etResult.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
         etResult.setPadding(dp(10), dp(8), dp(10), dp(8));
         etResult.setFocusable(false);
         etResult.setClickable(true);
@@ -4542,15 +4461,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         });
 
         // RUN Button
-        MaterialButton btnRun = new MaterialButton(this);
-        btnRun.setText("▶  RUN");
-        btnRun.setTextSize(14);
+        MaterialButton btnRun = UiButtons.create(this, "▶  RUN", UiButtons.Variant.PRIMARY);
         btnRun.setTypeface(Typeface.DEFAULT_BOLD);
-        btnRun.setBackgroundColor(0xFF22C55E);
-        btnRun.setTextColor(0xFFFFFFFF);
-        btnRun.setCornerRadius(dp(8));
+        btnRun.setMinHeight(dp(48));
         LinearLayout.LayoutParams pRun = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pRun.topMargin = dp(14);
         pRun.bottomMargin = dp(8);
         btnRun.setLayoutParams(pRun);
@@ -4610,5 +4525,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         row.addView(tvVal);
 
         parent.addView(row);
+    }
+
+    private MaterialButton compactOutlinedButton(String label) {
+        MaterialButton button = UiButtons.create(this, label, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(button);
+        return button;
     }
 }

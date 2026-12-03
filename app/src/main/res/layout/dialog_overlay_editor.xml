@@ -51,7 +51,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayProfileSave"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
@@ -62,13 +62,15 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayProfileDelete"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:minWidth="0dp"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
+                android:textColor="?attr/colorError"
+                app:strokeColor="?attr/colorError"
                 android:text="@string/delete" />
         </LinearLayout>
 
@@ -238,6 +240,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayPosAddBtn"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -306,13 +309,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/overlayPosRemoveBtn"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="?attr/colorError"
+                    app:strokeColor="?attr/colorError"
                     android:text="@string/remove_positive_button" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayNegAddBtn"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -380,13 +388,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/overlayNegRemoveBtn"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="?attr/colorError"
+                    app:strokeColor="?attr/colorError"
                     android:text="@string/remove_negative_button" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayNeuAddBtn"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -454,8 +467,12 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/overlayNeuRemoveBtn"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="?attr/colorError"
+                    app:strokeColor="?attr/colorError"
                     android:text="@string/remove_neutral_button" />
             </LinearLayout>
         </LinearLayout>
@@ -490,6 +507,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayStyleToggle"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -517,27 +535,24 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/custom_background" />
 
-                <LinearLayout
+                <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/overlayBg1Btn"
-                        android:layout_width="0dp"
+                        style="@style/Widget.MPManager.Button.Outlined"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="4dp"
                         android:text="@string/bg_color_label" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/overlayBg2Btn"
-                        android:layout_width="0dp"
+                        style="@style/Widget.MPManager.Button.Outlined"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="4dp"
                         android:text="@string/gradient_none" />
-                </LinearLayout>
+                </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -613,6 +628,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/overlayBorderColorBtn"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -806,6 +822,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/overlayDlgPickMediaBtn"
+                        style="@style/Widget.MPManager.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -854,6 +871,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/overlayDlgFontBtn"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -946,59 +964,52 @@
                 android:layout_marginTop="4dp"
                 android:background="?attr/colorSurfaceVariant" />
 
-            <LinearLayout
+            <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:layout_marginTop="8dp">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/advAddText"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
                     android:text="@string/view_text" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/advAddImage"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
                     android:text="@string/image" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/advAddButton"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
                     android:text="@string/button" />
-            </LinearLayout>
+            </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
-            <LinearLayout
+            <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:layout_marginTop="8dp">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/advFontBtn"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Outlined"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
                     android:text="Dialog font: Default" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/advFontApplyAllBtn"
+                    style="@style/Widget.MPManager.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:text="@string/to_all" />
-            </LinearLayout>
+            </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/advSnapSwitch"
@@ -1054,6 +1065,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/overlaySignSettings"
+            style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/sign_set" />

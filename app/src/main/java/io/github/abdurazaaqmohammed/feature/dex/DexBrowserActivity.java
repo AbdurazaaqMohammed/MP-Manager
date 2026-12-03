@@ -21,6 +21,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -163,7 +165,7 @@ public class DexBrowserActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
-                    new AlertDialog.Builder(this)
+                    new MaterialAlertDialogBuilder(this)
                             .setTitle(info.type)
                             .setMessage(R.string.dex_browser_detail_error)
                             .setPositiveButton(R.string.close, null)
@@ -192,12 +194,14 @@ public class DexBrowserActivity extends BaseActivity {
                 body.setText(sb.toString());
                 ScrollView scroll = new ScrollView(this);
                 scroll.addView(body);
-                new AlertDialog.Builder(this)
+                AlertDialog detailDialog = new MaterialAlertDialogBuilder(this)
                         .setTitle(info.type)
                         .setView(scroll)
                         .setPositiveButton(R.string.close, null)
                         .setNeutralButton(R.string.dex_browser_copy_name, (d, w) -> copy(info.type))
-                        .show();
+                        .create();
+                detailDialog.show();
+                DialogUtil.keepButtonsHorizontal(detailDialog);
             });
         });
     }

@@ -77,6 +77,7 @@ import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -1199,7 +1200,7 @@ public class DexEditorActivity extends BaseActivity {
         }
 
         if (tab.isModified) {
-            new MaterialAlertDialogBuilder(this)
+            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.warning)
                     .setMessage(getString(R.string.class_mod, tab.title))
                     .setPositiveButton(R.string.save, (d, w) -> saveTab(tab, () -> {
@@ -1210,8 +1211,7 @@ public class DexEditorActivity extends BaseActivity {
                         clearPositionSaving(className);
                         removeTab(tab);
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
         } else {
             clearPositionSaving(className);
             removeTab(tab);
@@ -1962,7 +1962,13 @@ public class DexEditorActivity extends BaseActivity {
                 titles[i] = modifiedTabs.get(i).title;
                 checked[i] = true;
             }
-            builder.setMultiChoiceItems(titles, checked, (dialog, which, isChecked) -> checked[which] = isChecked);
+            LinearLayout panel = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.createMultiChoicePanel(
+                    this,
+                    java.util.Arrays.asList(titles),
+                    checked,
+                    getString(android.R.string.selectAll),
+                    getString(R.string.invert_selection));
+            builder.setView(panel);
             builder.setPositiveButton(R.string.save_and_exit, (dialog, which) -> saveMultipleTabs(modifiedTabs, checked, () -> new SaveAndExitClickListener().onClick(null, 0)));
         } else {
             builder.setMessage(R.string.compile_save_prompt);
@@ -1971,7 +1977,9 @@ public class DexEditorActivity extends BaseActivity {
 
         builder.setNegativeButton(R.string.minimize, (dialog, which) -> minimizeThis());
         builder.setNeutralButton(R.string.exit_directly, (dialog, which) -> exitActivity());
-        builder.show();
+        AlertDialog dialog = builder.create();
+        dialog.show();
+        io.github.abdurazaaqmohammed.ui.common.util.DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     @Override
@@ -2761,6 +2769,7 @@ public class DexEditorActivity extends BaseActivity {
                 .create();
         KeyboardUtil.focusOnShow(dialog, editText, false);
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
 
         // Custom click listeners so "Search" doesn't auto-dismiss before we can read the field.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -2844,6 +2853,7 @@ public class DexEditorActivity extends BaseActivity {
                 .create();
         KeyboardUtil.focusOnShow(filterDialog, editText, false);
         filterDialog.show();
+        DialogUtil.keepButtonsHorizontal(filterDialog);
         // Custom click so an invalid regex keeps the dialog open instead of
         // silently closing and applying nothing.
         filterDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -3942,8 +3952,8 @@ public class DexEditorActivity extends BaseActivity {
                     holder.icon.setImageTintList(ColorStateList.valueOf(isSelected ? skyColor : onSurface));
                 } else holder.icon.setColorFilter(new LightingColorFilter(onSurface, isSelected ? skyColor : onSurface));
                 holder.mainView.setOnClickListener(v -> {
+                    hideEditor();
                     drawerLayout.closeDrawer(GravityCompat.START);
-                    v.postDelayed(this::hideEditor, 250);
                 });
                 holder.menuView.setVisibility(View.GONE);
                 holder.mainView.setOnTouchListener(null);
@@ -3978,12 +3988,9 @@ public class DexEditorActivity extends BaseActivity {
                         return;
                     }
 
-                    // Close drawer first for smoother animation
-                    drawerLayout.closeDrawer(GravityCompat.START);
-
-                    // Use accurate tabIndex from current holder position
                     final int targetTabIndex = currentPos - 1;
-                    v.postDelayed(() -> showEditor(targetTabIndex), 200);
+                    showEditor(targetTabIndex);
+                    drawerLayout.closeDrawer(GravityCompat.START);
                 });
 
                 holder.mainView.setOnTouchListener(new View.OnTouchListener() {

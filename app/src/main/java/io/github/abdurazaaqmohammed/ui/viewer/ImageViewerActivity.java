@@ -13,6 +13,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.util.LruCache;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
@@ -164,9 +165,9 @@ public class ImageViewerActivity extends BaseActivity {
             return;
         }
 
-        loadImagePaths(new File(startPath));
-        currentIndex = imagePaths.indexOf(startPath);
-        if (currentIndex < 0) currentIndex = 0;
+        imagePaths = new ArrayList<>();
+        imagePaths.add(startPath);
+        currentIndex = 0;
 
         btnBack.setOnClickListener(v -> finish());
         btnInfo.setOnClickListener(v -> showProperties(currentIndex));
@@ -220,29 +221,41 @@ public class ImageViewerActivity extends BaseActivity {
         });
 
         updateForPosition(currentIndex);
+        loadImagePathsAsync(new File(startPath));
     }
 
-    private void loadImagePaths(File startFile) {
-        imagePaths = new ArrayList<>();
-        File dir = startFile.getParentFile();
-        if (dir == null || !dir.isDirectory()) {
-            imagePaths.add(startFile.getAbsolutePath());
-            return;
-        }
-        File[] files = dir.listFiles();
-        if (files == null) {
-            imagePaths.add(startFile.getAbsolutePath());
-            return;
-        }
-        String startPath = startFile.getAbsolutePath();
-        for (File f : files) {
-            if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
-                imagePaths.add(f.getAbsolutePath());
+    private void loadImagePathsAsync(File startFile) {
+        AppExecutors.io().execute(() -> {
+            List<String> scanned = new ArrayList<>();
+            File dir = startFile.getParentFile();
+            String startPath = startFile.getAbsolutePath();
+            if (dir != null && dir.isDirectory()) {
+                File[] files = dir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
+                            scanned.add(f.getAbsolutePath());
+                        }
+                    }
+                }
             }
-        }
-        if (!imagePaths.contains(startPath)) {
-            imagePaths.add(startPath);
-        }
+            if (!scanned.contains(startPath)) {
+                scanned.add(startPath);
+            }
+            if (scanned.size() <= 1) return;
+            AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                if (imagePaths == null || imagePaths.size() > 1) return;
+                imagePaths.clear();
+                imagePaths.addAll(scanned);
+                int idx = imagePaths.indexOf(startPath);
+                if (idx < 0) idx = 0;
+                currentIndex = idx;
+                pagerPage = idx;
+                pagerAdapter.notifyDataSetChanged();
+                pager.scrollToPosition(idx);
+                updateForPosition(idx);
+            });
+        });
     }
 
     private int getCurrentPage() {
@@ -596,6 +609,7 @@ public class ImageViewerActivity extends BaseActivity {
 
     private static class ImagePagerAdapter extends RecyclerView.Adapter<ImagePagerAdapter.ViewHolder> {
         private final List<String> paths;
+        private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(4);
 
         ImagePagerAdapter(List<String> paths) { this.paths = paths; }
 
@@ -611,7 +625,11 @@ public class ImageViewerActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             String path = paths.get(position);
-            Bitmap bitmap = decodeSampled(path, 2048);
+            Bitmap cached = bitmapCache.get(path);
+            Bitmap bitmap = (cached != null && !cached.isRecycled()) ? cached : decodeSampled(path, 2048);
+            if (bitmap != null && cached != bitmap) {
+                bitmapCache.put(path, bitmap);
+            }
             if (bitmap != null) {
                 holder.imageView.setImageBitmap(bitmap);
             } else {

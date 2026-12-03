@@ -188,7 +188,8 @@
         android:layout_gravity="bottom"
 
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="8dp">
 
         <LinearLayout
@@ -209,7 +210,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:max="1000" />
 
             <TextView
@@ -305,7 +307,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:max="300"
                 android:progress="100" />
 
@@ -338,7 +341,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:max="100"
                 android:progress="100" />
 
@@ -369,13 +373,18 @@
             android:orientation="horizontal"
             android:visibility="gone">
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSetA"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                style="@style/Widget.MPManager.Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="44dp"
+                android:minHeight="38dp"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="A"
-                android:textColor="?attr/colorOnSurface"
                 android:contentDescription="@string/set_point_a"
                 tools:ignore="HardcodedText" />
 
@@ -384,16 +393,22 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:max="1000" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSetB"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                style="@style/Widget.MPManager.Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="44dp"
+                android:minHeight="38dp"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="B"
-                android:textColor="?attr/colorOnSurface"
                 android:contentDescription="@string/set_point_b"
                 tools:ignore="HardcodedText" />
 

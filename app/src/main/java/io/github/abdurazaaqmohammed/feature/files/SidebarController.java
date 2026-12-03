@@ -18,6 +18,7 @@ import android.widget.ImageButton;
 import android.widget.PopupMenu;
 
 import androidx.preference.PreferenceManager;
+import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -40,6 +41,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.reflect.TypeToken;
@@ -51,6 +54,8 @@ import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -149,10 +154,11 @@ public class SidebarController {
                 menu.getMenu().add(0, R.string.open_location, 1, R.string.open_location);
                 menu.setOnMenuItemClickListener(item -> {
                     if (item.getItemId() == R.string.manage_storage) {
-                        activity.startActivity(new Intent(activity, StorageManagerActivity.class));
+                        activity.runFromDrawer(GravityCompat.START, () ->
+                                activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
                     } else {
-                        activity.loadFolderInPane(new File(entry.storage().path), activity.lastPaneSelected == 1);
-                        activity.closeSidebarDrawer();
+                        activity.runFromDrawer(GravityCompat.START, () ->
+                                activity.loadFolderInPane(new File(entry.storage().path), activity.lastPaneSelected == 1));
                     }
                     return true;
                 });
@@ -260,10 +266,8 @@ public class SidebarController {
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
-        View.OnClickListener onClickListener = v -> {
-            activity.showSettingsDialog();
-            activity.closeSidebarDrawer();
-        };
+        View.OnClickListener onClickListener = v ->
+                activity.runFromDrawer(GravityCompat.START, activity::showSettingsDialog);
         // Fixed Settings entry at the very bottom of the drawer (footer row).
         View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
@@ -699,17 +703,18 @@ public class SidebarController {
     private void openSidebarEntry(SidebarAdapter.SidebarEntry entry) {
         if (sidebarOrganizeMode) return;
         if (entry == null || entry.type() == SidebarAdapter.EntryType.HEADER) return;
-        if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
-            activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
-        } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
-            File file = entry.file();
-            activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
-        } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
-            openPinnedEntry(entry.id());
-        } else {
-            openSidebarTool(entry.id());
-        }
-        activity.closeSidebarDrawer();
+        activity.runFromDrawer(GravityCompat.START, () -> {
+            if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
+                activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
+            } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
+                File file = entry.file();
+                activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
+            } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
+                openPinnedEntry(entry.id());
+            } else {
+                openSidebarTool(entry.id());
+            }
+        });
     }
 
     private boolean openPinnedEntry(String id) {
@@ -817,11 +822,11 @@ public class SidebarController {
                 if (isSaf) {
                     showEditPinLabelDialog(id, entry.label());
                 } else if (id.startsWith(SidebarPins.FTP_PREFIX)) {
-                    activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length()));
-                    activity.closeSidebarDrawer();
+                    activity.runFromDrawer(GravityCompat.START, () ->
+                            activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length())));
                 } else {
-                    activity.getNetwork().editProfile(id);
-                    activity.closeSidebarDrawer();
+                    activity.runFromDrawer(GravityCompat.START, () ->
+                            activity.getNetwork().editProfile(id));
                 }
                 return true;
             }
@@ -837,13 +842,13 @@ public class SidebarController {
             }
             if (itemId == 5 && isSaf) {
                 Uri treeUri = Uri.parse(id.substring(SidebarPins.SAF_PREFIX.length()));
-                new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show();
-                activity.closeSidebarDrawer();
+                activity.runFromDrawer(GravityCompat.START, () ->
+                        new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show());
                 return true;
             }
             if (itemId == 6 && isSaf) {
-                activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class));
-                activity.closeSidebarDrawer();
+                activity.runFromDrawer(GravityCompat.START, () ->
+                        activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class)));
                 return true;
             }
             return false;
@@ -1164,20 +1169,17 @@ public class SidebarController {
         titleText.setText(activity.getString(R.string.recycle_bin) + " (" + allEntries.size() + ")");
         header.addView(titleText);
 
-        ImageButton filterBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        filterBtn.setImageResource(R.drawable.baseline_search_24);
-        filterBtn.setContentDescription(activity.getString(R.string.filter));
+        MaterialButton filterBtn = UiButtons.createIcon(
+                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
 
-        ImageButton cancelSelectionBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        cancelSelectionBtn.setImageResource(R.drawable.ic_close);
-        cancelSelectionBtn.setContentDescription(activity.getString(android.R.string.cancel));
+        MaterialButton cancelSelectionBtn = UiButtons.createIcon(
+                activity, R.drawable.ic_close, activity.getString(android.R.string.cancel));
         cancelSelectionBtn.setVisibility(View.GONE);
         header.addView(cancelSelectionBtn);
 
-        ImageButton sortBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        sortBtn.setImageResource(R.drawable.baseline_sort_24);
-        sortBtn.setContentDescription(activity.getString(R.string.sort_by));
+        MaterialButton sortBtn = UiButtons.createIcon(
+                activity, R.drawable.baseline_sort_24, activity.getString(R.string.sort_by));
         header.addView(sortBtn);
 
         root.addView(header);
@@ -1209,26 +1211,22 @@ public class SidebarController {
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        LinearLayout bottomBar = new LinearLayout(activity);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setPadding(pad, (int) (4 * activity.getResources().getDisplayMetrics().density), pad, (int) (4 * activity.getResources().getDisplayMetrics().density));
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, false);
 
-        Button actionLeftBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        actionLeftBtn.setText(activity.getString(R.string.empty_recycle_bin));
-        actionLeftBtn.setTextSize(13);
+        MaterialButton actionLeftBtn = UiButtons.create(
+                activity, activity.getString(R.string.empty_recycle_bin), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+        android.content.res.ColorStateList defaultLeftText = actionLeftBtn.getTextColors();
+        android.content.res.ColorStateList defaultLeftStroke = actionLeftBtn.getStrokeColor();
+        UiButtons.applyErrorStyle(actionLeftBtn, true);
         bottomBar.addView(actionLeftBtn);
 
-        View spacer = new View(activity);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1.0f));
-        bottomBar.addView(spacer);
-
-        Button actionRightBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        actionRightBtn.setText(activity.getString(R.string.close));
-        actionRightBtn.setTextSize(13);
+        MaterialButton actionRightBtn = UiButtons.create(
+                activity, activity.getString(R.string.close), 0, UiButtons.Variant.TONAL);
+        android.content.res.ColorStateList defaultRightText = actionRightBtn.getTextColors();
         bottomBar.addView(actionRightBtn);
 
-        root.addView(bottomBar);
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
                 .setView(root)
@@ -1250,12 +1248,20 @@ public class SidebarController {
             if (selectedEntries.isEmpty()) {
                 titleText.setText(activity.getString(R.string.recycle_bin) + " (" + filteredEntries.size() + ")");
                 actionLeftBtn.setText(activity.getString(R.string.empty_recycle_bin));
+                actionLeftBtn.setIconResource(R.drawable.baseline_delete_24);
+                UiButtons.applyErrorStyle(actionLeftBtn, true);
                 actionRightBtn.setText(activity.getString(R.string.close));
+                actionRightBtn.setTextColor(defaultRightText);
                 cancelSelectionBtn.setVisibility(View.GONE);
             } else {
                 titleText.setText(activity.getString(R.string.selected_count, selectedEntries.size()));
                 actionLeftBtn.setText(activity.getString(R.string.restore_all));
+                actionLeftBtn.setIconResource(R.drawable.baseline_refresh_24);
+                actionLeftBtn.setTextColor(defaultLeftText);
+                actionLeftBtn.setIconTint(defaultLeftText);
+                actionLeftBtn.setStrokeColor(defaultLeftStroke);
                 actionRightBtn.setText(activity.getString(R.string.delete_all));
+                UiButtons.applyErrorStyle(actionRightBtn, false);
                 cancelSelectionBtn.setVisibility(View.VISIBLE);
             }
         };
@@ -1658,13 +1664,17 @@ public class SidebarController {
         });
         layout.addView(retentionGroup);
 
-        Button purgeBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        purgeBtn.setText("PURGE EXPIRED NOW");
+        MaterialButton purgeBtn = UiButtons.create(
+                activity, R.string.recycle_bin_purge_expired, R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+        UiButtons.applyErrorStyle(purgeBtn, false);
         purgeBtn.setOnClickListener(v -> {
             int purged = RecycleBin.purgeExpired(activity);
             Extensions.showMessage(activity, activity.getString(R.string.recycle_bin_purged_x, purged));
         });
-        layout.addView(purgeBtn);
+        LinearLayout.LayoutParams purgeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        purgeLp.topMargin = UiButtons.dp(activity, 8);
+        layout.addView(purgeBtn, purgeLp);
 
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.recycle_bin_options)

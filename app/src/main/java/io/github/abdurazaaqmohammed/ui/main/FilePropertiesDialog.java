@@ -120,28 +120,10 @@ public class FilePropertiesDialog {
 
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
         boolean isImage = !isInZip && !multi && file != null && file.isFile() && FileUtils.matchExt(ext, FileUtils.IMAGE_EXTS);
-        boolean hasIcon = false;
-        if (isImage) {
-            Bitmap bmp = BitmapFactory.decodeFile(file.getAbsolutePath());
-            if (bmp != null) {
-                propIcon.setImageBitmap(Bitmap.createScaledBitmap(bmp, dp(48), dp(48), true));
-                propIcon.setColorFilter(null);
-                hasIcon = true;
-            }
-        }
-        if (!hasIcon) {
-            propIcon.setColorFilter(null);
-            propIcon.setImageDrawable(FileIconSpec.forPath(fileName, isFolder, context.theme).drawable(context));
-            propIcon.setBackground(null);
-            propIcon.setPadding(0, 0, 0, 0);
-        } else {
-            GradientDrawable iconBg = new GradientDrawable();
-            iconBg.setShape(GradientDrawable.OVAL);
-            iconBg.setColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, Color.GRAY));
-            propIcon.setBackground(iconBg);
-            int iconPad = dp(10);
-            propIcon.setPadding(iconPad, iconPad, iconPad, iconPad);
-        }
+        propIcon.setColorFilter(null);
+        propIcon.setImageDrawable(FileIconSpec.forPath(fileName, isFolder, context.theme).drawable(context));
+        propIcon.setBackground(null);
+        propIcon.setPadding(0, 0, 0, 0);
 
         final TextView[] nameHolder = new TextView[1];
         final AlertDialog[] selfDialog = new AlertDialog[1];
@@ -157,21 +139,10 @@ public class FilePropertiesDialog {
             if (!parentPath.endsWith("/")) parentPath += "/";
             addPropertyRow(propRows, context.getString(R.string.parent), parentPath);
         }
-        if (!isInZip && !multi && file != null) {
-            String symTarget = getSymlinkTarget(file);
-            if (symTarget != null) {
-                final TextView[] symHolder = new TextView[1];
-                symHolder[0] = addPropertyRow(propRows, "Symlink", symTarget,
-                        R.drawable.edit_24px,
-                        v -> {
-                            if (selfDialog[0] != null) {
-                                try { selfDialog[0].dismiss(); } catch (Exception ignored) {}
-                            }
-                            navigateToSymlinkTarget(symTarget, file);
-                        },
-                        v -> showEditSymlinkDialog(file, symHolder[0]));
-            }
-        }
+        final LinearLayout symSlot = new LinearLayout(context);
+        symSlot.setOrientation(LinearLayout.VERTICAL);
+        symSlot.setVisibility(View.GONE);
+        propRows.addView(symSlot);
 
         long size = 0;
         if (multi) {
@@ -266,8 +237,6 @@ public class FilePropertiesDialog {
 
             if (hasAnyImages) {
                 final TextView[] dateTakenHolder = new TextView[1];
-                String dateTakenDisplay = "—";
-                String fullDateTaken = null;
                 File sampleImg = null;
                 for (File sf : selectedFilesList) {
                     if (sf.isFile() && FileUtils.matchExt('.' + FilenameUtils.getExtension(sf.getName()).toLowerCase(), FileUtils.IMAGE_EXTS)) {
@@ -275,29 +244,42 @@ public class FilePropertiesDialog {
                         break;
                     }
                 }
-                if (sampleImg != null) {
-                    try {
-                        String samplePath = resolveAccessiblePath(sampleImg.getAbsolutePath());
-                        ExifInterface exif = new ExifInterface(samplePath);
-                        String dtOriginal = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
-                        if (!TextUtils.isEmpty(dtOriginal)) {
-                            long millis = parseExifDate(dtOriginal);
-                            if (millis > 0) {
-                                dateTakenDisplay = UiPrefs.formatDate(context, millis);
-                                fullDateTaken = formatFullTimestamp(millis);
-                            } else {
-                                dateTakenDisplay = dtOriginal;
-                                fullDateTaken = dtOriginal;
-                            }
-                        }
-                    } catch (Exception ignored) {}
-                }
                 final TextView dateTakenView = addPropertyRow(propRows, context.getString(R.string.date_taken),
-                        dateTakenDisplay,
+                        "—",
                         R.drawable.edit_24px,
                         v -> showEditDateTakenDialog(selectedFilesList, dateTakenHolder[0]));
-                if (fullDateTaken != null) dateTakenView.setTag(fullDateTaken);
                 dateTakenHolder[0] = dateTakenView;
+                if (sampleImg != null) {
+                    final File finalSampleImg = sampleImg;
+                    AppExecutors.io().execute(() -> {
+                        if (statsControl.isCancelled()) return;
+                        String dtDisplay = null;
+                        String fullDt = null;
+                        try {
+                            String samplePath = resolveAccessiblePath(finalSampleImg.getAbsolutePath());
+                            ExifInterface exif = new ExifInterface(samplePath);
+                            String dtOriginal = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+                            if (!TextUtils.isEmpty(dtOriginal)) {
+                                long millis = parseExifDate(dtOriginal);
+                                if (millis > 0) {
+                                    dtDisplay = UiPrefs.formatDate(context, millis);
+                                    fullDt = formatFullTimestamp(millis);
+                                } else {
+                                    dtDisplay = dtOriginal;
+                                    fullDt = dtOriginal;
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                        if (dtDisplay == null) return;
+                        final String finalDisplay = dtDisplay;
+                        final String finalFull = fullDt;
+                        AppExecutors.runOnUiIfAlive(context, () -> {
+                            if (statsControl.isCancelled()) return;
+                            dateTakenView.setText(finalDisplay);
+                            if (finalFull != null) dateTakenView.setTag(finalFull);
+                        });
+                    });
+                }
             }
 
             boolean hasDirectories = false;
@@ -374,14 +356,14 @@ public class FilePropertiesDialog {
             }
         }
 
-        boolean canEditPerms = !isInZip && !multi
-                && PrivilegeManager.Root.isRootFileOpsEnabled(context)
-                && PrivilegeManager.Root.isRootAvailable(context);
+        final boolean rootFileOpsEnabled = !isInZip && !multi
+                && PrivilegeManager.Root.isRootFileOpsEnabled(context);
+        final boolean[] canEditPerms = { rootFileOpsEnabled && PrivilegeManager.Root.isRootAvailableCached(context) };
 
         if (!isInZip && !multi && file != null) {
             final TextView[] permViewHolder = new TextView[1];
             View.OnClickListener openPermsAction = v -> {
-                if (canEditPerms) {
+                if (canEditPerms[0]) {
                     showPermissionsDialog(file, permViewHolder[0]);
                 } else {
                     Extensions.showMessage(context, R.string.storage_root_needed);
@@ -395,7 +377,7 @@ public class FilePropertiesDialog {
 
             final TextView[] ownerViewHolder = new TextView[1];
             View.OnClickListener openOwnerAction = v -> {
-                if (canEditPerms) {
+                if (canEditPerms[0]) {
                     showOwnerDialog(file, ownerViewHolder[0]);
                 } else {
                     Extensions.showMessage(context, R.string.storage_root_needed);
@@ -406,11 +388,65 @@ public class FilePropertiesDialog {
             ownerViewHolder[0] = ownerView;
             ownerView.setTypeface(Typeface.MONOSPACE);
 
+            final int thumbSizePx = dp(48);
             AppExecutors.io().execute(() -> {
+                if (statsControl.isCancelled()) return;
+                if (isImage) {
+                    try {
+                        BitmapFactory.Options opts = new BitmapFactory.Options();
+                        opts.inJustDecodeBounds = true;
+                        BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+                        int sample = 1;
+                        while (opts.outWidth / (sample * 2) >= thumbSizePx && opts.outHeight / (sample * 2) >= thumbSizePx) {
+                            sample *= 2;
+                        }
+                        opts.inJustDecodeBounds = false;
+                        opts.inSampleSize = sample;
+                        Bitmap raw = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+                        if (raw != null) {
+                            Bitmap thumb = Bitmap.createScaledBitmap(raw, thumbSizePx, thumbSizePx, true);
+                            if (thumb != raw) raw.recycle();
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                if (statsControl.isCancelled()) return;
+                                propIcon.setImageBitmap(thumb);
+                                propIcon.setColorFilter(null);
+                                GradientDrawable iconBg = new GradientDrawable();
+                                iconBg.setShape(GradientDrawable.OVAL);
+                                iconBg.setColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, Color.GRAY));
+                                propIcon.setBackground(iconBg);
+                                int iconPad = dp(10);
+                                propIcon.setPadding(iconPad, iconPad, iconPad, iconPad);
+                            });
+                        }
+                    } catch (Exception ignored) {}
+                }
+
+                String symTarget = getSymlinkTarget(file);
+                if (symTarget != null && !statsControl.isCancelled()) {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        if (statsControl.isCancelled()) return;
+                        symSlot.removeAllViews();
+                        symSlot.setVisibility(View.VISIBLE);
+                        final TextView[] symHolder = new TextView[1];
+                        symHolder[0] = addPropertyRow(symSlot, "Symlink", symTarget,
+                                R.drawable.edit_24px,
+                                v -> {
+                                    if (selfDialog[0] != null) {
+                                        try { selfDialog[0].dismiss(); } catch (Exception ignored) {}
+                                    }
+                                    navigateToSymlinkTarget(symTarget, file);
+                                },
+                                v -> showEditSymlinkDialog(file, symHolder[0]));
+                    });
+                }
+
+                boolean rootReady = rootFileOpsEnabled && PrivilegeManager.Root.isRootAvailable(context);
+                canEditPerms[0] = rootReady;
+
                 String symbolic = null;
                 String numeric = null;
                 String ownerStr = null;
-                if (canEditPerms) {
+                if (rootReady) {
                     numeric = PrivilegeManager.Root.getPermissions(context, file.getAbsolutePath());
                     ownerStr = PrivilegeManager.Root.getOwner(context, file.getAbsolutePath());
                 }

@@ -44,6 +44,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.SettingsController;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
@@ -411,6 +412,7 @@ public final class ThemeEditorDialog {
             dialog = builder.create();
             dialog.setOnCancelListener(d -> LocalThemes.discard(draft));
             dialog.show();
+            DialogUtil.keepButtonsHorizontal(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
                     save(false));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
@@ -597,7 +599,7 @@ public final class ThemeEditorDialog {
                     updateChip(token);
                 });
             }
-            builder.show();
+            DialogUtil.showHorizontal(builder);
         }
 
         // ----- image rows -----

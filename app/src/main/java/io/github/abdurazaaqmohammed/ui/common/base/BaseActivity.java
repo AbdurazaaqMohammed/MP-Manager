@@ -76,7 +76,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (themeAppliesSystemBars()) {
             ThemeRegistry.applySystemBars(this);
         }
-        ThemeRegistry.applyActivityBackground(this);
+        ThemeRegistry.applyActivityBackgroundSmart(this);
     }
 
     /**

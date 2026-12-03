@@ -5,6 +5,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 
@@ -38,6 +40,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -456,9 +459,8 @@ public class FileSearchController {
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
-        ImageButton filterBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        filterBtn.setImageResource(R.drawable.baseline_search_24);
-        filterBtn.setContentDescription(activity.getString(R.string.filter));
+        MaterialButton filterBtn = UiButtons.createIcon(
+                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
         root.addView(header);
 
@@ -488,32 +490,24 @@ public class FileSearchController {
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        LinearLayout bottomBar = new LinearLayout(activity);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, false);
 
-        Button expandBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        expandBtn.setText("⤢ Open in Pane");
-        expandBtn.setTextSize(13);
+        MaterialButton expandBtn = UiButtons.create(
+                activity, R.string.open_in_pane, R.drawable.fullscreen_24px, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(expandBtn);
         bottomBar.addView(expandBtn);
 
-        View spacer = new View(activity);
-        LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1, 1.0f);
-        spacer.setLayoutParams(spacerLp);
-        bottomBar.addView(spacer);
-
-        Button clearBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        clearBtn.setText("CLEAR");
-        clearBtn.setTextSize(13);
+        MaterialButton clearBtn = UiButtons.create(activity, R.string.clear, 0, UiButtons.Variant.TEXT);
+        UiButtons.configureCompactPill(clearBtn);
+        UiButtons.applyErrorStyle(clearBtn, false);
         bottomBar.addView(clearBtn);
 
-        Button closeBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        closeBtn.setText("CLOSE");
-        closeBtn.setTextSize(13);
+        MaterialButton closeBtn = UiButtons.create(activity, R.string.close, 0, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(closeBtn);
         bottomBar.addView(closeBtn);
 
-        root.addView(bottomBar);
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
                 .setView(root)
@@ -840,9 +834,8 @@ public class FileSearchController {
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
-        ImageButton filterBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        filterBtn.setImageResource(R.drawable.baseline_search_24);
-        filterBtn.setContentDescription(activity.getString(R.string.filter));
+        MaterialButton filterBtn = UiButtons.createIcon(
+                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
         root.addView(header);
 
@@ -872,27 +865,19 @@ public class FileSearchController {
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        LinearLayout bottomBar = new LinearLayout(activity);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, true);
 
-        View spacer = new View(activity);
-        LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1, 1.0f);
-        spacer.setLayoutParams(spacerLp);
-        bottomBar.addView(spacer);
-
-        Button clearBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        clearBtn.setText("CLEAR");
-        clearBtn.setTextSize(13);
+        MaterialButton clearBtn = UiButtons.create(activity, R.string.clear, 0, UiButtons.Variant.TEXT);
+        UiButtons.configureCompactPill(clearBtn);
+        UiButtons.applyErrorStyle(clearBtn, false);
         bottomBar.addView(clearBtn);
 
-        Button closeBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        closeBtn.setText("CLOSE");
-        closeBtn.setTextSize(13);
+        MaterialButton closeBtn = UiButtons.create(activity, R.string.close, 0, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(closeBtn);
         bottomBar.addView(closeBtn);
 
-        root.addView(bottomBar);
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
                 .setView(root)
@@ -1251,9 +1236,8 @@ public class FileSearchController {
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
-        ImageButton filterBtn = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
-        filterBtn.setImageResource(R.drawable.baseline_search_24);
-        filterBtn.setContentDescription(activity.getString(R.string.filter));
+        MaterialButton filterBtn = UiButtons.createIcon(
+                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
         root.addView(header);
 
@@ -1283,27 +1267,19 @@ public class FileSearchController {
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        LinearLayout bottomBar = new LinearLayout(activity);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, true);
 
-        View spacer = new View(activity);
-        LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1, 1.0f);
-        spacer.setLayoutParams(spacerLp);
-        bottomBar.addView(spacer);
-
-        Button clearBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        clearBtn.setText("CLEAR");
-        clearBtn.setTextSize(13);
+        MaterialButton clearBtn = UiButtons.create(activity, R.string.clear, 0, UiButtons.Variant.TEXT);
+        UiButtons.configureCompactPill(clearBtn);
+        UiButtons.applyErrorStyle(clearBtn, false);
         bottomBar.addView(clearBtn);
 
-        Button closeBtn = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-        closeBtn.setText("CLOSE");
-        closeBtn.setTextSize(13);
+        MaterialButton closeBtn = UiButtons.create(activity, R.string.close, 0, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(closeBtn);
         bottomBar.addView(closeBtn);
 
-        root.addView(bottomBar);
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
                 .setView(root)

@@ -158,9 +158,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/ri_dpr_btn"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="40dp"
                     android:layout_marginStart="4dp"
                     android:minWidth="0dp"
                     android:paddingStart="10dp"
@@ -187,30 +188,41 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/ri_zoom_out"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:minWidth="0dp"
-                    android:padding="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="38dp"
+                    android:minHeight="38dp"
+                    android:insetTop="2dp"
+                    android:insetBottom="2dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:text="-" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/ri_zoom_fit"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.MPManager.Button.Text"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:minWidth="0dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
+                    android:insetTop="2dp"
+                    android:insetBottom="2dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:text="@string/wp_ri_fit" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/ri_zoom_in"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:minWidth="0dp"
-                    android:padding="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="38dp"
+                    android:minHeight="38dp"
+                    android:insetTop="2dp"
+                    android:insetBottom="2dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:text="+" />
             </LinearLayout>
         </LinearLayout>

@@ -39,6 +39,8 @@ import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -98,8 +100,11 @@ public class BookmarksController {
 
         @Override
         public String labelOf(File file) {
-            String label = bookmarkLabels.get(file.getPath());
-            return label != null ? label : file.getName();
+            File resolved = SafFs.wrap(file);
+            String label = bookmarkLabels.get(resolved.getPath());
+            if (!TextUtils.isEmpty(label)) return label;
+            String name = resolved.getName();
+            return !TextUtils.isEmpty(name) ? name : SafFile.displayPathOf(resolved);
         }
 
         @Override
@@ -229,19 +234,20 @@ public class BookmarksController {
     }
 
     private void addBookmarkToTab(int tabIndex, File file) {
+        File resolved = SafFs.wrap(file);
         if (tabIndex >= 2 && tabIndex - 2 < bookmarkGroups.size()) {
             String group = bookmarkGroups.get(tabIndex - 2);
             List<File> items = store.loadGroup(group);
-            items.add(file);
+            items.add(resolved);
             store.saveGroup(group, items);
             refreshGroupList(group);
         } else {
-            getBookmarks().add(file);
+            getBookmarks().add(resolved);
             store.saveBookmarks(getBookmarks());
             if (bookmarksAdapter != null) bookmarksAdapter.notifyDataSetChanged();
         }
-        activity.refreshSidebar(activity.getSidebarSectionOrder());
-        Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, file));
+        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+        Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, SafFile.displayPathOf(resolved)));
     }
 
     private void showBookmarkTargetDialog(File file) {
@@ -264,7 +270,7 @@ public class BookmarksController {
             controller.items.addAll(store.loadGroup(group));
             controller.adapter.notifyDataSetChanged();
         }
-        activity.refreshSidebar(activity.getSidebarSectionOrder());
+        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
     }
 
     private void rebuildBookmarksPager() {
@@ -360,7 +366,8 @@ public class BookmarksController {
             .setView(UiFields.wrap(activity, input, null, 16))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                String name = input.getText().toString().trim();
+                CharSequence nameCs = input.getText();
+                String name = nameCs == null ? "" : nameCs.toString().trim();
                 if (name.isEmpty()) {
                     Extensions.showMessage(activity, R.string.group_name_e);
                     return;
@@ -372,7 +379,7 @@ public class BookmarksController {
                  bookmarkGroups.add(name);
                  store.saveGroups(bookmarkGroups);
                  rebuildBookmarksPager();
-                 activity.refreshSidebar(activity.getSidebarSectionOrder());
+                 activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
 
                 bookmarksPager.post(() -> {
                     int tab = bookmarkGroups.size() + 1;
@@ -510,37 +517,41 @@ public class BookmarksController {
         persistBookmarkOrder(controller);
         controller.adapter.notifyDataSetChanged();
         controller.listView.setSelection(0);
-        activity.refreshSidebar(activity.getSidebarSectionOrder());
+        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
     }
 
     private void showEditBookmarkDialog(BookmarkListController controller, int position) {
-        File file = controller.items.get(position);
+        File file = SafFs.wrap(controller.items.get(position));
+        String initialDisplayPath = SafFile.displayPathOf(file);
         View view = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_bookmark, null);
         TextInputEditText nameInput = view.findViewById(R.id.bookmarkNameInput);
         TextInputEditText pathInput = view.findViewById(R.id.bookmarkPathInput);
         nameInput.setText(controller.labelOf(file));
-        pathInput.setText(file.getPath());
+        pathInput.setText(initialDisplayPath);
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.rss.getString(R.string.edit_bookmark))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String newName = nameInput.getText().toString().trim();
-                    File newFile = new File(pathInput.getText().toString().trim());
-                    File finalFile = newFile.getPath().equals(file.getPath()) ? file : newFile;
-                    if (finalFile != file) {
+                    String enteredPath = pathInput.getText().toString().trim();
+                    File finalFile = (enteredPath.isEmpty()
+                            || enteredPath.equals(initialDisplayPath)
+                            || enteredPath.equals(file.getPath()))
+                            ? file : SafFs.wrap(new File(enteredPath));
+                    if (!finalFile.getPath().equals(file.getPath())) {
                         bookmarkLabels.remove(file.getPath());
-                        controller.items.set(position, finalFile);
                     }
+                    controller.items.set(position, finalFile);
                     if (!newName.isEmpty() && !newName.equals(finalFile.getName()))
                         bookmarkLabels.put(finalFile.getPath(), newName);
-                     else
-                         bookmarkLabels.remove(finalFile.getPath());
-                     store.saveLabels(bookmarkLabels);
-                     persistBookmarkOrder(controller);
-                     controller.adapter.notifyDataSetChanged();
-                     activity.refreshSidebar(activity.getSidebarSectionOrder());
-                 }).show();
+                    else
+                        bookmarkLabels.remove(finalFile.getPath());
+                    store.saveLabels(bookmarkLabels);
+                    persistBookmarkOrder(controller);
+                    controller.adapter.notifyDataSetChanged();
+                    activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                }).show();
     }
 
     private void showMoveBookmarkDialog(BookmarkListController controller, int position) {
@@ -590,7 +601,7 @@ public class BookmarksController {
                      store.saveLabels(bookmarkLabels);
                      persistBookmarkOrder(controller);
                      controller.adapter.notifyDataSetChanged();
-                     activity.refreshSidebar(activity.getSidebarSectionOrder());
+                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                  }).show();
     }
 
@@ -621,7 +632,7 @@ public class BookmarksController {
          store.saveLabels(bookmarkLabels);
          persistBookmarkOrder(source);
          source.adapter.notifyDataSetChanged();
-         activity.refreshSidebar(activity.getSidebarSectionOrder());
+         activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
          exitBookmarkBatchMode();
     }
 
@@ -685,12 +696,14 @@ public class BookmarksController {
         class ReorderViewHolder extends RecyclerView.ViewHolder {
             final ImageView icon;
             final TextView name;
+            final TextView path;
             final ImageView dragHandle;
 
             ReorderViewHolder(View itemView) {
                 super(itemView);
                 icon = itemView.findViewById(R.id.bookmarkIcon);
                 name = itemView.findViewById(R.id.bookmarkName);
+                path = itemView.findViewById(R.id.bookmarkPath);
                 dragHandle = itemView.findViewById(R.id.bookmarkDragHandle);
             }
         }
@@ -707,10 +720,7 @@ public class BookmarksController {
             public void onBindViewHolder(@NonNull ReorderViewHolder holder, int position) {
                 File file = reorderItems.get(position);
                 String label = bookmarkLabels.get(file.getPath());
-                holder.name.setText(label != null ? label : file.getName());
-                holder.icon.setColorFilter(null);
-                holder.icon.setImageDrawable(
-                        FileIconSpec.forPath(file.getPath(), !file.isFile(), activity.theme).drawable(activity));
+                BookmarksAdapter.bindBookmarkItem(activity, file, label, holder.icon, holder.name, holder.path);
                 holder.dragHandle.setVisibility(View.VISIBLE);
             }
 
@@ -770,7 +780,7 @@ public class BookmarksController {
                         persistBookmarkOrder(activeController);
                         if (activeController.key.equals("bookmarks")) BookmarksController.this.bookmarks = activeController.items;
                         activeController.adapter.notifyDataSetChanged();
-                        activity.refreshSidebar(activity.getSidebarSectionOrder());
+                        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                     }
                 });
         touchHelper.attachToRecyclerView(recyclerView);
@@ -786,7 +796,7 @@ public class BookmarksController {
                     persistBookmarkOrder(activeController);
                     if (activeController.key.equals("bookmarks")) this.bookmarks = activeController.items;
                     activeController.adapter.notifyDataSetChanged();
-                    activity.refreshSidebar(activity.getSidebarSectionOrder());
+                    activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                 })
                 .create();
         dialog.show();
@@ -798,6 +808,7 @@ public class BookmarksController {
         } else {
             store.saveGroup(controller.key, controller.items);
         }
+        BottomBarShortcutCatalog.invalidateCache();
     }
 
     private void loadBookmarkLabels() {

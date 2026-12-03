@@ -369,11 +369,11 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                     : p.equals("sftp") ? R.string.network_sftp_help
                     : p.equals("smb") ? R.string.network_smb_help : R.string.network_webdav_help);
             view.addView(help);
-            TextInputLayout savedBox = UiFields.box(activity, activity.getString(R.string.network_saved_connections));
-            saved = new MaterialAutoCompleteTextView(activity);
+            TextInputLayout savedBox = UiFields.dropdownBox(activity, activity.getString(R.string.network_saved_connections));
+            saved = new MaterialAutoCompleteTextView(savedBox.getContext());
+            UiFields.ensureInputPadding(saved);
             saved.setInputType(InputType.TYPE_NULL);
             savedBox.addView(saved, new LinearLayout.LayoutParams(-1, -2));
-            savedBox.setEndIconMode(TextInputLayout.END_ICON_DROPDOWN_MENU);
             addBox(savedBox);
             name = field(R.string.network_connection_name, InputType.TYPE_CLASS_TEXT);
             address = field(p.equals("ftp") ? R.string.ip_address_hint
@@ -434,11 +434,11 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                 addBox(box);
             } else hostKey = null;
             if (p.equals("ftp")) {
-                TextInputLayout box = UiFields.box(activity, activity.getString(R.string.ftp_security));
-                security = new MaterialAutoCompleteTextView(activity);
+                TextInputLayout box = UiFields.dropdownBox(activity, activity.getString(R.string.ftp_security));
+                security = new MaterialAutoCompleteTextView(box.getContext());
+                UiFields.ensureInputPadding(security);
                 security.setInputType(InputType.TYPE_NULL);
                 box.addView(security, new LinearLayout.LayoutParams(-1, -2));
-                box.setEndIconMode(TextInputLayout.END_ICON_DROPDOWN_MENU);
                 addBox(box);
                 security.setSimpleItems(activity.getResources().getStringArray(R.array.ftp_security_options));
             } else security = null;

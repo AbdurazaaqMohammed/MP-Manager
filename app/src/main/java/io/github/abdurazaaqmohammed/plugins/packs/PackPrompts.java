@@ -18,11 +18,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.List;
 import java.util.Set;
+
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import java.util.HashSet;
 import java.lang.ref.WeakReference;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -84,11 +87,16 @@ public final class PackPrompts {
         desc.setPadding(0, pad / 2, 0, pad / 2);
         root.addView(desc);
 
-        Button action = new Button(activity);
+        MaterialButton action = UiButtons.create(
+                activity,
+                PackManager.isInstalled(activity, pack.id) ? "Update pack" : "Download pack",
+                UiButtons.Variant.PRIMARY);
         boolean installable = pack.hasChecksum() || PackSignatures.isDebuggable(activity);
-        action.setText(PackManager.isInstalled(activity, pack.id) ? "Update pack" : "Download pack");
         action.setEnabled(installable && pack.supportsDevice() && !isDownloading(pack.id));
-        root.addView(action);
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionLp.topMargin = UiButtons.dp(activity, 4);
+        root.addView(action, actionLp);
         action.setOnClickListener(v -> {
             action.setEnabled(false);
             Runnable doDownload = () -> startDownload(activity, pack, onInstalled, action);

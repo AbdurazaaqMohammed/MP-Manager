@@ -33,6 +33,8 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public class CommandHelperSettingsDialog extends DialogFragment {
@@ -101,10 +103,14 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         });
         root.addView(profileListView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        MaterialButton addBtn = new MaterialButton(getActivity());
-        addBtn.setText(R.string.add_profile);
+        MaterialButton addBtn = UiButtons.create(
+                getActivity(), R.string.add_profile, R.drawable.add_24px, UiButtons.Variant.TONAL);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int am = UiButtons.dp(getActivity(), 12);
+        addLp.setMargins(am, UiButtons.dp(getActivity(), 8), am, UiButtons.dp(getActivity(), 4));
         addBtn.setOnClickListener(v -> showAddDialog());
-        root.addView(addBtn);
+        root.addView(addBtn, addLp);
 
         return new MaterialAlertDialogBuilder(getActivity())
                 .setTitle(R.string.settings)
@@ -144,27 +150,26 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         layout.setOrientation(LinearLayout.VERTICAL);
         int p = dp2(16);
         layout.setPadding(p, p, p, p);
-        TextInputLayout nameLayout = new TextInputLayout(getActivity());
-        nameLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        TextInputEditText nameInput = new TextInputEditText(getActivity());
-        nameInput.setHint(R.string.profile_name);
+        TextInputLayout nameLayout = UiFields.box(getActivity(), getString(R.string.profile_name));
+        TextInputEditText nameInput = UiFields.field(nameLayout, 0);
         if (existingName != null) nameInput.setText(existingName);
-        nameLayout.addView(nameInput);
         layout.addView(nameLayout);
-        TextInputLayout cmdLayout = new TextInputLayout(getActivity());
-        cmdLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        TextInputEditText cmdInput = new TextInputEditText(getActivity());
-        cmdInput.setHint(R.string.command_template_hint);
+
+        TextInputLayout cmdLayout = UiFields.box(getActivity(), getString(R.string.command_template_hint));
+        TextInputEditText cmdInput = UiFields.field(cmdLayout, 0);
         cmdInput.setSingleLine(false);
         cmdInput.setLines(3);
         if (existingCommand != null) cmdInput.setText(existingCommand);
-        cmdLayout.addView(cmdInput);
-        layout.addView(cmdLayout);
-        MaterialButton placeholderHelpBtn = new MaterialButton(getActivity());
-        placeholderHelpBtn.setText(R.string.placeholder_help);
-        placeholderHelpBtn.setIconResource(R.drawable.baseline_info_24);
-        placeholderHelpBtn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-        layout.addView(placeholderHelpBtn);
+        LinearLayout.LayoutParams cmdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cmdLp.topMargin = dp2(8);
+        layout.addView(cmdLayout, cmdLp);
+        MaterialButton placeholderHelpBtn = UiButtons.create(
+                getActivity(), R.string.placeholder_help, R.drawable.baseline_info_24, UiButtons.Variant.OUTLINED);
+        LinearLayout.LayoutParams phLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        phLp.topMargin = UiButtons.dp(getActivity(), 8);
+        layout.addView(placeholderHelpBtn, phLp);
         placeholderHelpBtn.setOnClickListener(v -> {
             Context ctx = getContext();
             MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(ctx);
@@ -195,8 +200,8 @@ public class CommandHelperSettingsDialog extends DialogFragment {
                 tv.setLayoutParams(tvLp);
                 tv.setText(desc);
 
-                MaterialButton copyBtn = new MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-                copyBtn.setText(android.R.string.copy);
+                MaterialButton copyBtn = UiButtons.create(ctx, android.R.string.copy, UiButtons.Variant.OUTLINED);
+                UiButtons.configureCompactPill(copyBtn);
                 copyBtn.setOnClickListener(view -> {
                     ((ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("placeholder", token));
                     Extensions.showMessage(getActivity(), getString(R.string.copied_to_clipboard, token));

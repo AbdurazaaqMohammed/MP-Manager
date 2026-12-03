@@ -334,48 +334,52 @@
             app:behavior_hideable="true"
             app:behavior_peekHeight="0dp">
 
-            <LinearLayout
+            <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                 android:id="@+id/bookmarksBatchBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?attr/colorSurfaceVariant"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp"
                 android:visibility="gone">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/batchCopy"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    app:icon="@drawable/ic_copy"
+                    app:iconSize="16dp"
                     android:text="@android:string/copy" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/batchMove"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:text="@string/move" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/batchDelete"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
+                    style="@style/Widget.MPManager.Button.Outlined"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:textColor="?attr/colorError"
+                    app:icon="@drawable/baseline_delete_24"
+                    app:iconSize="16dp"
+                    app:iconTint="?attr/colorError"
+                    app:strokeColor="?attr/colorError"
                     android:text="@string/delete" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/batchCancel"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.MPManager.Button.Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@android:string/cancel" />
-            </LinearLayout>
+            </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -409,18 +413,18 @@
 
                     <ImageButton
                         android:id="@+id/bookmarksReorderButton"
+                        style="@style/Widget.MPManager.IconButton"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/reorder_bookmarks"
                         android:src="@drawable/edit_24px"
                         app:tint="?attr/colorOnSurface" />
 
                     <ImageButton
                         android:id="@+id/bookmarksMenuButton"
+                        style="@style/Widget.MPManager.IconButton"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/more"
                         android:src="@drawable/baseline_more_vert_24"
                         app:tint="?attr/colorOnSurface" />
@@ -433,13 +437,13 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmarksCloseButton"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="8dp"
-                android:text="@string/close"
-                style="@style/Widget.Material3.Button.OutlinedButton" />
+                android:text="@string/close" />
         </LinearLayout>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
@@ -484,9 +488,9 @@
 
             <ImageButton
                 android:id="@+id/sidebarOrganizeButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:contentDescription="@string/organize_sidebar"
                 android:src="@drawable/edit_24px"
                 app:tint="?attr/colorOnSurface" />
@@ -514,7 +518,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingHorizontal="8dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="8dp" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
@@ -523,7 +528,8 @@
             android:id="@+id/sidebarSettingsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="8dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:layout_marginBottom="4dp"
             app:cardBackgroundColor="?attr/colorSurfaceContainer"
             app:cardCornerRadius="12dp"
@@ -620,21 +626,19 @@
 
             <ImageButton
                 android:id="@+id/rightMenuRefreshButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:contentDescription="@string/menu_refresh"
-                android:padding="6dp"
                 android:src="@drawable/baseline_refresh_24"
                 app:tint="?attr/colorOnSurface" />
 
             <ImageButton
                 android:id="@+id/rightMenuEditButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:contentDescription="@string/edit"
-                android:padding="6dp"
                 android:src="@drawable/edit_24px"
                 app:tint="?attr/colorOnSurface" />
         </LinearLayout>

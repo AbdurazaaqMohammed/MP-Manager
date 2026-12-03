@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -14,12 +15,36 @@ public final class UiFields {
     }
 
     public static TextInputLayout box(Context context, String hint) {
-        TextInputLayout layout = new TextInputLayout(context);
+        TextInputLayout layout = new TextInputLayout(
+                context, null, com.google.android.material.R.attr.textInputOutlinedStyle);
         layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
         if (hint != null) layout.setHint(hint);
         layout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return layout;
+    }
+
+    public static TextInputLayout dropdownBox(Context context, String hint) {
+        TextInputLayout layout = new TextInputLayout(
+                context, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle);
+        if (hint != null) layout.setHint(hint);
+        layout.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return layout;
+    }
+
+    public static void ensureInputPadding(EditText edit) {
+        if (edit == null || edit instanceof TextInputEditText) return;
+        Context ctx = edit.getContext();
+        int padH = dp(ctx, 16);
+        int padV = dp(ctx, 14);
+        if (edit.getPaddingStart() < dp(ctx, 8) || edit.getPaddingEnd() < dp(ctx, 8)) {
+            edit.setPaddingRelative(
+                    Math.max(edit.getPaddingStart(), padH),
+                    Math.max(edit.getPaddingTop(), padV),
+                    Math.max(edit.getPaddingEnd(), padH),
+                    Math.max(edit.getPaddingBottom(), padV));
+        }
     }
 
     public static TextInputEditText field(TextInputLayout layout, int inputType) {
@@ -36,10 +61,15 @@ public final class UiFields {
         String useHint = hint != null ? hint : (edit.getHint() == null ? null : edit.getHint().toString());
         edit.setHint(null);
         TextInputLayout layout = box(context, useHint);
+        ensureInputPadding(edit);
         layout.addView(edit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        float density = context.getResources().getDisplayMetrics().density;
-        int p = (int) (padDp * density);
+        int p = dp(context, padDp);
         layout.setPadding(p, p / 2, p, p / 2);
         return layout;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
     }
 }

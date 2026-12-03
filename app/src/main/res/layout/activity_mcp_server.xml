@@ -63,6 +63,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/mcpToggle"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -146,9 +147,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/mcpAddRule"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                app:icon="@drawable/add_24px"
                 android:text="@string/mcp_add_rule" />
 
             <TextView
@@ -160,6 +163,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/mcpApply"
+                style="@style/Widget.MPManager.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

@@ -68,6 +68,8 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
 import io.github.abdurazaaqmohammed.utils.QrUtil;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -161,8 +163,7 @@ public class WifiManagerActivity extends BaseActivity {
     }
 
     private MaterialButton button(LinearLayout box, String text) {
-        MaterialButton b = new MaterialButton(this);
-        b.setText(text);
+        MaterialButton b = UiButtons.create(this, text, UiButtons.Variant.TONAL);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(0, dp(4), 0, dp(4));
         box.addView(b, p);
@@ -236,18 +237,14 @@ public class WifiManagerActivity extends BaseActivity {
         dnsList = new LinearLayout(this);
         dnsList.setOrientation(LinearLayout.VERTICAL);
         box.addView(dnsList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        ResponsiveButtonBar row = new ResponsiveButtonBar(this);
+        row.setGapsDp(8, 6);
+        row.setPadding(0, dp(4), 0, dp(4));
+        MaterialButton add = UiButtons.create(this, getString(R.string.wifi_add_profile), R.drawable.add_24px, UiButtons.Variant.TONAL);
+        row.addView(add);
+        MaterialButton tile = UiButtons.create(this, getString(R.string.wifi_quick_tile), UiButtons.Variant.OUTLINED);
+        row.addView(tile);
         box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        MaterialButton add = new MaterialButton(this);
-        add.setText(getString(R.string.wifi_add_profile));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        int m = dp(4);
-        p.setMargins(m, m, m, m);
-        row.addView(add, p);
-        MaterialButton tile = new MaterialButton(this);
-        tile.setText(getString(R.string.wifi_quick_tile));
-        row.addView(tile, p);
         add.setOnClickListener(v -> showAddProfile());
         tile.setOnClickListener(v -> showTileHelp());
     }
@@ -402,21 +399,24 @@ public class WifiManagerActivity extends BaseActivity {
         EditText search = UiFields.field(searchBox, InputType.TYPE_CLASS_TEXT);
         search.setSingleLine(true);
         box.addView(searchBox);
-        LinearLayout opts = new LinearLayout(this);
-        opts.setOrientation(LinearLayout.HORIZONTAL);
-        opts.setGravity(Gravity.CENTER_VERTICAL);
+        io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar opts =
+                new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(this);
+        opts.setFillRowWidth(false);
+        opts.setGapsDp(8, 6);
         CheckBox hide = new CheckBox(this);
         hide.setText(getString(R.string.wifi_hide_passwords));
         hide.setChecked(!showPass);
-        hide.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         opts.addView(hide);
-        MaterialButton copyAllBtn = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-        copyAllBtn.setText(getString(R.string.wifi_copy_all));
+        MaterialButton copyAllBtn = UiButtons.create(
+                this, getString(R.string.wifi_copy_all), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(copyAllBtn);
         opts.addView(copyAllBtn);
-        MaterialButton exportBtn = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-        exportBtn.setText(getString(R.string.export));
+        MaterialButton exportBtn = UiButtons.create(
+                this, getString(R.string.export), UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(exportBtn);
         opts.addView(exportBtn);
-        box.addView(opts);
+        box.addView(opts, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         copyAllBtn.setOnClickListener(v -> {
             StringBuilder all = new StringBuilder();
             for (WifiPasswordUtil.WifiEntry e : passVisible) {
@@ -472,16 +472,24 @@ public class WifiManagerActivity extends BaseActivity {
                     pass.setTypeface(Typeface.MONOSPACE);
                     pass.setTextColor(onVariant);
                     inner.addView(pass);
-                    LinearLayout actionRow = new LinearLayout(WifiManagerActivity.this);
-                    actionRow.setOrientation(LinearLayout.HORIZONTAL);
-                    actionRow.setGravity(Gravity.END);
-                    MaterialButton copyBtn = new MaterialButton(WifiManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-                    copyBtn.setText(android.R.string.copy);
+                    ResponsiveButtonBar actionRow = UiButtons.createResponsiveBar(WifiManagerActivity.this, true);
+                    actionRow.setPadding(0, dp(6), 0, 0);
+                    MaterialButton copyBtn = UiButtons.create(
+                            WifiManagerActivity.this,
+                            WifiManagerActivity.this.getString(android.R.string.copy),
+                            R.drawable.ic_copy,
+                            UiButtons.Variant.OUTLINED);
+                    UiButtons.configureCompactPill(copyBtn);
                     actionRow.addView(copyBtn);
-                    MaterialButton shareBtn = new MaterialButton(WifiManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-                    shareBtn.setText(getString(R.string.share));
+                    MaterialButton shareBtn = UiButtons.create(
+                            WifiManagerActivity.this,
+                            WifiManagerActivity.this.getString(R.string.share),
+                            0,
+                            UiButtons.Variant.TONAL);
+                    UiButtons.configureCompactPill(shareBtn);
                     actionRow.addView(shareBtn);
-                    inner.addView(actionRow);
+                    inner.addView(actionRow, new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                     card.addView(inner);
                     holder = new PassHolder();
                     holder.ssid = ssid;

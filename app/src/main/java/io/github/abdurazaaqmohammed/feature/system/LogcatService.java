@@ -9,10 +9,9 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -25,6 +24,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
 
 /**
  * Owns the logcat capture so it can outlive {@link LogcatActivity}: while
@@ -108,14 +108,14 @@ public class LogcatService extends Service implements LogcatReader.Listener {
     public void onCreate() {
         super.onCreate();
         running = true;
-        startForeground(NOTIFICATION_ID, buildNotification());
+        ForegroundServices.start(this, NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         mode = determineMode(this);
         reader = new LogcatReader(this, mode);
         AppExecutors.io().execute(() -> {
             try {
                 reader.start(LogcatService.this);
             } catch (Exception e) {
-                new Handler(Looper.getMainLooper()).post(() -> onEof(e.getMessage()));
+                AppExecutors.mainHandler().post(() -> onEof(e.getMessage()));
             }
         });
     }

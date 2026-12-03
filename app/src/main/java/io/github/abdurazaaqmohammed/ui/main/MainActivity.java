@@ -73,6 +73,7 @@ import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
@@ -256,6 +257,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final SidebarController sidebar = new SidebarController(this);
     private boolean lastCanGoBack;
     private boolean lastCanGoForward;
+    private boolean trackingDrawerLaunch;
+    private boolean drawerLaunchedActivity;
+    private int pendingBackgroundDrawerClose;
 
     public RightMenuController getRightMenu() { return rightMenu; }
     public SidebarController getSidebar() { return sidebar; }
@@ -506,7 +510,72 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         editor.apply();
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (pendingBackgroundDrawerClose != 0) {
+            int gravity = pendingBackgroundDrawerClose;
+            pendingBackgroundDrawerClose = 0;
+            closeDrawerByGravity(gravity, false);
+        }
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, @Nullable Bundle options) {
+        if (trackingDrawerLaunch) {
+            drawerLaunchedActivity = true;
+        }
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
+    /**
+     * Runs a drawer item action immediately. If it launches another Activity,
+     * keeps the drawer open behind the transition and closes it silently in
+     * {@link #onStop()} instead of animating or snapping the drawer in front
+     * of the user before the destination opens.
+     */
+    public void runFromDrawer(int drawerGravity, Runnable action) {
+        if (action == null) return;
+        boolean wasOpen = drawerLayout != null && drawerLayout.isDrawerOpen(drawerGravity);
+        if (!wasOpen) {
+            action.run();
+            return;
+        }
+        trackingDrawerLaunch = true;
+        drawerLaunchedActivity = false;
+        try {
+            action.run();
+        } finally {
+            trackingDrawerLaunch = false;
+        }
+        if (drawerLaunchedActivity) {
+            pendingBackgroundDrawerClose |= drawerGravity;
+        } else {
+            closeDrawerByGravity(drawerGravity, true);
+        }
+    }
+
+    private void closeDrawerByGravity(int gravity, boolean animate) {
+        try {
+            if ((gravity & GravityCompat.START) == GravityCompat.START) {
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START, animate);
+                }
+                isSidebarDrawerOpen = false;
+            }
+            if ((gravity & GravityCompat.END) == GravityCompat.END) {
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.END)) {
+                    drawerLayout.closeDrawer(GravityCompat.END, animate);
+                }
+                isRightDrawerOpen = false;
+                stopBatteryMonitor();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public void openSidebarDrawer() {
+        pendingBackgroundDrawerClose &= ~GravityCompat.START;
         ensureSidebarReady();
         try {
             drawerLayout.openDrawer(GravityCompat.START);
@@ -516,8 +585,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void closeSidebarDrawer() {
-        drawerLayout.closeDrawer(GravityCompat.START);
-        isSidebarDrawerOpen = false;
+        pendingBackgroundDrawerClose &= ~GravityCompat.START;
+        closeDrawerByGravity(GravityCompat.START, true);
     }
 
     private void checkStoragePerm() {
@@ -1007,7 +1076,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             Intent serviceIntent = new Intent(this, ColorPickerService.class)
             .putExtra(ColorPickerService.EXTRA_RESULT_CODE, result.getResultCode())
             .putExtra(ColorPickerService.EXTRA_RESULT_DATA, result.getData());
-            if(Build.VERSION.SDK_INT > Build.VERSION_CODES.O) startForegroundService(serviceIntent);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent);
             else startService(serviceIntent);
         } else {
             Extensions.showMessage(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker));
@@ -1594,7 +1663,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 // Filter bar is created lazily on first use (menu/back press);
                 // it ships GONE so building it eagerly only delayed first frame.
                 setupNavigationButtons();
-                refreshSidebar(getSidebarSectionOrder());
+                refreshSidebarAsync(getSidebarSectionOrder());
                 // Main UI is attached: fire the once-per-process launch event
                 // (guard lives in PluginEvents) and evaluate the toolbar hook.
                 try {
@@ -1810,6 +1879,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void openRightMenuDrawer() {
         if (drawerLayout == null) return;
+        pendingBackgroundDrawerClose &= ~GravityCompat.END;
         // Open first, build after: drawer animation must not wait on view building.
         drawerLayout.openDrawer(GravityCompat.END);
         isRightDrawerOpen = true;
@@ -3132,9 +3202,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * plugin/hook/contract extras — never raw paths or legacy string actions).
      */
     private void showToolbarActionsMenu(View anchor) {
+        if (HookRegistry.isCacheFresh()) {
+            presentToolbarActionsMenu(anchor,
+                    HookRegistry.visibleEntries(this, PluginContracts.HOOK_TOOLBAR_ACTIONS));
+            return;
+        }
+        AppExecutors.io().execute(() -> {
+            List<ExternalActions.Entry> entries;
+            try {
+                entries = HookRegistry.visibleEntries(this, PluginContracts.HOOK_TOOLBAR_ACTIONS);
+            } catch (Exception ignored) {
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (anchor.isAttachedToWindow()) {
+                    presentToolbarActionsMenu(anchor, entries);
+                }
+            });
+        });
+    }
+
+    private void presentToolbarActionsMenu(View anchor, List<ExternalActions.Entry> entries) {
         try {
-            List<ExternalActions.Entry> entries =
-                    HookRegistry.visibleEntries(this, PluginContracts.HOOK_TOOLBAR_ACTIONS);
             if (entries == null || entries.isEmpty()) return;
             final List<ExternalActions.Entry> shown = new ArrayList<>();
             Set<String> seen = new HashSet<>();
@@ -3840,8 +3929,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setCurrentFolder(String path, List<?> files) {
         final long headerGeneration = folderHeaderGeneration.incrementAndGet();
         AppExecutors.io().execute(() -> {
-
-            //CollectionsUtils.removeIf(files, (Predicate<Object>) o -> o instanceof ZipEntryInfo && ((ZipEntryInfo) o).isDirectory());
             int foldersCount = 0;
             for(Object item : files) {
                 // Skip the ".." up-entry (fullPath == null): it is not inside
@@ -3915,6 +4002,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     protected void onResume() {
         super.onResume();
+        if (pendingBackgroundDrawerClose != 0) {
+            int gravity = pendingBackgroundDrawerClose;
+            pendingBackgroundDrawerClose = 0;
+            closeDrawerByGravity(gravity, true);
+        }
         checkPendingEditorResult(getIntent());
         // Bottom bar button layout may have been edited in Settings.
         try {
@@ -4247,10 +4339,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // logcat, screen capture, color picker, inspector, ...).
         try {
             NotificationManagerCompat.from(this).cancelAll();
-        } catch (Exception ignored) {
-        }
-        try {
-            if (drawerLayout != null) drawerLayout.closeDrawers();
         } catch (Exception ignored) {
         }
         finishAffinity();
