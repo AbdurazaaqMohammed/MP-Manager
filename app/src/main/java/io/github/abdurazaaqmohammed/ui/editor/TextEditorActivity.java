@@ -104,6 +104,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         boolean allowLargeText;
         boolean readOnly;
         boolean lightweight;
+        boolean hasLongLine;
         long fileSize;
         /** Written by loader threads, read by the UI thread. */
         volatile boolean loaded;
@@ -216,6 +217,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             copy.allowLargeText = t.allowLargeText;
             copy.readOnly = t.readOnly;
             copy.lightweight = t.lightweight;
+            copy.hasLongLine = t.hasLongLine;
             copy.fileSize = t.fileSize;
             copy.modified = t.modified;
             copy.pendingArchiveUpdate = t.pendingArchiveUpdate;
@@ -306,6 +308,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 o.put("modified", t.modified);
                 o.put("readOnly", t.readOnly);
                 o.put("lightweight", t.lightweight);
+                o.put("hasLongLine", t.hasLongLine);
                 if (t.pendingArchiveUpdate) o.put("pendingArchive", true);
                 boolean untitledWithText = t.file == null && t.fileUri == null && t.loaded
                         && (t.document != null ? t.document.length() > 0 : t.content != null && !t.content.isEmpty());
@@ -384,6 +387,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 t.modified = o.optBoolean("modified", false);
                 t.readOnly = o.optBoolean("readOnly", false);
                 t.lightweight = o.optBoolean("lightweight", false);
+                t.hasLongLine = o.optBoolean("hasLongLine", false);
                 t.pendingArchiveUpdate = o.optBoolean("pendingArchive", false);
                 String savedContent = o.optString("content", null);
                 if (savedContent != null && !savedContent.isEmpty()) {
@@ -606,7 +610,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         String fname = t.rootOriginalPath != null ? new File(t.rootOriginalPath).getName()
                 : (t.file != null ? t.file.getName() : t.title);
         if (f != null) {
-            f.setLargeFileMode(t.lightweight);
+            f.setLargeFileMode(t.lightweight, t.hasLongLine);
             f.setFileName(fname);
         }
 
@@ -1013,7 +1017,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         boolean isFromFile = tab.file != null;
         try (InputStream raw = isFromFile ? FileUtils.getInputStream(tab.file) : getContentResolver().openInputStream(tab.fileUri);
              BufferedInputStream bis = raw instanceof BufferedInputStream
-                     ? (BufferedInputStream) raw : new BufferedInputStream(raw)) {
+                     ? (BufferedInputStream) raw : new BufferedInputStream(raw, 65536)) {
             if (!tab.abx && AbxUtil.isAbxStream(bis)) {
                 tab.abx = true;
                 if (getCurrentTab() == tab) abx = true;
@@ -1079,8 +1083,20 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         });
     }
 
+    private static boolean detectLongLine(Content document, int maxLineCols) {
+        int lineCount = document.getLineCount();
+        for (int line = 0; line < lineCount; line++) {
+            if (document.getColumnCount(line) > maxLineCols) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void applyLoadedText(EditorTab tab, CharSequence text, int token) {
         Content document = text instanceof Content ? (Content) text : new Content(text == null ? "" : text);
+        final boolean detectedLongLine = detectLongLine(document, 16384);
+        final int docLength = document.length();
         AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
             if (tab.loadToken != token || !tabs.contains(tab) || isFinishing() || isDestroyed()) return;
             tab.loading = false;
@@ -1089,16 +1105,14 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             tab.document = document;
             tab.content = null;
             tab.pendingDecoded = null;
-            tab.lightweight |= document.length() > 512 * 1024;
-            tab.readOnly |= document.length() > 2 * 1024 * 1024;
-            for (int line = 0; line < document.getLineCount() && !tab.lightweight; line++) {
-                if (document.getColumnCount(line) > 20000) tab.lightweight = true;
-            }
+            tab.hasLongLine |= detectedLongLine;
+            tab.lightweight |= docLength > 512 * 1024 || detectedLongLine;
+            tab.readOnly |= docLength > 2 * 1024 * 1024;
             if (getCurrentTab() == tab) {
                 UnifiedEditorFragment f = getFragment();
                 if (f != null) {
                     boolean wasModified = tab.modified;
-                    f.setLargeFileMode(tab.lightweight);
+                    f.setLargeFileMode(tab.lightweight, tab.hasLongLine);
                     f.setText(document);
                     f.getEditor().setEditable(!tab.readOnly);
                     document.setMaxUndoStackSize(tab.lightweight ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);

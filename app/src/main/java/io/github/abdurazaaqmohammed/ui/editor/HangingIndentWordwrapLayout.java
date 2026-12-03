@@ -43,10 +43,23 @@ import io.github.rosemoe.sora.widget.layout.WordwrapLayout;
 public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
     private static final int SYNC_LINE_THRESHOLD = 256;
+    private static final int SYNC_CHAR_THRESHOLD = 16384;
+    private static final int FAST_SYNC_MAX_LINES = 64;
+    private static final int FAST_SYNC_MAX_CHARS = 2 * 1024 * 1024;
+    private static final int FAST_BREAK_LINE_THRESHOLD = 2048;
+    private static final int MAX_FALLBACK_COLS = 512;
+    private static final int MAX_WORD_BACKTRACK = 48;
     private static final float LINES_PER_TASK = 3000f;
     private static final int MAX_TASKS = 8;
     private static final int MIN_WRAP_WIDTH_PX = 48;
     private static final float MIN_CONTINUATION_CHARS = 6f;
+
+    private static final char[] ASCII_PRINTABLE = new char[95];
+    static {
+        for (int i = 0; i < ASCII_PRINTABLE.length; i++) {
+            ASCII_PRINTABLE[i] = (char) (32 + i);
+        }
+    }
 
     private static final List<Span> WRAP_SPANS = Collections.singletonList(
             SpanFactory.obtainNoExt(0, TextStyle.makeStyle(0, 0, true, true, false)));
@@ -132,7 +145,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         }
 
         final int buildGen = editGeneration;
-        if (lineCount <= SYNC_LINE_THRESHOLD) {
+        if (canRunSyncBuild(content, lineCount)) {
             Paint paint = createWorkerPaint(host);
             List<WrappedRowRegion> built = new ArrayList<>(lineCount + 16);
             for (int line = 0; line < lineCount; line++) {
@@ -183,6 +196,22 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         }
     }
 
+    private static boolean canRunSyncBuild(@NonNull Content content, int lineCount) {
+        int totalLen = content.length();
+        if (lineCount <= SYNC_LINE_THRESHOLD && totalLen <= SYNC_CHAR_THRESHOLD) {
+            return true;
+        }
+        if (lineCount <= FAST_SYNC_MAX_LINES && totalLen <= FAST_SYNC_MAX_CHARS) {
+            for (int line = 0; line < lineCount; line++) {
+                if (content.getLine(line).mayNeedBidi()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
     @NonNull
     private Paint createWorkerPaint(@NonNull CodeEditor host) {
         Paint paint = new Paint(host.isRenderFunctionCharacters());
@@ -207,15 +236,19 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
                     new WrappedRowRegion(lineNumber, 0, lineLen, getInlayHints(lineNumber), 0f, displayFromRight, 0f));
         }
 
+        List<InlayHint> lineHints = getInlayHints(lineNumber);
+        if (lineLen > FAST_BREAK_LINE_THRESHOLD && !displayFromRight && (lineHints == null || lineHints.isEmpty())) {
+            return breakLongLtrLine(lineNumber, line, lineLen, paint, host);
+        }
+
         EditorRenderer renderer = host.getRenderer();
         TextRowParams rowParams = renderer != null ? renderer.createTextRowParams() : null;
         if (rowParams == null) {
             return Collections.singletonList(
-                    new WrappedRowRegion(lineNumber, 0, lineLen, getInlayHints(lineNumber), 0f, displayFromRight, 0f));
+                    new WrappedRowRegion(lineNumber, 0, lineLen, lineHints, 0f, displayFromRight, 0f));
         }
 
         Directions directions = content.getLineDirections(lineNumber);
-        List<InlayHint> lineHints = getInlayHints(lineNumber);
         TextRow textRow = new TextRow();
         textRow.set(line, 0, lineLen, WRAP_SPANS, lineHints, directions, paint, null, rowParams);
 
@@ -266,6 +299,286 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
                     hangingIndentPx));
         }
         return result;
+    }
+
+    @NonNull
+    private List<WrappedRowRegion> breakLongLtrLine(
+            int lineNumber,
+            @NonNull ContentLine line,
+            int lineLen,
+            @NonNull Paint paint,
+            @NonNull CodeEditor host) {
+        float[] asciiWidths = new float[128];
+        float[] printableWidths = new float[ASCII_PRINTABLE.length];
+        paint.getTextWidths(ASCII_PRINTABLE, 0, ASCII_PRINTABLE.length, printableWidths);
+        for (int i = 0; i < ASCII_PRINTABLE.length; i++) {
+            asciiWidths[32 + i] = printableWidths[i];
+        }
+        float spaceWidth = Math.max(1f, asciiWidths[' ']);
+        asciiWidths['\t'] = Math.max(1, tabWidth) * spaceWidth;
+
+        char[] extraKeys = new char[512];
+        float[] extraVals = new float[512];
+        boolean[] extraValid = new boolean[512];
+        char[] singleCharBuf = new char[1];
+        float[] measured = new float[1];
+
+        int estRowChars = Math.max(16, (int) (viewportWidth / Math.max(4f, spaceWidth)));
+        List<WrappedRowRegion> result = new ArrayList<>(Math.max(8, (lineLen / estRowChars) + 8));
+
+        int firstEnd = findFastCachedRowEnd(
+                line, 0, lineLen, viewportWidth, paint, spaceWidth,
+                asciiWidths, extraKeys, extraVals, extraValid, singleCharBuf, measured);
+        result.add(new WrappedRowRegion(lineNumber, 0, firstEnd, null, measured[0], false, 0f));
+        if (firstEnd >= lineLen) {
+            return result;
+        }
+
+        int contWidth = viewportWidth;
+        float hangingIndentPx = 0f;
+        int leadingCols = WrappedIndentPolicy.countLeadingWhitespace(line);
+        if (leadingCols > 0 && firstEnd > leadingCols) {
+            float rawIndentPx = measureWhitespaceWidth(line, leadingCols, spaceWidth);
+            float minContTextPx = Math.max(
+                    spaceWidth * MIN_CONTINUATION_CHARS,
+                    Math.min(viewportWidth * 0.35f, host.getDpUnit() * 48f));
+            hangingIndentPx = WrappedIndentPolicy.computeVisualIndentWidth(
+                    rawIndentPx, viewportWidth - miniGraphWidth, minContTextPx);
+            if (hangingIndentPx > 0f) {
+                contWidth = WrappedIndentPolicy.computeContinuationWrapWidth(
+                        viewportWidth, hangingIndentPx, miniGraphWidth, MIN_WRAP_WIDTH_PX);
+            }
+        }
+
+        int pos = firstEnd;
+        while (pos < lineLen) {
+            int nextEnd = findFastCachedRowEnd(
+                    line, pos, lineLen, contWidth, paint, spaceWidth,
+                    asciiWidths, extraKeys, extraVals, extraValid, singleCharBuf, measured);
+            result.add(new WrappedRowRegion(lineNumber, pos, nextEnd, null, measured[0], false, hangingIndentPx));
+            pos = nextEnd;
+        }
+        return result;
+    }
+
+    private float measureWhitespaceWidth(@NonNull ContentLine line, int count, float spaceWidth) {
+        float total = 0f;
+        float tabPx = Math.max(1, tabWidth) * spaceWidth;
+        for (int i = 0; i < count; i++) {
+            total += line.charAt(i) == '\t' ? tabPx : spaceWidth;
+        }
+        return total;
+    }
+
+    private int findFastCachedRowEnd(
+            @NonNull ContentLine line,
+            int startCol,
+            int lineLen,
+            int maxWidthPx,
+            @NonNull Paint paint,
+            float spaceWidth,
+            @NonNull float[] asciiWidths,
+            @NonNull char[] extraKeys,
+            @NonNull float[] extraVals,
+            @NonNull boolean[] extraValid,
+            @NonNull char[] singleCharBuf,
+            @NonNull float[] measuredOut) {
+        float wrapLimit = Math.max(1f, maxWidthPx - 2f);
+        float used = 0f;
+        int col = startCol;
+        while (col < lineLen) {
+            char ch = line.charAt(col);
+            float w;
+            if (ch < 128) {
+                if (ch < 32 && ch != '\t') {
+                    return findFastRowEndComplex(line, startCol, lineLen, maxWidthPx, paint, spaceWidth, measuredOut);
+                }
+                w = asciiWidths[ch];
+            } else if (isComplexBreakChar(ch)) {
+                return findFastRowEndComplex(line, startCol, lineLen, maxWidthPx, paint, spaceWidth, measuredOut);
+            } else {
+                int slot = ch & 511;
+                if (extraValid[slot] && extraKeys[slot] == ch) {
+                    w = extraVals[slot];
+                } else {
+                    singleCharBuf[0] = ch;
+                    w = paint.measureText(singleCharBuf, 0, 1);
+                    extraKeys[slot] = ch;
+                    extraVals[slot] = w;
+                    extraValid[slot] = true;
+                }
+            }
+            if (col > startCol && used + w > wrapLimit) {
+                break;
+            }
+            used += w;
+            col++;
+            if (used >= wrapLimit) {
+                break;
+            }
+        }
+        if (antiWordBreaking && col < lineLen && col > startCol
+                && isBreakableWordChar(line.charAt(col - 1))
+                && isBreakableWordChar(line.charAt(col))) {
+            int back = col - 1;
+            while (back > startCol && (col - back) <= MAX_WORD_BACKTRACK
+                    && isBreakableWordChar(line.charAt(back - 1))) {
+                back--;
+            }
+            if (back > startCol && !isBreakableWordChar(line.charAt(back - 1))
+                    && (col - back) <= MAX_WORD_BACKTRACK) {
+                col = back;
+            }
+        }
+        if (col <= startCol) {
+            col = Math.min(lineLen, startCol + 1);
+        }
+        measuredOut[0] = used;
+        return col;
+    }
+
+    private static boolean isComplexBreakChar(char ch) {
+        if ((ch >= 0x0590 && ch <= 0x109F)
+                || (ch >= 0x1100 && ch <= 0x11FF)
+                || (ch >= 0x1780 && ch <= 0x1B7F)
+                || ch == 0x200C || ch == 0x200D
+                || ch >= 0xD800) {
+            return true;
+        }
+        int type = Character.getType(ch);
+        return type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
+    }
+
+    private int findFastRowEndComplex(
+            @NonNull ContentLine line,
+            int startCol,
+            int lineLen,
+            int maxWidthPx,
+            @NonNull Paint paint,
+            float spaceWidth,
+            @NonNull float[] measuredOut) {
+        int minGlyphPx = Math.max(2, (int) Math.floor(paint.getTextSize() * 0.25f));
+        int sliceCap = Math.max(64, Math.min(256, (maxWidthPx / minGlyphPx) + 32));
+        int windowLen = Math.min(lineLen - startCol, sliceCap);
+        if (windowLen <= 1) {
+            measuredOut[0] = maxWidthPx;
+            return startCol + windowLen;
+        }
+        char[] sliceBuf = new char[windowLen];
+        int firstTabRel = -1;
+        for (int i = 0; i < windowLen; i++) {
+            char ch = line.charAt(startCol + i);
+            sliceBuf[i] = ch;
+            if (ch == '\t' && firstTabRel < 0) {
+                firstTabRel = i;
+            }
+        }
+        float maxWidth = Math.max(1f, maxWidthPx);
+        if (firstTabRel < 0) {
+            int fit = paint.breakText(sliceBuf, 0, windowLen, maxWidth, measuredOut);
+            fit = adjustFastBreakColumn(line, startCol, lineLen, sliceBuf, 0, windowLen, fit, false);
+            return startCol + fit;
+        }
+        return findFastRowEndWithTabs(line, startCol, lineLen, maxWidth, paint, spaceWidth, sliceBuf, windowLen, measuredOut);
+    }
+
+    private int findFastRowEndWithTabs(
+            @NonNull ContentLine line,
+            int startCol,
+            int lineLen,
+            float maxWidth,
+            @NonNull Paint paint,
+            float spaceWidth,
+            @NonNull char[] sliceBuf,
+            int windowLen,
+            @NonNull float[] measuredOut) {
+        float used = 0f;
+        int rel = 0;
+        float tabAdvance = Math.max(1, tabWidth) * spaceWidth;
+        while (rel < windowLen) {
+            if (sliceBuf[rel] == '\t') {
+                if (rel > 0 && used + tabAdvance > maxWidth) {
+                    measuredOut[0] = used;
+                    return startCol + rel;
+                }
+                used += tabAdvance;
+                rel++;
+                if (used >= maxWidth) {
+                    measuredOut[0] = used;
+                    return startCol + rel;
+                }
+                continue;
+            }
+            int segEnd = rel + 1;
+            while (segEnd < windowLen && sliceBuf[segEnd] != '\t') {
+                segEnd++;
+            }
+            int segLen = segEnd - rel;
+            float remaining = Math.max(1f, maxWidth - used);
+            int fit = paint.breakText(sliceBuf, rel, segLen, remaining, measuredOut);
+            if (fit < segLen) {
+                if (rel > 0 && fit <= 0) {
+                    measuredOut[0] = used;
+                    return startCol + rel;
+                }
+                fit = adjustFastBreakColumn(line, startCol + rel, lineLen, sliceBuf, rel, segLen, fit, true);
+                measuredOut[0] = used + measuredOut[0];
+                return startCol + rel + fit;
+            }
+            used += measuredOut[0];
+            rel = segEnd;
+        }
+        measuredOut[0] = used;
+        return startCol + windowLen;
+    }
+
+    private int adjustFastBreakColumn(
+            @NonNull ContentLine line,
+            int absSegmentStart,
+            int lineLen,
+            @NonNull char[] sliceBuf,
+            int bufOffset,
+            int segmentLen,
+            int fit,
+            boolean segmentEndsBeforeLimit) {
+        if (fit <= 0) {
+            fit = 1;
+        }
+        int endAbs = absSegmentStart + fit;
+        if (endAbs < lineLen
+                && Character.isHighSurrogate(line.charAt(endAbs - 1))
+                && Character.isLowSurrogate(line.charAt(endAbs))) {
+            if (fit > 1) {
+                fit--;
+            } else if (absSegmentStart + 2 <= lineLen) {
+                fit = 2;
+            }
+        }
+        if (antiWordBreaking && (segmentEndsBeforeLimit || fit < segmentLen) && absSegmentStart + fit < lineLen) {
+            char before = sliceBuf[bufOffset + fit - 1];
+            char after = line.charAt(absSegmentStart + fit);
+            if (isBreakableWordChar(before) && isBreakableWordChar(after)) {
+                int back = fit - 1;
+                while (back > 0 && (fit - back) <= MAX_WORD_BACKTRACK
+                        && isBreakableWordChar(sliceBuf[bufOffset + back - 1])) {
+                    back--;
+                }
+                if (back > 0 && !isBreakableWordChar(sliceBuf[bufOffset + back - 1])
+                        && (fit - back) <= MAX_WORD_BACKTRACK) {
+                    fit = back;
+                }
+            }
+        }
+        return fit;
+    }
+
+    private static boolean isBreakableWordChar(char c) {
+        return (c >= 'a' && c <= 'z')
+                || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9')
+                || c == '_';
     }
 
     private static List<WrappedRowRegion> toRegions(
@@ -335,13 +648,12 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         if (host == null || content == null || destroyed) return;
 
         int insertAt = findFirstRowForLine(startLine);
-        while (insertAt < rowTable.size()) {
-            int rLine = rowTable.get(insertAt).line;
-            if (rLine >= startLine && rLine <= endLine) {
-                rowTable.remove(insertAt);
-            } else {
-                break;
-            }
+        int removeEnd = insertAt;
+        while (removeEnd < rowTable.size() && rowTable.get(removeEnd).line <= endLine) {
+            removeEnd++;
+        }
+        if (removeEnd > insertAt) {
+            rowTable.subList(insertAt, removeEnd).clear();
         }
 
         Paint paint = createWorkerPaint(host);
@@ -383,8 +695,12 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         int delta = endLine - startLine;
         if (delta > 0) {
             int removePos = findFirstRowForLine(startLine + 1);
-            while (removePos < rowTable.size() && rowTable.get(removePos).line <= endLine) {
-                rowTable.remove(removePos);
+            int removeEnd = removePos;
+            while (removeEnd < rowTable.size() && rowTable.get(removeEnd).line <= endLine) {
+                removeEnd++;
+            }
+            if (removeEnd > removePos) {
+                rowTable.subList(removePos, removeEnd).clear();
             }
             for (int i = removePos; i < rowTable.size(); i++) {
                 rowTable.get(i).line -= delta;
@@ -420,7 +736,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             r.isTrailingRow = true;
             r.startColumn = 0;
             r.endColumn = text != null && rowIndex >= 0 && rowIndex < text.getLineCount()
-                    ? text.getColumnCount(rowIndex) : 0;
+                    ? Math.min(text.getColumnCount(rowIndex), MAX_FALLBACK_COLS) : 0;
             r.inlayHints = getInlayHints(rowIndex);
             r.renderTranslateX = 0f;
             return r;
@@ -583,7 +899,9 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         }
         if (rowTable.isEmpty()) {
             dest[0] = host.getRowBottom(line);
-            dest[1] = host.getRenderer().createTextRow(line).getCursorOffsetForIndex(column);
+            int clampedCol = Math.max(0, Math.min(column, MAX_FALLBACK_COLS));
+            dest[1] = clampedCol == 0 ? 0f
+                    : host.getRenderer().createTextRow(line).getCursorOffsetForIndex(clampedCol);
             return dest;
         }
         int row = findFirstRowForLine(line);
@@ -680,7 +998,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             if (rowTable.isEmpty()) {
                 reusable.lineIndex = currentRow;
                 reusable.startColumn = 0;
-                reusable.endColumn = text.getColumnCount(currentRow);
+                reusable.endColumn = Math.min(text.getColumnCount(currentRow), MAX_FALLBACK_COLS);
                 reusable.inlayHints = getInlayHints(currentRow);
                 reusable.isLeadingRow = true;
                 reusable.isTrailingRow = true;

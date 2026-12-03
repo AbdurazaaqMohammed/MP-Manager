@@ -41,6 +41,7 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
 
     private static final int SMALI_METHOD_BG_AMOLED = 0xFF2C181C;
     private static final int SMALI_METHOD_BG_LIGHT = 0xFFFFEDED;
+    private static final int MAX_COLOR_SCAN_LINE_LENGTH = 8192;
 
     private final AnalyzeManager delegate;
     private final CodeEditor editor;
@@ -141,7 +142,7 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
         int lineCount = Math.min(content.getLineCount(), spans.getLineCount());
         for (int lineIdx = 0; lineIdx < lineCount; lineIdx++) {
             CharSequence lineSeq = content.getLine(lineIdx);
-            if (lineSeq == null || lineSeq.length() == 0) continue;
+            if (lineSeq == null || lineSeq.length() == 0 || lineSeq.length() > MAX_COLOR_SCAN_LINE_LENGTH) continue;
             String lineStr = lineSeq.toString();
 
             Matcher matcher = ColorPreviewHelper.getHexColorPattern().matcher(lineStr);

@@ -84,7 +84,13 @@ public class IndentGuideCodeEditor extends CodeEditor {
     @Override
     protected void createLayout(boolean clearWordwrap) {
         if (!isWordwrap()) {
-            super.createLayout(clearWordwrap);
+            Layout current = getLayout();
+            if (current instanceof SafeLineBreakLayout) {
+                ((SafeLineBreakLayout) current).reuse(getText());
+                return;
+            }
+            SafeLineBreakLayout next = new SafeLineBreakLayout(this, getText());
+            installCustomLayoutOrFallback(next, current, clearWordwrap);
             return;
         }
         Layout current = getLayout();
@@ -98,6 +104,11 @@ public class IndentGuideCodeEditor extends CodeEditor {
         updateCachedLineNumberWidth();
         HangingIndentWordwrapLayout next = new HangingIndentWordwrapLayout(
                 this, getText(), isAntiWordBreaking(), isWordwrapRtlDisplaySupport());
+        installCustomLayoutOrFallback(next, current, clearWordwrap);
+    }
+
+    private void installCustomLayoutOrFallback(
+            @NonNull Layout next, @Nullable Layout current, boolean clearWordwrap) {
         if (installLayoutField(next)) {
             if (current != null) {
                 current.destroyLayout();
