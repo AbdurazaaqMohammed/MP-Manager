@@ -3905,8 +3905,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setCurrentFolder(String path, List<?> files) {
         final long headerGeneration = folderHeaderGeneration.incrementAndGet();
         AppExecutors.io().execute(() -> {
-
-            //CollectionsUtils.removeIf(files, (Predicate<Object>) o -> o instanceof ZipEntryInfo && ((ZipEntryInfo) o).isDirectory());
             int foldersCount = 0;
             for(Object item : files) {
                 // Skip the ".." up-entry (fullPath == null): it is not inside
