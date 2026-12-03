@@ -1278,11 +1278,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         handler.postDelayed(this::refreshRightMenuDrawer, 600);
         final int bottomBarTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         final float[] bottomBarDownPos = new float[2];
+        final boolean[] bottomBarSwipeTriggered = new boolean[1];
+        final float bottomBarSwipeDistance = 50 * getResources().getDisplayMetrics().density;
         bottomBarGestureDetector = new GestureDetectorCompat(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
                     public boolean onDown(@NonNull MotionEvent e) {
+                        bottomBarSwipeTriggered[0] = false;
                         return true; // MUST return true to receive subsequent events
+                    }
+
+                    @Override
+                    public boolean onScroll(MotionEvent e1, @NonNull MotionEvent e2,
+                                            float distanceX, float distanceY) {
+                        if (e1 == null || bottomBarSwipeTriggered[0]) return false;
+                        float dx = e2.getX() - e1.getX();
+                        float dy = e1.getY() - e2.getY();
+                        if (dy > bottomBarSwipeDistance && dy > Math.abs(dx)) {
+                            bottomBarSwipeTriggered[0] = true;
+                            openBookmarksDrawer();
+                            return true;
+                        }
+                        return false;
                     }
 
                     @Override
@@ -1303,7 +1320,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                 }
                                 return true;
                             }
-                        } else if (dy > 50 && velocityY < -200) { // negative = upward velocity
+                        } else if (!bottomBarSwipeTriggered[0]
+                                && dy > bottomBarSwipeDistance && velocityY < -200) {
+                            // Negative velocity is upward; keep flings responsive while
+                            // onScroll also supports slower, deliberate swipes.
+                            bottomBarSwipeTriggered[0] = true;
                             openBookmarksDrawer();
                             return true;
                         }
