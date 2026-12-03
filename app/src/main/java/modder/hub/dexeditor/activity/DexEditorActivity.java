@@ -3942,8 +3942,8 @@ public class DexEditorActivity extends BaseActivity {
                     holder.icon.setImageTintList(ColorStateList.valueOf(isSelected ? skyColor : onSurface));
                 } else holder.icon.setColorFilter(new LightingColorFilter(onSurface, isSelected ? skyColor : onSurface));
                 holder.mainView.setOnClickListener(v -> {
+                    hideEditor();
                     drawerLayout.closeDrawer(GravityCompat.START);
-                    v.postDelayed(this::hideEditor, 250);
                 });
                 holder.menuView.setVisibility(View.GONE);
                 holder.mainView.setOnTouchListener(null);
@@ -3978,12 +3978,9 @@ public class DexEditorActivity extends BaseActivity {
                         return;
                     }
 
-                    // Close drawer first for smoother animation
-                    drawerLayout.closeDrawer(GravityCompat.START);
-
-                    // Use accurate tabIndex from current holder position
                     final int targetTabIndex = currentPos - 1;
-                    v.postDelayed(() -> showEditor(targetTabIndex), 200);
+                    showEditor(targetTabIndex);
+                    drawerLayout.closeDrawer(GravityCompat.START);
                 });
 
                 holder.mainView.setOnTouchListener(new View.OnTouchListener() {

@@ -37,6 +37,7 @@ import com.google.android.material.color.DynamicColorsOptions;
 import com.google.android.material.color.MaterialColors;
 import com.google.gson.Gson;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -169,6 +170,7 @@ public final class ThemeRegistry {
             sLastSeen = now;
             bumpEpoch();
         }
+        clearWallpaperCache();
         Context context = sAppContext;
         if (context != null) syncLauncherIcon(context, now == null ? null : now.pack);
         notifyThemeChanged();
@@ -202,6 +204,7 @@ public final class ThemeRegistry {
     }
 
     private static void onPackState() {
+        clearWallpaperCache();
         Context context = sAppContext;
         if (context == null) {
             // Registry not used yet: nothing to compare; advance + notify.
@@ -642,17 +645,53 @@ public final class ThemeRegistry {
 
     // ---------- wallpaper application ----------
 
-    /** Decodes the stored wallpaper within the pane-safe sample cap. */
-    private static Bitmap decodeWallpaper(String path) {
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(path, options);
-        options.inJustDecodeBounds = false;
-        options.inSampleSize = 1;
-        while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 2048) {
-            options.inSampleSize *= 2;
+    private static final Object WALLPAPER_LOCK = new Object();
+    private static volatile String sWallpaperKey;
+    private static volatile Bitmap sWallpaperBitmap;
+
+    public static void clearWallpaperCache() {
+        synchronized (WALLPAPER_LOCK) {
+            sWallpaperKey = null;
+            sWallpaperBitmap = null;
         }
-        return BitmapFactory.decodeFile(path, options);
+    }
+
+    private static Bitmap peekCachedWallpaper(File wallpaperFile) {
+        if (wallpaperFile == null || !wallpaperFile.isFile()) return null;
+        String key = wallpaperFile.getAbsolutePath() + "|" + wallpaperFile.length() + "|" + wallpaperFile.lastModified();
+        Bitmap bmp = sWallpaperBitmap;
+        return bmp != null && !bmp.isRecycled() && key.equals(sWallpaperKey) ? bmp : null;
+    }
+
+    /** Decodes the stored wallpaper within the pane-safe sample cap, caching in memory by path/mtime/size. */
+    private static Bitmap decodeWallpaper(String path) {
+        if (path == null) return null;
+        File f = new File(path);
+        String key = f.getAbsolutePath() + "|" + f.length() + "|" + f.lastModified();
+        Bitmap cached = sWallpaperBitmap;
+        if (cached != null && !cached.isRecycled() && key.equals(sWallpaperKey)) {
+            return cached;
+        }
+        synchronized (WALLPAPER_LOCK) {
+            cached = sWallpaperBitmap;
+            if (cached != null && !cached.isRecycled() && key.equals(sWallpaperKey)) {
+                return cached;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, options);
+            options.inJustDecodeBounds = false;
+            options.inSampleSize = 1;
+            while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 2048) {
+                options.inSampleSize *= 2;
+            }
+            Bitmap decoded = BitmapFactory.decodeFile(path, options);
+            if (decoded != null) {
+                sWallpaperKey = key;
+                sWallpaperBitmap = decoded;
+            }
+            return decoded;
+        }
     }
 
     /** Wallpaper + scrim stack shared by the pane and activity paths. */
@@ -714,6 +753,32 @@ public final class ThemeRegistry {
                     && ThemePackContracts.WALLPAPER_SCOPE_ALL.equals(pack.wallpaperScope));
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    /**
+     * Non-blocking variant for Activity cold-open: applies the wallpaper
+     * synchronously if already cached in memory (or clears it when disabled);
+     * on cache miss, decodes off-main-thread and refreshes when ready.
+     */
+    public static void applyActivityBackgroundSmart(Activity activity) {
+        try {
+            ThemePacks.Snapshot pack = ThemePacks.active(activity);
+            View content = activity.findViewById(android.R.id.content);
+            if (content == null) return;
+            boolean enabled = pack != null && pack.wallpaper != null
+                    && ThemePackContracts.WALLPAPER_SCOPE_ALL.equals(pack.wallpaperScope);
+            if (!enabled || peekCachedWallpaper(pack.wallpaper) != null) {
+                setWallpaper(content, pack, enabled);
+                return;
+            }
+            final String path = pack.wallpaper.getAbsolutePath();
+            io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
+                decodeWallpaper(path);
+                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(
+                        activity, () -> applyActivityBackground(activity));
+            });
+        } catch (Exception ignored) {
         }
     }
 

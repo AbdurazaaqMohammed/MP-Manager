@@ -48,6 +48,8 @@ public final class ExternalActions {
     private static List<Entry> sFileCache = new ArrayList<>();
     private static long sSidebarCacheAt;
     private static List<Entry> sSidebarCache = new ArrayList<>();
+    private static long sSettingCacheAt;
+    private static List<Entry> sSettingCache = new ArrayList<>();
 
     private ExternalActions() {
     }
@@ -141,9 +143,21 @@ public final class ExternalActions {
     public static synchronized void clearAllCaches() {
         sSidebarCacheAt = 0;
         sFileCacheAt = 0;
+        sSettingCacheAt = 0;
+        sSidebarCache = new ArrayList<>();
+        sFileCache = new ArrayList<>();
+        sSettingCache = new ArrayList<>();
     }
 
-    public static List<Entry> settingEntries(Context context) {
+    public static synchronized List<Entry> settingEntries(Context context) {
+        long now = 0;
+        try {
+            now = android.os.SystemClock.elapsedRealtime();
+        } catch (Exception ignored) {
+        }
+        if (sSettingCacheAt != 0 && now - sSettingCacheAt < CACHE_TTL_MS) {
+            return available(context, sSettingCache);
+        }
         List<Entry> out = new ArrayList<>();
         try {
             for (ExternalPlugin p : PluginHost.query(context, PluginContracts.ACTION_SETTING_CONFIG)) {
@@ -155,6 +169,8 @@ public final class ExternalActions {
             }
         } catch (Exception ignored) {
         }
+        sSettingCache = out;
+        sSettingCacheAt = now;
         return available(context, out);
     }
 

@@ -18,6 +18,7 @@ import android.widget.ImageButton;
 import android.widget.PopupMenu;
 
 import androidx.preference.PreferenceManager;
+import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -149,10 +150,11 @@ public class SidebarController {
                 menu.getMenu().add(0, R.string.open_location, 1, R.string.open_location);
                 menu.setOnMenuItemClickListener(item -> {
                     if (item.getItemId() == R.string.manage_storage) {
-                        activity.startActivity(new Intent(activity, StorageManagerActivity.class));
+                        activity.runFromDrawer(GravityCompat.START, () ->
+                                activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
                     } else {
-                        activity.loadFolderInPane(new File(entry.storage().path), activity.lastPaneSelected == 1);
-                        activity.closeSidebarDrawer();
+                        activity.runFromDrawer(GravityCompat.START, () ->
+                                activity.loadFolderInPane(new File(entry.storage().path), activity.lastPaneSelected == 1));
                     }
                     return true;
                 });
@@ -260,10 +262,8 @@ public class SidebarController {
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
-        View.OnClickListener onClickListener = v -> {
-            activity.showSettingsDialog();
-            activity.closeSidebarDrawer();
-        };
+        View.OnClickListener onClickListener = v ->
+                activity.runFromDrawer(GravityCompat.START, activity::showSettingsDialog);
         // Fixed Settings entry at the very bottom of the drawer (footer row).
         View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
@@ -699,17 +699,18 @@ public class SidebarController {
     private void openSidebarEntry(SidebarAdapter.SidebarEntry entry) {
         if (sidebarOrganizeMode) return;
         if (entry == null || entry.type() == SidebarAdapter.EntryType.HEADER) return;
-        if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
-            activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
-        } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
-            File file = entry.file();
-            activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
-        } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
-            openPinnedEntry(entry.id());
-        } else {
-            openSidebarTool(entry.id());
-        }
-        activity.closeSidebarDrawer();
+        activity.runFromDrawer(GravityCompat.START, () -> {
+            if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
+                activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
+            } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
+                File file = entry.file();
+                activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
+            } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
+                openPinnedEntry(entry.id());
+            } else {
+                openSidebarTool(entry.id());
+            }
+        });
     }
 
     private boolean openPinnedEntry(String id) {
@@ -817,11 +818,11 @@ public class SidebarController {
                 if (isSaf) {
                     showEditPinLabelDialog(id, entry.label());
                 } else if (id.startsWith(SidebarPins.FTP_PREFIX)) {
-                    activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length()));
-                    activity.closeSidebarDrawer();
+                    activity.runFromDrawer(GravityCompat.START, () ->
+                            activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length())));
                 } else {
-                    activity.getNetwork().editProfile(id);
-                    activity.closeSidebarDrawer();
+                    activity.runFromDrawer(GravityCompat.START, () ->
+                            activity.getNetwork().editProfile(id));
                 }
                 return true;
             }
@@ -837,13 +838,13 @@ public class SidebarController {
             }
             if (itemId == 5 && isSaf) {
                 Uri treeUri = Uri.parse(id.substring(SidebarPins.SAF_PREFIX.length()));
-                new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show();
-                activity.closeSidebarDrawer();
+                activity.runFromDrawer(GravityCompat.START, () ->
+                        new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show());
                 return true;
             }
             if (itemId == 6 && isSaf) {
-                activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class));
-                activity.closeSidebarDrawer();
+                activity.runFromDrawer(GravityCompat.START, () ->
+                        activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class)));
                 return true;
             }
             return false;

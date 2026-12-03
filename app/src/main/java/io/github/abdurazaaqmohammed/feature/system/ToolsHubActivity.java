@@ -37,6 +37,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,6 +69,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 public class ToolsHubActivity extends BaseActivity {
     private RecyclerView grid;
@@ -81,6 +83,11 @@ public class ToolsHubActivity extends BaseActivity {
     private final List<PluginHost.ExternalPlugin> installedExternal = new ArrayList<>();
     private TextView emptyState;
     private int spanCount;
+
+    private static volatile List<PluginHost.ExternalPlugin> sCachedExternalPlugins;
+    private static volatile int sCachedExternalEpoch = -1;
+    private static volatile List<PackDescriptor> sCachedCatalog;
+    private int rebuildGeneration = 0;
 
     private record PackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {}
     private record Header(String title, int count) {}
@@ -128,6 +135,11 @@ public class ToolsHubActivity extends BaseActivity {
             ArrayList<String> expanded = savedInstanceState.getStringArrayList("expanded_packs");
             if (expanded != null) expandedPacks.addAll(expanded);
         }
+        catalog = sCachedCatalog != null ? new ArrayList<>(sCachedCatalog) : new ArrayList<>();
+        if (sCachedExternalPlugins != null && sCachedExternalEpoch == PackageMetaCache.packageEpoch()) {
+            installedExternal.clear();
+            installedExternal.addAll(sCachedExternalPlugins);
+        }
         adapter = new ToolAdapter(displayRows());
         grid.setAdapter(adapter);
         grid.setItemAnimator(null);
@@ -141,7 +153,7 @@ public class ToolsHubActivity extends BaseActivity {
             public void afterTextChanged(Editable s) {
             }
         });
-        catalog = PackCatalog.load(this);
+        updateToolsSummary();
         rebuildPacks();
         String requested = getIntent().getStringExtra(ToolLauncher.EXTRA_HUB_TOOL);
         if (requested != null) {
@@ -257,35 +269,6 @@ public class ToolsHubActivity extends BaseActivity {
         return out;
     }
 
-    private void refreshExternalPlugins() {
-        installedExternal.clear();
-        try {
-            String[] actions = {
-                    PluginContracts.ACTION_SIDEBAR_OPEN,
-                    PluginContracts.ACTION_SETTING_CONFIG,
-                    PluginContracts.ACTION_FILE_MENU,
-                    PluginContracts.ACTION_EDITOR,
-                    PluginContracts.ACTION_APK,
-                    PluginContracts.ACTION_HOOK};
-            for (String action : actions) {
-                for (PluginHost.ExternalPlugin p : PluginHost.queryIncludingDisabled(this, action)) {
-                    addExternalPlugin(p);
-                }
-            }
-            for (PluginHost.ExternalPlugin receiver : PluginHost.queryEventReceivers(this, true)) {
-                addExternalPlugin(receiver);
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private void addExternalPlugin(PluginHost.ExternalPlugin plugin) {
-        for (PluginHost.ExternalPlugin installed : installedExternal) {
-            if (installed.packageName.equals(plugin.packageName)) return;
-        }
-        installedExternal.add(plugin);
-    }
-
     private List<String> externalEvents(String packageName) {
         List<String> events = new ArrayList<>();
         for (PluginHost.ExternalPlugin receiver : PluginHost.queryEventReceivers(this, true)) {
@@ -396,9 +379,38 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private void rebuildPacks() {
-        catalog = PackCatalog.load(this);
-        allTools = ToolRegistry.visibleTools(this);
-        refreshExternalPlugins();
+        final int gen = ++rebuildGeneration;
+        final android.content.Context appCtx = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            List<PackDescriptor> freshCatalog = PackCatalog.load(appCtx);
+            sCachedCatalog = Collections.unmodifiableList(new ArrayList<>(freshCatalog));
+            List<ToolRegistry.ToolItem> freshTools = ToolRegistry.visibleTools(appCtx);
+            int epoch = PackageMetaCache.packageEpoch();
+            List<PluginHost.ExternalPlugin> freshExternal;
+            if (sCachedExternalPlugins != null && sCachedExternalEpoch == epoch) {
+                freshExternal = new ArrayList<>(sCachedExternalPlugins);
+            } else {
+                freshExternal = loadExternalPlugins(appCtx);
+                if (PackageMetaCache.packageEpoch() == epoch) {
+                    sCachedExternalPlugins = Collections.unmodifiableList(new ArrayList<>(freshExternal));
+                    sCachedExternalEpoch = epoch;
+                }
+            }
+            AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
+                if (gen != rebuildGeneration) return;
+                catalog = freshCatalog;
+                allTools = freshTools;
+                installedExternal.clear();
+                installedExternal.addAll(freshExternal);
+                updateToolsSummary();
+                if (adapter != null) {
+                    updateRows();
+                }
+            });
+        });
+    }
+
+    private void updateToolsSummary() {
         int installedPacks = 0;
         int installedTools = 0;
         for (PackDescriptor pack : catalog) {
@@ -411,9 +423,36 @@ public class ToolsHubActivity extends BaseActivity {
         }
         toolbar.setSubtitle(getString(R.string.tools_hub_summary_compact, allTools.size() + installedTools,
                 installedPacks));
-        if (adapter != null) {
-            updateRows();
+    }
+
+    private static List<PluginHost.ExternalPlugin> loadExternalPlugins(android.content.Context context) {
+        List<PluginHost.ExternalPlugin> out = new ArrayList<>();
+        try {
+            String[] actions = {
+                    PluginContracts.ACTION_SIDEBAR_OPEN,
+                    PluginContracts.ACTION_SETTING_CONFIG,
+                    PluginContracts.ACTION_FILE_MENU,
+                    PluginContracts.ACTION_EDITOR,
+                    PluginContracts.ACTION_APK,
+                    PluginContracts.ACTION_HOOK};
+            for (String action : actions) {
+                for (PluginHost.ExternalPlugin p : PluginHost.queryIncludingDisabled(context, action)) {
+                    addExternalPlugin(out, p);
+                }
+            }
+            for (PluginHost.ExternalPlugin receiver : PluginHost.queryEventReceivers(context, true)) {
+                addExternalPlugin(out, receiver);
+            }
+        } catch (Exception ignored) {
         }
+        return out;
+    }
+
+    private static void addExternalPlugin(List<PluginHost.ExternalPlugin> list, PluginHost.ExternalPlugin plugin) {
+        for (PluginHost.ExternalPlugin installed : list) {
+            if (installed.packageName.equals(plugin.packageName)) return;
+        }
+        list.add(plugin);
     }
 
     private void bindPackCard(View card, PackDescriptor pack) {
@@ -778,12 +817,26 @@ public class ToolsHubActivity extends BaseActivity {
                     && row instanceof PluginHost.ExternalPlugin ext) {
                 h.badge.setVisibility(View.GONE);
                 h.card.setOnLongClickListener(null);
-                try {
-                    h.icon.setImageDrawable(h.card.getContext().getPackageManager()
-                            .getApplicationIcon(ext.packageName));
-                    ImageViewCompat.setImageTintList(h.icon, null);
-                } catch (Exception ignored) {
+                android.graphics.drawable.Drawable cachedIcon = PackageMetaCache.peekIcon(ext.packageName);
+                if (cachedIcon != null) {
+                    h.icon.setTag(null);
+                    h.icon.setImageDrawable(cachedIcon);
+                } else {
+                    h.icon.setTag(ext.packageName);
                     h.icon.setImageResource(R.drawable.tools_24px);
+                    final android.content.pm.PackageManager pm = h.card.getContext().getPackageManager();
+                    AppExecutors.io().execute(() -> {
+                        android.graphics.drawable.Drawable loaded =
+                                PackageMetaCache.getOrLoadIcon(pm, ext.packageName);
+                        if (loaded != null) {
+                            AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
+                                if (ext.packageName.equals(h.icon.getTag())) {
+                                    h.icon.setImageDrawable(loaded);
+                                    ImageViewCompat.setImageTintList(h.icon, null);
+                                }
+                            });
+                        }
+                    });
                 }
                 ImageViewCompat.setImageTintList(h.icon, null);
                 h.title.setText(String.valueOf(ext.label));

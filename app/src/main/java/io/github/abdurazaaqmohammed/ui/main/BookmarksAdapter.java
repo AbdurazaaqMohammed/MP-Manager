@@ -16,6 +16,8 @@ import java.io.File;
 import java.util.ArrayList;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 
 
 public class BookmarksAdapter extends ArrayAdapter<File> {
@@ -47,14 +49,12 @@ public class BookmarksAdapter extends ArrayAdapter<File> {
         }
         File file = values.get(position);
         TextView fileNameView = convertView.findViewById(R.id.bookmarkName);
+        TextView filePathView = convertView.findViewById(R.id.bookmarkPath);
         ImageView fileIconView = convertView.findViewById(R.id.bookmarkIcon);
         ImageView dragHandle = convertView.findViewById(R.id.bookmarkDragHandle);
 
-        String label = callbacks != null ? callbacks.labelOf(file) : file.getName();
-        fileNameView.setText(label);
-
-        fileIconView.setColorFilter(null);
-        fileIconView.setImageDrawable(FileIconSpec.forPath(file.getPath(), !file.isFile(), context.theme).drawable(context));
+        String label = callbacks != null ? callbacks.labelOf(file) : null;
+        bindBookmarkItem(context, file, label, fileIconView, fileNameView, filePathView);
 
         boolean batch = callbacks != null && callbacks.isBatchMode();
         convertView.setBackgroundColor(batch && callbacks.isBatchSelected(position)
@@ -66,5 +66,32 @@ public class BookmarksAdapter extends ArrayAdapter<File> {
         }
 
         return convertView;
+    }
+
+    public static void bindBookmarkItem(
+            MainActivity activity,
+            File rawFile,
+            String customLabel,
+            ImageView iconView,
+            TextView nameView,
+            TextView pathView) {
+        File file = SafFs.wrap(rawFile);
+        String displayPath = SafFile.displayPathOf(file);
+        String name = (customLabel != null && !customLabel.isEmpty()) ? customLabel : file.getName();
+        if (name == null || name.isEmpty()) {
+            name = displayPath;
+        }
+        nameView.setText(name);
+        if (pathView != null) {
+            if (displayPath == null || displayPath.isEmpty()) {
+                pathView.setVisibility(View.GONE);
+            } else {
+                pathView.setText(displayPath);
+                pathView.setVisibility(View.VISIBLE);
+            }
+        }
+        iconView.setColorFilter(null);
+        iconView.setImageDrawable(
+                FileIconSpec.forPath(file.getPath(), !file.isFile(), activity.theme).drawable(activity));
     }
 }

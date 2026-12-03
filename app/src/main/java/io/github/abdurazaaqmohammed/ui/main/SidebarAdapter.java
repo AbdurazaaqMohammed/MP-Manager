@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 
 import android.content.Context;
@@ -321,7 +322,8 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     }
 
     private void addBookmarks(String group, String section, List<File> files) {
-        for (File file : files) {
+        for (File rawFile : files) {
+            File file = SafFs.wrap(rawFile);
             String label = labels.get(file.getPath());
             if (TextUtils.isEmpty(label)) label = file.getName();
             SidebarEntry entry = new SidebarEntry(EntryType.BOOKMARK, section,

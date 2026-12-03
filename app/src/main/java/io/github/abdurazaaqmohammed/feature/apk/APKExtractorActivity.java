@@ -303,7 +303,7 @@ public class APKExtractorActivity extends BaseActivity {
         systemAppInfoList = Collections.synchronizedList(new ArrayList<>());
         setupAppLists();
         paintCachedApps();
-        handler.postDelayed(this::loadApps, 350);
+        toolbar.post(this::loadApps);
         if (!LegacyUtils.supportsWriteExternalStorage) {
             getWindow().setStatusBarContrastEnforced(true);
             getWindow().setNavigationBarContrastEnforced(true);

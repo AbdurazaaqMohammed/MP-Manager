@@ -43,6 +43,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /** Content-first decryption and file analysis workspace. */
 public class FileCryptoActivity extends BaseActivity {
@@ -400,26 +401,65 @@ public class FileCryptoActivity extends BaseActivity {
     }
 
     private void pickInstalledApp() {
-        PackageManager pm = getPackageManager();
-        List<ApplicationInfo> apps = pm.getInstalledApplications(0);
-        List<ApplicationInfo> usable = new ArrayList<>();
-        for (ApplicationInfo info : apps) {
-            if (info.sourceDir != null && new File(info.sourceDir).isFile()) usable.add(info);
-        }
-        Collections.sort(usable, (a, b) -> pm.getApplicationLabel(a).toString()
-                .compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
-        String[] labels = new String[usable.size()];
-        for (int i = 0; i < usable.size(); i++) {
-            labels[i] = pm.getApplicationLabel(usable.get(i)) + "\n" + usable.get(i).packageName;
-        }
-        new AlertDialog.Builder(this)
+        final List<ApplicationInfo> usable = new ArrayList<>();
+        final List<String> labels = new ArrayList<>();
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        ProgressBar spinner = new ProgressBar(this);
+        int pad = dp(16);
+        spinner.setPadding(0, pad, 0, pad);
+        container.addView(spinner);
+
+        ListView appListView = new ListView(this);
+        appListView.setVisibility(View.GONE);
+        ArrayAdapter<String> appAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, labels);
+        appListView.setAdapter(appAdapter);
+        container.addView(appListView);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.crypto_pick_app_title)
-                .setItems(labels, (d, which) -> {
-                    ApplicationInfo info = usable.get(which);
-                    setSource(new File(info.sourceDir), info.packageName);
-                })
+                .setView(container)
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        appListView.setOnItemClickListener((parent, view, which, id) -> {
+            if (which >= 0 && which < usable.size()) {
+                ApplicationInfo info = usable.get(which);
+                setSource(new File(info.sourceDir), info.packageName);
+            }
+            dialog.dismiss();
+        });
+        dialog.show();
+
+        final android.content.Context appCtx = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            PackageManager pm = appCtx.getPackageManager();
+            List<ApplicationInfo> apps = PackageMetaCache.getInstalledApplications(appCtx);
+            List<ApplicationInfo> freshUsable = new ArrayList<>();
+            for (ApplicationInfo info : apps) {
+                if (info.sourceDir != null && new File(info.sourceDir).isFile()) {
+                    PackageMetaCache.getOrLoadLabel(pm, info);
+                    freshUsable.add(info);
+                }
+            }
+            Collections.sort(freshUsable, (a, b) -> PackageMetaCache.getOrLoadLabel(pm, a)
+                    .compareToIgnoreCase(PackageMetaCache.getOrLoadLabel(pm, b)));
+            List<String> freshLabels = new ArrayList<>(freshUsable.size());
+            for (ApplicationInfo info : freshUsable) {
+                freshLabels.add(PackageMetaCache.getOrLoadLabel(pm, info) + "\n" + info.packageName);
+            }
+            AppExecutors.runOnUiIfAlive(FileCryptoActivity.this, () -> {
+                if (!dialog.isShowing()) return;
+                spinner.setVisibility(View.GONE);
+                appListView.setVisibility(View.VISIBLE);
+                usable.clear();
+                usable.addAll(freshUsable);
+                labels.clear();
+                labels.addAll(freshLabels);
+                appAdapter.notifyDataSetChanged();
+            });
+        });
     }
 
     private void setSource(File file, String label) {

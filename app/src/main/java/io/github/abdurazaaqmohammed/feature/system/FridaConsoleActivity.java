@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /**
  * Frida console for rooted devices (frida-hook-engine Path C): injects the
@@ -84,7 +85,8 @@ public class FridaConsoleActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!PrivilegeManager.Root.isRootAvailable(this)) {
+        Boolean cachedRoot = PrivilegeManager.Root.peekRootAvailable(this);
+        if (Boolean.FALSE.equals(cachedRoot)) {
             Extensions.showMessage(this, getString(R.string.frida_root_required));
             finish();
             return;
@@ -183,6 +185,21 @@ public class FridaConsoleActivity extends BaseActivity {
         root.addView(consoleScroll, consoleLp);
 
         setContentView(root);
+        if (cachedRoot == null) {
+            startButton.setEnabled(false);
+            final android.content.Context appCtx = getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                boolean hasRoot = PrivilegeManager.Root.isRootAvailable(appCtx);
+                AppExecutors.runOnUiIfAlive(FridaConsoleActivity.this, () -> {
+                    if (!hasRoot) {
+                        Extensions.showMessage(FridaConsoleActivity.this, getString(R.string.frida_root_required));
+                        finish();
+                    } else {
+                        startButton.setEnabled(true);
+                    }
+                });
+            });
+        }
     }
 
     private void updateSummary() {
@@ -203,15 +220,10 @@ public class FridaConsoleActivity extends BaseActivity {
     }
 
     private void showAppPicker() {
+        final android.content.Context appCtx = getApplicationContext();
         AppExecutors.io().execute(() -> {
-            List<PackageInfo> apps = new ArrayList<>();
-            try {
-                PackageManager pm = getPackageManager();
-                apps.addAll(pm.getInstalledPackages(0));
-            } catch (Exception ignored) {
-            }
-            List<PackageInfo> fApps = apps;
-            AppExecutors.runOnUiIfAlive(FridaConsoleActivity.this, () -> displayAppPicker(fApps));
+            List<PackageInfo> apps = new ArrayList<>(PackageMetaCache.getInstalledPackages(appCtx));
+            AppExecutors.runOnUiIfAlive(FridaConsoleActivity.this, () -> displayAppPicker(apps));
         });
     }
 

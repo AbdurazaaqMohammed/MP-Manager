@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /**
  * Keeps the external-plugin trust store in sync with installs: uninstalls
@@ -35,6 +36,7 @@ public class PluginPackageReceiver extends BroadcastReceiver {
             try {
                 ExternalActions.clearAllCaches();
                 HookRegistry.invalidate();
+                PackageMetaCache.invalidateAll();
             } catch (Exception ignored) {
             }
         } catch (Exception ignored) {

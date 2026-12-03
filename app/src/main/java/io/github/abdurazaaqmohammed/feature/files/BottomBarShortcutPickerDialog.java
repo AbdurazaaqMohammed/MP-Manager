@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog.ActionItem;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Searchable, chip-filtered dialog for assigning a long-press shortcut to one of the
@@ -55,7 +56,8 @@ public final class BottomBarShortcutPickerDialog {
         String currentRaw = current.isCustom() ? current.rawValue() : "";
         defaultCheck.setVisibility(current.isCustom() ? View.GONE : View.VISIBLE);
 
-        List<ActionItem> allActions = BottomBarShortcutCatalog.collectAllActions(activity);
+        List<ActionItem> cachedActions = BottomBarShortcutCatalog.peekCachedActions();
+        final List<ActionItem> allActions = cachedActions != null ? cachedActions : new ArrayList<>();
         List<Row> rows = new ArrayList<>();
         AlertDialog[] dialogRef = new AlertDialog[1];
 
@@ -75,15 +77,37 @@ public final class BottomBarShortcutPickerDialog {
 
         Category[] activeFilter = {Category.DEFAULT}; // DEFAULT = All
         String[] activeQuery = {""};
+        final boolean[] loadingActions = {true};
 
         Runnable rebuild = () -> {
             rebuildRows(activity, allActions, activeFilter[0], activeQuery[0], rows);
             adapter.notifyDataSetChanged();
             boolean isEmpty = rows.isEmpty();
             recyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
-            emptyView.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+            if (isEmpty) {
+                emptyView.setText(loadingActions[0] ? R.string.loading : R.string.shortcut_no_matches);
+                emptyView.setVisibility(View.VISIBLE);
+            } else {
+                emptyView.setVisibility(View.GONE);
+            }
         };
+        if (!allActions.isEmpty()) {
+            loadingActions[0] = false;
+        }
         rebuild.run();
+
+        final android.content.Context appCtx = activity.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            List<ActionItem> fresh = BottomBarShortcutCatalog.collectAllActions(appCtx);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                AlertDialog dlg = dialogRef[0];
+                if (dlg != null && !dlg.isShowing()) return;
+                loadingActions[0] = false;
+                allActions.clear();
+                if (fresh != null) allActions.addAll(fresh);
+                rebuild.run();
+            });
+        });
 
         defaultRow.setOnClickListener(v -> {
             BottomBarShortcutCatalog.clearTarget(activity, button);

@@ -393,32 +393,13 @@ public class RightMenuController {
         text.setTextColor(colorOnSurface.data);
         itemLayout.addView(text);
 
-        itemLayout.setOnClickListener(v -> {
-            if (activity.drawerLayout != null && activity.drawerLayout.isDrawerOpen(GravityCompat.END)) {
-                activity.drawerLayout.closeDrawer(GravityCompat.END);
-                activity.drawerLayout.postDelayed(() -> {
-                    if (!activity.isFinishing() && !activity.isDestroyed()) {
-                        onClick.onClick(v);
-                    }
-                }, 220);
-            } else {
-                onClick.onClick(v);
-            }
-        });
+        itemLayout.setOnClickListener(v ->
+                activity.runFromDrawer(GravityCompat.END, () -> onClick.onClick(v)));
 
         if (onLongClick != null) {
             itemLayout.setOnLongClickListener(v -> {
                 Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                if (activity.drawerLayout != null && activity.drawerLayout.isDrawerOpen(GravityCompat.END)) {
-                    activity.drawerLayout.closeDrawer(GravityCompat.END);
-                    activity.drawerLayout.postDelayed(() -> {
-                        if (!activity.isFinishing() && !activity.isDestroyed()) {
-                            onLongClick.onLongClick(v);
-                        }
-                    }, 220);
-                } else {
-                    onLongClick.onLongClick(v);
-                }
+                activity.runFromDrawer(GravityCompat.END, () -> onLongClick.onLongClick(v));
                 return true;
             });
         }
