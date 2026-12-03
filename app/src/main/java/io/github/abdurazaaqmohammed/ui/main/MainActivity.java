@@ -350,10 +350,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return bottomBarTouchListener;
     }
 
-    private boolean bottomBarCanScrollHorizontally() {
+    private boolean bottomBarCanScrollHorizontally(int direction) {
         View scroll = findViewById(R.id.bottomBarScroll);
         return scroll instanceof android.widget.HorizontalScrollView hsv
-                && (hsv.canScrollHorizontally(-1) || hsv.canScrollHorizontally(1));
+                && hsv.canScrollHorizontally(direction);
     }
 
     public File[] paneFiles(boolean pane1) {
@@ -1309,13 +1309,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         float dx = e2.getX() - e1.getX();
                         float dy = e1.getY() - e2.getY();
                         if (Math.abs(dx) > Math.abs(dy)) {
-                            // A bar wider than the screen scrolls; a horizontal
-                            // swipe there must not also open a drawer.
-                            if (bottomBarCanScrollHorizontally()) return false;
                             if (Math.abs(dx) > 50 && Math.abs(velocityX) > 200) {
                                 if (dx < 0 && velocityX < 0) {
+                                    // Let the bar scroll while it has content in
+                                    // this direction; at its end, open the drawer.
+                                    if (bottomBarCanScrollHorizontally(1)) return false;
                                     openRightMenuDrawer();
                                 } else if (dx > 0 && velocityX > 0) {
+                                    if (bottomBarCanScrollHorizontally(-1)) return false;
                                     openSidebarDrawer();
                                 }
                                 return true;
