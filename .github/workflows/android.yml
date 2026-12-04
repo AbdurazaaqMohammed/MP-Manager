@@ -53,14 +53,6 @@ jobs:
       - name: Run Unit Tests
         run: ./gradlew test
 
-      - name: Upload Test Report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Unit-Test-Report
-          path: '**/build/reports/tests/**'
-          if-no-files-found: ignore
-
       - name: Build APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}

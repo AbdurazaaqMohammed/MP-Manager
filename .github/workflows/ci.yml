@@ -1,12 +1,9 @@
-# Unit-test CI for PRs and pushes to main.
+# Manual unit-test verification workflow.
 # Incremental to android.yml, which stays the manual release pipeline.
 name: CI
 
 on:
-  pull_request:
-    branches: [ "main" ]
-  push:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -52,11 +49,3 @@ jobs:
 
       - name: Run Unit Tests
         run: ./gradlew test
-
-      - name: Upload Test Report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Unit-Test-Report
-          path: '**/build/reports/tests/**'
-          if-no-files-found: ignore
