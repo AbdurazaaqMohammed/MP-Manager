@@ -170,12 +170,13 @@
                     android:gravity="center_vertical">
 
                     <androidx.appcompat.widget.AppCompatImageButton
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:id="@+id/clear_command"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:padding="6dp"
                         android:src="@drawable/ic_numbers"
-                        android:background="@null"
-                        android:importantForAccessibility="no"
-                        android:clickable="false" />
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/clear_command" />
 
                     <FrameLayout
                         android:layout_width="0dp"

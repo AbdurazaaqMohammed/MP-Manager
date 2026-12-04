@@ -2827,4 +2827,5 @@
     <string name="bottom_bar_cat_left">القائمة الشمال</string>
     <string name="bottom_bar_right_menu_summary">إجراء القائمة اليمين · اضغط للتشغيل</string>
     <string name="bottom_bar_left_menu_summary">عنصر القائمة الشمال · اضغط للفتح</string>
+    <string name="clear_command">تفريغ خانة الأمر</string>
 </resources>

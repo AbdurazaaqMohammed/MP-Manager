@@ -2900,4 +2900,5 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="bottom_bar_cat_left">Left menu</string>
     <string name="bottom_bar_right_menu_summary">Right menu action · tap to run</string>
     <string name="bottom_bar_left_menu_summary">Left menu item · tap to open</string>
+    <string name="clear_command">Clear command</string>
 </resources>

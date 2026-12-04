@@ -89,6 +89,7 @@ public class CommandShellActivity extends BaseActivity {
     private TextInputEditText searchWordEdit;
     private TextInputLayout commandLayout;
     private TextInputEditText commandEdit;
+    private AppCompatImageButton clearCommandBtn;
     private AppCompatImageButton bookmarkStarBtn;
     private MaterialButton sendBtn;
     private MaterialButton stopBtn;
@@ -128,6 +129,7 @@ public class CommandShellActivity extends BaseActivity {
     private volatile OutputStream activeStdin = null;
     private volatile boolean isProcessRunning = false;
     private volatile boolean userStopped = false;
+    private Boolean intentRunAsRoot = null;
     private long nextRunId = 0L;
     private volatile long activeRunId = 0L;
     private boolean hasPartialLine = false;
@@ -169,11 +171,16 @@ public class CommandShellActivity extends BaseActivity {
         setupFilesTab();
 
         Intent intent = getIntent();
-        if (intent != null && intent.hasExtra("script_path")) {
-            String scriptPath = intent.getStringExtra("script_path");
-            if (scriptPath != null && !scriptPath.trim().isEmpty()) {
-                commandEdit.setText("sh " + ShellQuote.escapeShellArg(scriptPath.trim()));
-                commandEdit.setSelection(commandEdit.getText().length());
+        if (intent != null) {
+            if (intent.hasExtra("run_as_root")) {
+                intentRunAsRoot = intent.getBooleanExtra("run_as_root", false);
+            }
+            if (intent.hasExtra("script_path")) {
+                String scriptPath = intent.getStringExtra("script_path");
+                if (scriptPath != null && !scriptPath.trim().isEmpty()) {
+                    commandEdit.setText("sh " + ShellQuote.escapeShellArg(scriptPath.trim()));
+                    commandEdit.setSelection(commandEdit.getText().length());
+                }
             }
         }
 
@@ -246,6 +253,7 @@ public class CommandShellActivity extends BaseActivity {
 
         commandLayout = findViewById(R.id.shell_command_layout);
         commandEdit = findViewById(R.id.shell_command);
+        clearCommandBtn = findViewById(R.id.clear_command);
         bookmarkStarBtn = findViewById(R.id.bookmark);
         sendBtn = findViewById(R.id.send);
         stopBtn = findViewById(R.id.stop_process);
@@ -326,14 +334,19 @@ public class CommandShellActivity extends BaseActivity {
             }
         });
 
+        clearCommandBtn.setOnClickListener(v -> {
+            commandEdit.setText("");
+            commandEdit.requestFocus();
+        });
+
         commandEdit.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override
             public void afterTextChanged(Editable s) {
                 String cmd = s != null ? s.toString() : "";
-                if (cmd.contains("\n")) {
-                    String clean = cmd.replace("\n", "").trim();
+                if (cmd.contains("\n") || cmd.contains("\r")) {
+                    String clean = cmd.replace("\r", "").replace("\n", "").trim();
                     if (isProcessRunning) {
                         commandEdit.setText("");
                         sendInteractiveInput(clean);
@@ -609,10 +622,16 @@ public class CommandShellActivity extends BaseActivity {
             boolean rootMode = PrivilegeManager.Root.isRootMode(this);
             boolean shizukuAvailable = PrivilegeManager.shizuku().isAvailable();
             boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
+            boolean useRoot = intentRunAsRoot != null
+                    ? intentRunAsRoot
+                    : (rootMode || rootAvailable);
 
             try {
-                // If Root mode is enabled OR root is directly available, execute with Root su
-                if (rootMode || rootAvailable) {
+                if (useRoot) {
+                    if (!rootAvailable && !rootMode) {
+                        appendOutputLine(getString(R.string.sh_root_unavailable));
+                        return;
+                    }
                     executeRootProcess(nativeCmd);
                 } else if (shizukuMode || shizukuAvailable) {
                     executeShizukuCommand(nativeCmd);
@@ -643,12 +662,12 @@ public class CommandShellActivity extends BaseActivity {
         if (suBinary == null || suBinary.trim().isEmpty()) {
             suBinary = "su";
         }
-        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", "export MP_SHELL_INTERACTIVE=1\n" + cmd);
+        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", "export MP_SHELL_INTERACTIVE=1; " + cmd);
         runStreamingProcess(pb.start(), "Process");
     }
 
     private void executeShizukuCommand(String cmd) throws Exception {
-        Process proc = PrivilegeManager.shizuku().startProcess("export MP_SHELL_INTERACTIVE=1\n" + cmd);
+        Process proc = PrivilegeManager.shizuku().startProcess("export MP_SHELL_INTERACTIVE=1; " + cmd);
         if (proc != null) {
             runStreamingProcess(proc, "Shizuku");
             return;
@@ -878,8 +897,16 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void showModeDialog() {
-        String currentMode = PrivilegeManager.Root.isRootMode(this) ? "Root (su)" :
-                (PrivilegeManager.Root.isShizukuMode(this) ? "Shizuku (rish)" : "Auto (Root if available, else Shizuku)");
+        String currentMode;
+        if (Boolean.TRUE.equals(intentRunAsRoot)) {
+            currentMode = "Root (su) [Run as root]";
+        } else if (Boolean.FALSE.equals(intentRunAsRoot)) {
+            currentMode = (PrivilegeManager.Root.isShizukuMode(this) || PrivilegeManager.shizuku().isAvailable())
+                    ? "Shizuku (rish) [Non-root]" : "Standard (sh) [Non-root]";
+        } else {
+            currentMode = PrivilegeManager.Root.isRootMode(this) ? "Root (su)" :
+                    (PrivilegeManager.Root.isShizukuMode(this) ? "Shizuku (rish)" : "Auto (Root if available, else Shizuku)");
+        }
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.command_shell)
                 .setMessage(getString(R.string.shell_mode_status, currentMode) + "\n\n" +
