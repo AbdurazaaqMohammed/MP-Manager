@@ -2821,4 +2821,10 @@
     <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
     <string name="open_in_pane">فتح في اللوحة</string>
     <string name="recycle_bin_purge_expired">تنظيف المنتهية الآن</string>
+    <string name="shortcut_expand_right_menu">توسيع القائمة اليمين</string>
+    <string name="shortcut_expand_left_menu">توسيع القائمة الشمال</string>
+    <string name="bottom_bar_cat_right">القائمة اليمين</string>
+    <string name="bottom_bar_cat_left">القائمة الشمال</string>
+    <string name="bottom_bar_right_menu_summary">إجراء القائمة اليمين · اضغط للتشغيل</string>
+    <string name="bottom_bar_left_menu_summary">عنصر القائمة الشمال · اضغط للفتح</string>
 </resources>

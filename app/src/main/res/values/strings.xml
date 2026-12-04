@@ -2894,4 +2894,10 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="password_saved_for_session">Password saved for this session</string>
     <string name="open_in_pane">Open in pane</string>
     <string name="recycle_bin_purge_expired">Purge expired now</string>
+    <string name="shortcut_expand_right_menu">Expand right menu</string>
+    <string name="shortcut_expand_left_menu">Expand left menu</string>
+    <string name="bottom_bar_cat_right">Right menu</string>
+    <string name="bottom_bar_cat_left">Left menu</string>
+    <string name="bottom_bar_right_menu_summary">Right menu action · tap to run</string>
+    <string name="bottom_bar_left_menu_summary">Left menu item · tap to open</string>
 </resources>

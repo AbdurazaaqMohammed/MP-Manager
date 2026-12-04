@@ -31,10 +31,11 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.ButtonAction;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Searchable picker for a primary bottom-bar button. Offers the five built-in
- * navigation actions plus the file long-press actions, grouped and filterable.
+ * navigation actions, file long-press actions, Right Menu actions, and Left Menu items.
  */
 public final class BottomBarButtonPickerDialog {
 
@@ -55,13 +56,13 @@ public final class BottomBarButtonPickerDialog {
         TextView emptyView = view.findViewById(R.id.shortcutEmptyView);
         defaultRow.setVisibility(View.GONE);
 
-        Chip navChip = view.findViewById(R.id.chipShortcutRight);
-        Chip fileChip = view.findViewById(R.id.chipShortcutLeft);
-        navChip.setText(R.string.bottom_bar_cat_nav);
-        fileChip.setText(R.string.bottom_bar_cat_file);
+        Chip navChip = view.findViewById(R.id.chipShortcutNav);
+        Chip fileChip = view.findViewById(R.id.chipShortcutFile);
+        if (navChip != null) navChip.setVisibility(View.VISIBLE);
+        if (fileChip != null) fileChip.setVisibility(View.VISIBLE);
 
         List<ButtonAction> actions = new ArrayList<>();
-        for (ButtonAction action : BottomBarButtonCatalog.allActions(activity)) {
+        for (ButtonAction action : BottomBarButtonCatalog.quickActions(activity)) {
             if (unavailable != null && unavailable.contains(action.rawValue())) continue;
             actions.add(action);
         }
@@ -93,10 +94,27 @@ public final class BottomBarButtonPickerDialog {
         };
         rebuild.run();
 
+        final android.content.Context appCtx = activity.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            List<ButtonAction> freshAll = BottomBarButtonCatalog.allActions(appCtx);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                AlertDialog dlg = dialogRef[0];
+                if (dlg != null && !dlg.isShowing()) return;
+                actions.clear();
+                for (ButtonAction action : freshAll) {
+                    if (unavailable != null && unavailable.contains(action.rawValue())) continue;
+                    actions.add(action);
+                }
+                rebuild.run();
+            });
+        });
+
         chips.setOnCheckedStateChangeListener((group, checkedIds) -> {
             int checked = group.getCheckedChipId();
-            if (checked == R.id.chipShortcutRight) activeFilter[0] = Kind.NAV;
-            else if (checked == R.id.chipShortcutLeft) activeFilter[0] = Kind.FILE;
+            if (checked == R.id.chipShortcutNav) activeFilter[0] = Kind.NAV;
+            else if (checked == R.id.chipShortcutFile) activeFilter[0] = Kind.FILE;
+            else if (checked == R.id.chipShortcutRight) activeFilter[0] = Kind.RIGHT;
+            else if (checked == R.id.chipShortcutLeft) activeFilter[0] = Kind.LEFT;
             else activeFilter[0] = null;
             rebuild.run();
         });
@@ -125,7 +143,7 @@ public final class BottomBarButtonPickerDialog {
                                     Set<String> unavailable) {
         out.clear();
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        Kind[] order = {Kind.NAV, Kind.FILE};
+        Kind[] order = {Kind.NAV, Kind.FILE, Kind.RIGHT, Kind.LEFT};
         for (Kind kind : order) {
             if (filter != null && filter != kind) continue;
             List<ButtonAction> bucket = new ArrayList<>();
@@ -137,9 +155,13 @@ public final class BottomBarButtonPickerDialog {
             }
             if (bucket.isEmpty()) continue;
             if (filter == null) {
-                out.add(Row.header(activity.getString(kind == Kind.NAV
-                        ? R.string.bottom_bar_cat_nav : R.string.bottom_bar_cat_file)
-                        + " (" + bucket.size() + ")"));
+                int headerRes = switch (kind) {
+                    case NAV -> R.string.bottom_bar_cat_nav;
+                    case FILE -> R.string.bottom_bar_cat_file;
+                    case RIGHT -> R.string.bottom_bar_cat_right;
+                    case LEFT -> R.string.bottom_bar_cat_left;
+                };
+                out.add(Row.header(activity.getString(headerRes) + " (" + bucket.size() + ")"));
             }
             for (ButtonAction action : bucket) out.add(Row.action(action));
         }

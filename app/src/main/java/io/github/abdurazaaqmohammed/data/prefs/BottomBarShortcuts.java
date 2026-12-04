@@ -44,6 +44,10 @@ public final class BottomBarShortcuts {
         }
     }
 
+    /** Special drawer-expand payloads offered at the top of Right/Left menu catalogs. */
+    public static final String RIGHT_EXPAND_PAYLOAD = "expand_right_menu";
+    public static final String LEFT_EXPAND_PAYLOAD = "expand_left_menu";
+
     /** Sub-type prefixes nested inside {@link Category#LEFT_MENU} payloads. */
     public static final String LEFT_TOOL_PREFIX = "tool:";
     public static final String LEFT_STORAGE_PREFIX = "storage:";

@@ -130,4 +130,28 @@ public class BottomBarItemsTest {
             assertEquals(new Item(Kind.FILE, id), BottomBarItems.parseItem("file:" + id));
         }
     }
+
+    @Test
+    public void rightAndLeftDrawerItemsParseSerializeAndValidate() {
+        Item expandRight = BottomBarItems.parseItem("right:expand_right_menu");
+        assertEquals(new Item(Kind.RIGHT, BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD), expandRight);
+        Item expandLeft = BottomBarItems.parseItem("left:expand_left_menu");
+        assertEquals(new Item(Kind.LEFT, BottomBarShortcuts.LEFT_EXPAND_PAYLOAD), expandLeft);
+
+        List<Item> custom = BottomBarItems.parse(
+                "right:expand_right_menu|left:expand_left_menu|right:filter|left:tool:command_shell");
+        assertEquals(4, custom.size());
+        assertEquals("right:expand_right_menu|left:expand_left_menu|right:filter|left:tool:command_shell",
+                BottomBarItems.serialize(custom));
+        assertFalse(BottomBarItems.isDefault(custom));
+
+        assertEquals(BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD,
+                BottomBarItems.RIGHT_ACTION_IDS.get(0));
+
+        assertDefault(BottomBarItems.parse("right:unknown_right_action"));
+        assertDefault(BottomBarItems.parse("right:"));
+        assertDefault(BottomBarItems.parse("left:unknown_prefix"));
+        assertDefault(BottomBarItems.parse("left:tool:"));
+        assertDefault(BottomBarItems.parse("left:"));
+    }
 }

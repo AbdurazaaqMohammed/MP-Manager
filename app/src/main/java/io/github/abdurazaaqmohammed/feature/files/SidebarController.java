@@ -740,6 +740,10 @@ public class SidebarController {
     /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts}. */
     public boolean executeShortcut(String payload) {
         if (payload == null || payload.isEmpty()) return false;
+        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+            activity.openSidebarDrawer();
+            return true;
+        }
         String storagePath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_STORAGE_PREFIX);
         if (storagePath != null) {

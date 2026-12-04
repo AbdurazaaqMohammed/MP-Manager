@@ -643,6 +643,15 @@ public class SettingsController {
         }
 
         refresh[0].run();
+        if (BottomBarShortcutCatalog.peekCachedActions() == null) {
+            final Context appCtx = activity.getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                BottomBarShortcutCatalog.getActionsCached(appCtx);
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (refresh[0] != null) refresh[0].run();
+                });
+            });
+        }
     }
 
     private void moveBottomBarButton(List<BottomBarItems.Item> items, int index, int delta,

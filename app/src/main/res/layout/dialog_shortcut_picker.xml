@@ -54,6 +54,22 @@
                 android:text="@string/all" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/chipShortcutNav"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/bottom_bar_cat_nav"
+                android:visibility="gone" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipShortcutFile"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/bottom_bar_cat_file"
+                android:visibility="gone" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/chipShortcutRight"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"

@@ -25,6 +25,7 @@ import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarFileActionExecutor;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Lays out the configurable primary bottom bar.
@@ -161,6 +162,7 @@ public final class BottomBarViewBinder {
     private ImageView extraView(Item item) {
         ImageView cached = extraViews.get(item.rawValue());
         if (cached != null) {
+            cached.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
             cached.setContentDescription(BottomBarButtonCatalog.titleForItem(activity, item));
             return cached;
         }
@@ -172,7 +174,7 @@ public final class BottomBarViewBinder {
         view.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
         view.setContentDescription(BottomBarButtonCatalog.titleForItem(activity, item));
         tintOnSurface(view);
-        view.setOnClickListener(v -> BottomBarFileActionExecutor.execute(activity, item.id()));
+        view.setOnClickListener(v -> executeExtraItem(item));
         view.setOnLongClickListener(v -> {
             activity.showMsgOnLongPress(v);
             return true;
@@ -180,6 +182,23 @@ public final class BottomBarViewBinder {
         view.setOnTouchListener(activity.bottomBarTouchListener());
         extraViews.put(item.rawValue(), view);
         return view;
+    }
+
+    private void executeExtraItem(Item item) {
+        switch (item.kind()) {
+            case FILE -> BottomBarFileActionExecutor.execute(activity, item.id());
+            case RIGHT -> {
+                if (!activity.getRightMenu().executeAction(item.id())) {
+                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                }
+            }
+            case LEFT -> {
+                if (!activity.getSidebar().executeShortcut(item.id())) {
+                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                }
+            }
+            default -> {}
+        }
     }
 
     private void tintOnSurface(ImageView view) {

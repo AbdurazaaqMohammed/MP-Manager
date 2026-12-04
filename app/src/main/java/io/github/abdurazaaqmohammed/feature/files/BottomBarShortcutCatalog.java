@@ -190,9 +190,12 @@ public final class BottomBarShortcutCatalog {
         return categoryLabel(context, target.category()) + " · " + fallbackLabel(context, target);
     }
 
-    private static String fallbackLabel(Context context, ShortcutTarget target) {
-        String payload = target.payload();
-        if (target.category() == Category.LEFT_MENU) {
+    public static String fallbackLabel(Context context, Category category, String payload) {
+        if (context == null || payload == null) return "";
+        if (category == Category.LEFT_MENU) {
+            if (BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+                return context.getString(R.string.shortcut_expand_left_menu);
+            }
             String path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
             if (path == null) path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_STORAGE_PREFIX);
             if (path != null) {
@@ -204,13 +207,52 @@ public final class BottomBarShortcutCatalog {
             if (pin != null) return pin;
             String tool = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_TOOL_PREFIX);
             if (tool != null) {
+                if ("tools".equals(tool)) return context.getString(R.string.sidebar_tools);
                 ToolRegistry.ToolItem ti = ToolRegistry.findById(context, tool);
                 return ti != null ? ti.title() : tool;
             }
-        } else if (target.category() == Category.RIGHT_MENU) {
+        } else if (category == Category.RIGHT_MENU) {
+            if (BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
+                return context.getString(R.string.shortcut_expand_right_menu);
+            }
             return RightMenuOrder.labelFor(context, payload);
         }
         return payload;
+    }
+
+    public static int fallbackIcon(Context context, Category category, String payload) {
+        if (payload == null) return R.drawable.baseline_info_24;
+        if (category == Category.RIGHT_MENU) {
+            if (BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
+                return R.drawable.keyboard_double_arrow_left_24px;
+            }
+            return RightMenuOrder.iconFor(payload);
+        }
+        if (category == Category.LEFT_MENU) {
+            if (BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+                return R.drawable.keyboard_double_arrow_right_24px;
+            }
+            String tool = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_TOOL_PREFIX);
+            if (tool != null) {
+                ToolRegistry.ToolItem ti = context != null ? ToolRegistry.findById(context, tool) : null;
+                return ti != null && ti.iconRes() != 0 ? ti.iconRes() : R.drawable.tools_24px;
+            }
+            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_STORAGE_PREFIX) != null) {
+                return R.drawable.ic_disk_drive_24px;
+            }
+            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX) != null) {
+                return R.drawable.baseline_bookmark_24;
+            }
+            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_PIN_PREFIX) != null) {
+                return R.drawable.keep_24px;
+            }
+            return R.drawable.tools_24px;
+        }
+        return R.drawable.baseline_info_24;
+    }
+
+    private static String fallbackLabel(Context context, ShortcutTarget target) {
+        return fallbackLabel(context, target.category(), target.payload());
     }
 
     public static List<ActionItem> collectAllActions(Context context) {
@@ -234,6 +276,13 @@ public final class BottomBarShortcutCatalog {
 
     private static void collectRightMenuActions(Context context, List<ActionItem> out) {
         String cat = categoryLabel(context, Category.RIGHT_MENU);
+        out.add(new ActionItem(
+                Category.RIGHT_MENU,
+                BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD,
+                BottomBarShortcuts.encode(Category.RIGHT_MENU, BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD),
+                context.getString(R.string.shortcut_expand_right_menu),
+                cat,
+                R.drawable.keyboard_double_arrow_left_24px));
         for (String id : RightMenuOrder.DEFAULT_ORDER) {
             String title = RightMenuOrder.labelFor(context, id);
             String encoded = BottomBarShortcuts.encode(Category.RIGHT_MENU, id);
@@ -247,6 +296,12 @@ public final class BottomBarShortcutCatalog {
         String subBookmark = context.getString(R.string.shortcut_sub_bookmark);
         String subPin = context.getString(R.string.shortcut_sub_pin);
         String subPlugin = context.getString(R.string.shortcut_sub_plugin);
+
+        // 0. Expand left menu first inside Left Menu options
+        addLeftAction(out, BottomBarShortcuts.LEFT_EXPAND_PAYLOAD,
+                context.getString(R.string.shortcut_expand_left_menu),
+                categoryLabel(context, Category.LEFT_MENU),
+                R.drawable.keyboard_double_arrow_right_24px);
 
         // 1. Tools Hub + all visible built-in tools
         addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + "tools",
