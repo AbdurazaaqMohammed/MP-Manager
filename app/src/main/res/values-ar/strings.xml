@@ -2206,6 +2206,13 @@
     <string name="translation_target_info">اللغة الهدف: %1$s (اضبطها عبر القائمة &gt; اللغة)</string>
     <string name="translation_service_options">خيارات الخدمة</string>
     <string name="translation_service_saved">تم حفظ خدمة الترجمة</string>
+    <string name="translation_provider_dictionary">القاموس المحفوظ</string>
+    <string name="translation_dictionary_source">ملف القاموس</string>
+    <string name="translation_dict_all">جميع القواميس المحفوظة</string>
+    <string name="translation_no_dictionaries_saved">لا توجد قواميس محفوظة في مجلد القواميس</string>
+    <string name="translation_dict_auto_finished">تمت مطابقة %1$d من أصل %2$d من السلاسل من القاموس المحفوظ</string>
+    <string name="translation_dict_not_found">لم يتم العثور على ترجمة مطابقة في القاموس المحفوظ</string>
+    <string name="translation_auto_confirm_dictionary">ترجمة %1$d من السلاسل\nالنطاق: %2$s\nالمصدر: %3$s</string>
     <string name="translation_auto_confirm_title">ترجمة تلقائية</string>
     <string name="translation_auto_confirm">ترجمة %1$d من السلاسل
 النطاق: %2$s

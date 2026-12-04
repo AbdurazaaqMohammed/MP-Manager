@@ -1158,6 +1158,13 @@ Untranslated: %3$d</string>
     <string name="translation_target_info">Target language: %1$s (set via menu > Language)</string>
     <string name="translation_service_options">Service options</string>
     <string name="translation_service_saved">Translation service saved</string>
+    <string name="translation_provider_dictionary">Saved dictionary</string>
+    <string name="translation_dictionary_source">Dictionary file</string>
+    <string name="translation_dict_all">All saved dictionaries</string>
+    <string name="translation_no_dictionaries_saved">No saved dictionaries found in the dictionaries folder</string>
+    <string name="translation_dict_auto_finished">Matched %1$d of %2$d string(s) from saved dictionary</string>
+    <string name="translation_dict_not_found">No matching entry in saved dictionary</string>
+    <string name="translation_auto_confirm_dictionary">Translate %1$d string(s)\nScope: %2$s\nSource: %3$s</string>
     <string name="translation_auto_confirm_title">Auto translate</string>
     <string name="translation_auto_confirm">Translate %1$d string(s)
 Scope: %2$s

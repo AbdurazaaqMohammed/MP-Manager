@@ -162,6 +162,18 @@
             notifyCountChanged();
         }
 
+        /** Batch-applies multiple non-null translations in a single adapter pass. */
+        public void applyTranslations(Map<String, String> updates) {
+            if (updates == null || updates.isEmpty()) return;
+            for (Map.Entry<String, String> entry : updates.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    modifiedStrings.put(entry.getKey(), entry.getValue());
+                }
+            }
+            notifyDataSetChanged();
+            notifyCountChanged();
+        }
+
         public boolean hasTranslation(String original) {
             return modifiedStrings.containsKey(original);
         }

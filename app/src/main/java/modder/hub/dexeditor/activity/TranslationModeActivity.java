@@ -72,6 +72,7 @@ import modder.hub.dexeditor.adapter.StringAdapter;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 import modder.hub.dexeditor.utils.AutoTranslateClient;
 import modder.hub.dexeditor.utils.ClassTree;
+import modder.hub.dexeditor.utils.SavedDictionaryHelper;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -94,6 +95,7 @@ public class TranslationModeActivity extends BaseActivity {
     private static final String PREF_AT_KEY = "at_key";
     private static final String PREF_AT_ENDPOINT = "at_endpoint";
     private static final String PREF_AT_MODEL = "at_model";
+    private static final String PREF_AT_DICTIONARY = "at_dictionary";
     private static final int REQUEST_AUTO_TRANSLATE = 4242;
 
     private List<String> dexPaths;
@@ -500,9 +502,10 @@ public class TranslationModeActivity extends BaseActivity {
         }
     }
 
-    /** API-translates one string and fills the edit field when done. */
+    /** API- or dictionary-translates one string and fills the edit field when done. */
     private void translateSingle(String text, EditText target, Button button) {
         if (!ensureServiceConfigured()) return;
+        final CharSequence origLabel = button.getText();
         button.setEnabled(false);
         button.setText(R.string.translating);
         AppExecutors.io().execute(() -> {
@@ -510,6 +513,26 @@ public class TranslationModeActivity extends BaseActivity {
                 SharedPreferences prefs =
                         getSharedPreferences("translation_prefs", 0);
                 int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+                if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
+                    String dictChoice = prefs.getString(
+                            PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
+                    Map<String, String> dict = SavedDictionaryHelper.loadDictionaries(
+                            dictionaryDir(), dictChoice, language);
+                    String match = dict.get(text);
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                        button.setEnabled(true);
+                        button.setText(origLabel);
+                        if (dict.isEmpty()) {
+                            toast(R.string.translation_no_dictionaries_saved);
+                        } else if (match != null && !match.isEmpty()) {
+                            target.setText(match);
+                            target.setSelection(target.getText().length());
+                        } else {
+                            toast(R.string.translation_dict_not_found);
+                        }
+                    });
+                    return;
+                }
                 List<String> out = AutoTranslateClient.translate(
                         provider,
                         endpointFor(provider),
@@ -519,7 +542,7 @@ public class TranslationModeActivity extends BaseActivity {
                         Collections.singletonList(text));
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     button.setEnabled(true);
-                    button.setText("API");
+                    button.setText(origLabel);
                     if (!out.isEmpty()) {
                         target.setText(out.get(0));
                         target.setSelection(target.getText().length());
@@ -528,7 +551,7 @@ public class TranslationModeActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     button.setEnabled(true);
-                    button.setText("API");
+                    button.setText(origLabel);
                     showError(String.valueOf(e.getMessage()));
                 });
             }
@@ -557,11 +580,28 @@ public class TranslationModeActivity extends BaseActivity {
         return false;
     }
 
-    /** Service options: provider, endpoint, API key, model, target info, and a
-     *  privacy warning. Passing a runnable runs it after the config is saved. */
+    private String[] providerDisplayNames() {
+        String[] names = new String[AutoTranslateClient.PROVIDER_COUNT];
+        for (int i = 0; i < AutoTranslateClient.PROVIDER_NAMES.length; i++) {
+            names[i] = i == AutoTranslateClient.PROVIDER_DICTIONARY
+                    ? getString(R.string.translation_provider_dictionary)
+                    : AutoTranslateClient.PROVIDER_NAMES[i];
+        }
+        return names;
+    }
+
+    private static int resolveProviderIndex(String[] displayNames, String value) {
+        int idx = indexIn(displayNames, value);
+        return idx >= 0 ? idx : indexIn(AutoTranslateClient.PROVIDER_NAMES, value);
+    }
+
+    /** Service options: provider, endpoint, API key, model, saved dictionary, target info,
+     *  and privacy warning. Passing a runnable runs it after the config is saved. */
     private void showServiceOptionsDialog(Runnable onConfigured) {
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        String[] displayNames = providerDisplayNames();
         int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+        if (provider < 0 || provider >= displayNames.length) provider = 0;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -570,11 +610,32 @@ public class TranslationModeActivity extends BaseActivity {
 
         MaterialAutoCompleteTextView providerView = new MaterialAutoCompleteTextView(this);
         providerView.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, AutoTranslateClient.PROVIDER_NAMES));
-        providerView.setText(AutoTranslateClient.PROVIDER_NAMES[provider], false);
+                android.R.layout.simple_list_item_1, displayNames));
+        providerView.setText(displayNames[provider], false);
         TextInputLayout providerLayout = dropdownLayout(providerView,
                 getString(R.string.translation_provider));
         root.addView(providerLayout);
+
+        List<File> allDicts = SavedDictionaryHelper.listAllDictionaries(dictionaryDir());
+        List<String> dictLabels = new ArrayList<>(allDicts.size() + 1);
+        List<String> dictValues = new ArrayList<>(allDicts.size() + 1);
+        dictLabels.add(getString(R.string.translation_dict_all));
+        dictValues.add(SavedDictionaryHelper.ALL_DICTIONARIES);
+        for (File f : allDicts) {
+            dictLabels.add(f.getName());
+            dictValues.add(f.getName());
+        }
+        String savedDict = prefs.getString(PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
+        int dictSel = dictValues.indexOf(savedDict);
+        if (dictSel < 0) dictSel = 0;
+
+        MaterialAutoCompleteTextView dictionaryView = new MaterialAutoCompleteTextView(this);
+        dictionaryView.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_list_item_1, dictLabels));
+        dictionaryView.setText(dictLabels.get(dictSel), false);
+        TextInputLayout dictionaryLayout = dropdownLayout(dictionaryView,
+                getString(R.string.translation_dictionary_source));
+        root.addView(dictionaryLayout);
 
         TextInputEditText endpointInput = new TextInputEditText(this);
         endpointInput.setText(prefs.getString(PREF_AT_ENDPOINT,
@@ -596,15 +657,33 @@ public class TranslationModeActivity extends BaseActivity {
         TextInputLayout modelLayout = filledLayout(modelInput, getString(R.string.translation_model));
         root.addView(modelLayout);
 
+        TextView warning = new TextView(this);
+        warning.setText(R.string.translation_warning);
+        warning.setTextSize(12);
+        warning.setTextColor(0xFFB3261E);
+        warning.setPadding(0, pad / 2, 0, 0);
+        root.addView(warning);
+
+        TextView targetInfo = new TextView(this);
+        targetInfo.setText(getString(R.string.translation_target_info, language));
+        targetInfo.setTextSize(12);
+        targetInfo.setPadding(0, pad / 4, 0, 0);
+        root.addView(targetInfo);
+
         Runnable syncProviderUi = () -> {
-            int p = indexIn(AutoTranslateClient.PROVIDER_NAMES, providerView.getText().toString());
-            if (p >= 0) {
-                if (endpointLayout.getEditText() != null
-                        && endpointLayout.getEditText().getText().length() == 0) {
-                    endpointLayout.getEditText().setText(AutoTranslateClient.defaultEndpoint(p));
-                }
-                modelLayout.setVisibility(p == AutoTranslateClient.PROVIDER_OPENAI
-                        ? View.VISIBLE : View.GONE);
+            int p = resolveProviderIndex(displayNames, providerView.getText().toString());
+            if (p < 0) return;
+            boolean isDict = p == AutoTranslateClient.PROVIDER_DICTIONARY;
+            dictionaryLayout.setVisibility(isDict ? View.VISIBLE : View.GONE);
+            endpointLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            keyLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            warning.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            targetInfo.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            modelLayout.setVisibility(!isDict && p == AutoTranslateClient.PROVIDER_OPENAI
+                    ? View.VISIBLE : View.GONE);
+            if (!isDict && endpointLayout.getEditText() != null
+                    && endpointLayout.getEditText().getText().length() == 0) {
+                endpointLayout.getEditText().setText(AutoTranslateClient.defaultEndpoint(p));
             }
         };
         providerView.addTextChangedListener(new TextWatcher() {
@@ -623,30 +702,22 @@ public class TranslationModeActivity extends BaseActivity {
         });
         syncProviderUi.run();
 
-        TextView warning = new TextView(this);
-        warning.setText(R.string.translation_warning);
-        warning.setTextSize(12);
-        warning.setTextColor(0xFFB3261E);
-        warning.setPadding(0, pad / 2, 0, 0);
-        root.addView(warning);
-
-        TextView targetInfo = new TextView(this);
-        targetInfo.setText(getString(R.string.translation_target_info, language));
-        targetInfo.setTextSize(12);
-        targetInfo.setPadding(0, pad / 4, 0, 0);
-        root.addView(targetInfo);
-
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_service_options)
                 .setView(root)
                 .setPositiveButton(R.string.save, (d, w) -> {
-                    int p = indexIn(AutoTranslateClient.PROVIDER_NAMES, providerView.getText().toString());
+                    int p = resolveProviderIndex(displayNames, providerView.getText().toString());
                     if (p < 0) p = 0;
+                    int chosenDictIdx = dictLabels.indexOf(dictionaryView.getText().toString());
+                    String chosenDict = chosenDictIdx >= 0
+                            ? dictValues.get(chosenDictIdx)
+                            : SavedDictionaryHelper.ALL_DICTIONARIES;
                     prefs.edit()
                             .putInt(PREF_AT_PROVIDER, p)
                             .putString(PREF_AT_ENDPOINT, String.valueOf(endpointInput.getText()).trim())
                             .putString(PREF_AT_KEY, String.valueOf(keyInput.getText()).trim())
                             .putString(PREF_AT_MODEL, String.valueOf(modelInput.getText()).trim())
+                            .putString(PREF_AT_DICTIONARY, chosenDict)
                             .apply();
                     Extensions.showMessage(this, getString(R.string.translation_service_saved));
                     if (onConfigured != null) onConfigured.run();
@@ -691,10 +762,24 @@ public class TranslationModeActivity extends BaseActivity {
         String scope = adapter.isSelectionMode() && !adapter.getSelected().isEmpty()
                 ? getString(R.string.translation_scope_selection)
                 : getString(R.string.translation_scope_all);
+        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+        String confirmMsg;
+        if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
+            String dictChoice = prefs.getString(
+                    PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
+            String dictLabel = SavedDictionaryHelper.ALL_DICTIONARIES.equals(dictChoice)
+                    ? getString(R.string.translation_dict_all)
+                    : dictChoice;
+            confirmMsg = getString(R.string.translation_auto_confirm_dictionary,
+                    targets.size(), scope, dictLabel);
+        } else {
+            confirmMsg = getString(R.string.translation_auto_confirm,
+                    targets.size(), scope, language);
+        }
         DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_auto_confirm_title)
-                .setMessage(getString(R.string.translation_auto_confirm,
-                        targets.size(), scope, language))
+                .setMessage(confirmMsg)
                 .setPositiveButton(R.string.translation_start, (d, w) -> startAutoTranslate(targets))
                 .setNeutralButton(R.string.translation_service_options, (d, w) ->
                         showServiceOptionsDialog(() -> startAutoTranslate(targets)))
@@ -707,6 +792,8 @@ public class TranslationModeActivity extends BaseActivity {
         final String endpoint = endpointFor(provider);
         final String apiKey = prefs.getString(PREF_AT_KEY, "");
         final String model = prefs.getString(PREF_AT_MODEL, "");
+        final String dictChoice = prefs.getString(
+                PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
 
         autoTranslateCancelled = false;
         autoTranslateActive = true;
@@ -731,6 +818,10 @@ public class TranslationModeActivity extends BaseActivity {
 
         AppExecutors.io().execute(() -> {
             try {
+                if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
+                    runDictionaryAutoTranslate(targets, dictChoice);
+                    return;
+                }
                 int chunkSize = AutoTranslateClient.batchSize(provider);
                 for (int start = 0; start < targets.size(); start += chunkSize) {
                     if (autoTranslateCancelled) break;
@@ -738,10 +829,12 @@ public class TranslationModeActivity extends BaseActivity {
                     List<String> chunk = targets.subList(start, end);
                     final List<String> out = AutoTranslateClient.translate(provider, endpoint,
                             apiKey, model, language, new ArrayList<>(chunk));
+                    Map<String, String> updates = new LinkedHashMap<>();
+                    for (int i = 0; i < chunk.size() && i < out.size(); i++) {
+                        updates.put(chunk.get(i), out.get(i));
+                    }
                     AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                        for (int i = 0; i < chunk.size() && i < out.size(); i++) {
-                            adapter.setTranslation(chunk.get(i), out.get(i));
-                        }
+                        adapter.applyTranslations(updates);
                         dirty = true;
                     });
                     autoTranslateDone = end;
@@ -766,6 +859,49 @@ public class TranslationModeActivity extends BaseActivity {
                     showError(String.valueOf(e.getMessage()));
                 });
             }
+        });
+    }
+
+    private void runDictionaryAutoTranslate(List<String> targets, String dictChoice) {
+        Map<String, String> dict = SavedDictionaryHelper.loadDictionaries(
+                dictionaryDir(), dictChoice, language);
+        if (dict.isEmpty()) {
+            AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                if (autoTranslateDialog != null) autoTranslateDialog.dismiss();
+                autoTranslateActive = false;
+                toast(R.string.translation_no_dictionaries_saved);
+            });
+            return;
+        }
+        int chunkSize = AutoTranslateClient.batchSize(AutoTranslateClient.PROVIDER_DICTIONARY);
+        int matchedTotal = 0;
+        for (int start = 0; start < targets.size(); start += chunkSize) {
+            if (autoTranslateCancelled) break;
+            int end = Math.min(start + chunkSize, targets.size());
+            Map<String, String> matchedChunk = SavedDictionaryHelper.matchTargets(
+                    dict, targets.subList(start, end));
+            matchedTotal += matchedChunk.size();
+            if (!matchedChunk.isEmpty()) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    adapter.applyTranslations(matchedChunk);
+                    dirty = true;
+                });
+            }
+            autoTranslateDone = end;
+            final int doneF = autoTranslateDone;
+            AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                if (autoTranslateProgressText != null) {
+                    autoTranslateProgressText.setText(
+                            getString(R.string.translation_auto_progress, doneF, autoTranslateTotal));
+                }
+            });
+        }
+        final int finalMatched = matchedTotal;
+        final int totalCount = targets.size();
+        AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+            if (autoTranslateDialog != null) autoTranslateDialog.dismiss();
+            autoTranslateActive = false;
+            toast(getString(R.string.translation_dict_auto_finished, finalMatched, totalCount));
         });
     }
 
@@ -1012,21 +1148,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void applyDictionary(File file) {
         try {
-            StringBuilder sb = new StringBuilder();
-            try (FileInputStream in = new FileInputStream(file)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    sb.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-                }
-            }
-            JSONObject json = new JSONObject(sb.toString());
-            Map<String, String> loaded = new LinkedHashMap<>();
-            Iterator<String> keys = json.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                loaded.put(key, json.optString(key));
-            }
+            Map<String, String> loaded = SavedDictionaryHelper.parseFile(file);
             adapter.loadTranslations(loaded);
             dirty = true;
             toast(getString(R.string.translation_dictionary_applied, loaded.size()));

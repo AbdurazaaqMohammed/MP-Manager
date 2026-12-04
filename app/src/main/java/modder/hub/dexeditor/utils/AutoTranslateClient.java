@@ -35,7 +35,8 @@ public final class AutoTranslateClient {
     public static final int PROVIDER_DEEPL_PRO = 2;
     public static final int PROVIDER_GOOGLE = 3;
     public static final int PROVIDER_OPENAI = 4;
-    public static final int PROVIDER_COUNT = 5;
+    public static final int PROVIDER_DICTIONARY = 5;
+    public static final int PROVIDER_COUNT = 6;
 
     public static final String[] PROVIDER_NAMES = {
             "LibreTranslate",
@@ -43,6 +44,7 @@ public final class AutoTranslateClient {
             "DeepL API (pro)",
             "Google Cloud Translate",
             "OpenAI-compatible",
+            "Saved dictionary",
     };
 
     public static final String[] PROVIDER_DEFAULT_ENDPOINTS = {
@@ -51,9 +53,10 @@ public final class AutoTranslateClient {
             "https://api.deepl.com/v2/translate",
             "https://translation.googleapis.com/language/translate/v2",
             "https://api.openai.com/v1/chat/completions",
+            "",
     };
 
-    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10};
+    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10, 500};
 
     private AutoTranslateClient() {
     }
