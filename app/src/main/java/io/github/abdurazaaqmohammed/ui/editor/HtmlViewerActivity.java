@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.ByteArrayOutputStream;
@@ -39,6 +40,8 @@ import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -147,7 +150,13 @@ public class HtmlViewerActivity extends BaseActivity {
             cm.setAcceptThirdPartyCookies(webView, false);
         } catch (Exception ignored) {
         }
-        webView.setBackgroundColor(Color.WHITE);
+        int surfaceColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSurface, 0);
+        if (surfaceColor == 0) {
+            surfaceColor = ThemeRegistry.isSystemNightMode(this) ? 0xFF1C1B1F : Color.WHITE;
+        }
+        webView.setBackgroundColor(surfaceColor);
+        configureWebViewDarkening(s, ThemePackEditorColors.isColorDark(surfaceColor));
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -343,6 +352,15 @@ public class HtmlViewerActivity extends BaseActivity {
                         .show();
             });
         });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void configureWebViewDarkening(WebSettings settings, boolean dark) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            settings.setAlgorithmicDarkeningAllowed(dark);
+        } else if (Build.VERSION.SDK_INT >= 29 && dark) {
+            settings.setForceDark(WebSettings.FORCE_DARK_ON);
+        }
     }
 
     @Override

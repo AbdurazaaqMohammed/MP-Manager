@@ -23,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -647,13 +648,7 @@ public class ArscTextActivity extends BaseActivity {
         int height = rows > 6 ? dp(340) : ViewGroup.LayoutParams.WRAP_CONTENT;
         PopupWindow popup = new PopupWindow(scroll, width, height, true);
         popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
-        try {
-            TypedValue tv = new TypedValue();
-            getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainer, tv, true);
-            popup.setBackgroundDrawable(new ColorDrawable(tv.data != 0 ? tv.data : 0xFFFFFFFF));
-        } catch (Exception e) {
-            popup.setBackgroundDrawable(new ColorDrawable(0xFFFFFFFF));
-        }
+        popup.setBackgroundDrawable(new ColorDrawable(ThemeRegistry.elevatedSurfaceColor(this)));
         try {
             if (LegacyUtils.aboveSdk20) popup.setElevation(dp(8));
         } catch (Exception ignored) {

@@ -979,6 +979,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
             }
             ThemePackEditorColors.refreshActivityChrome(activity);
+            if (currentActionWindow != null) {
+                currentActionWindow.applyTheme();
+            }
         } catch (Exception e) {
             Log.e("UnifiedEditor", "In-place theme refresh failed", e);
             // Keep at least the surface colors correct on the live scheme.

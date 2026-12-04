@@ -41,6 +41,7 @@ import android.net.*;
 import android.os.*;
 import android.text.*;
 import android.util.*;
+import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
 import android.content.res.*;
@@ -50,6 +51,8 @@ import android.graphics.drawable.*;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.widget.ImageViewCompat;
+import com.google.android.material.color.MaterialColors;
 import io.github.rosemoe.sora.event.*;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
@@ -67,6 +70,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.CodeEditorHandle;
 import io.github.abdurazaaqmohammed.plugins.ext.EditorAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
@@ -112,6 +117,10 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private long lastScrollTime;
 	private ImageButton longSelectButton;
 	private ImageButton pasteButton;
+	static final int JUMP_ICON_DARK_MODE_COLOR = 0xFFC7E4FC;
+	static final int JUMP_ICON_LIGHT_MODE_COLOR = 0xFF1E88E5;
+	private static final int DISABLED_ICON_ALPHA = 0x61;
+
 	private final View rootView;
 	private ImageButton selectAllButton;
 	private String selectedText;
@@ -182,14 +191,12 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		// Initialize buttons
 		initializeButtons(rootContainer);
 		
-		// Set background
-		GradientDrawable backgroundDrawable = new GradientDrawable();
-		backgroundDrawable.setCornerRadius(codeEditor.getDpUnit() * 5.0f);
-		backgroundDrawable.setColor(-1);
-		rootContainer.setBackground(backgroundDrawable);
+		// Apply theme-aware surface & button tints
+		applyTheme();
 		
 		setContentView(rootContainer);
 		setSize(0, (int) (this.codeEditor.getDpUnit() * 48.0f));
+		getPopup().setElevation(this.codeEditor.getDpUnit() * 4.0f);
 		
 		updateButtonStates();
 		
@@ -459,6 +466,88 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		this.arscIdButton = buttonMap.get("id_btn");
 		this.arscGotoIdButton = buttonMap.get("goto_id_btn");
 		this.customizeButton = buttonMap.get("customize_btn");
+	}
+
+	/** Refreshes the popup surface and icon tints for the active theme. */
+	public void applyTheme() {
+		Context context = codeEditor.getContext();
+		int surfaceColor = ThemeRegistry.elevatedSurfaceColor(context);
+		int onSurfaceColor = ThemeRegistry.onSurfaceColor(context, surfaceColor);
+		int outlineColor = resolveThemeAttrColor(context, com.google.android.material.R.attr.colorOutlineVariant);
+		if (outlineColor == 0) {
+			outlineColor = withAlpha(onSurfaceColor, 0x33);
+		}
+
+		GradientDrawable backgroundDrawable = new GradientDrawable();
+		backgroundDrawable.setCornerRadius(codeEditor.getDpUnit() * 8.0f);
+		backgroundDrawable.setColor(surfaceColor);
+		int strokeWidth = Math.max(1, Math.round(codeEditor.getDpUnit()));
+		backgroundDrawable.setStroke(strokeWidth, outlineColor);
+		rootView.setBackground(backgroundDrawable);
+		rootView.setClipToOutline(true);
+
+		ColorStateList defaultTint = createIconTintList(onSurfaceColor);
+		ColorStateList jumpTint = createIconTintList(resolveJumpIconColor(surfaceColor));
+		for (Map.Entry<String, ImageButton> entry : buttonMap.entrySet()) {
+			ImageButton button = entry.getValue();
+			if (button == null) continue;
+			ImageViewCompat.setImageTintList(
+					button,
+					isJumpButtonId(entry.getKey()) ? jumpTint : defaultTint
+			);
+		}
+	}
+
+	@Override
+	protected void applyColorScheme() {
+		if (this.codeEditor != null && this.rootView != null) {
+			applyTheme();
+		}
+	}
+
+	@Override
+	public void displayWindow() {
+		applyTheme();
+		super.displayWindow();
+	}
+
+	/**
+	 * Returns the accent tint for jump buttons ({@code goto_btn}, {@code goto_id_btn}):
+	 * bluish white over dark surfaces so active jump actions stand out, and medium blue over
+	 * light surfaces for readable contrast.
+	 */
+	public static int resolveJumpIconColor(int surfaceColor) {
+		return ThemePackEditorColors.isColorDark(surfaceColor)
+				? JUMP_ICON_DARK_MODE_COLOR
+				: JUMP_ICON_LIGHT_MODE_COLOR;
+	}
+
+	static boolean isJumpButtonId(String buttonId) {
+		return "goto_btn".equals(buttonId) || "goto_id_btn".equals(buttonId);
+	}
+
+	static int withAlpha(int argb, int alpha) {
+		return (argb & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+	}
+
+	private static ColorStateList createIconTintList(int enabledColor) {
+		int disabledColor = withAlpha(enabledColor, DISABLED_ICON_ALPHA);
+		return new ColorStateList(
+				new int[][]{
+						new int[]{-android.R.attr.state_enabled},
+						new int[0]
+				},
+				new int[]{disabledColor, enabledColor}
+		);
+	}
+
+	private static int resolveThemeAttrColor(Context context, int attr) {
+		if (context == null) return 0;
+		try {
+			return MaterialColors.getColor(context, attr, 0);
+		} catch (Exception ignored) {
+			return 0;
+		}
 	}
 
 	private record ButtonConfig(int iconRes, int tooltipRes) {
