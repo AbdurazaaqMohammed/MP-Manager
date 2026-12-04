@@ -2828,4 +2828,11 @@
     <string name="bottom_bar_right_menu_summary">إجراء القائمة اليمين · اضغط للتشغيل</string>
     <string name="bottom_bar_left_menu_summary">عنصر القائمة الشمال · اضغط للفتح</string>
     <string name="clear_command">تفريغ خانة الأمر</string>
+    <string name="symlink">رابط رمزي (Symlink)</string>
+    <string name="symlink_create_title">إنشاء رابط رمزي</string>
+    <string name="symlink_path_hint">مسار الرابط الرمزي</string>
+    <string name="symlink_target_hint">مسار الهدف</string>
+    <string name="symlink_created">تم إنشاء الرابط الرمزي</string>
+    <string name="symlink_create_failed">تعذر إنشاء الرابط الرمزي</string>
+    <string name="symlink_exists">الوجهة موجودة بالفعل</string>
 </resources>

@@ -2901,4 +2901,11 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="bottom_bar_right_menu_summary">Right menu action · tap to run</string>
     <string name="bottom_bar_left_menu_summary">Left menu item · tap to open</string>
     <string name="clear_command">Clear command</string>
+    <string name="symlink">Symlink</string>
+    <string name="symlink_create_title">Create symlink</string>
+    <string name="symlink_path_hint">Symlink path</string>
+    <string name="symlink_target_hint">Target path</string>
+    <string name="symlink_created">Symlink created</string>
+    <string name="symlink_create_failed">Failed to create symlink</string>
+    <string name="symlink_exists">Destination already exists</string>
 </resources>
