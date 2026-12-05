@@ -2925,4 +2925,5 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="arsc_copied_config_x">Copied config to %1$s</string>
     <string name="arsc_renamed_config_x">Renamed config to %1$s</string>
     <string name="arsc_deleted_config_x">Deleted config %1$s</string>
+    <string name="editor_go_to_dex_only">Go To / Trace is only available inside DEX / Smali files</string>
 </resources>

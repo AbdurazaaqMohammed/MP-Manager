@@ -2943,28 +2943,72 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         TextActionCallback(String className) { this.currentClassName = className; }
 
         @Override
+        public modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability getGoToCapability() {
+            Activity activity = getActivity();
+            if (activity instanceof DexEditorActivity) {
+                return modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.FULL_DEX;
+            }
+            return isSmali
+                    ? modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.LABELS_ONLY
+                    : modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.NONE;
+        }
+
+        @Override
         public void onClickGoTo(View view, String text) {
+            if (text == null || "NotAvailable".equals(text)) return;
+            Activity activity = getActivity();
             if (text.startsWith(":")) {
-                showLabelsCompletion(text.replace("}", ""));
+                if (isSmali || activity instanceof DexEditorActivity) {
+                    showLabelsCompletion(text.replace("}", ""));
+                } else {
+                    notifyGoToDexOnly(activity);
+                }
             } else if (text.startsWith("\"") && text.endsWith("\"") && text.length() >= 2) {
                 handleTraceStringClick(view, text, currentClassName);
+            } else if (activity instanceof DexEditorActivity dexActivity) {
+                dexActivity.goTo(text, currentClassName);
             } else {
-                Activity activity = getActivity();
-                if (activity instanceof DexEditorActivity)
-                    ((DexEditorActivity) activity).goTo(text, currentClassName);
+                notifyGoToDexOnly(activity);
+            }
+        }
+
+        private void notifyGoToDexOnly(Activity activity) {
+            if (activity != null) {
+                Extensions.showMessage(activity, R.string.editor_go_to_dex_only);
             }
         }
 
         private void handleTraceStringClick(View view, String text, String currentClassName) {
             Activity act = getActivity();
-            if (!(act instanceof DexEditorActivity activity)) return;
+            if (!(act instanceof DexEditorActivity activity)) {
+                notifyGoToDexOnly(act);
+                return;
+            }
 
             String rawString = text.length() >= 2 ? SmaliSearchText.unescape(text.substring(1, text.length() - 1)) : text;
             int cursorLine = editor != null && editor.getCursor() != null ? editor.getCursor().getLeftLine() : -1;
             SmaliCursorUtils.MethodInfo methodInfo = (editor != null && cursorLine >= 0)
                     ? SmaliCursorUtils.getMethodInfo(editor.getText(), cursorLine) : null;
 
-            PopupMenu popup = new PopupMenu(requireContext(), view);
+            // Anchor on a transient 1px view inside the Activity content frame instead of
+            // TextActionWindow's button, which loses its window token immediately on dismiss().
+            android.view.ViewGroup contentRoot = act.findViewById(android.R.id.content);
+            View tempAnchor = null;
+            View anchor = editor != null ? editor : view;
+            if (contentRoot != null && view != null) {
+                int[] btnLoc = new int[2];
+                int[] rootLoc = new int[2];
+                view.getLocationOnScreen(btnLoc);
+                contentRoot.getLocationOnScreen(rootLoc);
+                tempAnchor = new View(act);
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(1, 1);
+                lp.leftMargin = Math.max(0, btnLoc[0] - rootLoc[0]);
+                lp.topMargin = Math.max(0, btnLoc[1] - rootLoc[1] + view.getHeight());
+                contentRoot.addView(tempAnchor, lp);
+                anchor = tempAnchor;
+            }
+
+            PopupMenu popup = new PopupMenu(requireContext(), anchor);
             Menu m = popup.getMenu();
 
             if (methodInfo != null && methodInfo.startLine >= 0) {
@@ -2975,6 +3019,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             m.add(0, 4, 3, getString(R.string.trace_string_usages));
 
+            final View removeAnchor = tempAnchor;
+            popup.setOnDismissListener(p -> {
+                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(removeAnchor);
+                }
+            });
             popup.setOnMenuItemClickListener(item -> {
                 switch (item.getItemId()) {
                     case 1:
@@ -3000,7 +3050,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            popup.show();
+            anchor.post(popup::show);
         }
 
         @Override

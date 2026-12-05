@@ -2852,4 +2852,5 @@
     <string name="arsc_copied_config_x">تم نسخ التهيئة إلى %1$s</string>
     <string name="arsc_renamed_config_x">تمت إعادة تسمية التهيئة إلى %1$s</string>
     <string name="arsc_deleted_config_x">تم حذف التهيئة %1$s</string>
+    <string name="editor_go_to_dex_only">الانتقال والتتبع متاح فقط داخل ملفات DEX / Smali</string>
 </resources>

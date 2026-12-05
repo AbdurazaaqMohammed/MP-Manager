@@ -66,7 +66,6 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -91,19 +90,7 @@ Code fixed/enhancement/some hidden ideas/comments by ChatGPT
 
 public class TextActionWindow extends EditorTextActionWindow implements View.OnLongClickListener {
 	private static final long DISPLAY_DELAY = 200;
-	/**
-	 * Two nested quantifiers that both accept a bare 'L' make the descriptor
-	 * pattern backtrack exponentially on a run of 'L' with no terminator. Real
-	 * smali type descriptors are far shorter than this, and the input is a single
-	 * editor line, so refusing to scan very long lines removes the hang without
-	 * changing the answer for anything the user can actually type.
-	 */
-	private static final int MAX_DESCRIPTOR_SCAN = 512;
-	private static final Pattern TYPE_DESCRIPTOR = Pattern.compile("(L(?:[^;L]|L(?!\\w*/))+(?:/[^;L]|L(?!\\w*/))*;)");
-	private static final Pattern INVOKE_SIGNATURE = Pattern.compile(";->([^:()]+):|;->([^()]+)\\(([^)]*)\\)");
-	private static final Pattern LABEL_DECLARATION = Pattern.compile("(:[a-zA-Z_0-9]+)");
-	private static final Pattern GETTER_OR_SETTER = Pattern.compile("^[is]?[gp]et(-\\w+)?\\s.*");
-	private static final Pattern INVOKE_LINE = Pattern.compile("^\\s*L[^;]+;->\\w+:");
+	private static final int MAX_DESCRIPTOR_SCAN = TextActionGoToHelper.MAX_DESCRIPTOR_SCAN;
 	private final ItemClickCallBack actionCallback;
 	private ImageButton copyButton;
 	private ImageButton cutButton;
@@ -153,6 +140,9 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		void onClickGoTo(View view, String text);
 		void onClickTranslate(View view, String text);
 		void onLongClickTranslate(View view);
+		default TextActionGoToHelper.GoToCapability getGoToCapability() {
+			return TextActionGoToHelper.GoToCapability.FULL_DEX;
+		}
 	}
 	
 	public interface ArscIdHandler {
@@ -592,7 +582,9 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			this.codeEditor.beginLongSelect();
 			break;
 			case "goto_btn":
-			this.actionCallback.onClickGoTo(view, this.extractedTextWithLAndSemiColon);
+			if (this.actionCallback != null) {
+				this.actionCallback.onClickGoTo(view, this.extractedTextWithLAndSemiColon);
+			}
 			break;
 			case "comment_btn" :
 			toggleComment();
@@ -804,51 +796,57 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	
 	private void onSelectionChanged(CodeEditor codeEditor, SelectionChangeEvent selectionChangeEvent, Unsubscribe unsubscribe) {
 		updateButtonStates();
-		
+
+		TextActionGoToHelper.GoToCapability capability = getGoToCapability();
+		if (capability == TextActionGoToHelper.GoToCapability.NONE) {
+			this.extractedTextWithLAndSemiColon = "NotAvailable";
+			updateGoToButtonUi("NotAvailable");
+			return;
+		}
+
 		int line = codeEditor.getCursor().getLeftLine();
 		int column = codeEditor.getCursor().getLeftColumn();
-		
-		String lineText = codeEditor.getText().getLine(line).toString();
-		String extractedText = extractTextWithLAndSemiColon(lineText, column);
-		
-		if ("NotAvailable".equals(extractedText)) {
-			if(column != 1){
-				extractedText = extractSmaliLabel(lineText, (column - 1));
-			} else {
-				extractedText = extractSmaliLabel(lineText, column);
-			}
-		}
+		int lineLen = codeEditor.getText().getColumnCount(line);
+		String lineText = lineLen <= MAX_DESCRIPTOR_SCAN
+				? codeEditor.getText().getLine(line).toString()
+				: null;
 
-		if ("NotAvailable".equals(extractedText)) {
-			extractedText = extractStringLiteral(lineText, column);
-		}
-
-		if ("NotAvailable".equals(extractedText) && codeEditor.getCursor().isSelected()) {
+		String selectionText = null;
+		if (capability == TextActionGoToHelper.GoToCapability.FULL_DEX && codeEditor.getCursor().isSelected()) {
 			int start = codeEditor.getCursor().getLeft();
 			int end = codeEditor.getCursor().getRight();
-			String sel = getSelectedText(codeEditor.getText(), start, end);
-			if (sel != null) {
-				String trimmedSel = sel.trim();
-				if (trimmedSel.startsWith("\"") && trimmedSel.endsWith("\"") && trimmedSel.length() >= 2) {
-					extractedText = trimmedSel;
-				} else if (!trimmedSel.isEmpty() && !trimmedSel.contains("\n") && trimmedSel.length() <= 200) {
-					extractedText = "\"" + trimmedSel + "\"";
-				}
+			if (end >= start && (end - start) <= MAX_DESCRIPTOR_SCAN) {
+				selectionText = getSelectedText(codeEditor.getText(), start, end);
 			}
 		}
+
+		String extractedText = TextActionGoToHelper.resolveGoToTarget(capability, lineText, column, selectionText);
 		this.extractedTextWithLAndSemiColon = extractedText;
-        
-		if (gotoButton != null) {
-			boolean available = !"NotAvailable".equals(extractedText);
-			gotoButton.setVisibility(available ? View.VISIBLE : View.GONE);
-			if (available) {
-				if (extractedText.startsWith("\"")) {
-					setTooltipText(gotoButton, codeEditor.getContext().getString(R.string.trace_to_method));
-				} else {
-					setTooltipText(gotoButton, codeEditor.getContext().getString(R.string.go_to));
-				}
+		updateGoToButtonUi(extractedText);
+	}
+
+	private TextActionGoToHelper.GoToCapability getGoToCapability() {
+		return this.actionCallback != null
+				? this.actionCallback.getGoToCapability()
+				: TextActionGoToHelper.GoToCapability.NONE;
+	}
+
+	private void updateGoToButtonUi(String extractedText) {
+		if (gotoButton == null) return;
+		boolean available = extractedText != null && !"NotAvailable".equals(extractedText);
+		gotoButton.setVisibility(available ? View.VISIBLE : View.GONE);
+		if (available) {
+			if (extractedText.startsWith("\"")) {
+				setTooltipText(gotoButton, codeEditor.getContext().getString(R.string.trace_to_method));
+			} else {
+				setTooltipText(gotoButton, codeEditor.getContext().getString(R.string.go_to));
 			}
 		}
+	}
+
+	public static String resolveGoToTarget(TextActionGoToHelper.GoToCapability capability,
+	                                       String lineText, int column, String selectedText) {
+		return TextActionGoToHelper.resolveGoToTarget(capability, lineText, column, selectedText);
 	}
 	
 	private void onHandleStateChangedFinal(final CodeEditor codeEditor, HandleStateChangeEvent handleStateChangeEvent, Unsubscribe unsubscribe) {
@@ -882,6 +880,9 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		updateOpenLinkButtonVisibility();
 		updateCommentButtonVisibility();
 		updateArscIdButtonsVisibility();
+		if (getGoToCapability() == TextActionGoToHelper.GoToCapability.NONE) {
+			updateGoToButtonUi("NotAvailable");
+		}
 	}
 	
 	private void updateArscIdButtonsVisibility() {
@@ -1151,91 +1152,15 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	}
 	
 	public String extractTextWithLAndSemiColon(String text, int position) {
-		if (text == null || text.length() > MAX_DESCRIPTOR_SCAN) return "NotAvailable";
-		Matcher matcher = TYPE_DESCRIPTOR.matcher(text);
-		while (matcher.find()) {
-			if (matcher.start() <= position && position < matcher.end()) {
-				return matcher.group();
-			}
-		}
-
-		Matcher matcher2 = INVOKE_SIGNATURE.matcher(text);
-		if (matcher2.find()) {
-			if ((matcher2.start(1) == -1 || matcher2.start(1) - 2 > position || position >= matcher2.end(1)) && 
-			(matcher2.start(2) == -1 || matcher2.start(2) - 2 > position || position >= matcher2.end(2))) {
-				return (matcher2.start(3) == -1 || text.charAt(matcher2.start(3) - 1) == '(' || 
-				text.charAt(matcher2.start(3) - 1) == ':' || position != matcher2.start(3) - 1) ? 
-				"NotAvailable" : matcher2.group(3);
-			}
-			int lastSpaceIndex = text.lastIndexOf(32, Math.max(matcher2.start(1), matcher2.start(2)) - 2);
-			return lastSpaceIndex != -1 ? text.substring(lastSpaceIndex + 1) : "NotAvailable";
-		}
-		return "NotAvailable";
+		return TextActionGoToHelper.extractSmaliDescriptorOrMember(text, position);
 	}
-	
+
 	public static String extractStringLiteral(String lineText, int position) {
-		if (lineText == null || lineText.isEmpty() || position < 0 || position > lineText.length()) {
-			return "NotAvailable";
-		}
-		int quote1 = -1;
-		for (int i = 0; i < lineText.length(); i++) {
-			char c = lineText.charAt(i);
-			if (c == '\\' && i + 1 < lineText.length()) {
-				i++;
-				continue;
-			}
-			if (c == '"') {
-				if (quote1 == -1) {
-					quote1 = i;
-				} else {
-					if (position >= quote1 && position <= i + 1) {
-						return lineText.substring(quote1, i + 1);
-					}
-					quote1 = -1;
-				}
-			}
-		}
-		return "NotAvailable";
+		return TextActionGoToHelper.extractStringLiteral(lineText, position);
 	}
 
 	public static String extractSmaliLabel(String text, int position) {
-		if (text == null || text.isEmpty() || position < 0 || position >= text.length()) {
-			return "NotAvailable";
-		}
-		
-		int lineStart = position;
-		while (lineStart > 0 && text.charAt(lineStart-1) != '\n') lineStart--;
-		int lineEnd = position;
-		while (lineEnd < text.length() && text.charAt(lineEnd) != '\n') lineEnd++;
-		String currentLine = text.substring(lineStart, lineEnd).trim();
-		
-		if (currentLine.startsWith(".field") ||
-		GETTER_OR_SETTER.matcher(currentLine).matches() ||
-		INVOKE_LINE.matcher(currentLine).matches()) {
-			return "NotAvailable";
-		}
-		
-		Matcher matcher = LABEL_DECLARATION.matcher(text);
-		
-		while (matcher.find()) {
-			int start = matcher.start();
-			int end = matcher.end();
-			
-			while (end < text.length() && !Character.isWhitespace(text.charAt(end))) {
-				end++;
-			}
-			
-			if (position >= start && position < end) {
-				return text.substring(start, Math.min(end, text.length()));
-			}
-		}
-		
-		Matcher lineMatcher = LABEL_DECLARATION.matcher(currentLine);
-		if (lineMatcher.find()) {
-			return lineMatcher.group();
-		}
-		
-		return "NotAvailable";
+		return TextActionGoToHelper.extractSmaliLabel(text, position);
 	}
 	
 	public static boolean isLink(String text) {
