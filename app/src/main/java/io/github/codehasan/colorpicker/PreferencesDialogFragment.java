@@ -1,6 +1,8 @@
 package io.github.codehasan.colorpicker;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -18,17 +20,19 @@ public class PreferencesDialogFragment extends DialogFragment {
     @NonNull
     @Override
     public AlertDialog onCreateDialog(Bundle savedInstanceState) {
+        View view = LayoutInflater.from(requireActivity()).inflate(R.layout.color_picker_settings, null);
         return new MaterialAlertDialogBuilder(requireActivity())
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setView(R.layout.color_picker_settings)
+                .setView(view)
                 .create();
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        if (getChildFragmentManager().findFragmentByTag(TAG_PREFERENCES) == null) {
+        if (isAdded() && getDialog() != null && getDialog().findViewById(R.id.fcv) != null
+                && getChildFragmentManager().findFragmentByTag(TAG_PREFERENCES) == null) {
             getChildFragmentManager().beginTransaction()
                     .replace(R.id.fcv, new PreferencesFragment(), TAG_PREFERENCES)
                     .commit();

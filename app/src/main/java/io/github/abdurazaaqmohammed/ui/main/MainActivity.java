@@ -842,16 +842,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         PreferencesDialogFragment dialogFragment = new PreferencesDialogFragment();
         dialogFragment.show(getSupportFragmentManager(), "preferences_dialog");
         handler.post(() -> {
-            AlertDialog ad = (AlertDialog) dialogFragment.requireDialog();
-            ((Toolbar) ad.findViewById(R.id.topAppBar)).setOnMenuItemClickListener(item -> {
-                if (item.getItemId() == R.id.menu_github) {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/codehasan/ScreenColorPicker")));
-                    return true;
-                }
-                return false;
-            });
+            if (isFinishing() || isDestroyed() || !dialogFragment.isAdded()) return;
+            android.app.Dialog raw = dialogFragment.getDialog();
+            if (!(raw instanceof AlertDialog ad)) return;
+            Toolbar topAppBar = ad.findViewById(R.id.topAppBar);
+            if (topAppBar != null) {
+                topAppBar.setOnMenuItemClickListener(item -> {
+                    if (item.getItemId() == R.id.menu_github) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/codehasan/ScreenColorPicker")));
+                        return true;
+                    }
+                    return false;
+                });
+            }
             boolean isRunning = ServiceState.getInstance().isRunning();
             TextView button = ad.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (button == null) return;
             button.setText(isRunning ? getString(R.string.color_stop) : getString(R.string.color_start));
             button.setOnClickListener(v -> {
                 ad.dismiss();
@@ -862,7 +868,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         return;
                     }
                     if (!ActivityExtensions.isNotificationGranted(MainActivity.this)) {
-                        requestNotificationPermission(() -> { });
+                        requestNotificationPermission(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                colorPickerLauncher.launch(mediaProjectionManager.createScreenCaptureIntent());
+                            }
+                        });
                         return;
                     }
                     colorPickerLauncher.launch(mediaProjectionManager.createScreenCaptureIntent());
@@ -891,8 +901,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void waitForAccessibilityService(int attempt) {
-        if (attempt >= 20 || isFinishing() || isDestroyed()
-                || AccessibilityMonitoringService.getInstance() != null) {
+        if (isFinishing() || isDestroyed()) return;
+        if (attempt >= 20 || AccessibilityMonitoringService.getInstance() != null) {
             startLayoutInspector();
             return;
         }
