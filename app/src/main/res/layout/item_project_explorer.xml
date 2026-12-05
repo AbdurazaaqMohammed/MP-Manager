@@ -24,13 +24,16 @@
             android:src="@drawable/baseline_insert_drive_file_24"
             app:tint="?attr/colorOnSurfaceVariant" />
 
-        <androidx.compose.ui.platform.ComposeView
+        <ImageView
             android:id="@+id/explorer_file_compose_icon"
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:clickable="false"
             android:focusable="false"
             android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_globe_transparent_interior"
+            app:tint="?attr/colorPrimary"
             android:visibility="gone" />
     </FrameLayout>
 

@@ -36,13 +36,16 @@
                     android:src="@drawable/ic_globe_24"
                     app:tint="?attr/colorPrimary" />
 
-                <androidx.compose.ui.platform.ComposeView
+                <ImageView
                     android:id="@+id/wp_item_compose_icon"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:clickable="false"
                     android:focusable="false"
                     android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_globe_transparent_interior"
+                    app:tint="?attr/colorPrimary"
                     android:visibility="gone" />
             </FrameLayout>
 
