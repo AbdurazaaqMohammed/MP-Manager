@@ -1299,6 +1299,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bottomBarExtraRow.setOnTouchListener(bottomBarTouchListener);
         }
         handler.post(this::maybePromptLegacyBottomBarReset);
+        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this, false));
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 
@@ -4547,7 +4548,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             BottomBarButtonCatalog.markLegacyResetPromptHandled(this);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        dialogUtil.getDialogBuilder()
                 .setTitle(R.string.bottom_bar_v2_reset_title)
                 .setMessage(R.string.bottom_bar_v2_reset_message)
                 .setCancelable(false)
