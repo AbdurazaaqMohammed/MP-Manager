@@ -380,7 +380,7 @@
     <string name="permissions_updated">Đã cập nhật quyền</string>
     <string name="invert_selection">Đảo ngược lựa chọn</string>
     <string name="playback_error">Lỗi phát lại</string>
-    <string name="buffering">Đang đệm: %1$d\%</string>
+    <string name="buffering">Đang đệm: %1$d%%</string>
     <string name="search_ex_paths">Đặt danh sách các đường dẫn cần loại khỏi phạm vi tìm kiếm, mỗi dòng một đường dẫn, ví dụ:\ncom/gms/\nandroidx/\nChú ý! Danh sách loại trừ chỉ có hiệu lực khi đường dẫn tìm kiếm trống hoặc là \"/\"!</string>
     <string name="dex_editor_plus">Dex Editor Plus</string>
     <string name="match_case">Phân biệt chữ hoa/thường</string>

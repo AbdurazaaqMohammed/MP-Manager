@@ -914,18 +914,33 @@ public class SettingsController {
                 "日本語", "한국어", "हिन्दी"};
         languageTv.setAdapter(dropdownAdapter(langLabels));
         String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
-        int selected = 0;
-        for (int i = 0; i < langTags.length; i++) {
-            if (langTags[i].equals(current)) {
-                selected = i;
-                break;
-            }
-        }
+        int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) ->
                 AppCompatDelegate.setApplicationLocales(langTags[pos].isEmpty()
                         ? LocaleListCompat.getEmptyLocaleList()
                         : LocaleListCompat.forLanguageTags(langTags[pos])));
+    }
+
+    private static int matchLocaleTagIndex(String[] langTags, String current) {
+        if (current == null || current.trim().isEmpty()) return 0;
+        String first = current.split(",", -1)[0].trim().replace('_', '-');
+        if (first.isEmpty()) return 0;
+        String lower = first.toLowerCase(java.util.Locale.US);
+        if (lower.startsWith("zh-hans") || "zh-cn".equals(lower) || "zh-sg".equals(lower)) {
+            first = "zh-CN";
+        } else if ("in".equals(lower) || lower.startsWith("in-")) {
+            first = "id";
+        }
+        for (int i = 1; i < langTags.length; i++) {
+            if (langTags[i].equalsIgnoreCase(first)) return i;
+        }
+        String primary = first.split("-", -1)[0];
+        if ("in".equalsIgnoreCase(primary)) primary = "id";
+        for (int i = 1; i < langTags.length; i++) {
+            if (langTags[i].equalsIgnoreCase(primary)) return i;
+        }
+        return 0;
     }
 
     /**

@@ -197,7 +197,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">مطلوب إذن التقاط الشاشة لأداة اختيار الألوان</string>
     <string name="tg">مناقشة تليجرام</string>
     <string name="enter_name">أدخل الاسم</string>
@@ -354,7 +355,7 @@
     <string name="permissions_updated">تم تحديث الأذونات</string>
     <string name="invert_selection">عكس التحديد</string>
     <string name="playback_error">خطأ في التشغيل</string>
-    <string name="buffering">تخزين مؤقت: %1$d\%</string>
+    <string name="buffering">تخزين مؤقت: %1$d%%</string>
     <string name="search_ex_paths">قم بتعيين قائمة بالمسارات التي يجب استبعادها من نطاق البحث، مسار واحد في كل سطر، على سبيل المثال:\ncom/gms/\nandroidx/\nانتباه! قائمة الاستبعاد لا تعمل إلا عندما يكون مسار البحث فارغاً أو \"/\"!</string>
     <string name="dex_editor_plus">محرر Dex بلس</string>
     <string name="match_case">تطابق حالة الأحرف</string>

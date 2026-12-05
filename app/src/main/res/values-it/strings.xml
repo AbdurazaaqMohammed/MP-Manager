@@ -384,7 +384,7 @@
 <string name="permissions_updated">Autorizzazioni aggiornate</string>
 <string name="invert_selection">Inverti selezione</string>
 <string name="playback_error">Errore di riproduzione</string>
-<string name="buffering">Buffering: %1$d\%</string>
+<string name="buffering">Buffering: %1$d%%</string>
 <string name="search_ex_paths">Imposta un elenco di percorsi da escludere dall\'ambito di ricerca, uno per riga, ad esempio:\ncom/gms/\nandroidx/\nAttenzione! L\'elenco di esclusione ha effetto solo quando il percorso di ricerca è vuoto o \"/\"!</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">Maiuscole/minuscole</string>

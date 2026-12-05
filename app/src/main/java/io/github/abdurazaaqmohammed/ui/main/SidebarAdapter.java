@@ -408,8 +408,9 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             try {
                 icon = tool.iconRes(context);
             } catch (Exception e) {
-                icon = R.drawable.tools_24px;
+                icon = 0;
             }
+            if (icon == 0) icon = R.drawable.tools_24px;
             SidebarEntry entry = new SidebarEntry(EntryType.TOOL, "plugins", id, label,
                     icon, null, null);
             if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
@@ -441,8 +442,9 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             try {
                 icon = plugin.iconRes(context);
             } catch (Exception e) {
-                icon = R.drawable.tools_24px;
+                icon = 0;
             }
+            if (icon == 0) icon = R.drawable.tools_24px;
             SidebarEntry entry = new SidebarEntry(EntryType.TOOL, "plugins", id, label,
                     icon, null, null);
             if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);

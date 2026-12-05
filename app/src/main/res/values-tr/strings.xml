@@ -215,7 +215,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">Renk seçici için ekran yakalama izni gerekiyor</string>
     <string name="tg">Telegram Tartışma Grubu</string>
     <string name="enter_name">Ad girin</string>
@@ -388,7 +389,7 @@
     <string name="permissions_updated">İzinler güncellendi</string>
     <string name="invert_selection">Seçimi Tersine Çevir</string>
     <string name="playback_error">Oynatma hatası</string>
-    <string name="buffering">Ara belleğe alınıyor: %1$d\%</string>
+    <string name="buffering">Ara belleğe alınıyor: %1$d%%</string>
     <string name="search_ex_paths">Arama aralığından hariç tutulması gereken yolların bir listesini her satıra bir tane olacak şekilde ayarlayın, örneğin:\ncom/gms/\nandroidx/\nDikkat! Hariç tutma listesi yalnızca arama yolu boş veya \"/\" olduğunda etkili olur!</string>
     <string name="dex_editor_plus">Dex Düzenleyici Plus</string>
     <string name="match_case">Büyük/küçük harf eşleştir</string>

@@ -171,7 +171,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">取色器需要屏幕捕获权限</string>
     <string name="tg">Telegram 讨论</string>
     <string name="enter_name">输入名称</string>
@@ -302,8 +303,8 @@
     <string name="permissions_updated">权限已更新</string>
     <string name="invert_selection">反选</string>
     <string name="playback_error">播放错误</string>
-    <string name="buffering">缓冲中：%1$d\%</string>
-    <string name="search_ex_paths">设置需要从搜索范围中排除的路径列表，每行一个，例如：\ncom/gms/\nandroidx/\n注意！排除列表仅在搜索路径为空或 "/" 时生效！</string>
+    <string name="buffering">缓冲中：%1$d%%</string>
+    <string name="search_ex_paths">设置需要从搜索范围中排除的路径列表，每行一个，例如：\ncom/gms/\nandroidx/\n注意！排除列表仅在搜索路径为空或 \"/\" 时生效！</string>
     <string name="dex_editor_plus">Dex 编辑器 Plus</string>
     <string name="match_case">区分大小写</string>
     <string name="replace_with">替换为</string>

@@ -399,7 +399,7 @@
     <string name="permissions_updated">Permissions updated</string>
     <string name="invert_selection">Invert Selection</string>
     <string name="playback_error">Playback error</string>
-    <string name="buffering">Buffering: %1$d\%</string>
+    <string name="buffering">Buffering: %1$d%%</string>
     <string name="search_ex_paths">Set a list of paths that need to be excluded from the search range, one per line, for example:\ncom/gms/\nandroidx/\nAttention! The exclusion list only takes effect when the search path is empty or \"/\"!</string>
     <string name="dex_editor_plus">Dex Editor Plus</string>
     <string name="match_case">Match case</string>

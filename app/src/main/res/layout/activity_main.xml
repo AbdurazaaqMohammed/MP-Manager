@@ -17,7 +17,8 @@
             <LinearLayout
                 android:id="@+id/topBar"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/mp_toolbar_height"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/mp_toolbar_height"
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/mp_content_padding"
                 android:paddingEnd="@dimen/mp_content_padding"
