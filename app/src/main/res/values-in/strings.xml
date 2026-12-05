@@ -381,7 +381,7 @@
     <string name="permissions_updated">Izin diperbarui</string>
     <string name="invert_selection">Balikkan Pilihan</string>
     <string name="playback_error">Kesalahan pemutaran</string>
-    <string name="buffering">Membuffer: %1$d\%</string>
+<string name="buffering">Membuffer: %1$d%%</string>
     <string name="search_ex_paths">Tetapkan daftar jalur yang perlu dikecualikan dari rentang pencarian, satu per baris, misalnya:\ncom/gms/\nandroidx/\nPerhatian! Daftar pengecualian hanya berlaku saat jalur pencarian kosong atau \"/\"!</string>
     <string name="dex_editor_plus">Dex Editor Plus</string>
     <string name="match_case">Cocokkan huruf besar/kecil</string>

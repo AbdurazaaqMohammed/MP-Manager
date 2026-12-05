@@ -384,7 +384,7 @@
 <string name="permissions_updated">권한이 업데이트되었습니다</string>
 <string name="invert_selection">선택 반전</string>
 <string name="playback_error">재생 오류</string>
-<string name="buffering">버퍼링: %1$d\%</string>
+<string name="buffering">버퍼링: %1$d%%</string>
 <string name="search_ex_paths">검색 범위에서 제외할 경로 목록을 설정하세요. 한 줄에 하나씩 입력합니다. 예:\ncom/gms/\nandroidx/\n주의! 제외 목록은 검색 경로가 비어 있거나 \"/\"일 때만 적용됩니다!</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">대/소문자 구분</string>

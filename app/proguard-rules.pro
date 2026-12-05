@@ -232,3 +232,7 @@
 -keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor { *; }
 -keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor$IndentGuideRenderer { *; }
 -keep class com.caverock.androidsvg.** { *; }
+-keep class org.videolan.libvlc.** { *; }
+# CodecPackManager sets the pinned binding's native-load latch after absolute-path
+# loading. Its stock loader searches bundled JNI libraries and exits on failure.
+-keep class org.videolan.libvlc.LibVLC { private static boolean sLoaded; }

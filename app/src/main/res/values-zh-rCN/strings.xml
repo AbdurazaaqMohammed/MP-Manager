@@ -302,7 +302,7 @@
     <string name="permissions_updated">权限已更新</string>
     <string name="invert_selection">反选</string>
     <string name="playback_error">播放错误</string>
-    <string name="buffering">缓冲中：%1$d\%</string>
+    <string name="buffering">缓冲中：%1$d%%</string>
     <string name="search_ex_paths">设置需要从搜索范围中排除的路径列表，每行一个，例如：\ncom/gms/\nandroidx/\n注意！排除列表仅在搜索路径为空或 "/" 时生效！</string>
     <string name="dex_editor_plus">Dex 编辑器 Plus</string>
     <string name="match_case">区分大小写</string>

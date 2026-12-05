@@ -384,7 +384,7 @@
 <string name="permissions_updated">अनुमतियाँ अपडेट की गईं</string>
 <string name="invert_selection">चयन उलटें</string>
 <string name="playback_error">प्लेबैक त्रुटि</string>
-<string name="buffering">बफ़रिंग: %1$d\%</string>
+<string name="buffering">बफ़रिंग: %1$d%%</string>
 <string name="search_ex_paths">खोज दायरे से बाहर रखने के लिए पथों की सूची सेट करें, प्रति पंक्ति एक, जैसे:\ncom/gms/\nandroidx/\nध्यान दें! बहिष्करण सूची केवल तभी लागू होती है जब खोज पथ खाली हो या \"/\" हो!</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">अक्षर मेल खाएँ</string>

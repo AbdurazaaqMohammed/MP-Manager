@@ -354,7 +354,7 @@
     <string name="permissions_updated">تم تحديث الأذونات</string>
     <string name="invert_selection">عكس التحديد</string>
     <string name="playback_error">خطأ في التشغيل</string>
-    <string name="buffering">تخزين مؤقت: %1$d\%</string>
+<string name="buffering">تخزين مؤقت: %1$d%%</string>
     <string name="search_ex_paths">قم بتعيين قائمة بالمسارات التي يجب استبعادها من نطاق البحث، مسار واحد في كل سطر، على سبيل المثال:\ncom/gms/\nandroidx/\nانتباه! قائمة الاستبعاد لا تعمل إلا عندما يكون مسار البحث فارغاً أو \"/\"!</string>
     <string name="dex_editor_plus">محرر Dex بلس</string>
     <string name="match_case">تطابق حالة الأحرف</string>

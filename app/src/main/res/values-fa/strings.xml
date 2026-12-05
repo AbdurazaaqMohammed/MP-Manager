@@ -126,7 +126,7 @@
     <string name="border_format">حاشیه: %s</string>
     <string name="border_width_dp">عرض حاشیه (dp)</string>
     <string name="bottom">پایین</string>
-    <string name="buffering">میانگیری: %1$d%</string>
+    <string name="buffering">میانگیری: %1$d%%</string>
     <string name="buffering_label">در حال میانگیری…</string>
     <string name="build_options">گزینه‌های ساخت</string>
     <string name="button">دکمه</string>

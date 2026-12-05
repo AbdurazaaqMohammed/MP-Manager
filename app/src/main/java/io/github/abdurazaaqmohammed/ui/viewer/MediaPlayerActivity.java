@@ -77,6 +77,12 @@ public class MediaPlayerActivity extends BaseActivity implements
     private boolean controlsVisible = true;
     private boolean userIsSeeking;
     private boolean pausedForBackground;
+    private boolean codecBusy;
+    private MediaItem codecPromptedItem;
+    private AlertDialog codecProgressDialog;
+    private java.util.concurrent.Future<?> codecTask;
+    private int codecGeneration;
+    private MediaItem pendingSoftwareItem;
     private int videoW;
     private int videoH;
     private int aspectMode;
@@ -598,9 +604,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                     bufferingIndicator.setVisibility(View.VISIBLE);
                     break;
                 case ERROR:
+                    bufferingIndicator.setVisibility(View.GONE);
                     errorMessage.setVisibility(View.VISIBLE);
                     errorMessage.setText(R.string.playback_error);
                     showControls();
+                    offerSoftwareDecoder();
                     break;
                 case ENDED:
                     break;
@@ -719,6 +727,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                 bufferingIndicator.setVisibility(View.GONE);
             }
         });
+    }
+
+    @Override
+    public void onSoftwareDecoderSuggested(MediaItem item) {
+        AppExecutors.runOnUiIfAlive(MediaPlayerActivity.this, this::offerSoftwareDecoder);
     }
 
     @Override
@@ -982,6 +995,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         String[] items = {getString(R.string.keep_screen_on, (playerManager.isKeepScreenOn() ? "ON" : "OFF")),
                 getString(R.string.skip_duration_X, (playerManager.getSkipDuration() / 1000)),
                 getString(R.string.subtitles_X, subState),
+                getString(playerManager.isUsingSoftwareDecoder() ? R.string.codec_use_device : R.string.codec_use_software),
                 getString(R.string.close_player)};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.player_settings)
@@ -1004,9 +1018,121 @@ public class MediaPlayerActivity extends BaseActivity implements
                                     }).show();
                             break;
                         case 2: showSubtitlesDialog(); break;
-                        case 3: finish(); break;
+                        case 3:
+                            if (playerManager.isUsingSoftwareDecoder()) playerManager.retryWithDeviceDecoder();
+                            else showSoftwareDecoderDialog();
+                            break;
+                        case 4: finish(); break;
                     }
                 }).show();
+    }
+
+    private void offerSoftwareDecoder() {
+        MediaItem item = playerManager.getCurrentItem();
+        // PlayerManager loads cached codecs automatically, including after a
+        // process restart. Only a missing pack needs download consent.
+        if (CodecPackManager.isLoaded() || CodecPackManager.isInstalled(this)) return;
+        if (!codecBusy && item != null && item != codecPromptedItem
+                && playerManager.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()) {
+            codecPromptedItem = item;
+            showSoftwareDecoderDialog();
+        }
+    }
+
+    private void showSoftwareDecoderDialog() {
+        if (codecBusy || playerManager.getCurrentItem() == null) return;
+        final MediaItem offered = playerManager.getCurrentItem();
+        final boolean available = CodecPackManager.isInstalled(this) || CodecPackManager.isLoaded();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.codec_title)
+                .setMessage(available ? R.string.codec_installed_message : R.string.codec_download_message)
+                .setNeutralButton(R.string.codec_license, (dialog, which) -> showCodecLicense())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(available ? R.string.codec_use_software : R.string.download, (dialog, which) -> {
+                    if (playerManager.getCurrentItem() == offered) loadSoftwareDecoder(!available);
+                })
+                .show();
+    }
+
+    private void showCodecLicense() {
+        try (java.io.InputStream input = getAssets().open("LGPL-2.1.txt")) {
+            java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            String notice = "LibVLC 3.7.8 — VideoLAN and VLC authors\n"
+                    + "https://code.videolan.org/videolan/libvlcjni\n"
+                    + "https://code.videolan.org/videolan/vlc\n\n"
+                    + output.toString("UTF-8");
+            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.codec_license).setMessage(notice)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null) {
+                android.text.util.Linkify.addLinks(message, android.text.util.Linkify.WEB_URLS);
+                message.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+            }
+        } catch (java.io.IOException e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show(); }
+    }
+
+    private void loadSoftwareDecoder(boolean allowDownload) {
+        if (codecBusy) return;
+        final MediaItem requested = playerManager.getCurrentItem();
+        if (requested == null) return;
+        codecBusy = true;
+        final int generation = ++codecGeneration;
+        codecProgressDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.codec_use_software)
+                .setMessage(allowDownload ? R.string.codec_downloading : R.string.codec_loading)
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+                    codecGeneration++;
+                    if (codecTask != null) codecTask.cancel(true);
+                    codecBusy = false;
+                    codecProgressDialog = null;
+                }).setCancelable(false).show();
+        android.content.Context app = getApplicationContext();
+        java.util.concurrent.atomic.AtomicInteger lastPercent = new java.util.concurrent.atomic.AtomicInteger(-1);
+        codecTask = AppExecutors.io().submit(() -> {
+            String failure = null;
+            try {
+                CodecPackManager.ensureLoaded(app, allowDownload, (done, total) -> {
+                    int percent = (int) (done * 100 / total);
+                    if (lastPercent.getAndSet(percent) != percent) {
+                        AppExecutors.runOnUiIfAlive(this, () -> {
+                            if (generation == codecGeneration && codecProgressDialog != null) {
+                                codecProgressDialog.setMessage(percent == 100 ? getString(R.string.codec_loading)
+                                        : getString(R.string.codec_download_progress, percent));
+                            }
+                        });
+                    }
+                });
+            } catch (Exception | LinkageError e) { failure = e.getMessage() != null ? e.getMessage() : e.toString(); }
+            final String error = failure;
+            final boolean cancelled = Thread.currentThread().isInterrupted();
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (generation != codecGeneration) return;
+                codecBusy = false;
+                if (codecProgressDialog != null) codecProgressDialog.dismiss();
+                codecProgressDialog = null;
+                if (cancelled) return;
+                if (error == null) {
+                    // A download may outlive a queue change; never restart a different item.
+                    if (playerManager.getCurrentItem() == requested
+                            && playerManager.getState() != PlayerManager.PlayState.STOPPED) {
+                        if (playerManager.isUIVisible() || !requested.isVideo || playerManager.isVideoBackgroundPlay()) {
+                            playerManager.retryWithSoftwareDecoder();
+                        } else pendingSoftwareItem = requested;
+                    }
+                } else {
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.codec_failed)
+                            .setMessage(error)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.codec_download_again, (d, w) -> loadSoftwareDecoder(true))
+                            .show();
+                }
+            });
+        });
     }
 
     @Override
@@ -1066,6 +1192,11 @@ public class MediaPlayerActivity extends BaseActivity implements
     protected void onResume() {
         super.onResume();
         playerManager.incrementUIVisible();
+        if (pendingSoftwareItem != null) {
+            if (pendingSoftwareItem == playerManager.getCurrentItem()
+                    && playerManager.getState() != PlayerManager.PlayState.STOPPED) playerManager.retryWithSoftwareDecoder();
+            pendingSoftwareItem = null;
+        }
         playerManager.registerCallback(this);
         updateUIForCurrentItem();
         updateControlsState();
@@ -1076,6 +1207,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
         startService(new Intent(this, MusicService.class));
         videoContainer.post(this::fitVideo);
+        if (playerManager.getState() == PlayerManager.PlayState.ERROR) offerSoftwareDecoder();
     }
 
     private void stopPlaybackAndService() {
@@ -1115,6 +1247,9 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     @Override
     protected void onDestroy() {
+        codecGeneration++;
+        if (codecTask != null) codecTask.cancel(true);
+        if (codecProgressDialog != null) codecProgressDialog.dismiss();
         playerManager.unregisterCallback(this);
         playerManager.unregisterSubtitleListener(this);
         playerManager.setVideoSizeChangedListener(null);

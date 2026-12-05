@@ -1,0 +1,48 @@
+// Keep LibVLC's Java API/resources, but never put its large native codecs in an APK.
+// The exact same pinned artifact is verified and extracted on demand by CodecPackManager.
+import org.gradle.api.artifacts.transform.TransformAction
+import org.gradle.api.artifacts.transform.TransformParameters
+import org.gradle.api.artifacts.transform.InputArtifact
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.file.FileSystemLocation
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
+
+abstract class LibVlcBindingsOnly implements TransformAction<TransformParameters.None> {
+    @InputArtifact
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract Provider<FileSystemLocation> getInputArtifact()
+
+    void transform(org.gradle.api.artifacts.transform.TransformOutputs outputs) {
+        def input = inputArtifact.get().asFile
+        def output = outputs.file('libvlc-bindings.aar')
+        new ZipFile(input).withCloseable { zip ->
+            new ZipOutputStream(new FileOutputStream(output)).withCloseable { out ->
+                zip.entries().each { entry ->
+                    if (!entry.name.startsWith('jni/') && !entry.directory) {
+                        out.putNextEntry(new ZipEntry(entry.name))
+                        zip.getInputStream(entry).withCloseable { stream -> stream.transferTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+        }
+    }
+}
+
+def bindingsOnly = Attribute.of('mp.libvlc.bindings-only', Boolean)
+dependencies {
+    attributesSchema.attribute(bindingsOnly)
+    artifactTypes.maybeCreate('aar').attributes.attribute(bindingsOnly, false)
+    registerTransform(LibVlcBindingsOnly) {
+        from.attribute(Attribute.of('artifactType', String), 'aar').attribute(bindingsOnly, false)
+        to.attribute(Attribute.of('artifactType', String), 'aar').attribute(bindingsOnly, true)
+    }
+    implementation('org.videolan.android:libvlc-all:3.7.8') {
+        attributes { attribute(bindingsOnly, true) }
+    }
+}

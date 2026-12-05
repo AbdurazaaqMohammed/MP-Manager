@@ -304,7 +304,7 @@
     <string name="permissions_updated">Permisos actualizados</string>
     <string name="invert_selection">Invertir selección</string>
     <string name="playback_error">Error de reproducción</string>
-    <string name="buffering">En búfer: %1$d\%</string>
+    <string name="buffering">En búfer: %1$d%%</string>
     <string name="search_ex_paths">Establece una lista de rutas que deben excluirse del rango de búsqueda, una por línea, por ejemplo:\ncom/gms/\nandroidx/\n¡Atención! ¡La lista de exclusión solo tiene efecto cuando la ruta de búsqueda está vacía o es \"/\"!</string>
     <string name="dex_editor_plus">Editor Dex Plus</string>
     <string name="match_case">Distinguir mayúsculas</string>

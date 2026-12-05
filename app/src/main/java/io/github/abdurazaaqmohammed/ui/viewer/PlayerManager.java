@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaCodecList;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -37,7 +40,11 @@ public class PlayerManager {
     private static PlayerManager instance;
 
     private final Context appContext;
-    private MediaPlayer mediaPlayer;
+    private PlaybackEngine mediaPlayer;
+    private final java.util.Set<String> softwarePaths = new java.util.HashSet<>();
+    private boolean softwareRetryAvailable;
+    private int playGeneration;
+    private int softwareLoadGeneration = -1;
     private PlayState state = PlayState.IDLE;
     private List<MediaItem> queue = new ArrayList<>();
     private int currentIndex = -1;
@@ -75,6 +82,7 @@ public class PlayerManager {
         void onMediaItemChanged(MediaItem item);
         void onError(String message);
         void onBufferUpdate(int percent);
+        default void onSoftwareDecoderSuggested(MediaItem item) {}
     }
 
     /** One selectable subtitle track (embedded or external sidecar). */
@@ -141,6 +149,7 @@ public class PlayerManager {
     }
 
     public List<SubtitleTrack> getSubtitleTracks() {
+        if (mediaPlayer != null && mediaPlayer.isSoftware()) refreshSubtitleTracks(mediaPlayer, -1, null);
         return new ArrayList<>(subtitleTracks);
     }
 
@@ -150,6 +159,7 @@ public class PlayerManager {
 
     public void setSubtitlesEnabled(boolean enabled) {
         subtitlesEnabled = enabled;
+        if (!enabled && mediaPlayer != null) mediaPlayer.disableSoftwareSubtitles();
         saveSettings();
         if (!enabled) {
             lastExternalCue = null;
@@ -168,7 +178,7 @@ public class PlayerManager {
         saveSettings();
         if (autoLoad) {
             MediaItem item = getCurrentItem();
-            MediaPlayer mp = mediaPlayer;
+            PlaybackEngine mp = mediaPlayer;
             if (item != null && item.isVideo && mp != null
                     && (state == PlayState.PLAYING || state == PlayState.PAUSED
                         || state == PlayState.PREPARING)) {
@@ -183,6 +193,7 @@ public class PlayerManager {
 
     public void setSubtitleDelayMs(int delayMs) {
         subtitleDelayMs = Math.max(-5000, Math.min(5000, delayMs));
+        if (mediaPlayer != null) mediaPlayer.setSubtitleDelay(subtitleDelayMs);
         saveSettings();
         updateExternalCue(true);
     }
@@ -210,7 +221,7 @@ public class PlayerManager {
         selectedSubtitleTrack = playerTrackIndex;
         subtitlesEnabled = true;
         saveSettings();
-        MediaPlayer mp = mediaPlayer;
+        PlaybackEngine mp = mediaPlayer;
         if (mp != null && playerTrackIndex >= 0) {
             try {
                 mp.selectTrack(playerTrackIndex);
@@ -225,8 +236,9 @@ public class PlayerManager {
 
     /** Deselects framework subtitle tracks so external cues render alone. */
     private void deselectEmbeddedTracks() {
-        MediaPlayer mp = mediaPlayer;
+        PlaybackEngine mp = mediaPlayer;
         if (mp == null) return;
+        mp.disableSoftwareSubtitles();
         try {
             MediaPlayer.TrackInfo[] infos = mp.getTrackInfo();
             if (infos == null) return;
@@ -301,7 +313,7 @@ public class PlayerManager {
                     saveSettings();
                     deselectEmbeddedTracks();
                 }
-                MediaPlayer mp = mediaPlayer;
+                PlaybackEngine mp = mediaPlayer;
                 if (mp != null) refreshSubtitleTracks(mp, -1, null);
                 else notifySubtitleTracksChanged();
                 updateExternalCue(true);
@@ -310,12 +322,13 @@ public class PlayerManager {
     }
 
     /** Rebuilds the track list; external sidecar is always listed first. */
-    private void refreshSubtitleTracks(MediaPlayer mp, int externalIndex, String externalLabel) {
+    private void refreshSubtitleTracks(PlaybackEngine mp, int externalIndex, String externalLabel) {
         List<SubtitleTrack> tracks = new ArrayList<>();
         String extLabel = externalLabel != null ? externalLabel : activeExternalLabel;
         if (hasExternalCues() && extLabel != null) {
             tracks.add(new SubtitleTrack(EXTERNAL_TRACK_INDEX, extLabel, true));
         }
+        tracks.addAll(mp.softwareSubtitleTracks());
         try {
             MediaPlayer.TrackInfo[] infos = mp.getTrackInfo();
             if (infos != null) {
@@ -461,7 +474,27 @@ public class PlayerManager {
     }
 
     public MediaPlayer getMediaPlayer() {
-        return mediaPlayer;
+        return mediaPlayer == null ? null : mediaPlayer.platformPlayer();
+    }
+
+    public boolean isUsingSoftwareDecoder() { return mediaPlayer != null && mediaPlayer.isSoftware(); }
+    public boolean canRetryWithSoftwareDecoder() { return softwareRetryAvailable; }
+
+    /** Called after explicit user consent and successful off-thread native loading. */
+    public void retryWithSoftwareDecoder() {
+        MediaItem item = getCurrentItem();
+        if (item == null || !CodecPackManager.isLoaded()) return;
+        resumePosition = Math.max(resumePosition, getCurrentPosition());
+        softwarePaths.add(item.uri.toString());
+        playCurrent();
+    }
+
+    public void retryWithDeviceDecoder() {
+        MediaItem item = getCurrentItem();
+        if (item == null) return;
+        resumePosition = getCurrentPosition();
+        softwarePaths.remove(item.uri.toString());
+        playCurrent();
     }
 
     public PlayState getState() { return state; }
@@ -767,13 +800,11 @@ public class PlayerManager {
     }
 
     public void stop() {
+        ++playGeneration;
+        softwareRetryAvailable = false;
         stopProgressUpdater();
         if (mediaPlayer != null) {
-            try {
-                mediaPlayer.stop();
-                mediaPlayer.reset();
-                mediaPlayer.release();
-            } catch (Exception ignored) {}
+            releasePlayer(mediaPlayer);
             mediaPlayer = null;
         }
         abandonAudioFocus();
@@ -850,17 +881,30 @@ public class PlayerManager {
         if (currentIndex < 0 || currentIndex >= queue.size()) return;
         MediaItem item = queue.get(currentIndex);
         isVideo = item.isVideo;
+        softwareRetryAvailable = false;
+        lastVideoWidth = lastVideoHeight = 0;
+        int generation = ++playGeneration;
+
+        if (item.isVideo) probeDevicePlayability(item, generation);
 
         stopProgressUpdater();
         abandonAudioFocus();
 
         // Create new player BEFORE releasing the old one
-        MediaPlayer newPlayer = new MediaPlayer();
-        MediaPlayer oldPlayer = mediaPlayer;
+        PlaybackEngine newPlayer;
+        try {
+            newPlayer = new PlaybackEngine(appContext, CodecPackManager.isLoaded()
+                    && softwarePaths.contains(item.uri.toString()));
+        } catch (RuntimeException | LinkageError e) {
+            notifyError("Cannot initialize decoder: " + e.getMessage());
+            notifyState(PlayState.ERROR);
+            return;
+        }
+        PlaybackEngine oldPlayer = mediaPlayer;
         mediaPlayer = newPlayer;
 
         if (oldPlayer != null) {
-            try { oldPlayer.stop(); oldPlayer.reset(); oldPlayer.release(); } catch (Exception ignored) {}
+            releasePlayer(oldPlayer);
         }
         notifyState(PlayState.STOPPED);
 
@@ -869,6 +913,7 @@ public class PlayerManager {
                 .setContentType(item.isVideo ? AudioAttributes.CONTENT_TYPE_MOVIE : AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build());
 
+        newPlayer.setVideoSource(isVideo);
         if (videoSurface != null && isVideo) newPlayer.setSurface(videoSurface);
 
         resetSubtitlesForNewItem();
@@ -885,13 +930,15 @@ public class PlayerManager {
         });
 
         newPlayer.setOnPreparedListener(mp -> {
-            if (mp != mediaPlayer) return;
+            if (mp != mediaPlayer || softwareLoadGeneration == playGeneration) return;
             if (resumePosition > 0 && resumePosition < mp.getDuration()) mp.seekTo(resumePosition);
             resumePosition = 0;
             if (isVideo) {
                 refreshSubtitleTracks(mp, -1, null);
                 maybeAutoLoadExternal(item);
             }
+            if (!subtitlesEnabled) mp.disableSoftwareSubtitles();
+            mp.setSubtitleDelay(subtitleDelayMs);
             requestAudioFocus();
             mp.setVolume(isMuted ? 0 : volumeLeft, isMuted ? 0 : volumeRight);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && playbackSpeed != 1f) {
@@ -919,14 +966,14 @@ public class PlayerManager {
         });
         newPlayer.setOnErrorListener((mp, what, extra) -> {
             if (mp != mediaPlayer) return true;
-            //notifyError("Media error: " + what + " / " + extra);
-            notifyState(PlayState.ERROR);
+            handleDecoderFailure(mp);
             return true;
         });
         newPlayer.setOnInfoListener((mp, what, extra) -> {
             if (mp != mediaPlayer) return false;
             if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) notifyBuffer(0);
             else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) notifyBuffer(100);
+            else if (what == MediaPlayer.MEDIA_INFO_VIDEO_NOT_PLAYING) handleDecoderFailure(mp);
             return false;
         });
         newPlayer.setOnVideoSizeChangedListener((mp, w, h) -> {
@@ -944,15 +991,109 @@ public class PlayerManager {
         } catch (IOException | IllegalStateException e) {
             if (newPlayer == mediaPlayer) {
                 notifyError("Cannot play file: " + e.getMessage());
-                notifyState(PlayState.ERROR);
+                handleDecoderFailure(newPlayer);
             }
         }
     }
 
+    /** Probe the video track off-thread so unsupported formats can be offered before playback fails. */
+    private void probeDevicePlayability(MediaItem item, int generation) {
+        AppExecutors.io().execute(() -> {
+            if (!needsSoftwareDecoder(item)) return;
+            handler.post(() -> {
+                if (generation != playGeneration || item != getCurrentItem()
+                        || mediaPlayer == null || mediaPlayer.isSoftware()) return;
+                softwareRetryAvailable = true;
+                useInstalledSoftwareDecoderOrSuggest();
+            });
+        });
+    }
+
+    /** Installed codecs are reused without network access or another consent dialog. */
+    private void useInstalledSoftwareDecoderOrSuggest() {
+        if (softwareLoadGeneration == playGeneration) return;
+        if (CodecPackManager.isLoaded()) {
+            retryWithSoftwareDecoder();
+            return;
+        }
+        if (!CodecPackManager.isInstalled(appContext)) {
+            for (PlaybackCallback cb : new ArrayList<>(callbacks)) cb.onSoftwareDecoderSuggested(getCurrentItem());
+            return;
+        }
+        final int generation = playGeneration;
+        softwareLoadGeneration = generation;
+        stopProgressUpdater();
+        if (state == PlayState.PLAYING) {
+            resumePosition = Math.max(resumePosition, getCurrentPosition());
+            mediaPlayer.pause();
+        }
+        notifyState(PlayState.PREPARING);
+        AppExecutors.io().execute(() -> {
+            String error = null;
+            try { CodecPackManager.ensureLoaded(appContext, false, null); }
+            catch (Exception | LinkageError e) { error = e.getMessage(); }
+            final String failure = error;
+            handler.post(() -> {
+                if (generation != playGeneration) return;
+                softwareLoadGeneration = -1;
+                if (CodecPackManager.isLoaded()) retryWithSoftwareDecoder();
+                else {
+                    notifyError(failure != null ? failure : "Cannot load installed software codecs");
+                    notifyState(PlayState.ERROR);
+                }
+            });
+        });
+    }
+
+    private boolean needsSoftwareDecoder(MediaItem item) {
+        MediaExtractor extractor = new MediaExtractor();
+        boolean foundVideoTrack = false;
+        boolean foundUnknownTrack = false;
+        try {
+            if (item.path != null) extractor.setDataSource(item.path);
+            else extractor.setDataSource(appContext, item.uri, null);
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                MediaFormat format = extractor.getTrackFormat(i);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("video/")) {
+                    foundVideoTrack = true;
+                    if (new MediaCodecList(MediaCodecList.ALL_CODECS).findDecoderForFormat(format) == null) return true;
+                } else if ("application/octet-stream".equals(mime)) {
+                    // Some older extractors expose an unsupported video sample
+                    // entry as an opaque track instead of reporting video/av01.
+                    foundUnknownTrack = true;
+                }
+            }
+        } catch (Exception ignored) {
+            // Let the normal player expose inaccessible, corrupt or unknown media errors.
+        } finally {
+            extractor.release();
+        }
+        return item.isVideo && !foundVideoTrack && foundUnknownTrack;
+    }
+
     /** Lists embedded tracks; external sidecars load via maybeAutoLoadExternal. */
-    private void setupSubtitles(MediaPlayer mp, MediaItem item) {
+    private void setupSubtitles(PlaybackEngine mp, MediaItem item) {
         refreshSubtitleTracks(mp, -1, null);
         maybeAutoLoadExternal(item);
+    }
+
+    private void handleDecoderFailure(PlaybackEngine failed) {
+        if (failed != mediaPlayer || softwareLoadGeneration == playGeneration
+                || state == PlayState.ERROR) return;
+        stopProgressUpdater();
+        resumePosition = Math.max(resumePosition, getCurrentPosition());
+        abandonAudioFocus();
+        softwareRetryAvailable = !failed.isSoftware();
+        notifyState(PlayState.ERROR);
+        if (softwareRetryAvailable) {
+            // Leave the failed framework callback before replacing its player.
+            handler.post(() -> { if (failed == mediaPlayer) useInstalledSoftwareDecoderOrSuggest(); });
+        }
+    }
+
+    private void releasePlayer(PlaybackEngine player) {
+        try { player.release(); } catch (RuntimeException ignored) {}
     }
 
     private void requestAudioFocus() {
@@ -1091,7 +1232,10 @@ public class PlayerManager {
             String d = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             if (d != null) try { duration = Long.parseLong(d); } catch (NumberFormatException ignored) {}
             String mime = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE);
-            if (mime != null) isVideo = mime.startsWith("video/");
+            // Android 7 reports some unsupported video sample entries (AV1 in
+            // MP4 is one example) as application/octet-stream. Do not erase
+            // the reliable video-extension classification in that case.
+            if (mime != null && mime.startsWith("video/")) isVideo = true;
             mmr.release();
         } catch (Exception ignored) { try { mmr.release(); } catch (Exception ignored2) {} }
         if (title == null || title.isEmpty()) {
