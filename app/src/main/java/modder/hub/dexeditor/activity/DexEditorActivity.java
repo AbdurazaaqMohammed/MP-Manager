@@ -3094,34 +3094,42 @@ public class DexEditorActivity extends BaseActivity {
 
     public void decompileMethodToJava(String className, String methodName) {
         String code = null;
-        for (EditorTab tab : tabs) {
+        for (int i = 0; i < tabs.size(); i++) {
+            EditorTab tab = tabs.get(i);
             if (tab.className.equals(className) && tab.type == 0) {
-                code = tab.content;
+                UnifiedEditorFragment frag = getFragmentAtIndex(i);
+                code = (frag != null && frag.getEditor() != null) ? frag.getCode() : tab.content;
                 break;
             }
         }
-        if (code == null && classTree != null) {
-            ClassDef def = classTree.classMap.get(className);
-            if (def != null) {
-                try {
-                    code = classTree.getPureSmaliFromClassDef(def);
-                } catch (Exception ignored) {}
-            }
+        if (code == null) {
+            try {
+                code = readClassSmaliFromTree(className);
+            } catch (Exception ignored) {}
         }
         if (code == null) {
             Extensions.showMessage(this, "Class not found");
             return;
         }
 
-        String title = SmaliHelper.extractSimpleName(className) + ".java";
+        String methodSmali = !TextUtils.isEmpty(methodName)
+                ? SmaliMethodBody.extractMethodSmali(code, methodName) : "";
+        final boolean hasMethod = !methodSmali.isEmpty();
+        final String resolvedMethodName = hasMethod ? methodName : null;
+        final String title = hasMethod
+                ? SmaliHelper.extractSimpleName(className) + "." + methodName + ".java"
+                : SmaliHelper.extractSimpleName(className) + ".java";
         for (int i = 0; i < tabs.size(); i++) {
-            if (tabs.get(i).className.equals(className) && tabs.get(i).type == 1 && tabs.get(i).title.equals(title)) {
+            EditorTab existing = tabs.get(i);
+            if (existing.className.equals(className) && existing.type == 1
+                    && existing.title.equals(title)
+                    && Objects.equals(existing.javaMethodName, resolvedMethodName)) {
                 showEditor(i);
                 return;
             }
         }
 
-        final String smaliCode = code;
+        final String smaliCode = hasMethod ? methodSmali : code;
         AlertCircularProgress pd = new AlertCircularProgress(this);
         pd.setMessage(getString(R.string.decompiling));
         pd.show();
@@ -3134,7 +3142,11 @@ public class DexEditorActivity extends BaseActivity {
                 final String java = Smali2Java.translate(smaliCode, ver);
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     pd.dismiss();
-                    addTab(className, title, java, 1);
+                    if (resolvedMethodName != null) {
+                        addMethodJavaTab(className, title, resolvedMethodName, java);
+                    } else {
+                        addTab(className, title, java, 1);
+                    }
                 });
             } catch (final Exception e) {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
