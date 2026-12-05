@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodingWorkspace;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -39,7 +40,9 @@ public class LiveReloadActivity extends BaseActivity {
 
         snapshotId = savedInstanceState != null
                 ? savedInstanceState.getLong(EXTRA_SNAPSHOT_ID, 0L) : 0L;
-        WorkspaceStateManager.Snapshot restored = snapshotId != 0L ? readSnapshot(snapshotId) : null;
+        ParkedLiveReloadState parked = takeParkedState(ParkedLiveReloadState.class);
+        WorkspaceStateManager.Snapshot restored = (parked != null && parked.snapshot != null)
+                ? parked.snapshot : (snapshotId != 0L ? readSnapshot(snapshotId) : null);
         if (snapshotId == 0L) snapshotId = System.currentTimeMillis();
 
         View root = findViewById(R.id.lr_root);
@@ -76,6 +79,33 @@ public class LiveReloadActivity extends BaseActivity {
     protected void onPause() {
         if (workspace != null) workspace.onPause();
         super.onPause();
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.tool_web_live_reload_title,
+                workspace != null ? workspace.getActiveProjectName() : null);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedLiveReloadState(workspace != null ? workspace.captureSnapshot() : null);
+    }
+
+    public void minimizeFromWorkspace() {
+        MinimizedEditors.minimize(this, getMinimizeTitle());
+    }
+
+    private static final class ParkedLiveReloadState implements MinimizedEditors.ParkedState {
+        final WorkspaceStateManager.Snapshot snapshot;
+
+        ParkedLiveReloadState(WorkspaceStateManager.Snapshot snapshot) {
+            this.snapshot = snapshot;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     @Override

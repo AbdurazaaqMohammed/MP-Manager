@@ -261,12 +261,19 @@ public class ArscTextActivity extends BaseActivity {
                 loadingText = true;
                 try {
                     fragment.setText(parked.draftText);
+                    CodeEditor ed = fragment.getEditor();
+                    if (ed != null && parked.cursorLine >= 0 && parked.cursorCol >= 0
+                            && parked.cursorLine < ed.getLineCount()) {
+                        int col = Math.min(parked.cursorCol, ed.getText().getColumnCount(parked.cursorLine));
+                        ed.setSelection(parked.cursorLine, col);
+                    }
                 } catch (Exception ignored) {
                 }
                 loadingText = false;
                 textReady = true;
                 bufferDirty = parked.dirty;
                 applied = parked.applied;
+                editVersion = parked.editVersion;
                 ensureMenuSubscribed();
             });
         } else {
@@ -290,24 +297,41 @@ public class ArscTextActivity extends BaseActivity {
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         String sessionKey = getIntent().getStringExtra("arscTextSession");
         String draft = null;
+        int cursorLine = -1;
+        int cursorCol = -1;
         try {
-            if (fragment != null) draft = fragment.getCode();
+            if (fragment != null) {
+                draft = fragment.getCode();
+                CodeEditor ed = fragment.getEditor();
+                if (ed != null) {
+                    cursorLine = ed.getCursor().getLeftLine();
+                    cursorCol = ed.getCursor().getLeftColumn();
+                }
+            }
         } catch (Exception ignored) {
         }
-        return new ParkedArscTextState(sessionKey, draft, bufferDirty, applied);
+        return new ParkedArscTextState(sessionKey, draft, cursorLine, cursorCol,
+                bufferDirty, applied, editVersion);
     }
 
     private static final class ParkedArscTextState implements MinimizedEditors.ParkedState {
         final String sessionKey;
         final String draftText;
+        final int cursorLine;
+        final int cursorCol;
         final boolean dirty;
         final boolean applied;
+        final int editVersion;
 
-        ParkedArscTextState(String sessionKey, String draftText, boolean dirty, boolean applied) {
+        ParkedArscTextState(String sessionKey, String draftText, int cursorLine, int cursorCol,
+                            boolean dirty, boolean applied, int editVersion) {
             this.sessionKey = sessionKey;
             this.draftText = draftText;
+            this.cursorLine = cursorLine;
+            this.cursorCol = cursorCol;
             this.dirty = dirty;
             this.applied = applied;
+            this.editVersion = editVersion;
         }
 
         @Override

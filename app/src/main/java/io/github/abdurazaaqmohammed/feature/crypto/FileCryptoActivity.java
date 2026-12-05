@@ -42,8 +42,10 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -69,20 +71,83 @@ public class FileCryptoActivity extends BaseActivity {
 
     private final List<FileCryptoEngine.Finding> findings = new ArrayList<>();
     private File source;
+    private String sourceLabel = "";
     private FileCryptoEngine.Finding selected;
     private FileCryptoEngine.Result lastResult;
     private File lastOutput;
     private android.content.SharedPreferences prefs;
+    private MaterialToolbar toolbar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("file_crypto_ui", MODE_PRIVATE);
         buildUi();
+        ParkedCryptoState parked = takeParkedState(ParkedCryptoState.class);
+        if (parked != null && parked.source != null) {
+            source = parked.source;
+            sourceLabel = parked.sourceLabel != null ? parked.sourceLabel : "";
+            findings.clear();
+            findings.addAll(parked.findings);
+            selected = parked.selected;
+            adapter.clear();
+            for (FileCryptoEngine.Finding f : findings) {
+                adapter.add(f.shortLabel() + "\n" + FileCryptoEngine.formatSize(f.size)
+                        + "  ·  " + f.path);
+            }
+            adapter.notifyDataSetChanged();
+            sourceInfo.setText(getString(R.string.crypto_source) + ": " + source.getName() + "\n"
+                    + source.getAbsolutePath() + (sourceLabel.isEmpty() ? "" : "\n" + sourceLabel));
+            if (parked.statusText != null) statusText.setText(parked.statusText);
+            if (parked.detailText != null) detailText.setText(parked.detailText);
+            return;
+        }
         String requested = getIntent().getStringExtra(EXTRA_PATH);
         if (requested != null && !requested.isEmpty()) {
             File requestedFile = new File(requested);
             if (requestedFile.exists()) setSource(requestedFile, "");
+        }
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.file_crypto_title,
+                source != null ? source.getName() : null);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedCryptoState(
+                source,
+                sourceLabel,
+                new ArrayList<>(findings),
+                selected,
+                statusText != null ? statusText.getText() : null,
+                detailText != null ? detailText.getText() : null);
+    }
+
+    private static final class ParkedCryptoState implements MinimizedEditors.ParkedState {
+        final File source;
+        final String sourceLabel;
+        final List<FileCryptoEngine.Finding> findings;
+        final FileCryptoEngine.Finding selected;
+        final CharSequence statusText;
+        final CharSequence detailText;
+
+        ParkedCryptoState(File source, String sourceLabel, List<FileCryptoEngine.Finding> findings,
+                          FileCryptoEngine.Finding selected, CharSequence statusText,
+                          CharSequence detailText) {
+            this.source = source;
+            this.sourceLabel = sourceLabel;
+            this.findings = findings;
+            this.selected = selected;
+            this.statusText = statusText;
+            this.detailText = detailText;
+        }
+
+        @Override
+        public void discard() {
+            findings.clear();
         }
     }
 
@@ -102,13 +167,14 @@ public class FileCryptoActivity extends BaseActivity {
         root.setBackgroundColor(color(com.google.android.material.R.attr.colorSurface));
         setContentView(root);
 
-        MaterialToolbar toolbar = new MaterialToolbar(this);
+        toolbar = new MaterialToolbar(this);
         toolbar.setTitle(R.string.file_crypto_title);
         toolbar.setSubtitle(R.string.file_crypto_subtitle);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(0, 1, 0, R.string.crypto_copy_report);
         toolbar.getMenu().add(0, 2, 1, R.string.crypto_smart_analysis);
+        toolbar.getMenu().add(0, 3, 2, R.string.minimize);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 copyReport();
@@ -118,8 +184,14 @@ public class FileCryptoActivity extends BaseActivity {
                 askAi();
                 return true;
             }
+            if (item.getItemId() == 3) {
+                MinimizedEditors.minimize(this, getMinimizeTitle());
+                return true;
+            }
             return false;
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         root.addView(toolbar);
 
         ScrollView scroll = new ScrollView(this);
@@ -465,6 +537,7 @@ public class FileCryptoActivity extends BaseActivity {
 
     private void setSource(File file, String label) {
         source = file;
+        sourceLabel = label != null ? label : "";
         selected = null;
         lastResult = null;
         findings.clear();

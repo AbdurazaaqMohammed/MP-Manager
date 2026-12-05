@@ -43,6 +43,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -161,6 +162,16 @@ public class ArscEditorPlusActivity extends BaseActivity {
             dirty = parked.dirty;
             batchRemove = parked.batchRemove;
             savedThisSession = parked.savedThisSession;
+            if (parked.lastSearchQuery != null) lastSearchQuery = parked.lastSearchQuery;
+            if (parked.lastSearchType != null) lastSearchType = parked.lastSearchType;
+            if (parked.lastSearchPath != null) lastSearchPath = parked.lastSearchPath;
+            lastSearchSubfolders = parked.lastSearchSubfolders;
+            lastMatchCase = parked.lastMatchCase;
+            lastIsRegex = parked.lastIsRegex;
+            if (parked.stringsFilterQuery != null) stringsFilterQuery = parked.stringsFilterQuery;
+            stringsMatchCase = parked.stringsMatchCase;
+            stringsRegex = parked.stringsRegex;
+            stringsExact = parked.stringsExact;
             if (dirty) markDirty();
             else toolbar.setSubtitle(name);
             rebuildTree();
@@ -194,15 +205,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             showMainMenu();
             return true;
         });
-        toolbar.post(() -> {
-            View more = toolbar.findViewById(R.id.arsc_menu_more);
-            if (more != null) {
-                more.setOnLongClickListener(v -> {
-                    minimizeThis();
-                    return true;
-                });
-            }
-        });
+        PopupMenus.installOverflowButtonLongClick(toolbar, this::minimizeThis);
         main.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tabs = new TabLayout(this);
         main.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -991,7 +994,17 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 dirty,
                 batchRemove,
                 savedThisSession,
-                pager != null ? pager.getCurrentItem() : 0);
+                pager != null ? pager.getCurrentItem() : 0,
+                lastSearchQuery,
+                lastSearchType,
+                lastSearchPath,
+                lastSearchSubfolders,
+                lastMatchCase,
+                lastIsRegex,
+                stringsFilterQuery,
+                stringsMatchCase,
+                stringsRegex,
+                stringsExact);
     }
 
     private static final class ParkedArscPlusState implements MinimizedEditors.ParkedState {
@@ -1000,14 +1013,38 @@ public class ArscEditorPlusActivity extends BaseActivity {
         final boolean batchRemove;
         final boolean savedThisSession;
         final int selectedTab;
+        final String lastSearchQuery;
+        final String lastSearchType;
+        final String lastSearchPath;
+        final boolean lastSearchSubfolders;
+        final boolean lastMatchCase;
+        final boolean lastIsRegex;
+        final String stringsFilterQuery;
+        final boolean stringsMatchCase;
+        final boolean stringsRegex;
+        final boolean stringsExact;
 
         ParkedArscPlusState(ArscData data, boolean dirty, boolean batchRemove,
-                            boolean savedThisSession, int selectedTab) {
+                            boolean savedThisSession, int selectedTab,
+                            String lastSearchQuery, String lastSearchType, String lastSearchPath,
+                            boolean lastSearchSubfolders, boolean lastMatchCase, boolean lastIsRegex,
+                            String stringsFilterQuery, boolean stringsMatchCase,
+                            boolean stringsRegex, boolean stringsExact) {
             this.data = data;
             this.dirty = dirty;
             this.batchRemove = batchRemove;
             this.savedThisSession = savedThisSession;
             this.selectedTab = selectedTab;
+            this.lastSearchQuery = lastSearchQuery;
+            this.lastSearchType = lastSearchType;
+            this.lastSearchPath = lastSearchPath;
+            this.lastSearchSubfolders = lastSearchSubfolders;
+            this.lastMatchCase = lastMatchCase;
+            this.lastIsRegex = lastIsRegex;
+            this.stringsFilterQuery = stringsFilterQuery;
+            this.stringsMatchCase = stringsMatchCase;
+            this.stringsRegex = stringsRegex;
+            this.stringsExact = stringsExact;
         }
 
         @Override

@@ -25,6 +25,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ViewportProfile;
@@ -32,6 +33,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 /**
  * Tool B: Responsive Inspector — independent activity for testing viewport presets,
@@ -69,6 +71,7 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(0, 1, 0, R.string.wp_switch_project).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, 2, 1, R.string.web_preview_studio_title).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, 3, 2, R.string.minimize).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 WebPreviewUiHelper.showProjectSwitcher(this, this::loadProject);
@@ -78,8 +81,14 @@ public class ResponsiveInspectorActivity extends BaseActivity {
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, currentProject);
                 return true;
             }
+            if (item.getItemId() == 3) {
+                MinimizedEditors.minimize(this, getMinimizeTitle());
+                return true;
+            }
             return false;
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
 
         progressBar = findViewById(R.id.ri_progress);
         deviceFrame = findViewById(R.id.ri_device_frame);
@@ -169,8 +178,56 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         emptyState.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        ParkedResponsiveState parked = takeParkedState(ParkedResponsiveState.class);
+        if (parked != null) {
+            inspector.setCustomDimensions(parked.widthPx, parked.heightPx);
+            inspector.setDpr(parked.dpr);
+            inspector.setZoomPercent(parked.zoomPercent);
+            syncInputsFromInspector();
+            applyViewportFrame();
+            loadProject(parked.project != null
+                    ? parked.project : WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+            return;
+        }
         applyViewportFrame();
         loadProject(WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.tool_web_responsive_title,
+                currentProject != null ? currentProject.displayName : null);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedResponsiveState(
+                currentProject,
+                inspector.getWidthPx(),
+                inspector.getHeightPx(),
+                inspector.getDpr(),
+                inspector.getZoomPercent());
+    }
+
+    private static final class ParkedResponsiveState implements MinimizedEditors.ParkedState {
+        final WebProject project;
+        final int widthPx;
+        final int heightPx;
+        final float dpr;
+        final int zoomPercent;
+
+        ParkedResponsiveState(WebProject project, int widthPx, int heightPx,
+                              float dpr, int zoomPercent) {
+            this.project = project;
+            this.widthPx = widthPx;
+            this.heightPx = heightPx;
+            this.dpr = dpr;
+            this.zoomPercent = zoomPercent;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     private void loadProject(@Nullable WebProject project) {

@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -1921,15 +1922,8 @@ public class HexEditorActivity extends BaseActivity {
         menu.add(Menu.NONE, 0x4d5045, Menu.NONE, R.string.editor_enable_editing).setVisible(readOnly && writable);
         MaterialToolbar toolbar = findViewById(R.id.hexToolbar);
         if (toolbar != null) {
-            toolbar.post(() -> {
-                View more = toolbar.findViewById(R.id.action_more);
-                if (more != null) {
-                    more.setOnLongClickListener(v -> {
-                        MinimizedEditors.minimize(this, R.string.hex_editor, getHexMinimizeTitle());
-                        return true;
-                    });
-                }
-            });
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, R.string.hex_editor, getHexMinimizeTitle()));
         }
         ThemeRegistry.tintMenuIcons(this, menu);
         return true;

@@ -58,6 +58,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ArrayAdapter;
@@ -898,15 +899,7 @@ public class DexEditorActivity extends BaseActivity {
         getMenuInflater().inflate(viewPager.getVisibility() == View.VISIBLE ? R.menu.editor_menu : R.menu.dex_editor_main_menu, menu);
         tintMenuIcons(menu);
         if (toolbar != null) {
-            toolbar.post(() -> {
-                View more = toolbar.findViewById(R.id.action_more);
-                if (more != null) {
-                    more.setOnLongClickListener(v -> {
-                        minimizeThis();
-                        return true;
-                    });
-                }
-            });
+            PopupMenus.installOverflowButtonLongClick(toolbar, this::minimizeThis);
         }
         return true;
     }

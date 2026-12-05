@@ -35,6 +35,7 @@ import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -71,6 +72,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -329,12 +331,25 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         default void onSaveAsAxmlRequested() { }
     }
     private EditorCallback callback;
+    private static final ConcurrentHashMap<String, String> COMPLETED_JSON_TRANSLATIONS =
+            new ConcurrentHashMap<>();
+
+    public static void deliverCompletedJsonTranslation(@Nullable String path, @Nullable String jsonText) {
+        if (path != null && !path.isEmpty() && jsonText != null) {
+            COMPLETED_JSON_TRANSLATIONS.put(path, jsonText);
+        }
+    }
+
     private java.io.File pendingJsonTranslationFile;
     private final ActivityResultLauncher<Intent> jsonTranslationLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 java.io.File staged = pendingJsonTranslationFile;
                 pendingJsonTranslationFile = null;
                 if (result == null || result.getResultCode() != Activity.RESULT_OK) {
+                    if (staged != null && MinimizedEditors.hasParkedJsonPath(staged.getAbsolutePath())) {
+                        pendingJsonTranslationFile = staged;
+                        return;
+                    }
                     if (staged != null) staged.delete();
                     return;
                 }
@@ -344,6 +359,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (path != null && !path.isEmpty()) staged = new java.io.File(path);
                 }
                 if (staged == null) return;
+                COMPLETED_JSON_TRANSLATIONS.remove(staged.getAbsolutePath());
                 final java.io.File resultFile = staged;
                 AppExecutors.io().execute(() -> {
                     String updated = null;
@@ -427,6 +443,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         maybeApplyThemeInPlace();
         applyPreferences();
         Activity activity = getActivity();
+        if (pendingJsonTranslationFile != null) {
+            String completed = COMPLETED_JSON_TRANSLATIONS.remove(
+                    pendingJsonTranslationFile.getAbsolutePath());
+            if (completed != null && editor != null) {
+                if (!completed.equals(editor.getText().toString())) {
+                    editor.setText(completed);
+                    if (callback != null) callback.onContentModified(className);
+                    else if (activity instanceof DexEditorActivity dexActivity) {
+                        dexActivity.onContentModified(className);
+                    }
+                }
+                pendingJsonTranslationFile.delete();
+                pendingJsonTranslationFile = null;
+            }
+        }
         if ((isSmali || type == TYPE_JAVA) && activity instanceof DexEditorActivity) {
             DexEditorActivity.EditorTab tab = ((DexEditorActivity) activity)
                     .getTabForClassName(className, type == TYPE_JAVA ? 1 : 0);

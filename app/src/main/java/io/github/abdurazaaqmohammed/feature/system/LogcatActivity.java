@@ -107,10 +107,36 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     /** Highest line id already shown, so the snapshot + live batches don't overlap. */
     private long lastSeenId = -1;
     private final Runnable searchRunnable = this::applyFilters;
+    private Spinner levelSpinner;
 
     @Override
     protected String getMinimizeTitle() {
         return MinimizedEditors.composeLabel(this, R.string.sidebar_logcat, getString(modeSubtitle()));
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        int levelPos = levelSpinner != null ? levelSpinner.getSelectedItemPosition() : Math.max(0, minLevel + 1);
+        String q = searchBox != null && searchBox.getText() != null ? searchBox.getText().toString() : "";
+        return new ParkedLogcatState(paused, autoScroll, q, levelPos);
+    }
+
+    private static final class ParkedLogcatState implements MinimizedEditors.ParkedState {
+        final boolean paused;
+        final boolean autoScroll;
+        final String rawQuery;
+        final int levelPos;
+
+        ParkedLogcatState(boolean paused, boolean autoScroll, String rawQuery, int levelPos) {
+            this.paused = paused;
+            this.autoScroll = autoScroll;
+            this.rawQuery = rawQuery;
+            this.levelPos = levelPos;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     @Override
@@ -160,7 +186,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         });
         filterRow.addView(box, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Spinner levelSpinner = new Spinner(this);
+        levelSpinner = new Spinner(this);
         levelSpinner.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, levelLabels()));
         levelSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -211,6 +237,23 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         root.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
+        ParkedLogcatState parked = takeParkedState(ParkedLogcatState.class);
+        if (parked != null) {
+            paused = parked.paused;
+            autoScroll = parked.autoScroll;
+            if (pauseBtn != null) {
+                pauseBtn.setText(paused ? R.string.logcat_resume : R.string.logcat_pause);
+            }
+            if (searchBox != null && parked.rawQuery != null && !parked.rawQuery.isEmpty()) {
+                searchBox.setText(parked.rawQuery);
+                query = parked.rawQuery.trim().toLowerCase(Locale.ROOT);
+            }
+            if (levelSpinner != null && parked.levelPos >= 0
+                    && parked.levelPos < levelSpinner.getCount()) {
+                levelSpinner.setSelection(parked.levelPos, false);
+                minLevel = parked.levelPos - 1;
+            }
+        }
         EditorLongPressHints.showMinimizeOnlyHint(this, "logcat", R.string.sidebar_logcat);
     }
 

@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
@@ -41,6 +42,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsContro
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 /**
  * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
@@ -59,6 +61,7 @@ public class ProjectPreviewActivity extends BaseActivity {
     private static final int MENU_RESPONSIVE = 4;
     private static final int MENU_CONSOLE = 5;
     private static final int MENU_ERUDA_OVERFLOW = 6;
+    private static final int MENU_MINIMIZE = 7;
 
     private DrawerLayout drawer;
     private MaterialToolbar toolbar;
@@ -97,8 +100,13 @@ public class ProjectPreviewActivity extends BaseActivity {
         erudaOverflowItem = toolbar.getMenu().add(0, MENU_ERUDA_OVERFLOW, 5, R.string.wp_eruda_dev_tools)
                 .setCheckable(true);
         erudaOverflowItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, MENU_MINIMIZE, 6, R.string.minimize).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
+                case MENU_MINIMIZE -> {
+                    MinimizedEditors.minimize(this, getMinimizeTitle());
+                    return true;
+                }
                 case MENU_ERUDA_OVERFLOW -> {
                     toggleEruda();
                     return true;
@@ -126,6 +134,8 @@ public class ProjectPreviewActivity extends BaseActivity {
             }
             return false;
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
 
         progressBar = findViewById(R.id.pp_progress);
         currentPageLabel = findViewById(R.id.pp_current_page);
@@ -202,12 +212,52 @@ public class ProjectPreviewActivity extends BaseActivity {
         emptyState.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        ParkedProjectPreviewState parked = takeParkedState(ParkedProjectPreviewState.class);
+        if (parked != null && parked.project != null) {
+            pendingRestoreEruda = parked.erudaOpen;
+            if (parked.relativePath != null && !parked.relativePath.isEmpty()) {
+                parked.project.entryPointRelativePath = parked.relativePath;
+            }
+            loadProject(parked.project);
+            return;
+        }
         WebProject initial = WebPreviewManager.resolveProjectFromIntent(this, getIntent());
         String forcedEntry = getIntent() != null ? getIntent().getStringExtra(WebPreviewManager.EXTRA_ENTRY_PATH) : null;
         if (initial != null && forcedEntry != null && !forcedEntry.isEmpty()) {
             initial.entryPointRelativePath = forcedEntry;
         }
         loadProject(initial);
+    }
+
+    private boolean pendingRestoreEruda;
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.tool_web_project_preview_title,
+                currentProject != null ? currentProject.displayName : null);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        String relPath = engine != null ? engine.getCurrentRelativePath() : null;
+        boolean erudaOpen = erudaController != null && erudaController.isOpen();
+        return new ParkedProjectPreviewState(currentProject, relPath, erudaOpen);
+    }
+
+    private static final class ParkedProjectPreviewState implements MinimizedEditors.ParkedState {
+        final WebProject project;
+        final String relativePath;
+        final boolean erudaOpen;
+
+        ParkedProjectPreviewState(WebProject project, String relativePath, boolean erudaOpen) {
+            this.project = project;
+            this.relativePath = relativePath;
+            this.erudaOpen = erudaOpen;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     private void loadProject(@Nullable WebProject project) {
@@ -237,6 +287,10 @@ public class ProjectPreviewActivity extends BaseActivity {
                     explorerAdapter.submit(files);
                     explorerAdapter.setActivePath(project.safeEntryPath());
                     explorerEmpty.setVisibility(files.isEmpty() ? View.VISIBLE : View.GONE);
+                    if (pendingRestoreEruda && erudaController != null) {
+                        pendingRestoreEruda = false;
+                        erudaController.setVisible(true);
+                    }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());

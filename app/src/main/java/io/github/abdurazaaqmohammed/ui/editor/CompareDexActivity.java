@@ -131,7 +131,7 @@ public class CompareDexActivity extends BaseActivity {
     /** Layout used by the diff view. */
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
-    private final DexCompareEngine engine = new DexCompareEngine();
+    private DexCompareEngine engine = new DexCompareEngine();
     private final List<DexCompareEngine.ComparedClass> allClasses = new ArrayList<>();
     private final List<DexCompareEngine.ComparedClass> shownClasses = new ArrayList<>();
     private final List<DiffLine> diffLines = new ArrayList<>();
@@ -304,6 +304,72 @@ public class CompareDexActivity extends BaseActivity {
         names1 = joinNames(getIntent().getStringArrayListExtra(EXTRA_NAMES1));
         names2 = joinNames(getIntent().getStringArrayListExtra(EXTRA_NAMES2));
         updateListSubtitle();
+        ParkedCompareDexState parked = takeParkedState(ParkedCompareDexState.class);
+        if (parked != null) {
+            if (parked.engine != null) engine = parked.engine;
+            engine.setOptions(compareOptions);
+            mtcrFilePath = parked.mtcrFilePath;
+            mtcrZipFile = parked.mtcrZipFile;
+            if (parked.names1 != null) names1 = parked.names1;
+            if (parked.names2 != null) names2 = parked.names2;
+            hideAdded = parked.hideAdded;
+            hideRemoved = parked.hideRemoved;
+            hideChanged = parked.hideChanged;
+            ignoreMode = parked.ignoreMode;
+            matchCase = parked.matchCase;
+            viewMode = parked.viewMode;
+            wordWrap = parked.wordWrap;
+            allClasses.clear();
+            allClasses.addAll(parked.allClasses);
+            updateListSubtitle();
+            applyFilter();
+            progressBar.setVisibility(View.GONE);
+            if (parked.diffScreen && parked.currentType != null) {
+                diffScreen = true;
+                currentType = parked.currentType;
+                currentLeftSmali = parked.currentLeftSmali != null ? parked.currentLeftSmali : "";
+                currentRightSmali = parked.currentRightSmali != null ? parked.currentRightSmali : "";
+                diffLines.clear();
+                diffLines.addAll(parked.diffLines);
+                maxLineLength = 0;
+                for (DiffLine l : diffLines) {
+                    if (l.oldLine != null && l.oldLine.length() > maxLineLength) maxLineLength = l.oldLine.length();
+                    if (l.newLine != null && l.newLine.length() > maxLineLength) maxLineLength = l.newLine.length();
+                }
+                diffPositions.clear();
+                List<DiffRow.Tag> tags = new ArrayList<>(diffLines.size());
+                for (int i = 0; i < diffLines.size(); i++) {
+                    DiffRow.Tag tag = diffLines.get(i).tag;
+                    tags.add(tag);
+                    if (tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
+                }
+                if (diffMinimapView != null) diffMinimapView.setDiffTags(tags);
+                diffAdapter.setUnified(isUnified());
+                diffAdapter.notifyDataSetChanged();
+                listContainer.setVisibility(View.GONE);
+                diffContainer.setVisibility(View.VISIBLE);
+                diffListView.setVisibility(View.VISIBLE);
+                if (actionBar != null) {
+                    String title = currentType.startsWith("L") && currentType.endsWith(";")
+                            ? currentType.substring(1, currentType.length() - 1) : currentType;
+                    actionBar.setTitle(title);
+                    actionBar.setSubtitle(null);
+                }
+                activeSearchQuery = parked.activeSearchQuery != null ? parked.activeSearchQuery : "";
+                lastSearchIndex = parked.lastSearchIndex;
+                if (parked.searchBarVisible && searchBar != null && searchInput != null) {
+                    searchBar.setVisibility(View.VISIBLE);
+                    if (parked.searchInputText != null) searchInput.setText(parked.searchInputText);
+                }
+                if (parked.scrollPos >= 0 && parked.scrollPos < diffLines.size()) {
+                    scrollToDiffLine(parked.scrollPos);
+                }
+                invalidateOptionsMenu();
+            } else if (parked.scrollPos >= 0 && parked.scrollPos < treeAdapter.getItemCount()) {
+                classListView.scrollToPosition(parked.scrollPos);
+            }
+            return;
+        }
         startCompare();
     }
 
@@ -1121,6 +1187,115 @@ public class CompareDexActivity extends BaseActivity {
             detail = !TextUtils.isEmpty(names2) ? (names1 + "  ⟷  " + names2) : names1;
         }
         return MinimizedEditors.composeLabel(this, R.string.compare_dex, detail);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        int scrollPos = 0;
+        RecyclerView activeList = diffScreen ? diffListView : classListView;
+        if (activeList != null && activeList.getLayoutManager() instanceof LinearLayoutManager lm) {
+            scrollPos = Math.max(0, lm.findFirstVisibleItemPosition());
+        }
+        boolean searchVisible = searchBar != null && searchBar.getVisibility() == View.VISIBLE;
+        String searchText = searchInput != null && searchInput.getText() != null
+                ? searchInput.getText().toString() : "";
+        return new ParkedCompareDexState(
+                engine,
+                mtcrZipFile,
+                mtcrFilePath,
+                names1,
+                names2,
+                new ArrayList<>(allClasses),
+                hideAdded,
+                hideRemoved,
+                hideChanged,
+                ignoreMode,
+                matchCase,
+                viewMode,
+                wordWrap,
+                diffScreen,
+                currentType,
+                currentLeftSmali,
+                currentRightSmali,
+                new ArrayList<>(diffLines),
+                lastSearchIndex,
+                activeSearchQuery,
+                scrollPos,
+                searchVisible,
+                searchText);
+    }
+
+    private static final class ParkedCompareDexState implements MinimizedEditors.ParkedState {
+        final DexCompareEngine engine;
+        final ZipFile mtcrZipFile;
+        final String mtcrFilePath;
+        final String names1;
+        final String names2;
+        final List<DexCompareEngine.ComparedClass> allClasses;
+        final boolean hideAdded;
+        final boolean hideRemoved;
+        final boolean hideChanged;
+        final IgnoreMode ignoreMode;
+        final boolean matchCase;
+        final ViewMode viewMode;
+        final boolean wordWrap;
+        final boolean diffScreen;
+        final String currentType;
+        final String currentLeftSmali;
+        final String currentRightSmali;
+        final List<DiffLine> diffLines;
+        final int lastSearchIndex;
+        final String activeSearchQuery;
+        final int scrollPos;
+        final boolean searchBarVisible;
+        final String searchInputText;
+
+        ParkedCompareDexState(DexCompareEngine engine, ZipFile mtcrZipFile, String mtcrFilePath,
+                              String names1, String names2,
+                              List<DexCompareEngine.ComparedClass> allClasses,
+                              boolean hideAdded, boolean hideRemoved, boolean hideChanged,
+                              IgnoreMode ignoreMode, boolean matchCase, ViewMode viewMode,
+                              boolean wordWrap, boolean diffScreen, String currentType,
+                              String currentLeftSmali, String currentRightSmali,
+                              List<DiffLine> diffLines, int lastSearchIndex,
+                              String activeSearchQuery, int scrollPos,
+                              boolean searchBarVisible, String searchInputText) {
+            this.engine = engine;
+            this.mtcrZipFile = mtcrZipFile;
+            this.mtcrFilePath = mtcrFilePath;
+            this.names1 = names1;
+            this.names2 = names2;
+            this.allClasses = allClasses;
+            this.hideAdded = hideAdded;
+            this.hideRemoved = hideRemoved;
+            this.hideChanged = hideChanged;
+            this.ignoreMode = ignoreMode;
+            this.matchCase = matchCase;
+            this.viewMode = viewMode;
+            this.wordWrap = wordWrap;
+            this.diffScreen = diffScreen;
+            this.currentType = currentType;
+            this.currentLeftSmali = currentLeftSmali;
+            this.currentRightSmali = currentRightSmali;
+            this.diffLines = diffLines;
+            this.lastSearchIndex = lastSearchIndex;
+            this.activeSearchQuery = activeSearchQuery;
+            this.scrollPos = scrollPos;
+            this.searchBarVisible = searchBarVisible;
+            this.searchInputText = searchInputText;
+        }
+
+        @Override
+        public void discard() {
+            allClasses.clear();
+            diffLines.clear();
+            if (mtcrZipFile != null) {
+                try {
+                    mtcrZipFile.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 
     @Override
@@ -2272,7 +2447,7 @@ public class CompareDexActivity extends BaseActivity {
         super.onDestroy();
         if (diffListView != null) diffListView.removeCallbacks(horizontalFlingRunnable);
         if (horizontalScroller != null) horizontalScroller.abortAnimation();
-        if (mtcrZipFile != null) {
+        if (!wasMinimizedFinish() && mtcrZipFile != null) {
             try {
                 mtcrZipFile.close();
             } catch (Exception ignored) {}

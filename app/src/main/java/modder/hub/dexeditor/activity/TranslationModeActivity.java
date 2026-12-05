@@ -297,6 +297,7 @@ public class TranslationModeActivity extends BaseActivity {
                 session,
                 standaloneArscData,
                 jsonDocument,
+                jsonTempPath,
                 new ArrayList<>(originals),
                 mod,
                 base,
@@ -344,6 +345,7 @@ public class TranslationModeActivity extends BaseActivity {
         final DexEditorSession dexSession;
         final ArscData standaloneArscData;
         final JsonTranslationEngine.Document jsonDocument;
+        final String jsonTempPath;
         final List<String> originals;
         final Map<String, String> translations;
         final Map<String, String> baselineTranslations;
@@ -356,6 +358,7 @@ public class TranslationModeActivity extends BaseActivity {
         ParkedTranslationModeState(DexEditorSession dexSession,
                                    ArscData standaloneArscData,
                                    JsonTranslationEngine.Document jsonDocument,
+                                   String jsonTempPath,
                                    List<String> originals,
                                    Map<String, String> translations,
                                    Map<String, String> baselineTranslations,
@@ -367,6 +370,7 @@ public class TranslationModeActivity extends BaseActivity {
             this.dexSession = dexSession;
             this.standaloneArscData = standaloneArscData;
             this.jsonDocument = jsonDocument;
+            this.jsonTempPath = jsonTempPath;
             this.originals = originals;
             this.translations = translations;
             this.baselineTranslations = baselineTranslations;
@@ -380,6 +384,12 @@ public class TranslationModeActivity extends BaseActivity {
         @Override
         public void discard() {
             if (dexSession != null) dexSession.discardParked();
+            if (jsonTempPath != null && !jsonTempPath.isEmpty()) {
+                try {
+                    new File(jsonTempPath).delete();
+                } catch (Exception ignored) {
+                }
+            }
             originals.clear();
             translations.clear();
             baselineTranslations.clear();
@@ -1317,6 +1327,8 @@ public class TranslationModeActivity extends BaseActivity {
                     fos.write(applied.jsonText.getBytes(StandardCharsets.UTF_8));
                 }
                 dirty = false;
+                io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment
+                        .deliverCompletedJsonTranslation(jsonTempPath, applied.jsonText);
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     pm.dismiss();
                     toast(getString(R.string.json_translation_applied, applied.replacedOccurrences));

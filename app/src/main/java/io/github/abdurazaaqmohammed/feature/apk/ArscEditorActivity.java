@@ -31,6 +31,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import androidx.appcompat.app.AlertDialog;
@@ -197,15 +198,7 @@ public class ArscEditorActivity extends BaseActivity {
             showMainMenu();
             return true;
         });
-        toolbar.post(() -> {
-            View more = toolbar.findViewById(R.id.arsc_menu_more);
-            if (more != null) {
-                more.setOnLongClickListener(v -> {
-                    minimizeThis();
-                    return true;
-                });
-            }
-        });
+        PopupMenus.installOverflowButtonLongClick(toolbar, this::minimizeThis);
         main.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         filterWrap = new LinearLayout(this);

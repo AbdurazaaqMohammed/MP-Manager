@@ -3,7 +3,9 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.ImageView;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.PopupMenu;
@@ -49,7 +51,20 @@ public final class PopupMenus {
                                                     int targetMenuItemId,
                                                     @NonNull Runnable onLongPress) {
         ActionMenuView menuView = findActionMenuView(toolbar);
-        if (menuView == null) return;
+        if (menuView == null) {
+            if (!Boolean.TRUE.equals(toolbar.getTag(targetMenuItemId))) {
+                toolbar.setTag(targetMenuItemId, Boolean.TRUE);
+                toolbar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    ActionMenuView amv = findActionMenuView(toolbar);
+                    if (amv != null) hookOverflowButtonTouch(toolbar, amv, targetMenuItemId, onLongPress);
+                });
+            }
+            toolbar.post(() -> {
+                ActionMenuView amv = findActionMenuView(toolbar);
+                if (amv != null) hookOverflowButtonTouch(toolbar, amv, targetMenuItemId, onLongPress);
+            });
+            return;
+        }
         menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                 hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress));
         hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress);
@@ -69,29 +84,49 @@ public final class PopupMenus {
      */
     public static void installOverflowButtonLongClick(@NonNull Toolbar toolbar,
                                                       @NonNull Runnable onLongPress) {
+        toolbar.setTag(R.id.tag_overflow_button_long_press, onLongPress);
+        if (!Boolean.TRUE.equals(toolbar.getTag(R.id.tag_overflow_touch_hooked))) {
+            toolbar.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);
+            toolbar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    attachOverflowButtonLongClick(toolbar));
+        }
         toolbar.post(() -> {
-            attachOverflowButtonLongClick(toolbar, onLongPress);
+            attachOverflowButtonLongClick(toolbar);
             ActionMenuView menuView = findActionMenuView(toolbar);
             if (menuView != null && !Boolean.TRUE.equals(menuView.getTag(R.id.tag_overflow_button_long_press))) {
                 menuView.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
                 menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                        attachOverflowButtonLongClick(toolbar, onLongPress));
+                        attachOverflowButtonLongClick(toolbar));
             }
         });
     }
 
-    private static void attachOverflowButtonLongClick(Toolbar toolbar, Runnable onLongPress) {
+    private static boolean isOverflowButton(View child) {
+        if (child instanceof ActionMenuItemView) return false;
+        if (child.getClass().getSimpleName().contains("Overflow")) return true;
+        ViewGroup.LayoutParams lp = child.getLayoutParams();
+        if (lp instanceof ActionMenuView.LayoutParams) {
+            Object flag = findFieldValue(lp, "isOverflowButton", null);
+            if (flag instanceof Boolean b) return b;
+        }
+        return child instanceof ImageView;
+    }
+
+    private static void attachOverflowButtonLongClick(Toolbar toolbar) {
+        View.OnLongClickListener listener = v -> {
+            Object tag = toolbar.getTag(R.id.tag_overflow_button_long_press);
+            if (!(tag instanceof Runnable cb)) return false;
+            Haptics.perform(v, Haptics.Event.LONG_PRESS);
+            cb.run();
+            return true;
+        };
         int[] explicitIds = {R.id.action_more, R.id.arsc_menu_more};
         for (int explicitId : explicitIds) {
             View explicit = toolbar.findViewById(explicitId);
             if (explicit != null) {
                 if (!Boolean.TRUE.equals(explicit.getTag(R.id.tag_overflow_button_long_press))) {
                     explicit.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
-                    explicit.setOnLongClickListener(v -> {
-                        Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                        onLongPress.run();
-                        return true;
-                    });
+                    explicit.setOnLongClickListener(listener);
                 }
             }
         }
@@ -99,7 +134,7 @@ public final class PopupMenus {
         if (menuView == null) return;
         for (int i = 0; i < menuView.getChildCount(); i++) {
             View child = menuView.getChildAt(i);
-            if (child instanceof ActionMenuItemView) continue;
+            if (!isOverflowButton(child)) continue;
             if (!Boolean.TRUE.equals(child.getTag(R.id.tag_overflow_touch_hooked))) {
                 // Clear AppCompat ForwardingListener so long-pressing ⋮ fires
                 // OnLongClickListener instead of popping open the menu on hold;
@@ -109,11 +144,7 @@ public final class PopupMenus {
             }
             if (!Boolean.TRUE.equals(child.getTag(R.id.tag_overflow_button_long_press))) {
                 child.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
-                child.setOnLongClickListener(v -> {
-                    Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                    onLongPress.run();
-                    return true;
-                });
+                child.setOnLongClickListener(listener);
             }
         }
     }
@@ -124,7 +155,7 @@ public final class PopupMenus {
                                                 Runnable onLongPress) {
         for (int i = 0; i < menuView.getChildCount(); i++) {
             View child = menuView.getChildAt(i);
-            if (child instanceof ActionMenuItemView) continue;
+            if (!isOverflowButton(child)) continue;
             if (Boolean.TRUE.equals(child.getTag(targetMenuItemId))) continue;
             child.setTag(targetMenuItemId, Boolean.TRUE);
             child.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);

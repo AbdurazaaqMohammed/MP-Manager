@@ -89,9 +89,22 @@ public final class EditorTasks {
         return "io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity".equals(name)
                 || "modder.hub.dexeditor.activity.DexEditorActivity".equals(name)
+                || "modder.hub.dexeditor.activity.TranslationModeActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity".equals(name);
+                || "io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.system.LogcatActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity".equals(name);
     }
 
     public static boolean isEditor(Activity activity) {

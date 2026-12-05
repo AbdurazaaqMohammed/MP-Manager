@@ -182,6 +182,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        ParkedTextState parked = takeParkedState(ParkedTextState.class);
+        if (parked != null && !parked.tabs.isEmpty()) {
+            tabs.clear();
+            tabs.addAll(parked.tabs);
+            int target = Math.max(0, Math.min(parked.currentIndex, tabs.size() - 1));
+            selectTab(target);
+            updateTabsList();
+            return;
+        }
         handleIntent(intent);
     }
 

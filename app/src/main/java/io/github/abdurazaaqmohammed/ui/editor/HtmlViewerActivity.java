@@ -121,8 +121,21 @@ public class HtmlViewerActivity extends BaseActivity {
             finish();
             return;
         }
+        ParkedHtmlState parked = takeParkedState(ParkedHtmlState.class);
+        if (parked != null && parked.warningAccepted) {
+            warningAccepted = true;
+            if (parked.webViewState != null && webView != null) {
+                webView.getSettings().setAllowFileAccess(true);
+                webView.restoreState(parked.webViewState);
+            } else {
+                startLoad();
+            }
+            return;
+        }
         showSecurityWarningThenLoad();
     }
+
+    private boolean warningAccepted;
 
     private void configureWebView() {
         WebSettings s = webView.getSettings();
@@ -250,7 +263,10 @@ public class HtmlViewerActivity extends BaseActivity {
                 .setMessage(R.string.html_warning_message)
                 .setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
-                .setPositiveButton(R.string.html_warn_proceed, (d, w) -> startLoad())
+                .setPositiveButton(R.string.html_warn_proceed, (d, w) -> {
+                    warningAccepted = true;
+                    startLoad();
+                })
                 .show();
     }
 
@@ -262,6 +278,30 @@ public class HtmlViewerActivity extends BaseActivity {
     @Override
     protected String getMinimizeTitle() {
         return MinimizedEditors.composeLabel(this, R.string.html_viewer, displayName);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        Bundle state = null;
+        if (warningAccepted && webView != null) {
+            state = new Bundle();
+            webView.saveState(state);
+        }
+        return new ParkedHtmlState(warningAccepted, state);
+    }
+
+    private static final class ParkedHtmlState implements MinimizedEditors.ParkedState {
+        final boolean warningAccepted;
+        final Bundle webViewState;
+
+        ParkedHtmlState(boolean warningAccepted, Bundle webViewState) {
+            this.warningAccepted = warningAccepted;
+            this.webViewState = webViewState;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     @Override

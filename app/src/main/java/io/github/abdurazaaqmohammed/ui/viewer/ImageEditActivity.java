@@ -107,6 +107,7 @@ public class ImageEditActivity extends BaseActivity {
             fromShared = parked.fromShared;
             dirty = parked.dirty;
             hasPixelEdits = parked.hasPixelEdits;
+            targetMtime = parked.targetMtime;
             aspect = parked.aspect;
             restoredCropRect = parked.cropRect;
             sessionPath = null;
@@ -669,7 +670,7 @@ public class ImageEditActivity extends BaseActivity {
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         return new ParkedImageState(
                 originalPath, workingFile, sharedName, isJpeg, fromShared,
-                dirty, hasPixelEdits, aspect,
+                dirty, hasPixelEdits, targetMtime, aspect,
                 cropImageRect != null ? new RectF(cropImageRect) : null);
     }
 
@@ -699,12 +700,13 @@ public class ImageEditActivity extends BaseActivity {
         final boolean fromShared;
         final boolean dirty;
         final boolean hasPixelEdits;
+        final long targetMtime;
         final float aspect;
         final RectF cropRect;
 
         ParkedImageState(String originalPath, File workingFile, String sharedName,
                          boolean isJpeg, boolean fromShared, boolean dirty,
-                         boolean hasPixelEdits, float aspect, RectF cropRect) {
+                         boolean hasPixelEdits, long targetMtime, float aspect, RectF cropRect) {
             this.originalPath = originalPath;
             this.workingFile = workingFile;
             this.sharedName = sharedName;
@@ -712,6 +714,7 @@ public class ImageEditActivity extends BaseActivity {
             this.fromShared = fromShared;
             this.dirty = dirty;
             this.hasPixelEdits = hasPixelEdits;
+            this.targetMtime = targetMtime;
             this.aspect = aspect;
             this.cropRect = cropRect;
         }
@@ -719,7 +722,9 @@ public class ImageEditActivity extends BaseActivity {
         @Override
         public void discard() {
             try {
-                if (workingFile != null) workingFile.delete();
+                if (workingFile != null && !workingFile.getAbsolutePath().equals(originalPath)) {
+                    workingFile.delete();
+                }
             } catch (Exception ignored) {
             }
         }

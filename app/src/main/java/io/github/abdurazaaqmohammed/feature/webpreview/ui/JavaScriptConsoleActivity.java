@@ -36,12 +36,14 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
@@ -84,6 +86,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         toolbar.getMenu().add(0, 2, 1, R.string.wp_jc_toggle_preview).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, 3, 2, R.string.wp_switch_project).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, 4, 3, R.string.web_preview_studio_title).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, 5, 4, R.string.minimize).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1 -> {
@@ -103,9 +106,15 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, currentProject);
                     return true;
                 }
+                case 5 -> {
+                    MinimizedEditors.minimize(this, getMinimizeTitle());
+                    return true;
+                }
             }
             return false;
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
 
         progressBar = findViewById(R.id.jc_progress);
         previewContainer = findViewById(R.id.jc_preview_container);
@@ -159,9 +168,56 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         previewEmpty.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        ParkedConsoleState parked = takeParkedState(ParkedConsoleState.class);
         console.addListener(consoleListener);
+        if (parked != null) {
+            activeLevelFilter = parked.levelFilter;
+            if (parked.searchQuery != null && !parked.searchQuery.isEmpty()) {
+                activeSearchQuery = parked.searchQuery;
+                searchInput.setText(parked.searchQuery);
+            }
+            previewContainer.setVisibility(parked.previewVisible ? View.VISIBLE : View.GONE);
+            refreshLogs();
+            loadProject(parked.project != null
+                    ? parked.project : WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+            return;
+        }
         refreshLogs();
         loadProject(WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.tool_web_console_title,
+                currentProject != null ? currentProject.displayName : null);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedConsoleState(
+                currentProject,
+                activeLevelFilter,
+                activeSearchQuery,
+                previewContainer != null && previewContainer.getVisibility() == View.VISIBLE);
+    }
+
+    private static final class ParkedConsoleState implements MinimizedEditors.ParkedState {
+        final WebProject project;
+        final ConsoleLogEntry.LogLevel levelFilter;
+        final String searchQuery;
+        final boolean previewVisible;
+
+        ParkedConsoleState(WebProject project, ConsoleLogEntry.LogLevel levelFilter,
+                           String searchQuery, boolean previewVisible) {
+            this.project = project;
+            this.levelFilter = levelFilter;
+            this.searchQuery = searchQuery;
+            this.previewVisible = previewVisible;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     private void loadProject(@Nullable WebProject project) {

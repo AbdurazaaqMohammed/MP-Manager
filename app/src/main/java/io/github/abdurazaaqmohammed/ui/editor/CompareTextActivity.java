@@ -164,6 +164,37 @@ public class CompareTextActivity extends BaseActivity {
             if (names2 != null && !names2.isEmpty()) subtitle = names1 + "  ⟷  " + names2;
             bar.setSubtitle(subtitle);
         }
+        ParkedCompareTextState parked = takeParkedState(ParkedCompareTextState.class);
+        if (parked != null && parked.textLeft != null && parked.textRight != null) {
+            textLeft = parked.textLeft;
+            textRight = parked.textRight;
+            ignoreMode = parked.ignoreMode;
+            filterMode = parked.filterMode;
+            matchCase = parked.matchCase;
+            viewMode = parked.viewMode;
+            wordWrap = parked.wordWrap;
+            diffCanvasView.setWordWrap(wordWrap);
+            diffLines.clear();
+            diffLines.addAll(parked.diffLines);
+            applyFilter();
+            activeSearchQuery = parked.activeSearchQuery != null ? parked.activeSearchQuery : "";
+            lastSearchIndex = parked.lastSearchIndex;
+            diffCanvasView.setSearchQuery(activeSearchQuery, matchCase);
+            if (parked.searchBarVisible && searchBar != null && searchInput != null) {
+                searchBar.setVisibility(View.VISIBLE);
+                if (parked.searchInputText != null) searchInput.setText(parked.searchInputText);
+            }
+            progressBar.setVisibility(View.GONE);
+            diffContainer.setVisibility(View.VISIBLE);
+            if (parked.scrollPos >= 0 && isUnified() && parked.scrollPos < visibleLines.size()) {
+                scrollToDiffLine(parked.scrollPos);
+            } else if (parked.hunkCursor >= 0 && !isUnified() && parked.hunkCursor < diffHunkIndices.size()) {
+                currentDiffHunkCursor = parked.hunkCursor;
+                diffCanvasView.scrollToHunk(diffHunkIndices.get(currentDiffHunkCursor));
+                updateDiffCounterSubtitle();
+            }
+            return;
+        }
         startCompare();
     }
 
@@ -660,6 +691,82 @@ public class CompareTextActivity extends BaseActivity {
                 ? toolbar.getSubtitle().toString()
                 : MinimizedEditors.formatTitle(names1, names2);
         return MinimizedEditors.composeLabel(this, R.string.compare_text, detail);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        if (textLeft == null || textRight == null) return null;
+        int scrollPos = isUnified() ? firstVisibleDiffLine() : -1;
+        boolean searchVisible = searchBar != null && searchBar.getVisibility() == View.VISIBLE;
+        String searchText = searchInput != null && searchInput.getText() != null
+                ? searchInput.getText().toString() : "";
+        return new ParkedCompareTextState(
+                textLeft,
+                textRight,
+                new ArrayList<>(diffLines),
+                ignoreMode,
+                filterMode,
+                matchCase,
+                viewMode,
+                wordWrap,
+                activeSearchQuery,
+                lastSearchIndex,
+                scrollPos,
+                currentDiffHunkCursor,
+                searchVisible,
+                searchText);
+    }
+
+    private static final class ParkedCompareTextState implements MinimizedEditors.ParkedState {
+        final LoadedText textLeft;
+        final LoadedText textRight;
+        final List<TextDiffEngine.DiffLine> diffLines;
+        final TextDiffEngine.IgnoreMode ignoreMode;
+        final TextDiffEngine.FilterMode filterMode;
+        final boolean matchCase;
+        final ViewMode viewMode;
+        final boolean wordWrap;
+        final String activeSearchQuery;
+        final int lastSearchIndex;
+        final int scrollPos;
+        final int hunkCursor;
+        final boolean searchBarVisible;
+        final String searchInputText;
+
+        ParkedCompareTextState(LoadedText textLeft,
+                               LoadedText textRight,
+                               List<TextDiffEngine.DiffLine> diffLines,
+                               TextDiffEngine.IgnoreMode ignoreMode,
+                               TextDiffEngine.FilterMode filterMode,
+                               boolean matchCase,
+                               ViewMode viewMode,
+                               boolean wordWrap,
+                               String activeSearchQuery,
+                               int lastSearchIndex,
+                               int scrollPos,
+                               int hunkCursor,
+                               boolean searchBarVisible,
+                               String searchInputText) {
+            this.textLeft = textLeft;
+            this.textRight = textRight;
+            this.diffLines = diffLines;
+            this.ignoreMode = ignoreMode;
+            this.filterMode = filterMode;
+            this.matchCase = matchCase;
+            this.viewMode = viewMode;
+            this.wordWrap = wordWrap;
+            this.activeSearchQuery = activeSearchQuery;
+            this.lastSearchIndex = lastSearchIndex;
+            this.scrollPos = scrollPos;
+            this.hunkCursor = hunkCursor;
+            this.searchBarVisible = searchBarVisible;
+            this.searchInputText = searchInputText;
+        }
+
+        @Override
+        public void discard() {
+            diffLines.clear();
+        }
     }
 
     @Override
