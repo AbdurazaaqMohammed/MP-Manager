@@ -78,6 +78,9 @@ public class FileChannelCopyTest {
         int writeLimit = Integer.MAX_VALUE;
         boolean synced;
         boolean failSync;
+        long progressAtFinalForce = -1L;
+        AtomicLong observedProgress;
+        Runnable onWrite;
         final ByteArrayOutputStream contents;
         Destination(boolean capture) { contents = capture ? new ByteArrayOutputStream() : null; }
         @Override public long size() { return length; }
@@ -88,11 +91,15 @@ public class FileChannelCopyTest {
                 if (contents != null) contents.write(value);
             }
             length += count;
+            if (onWrite != null) onWrite.run();
             return count;
         }
         @Override public void force(boolean metadata) throws IOException {
             if (failSync) throw new IOException("writeback failed");
-            synced = true;
+            if (metadata) {
+                if (observedProgress != null) progressAtFinalForce = observedProgress.get();
+                synced = true;
+            }
         }
     }
 
@@ -149,9 +156,24 @@ public class FileChannelCopyTest {
         Destination destination = new Destination(false);
         destination.writeLimit = 997;
         TransferControl control = new TransferControl();
+        destination.onWrite = control::cancel;
         assertThrows(TransferCancelledException.class, () -> FileChannelCopy.copy(source, destination, 1024,
-                control::checkpoint, bytes -> control.cancel()));
+                control::checkpoint, null));
         assertEquals(997L, destination.length);
         assertFalse(destination.synced);
+    }
+
+    @Test public void progressNeverReachesTotalBeforeFinalForce() throws Exception {
+        long size = 5L * 1024 * 1024 + 321;
+        Source source = new Source(size);
+        source.maxTransfer = 1024 * 1024;
+        Destination destination = new Destination(false);
+        AtomicLong progress = new AtomicLong();
+        destination.observedProgress = progress;
+        FileChannelCopy.copy(source, destination, 1024 * 1024, null, progress::addAndGet);
+        assertTrue(destination.synced);
+        assertTrue(destination.progressAtFinalForce > 0L);
+        assertTrue(destination.progressAtFinalForce < size);
+        assertEquals(size, progress.get());
     }
 }

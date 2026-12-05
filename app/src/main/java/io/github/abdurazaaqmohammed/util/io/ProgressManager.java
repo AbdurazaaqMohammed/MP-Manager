@@ -44,6 +44,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -65,10 +66,12 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  */
 public class ProgressManager {
 
-    /** Repaint cadence. Fast enough to feel live, slow enough to stay cheap. */
-    private static final long TICK_MS = 400L;
+    /** Repaint cadence. 10 fps keeps the bar visually smooth while staying light. */
+    private static final long TICK_MS = 100L;
     /** Ignore samples closer together than this; the rate would be pure noise. */
     private static final long SAMPLE_MIN_MS = 120L;
+    /** Minimum interval between background notification updates. */
+    private static final long NOTIFICATION_MIN_MS = 500L;
     /**
      * Hide the rate and ETA once the counter has been static this long: a
      * stalled counter means the reported rate is stale, and dividing the
@@ -77,8 +80,8 @@ public class ProgressManager {
     private static final long STALL_LIMIT_MS = 3000L;
     /** Weight of the newest sample in the exponential moving average. */
     private static final double SPEED_SMOOTHING = 0.45d;
-    /** Determinate byte bars are scaled to this to avoid int overflow past 2 GB. */
-    private static final int BYTE_BAR_SCALE = 1000;
+    /** Determinate byte bars use 10,000 steps for fine granularity without int overflow past 2 GB. */
+    private static final int BYTE_BAR_SCALE = 10000;
 
     private final Activity activity;
     private final Handler handler;
@@ -110,7 +113,7 @@ public class ProgressManager {
 
     private volatile int progressVal;
     private volatile int maxVal;
-    private volatile long bytesDone;
+    private final AtomicLong bytesDone = new AtomicLong();
     /** Negative until a byte total is known. */
     private volatile long bytesTotal = -1L;
 
@@ -121,6 +124,7 @@ public class ProgressManager {
     // ---- owned by the ticker (main thread only) ----------------------------
     private long startMs = -1L;
     private long lastSampleMs = -1L;
+    private long lastNotificationMs = -1L;
     private long lastSampleBytes;
     private long lastSampleItems;
     /** When the counters last actually moved, so a stall can be detected. */
@@ -490,14 +494,14 @@ public class ProgressManager {
     /** Declares the byte size of the work so speed, ETA and a smooth bar can be shown. */
     public ProgressManager setBytes(long done, long total) {
         markStarted();
-        this.bytesDone = Math.max(0L, done);
+        this.bytesDone.set(Math.max(0L, done));
         this.bytesTotal = total > 0 ? total : -1L;
         return this;
     }
 
     /** Adds to the byte counter. Safe to call thousands of times per second. */
     public ProgressManager addBytes(long delta) {
-        if (delta > 0) bytesDone += delta;
+        if (delta > 0) bytesDone.addAndGet(delta);
         return this;
     }
 
@@ -660,7 +664,7 @@ public class ProgressManager {
         if (startMs < 0) {
             startMs = SystemClock.elapsedRealtime();
             lastSampleMs = startMs;
-            lastSampleBytes = bytesDone;
+            lastSampleBytes = bytesDone.get();
             lastSampleItems = progressVal;
         }
     }
@@ -681,28 +685,27 @@ public class ProgressManager {
      */
     private void sampleRates() {
         long now = SystemClock.elapsedRealtime();
+        long curBytes = bytesDone.get();
         if (lastSampleMs < 0) {
             lastSampleMs = now;
-            lastSampleBytes = bytesDone;
+            lastSampleBytes = curBytes;
             lastSampleItems = progressVal;
             return;
         }
         long dt = now - lastSampleMs;
         if (dt < SAMPLE_MIN_MS) return;
 
-        long dBytes = bytesDone - lastSampleBytes;
+        long dBytes = curBytes - lastSampleBytes;
         long dItems = (long) progressVal - lastSampleItems;
         // A negative delta means a new operation reused this instance; resync.
         if (dBytes < 0 || dItems < 0) {
             lastSampleMs = now;
-            lastSampleBytes = bytesDone;
+            lastSampleBytes = curBytes;
             lastSampleItems = progressVal;
             lastByteMoveMs = now;
             lastItemMoveMs = now;
             return;
         }
-        // Guard against a torn read of the 64-bit counter on 32-bit devices.
-        if (dBytes > 4L * 1024 * 1024 * 1024) return;
 
         if (dBytes > 0) lastByteMoveMs = now;
         if (dItems > 0) lastItemMoveMs = now;
@@ -715,7 +718,7 @@ public class ProgressManager {
                 : itemRate * (1d - SPEED_SMOOTHING) + instantItems * SPEED_SMOOTHING;
 
         lastSampleMs = now;
-        lastSampleBytes = bytesDone;
+        lastSampleBytes = curBytes;
         lastSampleItems = progressVal;
     }
 
@@ -729,9 +732,14 @@ public class ProgressManager {
         if (!hidden && !activity.isDestroyed() && contentView != null && dialog != null && dialog.isShowing()) {
             bind(contentView);
         }
-        // The notification mirrors the dialog, including the paused badge and
-        // the Pause/Resume label, so a hidden operation still reads correctly.
-        if (hidden) updateNotification();
+        // Throttle notification updates while letting the in-dialog bar animate smoothly at 10 fps.
+        if (hidden) {
+            long now = SystemClock.elapsedRealtime();
+            if (lastNotificationMs < 0 || now - lastNotificationMs >= NOTIFICATION_MIN_MS) {
+                lastNotificationMs = now;
+                updateNotification();
+            }
+        }
     }
 
     private boolean hasBytes() {
@@ -739,7 +747,11 @@ public class ProgressManager {
     }
 
     private int percent() {
-        if (hasBytes()) return clampPercent((int) (bytesDone * 100L / bytesTotal));
+        long total = bytesTotal;
+        if (total > 0) {
+            long done = Math.min(bytesDone.get(), total);
+            return clampPercent((int) ((done * 100.0d) / total));
+        }
         if (maxVal > 0) return clampPercent((int) (progressVal * 100L / maxVal));
         return 0;
     }
@@ -749,78 +761,80 @@ public class ProgressManager {
     }
 
     private void bind(View v) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(() -> bind(v));
+            return;
+        }
+        if (dismissed || hidden || contentView != v || activity.isDestroyed()) return;
+        TextView op = v.findViewById(R.id.operationLabel);
+        if (isBlank(operationLabel)) {
+            op.setVisibility(View.GONE);
+        } else {
+            op.setVisibility(View.VISIBLE);
+            op.setText(operationLabel);
+        }
 
+        TextView title = v.findViewById(R.id.dialogTitle);
+        title.setText(isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText);
 
-        handler.post(() -> {
-            if (dismissed || hidden || contentView != v || activity.isDestroyed()) return;
-            TextView op = v.findViewById(R.id.operationLabel);
-            if (isBlank(operationLabel)) {
-                op.setVisibility(View.GONE);
-            } else {
-                op.setVisibility(View.VISIBLE);
-                op.setText(operationLabel);
-            }
+        TextView file = v.findViewById(R.id.currentFile);
+        if (isBlank(fileName)) {
+            file.setVisibility(View.GONE);
+        } else {
+            file.setVisibility(View.VISIBLE);
+            file.setText(fileName);
+        }
 
-            TextView title = v.findViewById(R.id.dialogTitle);
-            title.setText(isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText);
+        View pathsBox = v.findViewById(R.id.pathsBox);
+        TextView fromPathView = v.findViewById(R.id.fromPath);
+        TextView toPathView = v.findViewById(R.id.toPath);
+        boolean hasFrom = !isBlank(fromPath);
+        boolean hasTo = !isBlank(toPath);
+        if (!hasFrom && !hasTo) {
+            pathsBox.setVisibility(View.GONE);
+        } else {
+            pathsBox.setVisibility(View.VISIBLE);
+            fromPathView.setVisibility(hasFrom ? View.VISIBLE : View.GONE);
+            v.findViewById(R.id.fromRow).setVisibility(hasFrom ? View.VISIBLE : View.GONE);
+            if (hasFrom) fromPathView.setText(fromPath);
+            toPathView.setVisibility(hasTo ? View.VISIBLE : View.GONE);
+            v.findViewById(R.id.toRow).setVisibility(hasTo ? View.VISIBLE : View.GONE);
+            if (hasTo) toPathView.setText(toPath);
+        }
 
-            TextView file = v.findViewById(R.id.currentFile);
-            if (isBlank(fileName)) {
-                file.setVisibility(View.GONE);
-            } else {
-                file.setVisibility(View.VISIBLE);
-                file.setText(fileName);
-            }
+        ProgressBar pb = v.findViewById(R.id.progressBar);
+        long total = bytesTotal;
+        if (total > 0) {
+            long done = Math.min(bytesDone.get(), total);
+            pb.setIndeterminate(false);
+            pb.setMax(BYTE_BAR_SCALE);
+            pb.setProgress((int) ((BYTE_BAR_SCALE * (double) done) / total));
+        } else if (maxVal > 0) {
+            pb.setIndeterminate(false);
+            pb.setMax(maxVal);
+            pb.setProgress(Math.min(progressVal, maxVal));
+        } else {
+            pb.setIndeterminate(true);
+        }
 
-            View pathsBox = v.findViewById(R.id.pathsBox);
-            TextView fromPathView = v.findViewById(R.id.fromPath);
-            TextView toPathView = v.findViewById(R.id.toPath);
-            boolean hasFrom = !isBlank(fromPath);
-            boolean hasTo = !isBlank(toPath);
-            if (!hasFrom && !hasTo) {
-                pathsBox.setVisibility(View.GONE);
-            } else {
-                pathsBox.setVisibility(View.VISIBLE);
-                fromPathView.setVisibility(hasFrom ? View.VISIBLE : View.GONE);
-                v.findViewById(R.id.fromRow).setVisibility(hasFrom ? View.VISIBLE : View.GONE);
-                if (hasFrom) fromPathView.setText(fromPath);
-                toPathView.setVisibility(hasTo ? View.VISIBLE : View.GONE);
-                v.findViewById(R.id.toRow).setVisibility(hasTo ? View.VISIBLE : View.GONE);
-                if (hasTo) toPathView.setText(toPath);
-            }
+        TextView count = v.findViewById(R.id.progressCount);
+        String stats = buildStatsLine();
+        if (isBlank(stats)) {
+            count.setVisibility(View.GONE);
+        } else {
+            count.setVisibility(View.VISIBLE);
+            count.setText(stats);
+        }
 
-            ProgressBar pb = v.findViewById(R.id.progressBar);
-            if (hasBytes()) {
-                pb.setIndeterminate(false);
-                pb.setMax(BYTE_BAR_SCALE);
-                pb.setProgress((int) (BYTE_BAR_SCALE * Math.min(bytesDone, bytesTotal) / bytesTotal));
-            } else if (maxVal > 0) {
-                pb.setIndeterminate(false);
-                pb.setMax(maxVal);
-                pb.setProgress(Math.min(progressVal, maxVal));
-            } else {
-                pb.setIndeterminate(true);
-            }
-
-            TextView count = v.findViewById(R.id.progressCount);
-            String stats = buildStatsLine();
-            if (isBlank(stats)) {
-                count.setVisibility(View.GONE);
-            } else {
-                count.setVisibility(View.VISIBLE);
-                count.setText(stats);
-            }
-
-            TextView speed = v.findViewById(R.id.transferSpeed);
-            String rate = buildSpeedLine();
-            if (isBlank(rate)) {
-                speed.setVisibility(View.GONE);
-            } else {
-                speed.setVisibility(View.VISIBLE);
-                speed.setText(rate);
-            }
-            bindControlState(v);
-        });
+        TextView speed = v.findViewById(R.id.transferSpeed);
+        String rate = buildSpeedLine();
+        if (isBlank(rate)) {
+            speed.setVisibility(View.GONE);
+        } else {
+            speed.setVisibility(View.VISIBLE);
+            speed.setText(rate);
+        }
+        bindControlState(v);
     }
 
     /**
@@ -872,10 +886,12 @@ public class ProgressManager {
     /** "42% • 3.4 MB / 8.1 MB • 4.7 MB left" or "128 / 300 (42%) • 172 left". */
     private String buildStatsLine() {
         StringBuilder sb = new StringBuilder();
-        if (hasBytes()) {
+        long done = bytesDone.get();
+        long total = bytesTotal;
+        if (total > 0) {
             sb.append(activity.getString(R.string.progress_stat_bytes,
-                    percent(), formatSize(bytesDone), formatSize(bytesTotal)));
-            long left = bytesTotal - bytesDone;
+                    percent(), formatSize(done), formatSize(total)));
+            long left = total - done;
             if (left > 0) {
                 sb.append(" • ").append(activity.getString(R.string.progress_left_bytes, formatSize(left)));
             }
@@ -909,7 +925,7 @@ public class ProgressManager {
             // remaining time from it.
             if (moving) {
                 sb.append(activity.getString(R.string.progress_speed_bytes, formatSize((long) speedBps)));
-                long left = bytesTotal - bytesDone;
+                long left = bytesTotal - bytesDone.get();
                 // Only show ETA after a brief settling period (at least 1.5s elapsed and reasonable speed) to avoid wild initial spikes
                 if (left > 0 && elapsed >= 1 && speedBps >= 1024d) {
                     eta = (long) (left / speedBps);
@@ -978,6 +994,7 @@ public class ProgressManager {
 
     private void showNotification() {
         nm = NotificationManagerCompat.from(activity);
+        lastNotificationMs = SystemClock.elapsedRealtime();
         updateNotification();
     }
 
@@ -1024,9 +1041,11 @@ public class ProgressManager {
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi);
 
-        if (hasBytes()) {
+        long total = bytesTotal;
+        if (total > 0) {
+            long done = Math.min(bytesDone.get(), total);
             b.setProgress(BYTE_BAR_SCALE,
-                    (int) (BYTE_BAR_SCALE * Math.min(bytesDone, bytesTotal) / bytesTotal), false);
+                    (int) ((BYTE_BAR_SCALE * (double) done) / total), false);
         } else if (maxVal > 0) {
             b.setProgress(maxVal, Math.min(progressVal, maxVal), false);
         } else {
