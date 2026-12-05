@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.translation;
 
 import android.app.Activity;
 import android.content.Context;
-import android.os.Environment;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -35,10 +34,7 @@ public final class DictionaryUiHelper {
     /** Returns the shared dictionaries directory, creating it if needed, or {@code null} on failure. */
     @Nullable
     public static File dictionaryDir(Context context) {
-        File dir = new File(
-                new File(Environment.getExternalStorageDirectory(),
-                        UiPrefs.appPathDir(context, UiPrefs.defaultAppDir())),
-                "dictionaries");
+        File dir = new File(UiPrefs.appPathDir(context, UiPrefs.defaultAppDir()), "dictionaries");
         return !dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory() ? null : dir;
     }
 

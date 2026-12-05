@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Environment;
 import android.text.TextUtils;
 
 import androidx.preference.PreferenceManager;
@@ -38,7 +37,7 @@ public final class McpPrefs {
     /** Home folder: base for relative paths and default output location (MT-style). */
     public static File getHome(Context context) {
         String saved = prefs(context).getString("mcp_home", null);
-        return TextUtils.isEmpty(saved) ? new File(new File(Environment.getExternalStorageDirectory(), UiPrefs.appPathDir(context, UiPrefs.defaultAppDir())), "mcp") : new File(saved);
+        return TextUtils.isEmpty(saved) ? new File(UiPrefs.appPathDir(context, UiPrefs.defaultAppDir()), "mcp") : new File(saved);
     }
 
     public static void setHome(Context context, String path) {
