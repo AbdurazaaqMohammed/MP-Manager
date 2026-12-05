@@ -123,7 +123,7 @@
     <string name="border_format">เส้นขอบ: %s</string>
     <string name="border_width_dp">ความกว้างเส้นขอบ dp</string>
     <string name="bottom">ล่าง</string>
-    <string name="buffering">กำลังบัฟเฟอร์: %1$d%</string>
+    <string name="buffering">กำลังบัฟเฟอร์: %1$d%%</string>
     <string name="buffering_label">กำลังบัฟเฟอร์…</string>
     <string name="build_options">ตัวเลือกการ build</string>
     <string name="button">ปุ่ม</string>

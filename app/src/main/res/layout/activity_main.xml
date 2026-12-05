@@ -254,7 +254,7 @@
                     android:gravity="center"
                     android:visibility="gone" />
 
-                <HorizontalScrollView
+                <io.github.abdurazaaqmohammed.ui.main.BottomBarGestureScrollView
                     android:id="@+id/bottomBarScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -340,7 +340,7 @@
                         android:padding="8dp"
                         android:layout_gravity="center"/>
                     </LinearLayout>
-                </HorizontalScrollView>
+                </io.github.abdurazaaqmohammed.ui.main.BottomBarGestureScrollView>
             </LinearLayout>
 
         </RelativeLayout>

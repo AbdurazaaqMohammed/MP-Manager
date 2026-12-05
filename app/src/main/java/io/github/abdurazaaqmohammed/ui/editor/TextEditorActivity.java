@@ -82,6 +82,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 public class TextEditorActivity extends BaseActivity implements UnifiedEditorFragment.EditorCallback {
 
@@ -103,6 +104,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         String pendingDecoded;
         String content;
         Content document;
+        volatile TextFileEncoding textEncoding = TextFileEncoding.UTF8;
+        volatile TextFileEncoding readEncoding;
         boolean allowLargeText;
         boolean readOnly;
         boolean preserveReadOnlyOnRestore;
@@ -231,6 +234,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             copy.charset = t.charset;
             copy.resEntries = t.resEntries;
             copy.poolEncoding = t.poolEncoding;
+            copy.textEncoding = t.textEncoding;
+            copy.readEncoding = t.readEncoding;
             copy.allowLargeText = t.allowLargeText || t.loaded;
             copy.readOnly = t.readOnly;
             copy.preserveReadOnlyOnRestore = t.loaded;
@@ -324,6 +329,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     o.put("zipEntry", t.zipEntryPath);
                 }
                 o.put("modified", t.modified);
+                o.put("textCharset", t.textEncoding.charsetName());
+                o.put("textBom", t.textEncoding.hasBom());
+                if (t.readEncoding != null) {
+                    o.put("readCharset", t.readEncoding.charsetName());
+                    o.put("readBom", t.readEncoding.hasBom());
+                }
                 o.put("readOnly", t.readOnly);
                 o.put("lightweight", t.lightweight);
                 o.put("hasLongLine", t.hasLongLine);
@@ -404,6 +415,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 String savedZipEntry = o.optString("zipEntry", null);
                 if (savedZipEntry != null && !savedZipEntry.isEmpty()) t.zipEntryPath = savedZipEntry;
                 t.modified = o.optBoolean("modified", false);
+                try {
+                    t.textEncoding = new TextFileEncoding(o.optString("textCharset", "UTF-8"), o.optBoolean("textBom", false));
+                    if (o.has("readCharset")) t.readEncoding = new TextFileEncoding(o.getString("readCharset"), o.optBoolean("readBom", false));
+                } catch (IllegalArgumentException ignored) { }
                 t.readOnly = o.optBoolean("readOnly", false);
                 t.lightweight = o.optBoolean("lightweight", false);
                 t.hasLongLine = o.optBoolean("hasLongLine", false);
@@ -631,7 +646,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 : (t.file != null ? t.file.getName() : t.title);
         if (f != null) {
             f.setLargeFileMode(t.lightweight, t.hasLongLine);
-            f.setCharset(resolveTabCharset(t).name());
             f.setFileName(fname);
         }
 
@@ -1026,6 +1040,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      *         editor blank until the tab was closed and recreated.
      */
     private Content readTabText(EditorTab tab, int token) {
+        return readTabText(tab, token, tab.readEncoding);
+    }
+
+    private Content readTabText(EditorTab tab, int token, @Nullable TextFileEncoding forcedEncoding) {
         if (tab.file == null && tab.fileUri == null) return new Content("");
         // Binary axml must be decoded, not read as UTF-8 text
         if (tab.axml) {
@@ -1066,7 +1084,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     return null;
                 }
             }
-            try (Reader reader = new FilterReader(new InputStreamReader(bis, resolveTabCharset(tab))) {
+            TextFileEncoding encoding = forcedEncoding != null ? forcedEncoding : TextFileEncoding.detect(bis);
+            try (Reader reader = new FilterReader(encoding.reader(bis)) {
                 @Override public int read(char[] buffer, int offset, int count) throws IOException {
                     if (tab.loadToken != token || isDestroyed()) throw new InterruptedIOException();
                     return super.read(buffer, offset, count);
@@ -1074,7 +1093,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }) {
                 // Sora's streaming reader preserves CRLF/CR/LF and the final newline,
                 // builds the line model off-thread, and avoids a second full-file String.
-                return ContentIO.createFrom(reader);
+                Content result = ContentIO.createFrom(reader);
+                if (tab.loadToken != token) return null;
+                tab.textEncoding = encoding;
+                return result;
             } catch (Exception e) {
                 return null;
             }
@@ -1271,19 +1293,22 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void doWriteTabText(EditorTab tab, String text, Runnable onDone) {
+        TextFileEncoding encoding = tab.textEncoding;
+        if (!tab.axml && !tab.abx && !canEncode(encoding, text)) return;
         try {
             backupForSave(tab.file, null);
             try (OutputStream os = (tab.file == null
                     ? getContentResolver().openOutputStream(tab.fileUri, "wt")
                     : FileUtils.getOutputStream(tab.file))) {
-                writeTabPayload(tab, text, os);
+                writeTabPayload(tab, text, os, encoding);
             }
             tab.content = text;
-            tab.modified = false;
+            tab.modified = !encoding.equals(tab.textEncoding);
+            if (!tab.axml && !tab.abx) tab.readEncoding = encoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
                 Extensions.showMessage(this, getString(R.string.saved));
-                if (onDone != null) onDone.run();
+                if (onDone != null && !tab.modified) onDone.run();
             });
         } catch (Exception e) {
             tab.modified = true;
@@ -1316,6 +1341,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }
             tab.content = text;
             tab.modified = false;
+            if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
                 Extensions.showMessage(this, getString(R.string.saved_elevated));
@@ -1426,6 +1452,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                         AppExecutors.io().execute(() -> {
                             try {
                                 File dest = FileUtils.getUnusedFile(new File(targetDir, finalName));
+                                if (!plainXml && !compiledAxml && !canEncode(tab, text)) return;
                                 try (OutputStream os = FileUtils.getOutputStream(dest)) {
                                     // An explicit export must not consult the source format,
                                     // even after switching tabs.
@@ -1480,7 +1507,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private byte[] encodeTabPayload(EditorTab tab, String text) throws Exception {
         if (tab.axml) return new aXMLEncoder().encodeString(text, this, tab.resEntries, tab.poolEncoding);
         if (tab.abx) return AbxUtil.encodeString(text);
-        return text.getBytes(resolveTabCharset(tab));
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        tab.textEncoding.write(text, output);
+        return output.toByteArray();
     }
 
     private String tabText(EditorTab tab) {
@@ -1488,11 +1517,27 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void writeTabPayload(EditorTab tab, String text, OutputStream output) throws Exception {
+        writeTabPayload(tab, text, output, tab.textEncoding);
+    }
+
+    private void writeTabPayload(EditorTab tab, String text, OutputStream output, TextFileEncoding encoding) throws Exception {
         if (tab.axml || tab.abx) output.write(encodeTabPayload(tab, text));
-        else {
-            OutputStreamWriter writer = new OutputStreamWriter(output, resolveTabCharset(tab));
-            writer.write(text);
-            writer.flush();
+        else encoding.write(text, output);
+    }
+
+    private boolean canEncode(EditorTab tab, CharSequence text) {
+        if (tab.axml || tab.abx) return true;
+        return canEncode(tab.textEncoding, text);
+    }
+
+    private boolean canEncode(TextFileEncoding encoding, CharSequence text) {
+        try {
+            encoding.validate(text);
+            return true;
+        } catch (IOException error) {
+            AppExecutors.runOnUiIfAlive(this, () -> Extensions.showMessage(this,
+                    getString(R.string.editor_encoding_unrepresentable, encoding.displayName())));
+            return false;
         }
     }
 
@@ -1519,6 +1564,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void saveTabTextRootInline(EditorTab tab, String text, Runnable onDone) {
+        if (!canEncode(tab, text)) return;
         try {
             backupForSave(tab.file, tab.rootOriginalPath);
             try (OutputStream os = FileUtils.getOutputStream(tab.file)) {
@@ -1530,6 +1576,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             return;
         }
         tab.content = text;
+        if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
         AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> Extensions.showMessage(this, getString(R.string.editor_writing_root)));
         AppExecutors.io().execute(() -> {
             try {
@@ -1684,16 +1731,14 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
     @Override
     public boolean supportsCharset() {
-        EditorTab t = getCurrentTab();
-        return t != null && !t.axml && !t.abx;
+        // Charset capability is now owned by the main TextFileEncoding model.
+        return getTextFileEncoding() != null;
     }
 
     @Override
     public void onCharsetChanged(String charset) {
-        EditorTab t = getCurrentTab();
-        if (t == null || t.axml || t.abx || charset == null || charset.isEmpty()) return;
-        t.charset = charset;
-        persistSession();
+        TextFileEncoding encoding = findEncoding(charset);
+        if (encoding != null) changeTextFileEncoding(encoding, false);
     }
 
     @Override
@@ -1708,27 +1753,31 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return t != null && t.loaded && !t.loading && !t.loadFailed;
     }
 
+    @Nullable
+    private static TextFileEncoding findEncoding(@Nullable String charset) {
+        if (charset == null || charset.isEmpty()) return null;
+        for (TextFileEncoding candidate : TextFileEncoding.choices()) {
+            if (candidate.charsetName().equalsIgnoreCase(charset)) return candidate;
+        }
+        return null;
+    }
+
     @Override
     public void onReloadWithCharset(String charset) {
-        reloadCurrentTab(charset);
+        TextFileEncoding encoding = findEncoding(charset);
+        if (encoding != null) changeTextFileEncoding(encoding, true);
+        else onReloadRequested();
     }
 
     @Override
     public void onReloadRequested() {
-        reloadCurrentTab(null);
+        reloadCurrentTab();
     }
 
-    private void reloadCurrentTab(@Nullable String newCharset) {
+    private void reloadCurrentTab() {
         EditorTab t = getCurrentTab();
         if (t == null || (t.file == null && t.fileUri == null)) return;
-        if (newCharset != null && (t.axml || t.abx)) return;
         Runnable perform = () -> {
-            if (newCharset != null && !newCharset.isEmpty()) {
-                t.charset = newCharset;
-                UnifiedEditorFragment f = getFragment();
-                if (f != null) f.setCharset(newCharset);
-                Extensions.showMessage(this, getString(R.string.encoding_set_to, newCharset));
-            }
             t.loaded = false;
             t.content = null;
             t.document = null;
@@ -1766,6 +1815,64 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             setEditorResult(757, resultIntent);
         }
         finish();
+    }
+
+    @Nullable
+    public TextFileEncoding getTextFileEncoding() {
+        EditorTab tab = getCurrentTab();
+        return tab == null || tab.axml || tab.abx || tab.loading ? null : tab.textEncoding;
+    }
+
+    public void changeTextFileEncoding(TextFileEncoding encoding, boolean reload) {
+        EditorTab tab = getCurrentTab();
+        if (tab == null || tab.axml || tab.abx || tab.loading) return;
+        if (!reload) {
+            if (!tab.loaded || encoding.equals(tab.textEncoding)) return;
+            tab.textEncoding = encoding;
+            tab.modified = true;
+            updateTabsList();
+            persistSession();
+            Extensions.showMessage(this, getString(R.string.encoding_set_to, encoding.displayName()));
+            return;
+        }
+        if (tab.file == null && tab.fileUri == null) {
+            Extensions.showMessage(this, R.string.editor_no_file);
+            return;
+        }
+        Runnable action = () -> reloadWithEncoding(tab, encoding);
+        if (tab.modified) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.reload_with_charset)
+                    .setMessage(R.string.editor_encoding_reload_warning)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
+                    .setNegativeButton(android.R.string.cancel, null).show();
+        } else action.run();
+    }
+
+    private void reloadWithEncoding(EditorTab tab, TextFileEncoding encoding) {
+        if (!tabs.contains(tab) || tab.loading) return;
+        TextFileEncoding previous = tab.textEncoding;
+        tab.loading = true;
+        int token = ++tab.loadToken;
+        ProgressManager progress = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            Content text = ensureReadableFile(tab) ? readTabText(tab, token, encoding) : null;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                progress.dismiss();
+                if (tab.loadToken != token || !tabs.contains(tab)) return;
+                tab.loading = false;
+                if (text == null) {
+                    tab.textEncoding = previous;
+                    Extensions.showMessage(this, R.string.editor_encoding_reload_failed);
+                    return;
+                }
+                tab.modified = false;
+                tab.readEncoding = encoding;
+                applyLoadedText(tab, text, token);
+                persistSession();
+                Extensions.showMessage(this, getString(R.string.encoding_set_to, tab.textEncoding.displayName()));
+            });
+        });
     }
 
     @Override
@@ -1843,7 +1950,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     File temporary = new File(cache.getPath() + ".tmp");
                     boolean written = false;
                     try (OutputStream os = FileUtils.getOutputStream(temporary)) {
-                        ContentIO.writeTo(f.getEditor().getText(), os, resolveTabCharset(t), false);
+                        // Recovery files must not replace the original with UTF-8 bytes.
+                        if (t.axml || t.abx) {
+                            ContentIO.writeTo(f.getEditor().getText(), os, StandardCharsets.UTF_8, false);
+                        } else t.textEncoding.write(f.getEditor().getText(), os);
                         written = true;
                     } catch (Exception ignored) { }
                     if (written) {
@@ -1939,6 +2049,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (onDone != null) onDone.run();
             return;
         }
+        if (!tab.loaded || tab.loading || tab.loadFailed) return;
         Content document = f.getEditor().getText();
         if (document.length() > BACKGROUND_WRITE_CHARS && !tab.axml && !tab.abx
                 && !isXmlFile(tab) && tab.rootOriginalPath == null) {
@@ -1948,24 +2059,31 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         persistSession();
     }
 
-    /** Shallow COW snapshot + streaming UTF-8 output: no full-file String or byte array. */
+    /** Shallow COW snapshot + streaming encoded output: no full-file String or byte array. */
     private void savePlainDocument(EditorTab tab, Content document, Runnable onDone) {
         if (tab.file == null && tab.fileUri == null) { Extensions.showMessage(this, R.string.editor_no_file); return; }
         Content snapshot = document.copyTextShallow();
+        TextFileEncoding encoding = tab.textEncoding;
         long version = document.getDocumentVersion();
         ProgressManager progress = new ProgressManager(this, false).show();
         progress.setText(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
             try {
+                // Validate before a provider or FileOutputStream can truncate the file.
+                if (!canEncode(encoding, snapshot)) {
+                    AppExecutors.runOnUiIfAlive(this, progress::dismiss);
+                    return;
+                }
                 backupForSave(tab.file, null);
                 try (OutputStream output = tab.file != null ? FileUtils.getOutputStream(tab.file)
                         : getContentResolver().openOutputStream(tab.fileUri, "wt")) {
-                    ContentIO.writeTo(snapshot, output, resolveTabCharset(tab), false);
+                    encoding.write(snapshot, output);
                 }
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
                     progress.dismiss();
                     if (isDestroyed()) return;
-                    tab.modified = document.getDocumentVersion() != version;
+                    tab.modified = document.getDocumentVersion() != version || !encoding.equals(tab.textEncoding);
+                    tab.readEncoding = encoding;
                     tab.exportedCopyPath = null;
                     updateTabsList();
                     persistSession();

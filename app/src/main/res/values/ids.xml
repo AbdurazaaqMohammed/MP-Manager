@@ -14,8 +14,6 @@
     <item name="sectionPluginsCard" type="id" />
     <!-- AAPT2 dialog: scanned APK specs, attached to the dialog view tag -->
     <item name="aapt2_specs_tag" type="id" />
-    <!-- Tag for ComposeView animated icon MutableState holder -->
-    <item name="tag_wp_compose_icon_state" type="id" />
     <!-- Hex editor search panel close button -->
     <item name="btnCloseSearch" type="id" />
     <!-- View tags for toolbar overflow long-press minimize wiring -->

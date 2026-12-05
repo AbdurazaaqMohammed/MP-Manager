@@ -1,8 +1,8 @@
 plugins {
     id 'com.android.application'
-    // Web-preview animated icons are Compose; compiler version is pinned in the root buildscript.
-    id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+apply from: rootProject.file('gradle/optional-codecs.gradle')
 
 android {
     compileSdk 37
@@ -74,7 +74,6 @@ android {
     buildFeatures {
         aidl true
         buildConfig true
-        compose true
     }
 
     testOptions {
@@ -160,6 +159,8 @@ dependencies {
     // et al.) in static initializers, which is missing below API 26 otherwise.
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     implementation 'org.antlr:antlr-runtime:3.5.2'
+    // Last detector line supporting Android API 23 without newer platform APIs.
+    implementation 'com.github.albfernandez:juniversalchardet:2.0.4'
     implementation files('libs/bin-zip.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
@@ -240,13 +241,6 @@ dependencies {
     implementation 'com.airbnb.android:lottie:6.6.6'
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.google.re2j:re2j:1.8'
-    // Jetpack Compose: only the pieces used by the web-preview animated icon badges.
-    implementation platform('androidx.compose:compose-bom:2026.09.00')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.ui:ui-graphics'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.compose.animation:animation'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
     androidTestImplementation 'androidx.test:runner:1.6.2'

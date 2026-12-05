@@ -241,13 +241,16 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <androidx.compose.ui.platform.ComposeView
+                        <ImageView
                             android:id="@+id/icon_tool_project_preview"
                             android:layout_width="28dp"
                             android:layout_height="28dp"
                             android:clickable="false"
                             android:focusable="false"
-                            android:importantForAccessibility="no" />
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_globe_transparent_interior"
+                            app:tint="?attr/colorPrimary" />
 
                         <TextView
                             android:layout_width="match_parent"

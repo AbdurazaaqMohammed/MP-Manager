@@ -17,7 +17,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.TooltipCompat;
-import androidx.compose.ui.platform.ComposeView;
 import androidx.core.view.GravityCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -436,7 +435,7 @@ public class ProjectPreviewActivity extends BaseActivity {
 
         static final class VH extends RecyclerView.ViewHolder {
             final ImageView icon;
-            final ComposeView composeIcon;
+            final ImageView composeIcon;
             final TextView path;
 
             VH(View v) {

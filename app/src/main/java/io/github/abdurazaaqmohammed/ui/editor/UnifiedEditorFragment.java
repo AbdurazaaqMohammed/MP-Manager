@@ -137,7 +137,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public static final int TYPE_SMALI = 0;
     public static final int TYPE_JAVA = 1;
 
-    private static final String[] CHARSETS = { "UTF-8", "UTF-16", "UTF-16BE", "UTF-16LE", "US-ASCII", "ISO-8859-1", "GBK", "Big5" };
     private static final String[] LINEBREAKS = { "LF (\\n)", "CRLF (\\r\\n)", "CR (\\r)" };
 
     public static final String[] SYMBOLS = {
@@ -266,7 +265,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private int type = TYPE_TEXT;
     private boolean isSmali = false;
     private String initialContentText;
-    private String currentCharset = "UTF-8";
     private boolean saved = true;
     private boolean axml = false;
     /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
@@ -399,10 +397,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void setCallback(EditorCallback callback) {
         this.callback = callback;
-    }
-
-    public void setCharset(@Nullable String charset) {
-        if (charset != null && !charset.isEmpty()) this.currentCharset = charset;
     }
 
     @Override
@@ -2044,25 +2038,30 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
         forceShowIcons(popupMenu);
-        Menu menu = popupMenu.getMenu();
+        // Main builds the menu from parallel label/icon lists so item ids stay
+        // stable even when encoding-aware entries are hidden.
+        List<String> opts = new ArrayList<>();
+        List<Integer> icns = new ArrayList<>();
+        opts.add(getString(R.string.reload_file)); icns.add(R.drawable.baseline_refresh_24);
+        opts.add(getString(R.string.reload_with_charset)); icns.add(R.drawable.baseline_refresh_24);
+        opts.add(getString(R.string.set_encoding)); icns.add(R.drawable.baseline_settings_24);
+        opts.add(getString(R.string.set_linebreak_type)); icns.add(R.drawable.baseline_swap_horiz_24);
+        opts.add(getString(R.string.stats)); icns.add(R.drawable.baseline_info_24);
         boolean canReload = callback == null
                 ? getActivity() instanceof DexEditorActivity
                 : callback.supportsReload();
-        if (canReload) {
-            menu.add(0, subReload, 0, R.string.reload_file).setIcon(R.drawable.baseline_refresh_24);
-        }
-        if (callback != null && callback.supportsCharset()) {
-            if (canReload) {
-                menu.add(0, subReloadCharset, 0, R.string.reload_with_charset).setIcon(R.drawable.baseline_refresh_24);
-            }
-            menu.add(0, subSetEncoding, 0, R.string.set_encoding).setIcon(R.drawable.baseline_settings_24);
-        }
-        menu.add(0, subLinebreak, 0, R.string.set_linebreak_type).setIcon(R.drawable.baseline_swap_horiz_24);
-        menu.add(0, subStats, 0, R.string.stats).setIcon(R.drawable.baseline_info_24);
         if (callback != null && callback.supportsAxmlMode()) {
-            menu.add(0, subAxml, 0, callback.isAxmlMode()
-                    ? R.string.save_as_plain_xml : R.string.save_as_axml)
-                    .setIcon(R.drawable.baseline_text_snippet_24);
+            opts.add(callback.isAxmlMode()
+                    ? getString(R.string.save_as_plain_xml) : getString(R.string.save_as_axml));
+            icns.add(R.drawable.baseline_text_snippet_24);
+        }
+        for (int i = 0; i < opts.size(); i++) {
+            // PR reload capability gating + main's encoding-aware guard.
+            if ((i == subReload || i == subReloadCharset) && !canReload) continue;
+            if ((i == subReloadCharset || i == subSetEncoding)
+                    && (!(getActivity() instanceof TextEditorActivity)
+                    || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
+            popupMenu.getMenu().add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
         }
         popupMenu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
@@ -2752,20 +2751,25 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showCharsetDialog(boolean reload) {
+        if (!(getActivity() instanceof TextEditorActivity)) return;
+        TextEditorActivity activity = (TextEditorActivity) getActivity();
+        io.github.abdurazaaqmohammed.util.misc.TextFileEncoding current = activity.getTextFileEncoding();
+        if (current == null) return;
+        List<io.github.abdurazaaqmohammed.util.misc.TextFileEncoding> encodings =
+                io.github.abdurazaaqmohammed.util.misc.TextFileEncoding.choices();
+        if (!encodings.contains(current)) encodings.add(0, current);
+        String[] labels = new String[encodings.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setItems(CHARSETS, (dialog, which) -> {
-                    String picked = CHARSETS[which];
-                    if (reload && callback != null) {
-                        callback.onReloadWithCharset(picked);
-                        return;
-                    }
-                    currentCharset = picked;
-                    if (callback != null) {
-                        callback.onCharsetChanged(picked);
-                    }
-                    Extensions.showMessage(requireActivity(), getString(R.string.encoding_set_to, picked));
+                .setSingleChoiceItems(labels, encodings.indexOf(current), (dialog, which) -> {
+                    dialog.dismiss();
+                    activity.changeTextFileEncoding(encodings.get(which), reload);
                 })
+                .setNeutralButton(R.string.info, (dialog, which) -> new MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.editor_encoding_detection_hint)
+                        .setPositiveButton(android.R.string.ok, null).show())
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

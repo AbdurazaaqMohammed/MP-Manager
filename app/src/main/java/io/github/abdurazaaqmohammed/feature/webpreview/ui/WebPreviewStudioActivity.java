@@ -20,7 +20,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
-import androidx.compose.ui.platform.ComposeView;
 import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -518,7 +517,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         static final class VH extends RecyclerView.ViewHolder {
             final ImageView icon;
-            final ComposeView composeIcon;
+            final ImageView composeIcon;
             final TextView title, meta, status, path, dates;
             final ImageButton moreBtn;
 
