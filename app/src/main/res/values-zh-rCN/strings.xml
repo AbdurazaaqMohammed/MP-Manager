@@ -2013,6 +2013,13 @@ Layout Inspector
     <string name="translation_target_info">目标语言：%1$s（通过菜单 > 语言设置）</string>
     <string name="translation_service_options">服务选项</string>
     <string name="translation_service_saved">翻译服务已保存</string>
+    <string name="translation_provider_dictionary">已保存的词典</string>
+    <string name="translation_dictionary_source">词典文件</string>
+    <string name="translation_dict_all">所有已保存的词典</string>
+    <string name="translation_no_dictionaries_saved">词典文件夹中未找到已保存的词典</string>
+    <string name="translation_dict_auto_finished">已从已保存的词典匹配 %1$d / %2$d 个字符串</string>
+    <string name="translation_dict_not_found">已保存的词典中未找到匹配项</string>
+    <string name="translation_auto_confirm_dictionary">翻译 %1$d 个字符串\n范围：%2$s\n来源：%3$s</string>
     <string name="translation_auto_confirm_title">自动翻译</string>
     <string name="translation_auto_confirm">翻译 %1$d 个字符串
 范围：%2$s

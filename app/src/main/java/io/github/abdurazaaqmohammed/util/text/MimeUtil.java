@@ -7,7 +7,6 @@ import android.content.Context;
 import android.webkit.MimeTypeMap;
 
 import androidx.core.content.FileProvider;
-import androidx.preference.PreferenceManager;
 
 import org.apache.commons.io.FilenameUtils;
 
@@ -234,24 +233,42 @@ public class MimeUtil {
         return guessFromExtension(ext);
     }
 
+    /**
+     * Returns true when extension is absent/unresolved or reported MIME is missing/generic,
+     * so magic-byte detection should run automatically.
+     */
+    public static boolean shouldAutoDetectMime(String reportedMime, String fileName) {
+        String effectiveName = logicalDisplayName(fileName);
+        if (effectiveName != null && FilenameUtils.getExtension(effectiveName).isEmpty()) {
+            return true;
+        }
+        if (reportedMime == null) return true;
+        String trimmed = reportedMime.trim();
+        return trimmed.isEmpty()
+                || "application/octet-stream".equalsIgnoreCase(trimmed)
+                || "*/*".equals(trimmed);
+    }
+
     public static String getMimeTypeForAction(Context context, File file) {
         String reported = getReportedMimeType(context, file);
-        if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("fix_mime_type", false))
+        if (!shouldAutoDetectMime(reported, file != null ? file.getName() : null)) {
             return reported;
+        }
         String real = getRealMimeType(file);
         return real != null ? real : reported;
     }
 
     /**
      * MIME to dispatch on, with the logical (clicked) name overriding the
-     * physical file name for reported probing; the real-bytes probe below is
-     * unchanged, so a genuinely different payload still wins under the
-     * fix_mime_type setting.
+     * physical file name for reported probing; falls back to byte sniffing when
+     * the file has no extension or the reported MIME is missing/generic.
      */
     public static String getMimeTypeForAction(Context context, File file, String logicalName) {
         String reported = getReportedMimeType(context, file, logicalName);
-        if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("fix_mime_type", false))
+        String nameForCheck = logicalName != null ? logicalName : (file != null ? file.getName() : null);
+        if (!shouldAutoDetectMime(reported, nameForCheck)) {
             return reported;
+        }
         String real = getRealMimeType(file);
         return real != null ? real : reported;
     }

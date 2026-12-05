@@ -564,8 +564,10 @@ public class ApkInfoDialogs {
                 label.setText(ApkMoreMenuOrder.labelFor(context, actionId));
 
                 int iconRes = ApkMoreMenuOrder.iconFor(actionId);
-                Drawable drawable = ResourcesCompat.getDrawable(context.getResources(), iconRes, null);
+                Drawable drawable = ResourcesCompat.getDrawable(
+                        context.getResources(), iconRes, context.getTheme());
                 if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable).mutate();
                     int size = Extensions.dp2px(context, 24);
                     drawable.setBounds(0, 0, size, size);
                     DrawableCompat.setTint(drawable, MaterialColors.getColor(label, android.R.attr.colorPrimary));

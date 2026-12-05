@@ -888,6 +888,57 @@ public final class ThemeRegistry {
         return any;
     }
 
+    /** Returns the highest elevated surface color available, falling back cleanly for night/day. */
+    public static int elevatedSurfaceColor(Context context) {
+        int color = attrColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        if (color != Color.TRANSPARENT) return color;
+        color = attrColor(context, com.google.android.material.R.attr.colorSurfaceContainer);
+        if (color != Color.TRANSPARENT) return color;
+        color = attrColor(context, com.google.android.material.R.attr.colorSurface);
+        if (color != Color.TRANSPARENT) return color;
+        return isSystemNightMode(context) ? 0xFF2B2930 : 0xFFFFFBFE;
+    }
+
+    /** Returns {@code colorOnSurface} with contrast fallback for headless or custom themes. */
+    public static int onSurfaceColor(Context context, int surfaceColor) {
+        int color = attrColor(context, com.google.android.material.R.attr.colorOnSurface);
+        if (color != Color.TRANSPARENT
+                && ThemePackEditorColors.isColorDark(color) != ThemePackEditorColors.isColorDark(surfaceColor)) {
+            return color;
+        }
+        return ThemePackEditorColors.isColorDark(surfaceColor) ? 0xFFE6E1E5 : 0xFF1C1B1F;
+    }
+
+    /** Returns {@code true} when the context configuration is in UI night mode. */
+    public static boolean isSystemNightMode(Context context) {
+        if (context == null) return false;
+        try {
+            int uiMode = context.getResources().getConfiguration().uiMode;
+            return (uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** Tints every menu and submenu icon in {@code menu} using {@code colorOnSurface}. */
+    public static void tintMenuIcons(Context context, android.view.Menu menu) {
+        if (context == null || menu == null) return;
+        int color = attrColor(context, com.google.android.material.R.attr.colorOnSurface);
+        if (color == Color.TRANSPARENT) return;
+        tintMenuRecursive(menu, color);
+    }
+
+    private static void tintMenuRecursive(android.view.Menu menu, int color) {
+        for (int i = 0; i < menu.size(); i++) {
+            android.view.MenuItem item = menu.getItem(i);
+            if (item == null) continue;
+            tintIcon(item.getIcon(), color);
+            if (item.hasSubMenu()) {
+                tintMenuRecursive(item.getSubMenu(), color);
+            }
+        }
+    }
+
     /** Tints a chrome icon drawable in place (toolbar-owned icons). */
     private static void tintIcon(android.graphics.drawable.Drawable icon, int color) {
         if (icon == null) return;

@@ -70,10 +70,12 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class MergeUtil {
+    public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
+
     public static CompressionLevel getPreferredCompressionLevel(Context context) {
         try {
             String s = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString("compressLevel", CompressionLevel.NORMAL.name());
+                    .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
             return CompressionLevel.valueOf(s);
         } catch (Exception e) {
             return CompressionLevel.NORMAL;
@@ -129,7 +131,7 @@ public class MergeUtil {
         String current;
         try {
             current = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString("compressLevel", CompressionLevel.NORMAL.name());
+                    .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
         } catch (Exception e) {
             current = CompressionLevel.NORMAL.name();
         }
@@ -139,7 +141,7 @@ public class MergeUtil {
         tv.setOnItemClickListener((p, v, pos, id) -> {
             try {
                 PreferenceManager.getDefaultSharedPreferences(context).edit()
-                        .putString("compressLevel", levels.get(pos)).apply();
+                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply();
             } catch (Exception ignored) { }
         });
         tv.setKeyListener(null);

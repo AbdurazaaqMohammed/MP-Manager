@@ -63,12 +63,15 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
     private static final List<Span> WRAP_SPANS = Collections.singletonList(
             SpanFactory.obtainNoExt(0, TextStyle.makeStyle(0, 0, true, true, false)));
+    private static final List<Span> NORMAL_SPANS = Collections.singletonList(
+            SpanFactory.obtainNoExt(0, TextStyle.makeStyle(0)));
 
     private final boolean antiWordBreaking;
     private final boolean supportRtlRow;
     private final int viewportWidth;
     private final float miniGraphWidth;
     private final float fontSizePx;
+    private final float spaceWidthPx;
     private final int tabWidth;
     private final ArrayList<WrappedRowRegion> rowTable = new ArrayList<>();
     private final boolean initialized;
@@ -89,7 +92,9 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
                 ? editor.getRenderer().getMiniGraphWidth()
                 : 0f;
         this.viewportWidth = computeAvailableWidth(editor, this.miniGraphWidth);
-        this.fontSizePx = editor.getTextPaint() != null ? editor.getTextPaint().getTextSize() : 0f;
+        Paint hostPaint = editor.getTextPaint();
+        this.fontSizePx = hostPaint != null ? hostPaint.getTextSize() : 0f;
+        this.spaceWidthPx = hostPaint != null ? hostPaint.getSpaceWidth() : 0f;
         this.tabWidth = editor.getTabWidth();
         this.initialized = true;
         rebuildAllRows();
@@ -113,11 +118,14 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         }
         CodeEditor ed = editor;
         if (ed == null) return false;
-        float currentFontSize = ed.getTextPaint() != null ? ed.getTextPaint().getTextSize() : 0f;
+        Paint hostPaint = ed.getTextPaint();
+        float currentFontSize = hostPaint != null ? hostPaint.getTextSize() : 0f;
+        float currentSpaceWidth = hostPaint != null ? hostPaint.getSpaceWidth() : 0f;
         float currentMiniGraph = (ed.getNonPrintablePaintingFlags() & CodeEditor.FLAG_DRAW_SOFT_WRAP) != 0
                 ? ed.getRenderer().getMiniGraphWidth()
                 : 0f;
         return Float.compare(fontSizePx, currentFontSize) == 0
+                && Float.compare(spaceWidthPx, currentSpaceWidth) == 0
                 && Float.compare(miniGraphWidth, currentMiniGraph) == 0
                 && tabWidth == ed.getTabWidth()
                 && antiWordBreaking == ed.isAntiWordBreaking()
@@ -217,8 +225,92 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         Paint paint = new Paint(host.isRenderFunctionCharacters());
         if (host.getTextPaint() != null) {
             paint.set(host.getTextPaint());
+            // Refresh Paint's cached `spaceWidth` after copying Android Paint attributes;
+            // `Paint.set(Paint)` does not trigger `onAttributeUpdate()`, which leaves `\t` widths stale.
+            paint.onAttributeUpdate();
         }
         return paint;
+    }
+
+    private static void resetWorkerPaintStyle(@NonNull Paint paint) {
+        paint.setFakeBoldText(false);
+        paint.setTextSkewX(0f);
+    }
+
+    private float resolveHangingIndentPx(float rawIndentPx, float spaceWidth, @NonNull CodeEditor host) {
+        float minContTextPx = Math.max(
+                Math.max(1f, spaceWidth) * MIN_CONTINUATION_CHARS,
+                Math.min(viewportWidth * 0.35f, host.getDpUnit() * 48f));
+        return WrappedIndentPolicy.computeVisualIndentWidth(
+                rawIndentPx, viewportWidth - miniGraphWidth, minContTextPx);
+    }
+
+    @NonNull
+    private static List<TextRow.WordwrapRow> breakTextWithWrapSpans(
+            @NonNull TextRow textRow,
+            @NonNull ContentLine line,
+            int startCol,
+            int endCol,
+            @Nullable List<InlayHint> lineHints,
+            @NonNull Directions directions,
+            @NonNull Paint paint,
+            @NonNull TextRowParams rowParams,
+            int maxWidth,
+            boolean antiWordBreak) {
+        try {
+            textRow.set(line, startCol, endCol, WRAP_SPANS, lineHints, directions, paint, null, rowParams);
+            return textRow.breakText(maxWidth, antiWordBreak);
+        } finally {
+            resetWorkerPaintStyle(paint);
+        }
+    }
+
+    private static float measureLeadingIndentPx(
+            @NonNull TextRow textRow,
+            @NonNull ContentLine line,
+            int lineLen,
+            int leadingCols,
+            @Nullable List<InlayHint> lineHints,
+            @NonNull Directions directions,
+            @NonNull Paint paint,
+            @NonNull TextRowParams rowParams) {
+        resetWorkerPaintStyle(paint);
+        textRow.set(line, 0, lineLen, NORMAL_SPANS, lineHints, directions, paint, null, rowParams);
+        return textRow.getCursorOffsetForIndex(leadingCols);
+    }
+
+    @NonNull
+    private static List<WrappedRowRegion> breakRemainderWithIndent(
+            int lineNumber,
+            @NonNull ContentLine line,
+            int lineLen,
+            int firstEnd,
+            float firstWidth,
+            @Nullable List<InlayHint> firstHints,
+            @Nullable List<InlayHint> lineHints,
+            @NonNull Directions directions,
+            @NonNull Paint paint,
+            @NonNull TextRowParams rowParams,
+            @NonNull TextRow textRow,
+            int contWrapWidth,
+            float hangingIndentPx,
+            boolean antiWordBreak) {
+        List<TextRow.WordwrapRow> contRows = breakTextWithWrapSpans(
+                textRow, line, firstEnd, lineLen, lineHints, directions, paint, rowParams,
+                contWrapWidth, antiWordBreak);
+        List<WrappedRowRegion> result = new ArrayList<>(contRows.size() + 1);
+        result.add(new WrappedRowRegion(lineNumber, 0, firstEnd, firstHints, firstWidth, false, 0f));
+        for (TextRow.WordwrapRow row : contRows) {
+            result.add(new WrappedRowRegion(
+                    lineNumber,
+                    row.startColumn,
+                    row.endColumn,
+                    row.inlayHints,
+                    row.rowWidth,
+                    false,
+                    hangingIndentPx));
+        }
+        return result;
     }
 
     @NonNull
@@ -250,55 +342,80 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
         Directions directions = content.getLineDirections(lineNumber);
         TextRow textRow = new TextRow();
-        textRow.set(line, 0, lineLen, WRAP_SPANS, lineHints, directions, paint, null, rowParams);
-
-        List<TextRow.WordwrapRow> fullRows = textRow.breakText(viewportWidth, antiWordBreaking);
+        List<TextRow.WordwrapRow> fullRows = breakTextWithWrapSpans(
+                textRow, line, 0, lineLen, lineHints, directions, paint, rowParams,
+                viewportWidth, antiWordBreaking);
         if (fullRows.size() <= 1) {
             return toRegions(lineNumber, fullRows, displayFromRight, 0f);
         }
 
         int leadingCols = displayFromRight ? 0 : WrappedIndentPolicy.countLeadingWhitespace(line);
-        TextRow.WordwrapRow firstRow = fullRows.get(0);
-        if (leadingCols <= 0 || firstRow.endColumn <= leadingCols || firstRow.endColumn >= lineLen) {
+        if (leadingCols <= 0) {
             return toRegions(lineNumber, fullRows, displayFromRight, 0f);
         }
 
-        float rawIndentPx = textRow.getCursorOffsetForIndex(leadingCols);
-        float minContTextPx = Math.max(
-                paint.getSpaceWidth() * MIN_CONTINUATION_CHARS,
-                Math.min(viewportWidth * 0.35f, host.getDpUnit() * 48f));
-        float hangingIndentPx = WrappedIndentPolicy.computeVisualIndentWidth(
-                rawIndentPx, viewportWidth - miniGraphWidth, minContTextPx);
+        TextRow.WordwrapRow firstRow = fullRows.get(0);
+        int firstEnd = firstRow.endColumn;
+        float firstWidth = firstRow.rowWidth;
+        List<InlayHint> firstHints = firstRow.inlayHints;
+
+        if (firstEnd <= leadingCols && antiWordBreaking) {
+            List<TextRow.WordwrapRow> hardRows = breakTextWithWrapSpans(
+                    textRow, line, 0, lineLen, lineHints, directions, paint, rowParams,
+                    viewportWidth, false);
+            if (hardRows.size() <= 1) {
+                return toRegions(lineNumber, hardRows, displayFromRight, 0f);
+            }
+            TextRow.WordwrapRow hardFirst = hardRows.get(0);
+            if (hardFirst.endColumn > leadingCols) {
+                int chosenEnd = WrappedIndentPolicy.chooseFirstRowBreakAfterLeadingWhitespace(
+                        line, leadingCols, hardFirst.endColumn, lineLen);
+                if (chosenEnd >= lineLen) {
+                    return toRegions(lineNumber, hardRows, displayFromRight, 0f);
+                }
+                if (chosenEnd == hardFirst.endColumn) {
+                    firstEnd = hardFirst.endColumn;
+                    firstWidth = hardFirst.rowWidth;
+                    firstHints = hardFirst.inlayHints;
+                } else {
+                    firstEnd = chosenEnd;
+                    List<TextRow.WordwrapRow> adjusted = breakTextWithWrapSpans(
+                            textRow, line, 0, firstEnd, lineHints, directions, paint, rowParams,
+                            Integer.MAX_VALUE / 4, false);
+                    if (!adjusted.isEmpty()) {
+                        firstWidth = adjusted.get(0).rowWidth;
+                        firstHints = adjusted.get(0).inlayHints;
+                    } else {
+                        firstWidth = 0f;
+                        firstHints = null;
+                    }
+                }
+            }
+        }
+
+        if (firstEnd <= leadingCols || firstEnd >= lineLen) {
+            return toRegions(lineNumber, fullRows, displayFromRight, 0f);
+        }
+
+        float rawIndentPx = measureLeadingIndentPx(
+                textRow, line, lineLen, leadingCols, lineHints, directions, paint, rowParams);
+        float hangingIndentPx = resolveHangingIndentPx(rawIndentPx, paint.getSpaceWidth(), host);
         if (hangingIndentPx <= 0f) {
+            if (firstEnd != firstRow.endColumn) {
+                return breakRemainderWithIndent(
+                        lineNumber, line, lineLen, firstEnd, firstWidth, firstHints,
+                        lineHints, directions, paint, rowParams, textRow,
+                        viewportWidth, 0f, antiWordBreaking);
+            }
             return toRegions(lineNumber, fullRows, displayFromRight, 0f);
         }
 
         int contWrapWidth = WrappedIndentPolicy.computeContinuationWrapWidth(
                 viewportWidth, hangingIndentPx, miniGraphWidth, MIN_WRAP_WIDTH_PX);
-
-        List<WrappedRowRegion> result = new ArrayList<>(fullRows.size() + 1);
-        result.add(new WrappedRowRegion(
-                lineNumber,
-                firstRow.startColumn,
-                firstRow.endColumn,
-                firstRow.inlayHints,
-                firstRow.rowWidth,
-                false,
-                0f));
-
-        textRow.set(line, firstRow.endColumn, lineLen, WRAP_SPANS, lineHints, directions, paint, null, rowParams);
-        List<TextRow.WordwrapRow> contRows = textRow.breakText(contWrapWidth, antiWordBreaking);
-        for (TextRow.WordwrapRow row : contRows) {
-            result.add(new WrappedRowRegion(
-                    lineNumber,
-                    row.startColumn,
-                    row.endColumn,
-                    row.inlayHints,
-                    row.rowWidth,
-                    false,
-                    hangingIndentPx));
-        }
-        return result;
+        return breakRemainderWithIndent(
+                lineNumber, line, lineLen, firstEnd, firstWidth, firstHints,
+                lineHints, directions, paint, rowParams, textRow,
+                contWrapWidth, hangingIndentPx, antiWordBreaking);
     }
 
     @NonNull
@@ -308,6 +425,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             int lineLen,
             @NonNull Paint paint,
             @NonNull CodeEditor host) {
+        resetWorkerPaintStyle(paint);
         float[] asciiWidths = new float[128];
         float[] printableWidths = new float[ASCII_PRINTABLE.length];
         paint.getTextWidths(ASCII_PRINTABLE, 0, ASCII_PRINTABLE.length, printableWidths);
@@ -326,8 +444,9 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         int estRowChars = Math.max(16, (int) (viewportWidth / Math.max(4f, spaceWidth)));
         List<WrappedRowRegion> result = new ArrayList<>(Math.max(8, (lineLen / estRowChars) + 8));
 
+        int leadingCols = WrappedIndentPolicy.countLeadingWhitespace(line);
         int firstEnd = findFastCachedRowEnd(
-                line, 0, lineLen, viewportWidth, paint, spaceWidth,
+                line, 0, lineLen, viewportWidth, paint, spaceWidth, leadingCols,
                 asciiWidths, extraKeys, extraVals, extraValid, singleCharBuf, measured);
         result.add(new WrappedRowRegion(lineNumber, 0, firstEnd, null, measured[0], false, 0f));
         if (firstEnd >= lineLen) {
@@ -336,14 +455,9 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
         int contWidth = viewportWidth;
         float hangingIndentPx = 0f;
-        int leadingCols = WrappedIndentPolicy.countLeadingWhitespace(line);
         if (leadingCols > 0 && firstEnd > leadingCols) {
             float rawIndentPx = measureWhitespaceWidth(line, leadingCols, spaceWidth);
-            float minContTextPx = Math.max(
-                    spaceWidth * MIN_CONTINUATION_CHARS,
-                    Math.min(viewportWidth * 0.35f, host.getDpUnit() * 48f));
-            hangingIndentPx = WrappedIndentPolicy.computeVisualIndentWidth(
-                    rawIndentPx, viewportWidth - miniGraphWidth, minContTextPx);
+            hangingIndentPx = resolveHangingIndentPx(rawIndentPx, spaceWidth, host);
             if (hangingIndentPx > 0f) {
                 contWidth = WrappedIndentPolicy.computeContinuationWrapWidth(
                         viewportWidth, hangingIndentPx, miniGraphWidth, MIN_WRAP_WIDTH_PX);
@@ -353,7 +467,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         int pos = firstEnd;
         while (pos < lineLen) {
             int nextEnd = findFastCachedRowEnd(
-                    line, pos, lineLen, contWidth, paint, spaceWidth,
+                    line, pos, lineLen, contWidth, paint, spaceWidth, pos,
                     asciiWidths, extraKeys, extraVals, extraValid, singleCharBuf, measured);
             result.add(new WrappedRowRegion(lineNumber, pos, nextEnd, null, measured[0], false, hangingIndentPx));
             pos = nextEnd;
@@ -377,6 +491,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             int maxWidthPx,
             @NonNull Paint paint,
             float spaceWidth,
+            int minBacktrackCol,
             @NonNull float[] asciiWidths,
             @NonNull char[] extraKeys,
             @NonNull float[] extraVals,
@@ -417,15 +532,16 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
                 break;
             }
         }
-        if (antiWordBreaking && col < lineLen && col > startCol
+        int backtrackFloor = Math.max(startCol, minBacktrackCol);
+        if (antiWordBreaking && col < lineLen && col > backtrackFloor
                 && isBreakableWordChar(line.charAt(col - 1))
                 && isBreakableWordChar(line.charAt(col))) {
             int back = col - 1;
-            while (back > startCol && (col - back) <= MAX_WORD_BACKTRACK
+            while (back > backtrackFloor && (col - back) <= MAX_WORD_BACKTRACK
                     && isBreakableWordChar(line.charAt(back - 1))) {
                 back--;
             }
-            if (back > startCol && !isBreakableWordChar(line.charAt(back - 1))
+            if (back > backtrackFloor && !isBreakableWordChar(line.charAt(back - 1))
                     && (col - back) <= MAX_WORD_BACKTRACK) {
                 col = back;
             }

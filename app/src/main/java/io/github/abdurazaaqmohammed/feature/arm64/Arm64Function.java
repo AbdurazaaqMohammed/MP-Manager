@@ -10,9 +10,12 @@ public class Arm64Function {
     public long size;
     public String bindName;
     public boolean isExported;
+    public boolean isArm32;
+    public boolean isThumb;
 
     public int getInstructionCount() {
-        return (int) (Math.max(0, size) / 4);
+        int divisor = isThumb ? 2 : 4;
+        return (int) (Math.max(0, size) / divisor);
     }
 
     public String getFormattedAddress() {
@@ -28,8 +31,9 @@ public class Arm64Function {
     }
 
     public String getSubtitle() {
-        String base = String.format(Locale.ROOT, "%s · Off: %s · %d B · %s",
-                getFormattedAddress(), getFormattedOffset(), size,
+        String archMode = isArm32 ? (isThumb ? " · Thumb" : " · A32") : "";
+        String base = String.format(Locale.ROOT, "%s · Off: %s · %d B%s · %s",
+                getFormattedAddress(), getFormattedOffset(), size, archMode,
                 bindName != null ? bindName : "LOCAL");
         if (demangledName != null && !demangledName.equals(name)) {
             return name + "\n" + base;

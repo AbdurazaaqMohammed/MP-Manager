@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -193,8 +194,8 @@ public class UIHelper {
 
     public void styleEditText(EditText editText) {
         editText.setBackgroundColor(Color.TRANSPARENT);
-        editText.setTextColor(Color.WHITE);
-        editText.setHintTextColor(Color.GRAY);
+        editText.setTextColor(resolveOnSurfaceColor());
+        editText.setHintTextColor(resolveOnSurfaceVariantColor());
     }
 
     public void scrollTextView(TextView textView) {
@@ -280,6 +281,7 @@ public class UIHelper {
                 LinearLayout.LayoutParams.MATCH_PARENT
         ));
 
+        int labelTextColor = resolveOnSurfaceColor();
         String[] labels = {"Name", "Parent", "Type", "Size", "Modified", "Permissions", "Owner", "Group"};
         for (String label : labels) {
             TextView textView = new TextView(context);
@@ -288,7 +290,7 @@ public class UIHelper {
                     LinearLayout.LayoutParams.WRAP_CONTENT
             ));
             textView.setText(label);
-            textView.setTextColor(Color.WHITE);
+            textView.setTextColor(labelTextColor);
             textView.setPadding(10, 10, 10, 10);
             firstVerticalLayout.addView(textView);
         }
@@ -306,7 +308,7 @@ public class UIHelper {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
             ));
-            textView.setTextColor(Color.WHITE);
+            textView.setTextColor(labelTextColor);
             textView.setPadding(10, 10, 10, 10);
             secondVerticalLayout.addView(textView);
         }
@@ -314,5 +316,15 @@ public class UIHelper {
         parentLayout.addView(firstVerticalLayout);
         parentLayout.addView(secondVerticalLayout);
         return parentLayout;
+    }
+
+    private int resolveOnSurfaceColor() {
+        return ThemeRegistry.onSurfaceColor(context, ThemeRegistry.elevatedSurfaceColor(context));
+    }
+
+    private int resolveOnSurfaceVariantColor() {
+        return MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.GRAY);
     }
 }

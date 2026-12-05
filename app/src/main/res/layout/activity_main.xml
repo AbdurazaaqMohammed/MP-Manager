@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_below="@id/topBar"
-                android:layout_above="@id/bottomBarScroll"
+                android:layout_above="@id/bottomBarContainer"
                 android:baselineAligned="false"
                 android:orientation="horizontal">
 
@@ -188,7 +188,7 @@
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/build"
                 android:visibility="gone"
-                android:layout_above="@id/bottomBarScroll"
+                android:layout_above="@id/bottomBarContainer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/compile"
@@ -205,7 +205,7 @@
                 android:orientation="vertical"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_above="@id/bottomBarScroll"
+                android:layout_above="@id/bottomBarContainer"
                 android:layout_alignParentEnd="true"
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="16dp"
@@ -231,14 +231,33 @@
                     app:elevation="8dp" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/bottomBarContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:background="?attr/colorSurface"
+                android:elevation="@dimen/mp_elevation"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/bottomBarExtraRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="2dp"
+                    android:gravity="center"
+                    android:visibility="gone" />
+
                 <HorizontalScrollView
                     android:id="@+id/bottomBarScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentBottom="true"
-                    android:background="?attr/colorSurface"
                     android:clipToPadding="false"
-                    android:elevation="@dimen/mp_elevation"
                     android:fillViewport="true"
                     android:overScrollMode="never"
                     android:scrollbars="none">
@@ -319,8 +338,9 @@
                         android:contentDescription="@string/parent_dir"
                         android:padding="8dp"
                         android:layout_gravity="center"/>
-            </LinearLayout>
+                    </LinearLayout>
                 </HorizontalScrollView>
+            </LinearLayout>
 
         </RelativeLayout>
 

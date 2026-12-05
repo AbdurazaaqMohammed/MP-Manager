@@ -55,7 +55,11 @@ public final class PathGuards {
 
     public static String normalizePath(String path) {
         if (path == null) return "";
-        return path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+        String normalized = path;
+        while (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 
     public static boolean isRootOnlyPath(String path) {
@@ -126,5 +130,44 @@ public final class PathGuards {
         return "/".equals(tgt)
                 || ShizukuTraversablePaths.isTraversableOrDescendant(tgt)
                 || isRootOnlyPath(tgt);
+    }
+
+    private static final String[] NON_POSIX_SYMLINK_PREFIXES = {
+            "/storage", "/sdcard", "/mnt/sdcard", "/mnt/media_rw", "/mnt/user",
+            "/mnt/pass_through", "/mnt/androidwritable", "/mnt/installer",
+            "/proc", "/sys", "/acct", "/config", "/apex", "/linkerconfig"
+    };
+
+    /**
+     * Returns {@code true} when {@code dirPath} resides on a local POSIX filesystem
+     * that supports symbolic links, excluding Android shared/external FUSE/vFAT/exFAT
+     * storage and pseudo/immutable kernel mounts.
+     */
+    public static boolean isPosixSymlinkFilesystemPath(String dirPath) {
+        if (dirPath == null || dirPath.isEmpty()) return false;
+        String normalized = normalizePath(dirPath);
+        if (!normalized.startsWith("/")) return false;
+        for (String prefix : NON_POSIX_SYMLINK_PREFIXES) {
+            if (normalized.equals(prefix) || normalized.startsWith(prefix + "/")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns {@code true} when a symbolic link can be created inside {@code dirPath}
+     * given the caller's effective write/privilege flags.
+     */
+    public static boolean canCreateSymlinkInPath(String dirPath,
+                                                 boolean appWritable,
+                                                 boolean rootWritable,
+                                                 boolean shizukuGranted) {
+        if (!isPosixSymlinkFilesystemPath(dirPath)) return false;
+        if (appWritable || rootWritable) return true;
+        if (!shizukuGranted) return false;
+        String normalized = normalizePath(dirPath);
+        return normalized.equals("/data/local/tmp")
+                || normalized.startsWith("/data/local/tmp/");
     }
 }

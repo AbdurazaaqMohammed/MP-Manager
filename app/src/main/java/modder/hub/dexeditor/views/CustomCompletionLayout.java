@@ -52,6 +52,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion;
 import io.github.rosemoe.sora.widget.component.CompletionLayout;
@@ -117,10 +118,10 @@ public class CustomCompletionLayout implements CompletionLayout {
 		
 		rootLayout.addView(listView, new LinearLayout.LayoutParams(-1, -1));
 		
-		// Setup background
+		// Setup initial background using theme surface so light/dark never flashes white
 		GradientDrawable gd = new GradientDrawable();
 		gd.setCornerRadius(0);
-		gd.setColor(Color.WHITE);
+		gd.setColor(ThemeRegistry.elevatedSurfaceColor(context));
 		rootLayout.setBackground(gd);
 		
 		setRootViewOutlineProvider(rootView);

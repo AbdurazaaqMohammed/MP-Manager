@@ -102,7 +102,9 @@ public class CompareTextActivity extends BaseActivity {
     private View diffContainer;
     private ProgressBar progressBar;
     private DualDiffCanvasView diffCanvasView;
+    private View diffListWrap;
     private RecyclerView diffListView;
+    private DiffMinimapScrollerView diffMinimapView;
     private TextView emptyView;
     private DiffAdapter diffAdapter;
     private View searchBar;
@@ -134,7 +136,12 @@ public class CompareTextActivity extends BaseActivity {
         }
         wordWrap = textPrefs.getBoolean(PREF_WORD_WRAP, true);
         diffCanvasView.setWordWrap(wordWrap);
+        diffListWrap = findViewById(R.id.text_diff_list_wrap);
         diffListView = findViewById(R.id.text_diff_list);
+        diffMinimapView = findViewById(R.id.text_diff_minimap);
+        if (diffMinimapView != null && diffListView != null) {
+            diffMinimapView.attach(diffListView);
+        }
         emptyView = findViewById(R.id.text_diff_empty);
         searchBar = findViewById(R.id.text_search_bar);
         searchInput = findViewById(R.id.text_search_input);
@@ -308,8 +315,10 @@ public class CompareTextActivity extends BaseActivity {
 
         List<DualDiffCanvasView.PaneLine> leftPane = new ArrayList<>();
         List<DualDiffCanvasView.PaneLine> rightPane = new ArrayList<>();
+        List<DiffRow.Tag> unifiedTags = new ArrayList<>(visibleLines.size());
         for (int i = 0; i < visibleLines.size(); i++) {
             TextDiffEngine.DiffLine line = visibleLines.get(i);
+            unifiedTags.add(line.tag);
             if (line.tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
             if (line.oldNumber > 0) {
                 leftPane.add(new DualDiffCanvasView.PaneLine(line.oldLine, line.oldNumber));
@@ -326,6 +335,9 @@ public class CompareTextActivity extends BaseActivity {
         }
 
         diffCanvasView.setData(leftPane, rightPane, visibleHunks);
+        if (diffMinimapView != null) {
+            diffMinimapView.setDiffTags(unifiedTags);
+        }
         diffAdapter.setUnified(isUnified());
         diffAdapter.notifyDataSetChanged();
         syncActiveViewVisibility();
@@ -340,7 +352,11 @@ public class CompareTextActivity extends BaseActivity {
         boolean empty = visibleLines.isEmpty();
         boolean unified = isUnified();
         diffCanvasView.setVisibility(!empty && !unified ? View.VISIBLE : View.GONE);
-        diffListView.setVisibility(!empty && unified ? View.VISIBLE : View.GONE);
+        if (diffListWrap != null) {
+            diffListWrap.setVisibility(!empty && unified ? View.VISIBLE : View.GONE);
+        } else {
+            diffListView.setVisibility(!empty && unified ? View.VISIBLE : View.GONE);
+        }
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
             emptyView.setText(filterMode == TextDiffEngine.FilterMode.DIFFERENT
@@ -802,7 +818,8 @@ public class CompareTextActivity extends BaseActivity {
         if (textLeft == null || textRight == null) return;
         progressBar.setVisibility(View.VISIBLE);
         diffCanvasView.setVisibility(View.GONE);
-        diffListView.setVisibility(View.GONE);
+        if (diffListWrap != null) diffListWrap.setVisibility(View.GONE);
+        else diffListView.setVisibility(View.GONE);
         AppExecutors.io().execute(() -> {
             try {
                 // Only the engine options change here, so the raw text is reused.

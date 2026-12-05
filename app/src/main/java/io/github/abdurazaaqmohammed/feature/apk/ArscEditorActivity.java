@@ -958,6 +958,18 @@ public class ArscEditorActivity extends BaseActivity {
                 holder.name.setText(row.line1 == null ? "" : row.line1);
             }
             holder.itemView.setOnClickListener(v -> onRowClick(row));
+            if (current() instanceof Configs && row.tag instanceof TypeBlock tb) {
+                holder.itemView.setOnLongClickListener(v -> {
+                    ArscConfigUi.showSimpleConfigMenu(ArscEditorActivity.this, data, tb, v, () -> {
+                        markDirty();
+                        render(false);
+                    });
+                    return true;
+                });
+            } else {
+                holder.itemView.setOnLongClickListener(null);
+                holder.itemView.setLongClickable(false);
+            }
         }
 
         @Override

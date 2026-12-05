@@ -87,7 +87,6 @@ import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
 import org.apache.commons.io.FilenameUtils;
 import org.w3c.dom.Document;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.File;
@@ -95,7 +94,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.util.ArrayDeque;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
@@ -106,7 +104,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -351,20 +348,17 @@ public class FileOpener {
         actualView.setTextSize(12);
         content.addView(reportedView);
         content.addView(actualView);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        SwitchMaterial useActualSwitch =
-                new SwitchMaterial(context);
-        useActualSwitch.setText(R.string.use_actual_mime);
-        useActualSwitch.setChecked(settings.getBoolean("fix_mime_type", false));
-        useActualSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("fix_mime_type", isChecked).apply());
-        content.addView(useActualSwitch);
-        content.addView(gridView);
+        String initialReported = null;
         try {
-            reportedView.setText(context.getString(R.string.reported_mime) + ": "
-                    + MimeUtil.getReportedMimeType(context, file));
+            initialReported = MimeUtil.getReportedMimeType(context, file);
+            reportedView.setText(context.getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
+        SwitchMaterial useActualSwitch = new SwitchMaterial(context);
+        useActualSwitch.setText(R.string.use_actual_mime);
+        useActualSwitch.setChecked(MimeUtil.shouldAutoDetectMime(initialReported, fileName));
+        content.addView(useActualSwitch);
+        content.addView(gridView);
         AppExecutors.io().execute(() -> {
             String real = MimeUtil.getRealMimeType(file);
             context.handler.post(() -> {
@@ -1205,13 +1199,17 @@ public class FileOpener {
     }
 
 
-    private boolean isValidElfFile(File file) {
+    private int detectElfMachine(File file) {
         try (RandomAccessFile raf = new RandomAccessFile(file, "r");
-             ElfParser ignored = new ElfParser(raf)) {
-            return true;
+             ElfParser elf = new ElfParser(raf)) {
+            return elf.machine;
         } catch (Exception ignored) {
-            return false;
+            return -1;
         }
+    }
+
+    private boolean isValidElfFile(File file) {
+        return detectElfMachine(file) >= 0;
     }
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
@@ -1256,7 +1254,8 @@ public class FileOpener {
 
         final Context appCtx = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
-            boolean elf = isValidElfFile(file);
+            int machine = detectElfMachine(file);
+            boolean elf = machine >= 0;
             List<ExternalActions.Entry> freshHooks = new ArrayList<>();
             try {
                 Set<String> seenHookIds = new HashSet<>();
@@ -1274,7 +1273,10 @@ public class FileOpener {
                 optionsList.clear();
                 optionActions.clear();
                 if (elf) {
-                    optionsList.add("ARM64 Disassembler");
+                    String disasmLabel = machine == 0x28
+                            ? "ARM32 Disassembler"
+                            : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
+                    optionsList.add(disasmLabel);
                     optionActions.add(() -> openArm64Disassembler(file, originalFile));
                 }
                 appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
@@ -1625,9 +1627,10 @@ public class FileOpener {
     }
 
     private void showShellScriptDialog(File readable, File original, String fileName) {
-        boolean rootMode = false;
+        boolean rootCapable = false;
         try {
-            rootMode = PrivilegeManager.Root.isRootMode(context);
+            rootCapable = PrivilegeManager.Root.isRootMode(context)
+                    || PrivilegeManager.Root.isRootAvailable(context);
         } catch (Exception ignored) {
         }
         LinearLayout root = new LinearLayout(context);
@@ -1640,7 +1643,7 @@ public class FileOpener {
         root.addView(warning);
 
         CheckBox rootBox = null;
-        if (rootMode) {
+        if (rootCapable) {
             rootBox = new CheckBox(context);
             rootBox.setText(R.string.sh_run_as_root);
             root.addView(rootBox);
@@ -1650,125 +1653,14 @@ public class FileOpener {
         dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.sh_select_action) + ": " + fileName)
                 .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.command_shell, (dialog, which) -> {
+                .setNegativeButton(R.string.edit, (dialog, which) ->
+                        openTextEditorWithOriginal(readable, original))
+                .setPositiveButton(R.string.command_shell, (dialog, which) -> {
                     Intent intent = new Intent(context, CommandShellActivity.class);
                     intent.putExtra("script_path", readable.getAbsolutePath());
+                    intent.putExtra("run_as_root", runAsRootBox != null && runAsRootBox.isChecked());
                     context.startActivity(intent);
                 })
-                .setPositiveButton(R.string.sh_execute, (dialog, which) -> executeShellScript(
-                        readable, runAsRootBox != null && runAsRootBox.isChecked()))
-                .create());
-    }
-
-    private void executeShellScript(File script, boolean asRoot) {
-        boolean rootMode = false;
-        try {
-            rootMode = PrivilegeManager.Root.isRootMode(context);
-        } catch (Exception ignored) {
-        }
-        if (asRoot && !rootMode) {
-            Extensions.showMessage(context, R.string.sh_root_unavailable);
-            return;
-        }
-        ProgressManager pm = new ProgressManager(context, true);
-        pm.show();
-        try {
-            pm.setText(context.getString(R.string.sh_executing));
-        } catch (Exception ignored) {
-        }
-        AppExecutors.io().execute(() -> {
-            int exitCode = -1;
-            String out = "";
-            String err = "";
-            try {
-                if (asRoot) {
-                    ShellSession.ShellResult r = PrivilegeManager.Root.execute(context,
-                            "sh " + ShellQuote.escapeShellArg(script.getAbsolutePath()) + " </dev/null", 120);
-                    exitCode = r.exitCode();
-                    out = r.output();
-                    err = r.error();
-                } else {
-                    Process process = new ProcessBuilder("sh", script.getAbsolutePath()).start();
-                    // Close stdin immediately so non-interactive scripts hit EOF instead of hanging on read.
-                    try {
-                        process.getOutputStream().close();
-                    } catch (Exception ignored) {
-                    }
-                    StringBuilder outSb = new StringBuilder();
-                    StringBuilder errSb = new StringBuilder();
-                    Thread drainOut = new Thread(() -> {
-                        try (BufferedReader br = new BufferedReader(
-                                new InputStreamReader(process.getInputStream()))) {
-                            String line;
-                            while ((line = br.readLine()) != null) {
-                                if (outSb.length() > 0) outSb.append('\n');
-                                outSb.append(line);
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    });
-                    Thread drainErr = new Thread(() -> {
-                        try (BufferedReader br = new BufferedReader(
-                                new InputStreamReader(process.getErrorStream()))) {
-                            String line;
-                            while ((line = br.readLine()) != null) {
-                                if (errSb.length() > 0) errSb.append('\n');
-                                errSb.append(line);
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    });
-                    drainOut.start();
-                    drainErr.start();
-                    boolean finished = process.waitFor(120, TimeUnit.SECONDS);
-                    if (!finished) {
-                        process.destroyForcibly();
-                        errSb.append("Command timed out");
-                    } else {
-                        exitCode = process.exitValue();
-                    }
-                    try {
-                        drainOut.join(2000);
-                        drainErr.join(2000);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                    out = outSb.toString();
-                    err = errSb.toString();
-                }
-            } catch (Exception e) {
-                err = String.valueOf(e.getMessage());
-            }
-            pm.dismiss();
-            final int code = exitCode;
-            final String stdout = out;
-            final String stderr = err;
-            context.handler.post(() -> showShellOutputDialog(code, stdout, stderr));
-        });
-    }
-
-    private void showShellOutputDialog(int exitCode, String stdout, String stderr) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(context.getString(R.string.sh_exit_code, exitCode)).append("\n\n");
-        if (stderr != null && !stderr.isEmpty()) {
-            sb.append("STDERR:\n").append(stderr).append("\n\n");
-        }
-        sb.append("STDOUT:\n");
-        sb.append((stdout == null || stdout.isEmpty())
-                ? context.getString(R.string.sh_no_output) : stdout);
-        TextView tv = new TextView(context);
-        tv.setText(sb.toString());
-        tv.setTextIsSelectable(true);
-        tv.setTypeface(Typeface.MONOSPACE);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
-        tv.setPadding(pad, pad / 2, pad, pad / 2);
-        ScrollView sv = new ScrollView(context);
-        sv.addView(tv);
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                .setTitle(R.string.sh_output)
-                .setView(sv)
-                .setPositiveButton(android.R.string.ok, null)
                 .create());
     }
 

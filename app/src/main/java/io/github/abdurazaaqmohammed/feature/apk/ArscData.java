@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import com.reandroid.arsc.array.TypeBlockArray;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
@@ -8,9 +9,11 @@ import com.reandroid.arsc.item.TableString;
 import com.reandroid.arsc.model.ResourceEntry;
 import com.reandroid.arsc.pool.TableStringPool;
 import com.reandroid.arsc.value.Entry;
+import com.reandroid.arsc.value.ResConfig;
 import com.reandroid.arsc.value.ResValue;
 import com.reandroid.arsc.value.ValueType;
 import com.reandroid.graphics.AndroidColor;
+import com.reandroid.json.JSONObject;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -174,11 +177,253 @@ public class ArscData {
         return out;
     }
 
-    public int deleteTypeBlock(TypeBlock tb) {
+    public enum ConfigOpStatus {
+        OK,
+        INVALID_INPUT,
+        SAME_CONFIG,
+        EXISTS,
+        FAILED
+    }
+
+    public static final class ConfigOpResult {
+        public final ConfigOpStatus status;
+        public final String targetLabel;
+        public final String errorDetail;
+        public final int entryCount;
+        public final TypeBlock affectedBlock;
+
+        public ConfigOpResult(ConfigOpStatus status, String targetLabel, String errorDetail,
+                              int entryCount, TypeBlock affectedBlock) {
+            this.status = status;
+            this.targetLabel = targetLabel;
+            this.errorDetail = errorDetail;
+            this.entryCount = entryCount;
+            this.affectedBlock = affectedBlock;
+        }
+
+        public static ConfigOpResult ok(String targetLabel, int entryCount, TypeBlock block) {
+            return new ConfigOpResult(ConfigOpStatus.OK, targetLabel, null, entryCount, block);
+        }
+
+        public static ConfigOpResult of(ConfigOpStatus status, String targetLabel, String errorDetail) {
+            return new ConfigOpResult(status, targetLabel, errorDetail, 0, null);
+        }
+    }
+
+    public static String normalizeConfigQualifiers(String typeName, String rawInput) {
+        return ArscConfigNames.normalizeQualifiers(typeName, rawInput);
+    }
+
+    /**
+     * Parses and validates ARSC qualifiers against {@link ResConfig}.
+     * Unknown tokens are appended to {@code errorsOut} when provided.
+     */
+    public static ResConfig parseConfigQualifiers(String typeName, String rawInput, List<String> errorsOut) {
+        String normalized = ArscConfigNames.normalizeQualifiers(typeName, rawInput);
+        if (normalized == null) {
+            if (errorsOut != null) errorsOut.add(rawInput == null ? "" : rawInput.trim());
+            return null;
+        }
+        if (normalized.isEmpty()) {
+            return new ResConfig();
+        }
+        String arg = normalized.substring(1);
+        ResConfig cfg = new ResConfig();
+        String[] errors = cfg.parseQualifiers(arg);
+        if (errors != null && errors.length > 0) {
+            if (errorsOut != null) {
+                for (String err : errors) {
+                    if (err != null && !err.isEmpty()) errorsOut.add(err);
+                }
+            }
+            return null;
+        }
+        if (cfg.isDefault()) {
+            if (errorsOut != null) errorsOut.add(arg);
+            return null;
+        }
+        return cfg;
+    }
+
+    private static int countNonNullEntries(TypeBlock tb) {
+        if (tb == null) return 0;
         int count = 0;
+        try {
+            for (Entry e : tb.listEntries(true)) {
+                if (e != null && !e.isNull()) count++;
+            }
+        } catch (Exception ignored) {
+        }
+        return count;
+    }
+
+    private static String formatConfigLabel(String typeName, ResConfig cfg) {
+        String q = cfg == null ? "" : cfg.getQualifiers();
+        return ArscConfigNames.formatDisplayLabel(typeName, q);
+    }
+
+    private static String joinErrors(List<String> errors) {
+        return ArscConfigNames.joinErrors(errors);
+    }
+
+    /** Copies a configuration block's entries to {@code rawTarget} within the same resource type. */
+    public ConfigOpResult copyTypeBlock(TypeBlock src, String rawTarget, boolean allowMerge) {
+        if (src == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
+        SpecTypePair spec = src.getParentSpecTypePair();
+        if (spec == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
+
+        List<String> errors = new ArrayList<>();
+        ResConfig targetConfig = parseConfigQualifiers(src.getTypeName(), rawTarget, errors);
+        if (targetConfig == null) {
+            return ConfigOpResult.of(ConfigOpStatus.INVALID_INPUT, "", joinErrors(errors));
+        }
+        if (targetConfig.equals(src.getResConfig())) {
+            return ConfigOpResult.of(ConfigOpStatus.SAME_CONFIG, configLabel(src), null);
+        }
+
+        String targetLabel = formatConfigLabel(src.getTypeName(), targetConfig);
+        TypeBlock existing = spec.getTypeBlock(targetConfig);
+        boolean existedNonEmpty = existing != null && !existing.isEmpty();
+        if (existedNonEmpty && !allowMerge) {
+            return ConfigOpResult.of(ConfigOpStatus.EXISTS, targetLabel, null);
+        }
+
+        JSONObject prevExistingJson = existedNonEmpty ? existing.toJson() : null;
+        boolean hadEmptyExisting = existing != null && existing.isEmpty();
+        int copied = countNonNullEntries(src);
+        try {
+            TypeBlock dst = spec.getOrCreateTypeBlock(targetConfig);
+            if (dst == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, targetLabel, null);
+            if (src.getTypeName() != null) dst.setTypeName(src.getTypeName());
+            if (dst.isEmpty()) {
+                dst.getHeaderBlock().setOffsetType(src.getHeaderBlock().getOffsetType());
+            }
+            dst.merge(src);
+            if (src.getEntryArray().size() > dst.getEntryArray().size()) {
+                dst.ensureEntriesCount(src.getEntryArray().size());
+            }
+            spec.sortTypes();
+
+            String srcLabel = configLabel(src);
+            String finalLabel = configLabel(dst);
+            pushHistory("Copy config " + srcLabel + " -> " + finalLabel, () -> {
+                try {
+                    if (prevExistingJson != null) {
+                        dst.fromJson(prevExistingJson);
+                    } else if (!hadEmptyExisting && spec.getTypeBlockArray() != null) {
+                        spec.getTypeBlockArray().remove(dst);
+                    }
+                    spec.sortTypes();
+                } catch (Exception ignored) {
+                }
+            });
+            return ConfigOpResult.ok(finalLabel, copied, dst);
+        } catch (Exception e) {
+            return ConfigOpResult.of(ConfigOpStatus.FAILED, targetLabel, e.getMessage());
+        }
+    }
+
+    /** Renames a configuration block's qualifiers, optionally merging if the target already exists. */
+    public ConfigOpResult renameTypeBlock(TypeBlock tb, String rawTarget, boolean allowMerge) {
+        if (tb == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
+        SpecTypePair spec = tb.getParentSpecTypePair();
+        TypeBlockArray tba = spec != null ? spec.getTypeBlockArray() : null;
+        if (spec == null || tba == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
+
+        List<String> errors = new ArrayList<>();
+        ResConfig targetConfig = parseConfigQualifiers(tb.getTypeName(), rawTarget, errors);
+        if (targetConfig == null) {
+            return ConfigOpResult.of(ConfigOpStatus.INVALID_INPUT, "", joinErrors(errors));
+        }
+
+        ResConfig oldConfig = new ResConfig();
+        oldConfig.copyFrom(tb.getResConfig());
+        if (targetConfig.equals(oldConfig)) {
+            return ConfigOpResult.of(ConfigOpStatus.SAME_CONFIG, configLabel(tb), null);
+        }
+
+        String oldLabel = configLabel(tb);
+        String targetLabel = formatConfigLabel(tb.getTypeName(), targetConfig);
+        TypeBlock existing = spec.getTypeBlock(targetConfig);
+        int entryCount = countNonNullEntries(tb);
+
+        if (existing != null && existing != tb) {
+            if (!existing.isEmpty() && !allowMerge) {
+                return ConfigOpResult.of(ConfigOpStatus.EXISTS, targetLabel, null);
+            }
+            try {
+                if (!existing.isEmpty()) {
+                    JSONObject prevExistingJson = existing.toJson();
+                    existing.merge(tb);
+                    tba.remove(tb);
+                    tba.onChanged();
+                    spec.sortTypes();
+                    String finalLabel = configLabel(existing);
+                    pushHistory("Merge config " + oldLabel + " -> " + finalLabel, () -> {
+                        try {
+                            existing.fromJson(prevExistingJson);
+                            if (!tba.contains(tb)) tba.add(tb);
+                            tba.onChanged();
+                            spec.sortTypes();
+                        } catch (Exception ignored) {
+                        }
+                    });
+                    return ConfigOpResult.ok(finalLabel, entryCount, existing);
+                }
+                tba.remove(existing);
+            } catch (Exception e) {
+                return ConfigOpResult.of(ConfigOpStatus.FAILED, targetLabel, e.getMessage());
+            }
+        }
+
+        try {
+            tb.getResConfig().copyFrom(targetConfig);
+            tba.onChanged();
+            spec.sortTypes();
+            String finalLabel = configLabel(tb);
+            pushHistory("Rename config " + oldLabel + " -> " + finalLabel, () -> {
+                try {
+                    tb.getResConfig().copyFrom(oldConfig);
+                    tba.onChanged();
+                    spec.sortTypes();
+                } catch (Exception ignored) {
+                }
+            });
+            return ConfigOpResult.ok(finalLabel, entryCount, tb);
+        } catch (Exception e) {
+            tb.getResConfig().copyFrom(oldConfig);
+            tba.onChanged();
+            return ConfigOpResult.of(ConfigOpStatus.FAILED, targetLabel, e.getMessage());
+        }
+    }
+
+    /** Removes a configuration block from its type container with undo support. */
+    public ConfigOpResult removeTypeBlock(TypeBlock tb) {
+        if (tb == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
+        SpecTypePair spec = tb.getParentSpecTypePair();
+        TypeBlockArray tba = spec != null ? spec.getTypeBlockArray() : null;
+        int count = countNonNullEntries(tb);
+        String label = configLabel(tb);
+        if (spec != null && tba != null && tba.remove(tb)) {
+            tba.onChanged();
+            spec.sortTypes();
+            pushHistory("Delete config " + label + " (" + count + ")", () -> {
+                try {
+                    if (!tba.contains(tb)) {
+                        tba.add(tb);
+                        tba.onChanged();
+                        spec.sortTypes();
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+            return ConfigOpResult.ok(label, count, tb);
+        }
+
         List<Entry> removed = new ArrayList<>();
         List<ValueType> types = new ArrayList<>();
         List<Integer> datas = new ArrayList<>();
+        int nulled = 0;
         try {
             for (Entry e : tb.listEntries(true)) {
                 if (e == null || e.isNull()) continue;
@@ -195,18 +440,17 @@ public class ArscData {
                 datas.add(d);
                 try {
                     e.setNull(true);
-                    count++;
+                    nulled++;
                 } catch (Exception ignored) {
                 }
             }
         } catch (Exception ignored) {
         }
-        if (count > 0) {
+        if (nulled > 0) {
             final List<Entry> fRemoved = new ArrayList<>(removed);
             final List<ValueType> fTypes = new ArrayList<>(types);
             final List<Integer> fDatas = new ArrayList<>(datas);
-            String label = configLabel(tb);
-            pushHistory("Delete config " + label + " (" + count + ")", () -> {
+            pushHistory("Delete config " + label + " (" + nulled + ")", () -> {
                 for (int i = 0; i < fRemoved.size(); i++) {
                     try {
                         if (fTypes.get(i) != null) {
@@ -216,8 +460,14 @@ public class ArscData {
                     }
                 }
             });
+            return ConfigOpResult.ok(label, nulled, tb);
         }
-        return count;
+        return ConfigOpResult.of(ConfigOpStatus.FAILED, label, null);
+    }
+
+    public int deleteTypeBlock(TypeBlock tb) {
+        ConfigOpResult res = removeTypeBlock(tb);
+        return res.status == ConfigOpStatus.OK ? res.entryCount : 0;
     }
 
     public static String hex(int id) {

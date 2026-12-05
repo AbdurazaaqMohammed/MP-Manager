@@ -167,12 +167,12 @@ public class FileIconLoader {
      * adapter). Reading prefs and resolving the active backend used to happen on
      * every bind, which made big folders stutter while scrolling.
      */
-    private final float dateTextSize;
-    private final int dateTextSizePx;
-    private final String datePattern;
+    private float dateTextSize;
+    private int dateTextSizePx;
+    private String datePattern;
     private final boolean elevatedFileOps;
     /** Render Unix permissions instead of dates for non-user-storage rows. */
-    private final boolean showPerms;
+    private boolean showPerms;
     /** always: recursive sizes everywhere; archive: zip metadata only; never: no sizes. */
     private final String folderSizeMode;
     /** Backend readiness snapshotted once per listing; a binder ping per row stuttered scroll. */
@@ -259,11 +259,7 @@ public class FileIconLoader {
     public FileIconLoader(MainActivity context, boolean isInZip, boolean metadataOnly) {
         this.context = context;
         this.isInZip = isInZip;
-        this.dateTextSize = UiPrefs.dateSize(UiPrefs.getScale(context));
-        this.dateTextSizePx = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                this.dateTextSize, context.getResources().getDisplayMetrics()));
-        this.datePattern = UiPrefs.getDatePattern(context);
-        this.showPerms = UiPrefs.showFilePermissions(context);
+        reloadDisplayPrefs();
         String mode;
         try {
             mode = PreferenceManager.getDefaultSharedPreferences(context)
@@ -292,6 +288,19 @@ public class FileIconLoader {
         if (loaderThemeVersion != iconThemeVersion) {
             loaderThemeVersion = iconThemeVersion;
             iconMemo.clear();
+        }
+    }
+
+    /** Refreshes display prefs (scale, date format, permissions) after Settings edits. */
+    public void reloadDisplayPrefs() {
+        this.dateTextSize = UiPrefs.dateSize(UiPrefs.getScale(context));
+        this.dateTextSizePx = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                this.dateTextSize, context.getResources().getDisplayMetrics()));
+        this.datePattern = UiPrefs.getDatePattern(context);
+        boolean nextShowPerms = UiPrefs.showFilePermissions(context);
+        if (nextShowPerms != this.showPerms) {
+            this.showPerms = nextShowPerms;
+            permMemo.clear();
         }
     }
 
