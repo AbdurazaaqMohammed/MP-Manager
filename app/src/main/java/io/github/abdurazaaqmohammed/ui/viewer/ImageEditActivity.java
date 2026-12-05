@@ -21,6 +21,8 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -28,6 +30,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -58,6 +61,9 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -85,11 +91,27 @@ public class ImageEditActivity extends BaseActivity {
     private boolean fromShared;
     private int imgW;
     private int imgH;
+    private RectF restoredCropRect;
     private MaterialToolbar toolbar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ParkedImageState parked = takeParkedState(ParkedImageState.class);
+        if (parked != null && parked.originalPath != null) {
+            originalPath = parked.originalPath;
+            workingFile = parked.workingFile;
+            sharedName = parked.sharedName;
+            isJpeg = parked.isJpeg;
+            fromShared = parked.fromShared;
+            dirty = parked.dirty;
+            hasPixelEdits = parked.hasPixelEdits;
+            aspect = parked.aspect;
+            restoredCropRect = parked.cropRect;
+            sessionPath = null;
+            initEditor();
+            return;
+        }
         originalPath = sessionPath;
         sessionPath = null;
         Uri incoming = getIntent().getData();
@@ -195,11 +217,22 @@ public class ImageEditActivity extends BaseActivity {
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
         Menu toolbarMenu = toolbar.getMenu();
-        toolbarMenu.add(0, 1, 0, R.string.save).setIcon(R.drawable.save_24px).setShowAsAction(1);
+        toolbarMenu.add(0, 1, 0, R.string.save).setIcon(R.drawable.save_24px).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        toolbarMenu.add(0, R.id.action_more, 1, R.string.more).setIcon(R.drawable.baseline_more_vert_24).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        ThemeRegistry.tintMenuIcons(this, toolbarMenu);
         toolbar.setOnMenuItemClickListener(item -> {
-            saveAndFinish();
-            return true;
+            if (item.getItemId() == 1) {
+                saveAndFinish();
+                return true;
+            }
+            if (item.getItemId() == R.id.action_more) {
+                showImageMoreMenu();
+                return true;
+            }
+            return false;
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         main.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         infoView = new TextView(this);
         infoView.setTextSize(12);
@@ -625,7 +658,90 @@ public class ImageEditActivity extends BaseActivity {
         });
     }
 
+    @Override
+    protected String getMinimizeTitle() {
+        String name = originalPath != null ? new File(originalPath).getName() : null;
+        return MinimizedEditors.composeLabel(this, R.string.image_editor, name);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedImageState(
+                originalPath, workingFile, sharedName, isJpeg, fromShared,
+                dirty, hasPixelEdits, aspect,
+                cropImageRect != null ? new RectF(cropImageRect) : null);
+    }
+
+    private void showImageMoreMenu() {
+        View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
+        if (anchor == null) anchor = toolbar;
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, R.string.save);
+        popup.getMenu().add(0, 2, 1, R.string.minimize);
+        popup.getMenu().add(0, 3, 2, R.string.exit);
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> saveAndFinish();
+                case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
+                case 3 -> confirmExit();
+            }
+            return true;
+        });
+        popup.show();
+    }
+
+    private static final class ParkedImageState implements MinimizedEditors.ParkedState {
+        final String originalPath;
+        final File workingFile;
+        final String sharedName;
+        final boolean isJpeg;
+        final boolean fromShared;
+        final boolean dirty;
+        final boolean hasPixelEdits;
+        final float aspect;
+        final RectF cropRect;
+
+        ParkedImageState(String originalPath, File workingFile, String sharedName,
+                         boolean isJpeg, boolean fromShared, boolean dirty,
+                         boolean hasPixelEdits, float aspect, RectF cropRect) {
+            this.originalPath = originalPath;
+            this.workingFile = workingFile;
+            this.sharedName = sharedName;
+            this.isJpeg = isJpeg;
+            this.fromShared = fromShared;
+            this.dirty = dirty;
+            this.hasPixelEdits = hasPixelEdits;
+            this.aspect = aspect;
+            this.cropRect = cropRect;
+        }
+
+        @Override
+        public void discard() {
+            try {
+                if (workingFile != null) workingFile.delete();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private void prepareWorkingCopy() {
+        if (workingFile != null && workingFile.isFile()) {
+            AppExecutors.io().execute(() -> {
+                readDims();
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
+                    if (overlay != null) overlay.setAspectRatio(aspect);
+                    reloadPreview();
+                    if (restoredCropRect != null && cropImageRect != null) {
+                        cropImageRect.set(restoredCropRect);
+                        restoredCropRect = null;
+                    } else {
+                        resetCropToFull();
+                    }
+                    updateInfo();
+                });
+            });
+            return;
+        }
         ProgressManager pm = new ProgressManager(this, true).show();
         AppExecutors.io().execute(() -> {
             try {
@@ -1427,9 +1543,11 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     protected void onDestroy() {
-        try {
-            if (workingFile != null) workingFile.delete();
-        } catch (Exception ignored) {
+        if (shouldDiscardStateOnDestroy()) {
+            try {
+                if (workingFile != null) workingFile.delete();
+            } catch (Exception ignored) {
+            }
         }
         super.onDestroy();
     }

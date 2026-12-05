@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Menu;
@@ -58,6 +59,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ArscData;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine;
@@ -67,6 +69,7 @@ import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -170,10 +173,15 @@ public class TranslationModeActivity extends BaseActivity {
         arscTitle = launch.getStringExtra(EXTRA_ARSC_TITLE);
         arscSessionId = launch.getLongExtra(EXTRA_ARSC_SESSION_ID, 0L);
         retainedView = new ViewModelProvider(this).get(TranslationViewState.class);
+        ParkedTranslationModeState parked = takeParkedState(ParkedTranslationModeState.class);
         if (isArscMode()) {
-            language = ArscTranslationEngine.toTranslationLanguageCode(arscQualifiers);
+            language = parked != null && parked.language != null
+                    ? parked.language : ArscTranslationEngine.toTranslationLanguageCode(arscQualifiers);
         } else if (!isJsonMode()) {
             session = new ViewModelProvider(this).get(DexEditorSession.class);
+            if (parked != null && parked.dexSession != null) {
+                session.adoptFrom(parked.dexSession);
+            }
             try {
                 session.initialize(this, launch, savedInstanceState);
             } catch (Exception e) {
@@ -248,7 +256,111 @@ public class TranslationModeActivity extends BaseActivity {
                             : getString(R.string.translation_showing_all));
                 });
 
-        loadStrings();
+        if (parked != null && parked.loaded) {
+            restoreParkedState(parked);
+        } else {
+            loadStrings();
+        }
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        String detail;
+        if (isArscMode()) {
+            detail = !TextUtils.isEmpty(arscTitle) ? arscTitle
+                    : (!TextUtils.isEmpty(arscQualifiers) ? arscQualifiers : "resources.arsc");
+        } else if (isJsonMode()) {
+            detail = !TextUtils.isEmpty(jsonTitle) ? jsonTitle : "JSON";
+        } else if (!TextUtils.isEmpty(zipFilePath)) {
+            detail = new File(zipFilePath).getName();
+        } else if (dexPaths != null && !dexPaths.isEmpty()) {
+            detail = new File(dexPaths.get(0)).getName();
+        } else {
+            detail = null;
+        }
+        return MinimizedEditors.composeLabel(this, R.string.translation_mode, detail);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        if (session != null) session.setParked(true);
+        Map<String, String> mod = adapter != null
+                ? new LinkedHashMap<>(adapter.getModifiedStrings())
+                : new LinkedHashMap<>();
+        Map<String, String> base = adapter != null
+                ? new LinkedHashMap<>(adapter.getBaselineTranslations())
+                : new LinkedHashMap<>();
+        return new ParkedTranslationModeState(
+                session,
+                standaloneArscData,
+                jsonDocument,
+                new ArrayList<>(originals),
+                mod,
+                base,
+                language,
+                dirty,
+                loaded);
+    }
+
+    private void restoreParkedState(@NonNull ParkedTranslationModeState parked) {
+        if (session != null) classTree = session.tree();
+        if (parked.standaloneArscData != null) standaloneArscData = parked.standaloneArscData;
+        if (parked.jsonDocument != null) jsonDocument = parked.jsonDocument;
+        if (parked.language != null) language = parked.language;
+        originals.clear();
+        originals.addAll(parked.originals);
+        adapter.setCountEmptyAsTranslated(!isArscMode());
+        adapter.setBaselineTranslations(parked.baselineTranslations);
+        adapter.loadTranslations(parked.translations);
+        if (retainedView != null && !retainedView.translations.isEmpty()) {
+            adapter.applyTranslations(retainedView.translations);
+        }
+        dirty = parked.dirty;
+        loaded = parked.loaded && !originals.isEmpty();
+        adapter.refresh();
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setSubtitle(adapter.getTranslatedCount() + "/" + originals.size());
+        }
+    }
+
+    private static final class ParkedTranslationModeState implements MinimizedEditors.ParkedState {
+        final DexEditorSession dexSession;
+        final ArscData standaloneArscData;
+        final JsonTranslationEngine.Document jsonDocument;
+        final List<String> originals;
+        final Map<String, String> translations;
+        final Map<String, String> baselineTranslations;
+        final String language;
+        final boolean dirty;
+        final boolean loaded;
+
+        ParkedTranslationModeState(DexEditorSession dexSession,
+                                   ArscData standaloneArscData,
+                                   JsonTranslationEngine.Document jsonDocument,
+                                   List<String> originals,
+                                   Map<String, String> translations,
+                                   Map<String, String> baselineTranslations,
+                                   String language,
+                                   boolean dirty,
+                                   boolean loaded) {
+            this.dexSession = dexSession;
+            this.standaloneArscData = standaloneArscData;
+            this.jsonDocument = jsonDocument;
+            this.originals = originals;
+            this.translations = translations;
+            this.baselineTranslations = baselineTranslations;
+            this.language = language;
+            this.dirty = dirty;
+            this.loaded = loaded;
+        }
+
+        @Override
+        public void discard() {
+            if (dexSession != null) dexSession.discardParked();
+            originals.clear();
+            translations.clear();
+            baselineTranslations.clear();
+        }
     }
 
     private int displayedCount() {
@@ -298,6 +410,10 @@ public class TranslationModeActivity extends BaseActivity {
     public boolean onCreateOptionsMenu(@NonNull Menu menu) {
         getMenuInflater().inflate(R.menu.menu_translation_mode, menu);
         ThemeRegistry.tintMenuIcons(this, menu);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 
@@ -316,7 +432,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        if (session != null) session.setFinishedCleanly(isFinishing());
+        if (session != null) session.setFinishedCleanly(shouldDiscardStateOnDestroy());
         if (!isFinishing()) retainTranslations();
         autoTranslateCancelled = true;
         super.onDestroy();
@@ -1118,8 +1234,8 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void saveArscTranslations(Map<String, String> changes) {
         final ArscData sessionData = ArscTranslationActivity.getSessionData(arscSessionId);
-        final ArscData targetData = sessionData != null ? sessionData : standaloneArscData;
-        if (targetData == null || targetData.table == null) {
+        final ArscData cachedTarget = sessionData != null ? sessionData : standaloneArscData;
+        if (cachedTarget == null && (arscFilePath == null || arscFilePath.isEmpty())) {
             showError(getString(R.string.translation_not_loaded));
             return;
         }
@@ -1127,6 +1243,12 @@ public class TranslationModeActivity extends BaseActivity {
         ProgressManager pm = new ProgressManager(this, true).show();
         AppExecutors.io().execute(() -> {
             try {
+                ArscData targetData = cachedTarget;
+                if (targetData == null) {
+                    File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
+                    standaloneArscData = ArscData.load(new File(arscFilePath), apk, zipEntryPath);
+                    targetData = standaloneArscData;
+                }
                 int applied = ArscTranslationEngine.applyTranslations(
                         targetData.table, arscPackage, arscQualifiers, changes);
                 if (!backedByActivity) {
@@ -1139,7 +1261,7 @@ public class TranslationModeActivity extends BaseActivity {
                     Intent result = new Intent()
                             .putExtra(EXTRA_ARSC_APPLIED_COUNT, applied)
                             .putExtra(EXTRA_ARSC_SAVED_TO_DISK, !backedByActivity);
-                    setResult(RESULT_OK, result);
+                    setEditorResult(RESULT_OK, result);
                     finish();
                 });
             } catch (Throwable e) {

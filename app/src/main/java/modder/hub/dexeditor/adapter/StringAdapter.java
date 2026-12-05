@@ -247,6 +247,10 @@
             return modifiedStrings;
         }
 
+        public Map<String, String> getBaselineTranslations() {
+            return baselineTranslations;
+        }
+
         public void clearModifications() {
             modifiedStrings.clear();
             applyCurrentFilter();

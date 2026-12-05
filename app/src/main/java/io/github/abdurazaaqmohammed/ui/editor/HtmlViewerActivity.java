@@ -39,9 +39,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -73,6 +75,7 @@ public class HtmlViewerActivity extends BaseActivity {
     private static final int MENU_OPEN_EXTERNAL = 4;
     private static final int SOURCE_PREVIEW_LIMIT = 2 * 1024 * 1024;
 
+    private Toolbar toolbar;
     private WebView webView;
     private ProgressBar progressBar;
     private File file;
@@ -92,7 +95,7 @@ public class HtmlViewerActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        Toolbar toolbar = new Toolbar(this);
+        toolbar = new Toolbar(this);
         toolbar.setTitle(displayName);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -256,11 +259,20 @@ public class HtmlViewerActivity extends BaseActivity {
     }
 
     @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.html_viewer, displayName);
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, MENU_REFRESH, Menu.NONE, R.string.html_menu_refresh);
         menu.add(Menu.NONE, MENU_SOURCE, Menu.NONE, R.string.html_menu_view_source);
         menu.add(Menu.NONE, MENU_OPEN_TEXT, Menu.NONE, R.string.open_as_text);
         menu.add(Menu.NONE, MENU_OPEN_EXTERNAL, Menu.NONE, R.string.html_menu_open_external);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 

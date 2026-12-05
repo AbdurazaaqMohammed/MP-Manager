@@ -92,6 +92,7 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
@@ -1106,11 +1107,26 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     @Override
+    protected String getMinimizeTitle() {
+        String detail = null;
+        if (toolbar != null && toolbar.getSubtitle() != null) {
+            detail = toolbar.getSubtitle().toString();
+        } else if (!TextUtils.isEmpty(names1)) {
+            detail = !TextUtils.isEmpty(names2) ? (names1 + "  ⟷  " + names2) : names1;
+        }
+        return MinimizedEditors.composeLabel(this, R.string.compare_dex, detail);
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(diffScreen ? R.menu.menu_compare_dex_diff : R.menu.menu_compare_dex_list, menu);
-        if (!diffScreen && toolbar != null) {
-            toolbar.post(() -> PopupMenus.installOverflowItemLongClick(
-                    toolbar, R.id.action_export_compare_result, this::exportMtcrWithPicker));
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+            if (!diffScreen) {
+                toolbar.post(() -> PopupMenus.installOverflowItemLongClick(
+                        toolbar, R.id.action_export_compare_result, this::exportMtcrWithPicker));
+            }
         }
         return true;
     }

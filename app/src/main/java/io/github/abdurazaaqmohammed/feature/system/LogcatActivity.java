@@ -60,6 +60,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -92,6 +93,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private FastScrollerRecyclerView list;
     private LinearLayoutManager layoutManager;
+    private MaterialToolbar toolbar;
     private TextView emptyView;
     private TextView banner;
     private TextInputEditText searchBox;
@@ -118,7 +120,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         root.setBackgroundColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorSurface, Color.WHITE));
 
-        MaterialToolbar toolbar = new MaterialToolbar(this);
+        toolbar = new MaterialToolbar(this);
         toolbar.setTitle(getString(R.string.sidebar_logcat));
         toolbar.setSubtitle(modeSubtitle());
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
@@ -471,6 +473,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, 1, Menu.NONE, R.string.logcat_add_shortcut);
         menu.add(Menu.NONE, 2, Menu.NONE, R.string.logcat_settings);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 

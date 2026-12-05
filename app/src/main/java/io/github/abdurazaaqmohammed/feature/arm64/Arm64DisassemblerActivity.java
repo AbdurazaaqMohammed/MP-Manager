@@ -22,6 +22,8 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -31,6 +33,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -76,8 +79,11 @@ import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
@@ -205,6 +211,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private boolean isPatchMode = false;
     private long hexFileSize = 0;
     private boolean backupOriginalRequested = false;
+    private int parkedSelectedTab = 0;
     private ElfParser.Section[] elfSections;
     private final TreeMap<Long, Arm64Function> functionVaddrMap = new TreeMap<>();
 
@@ -252,8 +259,67 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
 
         initUi();
+        ParkedElfState parked = takeParkedState(ParkedElfState.class);
+        if (parked != null) {
+            pendingPatches.putAll(parked.patches);
+            backupOriginalRequested = parked.backupOriginalRequested;
+            parkedSelectedTab = parked.selectedTab;
+        }
         setupBackHandler();
         loadElfData();
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        String name = !TextUtils.isEmpty(originalPath) ? new File(originalPath).getName() : null;
+        return MinimizedEditors.composeLabel(this, R.string.arm64_disassembler, name);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        int tab = tabLayout != null ? tabLayout.getSelectedTabPosition() : 0;
+        return new ParkedElfState(new LinkedHashMap<>(pendingPatches), backupOriginalRequested, tab);
+    }
+
+    private void showElfToolbarMenu() {
+        View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
+        if (anchor == null) anchor = toolbar;
+        PopupMenu popup = new PopupMenu(this, anchor);
+        Menu menu = popup.getMenu();
+        if (!pendingPatches.isEmpty()) {
+            menu.add(0, 1, 0, getString(R.string.save) + " (" + pendingPatches.size() + ")");
+        }
+        menu.add(0, 2, 1, R.string.minimize);
+        menu.add(0, 3, 2, R.string.exit);
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> saveAllPatches();
+                case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
+                case 3 -> {
+                    if (!pendingPatches.isEmpty()) showDiscardConfirmDialog();
+                    else finish();
+                }
+            }
+            return true;
+        });
+        popup.show();
+    }
+
+    private static final class ParkedElfState implements MinimizedEditors.ParkedState {
+        final Map<Long, byte[]> patches;
+        final boolean backupOriginalRequested;
+        final int selectedTab;
+
+        ParkedElfState(Map<Long, byte[]> patches, boolean backupOriginalRequested, int selectedTab) {
+            this.patches = patches;
+            this.backupOriginalRequested = backupOriginalRequested;
+            this.selectedTab = selectedTab;
+        }
+
+        @Override
+        public void discard() {
+            patches.clear();
+        }
     }
 
     private void setupBackHandler() {
@@ -392,6 +458,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 finish();
             }
         });
+        Menu toolbarMenu = toolbar.getMenu();
+        toolbarMenu.add(0, R.id.action_more, 0, R.string.more)
+                .setIcon(R.drawable.baseline_more_vert_24)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        ThemeRegistry.tintMenuIcons(this, toolbarMenu);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_more) {
+                showElfToolbarMenu();
+                return true;
+            }
+            return false;
+        });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         root.addView(toolbar);
 
         // Status / Info Bar
@@ -1322,6 +1402,12 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
                     if (elfTreeAdapter != null) elfTreeAdapter.notifyDataSetChanged();
                     updateExpandCollapseButtonsUI();
+                    updateSaveButtonUi();
+                    if (parkedSelectedTab > 0 && tabLayout != null && parkedSelectedTab < tabLayout.getTabCount()) {
+                        TabLayout.Tab t = tabLayout.getTabAt(parkedSelectedTab);
+                        if (t != null) t.select();
+                        parkedSelectedTab = 0;
+                    }
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {

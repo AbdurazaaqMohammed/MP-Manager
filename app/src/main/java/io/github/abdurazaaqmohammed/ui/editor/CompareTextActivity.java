@@ -47,7 +47,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -651,8 +653,20 @@ public class CompareTextActivity extends BaseActivity {
     // ==========================================
 
     @Override
+    protected String getMinimizeTitle() {
+        String detail = toolbar != null && toolbar.getSubtitle() != null
+                ? toolbar.getSubtitle().toString()
+                : MinimizedEditors.formatTitle(names1, names2);
+        return MinimizedEditors.composeLabel(this, R.string.compare_text, detail);
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_compare_text, menu);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 

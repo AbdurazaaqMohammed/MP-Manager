@@ -16,4 +16,7 @@
     <item name="tag_wp_compose_icon_state" type="id" />
     <!-- Hex editor search panel close button -->
     <item name="btnCloseSearch" type="id" />
+    <!-- View tags for toolbar overflow long-press minimize wiring -->
+    <item name="tag_overflow_button_long_press" type="id" />
+    <item name="tag_overflow_touch_hooked" type="id" />
 </resources>

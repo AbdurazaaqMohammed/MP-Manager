@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ArscData;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.ConfigEntry;
@@ -38,6 +39,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -140,7 +142,52 @@ public class ArscTranslationActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
-        loadArsc();
+        ParkedArscTranslationState parked = takeParkedState(ParkedArscTranslationState.class);
+        if (parked != null && parked.data != null) {
+            data = parked.data;
+            mySessionId = parked.sessionId != 0L ? parked.sessionId : SESSION_SEQ.getAndIncrement();
+            activeSessionId = mySessionId;
+            activeSessionData = data;
+            dirty = parked.dirty;
+            savedThisSession = parked.savedThisSession;
+            refreshConfigList();
+            updateToolbarSubtitle();
+        } else {
+            loadArsc();
+        }
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.translation_mode,
+                arscFile != null ? arscFile.getName() : "resources.arsc");
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedArscTranslationState(data, mySessionId, dirty, savedThisSession);
+    }
+
+    private static final class ParkedArscTranslationState implements MinimizedEditors.ParkedState {
+        final ArscData data;
+        final long sessionId;
+        final boolean dirty;
+        final boolean savedThisSession;
+
+        ParkedArscTranslationState(ArscData data, long sessionId, boolean dirty, boolean savedThisSession) {
+            this.data = data;
+            this.sessionId = sessionId;
+            this.dirty = dirty;
+            this.savedThisSession = savedThisSession;
+        }
+
+        @Override
+        public void discard() {
+            if (sessionId != 0L && activeSessionId == sessionId) {
+                activeSessionData = null;
+                activeSessionId = 0L;
+            }
+        }
     }
 
     private void loadArsc() {
@@ -206,6 +253,10 @@ public class ArscTranslationActivity extends BaseActivity {
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_arsc_translation, menu);
         ThemeRegistry.tintMenuIcons(this, menu);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 
@@ -460,7 +511,7 @@ public class ArscTranslationActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        if (isFinishing() && activeSessionId == mySessionId) {
+        if (shouldDiscardStateOnDestroy() && activeSessionId == mySessionId) {
             activeSessionData = null;
             activeSessionId = 0L;
         }

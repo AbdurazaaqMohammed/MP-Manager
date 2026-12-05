@@ -18,6 +18,8 @@ import androidx.appcompat.widget.Toolbar;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+
 /**
  * PopupMenu and Toolbar overflow helpers. Extracted from MainActivity.forceShowIcons.
  */
@@ -60,6 +62,62 @@ public final class PopupMenus {
         tryAttachOverflowPopup(toolbar, targetMenuItemId, onLongPress, 0);
     }
 
+    /**
+     * Installs a long-press listener on {@code toolbar}'s 3-dots overflow button
+     * (either an explicit {@code R.id.action_more}/{@code R.id.arsc_menu_more} item
+     * or AppCompat's generated overflow button inside {@link ActionMenuView}).
+     */
+    public static void installOverflowButtonLongClick(@NonNull Toolbar toolbar,
+                                                      @NonNull Runnable onLongPress) {
+        toolbar.post(() -> {
+            attachOverflowButtonLongClick(toolbar, onLongPress);
+            ActionMenuView menuView = findActionMenuView(toolbar);
+            if (menuView != null && !Boolean.TRUE.equals(menuView.getTag(R.id.tag_overflow_button_long_press))) {
+                menuView.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
+                menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                        attachOverflowButtonLongClick(toolbar, onLongPress));
+            }
+        });
+    }
+
+    private static void attachOverflowButtonLongClick(Toolbar toolbar, Runnable onLongPress) {
+        int[] explicitIds = {R.id.action_more, R.id.arsc_menu_more};
+        for (int explicitId : explicitIds) {
+            View explicit = toolbar.findViewById(explicitId);
+            if (explicit != null) {
+                if (!Boolean.TRUE.equals(explicit.getTag(R.id.tag_overflow_button_long_press))) {
+                    explicit.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
+                    explicit.setOnLongClickListener(v -> {
+                        Haptics.perform(v, Haptics.Event.LONG_PRESS);
+                        onLongPress.run();
+                        return true;
+                    });
+                }
+            }
+        }
+        ActionMenuView menuView = findActionMenuView(toolbar);
+        if (menuView == null) return;
+        for (int i = 0; i < menuView.getChildCount(); i++) {
+            View child = menuView.getChildAt(i);
+            if (child instanceof ActionMenuItemView) continue;
+            if (!Boolean.TRUE.equals(child.getTag(R.id.tag_overflow_touch_hooked))) {
+                // Clear AppCompat ForwardingListener so long-pressing ⋮ fires
+                // OnLongClickListener instead of popping open the menu on hold;
+                // normal taps still go through OverflowMenuButton.performClick().
+                child.setOnTouchListener(null);
+                child.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);
+            }
+            if (!Boolean.TRUE.equals(child.getTag(R.id.tag_overflow_button_long_press))) {
+                child.setTag(R.id.tag_overflow_button_long_press, Boolean.TRUE);
+                child.setOnLongClickListener(v -> {
+                    Haptics.perform(v, Haptics.Event.LONG_PRESS);
+                    onLongPress.run();
+                    return true;
+                });
+            }
+        }
+    }
+
     private static void hookOverflowButtonTouch(Toolbar toolbar,
                                                 ActionMenuView menuView,
                                                 int targetMenuItemId,
@@ -69,6 +127,7 @@ public final class PopupMenus {
             if (child instanceof ActionMenuItemView) continue;
             if (Boolean.TRUE.equals(child.getTag(targetMenuItemId))) continue;
             child.setTag(targetMenuItemId, Boolean.TRUE);
+            child.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);
             child.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN
                         || event.getActionMasked() == MotionEvent.ACTION_UP) {

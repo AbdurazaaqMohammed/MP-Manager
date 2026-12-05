@@ -190,6 +190,10 @@ public class ArscTextActivity extends BaseActivity {
             } catch (Exception ignored) {
             }
         });
+        btnFile.setOnLongClickListener(v -> {
+            MinimizedEditors.minimize(this, getMinimizeTitle());
+            return true;
+        });
         barButtons.addView(btnUndo);
         barButtons.addView(btnRedo);
         barButtons.addView(btnSave);
