@@ -1582,7 +1582,7 @@ public class SettingsController {
                     boolean ok = PrivilegeManager.Root.isRootAvailable(activity);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (ok) {
-                            WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.ROOT);
+                            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.ROOT);
                             if (!settings.contains("root_file_ops")) {
                                 settings.edit().putBoolean("root_file_ops", true).apply();
                                 rootFileOpsToggle.setChecked(true);
@@ -1615,7 +1615,7 @@ public class SettingsController {
                             workingModeTv.setText(labelNonRoot, false);
                             return;
                         }
-                        WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.SHIZUKU);
+                        PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.SHIZUKU);
                         applyModeUi.run();
                         if (!granted) {
                             requestShizukuPerm(applyModeUi);
@@ -1624,41 +1624,14 @@ public class SettingsController {
                 });
                 return;
             }
-            WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.NON_ROOT);
+            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.NON_ROOT);
             applyModeUi.run();
         });
 
         grantShizukuBtn.setOnClickListener(v -> requestShizukuPerm(applyModeUi));
 
         View groupDhizuku = root.findViewById(R.id.groupDhizuku);
-        TextView dhizukuStatusTv = root.findViewById(R.id.dhizukuStatusTv);
-        MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
-        Runnable renderDhizukuCached = () -> {
-            boolean available = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekAvailable());
-            boolean granted = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekGranted());
-            groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
-            if (available) {
-                dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
-                grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
-            }
-        };
-        Runnable applyDhizukuUi = () -> {
-            renderDhizukuCached.run();
-            final Context appCtx = activity.getApplicationContext();
-            AppExecutors.io().execute(() -> {
-                boolean available = PrivilegeManager.Dhizuku.isAvailable(appCtx);
-                boolean granted = available && PrivilegeManager.Dhizuku.isPermissionGranted(appCtx);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
-                    if (available) {
-                        dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
-                        grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
-                    }
-                });
-            });
-        };
-        applyDhizukuUi.run();
-        grantDhizukuBtn.setOnClickListener(v -> requestDhizukuPerm(applyDhizukuUi));
+        if (groupDhizuku != null) groupDhizuku.setVisibility(View.GONE);
 
         silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
         silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());

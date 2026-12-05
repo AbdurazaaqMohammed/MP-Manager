@@ -32,6 +32,7 @@ import java.util.Map;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuManager;
 import io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller;
@@ -418,6 +419,8 @@ public final class PrivilegeManager {
         public static boolean isRootAvailableCached(Context context) { return RootManager.getInstance(context).isRootAvailableCached(); }
 
         public static boolean isRootMode(Context context) { return RootManager.getInstance(context).isRootMode(); }
+
+        public static void setWorkingMode(Context context, WorkingModePrefs.WorkingMode mode) { RootManager.getInstance(context).setWorkingMode(mode); }
 
         public static boolean isShizukuMode(Context context) { return RootManager.getInstance(context).isShizukuMode(); }
 

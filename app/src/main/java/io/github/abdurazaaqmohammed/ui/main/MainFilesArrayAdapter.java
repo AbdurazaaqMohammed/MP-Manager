@@ -390,7 +390,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         try {
             String path = f.getAbsolutePath();
             PrivilegeManager.Backend backend = PrivilegeManager.Files.active(context);
-            if (backend == PrivilegeManager.Backend.ROOT || PrivilegeManager.Root.isRootAvailable(context)) {
+            if (backend == PrivilegeManager.Backend.ROOT) {
                 return PrivilegeManager.Files.isDirectory(context, path);
             }
             if (backend == PrivilegeManager.Backend.SHIZUKU) {

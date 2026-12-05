@@ -1959,7 +1959,7 @@ public class FileIconLoader {
         if (bitmap == null && !resolvedPath.equals(path)) {
             bitmap = decodeBitmapFromFile(path);
         }
-        if (bitmap == null && (path.startsWith("/data/") || isRootAccessAvailable())) {
+        if (bitmap == null && isRootAccessAvailable()) {
             bitmap = decodeBitmapViaRootStream(path);
         }
         return bitmap;
@@ -1967,7 +1967,9 @@ public class FileIconLoader {
 
     private static boolean isRootAccessAvailable() {
         try {
-            return PrivilegeManager.Root.isRootAvailable(App.getInstance());
+            Context app = App.getInstance();
+            return app != null && PrivilegeManager.Root.isRootMode(app)
+                    && PrivilegeManager.Root.isRootAvailable(app);
         } catch (Throwable t) {
             return false;
         }
@@ -2005,9 +2007,11 @@ public class FileIconLoader {
 
     private static Bitmap decodeBitmapViaRootStream(String path) {
         try {
-            if (!PrivilegeManager.Root.isRootAvailable(App.getInstance())) return null;
+            Context app = App.getInstance();
+            if (app == null || !PrivilegeManager.Root.isRootMode(app)
+                    || !PrivilegeManager.Root.isRootAvailable(app)) return null;
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            PrivilegeManager.Root.streamFromRoot(App.getInstance(), path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
+            PrivilegeManager.Root.streamFromRoot(app, path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
             byte[] data = baos.toByteArray();
             if (data == null || data.length == 0) return null;
             if (SvgRenderer.isSvgName(path)) {

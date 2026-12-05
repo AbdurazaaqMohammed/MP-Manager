@@ -906,8 +906,6 @@ public class RootManager {
             if (src == null || dest == null || src.isEmpty() || dest.isEmpty() || src.equals(dest)) continue;
             if (op.destExists && op.directory && !PathGuards.isPathBlocked(dest)) {
                 cmd.append(" && rm -rf -- ").append(ShellQuote.escapeShellArg(dest));
-            } else if (cmd.length() > 0) {
-                cmd.append(" && ");
             }
             String parent = new File(dest).getParent();
             if (parent != null) cmd.append(" && mkdir -p ").append(ShellQuote.escapeShellArg(parent));

@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.App;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.AccessManager;
@@ -38,7 +39,9 @@ public final class RootSessions {
 
         @Override
         public Result exec(String command, long timeoutSeconds) {
-            ShellSession.ShellResult r = RootManager.getInstance(null).execute(command, (int) timeoutSeconds);
+            Context app = App.getInstance();
+            if (app == null) return new Result(false, "", "No application context", -1);
+            ShellSession.ShellResult r = RootManager.getInstance(app).execute(command, (int) timeoutSeconds);
             return new Result(r.exitCode() == 0, r.output(), r.error(), r.exitCode());
         }
 
@@ -160,7 +163,8 @@ public final class RootSessions {
 
         @Override
         public void copyPreserving(String src, String dest, boolean directory, boolean useElevated) throws IOException {
-            rm.copyFilePreserving(src, dest);
+            if (directory) rm.copyDir(src, dest);
+            else rm.copyFilePreserving(src, dest);
         }
 
         @Override

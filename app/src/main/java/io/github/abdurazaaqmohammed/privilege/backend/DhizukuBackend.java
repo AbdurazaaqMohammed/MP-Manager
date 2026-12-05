@@ -19,7 +19,6 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.spi.Capability;
@@ -49,10 +48,7 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
 
     @Override
     public int priorityFor(Class<? extends Capability> capability) {
-        // Device-owner domain. Yields the shell to SHIZUKU (30) — minimal
-        // privilege escalation — but stays above ROOT (10) so persistent
-        // delegation is preferred over su when both can serve.
-        return 20;
+        return 5;
     }
 
     @Override
@@ -94,16 +90,26 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
                 StringBuilder stderr = new StringBuilder();
                 Thread out = pump(process.getInputStream(), stdout);
                 Thread err = pump(process.getErrorStream(), stderr);
-                boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+                Thread waiter = new Thread(() -> {
+                    try {
+                        process.waitFor();
+                    } catch (InterruptedException ignored) {
+                    }
+                });
+                waiter.setDaemon(true);
+                waiter.start();
+                waiter.join(Math.max(1L, timeoutSeconds) * 1000L);
+                boolean finished = !waiter.isAlive();
                 if (!finished) {
                     process.destroy();
+                    waiter.interrupt();
                     out.interrupt();
                     err.interrupt();
-                    return new Result(false, stdout.toString(), stderr.toString(), -1);
+                    return new Result(false, snapshot(stdout), snapshot(stderr), -1);
                 }
                 joinQuietly(out, err);
                 int exit = process.exitValue();
-                return new Result(exit == 0, stdout.toString(), stderr.toString(), exit);
+                return new Result(exit == 0, snapshot(stdout), snapshot(stderr), exit);
             } catch (Throwable t) {
                 return new Result(false, "", String.valueOf(t), -1);
             }
@@ -132,6 +138,12 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
             return t;
         }
 
+        private static String snapshot(StringBuilder sb) {
+            synchronized (sb) {
+                return sb.toString();
+            }
+        }
+
         private static void joinQuietly(Thread... threads) {
             for (Thread t : threads) {
                 try {
@@ -144,12 +156,20 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
 
         @Override
         public boolean isGranted() {
-            return Dhizuku.isPermissionGranted();
+            try {
+                return Dhizuku.isPermissionGranted();
+            } catch (Throwable t) {
+                return false;
+            }
         }
 
         @Override
         public boolean isAvailable() {
-            return Dhizuku.init();
+            try {
+                return Dhizuku.init();
+            } catch (Throwable t) {
+                return false;
+            }
         }
 
         @Override

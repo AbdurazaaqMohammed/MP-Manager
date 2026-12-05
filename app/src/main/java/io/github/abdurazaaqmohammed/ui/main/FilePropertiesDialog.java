@@ -1113,7 +1113,7 @@ public class FilePropertiesDialog {
             }
         }
         try {
-            if (PrivilegeManager.Root.isRootAvailable(context)) {
+            if (PrivilegeManager.Root.isRootMode(context) && PrivilegeManager.Root.isRootAvailable(context)) {
                 ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context,
                         "readlink " + ShellQuote.escapeShellArg(file.getAbsolutePath()), 5);
                 if (res.isSuccess() && res.output() != null) {
@@ -1325,7 +1325,7 @@ public class FilePropertiesDialog {
         String cmd = flags + ShellQuote.escapeShellArg(targetPath) + " "
                 + ShellQuote.escapeShellArg(linkFile.getAbsolutePath());
         try {
-            if (PrivilegeManager.Root.isRootAvailable(context)) {
+            if (PrivilegeManager.Root.isRootMode(context) && PrivilegeManager.Root.isRootAvailable(context)) {
                 ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, cmd, 10);
                 if (res.isSuccess()) {
                     PrivilegeManager.Root.invalidateListCache(context);
