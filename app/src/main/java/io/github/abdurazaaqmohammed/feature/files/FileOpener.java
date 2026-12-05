@@ -122,6 +122,7 @@ import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
@@ -2820,6 +2821,15 @@ public class FileOpener {
                 .setTitle(R.string.open_with)
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
+                    if (ArscEditorPlusActivity.MODE_TRANSLATE.equals(modes[which])) {
+                        Intent arscIntent = new Intent(context, ArscTranslationActivity.class)
+                                .putExtra("path", arscFile.getAbsolutePath())
+                                .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
+                                .putExtra("zipEntryPath", entryPath);
+                        if (apkFile != null) context.startActivityForResult(arscIntent, 757);
+                        else context.startActivity(arscIntent);
+                        return;
+                    }
                     Class<?> target = ArscEditorPlusActivity.MODE_EDITOR.equals(modes[which])
                             ? ArscEditorActivity.class
                             : ArscEditorPlusActivity.class;

@@ -1,9 +1,12 @@
 package modder.hub.dexeditor.utils;
 
+import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,6 +46,27 @@ public final class SavedDictionaryHelper {
         }
         Collections.sort(out, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
         return out;
+    }
+
+    /**
+     * Lists every {@code .json} and {@code .mtd} dictionary in {@code dir}, putting dictionaries
+     * matching {@code preferredPrefix + "_"} first so the active file's dictionaries appear at the top.
+     */
+    public static List<File> listAllDictionariesPrioritized(File dir, String preferredPrefix) {
+        List<File> all = listAllDictionaries(dir);
+        if (preferredPrefix == null || preferredPrefix.isEmpty() || all.size() <= 1) return all;
+        String matchPrefix = preferredPrefix.toLowerCase(Locale.ROOT) + "_";
+        List<File> preferred = new ArrayList<>();
+        List<File> others = new ArrayList<>();
+        for (File f : all) {
+            if (f.getName().toLowerCase(Locale.ROOT).startsWith(matchPrefix)) {
+                preferred.add(f);
+            } else {
+                others.add(f);
+            }
+        }
+        preferred.addAll(others);
+        return preferred;
     }
 
     /**
@@ -252,6 +276,83 @@ public final class SavedDictionaryHelper {
             }
         }
         return matched;
+    }
+
+    /** Appends one MT Manager {@code .mtd} translation block to {@code out}. */
+    public static void appendMtdBlock(Appendable out, String source, String target) throws IOException {
+        out.append("{\n\"")
+                .append(escapeMtdString(source))
+                .append("\"\n\"")
+                .append(escapeMtdString(target))
+                .append("\"\n}\n");
+    }
+
+    /** Writes {@code entries} to {@code outFile} in UTF-8 MT Manager {@code .mtd} format. */
+    public static void writeMtdFile(File outFile, Map<String, String> entries) throws IOException {
+        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(outFile), StandardCharsets.UTF_8))) {
+            if (entries != null) {
+                for (Map.Entry<String, String> e : entries.entrySet()) {
+                    if (e.getKey() == null) continue;
+                    appendMtdBlock(writer, e.getKey(), e.getValue() == null ? "" : e.getValue());
+                }
+            }
+        }
+    }
+
+    /** Writes {@code entries} as a flat UTF-8 JSON object mapping {@code source -> target}. */
+    public static void writeJsonMapFile(File outFile, Map<String, String> entries) throws IOException {
+        StringBuilder sb = new StringBuilder("{\n");
+        if (entries != null && !entries.isEmpty()) {
+            boolean first = true;
+            for (Map.Entry<String, String> e : entries.entrySet()) {
+                if (e.getKey() == null) continue;
+                if (!first) sb.append(",\n");
+                first = false;
+                sb.append("  \"")
+                        .append(escapeJsonString(e.getKey()))
+                        .append("\": \"")
+                        .append(escapeJsonString(e.getValue() == null ? "" : e.getValue()))
+                        .append('"');
+            }
+            sb.append('\n');
+        }
+        sb.append("}\n");
+        try (FileOutputStream fos = new FileOutputStream(outFile)) {
+            fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Escapes a string for MT Manager {@code .mtd} blocks. */
+    public static String escapeMtdString(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
+    }
+
+    /** Escapes a string for JSON string literals, including control characters. */
+    public static String escapeJsonString(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length() + 8);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                case '\b': sb.append("\\b"); break;
+                case '\f': sb.append("\\f"); break;
+                default:
+                    if (c < 0x20) sb.append(String.format(Locale.US, "\\u%04x", (int) c));
+                    else sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private static int skipWs(String s, int idx) {

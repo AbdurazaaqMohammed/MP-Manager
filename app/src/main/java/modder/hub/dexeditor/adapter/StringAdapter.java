@@ -82,8 +82,11 @@
         private final List<String> allStrings;
         // Subset currently shown (equals allStrings when no filter is active)
         private List<String> displayedStrings;
-        // original string -> pending translation (not yet applied to the dex classes)
+        // original string -> pending translation (not yet applied)
         private final Map<String, String> modifiedStrings = new LinkedHashMap<>();
+        // original string -> already existing translation loaded from target resource/config
+        private final Map<String, String> baselineTranslations = new LinkedHashMap<>();
+        private boolean countEmptyAsTranslated = true;
 
         private final OnStringClickListener listener;
         private OnStringLongClickListener longClickListener;
@@ -142,6 +145,20 @@
             this.selectionHighlightColor = color;
         }
 
+        /** Sets pre-existing translations (e.g. from an existing ARSC locale) without
+         *  marking them dirty in {@link #getModifiedStrings()}. */
+        public void setBaselineTranslations(Map<String, String> map) {
+            baselineTranslations.clear();
+            if (map != null) baselineTranslations.putAll(map);
+            applyCurrentFilter();
+        }
+
+        /** Sets whether an empty string pending value counts as translated (false when editing ARSC configs). */
+        public void setCountEmptyAsTranslated(boolean allowEmpty) {
+            this.countEmptyAsTranslated = allowEmpty;
+            applyCurrentFilter();
+        }
+
         /** Preloads translations (e.g. from a dictionary) as pending edits. */
         public void loadTranslations(Map<String, String> map) {
             modifiedStrings.clear();
@@ -175,7 +192,18 @@
         }
 
         public boolean hasTranslation(String original) {
-            return modifiedStrings.containsKey(original);
+            if (modifiedStrings.containsKey(original)) {
+                String v = modifiedStrings.get(original);
+                return v != null && (countEmptyAsTranslated || !v.isEmpty());
+            }
+            String base = baselineTranslations.get(original);
+            return base != null && !base.isEmpty();
+        }
+
+        /** Clears pending edits without removing pre-existing baseline translations. */
+        public void clearStaged() {
+            modifiedStrings.clear();
+            applyCurrentFilter();
         }
 
         /** Marks a pending edit, removing the entry when the value matches the
@@ -190,10 +218,24 @@
             notifyCountChanged();
         }
 
-        /** Returns the pending edited value for a string, or the original if there is none. */
+        /** Returns the pending or pre-existing value for a string, or the original if none. */
         public String getPendingValue(String original) {
-            String v = modifiedStrings.get(original);
-            return v != null ? v : original;
+            if (modifiedStrings.containsKey(original)) {
+                return modifiedStrings.get(original);
+            }
+            String base = baselineTranslations.get(original);
+            return base != null ? base : original;
+        }
+
+        public String getDisplayedItem(int position) {
+            if (displayedStrings == null || position < 0 || position >= displayedStrings.size()) {
+                return null;
+            }
+            return displayedStrings.get(position);
+        }
+
+        public int displayedIndexOf(String original) {
+            return displayedStrings == null || original == null ? -1 : displayedStrings.indexOf(original);
         }
 
         public boolean hasModifications() {
@@ -348,8 +390,9 @@
             for (String s : allStrings) {
                 if (s == null) continue;
                 if (spec != null) {
-                    if (spec.status == 1 && !modifiedStrings.containsKey(s)) continue;
-                    if (spec.status == 2 && modifiedStrings.containsKey(s)) continue;
+                    boolean translated = hasTranslation(s);
+                    if (spec.status == 1 && !translated) continue;
+                    if (spec.status == 2 && translated) continue;
                     boolean match = true;
                     if (spec.query != null && !spec.query.isEmpty()) {
                         if (spec.exact) {
@@ -364,7 +407,7 @@
                         if (spec.exclude) match = !match;
                     }
                     if (!match) continue;
-                } else if (untranslatedOnly && modifiedStrings.containsKey(s)) {
+                } else if (untranslatedOnly && hasTranslation(s)) {
                     continue;
                 }
                 filtered.add(s);
@@ -374,9 +417,20 @@
             notifyCountChanged();
         }
 
+        public int getTranslatedCount() {
+            if (baselineTranslations.isEmpty() && countEmptyAsTranslated) {
+                return modifiedStrings.size();
+            }
+            int count = 0;
+            for (String s : allStrings) {
+                if (s != null && hasTranslation(s)) count++;
+            }
+            return count;
+        }
+
         private void notifyCountChanged() {
             if (modifiedCountListener != null) {
-                modifiedCountListener.onModifiedCountChanged(modifiedStrings.size(), allStrings.size());
+                modifiedCountListener.onModifiedCountChanged(getTranslatedCount(), allStrings.size());
             }
         }
 
@@ -390,12 +444,13 @@
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             final String original = displayedStrings.get(position);
-            final String pending = modifiedStrings.get(original);
+            final boolean hasPending = modifiedStrings.containsKey(original);
+            final String pending = hasPending ? modifiedStrings.get(original) : baselineTranslations.get(original);
 
             holder.original.setText(original);
-            if (pending != null) {
+            if (pending != null && (!pending.isEmpty() || (hasPending && countEmptyAsTranslated))) {
                 holder.translation.setText(pending);
-                holder.translation.setTextColor(COLOR_MODIFIED);
+                holder.translation.setTextColor(hasPending ? COLOR_MODIFIED : COLOR_NORMAL);
             } else {
                 holder.translation.setText("—");
                 holder.translation.setTextColor(COLOR_HINT);

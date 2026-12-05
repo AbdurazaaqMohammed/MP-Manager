@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import modder.hub.dexeditor.utils.SavedDictionaryHelper;
+
 /**
  * Exports an APK's translatable strings for translators.
  *
@@ -177,10 +179,7 @@ public class TranslationExporter {
      */
     private static void writeMtdFormat(BufferedWriter writer, List<StringEntry> entries) throws IOException {
         for (StringEntry entry : entries) {
-            writer.write("{\n");
-            writer.write('"' + escapeString(entry.value) + "\"\n");
-            writer.write('"' + escapeString(entry.translation) + "\"\n");
-            writer.write("}\n");
+            SavedDictionaryHelper.appendMtdBlock(writer, entry.value, entry.translation);
         }
     }
 
@@ -196,45 +195,11 @@ public class TranslationExporter {
             if (i > 0) sb.append(',');
             sb.append("\n  {\n    \"id\": \"")
                     .append(String.format(Locale.US, "0x%08X", e.resId)).append("\",\n    \"name\": \"")
-                    .append(jsonString(e.name)).append("\",\n    \"source\": \"")
-                    .append(jsonString(e.value)).append("\",\n    \"target\": \"")
-                    .append(jsonString(e.translation)).append("\"\n  }");
+                    .append(SavedDictionaryHelper.escapeJsonString(e.name)).append("\",\n    \"source\": \"")
+                    .append(SavedDictionaryHelper.escapeJsonString(e.value)).append("\",\n    \"target\": \"")
+                    .append(SavedDictionaryHelper.escapeJsonString(e.translation)).append("\"\n  }");
         }
         sb.append(entries.isEmpty() ? "]\n" : "\n]\n");
         return sb.toString();
-    }
-
-    /** Escapes a value for a JSON string, including control characters that are illegal raw. */
-    private static String jsonString(String s) {
-        if (s == null) return "";
-        StringBuilder sb = new StringBuilder(s.length() + 8);
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '"': sb.append("\\\""); break;
-                case '\\': sb.append("\\\\"); break;
-                case '\n': sb.append("\\n"); break;
-                case '\r': sb.append("\\r"); break;
-                case '\t': sb.append("\\t"); break;
-                case '\b': sb.append("\\b"); break;
-                case '\f': sb.append("\\f"); break;
-                default:
-                    if (c < 0x20) sb.append(String.format(Locale.US, "\\u%04x", (int) c));
-                    else sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Escapes a string for the .mtd block format.
-     */
-    private static String escapeString(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 }

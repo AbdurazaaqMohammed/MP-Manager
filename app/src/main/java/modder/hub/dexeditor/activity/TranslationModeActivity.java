@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -59,7 +58,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.feature.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -67,7 +70,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.adapter.StringAdapter;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
@@ -88,6 +90,13 @@ public class TranslationModeActivity extends BaseActivity {
 
     public static final String EXTRA_JSON_FILE = "jsonFilePath";
     public static final String EXTRA_JSON_TITLE = "jsonTitle";
+    public static final String EXTRA_ARSC_FILE = "arscFilePath";
+    public static final String EXTRA_ARSC_PACKAGE = "arscPackage";
+    public static final String EXTRA_ARSC_QUALIFIERS = "arscQualifiers";
+    public static final String EXTRA_ARSC_TITLE = "arscTitle";
+    public static final String EXTRA_ARSC_SESSION_ID = "arscSessionId";
+    public static final String EXTRA_ARSC_APPLIED_COUNT = "arscAppliedCount";
+    public static final String EXTRA_ARSC_SAVED_TO_DISK = "arscSavedToDisk";
 
     private static final Pattern LITERAL_PATTERN = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
     private static final String FILTER_HISTORY_KEY = "translation_filter_history";
@@ -105,6 +114,12 @@ public class TranslationModeActivity extends BaseActivity {
     private String jsonTempPath;
     private String jsonTitle;
     private JsonTranslationEngine.Document jsonDocument;
+    private String arscFilePath;
+    private String arscPackage;
+    private String arscQualifiers;
+    private String arscTitle;
+    private long arscSessionId;
+    private ArscData standaloneArscData;
 
     private ClassTree classTree;
     private DexEditorSession session;
@@ -134,6 +149,10 @@ public class TranslationModeActivity extends BaseActivity {
         return jsonTempPath != null && !jsonTempPath.isEmpty();
     }
 
+    private boolean isArscMode() {
+        return arscFilePath != null && !arscFilePath.isEmpty();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -145,8 +164,15 @@ public class TranslationModeActivity extends BaseActivity {
         zipEntryPath = launch.getStringExtra("zipEntryPath");
         jsonTempPath = launch.getStringExtra(EXTRA_JSON_FILE);
         jsonTitle = launch.getStringExtra(EXTRA_JSON_TITLE);
+        arscFilePath = launch.getStringExtra(EXTRA_ARSC_FILE);
+        arscPackage = launch.getStringExtra(EXTRA_ARSC_PACKAGE);
+        arscQualifiers = launch.getStringExtra(EXTRA_ARSC_QUALIFIERS);
+        arscTitle = launch.getStringExtra(EXTRA_ARSC_TITLE);
+        arscSessionId = launch.getLongExtra(EXTRA_ARSC_SESSION_ID, 0L);
         retainedView = new ViewModelProvider(this).get(TranslationViewState.class);
-        if (!isJsonMode()) {
+        if (isArscMode()) {
+            language = ArscTranslationEngine.toTranslationLanguageCode(arscQualifiers);
+        } else if (!isJsonMode()) {
             session = new ViewModelProvider(this).get(DexEditorSession.class);
             try {
                 session.initialize(this, launch, savedInstanceState);
@@ -160,7 +186,11 @@ public class TranslationModeActivity extends BaseActivity {
         toolbar = findViewById(R.id.translation_toolbar);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.translation_mode);
+            if (isArscMode() && arscTitle != null && !arscTitle.isEmpty()) {
+                getSupportActionBar().setTitle(getString(R.string.translation_mode) + " (" + arscTitle + ")");
+            } else {
+                getSupportActionBar().setTitle(R.string.translation_mode);
+            }
             getSupportActionBar().setSubtitle(R.string.loading);
         }
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
@@ -182,7 +212,7 @@ public class TranslationModeActivity extends BaseActivity {
                 getSupportActionBar().setSubtitle(getString(R.string.translation_selected_n, count));
             } else {
                 getSupportActionBar().setSubtitle(
-                        adapter.getModifiedStrings().size() + "/" + originals.size());
+                        adapter.getTranslatedCount() + "/" + originals.size());
             }
         });
         int highlight = themeColor(com.google.android.material.R.attr.colorSecondaryContainer, 0x556750A4);
@@ -307,6 +337,10 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void loadStrings() {
+        if (isArscMode()) {
+            loadArscStrings();
+            return;
+        }
         if (isJsonMode()) {
             loadJsonStrings();
             return;
@@ -372,18 +406,49 @@ public class TranslationModeActivity extends BaseActivity {
         });
     }
 
+    private void loadArscStrings() {
+        ProgressManager pm = new ProgressManager(this, true).show();
+        final ArscData existingSession = ArscTranslationActivity.getSessionData(arscSessionId);
+        AppExecutors.io().execute(() -> {
+            try {
+                ArscData targetData = existingSession;
+                if (targetData == null) {
+                    File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
+                    standaloneArscData = ArscData.load(new File(arscFilePath), apk, zipEntryPath);
+                    targetData = standaloneArscData;
+                }
+                ArscTranslationEngine.ConfigStrings configStrings =
+                        ArscTranslationEngine.loadStringsForConfig(
+                                targetData.table, arscPackage, arscQualifiers);
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    if (isDestroyed()) return;
+                    adapter.setCountEmptyAsTranslated(false);
+                    adapter.setBaselineTranslations(configStrings.existingTranslations);
+                    applyLoadedStrings(configStrings.sources, R.string.arsc_translation_no_strings);
+                    pm.dismiss();
+                });
+            } catch (Throwable e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    showError(String.valueOf(e.getMessage()));
+                    finish();
+                });
+            }
+        });
+    }
+
     private void applyLoadedStrings(List<String> strings, int emptyErrorRes) {
         originals.clear();
         originals.addAll(strings);
-        for (Map.Entry<String, String> edit : retainedView.translations.entrySet()) {
-            adapter.setTranslation(edit.getKey(), edit.getValue());
+        if (!retainedView.translations.isEmpty()) {
+            adapter.applyTranslations(retainedView.translations);
         }
         dirty = !retainedView.translations.isEmpty();
         loaded = !strings.isEmpty();
         adapter.refresh();
         if (getSupportActionBar() != null) {
             getSupportActionBar().setSubtitle(
-                    adapter.getModifiedStrings().size() + "/" + originals.size());
+                    adapter.getTranslatedCount() + "/" + originals.size());
         }
         if (strings.isEmpty()) {
             showError(getString(emptyErrorRes));
@@ -611,6 +676,7 @@ public class TranslationModeActivity extends BaseActivity {
         root.setPadding(pad, pad / 2, pad, 0);
 
         MaterialAutoCompleteTextView providerView = new MaterialAutoCompleteTextView(this);
+        providerView.setInputType(InputType.TYPE_NULL);
         providerView.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, displayNames));
         providerView.setText(displayNames[provider], false);
@@ -632,6 +698,7 @@ public class TranslationModeActivity extends BaseActivity {
         if (dictSel < 0) dictSel = 0;
 
         MaterialAutoCompleteTextView dictionaryView = new MaterialAutoCompleteTextView(this);
+        dictionaryView.setInputType(InputType.TYPE_NULL);
         dictionaryView.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, dictLabels));
         dictionaryView.setText(dictLabels.get(dictSel), false);
@@ -752,14 +819,17 @@ public class TranslationModeActivity extends BaseActivity {
         }
         if (!ensureServiceConfigured()) return;
 
-        // Scope: the multi-select selection when active, else every string.
+        // Scope: the multi-select selection when active, else untranslated strings (all if none left).
         final List<String> targets = new ArrayList<>();
         if (adapter.isSelectionMode() && !adapter.getSelected().isEmpty()) {
             for (String original : originals) {
                 if (adapter.getSelected().contains(original)) targets.add(original);
             }
         } else {
-            targets.addAll(originals);
+            for (String original : originals) {
+                if (!adapter.hasTranslation(original)) targets.add(original);
+            }
+            if (targets.isEmpty()) targets.addAll(originals);
         }
         String scope = adapter.isSelectionMode() && !adapter.getSelected().isEmpty()
                 ? getString(R.string.translation_scope_selection)
@@ -922,14 +992,20 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void saveTranslations() {
+        boolean keepIdentical = isArscMode()
+                && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
         Map<String, String> changes = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
-            if (!entry.getValue().equals(entry.getKey())) {
+            if (keepIdentical || !entry.getValue().equals(entry.getKey())) {
                 changes.put(entry.getKey(), entry.getValue());
             }
         }
         if (changes.isEmpty()) {
             toast(R.string.translation_nothing_to_save);
+            return;
+        }
+        if (isArscMode()) {
+            saveArscTranslations(changes);
             return;
         }
         if (isJsonMode()) {
@@ -1040,6 +1116,41 @@ public class TranslationModeActivity extends BaseActivity {
         });
     }
 
+    private void saveArscTranslations(Map<String, String> changes) {
+        final ArscData sessionData = ArscTranslationActivity.getSessionData(arscSessionId);
+        final ArscData targetData = sessionData != null ? sessionData : standaloneArscData;
+        if (targetData == null || targetData.table == null) {
+            showError(getString(R.string.translation_not_loaded));
+            return;
+        }
+        final boolean backedByActivity = sessionData != null;
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                int applied = ArscTranslationEngine.applyTranslations(
+                        targetData.table, arscPackage, arscQualifiers, changes);
+                if (!backedByActivity) {
+                    targetData.save();
+                }
+                dirty = false;
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    toast(getString(R.string.arsc_translation_applied, applied));
+                    Intent result = new Intent()
+                            .putExtra(EXTRA_ARSC_APPLIED_COUNT, applied)
+                            .putExtra(EXTRA_ARSC_SAVED_TO_DISK, !backedByActivity);
+                    setResult(RESULT_OK, result);
+                    finish();
+                });
+            } catch (Throwable e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    pm.dismiss();
+                    showError(String.valueOf(e.getMessage()));
+                });
+            }
+        });
+    }
+
     /** Same result contract as Dex Editor Plus: MainActivity offers the
      *  "update the APK?" prompt (with auto-sign) for archive-backed dexes. */
     private void returnResultAndFinish() {
@@ -1060,8 +1171,7 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private File dictionaryDir() {
-        File dir = new File(new File(Environment.getExternalStorageDirectory(), UiPrefs.appPathDir(this, UiPrefs.defaultAppDir())), "dictionaries");
-        return !dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory() ? null : dir;
+        return DictionaryUiHelper.dictionaryDir(this);
     }
 
     private String dictionaryBase() {
@@ -1071,15 +1181,21 @@ public class TranslationModeActivity extends BaseActivity {
             return dot > 0 ? name.substring(0, dot) : name;
         }
         String source = zipFilePath != null ? zipFilePath
-                : (dexPaths != null && !dexPaths.isEmpty() ? dexPaths.get(0) : "dex");
+                : (isArscMode() ? arscFilePath
+                : (dexPaths != null && !dexPaths.isEmpty() ? dexPaths.get(0) : "dex"));
         String name = new File(source).getName();
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
     private void saveDictionary() {
-        Map<String, String> changes = adapter.getModifiedStrings();
-        if (changes.isEmpty()) {
+        Map<String, String> nonEmpty = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
+                nonEmpty.put(entry.getKey(), entry.getValue());
+            }
+        }
+        if (nonEmpty.isEmpty()) {
             toast(R.string.translation_nothing_to_save);
             return;
         }
@@ -1089,71 +1205,30 @@ public class TranslationModeActivity extends BaseActivity {
             return;
         }
         try {
-            JSONObject json = new JSONObject(changes);
             File out = new File(dir, dictionaryBase() + "_" + language + ".json");
-            try (FileOutputStream fos = new FileOutputStream(out)) {
-                fos.write(json.toString(2).getBytes(StandardCharsets.UTF_8));
-            }
+            SavedDictionaryHelper.writeJsonMapFile(out, nonEmpty);
             toast(getString(R.string.translation_dictionary_saved, out.getName()));
         } catch (Exception e) {
             showError(String.valueOf(e.getMessage()));
         }
     }
 
-    private List<File> listDictionaries() {
-        File dir = dictionaryDir();
-        List<File> out = new ArrayList<>();
-        if (dir == null) return out;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.getName().startsWith(dictionaryBase() + "_") && f.getName().endsWith(".json")) {
-                    out.add(f);
-                }
-            }
-        }
-        return out;
-    }
-
     /** @param applyOnly true hides the delete action (bottom-bar quick apply). */
     private void showDictionaryManager(boolean applyOnly) {
-        List<File> dictionaries = listDictionaries();
-        if (dictionaries.isEmpty()) {
-            toast(R.string.translation_no_dictionaries);
-            return;
-        }
-        CharSequence[] names = new CharSequence[dictionaries.size()];
-        for (int i = 0; i < dictionaries.size(); i++) names[i] = dictionaries.get(i).getName();
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.translation_dictionary_manager)
-                .setItems(names, (dialog, which) -> applyDictionary(dictionaries.get(which)));
-        if (!applyOnly) {
-            builder.setNeutralButton(R.string.delete, null);
-        }
-        AlertDialog dialog = builder.setNegativeButton(android.R.string.cancel, null).create();
-        dialog.show();
-        if (!applyOnly) {
-            dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.delete)
-                        .setMessage(getString(R.string.translation_delete_dictionary, names[position]))
-                        .setPositiveButton(R.string.delete, (d, w) -> {
-                            dictionaries.get((int) id).delete();
-                            dialog.dismiss();
-                        })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-                return true;
-            });
-        }
+        DictionaryUiHelper.showDictionaryManager(this, dictionaryBase(), applyOnly, this::applyDictionary);
     }
 
     private void applyDictionary(File file) {
         try {
             Map<String, String> loaded = SavedDictionaryHelper.parseFile(file);
-            adapter.loadTranslations(loaded);
+            Map<String, String> matched = SavedDictionaryHelper.matchTargets(loaded, originals);
+            if (matched.isEmpty()) {
+                toast(R.string.translation_dict_not_found);
+                return;
+            }
+            adapter.applyTranslations(matched);
             dirty = true;
-            toast(getString(R.string.translation_dictionary_applied, loaded.size()));
+            toast(getString(R.string.translation_dictionary_applied, matched.size()));
         } catch (Exception e) {
             showError(String.valueOf(e.getMessage()));
         }
@@ -1210,7 +1285,7 @@ public class TranslationModeActivity extends BaseActivity {
         scopeView.setInputType(InputType.TYPE_NULL);
         scopeView.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, scopes));
-        int scopeIndex = last != null ? last.status : 0;
+        int scopeIndex = last != null ? Math.max(0, Math.min(scopes.length - 1, last.status)) : 0;
         scopeView.setText(scopes[scopeIndex], false);
         scopeLayout.addView(scopeView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1371,8 +1446,16 @@ public class TranslationModeActivity extends BaseActivity {
     private int applyReplaceAll(String find, String replace, boolean matchCase,
                                 boolean regex, boolean exact) {
         int changed = 0;
-        Pattern pattern = regex ? Pattern.compile(find,
-                matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE) : null;
+        Pattern pattern = null;
+        if (regex) {
+            try {
+                pattern = Pattern.compile(find,
+                        matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            } catch (Exception e) {
+                showError(String.valueOf(e.getMessage()));
+                return 0;
+            }
+        }
         for (String original : originals) {
             String current = adapter.getPendingValue(original);
             String updated;
@@ -1382,12 +1465,11 @@ public class TranslationModeActivity extends BaseActivity {
                 updated = eq ? replace : current;
             } else if (regex) {
                 Matcher m = pattern.matcher(current);
-                StringBuffer sb = new StringBuffer();
-                while (m.find()) {
-                    m.appendReplacement(sb, replace);
+                try {
+                    updated = m.replaceAll(replace);
+                } catch (IllegalArgumentException e) {
+                    updated = m.replaceAll(Matcher.quoteReplacement(replace));
                 }
-                m.appendTail(sb);
-                updated = sb.toString();
             } else {
                 updated = matchCase
                         ? current.replace(find, replace)
@@ -1424,11 +1506,14 @@ public class TranslationModeActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, null);
         if (jumpTarget != null) {
             builder.setNeutralButton(R.string.translation_jump_first, (d, w) -> {
-                int index = indexOf(jumpTarget);
-                if (index >= 0) {
-                    list.scrollToPosition(index);
-                    showEditDialog(index);
+                int displayed = adapter.displayedIndexOf(jumpTarget);
+                if (displayed < 0) {
+                    adapter.applyFilter(new StringAdapter.FilterSpec());
+                    displayed = adapter.displayedIndexOf(jumpTarget);
                 }
+                int index = indexOf(jumpTarget);
+                if (displayed >= 0) list.scrollToPosition(displayed);
+                if (index >= 0) showEditDialog(index);
             });
         }
         DialogUtil.showHorizontal(builder);
@@ -1449,18 +1534,26 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void showJumpDialog() {
+        final int visibleCount = displayedCount();
+        if (visibleCount <= 0) {
+            toast(R.string.translation_nothing_matched);
+            return;
+        }
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_jump)
-                .setView(UiFields.wrap(this, input, getString(R.string.translation_jump_hint, originals.size()), 16))
+                .setView(UiFields.wrap(this, input, getString(R.string.translation_jump_hint, visibleCount), 16))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     try {
                         String val = input.getText() == null ? "" : input.getText().toString().trim();
                         int n = Integer.parseInt(val);
-                        if (n >= 1 && n <= originals.size()) {
+                        if (n >= 1 && n <= visibleCount) {
                             list.scrollToPosition(n - 1);
-                            if (!adapter.isSelectionMode()) showEditDialog(n - 1);
+                            String item = adapter.getDisplayedItem(n - 1);
+                            if (!adapter.isSelectionMode() && item != null) {
+                                showEditDialog(indexOf(item));
+                            }
                         }
                     } catch (Exception ignored) {
                     }

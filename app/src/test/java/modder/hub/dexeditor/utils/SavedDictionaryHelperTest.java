@@ -64,6 +64,18 @@ public class SavedDictionaryHelperTest {
             List<File> list = SavedDictionaryHelper.listAllDictionaries(dir);
             assertEquals(3, list.size());
 
+            List<File> prioritized = SavedDictionaryHelper.listAllDictionariesPrioritized(dir, "base");
+            assertEquals(3, prioritized.size());
+            assertEquals("base_ru.json", prioritized.get(0).getName());
+
+            File roundTripMtd = new File(dir, "generated_test.mtd");
+            Map<String, String> sampleOut = new java.util.LinkedHashMap<>();
+            sampleOut.put("Line1\nLine2", "سطر1\nسطر2");
+            sampleOut.put("\"Quote\"", "\"اقتباس\"");
+            SavedDictionaryHelper.writeMtdFile(roundTripMtd, sampleOut);
+            Map<String, String> reloadedMtd = SavedDictionaryHelper.parseFile(roundTripMtd);
+            assertEquals(sampleOut, reloadedMtd);
+
             Map<String, String> single = SavedDictionaryHelper.loadDictionaries(dir, "extra.mtd", "en");
             assertEquals(1, single.size());
             assertEquals("Quit", single.get("Exit"));
