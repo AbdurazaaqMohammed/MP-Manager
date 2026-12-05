@@ -1,6 +1,7 @@
 package modder.hub.dexeditor.utils;
 
 import android.app.Activity;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -47,6 +48,19 @@ public class EditorHelper {
     public static void emptyLine(CodeEditor editor) {
         int line = editor.getCursor().getLeftLine();
         editor.getText().delete(line, 0, line, editor.getText().getColumnCount(line));
+    }
+
+    /** Replaces the current line with the primary clipboard text, if any. */
+    public static void replaceLine(CodeEditor editor) {
+        Context context = editor.getContext();
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip() || clipboard.getPrimaryClip().getItemCount() == 0) {
+            return;
+        }
+        CharSequence clip = clipboard.getPrimaryClip().getItemAt(0).getText();
+        if (clip == null) return;
+        int line = editor.getCursor().getLeftLine();
+        editor.getText().replace(line, 0, line, editor.getText().getColumnCount(line), clip);
     }
 
     public static void duplicateLine(CodeEditor editor) {

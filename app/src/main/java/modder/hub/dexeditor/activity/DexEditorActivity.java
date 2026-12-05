@@ -1091,6 +1091,9 @@ public class DexEditorActivity extends BaseActivity {
             } else if (id == R.id.empty_line) {
                 EditorHelper.emptyLine(editor);
                 return true;
+            } else if (id == R.id.replace_line) {
+                EditorHelper.replaceLine(editor);
+                return true;
             } else if (id == R.id.duplicate_line) {
                 EditorHelper.duplicateLine(editor);
                 return true;
@@ -1148,14 +1151,6 @@ public class DexEditorActivity extends BaseActivity {
                 if (currentTabIndex >= 0 && currentTabIndex < tabs.size()) {
                     openClassInSmali(tabs.get(currentTabIndex).className);
                 }
-                return true;
-            } else if (id == R.id.close) {
-                closeTabWithPrompt(currentTabIndex);
-                return true;
-            } else if (id == R.id.preference) {
-                Intent editorSettingsIntent = new Intent(DexEditorActivity.this, EditorSettingsActivity.class);
-                editorSettingsIntent.putExtra("from_dex", true);
-                startActivity(editorSettingsIntent);
                 return true;
             }
         }
