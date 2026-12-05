@@ -172,7 +172,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">Для выбора цвета требуется разрешение на захват экрана</string>
     <string name="tg">Обсуждение в Telegram</string>
     <string name="enter_name">Введите имя</string>

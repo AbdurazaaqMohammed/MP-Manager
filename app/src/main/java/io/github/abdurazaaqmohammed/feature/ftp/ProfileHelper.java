@@ -112,7 +112,11 @@ public class ProfileHelper {
         userInput.setText(profile.getUsername());
         passInput.setText(profile.getPassword());
         if(securityInput != null) {
-            securityInput.setText(getSecurityOptions()[profile.getSecurityType()], false);
+            String[] opts = getSecurityOptions();
+            int idx = profile.getSecurityType();
+            if (idx >= 0 && idx < opts.length) {
+                securityInput.setText(opts[idx], false);
+            }
         }
     }
 

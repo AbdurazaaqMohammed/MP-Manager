@@ -103,6 +103,7 @@ import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
@@ -279,6 +280,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final UpdateController updates = new UpdateController(this);
     private final PaneHighlightController paneHighlight = new PaneHighlightController(this);
     private Snackbar activeArchivePasswordSnackbar;
+    private androidx.appcompat.app.AlertDialog legacyResetDialog;
     private String pane1PasswordNoticeArchive;
     private String pane2PasswordNoticeArchive;
 
@@ -799,6 +801,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         multiSelect.onPaneTouched(pane);
     }
 
+    public boolean isSelectionModeActive() {
+        return multiSelect != null && multiSelect.isActive();
+    }
+
+    public MultiSelectController getMultiSelectController() {
+        return multiSelect;
+    }
+
 
 
 
@@ -832,16 +842,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         PreferencesDialogFragment dialogFragment = new PreferencesDialogFragment();
         dialogFragment.show(getSupportFragmentManager(), "preferences_dialog");
         handler.post(() -> {
-            AlertDialog ad = (AlertDialog) dialogFragment.requireDialog();
-            ((Toolbar) ad.findViewById(R.id.topAppBar)).setOnMenuItemClickListener(item -> {
-                if (item.getItemId() == R.id.menu_github) {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/codehasan/ScreenColorPicker")));
-                    return true;
-                }
-                return false;
-            });
+            if (isFinishing() || isDestroyed() || !dialogFragment.isAdded()) return;
+            android.app.Dialog raw = dialogFragment.getDialog();
+            if (!(raw instanceof AlertDialog ad)) return;
+            Toolbar topAppBar = ad.findViewById(R.id.topAppBar);
+            if (topAppBar != null) {
+                topAppBar.setOnMenuItemClickListener(item -> {
+                    if (item.getItemId() == R.id.menu_github) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/codehasan/ScreenColorPicker")));
+                        return true;
+                    }
+                    return false;
+                });
+            }
             boolean isRunning = ServiceState.getInstance().isRunning();
             TextView button = ad.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (button == null) return;
             button.setText(isRunning ? getString(R.string.color_stop) : getString(R.string.color_start));
             button.setOnClickListener(v -> {
                 ad.dismiss();
@@ -852,7 +868,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         return;
                     }
                     if (!ActivityExtensions.isNotificationGranted(MainActivity.this)) {
-                        requestNotificationPermission(() -> { });
+                        requestNotificationPermission(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                colorPickerLauncher.launch(mediaProjectionManager.createScreenCaptureIntent());
+                            }
+                        });
                         return;
                     }
                     colorPickerLauncher.launch(mediaProjectionManager.createScreenCaptureIntent());
@@ -881,8 +901,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void waitForAccessibilityService(int attempt) {
-        if (attempt >= 20 || isFinishing() || isDestroyed()
-                || AccessibilityMonitoringService.getInstance() != null) {
+        if (isFinishing() || isDestroyed()) return;
+        if (attempt >= 20 || AccessibilityMonitoringService.getInstance() != null) {
             startLayoutInspector();
             return;
         }
@@ -1381,6 +1401,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         bottomBarBinder = new BottomBarViewBinder(this);
         bottomBarBinder.bind();
+        View bottomBarExtraRow = findViewById(R.id.bottomBarExtraRow);
+        if (bottomBarExtraRow != null) {
+            bottomBarExtraRow.setOnTouchListener(bottomBarTouchListener);
+        }
+        handler.post(this::maybePromptLegacyBottomBarReset);
+        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this, false));
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 
@@ -1440,9 +1466,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // inflation stays inside the click callbacks.
         handler.post(() -> {
             TextView currentFolderView = findViewById(R.id.currentFolderPath);
-            currentFolderView.setText(TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
+            uiHelper.applyFolderPath(currentFolderView, TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
             currentFolderView.setOnLongClickListener(v -> {
-                CopyUtil.copyToClipboard(this, ((TextView) v).getText());
+                CopyUtil.copyToClipboard(this, UIHelper.fullTextOf((TextView) v));
                 return false;
             });
             currentFolderView.setOnClickListener(v -> {
@@ -1453,7 +1479,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
                 EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
-                String currentPathText = ((TextView) v).getText().toString();
+                String currentPathText = UIHelper.fullTextOf((TextView) v);
                 input.setText(currentPathText);
                 LinearLayout container = new LinearLayout(this);
                 container.setOrientation(LinearLayout.VERTICAL);
@@ -1918,7 +1944,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
-    private void openRightMenuDrawer() {
+    public void openRightMenuDrawer() {
         if (drawerLayout == null) return;
         pendingBackgroundDrawerClose &= ~GravityCompat.END;
         // Open first, build after: drawer animation must not wait on view building.
@@ -2074,7 +2100,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public String shownPath() {
-        return this.<TextView>findViewById(R.id.currentFolderPath).getText().toString();
+        return UIHelper.fullTextOf(this.<TextView>findViewById(R.id.currentFolderPath));
+    }
+
+    public void refreshFolderPathDisplay() {
+        TextView currentFolderPath = findViewById(R.id.currentFolderPath);
+        if (currentFolderPath != null && uiHelper != null) {
+            uiHelper.applyFolderPath(currentFolderPath, UIHelper.fullTextOf(currentFolderPath));
+        }
     }
 
     @Override
@@ -3885,8 +3918,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 : (curr instanceof SafFile ? ((SafFile) curr).getDisplayPath() : curr.getPath())));
         handler.post(() -> {
             if (headerGeneration != folderHeaderGeneration.get()) return;
-            currentFolderPath.setText(path);
-            uiHelper.scrollTextView(currentFolderPath);
+            uiHelper.applyFolderPath(currentFolderPath, path);
             this.<TextView>findViewById(R.id.folderCount)
                     .setText(rss.getString(R.string.folders_files_x, finalFoldersCount, finalTotalCount));
         });
@@ -3984,8 +4016,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 if (headerGeneration != folderHeaderGeneration.get()) return;
                 TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-                currentFolderPath.setText(path);
-                uiHelper.scrollTextView(currentFolderPath);
+                uiHelper.applyFolderPath(currentFolderPath, path);
                 this.<TextView>findViewById(R.id.folderCount).setText(
                         new StringBuilder("Folders: ").append(finalFoldersCount).append(" Files: ")
                                 .append(files.size() - finalFoldersCount));
@@ -3996,8 +4027,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setCurrentFolderFromSelected(File curr, Set<File> files) {
         folderHeaderGeneration.incrementAndGet();
         TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-        currentFolderPath.setText(SafFile.displayPathOf(curr));
-        uiHelper.scrollTextView(currentFolderPath);
+        uiHelper.applyFolderPath(currentFolderPath, SafFile.displayPathOf(curr));
         int foldersCount = 0;
         for (File file : files)
             if (file.isDirectory())
@@ -4072,6 +4102,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         CURRENT = new WeakReference<>(this);
         // Pane highlight style may have changed in Settings.
         try {
+            refreshVisibleFileLists();
             paneHighlight.attach();
             paneHighlight.reload();
         } catch (Exception ignored) {
@@ -4239,6 +4270,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     protected void onDestroy() {
+        if (legacyResetDialog != null && legacyResetDialog.isShowing()) {
+            legacyResetDialog.dismiss();
+        }
+        legacyResetDialog = null;
         stopBatteryMonitor();
         // Drop any in-flight background listing so it never touches dead views.
         invalidatePaneLoad(true);
@@ -4478,9 +4513,46 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         startActivity(new Intent(this, MainSettingsActivity.class));
     }
 
-    /** Rebuilds the configurable primary bottom bar from preferences. */
+    /** Rebuilds the configurable bottom bar (normal or selection mode) from preferences. */
+    public void refreshVisibleFileLists() {
+        for (int id : new int[]{R.id.listViewPane1, R.id.listViewPane2}) {
+            RecyclerView pane = findViewById(id);
+            if (pane == null) continue;
+            RecyclerView.Adapter<?> adapter = pane.getAdapter();
+            if (adapter instanceof MainFilesArrayAdapter mfa) {
+                mfa.reloadDisplayPrefs();
+            } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter) {
+                ftpAdapter.reloadDisplayPrefs();
+            } else if (adapter instanceof RemoteFilesArrayAdapter remoteAdapter) {
+                remoteAdapter.reloadDisplayPrefs();
+            } else if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+        }
+    }
+
     public void refreshBottomBar() {
         if (bottomBarBinder != null) bottomBarBinder.bind();
+    }
+
+    private void maybePromptLegacyBottomBarReset() {
+        if (isFinishing() || isDestroyed()) return;
+        if (legacyResetDialog != null && legacyResetDialog.isShowing()) return;
+        if (!BottomBarButtonCatalog.needsLegacyResetPrompt(this)) {
+            BottomBarButtonCatalog.markLegacyResetPromptHandled(this);
+            return;
+        }
+        legacyResetDialog = dialogUtil.getDialogBuilder()
+                .setTitle(R.string.bottom_bar_v2_reset_title)
+                .setMessage(R.string.bottom_bar_v2_reset_message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.bottom_bar_v2_reset_btn, (d, w) -> {
+                    BottomBarButtonCatalog.resetLegacyAndMarkHandled(this);
+                    refreshBottomBar();
+                })
+                .setNegativeButton(R.string.bottom_bar_v2_keep_btn, (d, w) ->
+                        BottomBarButtonCatalog.markLegacyResetPromptHandled(this))
+                .show();
     }
 
     /** Re-applies the active-pane highlight style after it changes in Settings. */

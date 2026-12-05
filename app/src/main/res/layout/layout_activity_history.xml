@@ -12,15 +12,15 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-
+        <io.github.ratul.topactivity.ui.OutlinedTextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:padding="8dp"
             android:text="@string/activity_history"
             android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/clearBtn"
@@ -30,7 +30,7 @@
             android:background="?selectableItemBackground"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
-            android:src="@drawable/ic_dustbin" />
+            android:src="@drawable/ic_overlay_dustbin" />
 
         <ImageView
             android:id="@+id/closeBtn"
@@ -40,7 +40,7 @@
             android:background="?selectableItemBackground"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
-            android:src="@drawable/ic_close" />
+            android:src="@drawable/ic_overlay_close" />
     </LinearLayout>
 
     <io.github.ratul.topactivity.ui.MaxHeightRecyclerView

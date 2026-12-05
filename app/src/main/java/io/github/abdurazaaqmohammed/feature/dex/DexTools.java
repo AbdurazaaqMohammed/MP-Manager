@@ -92,6 +92,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
 import modder.hub.dexeditor.activity.TranslationModeActivity;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
@@ -144,6 +145,15 @@ public class DexTools {
                 .setTitle(context.getString(R.string.open_with))
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
+                    if (ArscEditorPlusActivity.MODE_TRANSLATE.equals(modes[which])) {
+                        Intent arscIntent = new Intent(context, ArscTranslationActivity.class)
+                                .putExtra("path", arscFile.getAbsolutePath())
+                                .putExtra("apkPath", zipFile == null ? null : zipFile.getAbsolutePath())
+                                .putExtra("zipEntryPath", entryPath);
+                        if (zipFile != null) context.startActivityForResult(arscIntent, 757);
+                        else context.startActivity(arscIntent);
+                        return;
+                    }
                     // Simple MT-style "ARSC Editor" lives in its own activity;
                     // Plus / Translation / Querier stay in ArscEditorPlusActivity.
                     Class<?> target = ArscEditorPlusActivity.MODE_EDITOR.equals(modes[which])

@@ -8,10 +8,17 @@
     <item name="arsc_text_editor_container" type="id" />
     <!-- One-shot flag tag for compress_path_display pre-draw retry -->
     <item name="compress_path_pending" type="id" />
+    <!-- Canonical un-ellipsized path stored for currentFolderPath when compress_path_display is enabled -->
+    <item name="compress_path_full" type="id" />
     <!-- Settings: dynamically added Plugins section card (made collapsible) -->
     <item name="sectionPluginsCard" type="id" />
     <!-- AAPT2 dialog: scanned APK specs, attached to the dialog view tag -->
     <item name="aapt2_specs_tag" type="id" />
     <!-- Hex editor search panel close button -->
     <item name="btnCloseSearch" type="id" />
+    <!-- View tags for toolbar overflow long-press minimize wiring -->
+    <item name="tag_overflow_button_long_press" type="id" />
+    <item name="tag_overflow_touch_hooked" type="id" />
+    <!-- One-shot per-visit guard tag for EditorLongPressHints -->
+    <item name="tag_long_press_hint_shown" type="id" />
 </resources>

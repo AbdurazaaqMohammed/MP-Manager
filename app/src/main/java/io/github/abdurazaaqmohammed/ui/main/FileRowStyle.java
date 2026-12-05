@@ -13,11 +13,18 @@ import android.widget.TextView;
 
 /** The same row metrics for local, provider and network listings. */
 public final class FileRowStyle {
-    private final float nameSize;
-    private final int maxLines;
-    private final int iconPx;
+    private final Context context;
+    private float nameSize;
+    private int maxLines;
+    private int iconPx;
 
     public FileRowStyle(Context context) {
+        this.context = context;
+        reload();
+    }
+
+    /** Refreshes row scale, icon size, and line limit after settings changes. */
+    public void reload() {
         int scale = UiPrefs.getScale(context);
         nameSize = UiPrefs.nameSize(scale);
         maxLines = UiPrefs.getMaxLines(context);

@@ -4,8 +4,9 @@
     android:height="24dp"
     android:width="24dp"
     android:viewportWidth="24.0"
-    android:viewportHeight="24.0">
+    android:viewportHeight="24.0"
+    android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="#ff43a5f5"
+        android:fillColor="@android:color/white"
         android:pathData="M 2.53 19.21 L 9.11 12 L 2.53 4.79 L 3.94 3.24 L 11.94 12 L 3.94 20.75 L 2.53 19.21 Z M 12.06 19.21 L 18.64 12 L 12.06 4.79 L 13.47 3.24 L 21.47 12 L 13.47 20.75 L 12.06 19.21 Z" />
 </vector>

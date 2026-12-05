@@ -247,7 +247,7 @@ public final class MinimizedEditors {
         }
         long now = System.currentTimeMillis();
         String resolvedTitle = resolveTitle(activity, title);
-        unregisterMatchingWithoutDiscard(activity);
+        unregisterMatching(activity, true, parkedState);
         Item item = new Item(activity, resolvedTitle, singleTaskMode, parkedState, now);
         ITEMS.add(0, item);
         return item;
@@ -255,10 +255,24 @@ public final class MinimizedEditors {
 
     /** Removes entries bound to {@code activity} without calling discard on live handoffs. */
     public static void unregister(Activity activity) {
-        unregisterMatchingWithoutDiscard(activity);
+        unregisterMatching(activity, false, null);
     }
 
-    private static void unregisterMatchingWithoutDiscard(Activity activity) {
+    /** True when any active minimized session is holding a staged JSON translation file at {@code path}. */
+    public static boolean hasParkedJsonPath(String path) {
+        if (TextUtils.isEmpty(path)) return false;
+        long now = System.currentTimeMillis();
+        for (Item item : ITEMS) {
+            if (!item.isRetainable(now) || item.reopenIntent == null) continue;
+            if (path.equals(item.reopenIntent.getStringExtra("jsonFilePath"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void unregisterMatching(Activity activity, boolean discardReplaced,
+                                           ParkedState incomingState) {
         if (activity == null || activity instanceof MainActivity) return;
         int taskId = activity.getTaskId();
         ComponentName component = activity.getComponentName();
@@ -268,14 +282,22 @@ public final class MinimizedEditors {
         while (it.hasNext()) {
             Item item = it.next();
             Activity a = item.ref.get();
+            boolean match = false;
             if (a == activity) {
-                it.remove();
+                match = true;
             } else if (item.singleTaskMode) {
-                if (token != null && token.equals(item.token)) it.remove();
+                match = token != null && token.equals(item.token);
             } else if (taskId != -1 && item.taskId == taskId
                     && item.reopenIntent != null
                     && component.equals(item.reopenIntent.getComponent())) {
+                match = true;
+            }
+            if (match) {
                 it.remove();
+                if (discardReplaced && item.parkedState != null && item.parkedState != incomingState) {
+                    item.parkedState.discard();
+                    item.parkedState = null;
+                }
             }
         }
     }

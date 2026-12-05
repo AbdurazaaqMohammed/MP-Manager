@@ -28,6 +28,7 @@ public final class FileMenuOrder {
     public static final String OPEN_WITH = "open_with";
     public static final String BOOKMARK = "bookmark";
     public static final String PIN_FOLDER = "pin_folder";
+    public static final String SYMLINK = "symlink";
     public static final String CMD = "cmd";
     public static final String CHECK = "check";
     public static final String BATCH_SIGN = "batch_sign";
@@ -57,7 +58,7 @@ public final class FileMenuOrder {
             COPY, MOVE, RENAME, DELETE, SHARE, OPEN_WITH,
             WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
-            COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, PROPERTIES,
+            COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, SYMLINK, PROPERTIES,
             RESTORE, CMD, CHECK, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
             CMP_ZIP, CMP_ARSC, CMP_TEXT, CMP_HASH, CMP_APK, CMP_DEX,
             BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META
@@ -182,6 +183,7 @@ public final class FileMenuOrder {
             case OPEN_WITH -> context.getString(R.string.open_with);
             case BOOKMARK -> context.getString(R.string.bookmark);
             case PIN_FOLDER -> context.getString(R.string.pin_folder);
+            case SYMLINK -> context.getString(R.string.symlink);
             case CMD -> context.getString(R.string.command_helper);
             case CHECK -> context.getString(R.string.checksums);
             case BATCH_SIGN -> context.getString(R.string.batch_sign);
@@ -236,6 +238,7 @@ public final class FileMenuOrder {
             case OPEN_WITH -> R.drawable.baseline_open_in_new_24;
             case BOOKMARK -> android.R.drawable.ic_input_get;
             case PIN_FOLDER -> R.drawable.keep_24px;
+            case SYMLINK -> R.drawable.ic_link_24;
             case CMD -> R.drawable.terminal_24px;
             case CHECK -> R.drawable.tag_24px;
             case BATCH_SIGN, BATCH_OPT, BATCH_INSTALL -> R.drawable.apk_document_24px;

@@ -23,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -37,6 +38,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -189,6 +191,10 @@ public class ArscTextActivity extends BaseActivity {
             } catch (Exception ignored) {
             }
         });
+        btnFile.setOnLongClickListener(v -> {
+            MinimizedEditors.minimize(this, getMinimizeTitle());
+            return true;
+        });
         barButtons.addView(btnUndo);
         barButtons.addView(btnRedo);
         barButtons.addView(btnSave);
@@ -220,8 +226,18 @@ public class ArscTextActivity extends BaseActivity {
                 if (btnRedo != null) btnRedo.setEnabled(canRedo);
             }
 
-            public void onSaveRequested() {
-                applyText(null);
+            public void onReloadRequested() {
+                if (applyingText) return;
+                if (bufferDirty) {
+                    new MaterialAlertDialogBuilder(ArscTextActivity.this)
+                            .setTitle(R.string.unsaved_changes)
+                            .setMessage(R.string.hex_discard_unsaved)
+                            .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                loadBlockText();
             }
 
             public void onCloseRequested() {
@@ -245,12 +261,19 @@ public class ArscTextActivity extends BaseActivity {
                 loadingText = true;
                 try {
                     fragment.setText(parked.draftText);
+                    CodeEditor ed = fragment.getEditor();
+                    if (ed != null && parked.cursorLine >= 0 && parked.cursorCol >= 0
+                            && parked.cursorLine < ed.getLineCount()) {
+                        int col = Math.min(parked.cursorCol, ed.getText().getColumnCount(parked.cursorLine));
+                        ed.setSelection(parked.cursorLine, col);
+                    }
                 } catch (Exception ignored) {
                 }
                 loadingText = false;
                 textReady = true;
                 bufferDirty = parked.dirty;
                 applied = parked.applied;
+                editVersion = parked.editVersion;
                 ensureMenuSubscribed();
             });
         } else {
@@ -274,24 +297,41 @@ public class ArscTextActivity extends BaseActivity {
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         String sessionKey = getIntent().getStringExtra("arscTextSession");
         String draft = null;
+        int cursorLine = -1;
+        int cursorCol = -1;
         try {
-            if (fragment != null) draft = fragment.getCode();
+            if (fragment != null) {
+                draft = fragment.getCode();
+                CodeEditor ed = fragment.getEditor();
+                if (ed != null) {
+                    cursorLine = ed.getCursor().getLeftLine();
+                    cursorCol = ed.getCursor().getLeftColumn();
+                }
+            }
         } catch (Exception ignored) {
         }
-        return new ParkedArscTextState(sessionKey, draft, bufferDirty, applied);
+        return new ParkedArscTextState(sessionKey, draft, cursorLine, cursorCol,
+                bufferDirty, applied, editVersion);
     }
 
     private static final class ParkedArscTextState implements MinimizedEditors.ParkedState {
         final String sessionKey;
         final String draftText;
+        final int cursorLine;
+        final int cursorCol;
         final boolean dirty;
         final boolean applied;
+        final int editVersion;
 
-        ParkedArscTextState(String sessionKey, String draftText, boolean dirty, boolean applied) {
+        ParkedArscTextState(String sessionKey, String draftText, int cursorLine, int cursorCol,
+                            boolean dirty, boolean applied, int editVersion) {
             this.sessionKey = sessionKey;
             this.draftText = draftText;
+            this.cursorLine = cursorLine;
+            this.cursorCol = cursorCol;
             this.dirty = dirty;
             this.applied = applied;
+            this.editVersion = editVersion;
         }
 
         @Override
@@ -346,6 +386,9 @@ public class ArscTextActivity extends BaseActivity {
                     }
                 }
                 Extensions.showMessage(this, entryCount + " entries");
+                EditorLongPressHints.showIfNeeded(ArscTextActivity.this, "arsc_text", R.string.arsc_editor,
+                        EditorLongPressHints.minimizeHint(),
+                        EditorLongPressHints.translateHint());
             });
         });
     }
@@ -647,13 +690,7 @@ public class ArscTextActivity extends BaseActivity {
         int height = rows > 6 ? dp(340) : ViewGroup.LayoutParams.WRAP_CONTENT;
         PopupWindow popup = new PopupWindow(scroll, width, height, true);
         popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
-        try {
-            TypedValue tv = new TypedValue();
-            getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainer, tv, true);
-            popup.setBackgroundDrawable(new ColorDrawable(tv.data != 0 ? tv.data : 0xFFFFFFFF));
-        } catch (Exception e) {
-            popup.setBackgroundDrawable(new ColorDrawable(0xFFFFFFFF));
-        }
+        popup.setBackgroundDrawable(new ColorDrawable(ThemeRegistry.elevatedSurfaceColor(this)));
         try {
             if (LegacyUtils.aboveSdk20) popup.setElevation(dp(8));
         } catch (Exception ignored) {

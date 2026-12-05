@@ -207,28 +207,6 @@ public final class InstallerConfig {
         prefs(context).edit().putString("install_info_mode", v).apply();
     }
 
-    // ---- install flags (subset of InstallerX InstallOption) ----
-
-    public static boolean allowTest(Context context) {
-        return prefs(context).getBoolean("install_allow_test", false);
-    }
-
-    public static boolean allowDowngrade(Context context) {
-        return prefs(context).getBoolean("install_allow_downgrade", false);
-    }
-
-    public static boolean grantAllPermissions(Context context) {
-        return prefs(context).getBoolean("install_grant_all", false);
-    }
-
-    public static boolean bypassLowTargetSdk(Context context) {
-        return prefs(context).getBoolean("install_bypass_low_target", false);
-    }
-
-    public static boolean installAllUsers(Context context) {
-        return prefs(context).getBoolean("install_all_users", false);
-    }
-
     private static SharedPreferences prefs(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context);
     }

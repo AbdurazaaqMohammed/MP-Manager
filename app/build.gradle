@@ -104,9 +104,46 @@ android {
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/LICENSES/**")
         // Android 10+ forbids executing binaries copied to writable app storage.
-        // The AAPT2 binary is downloaded on demand and run through the JNI
-        // wrapper, so only the small wrapper is packaged here.
+        // Bundle libmpio.so via jniLibs with legacy packaging so the installer
+        // extracts it directly into nativeLibraryDir with executable permissions.
         jniLibs.useLegacyPackaging = true
+    }
+
+}
+
+abstract class BuildMpioNativeTask extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract RegularFileProperty getSourceFile()
+
+    @InputFile
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract RegularFileProperty getBuildScript()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @javax.inject.Inject
+    abstract org.gradle.process.ExecOperations getExecOperations()
+
+    @TaskAction
+    void buildMpio() {
+        def pyExe = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win") ? "python" : "python3"
+        execOperations.exec { spec ->
+            spec.commandLine(pyExe, buildScript.get().asFile.absolutePath,
+                    "--out-dir", outputDir.get().asFile.absolutePath)
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def capName = variant.name.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + variant.name.substring(1)
+        def mpioTask = tasks.register("buildMpioNative${capName}", BuildMpioNativeTask) { task ->
+            task.sourceFile.set(layout.projectDirectory.file("src/main/cpp/mpio/mpio.c"))
+            task.buildScript.set(rootProject.layout.projectDirectory.file("tools/build-mpio.py"))
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(mpioTask, { task -> task.outputDir })
     }
 }
 

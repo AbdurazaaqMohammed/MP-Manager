@@ -8,7 +8,6 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.feature.apk.JiaguUnpackDialog;
-import io.github.abdurazaaqmohammed.feature.apk.privacy.PrivacyAuditDialog;
 import io.github.abdurazaaqmohammed.feature.apk.SignatureInfoDialog;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
@@ -564,8 +563,10 @@ public class ApkInfoDialogs {
                 label.setText(ApkMoreMenuOrder.labelFor(context, actionId));
 
                 int iconRes = ApkMoreMenuOrder.iconFor(actionId);
-                Drawable drawable = ResourcesCompat.getDrawable(context.getResources(), iconRes, null);
+                Drawable drawable = ResourcesCompat.getDrawable(
+                        context.getResources(), iconRes, context.getTheme());
                 if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable).mutate();
                     int size = Extensions.dp2px(context, 24);
                     drawable.setBounds(0, 0, size, size);
                     DrawableCompat.setTint(drawable, MaterialColors.getColor(label, android.R.attr.colorPrimary));
@@ -965,8 +966,6 @@ public class ApkInfoDialogs {
             showLibPatcherDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JIAGU.equals(actionId)) {
             JiaguUnpackDialog.show(context, file);
-        } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
-            PrivacyAuditDialog.showForApk(context, file, fileName);
         } else {
             // Check plugin APK actions
             for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {

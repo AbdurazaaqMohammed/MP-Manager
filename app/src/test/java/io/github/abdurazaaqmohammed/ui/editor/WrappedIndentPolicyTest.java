@@ -37,4 +37,21 @@ public class WrappedIndentPolicyTest {
         assertEquals(64, WrappedIndentPolicy.computeContinuationWrapWidth(400, 380f, 16f, 64));
         assertEquals(64, WrappedIndentPolicy.computeContinuationWrapWidth(40, 20f, 0f, 64));
     }
+
+    @Test
+    public void chooseFirstRowBreakAfterLeadingWhitespace_prefersCleanDelimiterWithoutLeavingBlankRow() {
+        String xmlPerm = "\t\tandroid:name=\"com.htetznaing.adbotg.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION\"";
+        // Hard limit cuts inside "DYNAMIC_" -> should break cleanly right after "adbotg." (index 38).
+        int chosen = WrappedIndentPolicy.chooseFirstRowBreakAfterLeadingWhitespace(xmlPerm, 2, 43, xmlPerm.length());
+        assertEquals("\t\tandroid:name=\"com.htetznaing.adbotg.", xmlPerm.substring(0, chosen));
+
+        String appComp = "\t\tandroid:appComponentFactory=\"androidx.core.app.CoreComponentFactory\">";
+        // Hard limit cuts inside "Core" -> breaks cleanly right after "app." (index 49).
+        int chosenApp = WrappedIndentPolicy.chooseFirstRowBreakAfterLeadingWhitespace(appComp, 2, 52, appComp.length());
+        assertEquals("\t\tandroid:appComponentFactory=\"androidx.core.app.", appComp.substring(0, chosenApp));
+
+        // When no delimiter falls in the trailing half, falls back cleanly to hardEnd (> leadingCols).
+        String solid = "\t\tabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        assertEquals(20, WrappedIndentPolicy.chooseFirstRowBreakAfterLeadingWhitespace(solid, 2, 20, solid.length()));
+    }
 }

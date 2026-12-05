@@ -31,6 +31,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
@@ -196,15 +198,7 @@ public class ArscEditorActivity extends BaseActivity {
             showMainMenu();
             return true;
         });
-        toolbar.post(() -> {
-            View more = toolbar.findViewById(R.id.arsc_menu_more);
-            if (more != null) {
-                more.setOnLongClickListener(v -> {
-                    minimizeThis();
-                    return true;
-                });
-            }
-        });
+        PopupMenus.installOverflowButtonLongClick(toolbar, this::minimizeThis);
         main.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         filterWrap = new LinearLayout(this);
@@ -241,6 +235,9 @@ public class ArscEditorActivity extends BaseActivity {
                     stack.clear();
                     stack.push(new Root());
                     render(true);
+                    EditorLongPressHints.showIfNeeded(ArscEditorActivity.this, "arsc_editor", R.string.arsc_editor,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_config_row, R.string.lp_action_config_menu));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {
@@ -767,6 +764,8 @@ public class ArscEditorActivity extends BaseActivity {
         if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
             Intent result = new Intent();
             result.setData(Uri.fromFile(data.arscFile));
+            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
             setEditorResult(757, result);
         }
         finish();
@@ -810,7 +809,7 @@ public class ArscEditorActivity extends BaseActivity {
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveNow(this::finishWithApkResult))
-                .setNegativeButton(getString(R.string.discard), (d, w) -> finish())
+                .setNegativeButton(getString(R.string.discard), (d, w) -> finishWithApkResult())
                 .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())
                 .show();
     }
@@ -958,6 +957,18 @@ public class ArscEditorActivity extends BaseActivity {
                 holder.name.setText(row.line1 == null ? "" : row.line1);
             }
             holder.itemView.setOnClickListener(v -> onRowClick(row));
+            if (current() instanceof Configs && row.tag instanceof TypeBlock tb) {
+                holder.itemView.setOnLongClickListener(v -> {
+                    ArscConfigUi.showSimpleConfigMenu(ArscEditorActivity.this, data, tb, v, () -> {
+                        markDirty();
+                        render(false);
+                    });
+                    return true;
+                });
+            } else {
+                holder.itemView.setOnLongClickListener(null);
+                holder.itemView.setLongClickable(false);
+            }
         }
 
         @Override

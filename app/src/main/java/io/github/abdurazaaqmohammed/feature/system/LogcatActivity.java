@@ -60,6 +60,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -92,6 +94,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private FastScrollerRecyclerView list;
     private LinearLayoutManager layoutManager;
+    private MaterialToolbar toolbar;
     private TextView emptyView;
     private TextView banner;
     private TextInputEditText searchBox;
@@ -104,10 +107,36 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     /** Highest line id already shown, so the snapshot + live batches don't overlap. */
     private long lastSeenId = -1;
     private final Runnable searchRunnable = this::applyFilters;
+    private Spinner levelSpinner;
 
     @Override
     protected String getMinimizeTitle() {
         return MinimizedEditors.composeLabel(this, R.string.sidebar_logcat, getString(modeSubtitle()));
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        int levelPos = levelSpinner != null ? levelSpinner.getSelectedItemPosition() : Math.max(0, minLevel + 1);
+        String q = searchBox != null && searchBox.getText() != null ? searchBox.getText().toString() : "";
+        return new ParkedLogcatState(paused, autoScroll, q, levelPos);
+    }
+
+    private static final class ParkedLogcatState implements MinimizedEditors.ParkedState {
+        final boolean paused;
+        final boolean autoScroll;
+        final String rawQuery;
+        final int levelPos;
+
+        ParkedLogcatState(boolean paused, boolean autoScroll, String rawQuery, int levelPos) {
+            this.paused = paused;
+            this.autoScroll = autoScroll;
+            this.rawQuery = rawQuery;
+            this.levelPos = levelPos;
+        }
+
+        @Override
+        public void discard() {
+        }
     }
 
     @Override
@@ -118,7 +147,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         root.setBackgroundColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorSurface, Color.WHITE));
 
-        MaterialToolbar toolbar = new MaterialToolbar(this);
+        toolbar = new MaterialToolbar(this);
         toolbar.setTitle(getString(R.string.sidebar_logcat));
         toolbar.setSubtitle(modeSubtitle());
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
@@ -157,7 +186,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         });
         filterRow.addView(box, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Spinner levelSpinner = new Spinner(this);
+        levelSpinner = new Spinner(this);
         levelSpinner.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, levelLabels()));
         levelSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -208,6 +237,26 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         root.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
+        ParkedLogcatState parked = takeParkedState(ParkedLogcatState.class);
+        if (parked != null) {
+            paused = parked.paused;
+            autoScroll = parked.autoScroll;
+            if (pauseBtn != null) {
+                pauseBtn.setText(paused ? R.string.logcat_resume : R.string.logcat_pause);
+            }
+            if (searchBox != null && parked.rawQuery != null && !parked.rawQuery.isEmpty()) {
+                searchBox.setText(parked.rawQuery);
+                query = parked.rawQuery.trim().toLowerCase(Locale.ROOT);
+            }
+            if (levelSpinner != null && parked.levelPos >= 0
+                    && parked.levelPos < levelSpinner.getCount()) {
+                levelSpinner.setSelection(parked.levelPos, false);
+                minLevel = parked.levelPos - 1;
+            }
+        }
+        EditorLongPressHints.showIfNeeded(this, "logcat", R.string.sidebar_logcat,
+                EditorLongPressHints.minimizeHint(),
+                EditorLongPressHints.hint(R.string.lp_target_logcat_row, R.string.lp_action_logcat_menu));
     }
 
     @Override
@@ -471,6 +520,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, 1, Menu.NONE, R.string.logcat_add_shortcut);
         menu.add(Menu.NONE, 2, Menu.NONE, R.string.logcat_settings);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 

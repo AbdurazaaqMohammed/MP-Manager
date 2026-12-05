@@ -87,6 +87,12 @@ public class PackageMonitoringService extends Service {
         return START_STICKY;
     }
 
+    @Override
+    public void onDestroy() {
+        handler.removeCallbacks(observerTask);
+        super.onDestroy();
+    }
+
     private long mapPreferenceToScanSpeed(String value) {
         return switch (value) {
             case "0" -> 50;
@@ -98,8 +104,10 @@ public class PackageMonitoringService extends Service {
 
     private Pair<String, String> getForegroundApp() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (usageStats == null) return new Pair<>(null, null);
             long currentTime = System.currentTimeMillis();
             UsageEvents usageEvents = usageStats.queryEvents(currentTime - 5000, currentTime);
+            if (usageEvents == null) return new Pair<>(null, null);
             String latestPackage = null;
             String latestClass = null;
             long latestTimestamp = 0;

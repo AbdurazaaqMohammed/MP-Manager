@@ -50,8 +50,7 @@ public final class ShizukuBackend implements PrivilegeBackend, ShellCap, FileOps
     @Override
     public boolean isAvailable(Context context) {
         try {
-            return LegacyShellSession.INSTANCE.isAvailable()
-                    && LegacyShellSession.INSTANCE.isInstalled(context);
+            return LegacyShellSession.INSTANCE.isAvailable();
         } catch (Exception e) {
             return false;
         }

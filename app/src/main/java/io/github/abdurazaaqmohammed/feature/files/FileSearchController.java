@@ -55,6 +55,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -347,69 +348,86 @@ public class FileSearchController {
         long[] lastUiUpdate = {0};
 
         AppExecutors.io().execute(() -> {
-            List<File> results = FileSearch.searchByName(startDir, finalQuery, subfolders,
-                    mCase, regex, textInside, minSize, maxSize,
-                    dir -> {
-                        try {
-                            if (PrivilegeManager.Files.fileOpsOn(activity)
-                                    && !TextUtils.isEmpty(textInside)) {
-                                return null;
-                            }
-                            if (PrivilegeManager.Files.fileOpsOn(activity)) {
-                                return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
-                            }
-                        } catch (Exception ignored) {
-                        }
-                        return null;
-                    },
-                    new FileSearch.SearchCallback() {
-                        @Override
-                        public void onFolderEntered(File folder) {
-                            long now = System.currentTimeMillis();
-                            if (now - lastUiUpdate[0] > 100) {
-                                lastUiUpdate[0] = now;
-                                String path = folder.getAbsolutePath();
-                                activity.handler.post(() -> folderView.setText(path));
-                            }
-                        }
-
-                        @Override
-                        public void onFileChecking(File file) {
-                            long now = System.currentTimeMillis();
-                            if (now - lastUiUpdate[0] > 100) {
-                                lastUiUpdate[0] = now;
-                                String name = file.getName();
-                                activity.handler.post(() -> checkingView.setText(name));
-                            }
-                        }
-
-                        @Override
-                        public void onFileFound(File file, int totalFound) {
-                            synchronized (matchedNames) {
-                                if (matchedNames.size() < 10) {
-                                    matchedNames.add(file.getName());
-                                } else {
-                                    matchedNames.remove(0);
-                                    matchedNames.add(file.getName());
+            List<File> results = new ArrayList<>();
+            boolean nativeHandled = false;
+            String startPath = startDir.getAbsolutePath();
+            if (!SafFs.isSafPath(startPath) && PrivilegeManager.Native.hasNativeBinary(activity)) {
+                int flags = (subfolders ? 1 : 0)
+                        | (mCase ? 2 : 0)
+                        | (regex ? 4 : 0)
+                        | (!regex && finalQuery != null
+                           && (finalQuery.contains("*") || finalQuery.contains("?")) ? 8 : 0);
+                nativeHandled = PrivilegeManager.Native.find(
+                        activity, startPath, finalQuery, flags, textInside, minSize, maxSize,
+                        FileSearch.MAX_HITS,
+                        hit -> {
+                            File hitFile = new File(hit.path()) {
+                                @Override public boolean isDirectory() { return hit.isDirectory(); }
+                                @Override public boolean isFile() { return hit.isFile(); }
+                                @Override public long length() { return hit.size(); }
+                                @Override public long lastModified() { return hit.mtimeMs(); }
+                            };
+                            results.add(hitFile);
+                            publishSearchHit(matchedNames, hitFile, results.size(),
+                                    checkingView, countView, previewView, true);
+                        },
+                        () -> cancelled[0]);
+                if (!nativeHandled && !cancelled[0]) {
+                    results.clear();
+                    synchronized (matchedNames) {
+                        matchedNames.clear();
+                    }
+                }
+            }
+            if (!nativeHandled && !cancelled[0]) {
+                results.addAll(FileSearch.searchByName(startDir, finalQuery, subfolders,
+                        mCase, regex, textInside, minSize, maxSize,
+                        dir -> {
+                            try {
+                                if (PrivilegeManager.Files.fileOpsOn(activity)
+                                        && !TextUtils.isEmpty(textInside)) {
+                                    return null;
                                 }
-                                StringBuilder sb = new StringBuilder();
-                                for (String n : matchedNames) {
-                                    if (sb.length() > 0) sb.append("\n");
-                                    sb.append("• ").append(n);
+                                if (PrivilegeManager.Files.fileOpsOn(activity)) {
+                                    return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
                                 }
-                                String preview = sb.toString();
-                                activity.handler.post(() -> {
-                                    countView.setText("Found: " + totalFound);
-                                    previewView.setText(preview);
-                                });
+                            } catch (Exception ignored) {
                             }
-                        }
+                            return null;
+                        },
+                        new FileSearch.SearchCallback() {
+                            @Override
+                            public void onFolderEntered(File folder) {
+                                long now = System.currentTimeMillis();
+                                if (now - lastUiUpdate[0] > 100) {
+                                    lastUiUpdate[0] = now;
+                                    String path = folder.getAbsolutePath();
+                                    activity.handler.post(() -> folderView.setText(path));
+                                }
+                            }
 
-                        @Override
-                        public boolean isCancelled() {
-                            return cancelled[0];
-                        }
-                    });
+                            @Override
+                            public void onFileChecking(File file) {
+                                long now = System.currentTimeMillis();
+                                if (now - lastUiUpdate[0] > 100) {
+                                    lastUiUpdate[0] = now;
+                                    String name = file.getName();
+                                    activity.handler.post(() -> checkingView.setText(name));
+                                }
+                            }
+
+                            @Override
+                            public void onFileFound(File file, int totalFound) {
+                                publishSearchHit(matchedNames, file, totalFound,
+                                        checkingView, countView, previewView, false);
+                            }
+
+                            @Override
+                            public boolean isCancelled() {
+                                return cancelled[0];
+                            }
+                        }));
+            }
 
             activity.handler.post(() -> {
                 try {
@@ -432,6 +450,27 @@ public class FileSearchController {
                 }
             });
         });
+    }
+
+    private void publishSearchHit(List<String> matchedNames, File file, int totalFound,
+                                  TextView checkingView, TextView countView, TextView previewView,
+                                  boolean updateChecking) {
+        String name = file.getName();
+        synchronized (matchedNames) {
+            if (matchedNames.size() >= 10) matchedNames.remove(0);
+            matchedNames.add(name);
+            StringBuilder sb = new StringBuilder();
+            for (String n : matchedNames) {
+                if (sb.length() > 0) sb.append("\n");
+                sb.append("• ").append(n);
+            }
+            String preview = sb.toString();
+            activity.handler.post(() -> {
+                if (updateChecking) checkingView.setText(name);
+                countView.setText("Found: " + totalFound);
+                previewView.setText(preview);
+            });
+        }
     }
 
     public void showSearchResultsDialog(File startDir, List<File> results, boolean isPane1) {

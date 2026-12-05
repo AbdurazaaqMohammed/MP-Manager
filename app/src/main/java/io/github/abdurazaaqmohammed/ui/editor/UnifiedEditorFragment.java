@@ -35,6 +35,7 @@ import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -71,6 +72,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -313,7 +315,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public interface EditorCallback {
         void onContentModified(String className);
         void onUndoRedoChanged(boolean canUndo, boolean canRedo);
-        void onSaveRequested();
+        void onReloadRequested();
+        default boolean supportsReload() { return true; }
+        default void onReloadWithCharset(String charset) { onReloadRequested(); }
+        default void onCharsetChanged(String charset) { }
+        default boolean supportsCharset() { return false; }
+        default boolean supportsAxmlMode() { return false; }
         void onCloseRequested();
         void onPreferencesRequested();
         default boolean isAxmlMode() { return false; }
@@ -322,12 +329,25 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         default void onSaveAsAxmlRequested() { }
     }
     private EditorCallback callback;
+    private static final ConcurrentHashMap<String, String> COMPLETED_JSON_TRANSLATIONS =
+            new ConcurrentHashMap<>();
+
+    public static void deliverCompletedJsonTranslation(@Nullable String path, @Nullable String jsonText) {
+        if (path != null && !path.isEmpty() && jsonText != null) {
+            COMPLETED_JSON_TRANSLATIONS.put(path, jsonText);
+        }
+    }
+
     private java.io.File pendingJsonTranslationFile;
     private final ActivityResultLauncher<Intent> jsonTranslationLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 java.io.File staged = pendingJsonTranslationFile;
                 pendingJsonTranslationFile = null;
                 if (result == null || result.getResultCode() != Activity.RESULT_OK) {
+                    if (staged != null && MinimizedEditors.hasParkedJsonPath(staged.getAbsolutePath())) {
+                        pendingJsonTranslationFile = staged;
+                        return;
+                    }
                     if (staged != null) staged.delete();
                     return;
                 }
@@ -337,6 +357,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (path != null && !path.isEmpty()) staged = new java.io.File(path);
                 }
                 if (staged == null) return;
+                COMPLETED_JSON_TRANSLATIONS.remove(staged.getAbsolutePath());
                 final java.io.File resultFile = staged;
                 AppExecutors.io().execute(() -> {
                     String updated = null;
@@ -354,6 +375,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             if (editor != null && !finalText.equals(editor.getText().toString())) {
                                 editor.setText(finalText);
                                 if (callback != null) callback.onContentModified(className);
+                                else if (act instanceof DexEditorActivity dexActivity) {
+                                    dexActivity.onContentModified(className);
+                                }
                             }
                         });
                     }
@@ -413,8 +437,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         maybeApplyThemeInPlace();
         applyPreferences();
         Activity activity = getActivity();
-        if (isSmali && activity instanceof DexEditorActivity) {
-            DexEditorActivity.EditorTab tab = ((DexEditorActivity) activity).getTabForClassName(className);
+        if (pendingJsonTranslationFile != null) {
+            String completed = COMPLETED_JSON_TRANSLATIONS.remove(
+                    pendingJsonTranslationFile.getAbsolutePath());
+            if (completed != null && editor != null) {
+                if (!completed.equals(editor.getText().toString())) {
+                    editor.setText(completed);
+                    if (callback != null) callback.onContentModified(className);
+                    else if (activity instanceof DexEditorActivity dexActivity) {
+                        dexActivity.onContentModified(className);
+                    }
+                }
+                pendingJsonTranslationFile.delete();
+                pendingJsonTranslationFile = null;
+            }
+        }
+        if ((isSmali || type == TYPE_JAVA) && activity instanceof DexEditorActivity) {
+            DexEditorActivity.EditorTab tab = ((DexEditorActivity) activity)
+                    .getTabForClassName(className, type == TYPE_JAVA ? 1 : 0);
             if (tab != null && editor != null) {
                 if (type == TYPE_JAVA) editor.setEditable(false);
                 else editor.setEditable(!tab.isReadOnly);
@@ -672,7 +712,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     initialContentText = smaliCode;
                     editor.setText(smaliCode);
                     DexEditorActivity.EditorTab tab = dexActivity.getTabForClassName(className);
-                    if (tab != null) tab.content = smaliCode;
+                    if (tab != null) {
+                        tab.content = smaliCode;
+                        if (tab.originalContent == null) tab.originalContent = smaliCode;
+                    }
                     postInitialize(false);
                 });
             } catch (Exception e) {
@@ -968,15 +1011,18 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // Restore the read-only state that onResume would otherwise
             // re-apply, so a mid-session refresh never unlocks a tab.
             Activity activity = getActivity();
-            if (isSmali && activity instanceof DexEditorActivity) {
+            if ((isSmali || type == TYPE_JAVA) && activity instanceof DexEditorActivity) {
                 DexEditorActivity.EditorTab tab =
-                        ((DexEditorActivity) activity).getTabForClassName(className);
+                        ((DexEditorActivity) activity).getTabForClassName(className, type == TYPE_JAVA ? 1 : 0);
                 if (tab != null) {
                     if (type == TYPE_JAVA) editor.setEditable(false);
                     else editor.setEditable(!tab.isReadOnly);
                 }
             }
             ThemePackEditorColors.refreshActivityChrome(activity);
+            if (currentActionWindow != null) {
+                currentActionWindow.applyTheme();
+            }
         } catch (Exception e) {
             Log.e("UnifiedEditor", "In-place theme refresh failed", e);
             // Keep at least the surface colors correct on the live scheme.
@@ -1156,6 +1202,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void setText(CharSequence text) {
         if (editor != null) {
+            // Keep initialContentText updated only for small String buffers (e.g. Dex Smali/Java tabs),
+            // never materializing multi-MB Content documents from TextEditorActivity into a duplicate String.
+            initialContentText = (text instanceof Content) ? null : (text != null ? text.toString() : null);
             isInitializing = true;
             sessionWordWrapOverride = null;
             try {
@@ -1596,6 +1645,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static final int EDIT_ACTION_CUSTOMIZE = 15;
 
     private void executeEditAction(int which) {
+        if (editor == null) return;
+        if (which != 0 && which != EDIT_ACTION_CUSTOMIZE && !editor.isEditable()) return;
         Cursor cursor = editor.getCursor();
         int line = cursor.getLeftLine();
         int rightLine = cursor.getRightLine();
@@ -1822,11 +1873,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setIcon(R.drawable.wrap_text_24px)
                 .setCheckable(true)
                 .setChecked(editor.isWordwrap());
-        menu.add(0, FILE_MENU_READ_ONLY, 0,
-                largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
-                .setIcon(R.drawable.edit_off_24px)
-                .setCheckable(true)
-                .setChecked(!editor.isEditable());
+        if (type != TYPE_JAVA) {
+            menu.add(0, FILE_MENU_READ_ONLY, 0,
+                    largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
+                    .setIcon(R.drawable.edit_off_24px)
+                    .setCheckable(true)
+                    .setChecked(!editor.isEditable());
+        }
         if (isSmali) {
             menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
             menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
@@ -1874,9 +1927,18 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
                                 .setNegativeButton(android.R.string.cancel, null)
-                                .setPositiveButton(android.R.string.ok, (d, w) -> editor.setEditable(true)).show();
+                                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                                    editor.setEditable(true);
+                                    if (getActivity() instanceof DexEditorActivity dexActivity) {
+                                        dexActivity.syncCurrentTabReadOnly(false);
+                                    }
+                                }).show();
                     } else {
-                        editor.setEditable(!editor.isEditable());
+                        boolean newEditable = !editor.isEditable();
+                        editor.setEditable(newEditable);
+                        if (getActivity() instanceof DexEditorActivity dexActivity) {
+                            dexActivity.syncCurrentTabReadOnly(!newEditable);
+                        }
                     }
                 }
                 case FILE_MENU_SMALI_JAVA -> smali2java();
@@ -1896,6 +1958,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 case FILE_MENU_CLOSE -> {
                     if (callback != null) callback.onCloseRequested();
+                    else if (getActivity() instanceof DexEditorActivity dexActivity) dexActivity.closeCurrentTab();
                 }
             }
             return true;
@@ -1966,8 +2029,17 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showSubFileMenu(View anchor) {
+        final int subReload = 0;
+        final int subReloadCharset = 1;
+        final int subSetEncoding = 2;
+        final int subLinebreak = 3;
+        final int subStats = 4;
+        final int subAxml = 5;
+
         PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
         forceShowIcons(popupMenu);
+        // Main builds the menu from parallel label/icon lists so item ids stay
+        // stable even when encoding-aware entries are hidden.
         List<String> opts = new ArrayList<>();
         List<Integer> icns = new ArrayList<>();
         opts.add(getString(R.string.reload_file)); icns.add(R.drawable.baseline_refresh_24);
@@ -1975,25 +2047,33 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         opts.add(getString(R.string.set_encoding)); icns.add(R.drawable.baseline_settings_24);
         opts.add(getString(R.string.set_linebreak_type)); icns.add(R.drawable.baseline_swap_horiz_24);
         opts.add(getString(R.string.stats)); icns.add(R.drawable.baseline_info_24);
-        boolean showAxmlToggle = callback != null;
-        if (showAxmlToggle) {
+        boolean canReload = callback == null
+                ? getActivity() instanceof DexEditorActivity
+                : callback.supportsReload();
+        if (callback != null && callback.supportsAxmlMode()) {
             opts.add(callback.isAxmlMode()
                     ? getString(R.string.save_as_plain_xml) : getString(R.string.save_as_axml));
             icns.add(R.drawable.baseline_text_snippet_24);
         }
         for (int i = 0; i < opts.size(); i++) {
-            if ((i == 1 || i == 2) && (!(getActivity() instanceof TextEditorActivity)
+            // PR reload capability gating + main's encoding-aware guard.
+            if ((i == subReload || i == subReloadCharset) && !canReload) continue;
+            if ((i == subReloadCharset || i == subSetEncoding)
+                    && (!(getActivity() instanceof TextEditorActivity)
                     || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
             popupMenu.getMenu().add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
         }
         popupMenu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
-                case 0: if (callback != null) callback.onSaveRequested(); break;
-                case 1: showCharsetDialog(true); break;
-                case 2: showCharsetDialog(false); break;
-                case 3: showLinebreakDialog(); break;
-                case 4: showStatistics(); break;
-                case 5: if (callback != null) callback.onToggleAxmlMode(); break;
+                case subReload:
+                    if (callback != null) callback.onReloadRequested();
+                    else if (getActivity() instanceof DexEditorActivity dexActivity) dexActivity.reloadCurrentTab();
+                    break;
+                case subReloadCharset: showCharsetDialog(true); break;
+                case subSetEncoding: showCharsetDialog(false); break;
+                case subLinebreak: showLinebreakDialog(); break;
+                case subStats: showStatistics(); break;
+                case subAxml: if (callback != null) callback.onToggleAxmlMode(); break;
             }
             return true;
         });
@@ -2953,28 +3033,72 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         TextActionCallback(String className) { this.currentClassName = className; }
 
         @Override
+        public modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability getGoToCapability() {
+            Activity activity = getActivity();
+            if (activity instanceof DexEditorActivity) {
+                return modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.FULL_DEX;
+            }
+            return isSmali
+                    ? modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.LABELS_ONLY
+                    : modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.NONE;
+        }
+
+        @Override
         public void onClickGoTo(View view, String text) {
+            if (text == null || "NotAvailable".equals(text)) return;
+            Activity activity = getActivity();
             if (text.startsWith(":")) {
-                showLabelsCompletion(text.replace("}", ""));
+                if (isSmali || activity instanceof DexEditorActivity) {
+                    showLabelsCompletion(text.replace("}", ""));
+                } else {
+                    notifyGoToDexOnly(activity);
+                }
             } else if (text.startsWith("\"") && text.endsWith("\"") && text.length() >= 2) {
                 handleTraceStringClick(view, text, currentClassName);
+            } else if (activity instanceof DexEditorActivity dexActivity) {
+                dexActivity.goTo(text, currentClassName);
             } else {
-                Activity activity = getActivity();
-                if (activity instanceof DexEditorActivity)
-                    ((DexEditorActivity) activity).goTo(text, currentClassName);
+                notifyGoToDexOnly(activity);
+            }
+        }
+
+        private void notifyGoToDexOnly(Activity activity) {
+            if (activity != null) {
+                Extensions.showMessage(activity, R.string.editor_go_to_dex_only);
             }
         }
 
         private void handleTraceStringClick(View view, String text, String currentClassName) {
             Activity act = getActivity();
-            if (!(act instanceof DexEditorActivity activity)) return;
+            if (!(act instanceof DexEditorActivity activity)) {
+                notifyGoToDexOnly(act);
+                return;
+            }
 
             String rawString = text.length() >= 2 ? SmaliSearchText.unescape(text.substring(1, text.length() - 1)) : text;
             int cursorLine = editor != null && editor.getCursor() != null ? editor.getCursor().getLeftLine() : -1;
             SmaliCursorUtils.MethodInfo methodInfo = (editor != null && cursorLine >= 0)
                     ? SmaliCursorUtils.getMethodInfo(editor.getText(), cursorLine) : null;
 
-            PopupMenu popup = new PopupMenu(requireContext(), view);
+            // Anchor on a transient 1px view inside the Activity content frame instead of
+            // TextActionWindow's button, which loses its window token immediately on dismiss().
+            android.view.ViewGroup contentRoot = act.findViewById(android.R.id.content);
+            View tempAnchor = null;
+            View anchor = editor != null ? editor : view;
+            if (contentRoot != null && view != null) {
+                int[] btnLoc = new int[2];
+                int[] rootLoc = new int[2];
+                view.getLocationOnScreen(btnLoc);
+                contentRoot.getLocationOnScreen(rootLoc);
+                tempAnchor = new View(act);
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(1, 1);
+                lp.leftMargin = Math.max(0, btnLoc[0] - rootLoc[0]);
+                lp.topMargin = Math.max(0, btnLoc[1] - rootLoc[1] + view.getHeight());
+                contentRoot.addView(tempAnchor, lp);
+                anchor = tempAnchor;
+            }
+
+            PopupMenu popup = new PopupMenu(requireContext(), anchor);
             Menu m = popup.getMenu();
 
             if (methodInfo != null && methodInfo.startLine >= 0) {
@@ -2985,6 +3109,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             m.add(0, 4, 3, getString(R.string.trace_string_usages));
 
+            final View removeAnchor = tempAnchor;
+            popup.setOnDismissListener(p -> {
+                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(removeAnchor);
+                }
+            });
             popup.setOnMenuItemClickListener(item -> {
                 switch (item.getItemId()) {
                     case 1:
@@ -3010,7 +3140,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            popup.show();
+            anchor.post(popup::show);
         }
 
         @Override

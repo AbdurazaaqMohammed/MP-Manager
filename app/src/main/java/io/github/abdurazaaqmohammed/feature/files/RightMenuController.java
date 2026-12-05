@@ -149,6 +149,10 @@ public class RightMenuController {
     /** Executes any {@link RightMenuOrder} action directly (used by drawer rows and shortcuts). */
     public boolean executeAction(String id) {
         if (id == null) return false;
+        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(id)) {
+            activity.openRightMenuDrawer();
+            return true;
+        }
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
         boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter

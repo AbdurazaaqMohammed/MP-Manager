@@ -11,6 +11,14 @@
         android:title="@string/search_in_type" />
 
     <item
+        android:id="@+id/action_copy_config"
+        android:title="@string/copy_config" />
+
+    <item
+        android:id="@+id/action_rename_config"
+        android:title="@string/rename_config" />
+
+    <item
         android:id="@+id/action_export_config"
         android:title="@string/export_config" />
 

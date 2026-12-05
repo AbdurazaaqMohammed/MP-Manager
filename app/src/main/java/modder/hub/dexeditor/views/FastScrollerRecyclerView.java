@@ -39,6 +39,7 @@ public class FastScrollerRecyclerView extends RecyclerView {
     private float dragRelativeY = 0f;
     private boolean isDefaultScrollBarEnabled = true;
     private boolean isTrackVisible = true;
+    private boolean alwaysShowScroller = false;
     private ItemAnimator savedAnimator;
     private int pendingScrollPosition = -1;
     /**
@@ -128,6 +129,25 @@ public class FastScrollerRecyclerView extends RecyclerView {
         invalidate();
     }
 
+    /** Keeps the draggable fast-scroller thumb visible whenever the list is scrollable. */
+    public void setAlwaysShowScroller(boolean alwaysShow) {
+        this.alwaysShowScroller = alwaysShow;
+        if (alwaysShow) {
+            removeCallbacks(hideScrollerRunnable);
+        }
+        invalidate();
+    }
+
+    /** Temporarily reveals the fast-scroller thumb (e.g. right after dialog layout). */
+    public void peekScroller() {
+        lastInteractionTime = SystemClock.uptimeMillis();
+        removeCallbacks(hideScrollerRunnable);
+        if (!alwaysShowScroller) {
+            postDelayed(hideScrollerRunnable, 1500);
+        }
+        invalidate();
+    }
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         super.dispatchDraw(canvas);
@@ -166,7 +186,7 @@ public class FastScrollerRecyclerView extends RecyclerView {
         float alphaMultiplier = 1.0f;
         float slideOffset = 0.0f;
 
-        if (!isDragging) {
+        if (!isDragging && !alwaysShowScroller) {
             long timeSinceInteraction = SystemClock.uptimeMillis() - lastInteractionTime;
             if (timeSinceInteraction >= 1500) {
                 float fadeProgress = Math.min(1.0f, (timeSinceInteraction - 1500) / 300.0f);

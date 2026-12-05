@@ -52,7 +52,7 @@ public class PaneHighlightController {
         RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         lp.addRule(RelativeLayout.BELOW, R.id.topBar);
-        lp.addRule(RelativeLayout.ABOVE, R.id.bottomBarScroll);
+        lp.addRule(RelativeLayout.ABOVE, R.id.bottomBarContainer);
         View wallpaper = new View(activity);
         if (ThemeRegistry.applyPaneWallpaper(wallpaper)) {
             main.addView(wallpaper, 0, new RelativeLayout.LayoutParams(lp));

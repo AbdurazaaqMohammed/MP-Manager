@@ -11,6 +11,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -105,7 +107,6 @@ public class UIHelper {
                 new AboutLibrary("Apache MINA FTP Server", "Apache Software Foundation", "https://github.com/apache/mina-ftpserver", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("ANTLR", "The ANTLR Project", "https://github.com/antlr/antlr4", "BSD-3-Clause", "BSD-3-Clause.txt"),
                 new AboutLibrary("joni", "JRuby", "https://github.com/jruby/joni", "MIT", "MIT.txt"),
-                new AboutLibrary("ftp4j", "Carlo Pelliccia (Sauron Software)", "http://www.sauronsoftware.it/projects/ftp4j", "LGPL", "LGPL-2.1.txt"),
                 new AboutLibrary("Volley", "Google", "https://github.com/google/volley", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("Shizuku", "RikkaApps", "https://github.com/RikkaApps/Shizuku", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("ZXing", "zxing", "https://github.com/zxing/zxing", "Apache-2.0", "Apache-2.0.txt"),
@@ -194,16 +195,20 @@ public class UIHelper {
 
     public void styleEditText(EditText editText) {
         editText.setBackgroundColor(Color.TRANSPARENT);
-        editText.setTextColor(Color.WHITE);
-        editText.setHintTextColor(Color.GRAY);
+        editText.setTextColor(resolveOnSurfaceColor());
+        editText.setHintTextColor(resolveOnSurfaceVariantColor());
+    }
+
+    public static String fullTextOf(TextView textView) {
+        if (textView == null) return "";
+        Object full = textView.getTag(R.id.compress_path_full);
+        if (full instanceof String s) return s;
+        CharSequence text = textView.getText();
+        return text != null ? text.toString() : "";
     }
 
     public void scrollTextView(TextView textView) {
-        if (PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("compress_path_display", false)) {
-            compressPath(textView);
-            return;
-        }
+        clearPendingCompressListener(textView);
         textView.setSingleLine(true);
 
         textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
@@ -212,10 +217,32 @@ public class UIHelper {
         textView.setSelected(true); // Start without focus
     }
 
+    public void applyFolderPath(TextView textView, String fullPath) {
+        String resolved = fullPath != null ? fullPath : "";
+        textView.setTag(R.id.compress_path_full, resolved);
+        clearPendingCompressListener(textView);
+        if (PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("compress_path_display", false)) {
+            compressPath(textView, resolved);
+            return;
+        }
+        textView.setText(resolved);
+        scrollTextView(textView);
+    }
+
+    private static void clearPendingCompressListener(TextView textView) {
+        Object prev = textView.getTag(R.id.compress_path_pending);
+        if (prev instanceof ViewTreeObserver.OnPreDrawListener listener) {
+            ViewTreeObserver vto = textView.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnPreDrawListener(listener);
+        }
+        textView.setTag(R.id.compress_path_pending, null);
+    }
+
     // Keeps the head and tail of an overlong path, dropping middle segments,
     // so the current folder stays visible and the bar stays as full as fits.
     // Short paths are shown untouched.
-    private void compressPath(TextView textView) {
+    private void compressPath(TextView textView, String fullPath) {
         textView.setSingleLine(true);
         textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setHorizontallyScrolling(false);
@@ -223,21 +250,43 @@ public class UIHelper {
 
         int available = textView.getWidth() - textView.getPaddingLeft() - textView.getPaddingRight();
         if (available <= 0) {
+            textView.setText(fullPath);
             // View not laid out yet (first draw); retry once right before draw.
             if (textView.getTag(R.id.compress_path_pending) == null) {
-                textView.setTag(R.id.compress_path_pending, Boolean.TRUE);
-                textView.getViewTreeObserver().addOnPreDrawListener(() -> {
-                    textView.setTag(R.id.compress_path_pending, null);
-                    compressPath(textView);
-                    return true;
-                });
+                ViewTreeObserver vto = textView.getViewTreeObserver();
+                if (vto.isAlive()) {
+                    ViewTreeObserver.OnPreDrawListener listener = new ViewTreeObserver.OnPreDrawListener() {
+                        @Override
+                        public boolean onPreDraw() {
+                            ViewTreeObserver currentVto = textView.getViewTreeObserver();
+                            if (currentVto.isAlive()) currentVto.removeOnPreDrawListener(this);
+                            if (textView.getTag(R.id.compress_path_pending) == this) {
+                                textView.setTag(R.id.compress_path_pending, null);
+                            }
+                            String latest = fullTextOf(textView);
+                            if (PreferenceManager.getDefaultSharedPreferences(context)
+                                    .getBoolean("compress_path_display", false)) {
+                                compressPath(textView, latest);
+                            } else {
+                                textView.setText(latest);
+                                scrollTextView(textView);
+                            }
+                            return true;
+                        }
+                    };
+                    textView.setTag(R.id.compress_path_pending, listener);
+                    vto.addOnPreDrawListener(listener);
+                }
             }
             return;
         }
 
-        String full = textView.getText().toString();
+        String full = fullPath != null ? fullPath : "";
         TextPaint paint = textView.getPaint();
-        if (paint.measureText(full) <= available) return;
+        if (paint.measureText(full) <= available) {
+            textView.setText(full);
+            return;
+        }
 
         String head = leadingSegment(full);
         // Drop tail segments from the front until the compressed form fits.
@@ -249,18 +298,26 @@ public class UIHelper {
             middle.add(seg);
             tail = tail.substring(seg.length());
         }
-        if (tail.isEmpty()) return; // even the head alone does not fit; keep END ellipsize
+        if (tail.isEmpty()) {
+            textView.setText(full);
+            return; // even the head alone does not fit; keep END ellipsize
+        }
 
         // Grow the head back into the dropped middle, as far as still fits.
         StringBuilder grown = new StringBuilder(head);
         for (String seg : middle) {
-            if (paint.measureText(grown + sep + seg + tail) <= available) grown.append(seg);
+            if (paint.measureText(grown + seg + sep + tail) <= available) grown.append(seg);
             else break;
         }
         textView.setText(grown + sep + tail);
     }
 
     private static String leadingSegment(String path) {
+        int scheme = path.indexOf("://");
+        if (scheme > 0) {
+            int slash = path.indexOf('/', scheme + 3);
+            return slash < 0 ? path : path.substring(0, slash);
+        }
         // Keep a leading "/" attached to the first segment.
         int i = path.indexOf('/', 1);
         return i < 0 ? path : path.substring(0, i);
@@ -281,6 +338,7 @@ public class UIHelper {
                 LinearLayout.LayoutParams.MATCH_PARENT
         ));
 
+        int labelTextColor = resolveOnSurfaceColor();
         String[] labels = {"Name", "Parent", "Type", "Size", "Modified", "Permissions", "Owner", "Group"};
         for (String label : labels) {
             TextView textView = new TextView(context);
@@ -289,7 +347,7 @@ public class UIHelper {
                     LinearLayout.LayoutParams.WRAP_CONTENT
             ));
             textView.setText(label);
-            textView.setTextColor(Color.WHITE);
+            textView.setTextColor(labelTextColor);
             textView.setPadding(10, 10, 10, 10);
             firstVerticalLayout.addView(textView);
         }
@@ -307,7 +365,7 @@ public class UIHelper {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
             ));
-            textView.setTextColor(Color.WHITE);
+            textView.setTextColor(labelTextColor);
             textView.setPadding(10, 10, 10, 10);
             secondVerticalLayout.addView(textView);
         }
@@ -315,5 +373,15 @@ public class UIHelper {
         parentLayout.addView(firstVerticalLayout);
         parentLayout.addView(secondVerticalLayout);
         return parentLayout;
+    }
+
+    private int resolveOnSurfaceColor() {
+        return ThemeRegistry.onSurfaceColor(context, ThemeRegistry.elevatedSurfaceColor(context));
+    }
+
+    private int resolveOnSurfaceVariantColor() {
+        return MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.GRAY);
     }
 }

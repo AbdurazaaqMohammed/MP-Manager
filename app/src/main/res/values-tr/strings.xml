@@ -215,7 +215,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">Renk seçici için ekran yakalama izni gerekiyor</string>
     <string name="tg">Telegram Tartışma Grubu</string>
     <string name="enter_name">Ad girin</string>

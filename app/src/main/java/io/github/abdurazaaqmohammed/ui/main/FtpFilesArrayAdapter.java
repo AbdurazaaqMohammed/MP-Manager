@@ -88,6 +88,12 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         icons = new FileIconLoader(context, false, true);
     }
 
+    public void reloadDisplayPrefs() {
+        rowStyle.reload();
+        icons.reloadDisplayPrefs();
+        notifyDataSetChanged();
+    }
+
     public FTPFileWrapper getItem(int position) { return values[position]; }
 
     /**

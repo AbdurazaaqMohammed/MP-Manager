@@ -64,6 +64,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentIO;
 
 import java.io.Writer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,6 +98,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         String zipEntryPath;
         boolean axml;
         boolean abx;
+        String charset = "UTF-8";
         List<ResEntry> resEntries;
         StringPoolChunk.Encoding poolEncoding;
         String pendingDecoded;
@@ -106,6 +108,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         volatile TextFileEncoding readEncoding;
         boolean allowLargeText;
         boolean readOnly;
+        boolean preserveReadOnlyOnRestore;
         boolean lightweight;
         boolean hasLongLine;
         long fileSize;
@@ -172,12 +175,25 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             // error next to the file actually being opened.
             handleIntent(getIntent());
         }
+        EditorLongPressHints.showIfNeeded(this, "text_editor", R.string.text_editor,
+                EditorLongPressHints.minimizeHint(),
+                EditorLongPressHints.hint(R.string.lp_target_save, R.string.lp_action_save_copy),
+                EditorLongPressHints.translateHint());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        ParkedTextState parked = takeParkedState(ParkedTextState.class);
+        if (parked != null && !parked.tabs.isEmpty()) {
+            tabs.clear();
+            tabs.addAll(parked.tabs);
+            int target = Math.max(0, Math.min(parked.currentIndex, tabs.size() - 1));
+            selectTab(target);
+            updateTabsList();
+            return;
+        }
         handleIntent(intent);
     }
 
@@ -215,12 +231,14 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             copy.zipEntryPath = t.zipEntryPath;
             copy.axml = t.axml;
             copy.abx = t.abx;
+            copy.charset = t.charset;
             copy.resEntries = t.resEntries;
             copy.poolEncoding = t.poolEncoding;
             copy.textEncoding = t.textEncoding;
             copy.readEncoding = t.readEncoding;
-            copy.allowLargeText = t.allowLargeText;
+            copy.allowLargeText = t.allowLargeText || t.loaded;
             copy.readOnly = t.readOnly;
+            copy.preserveReadOnlyOnRestore = t.loaded;
             copy.lightweight = t.lightweight;
             copy.hasLongLine = t.hasLongLine;
             copy.fileSize = t.fileSize;
@@ -320,6 +338,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 o.put("readOnly", t.readOnly);
                 o.put("lightweight", t.lightweight);
                 o.put("hasLongLine", t.hasLongLine);
+                if (t.charset != null && !t.charset.isEmpty()) o.put("charset", t.charset);
                 if (t.pendingArchiveUpdate) o.put("pendingArchive", true);
                 boolean untitledWithText = t.file == null && t.fileUri == null && t.loaded
                         && (t.document != null ? t.document.length() > 0 : t.content != null && !t.content.isEmpty());
@@ -403,6 +422,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 t.readOnly = o.optBoolean("readOnly", false);
                 t.lightweight = o.optBoolean("lightweight", false);
                 t.hasLongLine = o.optBoolean("hasLongLine", false);
+                t.charset = o.optString("charset", "UTF-8");
                 t.pendingArchiveUpdate = o.optBoolean("pendingArchive", false);
                 String savedContent = o.optString("content", null);
                 if (savedContent != null && !savedContent.isEmpty()) {
@@ -857,7 +877,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> offerLargeFileWarning(tab, token));
                     return;
                 }
-                tab.readOnly = tab.fileSize > 2L * 1024 * 1024;
+                if (!tab.preserveReadOnlyOnRestore) {
+                    tab.readOnly = tab.fileSize > 2L * 1024 * 1024;
+                }
                 tab.lightweight = tab.fileSize > 512L * 1024;
                 if (tab.pendingDecoded != null) {
                     applyLoadedText(tab, tab.pendingDecoded, token);
@@ -933,18 +955,20 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private static final long MAX_TEXT_OPEN_BYTES = 10L * 1024 * 1024;
 
     private long tabSize(EditorTab tab) {
-        if (tab.pendingDecoded != null) return (long) tab.pendingDecoded.length() * 2;
         if (tab.file != null) return tab.file.length();
-        if (tab.fileUri == null) return 0;
-        try {
-            if ("file".equals(tab.fileUri.getScheme())) return new File(tab.fileUri.getPath()).length();
-            try (Cursor cursor = getContentResolver().query(tab.fileUri,
-                    new String[]{OpenableColumns.SIZE}, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getLong(0);
+        if (tab.fileUri != null) {
+            try {
+                if ("file".equals(tab.fileUri.getScheme())) return new File(tab.fileUri.getPath()).length();
+                try (Cursor cursor = getContentResolver().query(tab.fileUri,
+                        new String[]{OpenableColumns.SIZE}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getLong(0);
+                }
+            } catch (Exception ignored) {
             }
-        } catch (Exception ignored) {
+            if (tab.fileSize > 0) return tab.fileSize;
         }
-        return -1;
+        if (tab.pendingDecoded != null) return tab.pendingDecoded.getBytes(resolveTabCharset(tab)).length;
+        return 0;
     }
 
     private void offerLargeFileWarning(EditorTab tab, int token) {
@@ -1130,7 +1154,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             tab.pendingDecoded = null;
             tab.hasLongLine |= detectedLongLine;
             tab.lightweight |= docLength > 512 * 1024 || detectedLongLine;
-            tab.readOnly |= docLength > 2 * 1024 * 1024;
+            if (!tab.preserveReadOnlyOnRestore) {
+                tab.readOnly |= docLength > 2 * 1024 * 1024;
+            }
+            tab.preserveReadOnlyOnRestore = false;
             if (getCurrentTab() == tab) {
                 UnifiedEditorFragment f = getFragment();
                 if (f != null) {
@@ -1192,7 +1219,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private void saveTabText(EditorTab tab, String text, Runnable onDone) {
         if (tab.fileUri == null && tab.file == null) {
             Extensions.showMessage(this, getString(R.string.editor_no_file));
-            if (onDone != null) onDone.run();
             return;
         }
         // Root-staged tab: confirm before touching key system paths, then
@@ -1468,6 +1494,16 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         picker.show();
     }
 
+    private static Charset resolveTabCharset(@Nullable EditorTab tab) {
+        if (tab != null && tab.charset != null && !tab.charset.isEmpty()) {
+            try {
+                return Charset.forName(tab.charset);
+            } catch (Exception ignored) {
+            }
+        }
+        return StandardCharsets.UTF_8;
+    }
+
     private byte[] encodeTabPayload(EditorTab tab, String text) throws Exception {
         if (tab.axml) return new aXMLEncoder().encodeString(text, this, tab.resEntries, tab.poolEncoding);
         if (tab.abx) return AbxUtil.encodeString(text);
@@ -1694,18 +1730,91 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
     @Override
-    public void onSaveRequested() {
-        // Mapped from the fragment's "Reload file" item: re-read the file from disk
+    public boolean supportsCharset() {
+        // Charset capability is now owned by the main TextFileEncoding model.
+        return getTextFileEncoding() != null;
+    }
+
+    @Override
+    public void onCharsetChanged(String charset) {
+        TextFileEncoding encoding = findEncoding(charset);
+        if (encoding != null) changeTextFileEncoding(encoding, false);
+    }
+
+    @Override
+    public boolean supportsReload() {
         EditorTab t = getCurrentTab();
-        if (t == null || t.axml) return;
-        t.loaded = false;
-        t.content = null;
-        t.document = null;
-        // A restored unsaved snapshot must not short-circuit the reload.
-        t.pendingDecoded = null;
-        t.loading = false;
-        t.modified = false; // reloading discards the in-editor changes
-        loadTabContent(t);
+        return t != null && (t.file != null || t.fileUri != null);
+    }
+
+    @Override
+    public boolean supportsAxmlMode() {
+        EditorTab t = getCurrentTab();
+        return t != null && t.loaded && !t.loading && !t.loadFailed;
+    }
+
+    @Nullable
+    private static TextFileEncoding findEncoding(@Nullable String charset) {
+        if (charset == null || charset.isEmpty()) return null;
+        for (TextFileEncoding candidate : TextFileEncoding.choices()) {
+            if (candidate.charsetName().equalsIgnoreCase(charset)) return candidate;
+        }
+        return null;
+    }
+
+    @Override
+    public void onReloadWithCharset(String charset) {
+        TextFileEncoding encoding = findEncoding(charset);
+        if (encoding != null) changeTextFileEncoding(encoding, true);
+        else onReloadRequested();
+    }
+
+    @Override
+    public void onReloadRequested() {
+        reloadCurrentTab();
+    }
+
+    private void reloadCurrentTab() {
+        EditorTab t = getCurrentTab();
+        if (t == null || (t.file == null && t.fileUri == null)) return;
+        Runnable perform = () -> {
+            t.loaded = false;
+            t.content = null;
+            t.document = null;
+            // A restored unsaved snapshot must not short-circuit the reload.
+            t.pendingDecoded = null;
+            t.loading = false;
+            t.modified = false; // reloading discards the in-editor changes
+            loadTabContent(t);
+            persistSession();
+        };
+        if (t.modified) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.unsaved_changes)
+                    .setMessage(R.string.hex_discard_unsaved)
+                    .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            perform.run();
+        }
+    }
+
+    private void completeSaveAndExitResult(EditorTab t) {
+        manualFinish = true;
+        Uri resultUri = t.fileUri != null ? t.fileUri
+                : (t.file != null ? Uri.fromFile(t.file)
+                : (currentFile != null ? Uri.fromFile(currentFile) : null));
+        if (resultUri != null) {
+            currentFileUri = resultUri;
+            Intent resultIntent = new Intent();
+            resultIntent.setData(resultUri);
+            resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (t.zipFilePath != null) resultIntent.putExtra("zipFilePath", t.zipFilePath);
+            if (t.zipEntryPath != null) resultIntent.putExtra("zipEntryPath", t.zipEntryPath);
+            setEditorResult(757, resultIntent);
+        }
+        finish();
     }
 
     @Nullable
@@ -1774,20 +1883,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.changes_made)
                         .setMessage(R.string.confirm_save_exported_or_original)
-                        .setPositiveButton(R.string.save_to_original, (dialog, which) -> {
-                            saveFile(() -> {
-                                manualFinish = true;
-                                currentFileUri = t.fileUri != null ? t.fileUri : Uri.fromFile(currentFile);
-                                Intent resultIntent = new Intent();
-                                resultIntent.setData(currentFileUri);
-                                resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                if (t.zipFilePath != null) resultIntent.putExtra("zipFilePath", t.zipFilePath);
-                                if (t.zipEntryPath != null) resultIntent.putExtra("zipEntryPath", t.zipEntryPath);
-                                setEditorResult(757, resultIntent);
-                                finish();
-                            });
-                        })
+                        .setPositiveButton(R.string.save_to_original, (dialog, which) ->
+                                saveFile(() -> completeSaveAndExitResult(t)))
                         .setNegativeButton(R.string.keep_exported_copy_only, (dialog, which) -> {
+                            discardTabChanges(t);
                             manualFinish = true;
                             finish();
                         })
@@ -1796,19 +1895,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 return;
             }
             DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this).setTitle(R.string.changes_made)
-                    .setPositiveButton(R.string.save_and_exit, (dialog, which) -> {
-                        saveFile(() -> {
-                            manualFinish = true;
-                            currentFileUri = t.fileUri != null ? t.fileUri : Uri.fromFile(currentFile);
-                            Intent resultIntent = new Intent();
-                            resultIntent.setData(currentFileUri);
-                            resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            if (t.zipFilePath != null) resultIntent.putExtra("zipFilePath", t.zipFilePath);
-                            if (t.zipEntryPath != null) resultIntent.putExtra("zipEntryPath", t.zipEntryPath);
-                            setEditorResult(757, resultIntent);
-                            finish();
-                        });
-                    })
+                    .setPositiveButton(R.string.save_and_exit, (dialog, which) ->
+                            saveFile(() -> completeSaveAndExitResult(t)))
                     .setNegativeButton(R.string.dont_save, (dialog, which) -> {
                         discardTabChanges(t);
                         manualFinish = true;
@@ -1887,53 +1975,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         UnifiedEditorFragment f = getFragment();
         EditorTab t = getCurrentTab();
         if (t != null && t.modified && f != null && f.getEditor() != null) {
-            if (t.exportedCopyPath != null) {
-                DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.changes_made)
-                        .setMessage(R.string.confirm_save_exported_or_original)
-                        .setPositiveButton(R.string.save_to_original, (dialog, which) -> {
-                            saveFile(() -> {
-                                manualFinish = true;
-                                currentFileUri = t.fileUri != null ? t.fileUri : Uri.fromFile(currentFile);
-                                Intent resultIntent = new Intent();
-                                resultIntent.setData(currentFileUri);
-                                resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                if (t.zipFilePath != null) resultIntent.putExtra("zipFilePath", t.zipFilePath);
-                                if (t.zipEntryPath != null) resultIntent.putExtra("zipEntryPath", t.zipEntryPath);
-                                setEditorResult(757, resultIntent);
-                                finish();
-                            });
-                        })
-                        .setNegativeButton(R.string.keep_exported_copy_only, (dialog, which) -> {
-                            manualFinish = true;
-                            finish();
-                        })
-                        .setNeutralButton(R.string.minimize, (dialog, which) ->
-                                MinimizedEditors.minimize(this, R.string.text_editor, getTabMinimizeTitle(t))));
-                return;
-            }
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this).setTitle(R.string.changes_made)
-                    .setPositiveButton(R.string.save_and_exit, (dialog, which) -> {
-                        saveFile(() -> {
-                            manualFinish = true;
-                            currentFileUri = t.fileUri != null ? t.fileUri : Uri.fromFile(currentFile);
-                            Intent resultIntent = new Intent();
-                            resultIntent.setData(currentFileUri);
-                            resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            if (t.zipFilePath != null) resultIntent.putExtra("zipFilePath", t.zipFilePath);
-                            if (t.zipEntryPath != null) resultIntent.putExtra("zipEntryPath", t.zipEntryPath);
-                            setEditorResult(757, resultIntent);
-                            finish();
-                        });
-                    })
-                    .setNegativeButton(R.string.dont_save, (dialog, which) -> {
-                        discardTabChanges(t);
-                        manualFinish = true;
-                        finish();
-                    })
-                    .setNeutralButton(R.string.minimize, (dialog, which) ->
-                            MinimizedEditors.minimize(this, R.string.text_editor, getTabMinimizeTitle(t)))
-                    .setMessage(getString(R.string.confirm_save, t.title)));
+            onCloseRequested();
         } else if (!consumePendingArchiveUpdate(t)) super.onBackPressed();
     }
 

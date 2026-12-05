@@ -120,7 +120,7 @@ public final class InstallInfoDialog {
                                 .setTitle(R.string.install_enable_root_mode_title)
                                 .setMessage(R.string.install_enable_root_mode_msg)
                                 .setPositiveButton(android.R.string.ok, (d, which) -> {
-                                    WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.ROOT);
+                                    PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.ROOT);
                                     uninstallThenInstall(activity, analysis, true, onInstall);
                                 })
                                 .setNegativeButton(android.R.string.cancel, (d, which) -> {

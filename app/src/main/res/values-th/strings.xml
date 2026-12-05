@@ -477,7 +477,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="ftp_server">เซิร์ฟเวอร์ FTP</string>
     <string name="ftp_server_started">เซิร์ฟเวอร์ FTP เริ่มทำงานที่พอร์ต %1$d</string>
     <string name="ftp_server_stopped">เซิร์ฟเวอร์ FTP หยุดทำงาน</string>

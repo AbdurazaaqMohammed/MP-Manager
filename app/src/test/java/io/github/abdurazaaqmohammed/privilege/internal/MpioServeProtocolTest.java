@@ -11,6 +11,8 @@ import java.io.OutputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
@@ -206,6 +208,94 @@ public class MpioServeProtocolTest {
         assertEquals(1001L, bRes.get("/data/big").bytes());
     }
 
+    @Test
+    public void serveV3ParsersAndClientRoundTripWorkCleanly() throws Exception {
+        // Extended stat parser
+        ByteArrayOutputStream rawX = new ByteArrayOutputStream();
+        writeNul(rawX, "X 1 0 1 1 512 1700000009000 755 1000 1000");
+        writeNul(rawX, "shell");
+        writeNul(rawX, "shell");
+        writeNul(rawX, "/data/target");
+        writeNul(rawX, "u:object_r:app_data_file:s0");
+        MpioServeClient.ExtendedStat ext = MpioServeClient.parseServeStatExtResponse(
+                new ByteArrayInputStream(rawX.toByteArray()), new ByteArrayOutputStream());
+        assertNotNull(ext);
+        assertTrue(ext.exists());
+        assertTrue(ext.isLink());
+        assertEquals(512L, ext.size());
+        assertEquals("shell", ext.owner());
+        assertEquals("/data/target", ext.linkTarget());
+        assertEquals("u:object_r:app_data_file:s0", ext.selinuxContext());
+
+        // Statvfs & hash parsers
+        ByteArrayOutputStream rawV = new ByteArrayOutputStream();
+        writeNul(rawV, "V 100000 40000 35000");
+        MpioServeClient.DiskSpace ds = MpioServeClient.parseServeStatvfsResponse(
+                new ByteArrayInputStream(rawV.toByteArray()), new ByteArrayOutputStream());
+        assertNotNull(ds);
+        assertEquals(100000L, ds.totalBytes());
+        assertEquals(35000L, ds.availBytes());
+
+        ByteArrayOutputStream rawH = new ByteArrayOutputStream();
+        writeNul(rawH, "H 0d4a1185 md5val sha1val sha256val sha512val");
+        MpioServeClient.HashResult hr = MpioServeClient.parseServeHashResponse(
+                new ByteArrayInputStream(rawH.toByteArray()), new ByteArrayOutputStream());
+        assertNotNull(hr);
+        assertEquals("0d4a1185", hr.crc32());
+        assertEquals("sha256val", hr.sha256());
+
+        // Find stream parser
+        ByteArrayOutputStream rawF = new ByteArrayOutputStream();
+        writeNul(rawF, "F 0 1 0 123 1700000000000 644");
+        writeNul(rawF, "/data/a.txt");
+        writeNul(rawF, "OK");
+        List<MpioServeClient.FindEntry> hits = new ArrayList<>();
+        assertTrue(MpioServeClient.parseServeFindStream(
+                new ByteArrayInputStream(rawF.toByteArray()), new ByteArrayOutputStream(),
+                hits::add, () -> false));
+        assertEquals(1, hits.size());
+        assertEquals("/data/a.txt", hits.get(0).path());
+        assertEquals(123L, hits.get(0).size());
+
+        // Read stream parser (exact binary bytes without trailing delimiter)
+        ByteArrayOutputStream rawRd = new ByteArrayOutputStream();
+        writeNul(rawRd, "DATA 5");
+        rawRd.write(new byte[]{1, 0, 2, 0, 3});
+        ByteArrayOutputStream rdOut = new ByteArrayOutputStream();
+        assertEquals(5L, MpioServeClient.parseServeReadStream(
+                new ByteArrayInputStream(rawRd.toByteArray()), rdOut, new ByteArrayOutputStream()));
+        assertArrayEquals(new byte[]{1, 0, 2, 0, 3}, rdOut.toByteArray());
+
+        // Full v3 client round-trip via FakeServeProcess(id, 3)
+        MpioServeClient v3 = new MpioServeClient(globalNs -> new FakeServeProcess(200, 3));
+        assertEquals(0, v3.rename("/a", "/b", false));
+        assertTrue(v3.supportsV3());
+        assertEquals(0, v3.mkdir("/dir", "755", false));
+        assertEquals(0, v3.touch("/file", 1700000000000L, false));
+        assertEquals(0, v3.symlink("/tgt", "/lnk", true, false));
+        assertEquals(0, v3.chmod("/file", "644", false, false));
+        assertEquals(0, v3.chown("/file", "1000", "1000", false, false));
+        assertNotNull(v3.statExtended("/a", false));
+        assertNotNull(v3.statvfs("/", false));
+        assertNotNull(v3.hashFile("/a", false));
+
+        List<MpioServeClient.FindEntry> found = new ArrayList<>();
+        assertTrue(v3.find("/", "q", 1, "", -1, -1, 50, false, found::add, () -> false));
+        assertEquals(1, found.size());
+
+        ByteArrayOutputStream clientRead = new ByteArrayOutputStream();
+        assertEquals(4L, v3.readBytes("/a", clientRead, 1024, false));
+        assertArrayEquals(new byte[]{10, 0, 20, 30}, clientRead.toByteArray());
+
+        File temp = File.createTempFile("mpio-wr-", ".bin");
+        try {
+            java.nio.file.Files.write(temp.toPath(), new byte[]{7, 8, 9});
+            assertEquals(0, v3.writeBytes(temp, "/dest", false));
+        } finally {
+            temp.delete();
+        }
+    }
+
     private static void writeNul(ByteArrayOutputStream out, String text) throws IOException {
         out.write(text.getBytes(StandardCharsets.UTF_8));
         out.write(0);
@@ -254,6 +344,56 @@ public class MpioServeProtocolTest {
                                 readToken(serverIn);
                                 serverOut.write(("I " + i + " 0 " + (1000 + i) + " 1 1 0 0\0")
                                         .getBytes(StandardCharsets.UTF_8));
+                            }
+                            serverOut.write("OK\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("R".equals(op) || "M".equals(op) || "T".equals(op)) {
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            serverOut.write("OK\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("K".equals(op) || "CM".equals(op)) {
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            serverOut.write("OK\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("CO".equals(op)) {
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            serverOut.write("OK\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("X".equals(op)) {
+                            readToken(serverIn);
+                            serverOut.write("X 1 0 1 0 11 1700000000000 644 0 0\0root\0root\0\0\0"
+                                    .getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("V".equals(op)) {
+                            readToken(serverIn);
+                            serverOut.write("V 1000 500 400\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("H".equals(op)) {
+                            readToken(serverIn);
+                            serverOut.write("H 11112222 m s1 s256 s512\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("F".equals(op)) {
+                            for (int k = 0; k < 7; k++) readToken(serverIn);
+                            serverOut.write("F 0 1 0 9 1700000000000 644\0/hit.txt\0OK\0"
+                                    .getBytes(StandardCharsets.UTF_8));
+                            serverOut.flush();
+                        } else if ("RD".equals(op)) {
+                            readToken(serverIn);
+                            readToken(serverIn);
+                            serverOut.write("DATA 4\0".getBytes(StandardCharsets.UTF_8));
+                            serverOut.write(new byte[]{10, 0, 20, 30});
+                            serverOut.flush();
+                        } else if ("WR".equals(op)) {
+                            readToken(serverIn);
+                            int len = Integer.parseInt(readToken(serverIn));
+                            for (int i = 0; i < len; i++) {
+                                if (serverIn.read() < 0) break;
                             }
                             serverOut.write("OK\0".getBytes(StandardCharsets.UTF_8));
                             serverOut.flush();

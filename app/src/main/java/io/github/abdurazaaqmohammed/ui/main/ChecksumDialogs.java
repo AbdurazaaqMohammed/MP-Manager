@@ -211,13 +211,21 @@ public class ChecksumDialogs {
         for (String algo : HashUtil.ALGORITHMS) views.put(algo, addChecksumRow(container, algo));
         AppExecutors.io().execute(() -> {
             try {
-                Map<String, String> hashes = HashUtil.hashAll(file);
+                Map<String, String> hashes = null;
+                if (file != null && !SafFs.isSafPath(file.getAbsolutePath())
+                        && PrivilegeManager.Native.hasNativeBinary(context)) {
+                    hashes = PrivilegeManager.Native.hashAll(context, file.getAbsolutePath());
+                }
+                if (hashes == null || hashes.isEmpty()) {
+                    hashes = HashUtil.hashAll(file);
+                }
+                final Map<String, String> resolvedHashes = hashes;
                 if (out != null) {
                     out.clear();
-                    out.putAll(hashes);
+                    out.putAll(resolvedHashes);
                 }
                 context.handler.post(() -> {
-                    for (Map.Entry<String, String> e : hashes.entrySet()) {
+                    for (Map.Entry<String, String> e : resolvedHashes.entrySet()) {
                         TextView tv = views.get(e.getKey());
                         if (tv != null) tv.setText(e.getValue());
                     }

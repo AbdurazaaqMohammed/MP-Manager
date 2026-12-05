@@ -68,6 +68,7 @@ import io.github.abdurazaaqmohammed.ui.editor.CompareZipDialog;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
@@ -389,7 +390,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         try {
             String path = f.getAbsolutePath();
             PrivilegeManager.Backend backend = PrivilegeManager.Files.active(context);
-            if (backend == PrivilegeManager.Backend.ROOT || PrivilegeManager.Root.isRootAvailable(context)) {
+            if (backend == PrivilegeManager.Backend.ROOT) {
                 return PrivilegeManager.Files.isDirectory(context, path);
             }
             if (backend == PrivilegeManager.Backend.SHIZUKU) {
@@ -563,6 +564,13 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                         MainFilesArrayAdapter.this.clearSelection();
                     }
                 });
+    }
+
+    /** Reloads cached row metrics, date format, and permission display after Settings changes. */
+    public void reloadDisplayPrefs() {
+        rowStyle.reload();
+        iconLoader.reloadDisplayPrefs();
+        notifyDataSetChanged();
     }
 
     /** Local directory test, memoized per listing. Never shells out. */
@@ -1024,6 +1032,10 @@ final View.OnClickListener originalClickListener;
         final boolean removePin = unpin;
         if (!foldersToPin.isEmpty()) visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.PIN_FOLDER,
                 context.getString(removePin ? R.string.unpin_folder : R.string.pin_folder)));
+        if (FilePropertiesDialog.canCreateSymlinkForTarget(context, file, pane1, multi, isInZip)) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
+        }
         if (isTargetFolder) {
             disabledIds.add(FileMenuOrder.OPEN_WITH);
         }
@@ -1649,6 +1661,11 @@ final View.OnClickListener originalClickListener;
                             context.reloadPane(pane1, false);
                             if (context.isSameLocationInPanes()) context.reloadPane(!pane1, false);
                             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.ACTION);
+                            break;
+                        case FileMenuOrder.SYMLINK:
+                            if (FilePropertiesDialog.canCreateSymlinkForTarget(context, file, pane1, multi, isInZip)) {
+                                propertiesDialog.showCreateSymlinkDialog(file, pane1);
+                            }
                             break;
                     }
                     break;

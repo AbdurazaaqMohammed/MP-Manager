@@ -500,7 +500,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="ftp_server">کارگزار FTP</string>
     <string name="ftp_server_started">کارگزار FTP روی درگاه %1$d راه‌اندازی شد</string>
     <string name="ftp_server_stopped">کارگزار FTP متوقف شد</string>

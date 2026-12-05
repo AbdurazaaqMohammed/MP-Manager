@@ -48,6 +48,12 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         icons = new FileIconLoader(activity, false, true);
     }
 
+    public void reloadDisplayPrefs() {
+        rowStyle.reload();
+        icons.reloadDisplayPrefs();
+        notifyDataSetChanged();
+    }
+
     public void goUp() {
         RemoteFile parent = folder.getParentFile();
         if (parent != null) activity.loadFolderInPane(parent, pane1, true);

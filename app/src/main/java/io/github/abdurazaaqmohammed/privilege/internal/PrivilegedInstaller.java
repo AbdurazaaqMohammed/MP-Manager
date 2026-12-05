@@ -90,9 +90,7 @@ public final class PrivilegedInstaller {
     // PackageManagerHidden INSTALL_* values (InstallerX hidden-api module).
     private static final int FLAG_REPLACE_EXISTING = 0x00000002;
     private static final int FLAG_ALLOW_TEST = 0x00000004;
-    private static final int FLAG_ALL_USERS = 0x00000040;
     private static final int FLAG_REQUEST_DOWNGRADE = 0x00000080;
-    private static final int FLAG_GRANT_ALL = 0x00000100;
     private static final int FLAG_BYPASS_LOW_TARGET = 0x01000000;
 
     private static final Pattern SESSION_ID = Pattern.compile("\\[(\\d+)\\]");
@@ -238,13 +236,12 @@ public final class PrivilegedInstaller {
     // ---- flags ----
 
     public static int collectFlags(Context context) {
-        int flags = FLAG_REPLACE_EXISTING; // InstallerX always forces replace
-        if (InstallerConfig.allowTest(context)) flags |= FLAG_ALLOW_TEST;
-        if (InstallerConfig.allowDowngrade(context)) flags |= FLAG_REQUEST_DOWNGRADE;
-        if (InstallerConfig.grantAllPermissions(context)) flags |= FLAG_GRANT_ALL;
-        if (InstallerConfig.bypassLowTargetSdk(context)) flags |= FLAG_BYPASS_LOW_TARGET;
-        if (InstallerConfig.installAllUsers(context)) flags |= FLAG_ALL_USERS;
-        return flags;
+        // Test packages, downgrade, and low-target bypass stay enabled safely;
+        // auto-granting runtime permissions and cross-user installs stay disabled.
+        return FLAG_REPLACE_EXISTING
+                | FLAG_ALLOW_TEST
+                | FLAG_REQUEST_DOWNGRADE
+                | FLAG_BYPASS_LOW_TARGET;
     }
 
     static List<String> absPaths(List<File> files) {
@@ -259,7 +256,6 @@ public final class PrivilegedInstaller {
         StringBuilder sb = new StringBuilder("pm install-create -r");
         if ((flags & FLAG_ALLOW_TEST) != 0) sb.append(" -t");
         if ((flags & FLAG_REQUEST_DOWNGRADE) != 0) sb.append(" -d");
-        if ((flags & FLAG_GRANT_ALL) != 0) sb.append(" -g");
         if ((flags & FLAG_BYPASS_LOW_TARGET) != 0
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             sb.append(" --bypass-low-target-sdk-block");

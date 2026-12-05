@@ -290,6 +290,9 @@ public class SharedEntryActivity extends BaseActivity {
 
     private String packageFromAuthority(String authority) {
         if (authority == null || authority.isEmpty()) return null;
+        int at = authority.indexOf('@');
+        if (at >= 0) authority = authority.substring(at + 1);
+        if (authority.isEmpty()) return null;
         // System providers carry no app identity.
         if (authority.startsWith("com.android.")
                 || authority.startsWith("android.")
@@ -440,7 +443,11 @@ public class SharedEntryActivity extends BaseActivity {
             setAction(locateBtn, locateHint, false,
                     getString(R.string.shared_entry_no_path_hint));
         } else {
-            setAction(locateBtn, locateHint, false, getString(R.string.locate_resolving));
+            ItemState cur = (selected >= 0 && selected < items.size()) ? items.get(selected) : items.get(0);
+            int locateReason = (cur.resolved != null && cur.resolved.otherProfile)
+                    ? R.string.shared_entry_other_profile_hint
+                    : R.string.locate_resolving;
+            setAction(locateBtn, locateHint, false, getString(locateReason));
         }
 
         updateWebPreviewCapability();
@@ -468,6 +475,9 @@ public class SharedEntryActivity extends BaseActivity {
         AppExecutors.runOnUiIfAlive(SharedEntryActivity.this, this::updateCapabilities);
         for (int i = 0; i < items.size() && !cancelled; i++) {
             ItemState item = items.get(i);
+            if (item.resolved != null && item.resolved.otherProfile) {
+                continue;
+            }
             SharedPathResolver.Result r;
             try {
                 r = SharedPathResolver.resolve(this, item.uri, sourcePackage, () -> cancelled);

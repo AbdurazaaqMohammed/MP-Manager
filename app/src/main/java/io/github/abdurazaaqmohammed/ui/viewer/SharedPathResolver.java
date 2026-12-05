@@ -297,7 +297,7 @@ public final class SharedPathResolver {
         try {
             int userId = Integer.parseInt(authority.substring(0, at));
             int myUserId = android.os.Process.myUid() / 100000; // PER_USER_RANGE
-            return userId != myUserId;
+            return userId >= 0 && userId != myUserId;
         } catch (NumberFormatException e) {
             return false;
         }

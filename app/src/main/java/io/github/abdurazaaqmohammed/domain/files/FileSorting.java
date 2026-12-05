@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -224,15 +225,24 @@ public final class FileSorting {
         // If folders are unreadable by regular app UID (e.g. /data/media/0 or system dirs),
         // try fast batch du via root/Shizuku first so the entire directory tree is measured in one shot.
         if (ctx != null) {
-            // Root mode: measure all sibling directories with one mpio process,
-            // including app-readable system folders, before any Java walk.
-            if (PrivilegeManager.Files.active(ctx)
-                    == PrivilegeManager.Backend.ROOT) {
+            // Measure all sibling directories with one persistent mpio serve batch
+            // across Root, Shizuku, and Local modes before any Java tree walk.
+            if (PrivilegeManager.Native.hasNativeBinary(ctx)) {
                 List<String> paths = new ArrayList<>();
-                for (File d : dirs) if (d != null && !isVirtualOrSpecialFs(pathOf(d))) paths.add(pathOf(d));
-                Map<String, Long> nativeSizes = PrivilegeManager.Native.sizes(ctx, paths, 30_000);
-                DirSizeCache.recordBatch(nativeSizes);
-                DIR_SIZE_CACHE.putAll(nativeSizes);
+                for (File d : dirs) {
+                    if (d == null) continue;
+                    String p = pathOf(d);
+                    if (p != null && p.startsWith("/") && !SafFs.isSafPath(p) && !isVirtualOrSpecialFs(p)) {
+                        paths.add(p);
+                    }
+                }
+                if (!paths.isEmpty()) {
+                    Map<String, Long> nativeSizes = PrivilegeManager.Native.sizes(ctx, paths, 30_000);
+                    if (nativeSizes != null && !nativeSizes.isEmpty()) {
+                        DirSizeCache.recordBatch(nativeSizes);
+                        DIR_SIZE_CACHE.putAll(nativeSizes);
+                    }
+                }
             }
             for (File d : dirs) {
                 if (d != null && !DIR_SIZE_CACHE.containsKey(pathOf(d)) && !d.canRead()) {

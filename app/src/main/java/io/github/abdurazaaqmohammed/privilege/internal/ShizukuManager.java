@@ -278,9 +278,13 @@ public final class ShizukuManager {
         return ShellQuote.escapeShellArg(path);
     }
 
-    /** Directory listing over the shell, including single-pass traversable probing. */
+    /** Directory listing over the shell, using persistent mpio serve when available. */
     private static LsListingSupport.ParsedListing listWithShellResult(String dirPath) {
         try {
+            File[] nativeFiles = NativeRootManager.shizukuListDir(ShizukuManager.appContextForNative(), dirPath);
+            if (nativeFiles != null) {
+                return new LsListingSupport.ParsedListing(nativeFiles, false);
+            }
             ShizukuShell.Result r = ShizukuShell.exec(
                     LsListingSupport.buildSingleCallLsOrProbeCommand(dirPath), 30);
             if (r == null || r.exitCode == 4 || r.stdout == null) return null;
@@ -570,9 +574,17 @@ public final class ShizukuManager {
         return localSrc.length();
     }
 
+    private static Context appContextForNative() {
+        return io.github.ratul.topactivity.App.getInstance();
+    }
+
     public static long dirSize(Context context, String path) {
         try {
             if (useShell(path)) {
+                if (ShizukuShell.isGranted() && context != null) {
+                    long fast = NativeRootManager.dirSize(context, path, 3500L);
+                    if (fast >= 0L) return fast;
+                }
                 ShizukuShell.Result r = ShizukuShell.exec("du -sk -- " + shellArg(path) + " 2>/dev/null", 60);
                 if (r == null || !r.success || r.stdout == null) return -1;
                 String[] parts = r.stdout.trim().split("\\s+");
@@ -589,6 +601,19 @@ public final class ShizukuManager {
         Map<String, Long> map = new HashMap<>();
         if (path == null || path.isEmpty()) return map;
         try {
+            if (ShizukuShell.isGranted() && context != null) {
+                File[] children = listWithStat(context, path);
+                if (children != null) {
+                    List<String> dirs = new ArrayList<>();
+                    for (File c : children) if (c.isDirectory()) dirs.add(c.getAbsolutePath());
+                    if (dirs.isEmpty()) return map;
+                    Map<String, Long> batch = NativeRootManager.sizes(context, dirs, 5000L);
+                    if (batch != null && !batch.isEmpty()) {
+                        map.putAll(batch);
+                        return map;
+                    }
+                }
+            }
             if (ShizukuShell.isAvailable()) {
                 String cmd = "timeout 5 du -d 1 -k -- " + shellArg(path) + " 2>/dev/null || du -d 1 -k -- " + shellArg(path) + " 2>/dev/null";
                 ShizukuShell.Result r = ShizukuShell.exec(cmd, 5);

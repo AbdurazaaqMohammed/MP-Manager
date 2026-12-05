@@ -32,6 +32,7 @@ import java.util.Map;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuManager;
 import io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller;
@@ -419,6 +420,8 @@ public final class PrivilegeManager {
 
         public static boolean isRootMode(Context context) { return RootManager.getInstance(context).isRootMode(); }
 
+        public static void setWorkingMode(Context context, WorkingModePrefs.WorkingMode mode) { RootManager.getInstance(context).setWorkingMode(mode); }
+
         public static boolean isShizukuMode(Context context) { return RootManager.getInstance(context).isShizukuMode(); }
 
         public static boolean isRootFileOpsEnabled(Context context) { return RootManager.getInstance(context).isRootFileOpsEnabled(); }
@@ -577,6 +580,37 @@ public final class PrivilegeManager {
         }
 
         public static Map<String, Long> sizes(Context context, List<String> paths, long timeoutMs) { return NativeRootManager.sizes(context, paths, timeoutMs); }
+
+        public record DiskSpace(long totalBytes, long freeBytes, long availBytes) {
+        }
+
+        public record FindHit(String path, boolean isDirectory, boolean isFile, boolean isLink,
+                              long size, long mtimeMs, String mode) {
+        }
+
+        public static boolean hasNativeBinary(Context context) { return NativeRootManager.hasNativeBinary(context); }
+
+        public static Map<String, String> hashAll(Context context, String path) { return NativeRootManager.hashAll(context, path); }
+
+        public static DiskSpace statvfs(Context context, String path) {
+            io.github.abdurazaaqmohammed.privilege.internal.MpioServeClient.DiskSpace ds =
+                    NativeRootManager.statvfs(context, path);
+            return ds == null ? null : new DiskSpace(ds.totalBytes(), ds.freeBytes(), ds.availBytes());
+        }
+
+        public static boolean find(Context context, String dir, String query, int flags, String textInside,
+                                   long minSize, long maxSize, int maxResults,
+                                   java.util.function.Consumer<FindHit> onHit,
+                                   java.util.function.BooleanSupplier isCancelled) {
+            return NativeRootManager.find(context, dir, query, flags, textInside, minSize, maxSize, maxResults,
+                    entry -> {
+                        if (onHit != null) {
+                            onHit.accept(new FindHit(entry.path(), entry.isDirectory(), entry.isFile(),
+                                    entry.isLink(), entry.size(), entry.mtimeMs(), entry.mode()));
+                        }
+                    },
+                    isCancelled);
+        }
 
         public static FileUtils.Measure scan(Context context, String path) { return NativeRootManager.scan(context, path); }
 

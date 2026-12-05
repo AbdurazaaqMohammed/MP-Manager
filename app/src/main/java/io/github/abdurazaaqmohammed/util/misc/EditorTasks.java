@@ -7,8 +7,6 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 
-import androidx.preference.PreferenceManager;
-
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -22,7 +20,6 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /** Gives each editor its own task without breaking activity-result callers. */
 public final class EditorTasks {
-    public static final String PREF_SHOW_EDITOR_TASKS_IN_RECENTS = "show_editor_tasks_in_recents";
     public static final String EXTRA_RESTORED_FROM_MINIMIZED = "mp.editor.restored_from_minimized";
     public static final String EXTRA_SINGLE_TASK_REQUEST = "mp.editor.single_task_request";
     public static final String EXTRA_MINIMIZE_TOKEN = "mp.editor.minimize_token";
@@ -92,9 +89,22 @@ public final class EditorTasks {
         return "io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity".equals(name)
                 || "modder.hub.dexeditor.activity.DexEditorActivity".equals(name)
+                || "modder.hub.dexeditor.activity.TranslationModeActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity".equals(name);
+                || "io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.system.LogcatActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity".equals(name);
     }
 
     public static boolean isEditor(Activity activity) {
@@ -139,9 +149,7 @@ public final class EditorTasks {
     }
 
     public static boolean showEditorTasksInRecents(Context context) {
-        if (context == null) return false;
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(PREF_SHOW_EDITOR_TASKS_IN_RECENTS, false);
+        return false;
     }
 
     public static void updateRecentsVisibility(Context context, boolean showInRecents) {

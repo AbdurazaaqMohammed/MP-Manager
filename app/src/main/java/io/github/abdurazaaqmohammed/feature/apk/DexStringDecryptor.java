@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.VersionMap;
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation;
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c;
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.dexbacked.raw.HeaderItem;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
@@ -145,18 +145,28 @@ public final class DexStringDecryptor {
             Instruction inst = instructions.get(i);
             Opcode op = inst.getOpcode();
 
+            if (isControlFlowBoundary(op)) {
+                stringRegisters.clear();
+                intRegisters.clear();
+                continue;
+            }
+
             // Track const-string
             if (op == Opcode.CONST_STRING || op == Opcode.CONST_STRING_JUMBO) {
                 if (inst instanceof OneRegisterInstruction && inst instanceof ReferenceInstruction) {
                     int reg = ((OneRegisterInstruction) inst).getRegisterA();
+                    intRegisters.remove(reg);
                     Object ref = ((ReferenceInstruction) inst).getReference();
                     if (ref instanceof StringReference) {
                         stringRegisters.put(reg, ((StringReference) ref).getString());
+                    } else {
+                        stringRegisters.remove(reg);
                     }
                 }
             } else if (op == Opcode.CONST_4 || op == Opcode.CONST_16 || op == Opcode.CONST) {
                 if (inst instanceof NarrowLiteralInstruction && inst instanceof OneRegisterInstruction) {
                     int reg = ((OneRegisterInstruction) inst).getRegisterA();
+                    stringRegisters.remove(reg);
                     int val = ((NarrowLiteralInstruction) inst).getNarrowLiteral();
                     intRegisters.put(reg, val);
                 }
@@ -164,8 +174,12 @@ public final class DexStringDecryptor {
                 if (inst instanceof TwoRegisterInstruction) {
                     int dest = ((TwoRegisterInstruction) inst).getRegisterA();
                     int src = ((TwoRegisterInstruction) inst).getRegisterB();
-                    if (stringRegisters.containsKey(src)) {
-                        stringRegisters.put(dest, stringRegisters.get(src));
+                    String s = stringRegisters.get(src);
+                    intRegisters.remove(dest);
+                    if (s != null) {
+                        stringRegisters.put(dest, s);
+                    } else {
+                        stringRegisters.remove(dest);
                     }
                 }
             } else if (op == Opcode.INVOKE_STATIC) {
@@ -182,6 +196,10 @@ public final class DexStringDecryptor {
                                 && (mRef.getName().equals(customMethodSignature)
                                 || (mRef.getDefiningClass() + "->" + mRef.getName()).contains(customMethodSignature));
 
+                        if (isIgnoredOwner(mRef.getDefiningClass()) && !matchesCustom) {
+                            continue;
+                        }
+
                         // Scenario 1: decrypt(String ciphertext) -> String
                         if ("Ljava/lang/String;".equals(returnType) && paramTypes.size() == 1
                                 && "Ljava/lang/String;".equals(paramTypes.get(0).toString())) {
@@ -189,19 +207,8 @@ public final class DexStringDecryptor {
                             String ciphertext = stringRegisters.get(argReg);
                             if (ciphertext != null) {
                                 String decrypted = attemptDecrypt(ciphertext, matchesCustom);
-                                if (decrypted != null && i + 1 < instructions.size()) {
-                                    Instruction next = instructions.get(i + 1);
-                                    if (next.getOpcode() == Opcode.MOVE_RESULT_OBJECT && next instanceof OneRegisterInstruction) {
-                                        int resultReg = ((OneRegisterInstruction) next).getRegisterA();
-                                        // Replace move-result-object with const-string resultReg, decrypted
-                                        mutable.replaceInstruction(i + 1, new BuilderInstruction21c(
-                                                Opcode.CONST_STRING,
-                                                resultReg,
-                                                new ImmutableStringReference(decrypted)
-                                        ));
-                                        count++;
-                                        stringRegisters.put(resultReg, decrypted);
-                                    }
+                                if (decrypted != null) {
+                                    count += replaceMoveResultWithString(mutable, instructions, i, decrypted, stringRegisters, intRegisters);
                                 }
                             }
                         } else if ("Ljava/lang/String;".equals(returnType) && paramTypes.size() == 2
@@ -214,48 +221,32 @@ public final class DexStringDecryptor {
                             String ciphertext = stringRegisters.get(strReg);
                             Integer key = intRegisters.get(keyReg);
                             if (ciphertext != null && key != null) {
-                                String decrypted = resolveKeyedDecryption(ciphertext, key);
-                                if (decrypted != null && i + 1 < instructions.size()) {
-                                    Instruction next = instructions.get(i + 1);
-                                    if (next.getOpcode() == Opcode.MOVE_RESULT_OBJECT && next instanceof OneRegisterInstruction) {
-                                        int resultReg = ((OneRegisterInstruction) next).getRegisterA();
-                                        mutable.replaceInstruction(i + 1, new BuilderInstruction21c(
-                                                Opcode.CONST_STRING,
-                                                resultReg,
-                                                new ImmutableStringReference(decrypted)
-                                        ));
-                                        count++;
-                                        stringRegisters.put(resultReg, decrypted);
-                                    }
+                                String decrypted = resolveKeyedDecryption(ciphertext, key, matchesCustom);
+                                if (decrypted != null) {
+                                    count += replaceMoveResultWithString(mutable, instructions, i, decrypted, stringRegisters, intRegisters);
                                 }
                             }
-                        } else if ("Ljava/lang/String;".equals(returnType) && paramTypes.size() == 2
+                        } else if (matchesCustom && "Ljava/lang/String;".equals(returnType) && paramTypes.size() == 2
                                 && "Ljava/lang/String;".equals(paramTypes.get(0).toString())
                                 && "Ljava/lang/String;".equals(paramTypes.get(1).toString())) {
-                            // Scenario 3: decrypt(String ciphertext, String key) -> String
+                            // Scenario 3: decrypt(String ciphertext, String key) -> String (explicit signature match only)
                             int strReg = inv.getRegisterC();
                             int keyReg = inv.getRegisterD();
                             String ciphertext = stringRegisters.get(strReg);
                             String keyStr = stringRegisters.get(keyReg);
                             if (ciphertext != null && keyStr != null) {
                                 String decrypted = stringKeyXorDecrypt(ciphertext, keyStr);
-                                if (decrypted != null && isPrintableAsciiOrUtf8(decrypted) && i + 1 < instructions.size()) {
-                                    Instruction next = instructions.get(i + 1);
-                                    if (next.getOpcode() == Opcode.MOVE_RESULT_OBJECT && next instanceof OneRegisterInstruction) {
-                                        int resultReg = ((OneRegisterInstruction) next).getRegisterA();
-                                        mutable.replaceInstruction(i + 1, new BuilderInstruction21c(
-                                                Opcode.CONST_STRING,
-                                                resultReg,
-                                                new ImmutableStringReference(decrypted)
-                                        ));
-                                        count++;
-                                        stringRegisters.put(resultReg, decrypted);
-                                    }
+                                if (decrypted != null && isPrintableAsciiOrUtf8(decrypted)) {
+                                    count += replaceMoveResultWithString(mutable, instructions, i, decrypted, stringRegisters, intRegisters);
                                 }
                             }
                         }
                     }
                 }
+            } else if (writesRegisterA(op, inst)) {
+                int reg = ((OneRegisterInstruction) inst).getRegisterA();
+                stringRegisters.remove(reg);
+                intRegisters.remove(reg);
             }
         }
 
@@ -276,7 +267,59 @@ public final class DexStringDecryptor {
         return new MethodTransformationResult(false, 0, method);
     }
 
-    private static String resolveKeyedDecryption(String ciphertext, int key) {
+    private static boolean isIgnoredOwner(String definingClass) {
+        if (definingClass == null) return true;
+        return definingClass.startsWith("Ljava/")
+                || definingClass.startsWith("Ljavax/")
+                || definingClass.startsWith("Landroid/")
+                || definingClass.startsWith("Landroidx/")
+                || definingClass.startsWith("Lkotlin/")
+                || definingClass.startsWith("Lkotlinx/")
+                || definingClass.startsWith("Lcom/google/android/")
+                || definingClass.startsWith("Ldalvik/");
+    }
+
+    private static boolean isControlFlowBoundary(Opcode op) {
+        String name = op.name();
+        return name.startsWith("IF_")
+                || name.startsWith("GOTO")
+                || name.startsWith("RETURN")
+                || op == Opcode.PACKED_SWITCH
+                || op == Opcode.SPARSE_SWITCH
+                || op == Opcode.THROW;
+    }
+
+    private static boolean writesRegisterA(Opcode op, Instruction inst) {
+        if (!(inst instanceof OneRegisterInstruction)) return false;
+        String name = op.name();
+        return !name.contains("PUT")
+                && !name.startsWith("MONITOR_")
+                && op != Opcode.CHECK_CAST;
+    }
+
+    private static int replaceMoveResultWithString(MutableMethodImplementation mutable,
+                                                   List<BuilderInstruction> instructions,
+                                                   int invokeIndex,
+                                                   String decrypted,
+                                                   Map<Integer, String> stringRegisters,
+                                                   Map<Integer, Integer> intRegisters) {
+        if (invokeIndex + 1 >= instructions.size()) return 0;
+        Instruction next = instructions.get(invokeIndex + 1);
+        if (next.getOpcode() == Opcode.MOVE_RESULT_OBJECT && next instanceof OneRegisterInstruction) {
+            int resultReg = ((OneRegisterInstruction) next).getRegisterA();
+            mutable.replaceInstruction(invokeIndex + 1, new BuilderInstruction31c(
+                    Opcode.CONST_STRING_JUMBO,
+                    resultReg,
+                    new ImmutableStringReference(decrypted)
+            ));
+            stringRegisters.put(resultReg, decrypted);
+            intRegisters.remove(resultReg);
+            return 1;
+        }
+        return 0;
+    }
+
+    private static String resolveKeyedDecryption(String ciphertext, int key, boolean force) {
         if (ciphertext == null || ciphertext.isEmpty()) return null;
         // 1. Standard single-byte / int XOR
         String s = xorDecrypt(ciphertext, key);
@@ -294,9 +337,11 @@ public final class DexStringDecryptor {
         s = base64XorDecrypt(ciphertext, key);
         if (s != null && isPrintableAsciiOrUtf8(s)) return s;
 
-        // 5. Char shift / Unicode displacement
-        s = charShiftDecrypt(ciphertext, key);
-        if (s != null && isPrintableAsciiOrUtf8(s)) return s;
+        // 5. Char shift / Unicode displacement (explicit match only)
+        if (force) {
+            s = charShiftDecrypt(ciphertext, key);
+            if (s != null && isPrintableAsciiOrUtf8(s)) return s;
+        }
 
         return null;
     }
@@ -358,16 +403,22 @@ public final class DexStringDecryptor {
     private static String attemptDecrypt(String ciphertext, boolean force) {
         if (ciphertext == null || ciphertext.isEmpty()) return null;
 
-        // Try Base64 decoding
-        try {
-            byte[] b64 = Base64.decode(ciphertext, Base64.NO_WRAP);
-            if (b64 != null && b64.length > 0) {
-                String s = new String(b64, StandardCharsets.UTF_8);
-                if (isPrintableAsciiOrUtf8(s)) return s;
-            }
-        } catch (Exception ignored) {}
+        // Try Base64 decoding (require valid padded/multiple-of-4 form to avoid mangling short words)
+        if (ciphertext.length() >= 4 && ciphertext.length() % 4 == 0
+                && ciphertext.matches("^[A-Za-z0-9+/]+={0,2}$")
+                && (force || ciphertext.endsWith("=") || ciphertext.length() >= 8)) {
+            try {
+                byte[] b64 = Base64.decode(ciphertext, Base64.NO_WRAP);
+                if (b64 != null && b64.length > 0) {
+                    String s = new String(b64, StandardCharsets.UTF_8);
+                    if (!s.equals(ciphertext) && isPrintableAsciiOrUtf8(s)) return s;
+                }
+            } catch (Exception ignored) {}
+        }
 
-        // Try single-byte XOR brute force
+        if (!force) return null;
+
+        // Brute-force XOR / positional XOR / char shift only when signature matched explicitly
         char[] chars = ciphertext.toCharArray();
         for (int k = 1; k < 256; k++) {
             char[] candidate = new char[chars.length];
@@ -376,19 +427,15 @@ public final class DexStringDecryptor {
             if (isPrintableAscii(s)) return s;
         }
 
-        // Try positional XOR brute force
         for (int k = 1; k < 256; k++) {
             String s = positionalXorDecrypt(ciphertext, k);
             if (s != null && isPrintableAscii(s)) return s;
         }
 
-        // Try char shift brute force
-        if (force) {
-            for (int shift = -128; shift <= 128; shift++) {
-                if (shift == 0) continue;
-                String s = charShiftDecrypt(ciphertext, shift);
-                if (s != null && isPrintableAscii(s)) return s;
-            }
+        for (int shift = -128; shift <= 128; shift++) {
+            if (shift == 0) continue;
+            String s = charShiftDecrypt(ciphertext, shift);
+            if (s != null && isPrintableAscii(s)) return s;
         }
         return null;
     }
@@ -411,11 +458,20 @@ public final class DexStringDecryptor {
     }
 
     private static boolean isPrintableAsciiOrUtf8(String s) {
+        if (s == null || s.isEmpty()) return false;
         int valid = 0;
+        boolean hasAlphaNum = false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c >= 32 || c == '\n' || c == '\r' || c == '\t') valid++;
+            if ((c >= 0x7F && c <= 0x9F) || (c >= 0xD800 && c <= 0xDFFF)
+                    || (c >= 0xE000 && c <= 0xF8FF) || c == 0xFFFD) {
+                return false;
+            }
+            if (c >= 32 || c == '\n' || c == '\r' || c == '\t') {
+                valid++;
+                if (Character.isLetterOrDigit(c)) hasAlphaNum = true;
+            }
         }
-        return valid > (s.length() * 0.85);
+        return hasAlphaNum && valid * 10 >= s.length() * 9;
     }
 }
