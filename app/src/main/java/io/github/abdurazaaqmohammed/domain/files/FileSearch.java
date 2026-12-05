@@ -4,9 +4,12 @@ import com.apk.axml.aXMLDecoder;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -376,20 +379,17 @@ public final class FileSearch {
                 }
                 scanned[0]++;
                 if (progress != null) progress.onProgress(scanned[0]);
-                try (InputStream is = new BufferedInputStream(ZipCompat.openEntry(archive, name))) {
-                    is.mark(4);
-                    byte[] magic = new byte[4];
-                    int r = is.read(magic);
-                    is.reset();
+                try (InputStream is = ZipCompat.openEntry(archive, name)) {
+                    byte[] bytes = readBoundedBytes(is, (int) MAX_CONTENT_BYTES);
                     String decoded = null;
-                    if (r == 4 && magic[0] == 0x03 && magic[1] == 0x00 && magic[2] == 0x08 && magic[3] == 0x00) {
+                    if (bytes.length >= 4 && bytes[0] == 0x03 && bytes[1] == 0x00
+                            && bytes[2] == 0x08 && bytes[3] == 0x00) {
                         try {
-                            decoded = new aXMLDecoder(is).decodeAsString();
+                            decoded = new aXMLDecoder(new ByteArrayInputStream(bytes)).decodeAsString();
                         } catch (Exception ignored) {
                         }
                     }
                     if (decoded == null) {
-                        byte[] bytes = is.readAllBytes();
                         decoded = new String(bytes, StandardCharsets.UTF_8);
                     }
                     matchXmlLines(decoded, archive, name, query, matchCase, regex, pattern, hits);
@@ -397,6 +397,19 @@ public final class FileSearch {
                 }
             }
         }
+    }
+
+    static byte[] readBoundedBytes(InputStream is, int maxBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int remaining = maxBytes;
+        while (remaining > 0) {
+            int n = is.read(buf, 0, Math.min(buf.length, remaining));
+            if (n < 0) break;
+            out.write(buf, 0, n);
+            remaining -= n;
+        }
+        return out.toByteArray();
     }
 
     private static void matchXmlLines(String text, File file, String displayName, String query,
