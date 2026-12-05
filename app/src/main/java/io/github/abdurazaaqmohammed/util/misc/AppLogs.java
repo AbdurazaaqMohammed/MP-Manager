@@ -23,7 +23,14 @@ public class AppLogs {
 
     /** Captured once at process start so log paths can resolve the app dir pref. */
     public static void init(Context context) {
-        if (context != null) appContext = context.getApplicationContext();
+        if (context != null) {
+            // attachBaseContext() runs before the Application instance is
+            // registered, so getApplicationContext() is null there. The base
+            // context is process-lifetime too; holding it keeps the pref
+            // readable and getLogsDir() honors the custom working directory.
+            Context app = context.getApplicationContext();
+            appContext = app != null ? app : context;
+        }
     }
 
     public static File getLogsDir() {
