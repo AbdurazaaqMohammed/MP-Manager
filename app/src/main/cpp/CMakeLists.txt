@@ -1,5 +1,8 @@
 # Native zstd library (vendored official sources, BSD-licensed) plus the
 # JNI bridge used by ZstdBridge.java. Built for all configured ABIs.
+# Note: libmpio.so (mpio/mpio.c) is compiled for all 4 ABIs by the Gradle
+# `buildMpioNative` task via tools/build-mpio.py into generated jniLibs, so it is
+# intentionally excluded here to avoid duplicate packaging.
 cmake_minimum_required(VERSION 3.22.1)
 project(mp_zstd C)
 
