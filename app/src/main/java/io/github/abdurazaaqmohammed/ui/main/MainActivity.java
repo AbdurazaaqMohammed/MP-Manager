@@ -1360,9 +1360,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // inflation stays inside the click callbacks.
         handler.post(() -> {
             TextView currentFolderView = findViewById(R.id.currentFolderPath);
-            currentFolderView.setText(TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
+            uiHelper.applyFolderPath(currentFolderView, TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
             currentFolderView.setOnLongClickListener(v -> {
-                CopyUtil.copyToClipboard(this, ((TextView) v).getText());
+                CopyUtil.copyToClipboard(this, UIHelper.fullTextOf((TextView) v));
                 return false;
             });
             currentFolderView.setOnClickListener(v -> {
@@ -1373,7 +1373,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
                 EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
-                String currentPathText = ((TextView) v).getText().toString();
+                String currentPathText = UIHelper.fullTextOf((TextView) v);
                 input.setText(currentPathText);
                 LinearLayout container = new LinearLayout(this);
                 container.setOrientation(LinearLayout.VERTICAL);
@@ -2134,7 +2134,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public String shownPath() {
-        return this.<TextView>findViewById(R.id.currentFolderPath).getText().toString();
+        return UIHelper.fullTextOf(this.<TextView>findViewById(R.id.currentFolderPath));
+    }
+
+    public void refreshFolderPathDisplay() {
+        TextView currentFolderPath = findViewById(R.id.currentFolderPath);
+        if (currentFolderPath != null && uiHelper != null) {
+            uiHelper.applyFolderPath(currentFolderPath, UIHelper.fullTextOf(currentFolderPath));
+        }
     }
 
     @Override
@@ -3945,8 +3952,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 : (curr instanceof SafFile ? ((SafFile) curr).getDisplayPath() : curr.getPath())));
         handler.post(() -> {
             if (headerGeneration != folderHeaderGeneration.get()) return;
-            currentFolderPath.setText(path);
-            uiHelper.scrollTextView(currentFolderPath);
+            uiHelper.applyFolderPath(currentFolderPath, path);
             this.<TextView>findViewById(R.id.folderCount)
                     .setText(rss.getString(R.string.folders_files_x, finalFoldersCount, finalTotalCount));
         });
@@ -4044,8 +4050,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 if (headerGeneration != folderHeaderGeneration.get()) return;
                 TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-                currentFolderPath.setText(path);
-                uiHelper.scrollTextView(currentFolderPath);
+                uiHelper.applyFolderPath(currentFolderPath, path);
                 this.<TextView>findViewById(R.id.folderCount).setText(
                         new StringBuilder("Folders: ").append(finalFoldersCount).append(" Files: ")
                                 .append(files.size() - finalFoldersCount));
@@ -4056,8 +4061,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setCurrentFolderFromSelected(File curr, Set<File> files) {
         folderHeaderGeneration.incrementAndGet();
         TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-        currentFolderPath.setText(SafFile.displayPathOf(curr));
-        uiHelper.scrollTextView(currentFolderPath);
+        uiHelper.applyFolderPath(currentFolderPath, SafFile.displayPathOf(curr));
         int foldersCount = 0;
         for (File file : files)
             if (file.isDirectory())
