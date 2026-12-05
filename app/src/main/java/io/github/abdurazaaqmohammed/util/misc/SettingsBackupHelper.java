@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.util.misc;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
+
+import androidx.preference.PreferenceManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -13,34 +14,98 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+
+/**
+ * Full-fidelity JSON export & import for all user preferences across MP-Manager,
+ * discovering settings SharedPreferences files dynamically while filtering out
+ * transient Android/library/cache files and ensuring clean key restoration.
+ */
 public final class SettingsBackupHelper {
 
-    private static final String[] PREF_FILES = new String[]{
-            "io.github.abdurazaaqmohammed.MPManager_preferences",
+    private static final String CANONICAL_DEFAULT_PREF_KEY = "io.github.abdurazaaqmohammed.MPManager_preferences";
+    private static final String DEFAULT_ALIAS_KEY = "__default__";
+
+    private static final List<String> KNOWN_PREF_FILES = Arrays.asList(
             "set",
+            "open_with_prefs",
             "editor_prefs",
             "search_prefs",
             "advanced_symbol_prefs",
             "app_details_config",
-            "dexPref"
-    };
+            "dexPref",
+            "translation_prefs",
+            "smali_nav_menu_prefs",
+            "command_shell_prefs",
+            "custom_syntax_prefs",
+            "Aapt2Profiles",
+            "network_profiles",
+            "setedit_prefs",
+            "file_crypto_ui"
+    );
 
     private SettingsBackupHelper() {
     }
 
+    private static boolean isExcludedPrefFile(String name) {
+        if (name == null || name.isEmpty()) return true;
+        return name.startsWith("androidx.")
+                || name.startsWith("com.google.")
+                || name.startsWith("WebView")
+                || name.contains("cache")
+                || name.endsWith(".bak");
+    }
+
+    private static Set<String> discoverAllPrefNames(Context context, String defaultPrefName) {
+        Set<String> names = new LinkedHashSet<>();
+        names.add(defaultPrefName);
+        names.addAll(KNOWN_PREF_FILES);
+        try {
+            File dataDir = new File(context.getApplicationInfo().dataDir);
+            File prefsDir = new File(dataDir, "shared_prefs");
+            File[] files = prefsDir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f == null || !f.isFile()) continue;
+                    String fileName = f.getName();
+                    if (!fileName.endsWith(".xml")) continue;
+                    String prefName = fileName.substring(0, fileName.length() - 4);
+                    if (!isExcludedPrefFile(prefName)) {
+                        names.add(prefName);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return names;
+    }
+
+    private static boolean isDefaultPrefKey(String prefName, String activeDefaultName) {
+        return CANONICAL_DEFAULT_PREF_KEY.equals(prefName)
+                || DEFAULT_ALIAS_KEY.equals(prefName)
+                || (activeDefaultName != null && activeDefaultName.equals(prefName));
+    }
+
     public static String exportSettingsToJson(Context context) throws Exception {
         JSONObject root = new JSONObject();
-        root.put("version", 1);
+        root.put("version", 2);
         root.put("timestamp", System.currentTimeMillis());
 
+        String defaultPrefName = context.getPackageName() + "_preferences";
         JSONObject prefsObj = new JSONObject();
-        for (String prefName : PREF_FILES) {
-            SharedPreferences sp = prefName.equals("io.github.abdurazaaqmohammed.MPManager_preferences")
+
+        for (String prefName : discoverAllPrefNames(context, defaultPrefName)) {
+            boolean isDefault = isDefaultPrefKey(prefName, defaultPrefName);
+            SharedPreferences sp = isDefault
                     ? PreferenceManager.getDefaultSharedPreferences(context)
                     : context.getSharedPreferences(prefName, Context.MODE_PRIVATE);
 
@@ -51,7 +116,7 @@ public final class SettingsBackupHelper {
             for (Map.Entry<String, ?> entry : all.entrySet()) {
                 String key = entry.getKey();
                 Object val = entry.getValue();
-                if (val == null) continue;
+                if (key == null || val == null) continue;
 
                 JSONObject valWrapper = new JSONObject();
                 if (val instanceof Boolean) {
@@ -76,10 +141,14 @@ public final class SettingsBackupHelper {
                         if (item != null) arr.put(item.toString());
                     }
                     valWrapper.put("v", arr);
+                } else {
+                    continue;
                 }
                 singlePref.put(key, valWrapper);
             }
-            prefsObj.put(prefName, singlePref);
+            if (singlePref.length() > 0) {
+                prefsObj.put(isDefault ? CANONICAL_DEFAULT_PREF_KEY : prefName, singlePref);
+            }
         }
         root.put("shared_preferences", prefsObj);
         return root.toString(2);
@@ -98,17 +167,26 @@ public final class SettingsBackupHelper {
             throw new IllegalArgumentException("Invalid backup format: missing shared_preferences");
         }
 
+        String defaultPrefName = context.getPackageName() + "_preferences";
         JSONObject prefsObj = root.getJSONObject("shared_preferences");
         Iterator<String> prefKeys = prefsObj.keys();
         while (prefKeys.hasNext()) {
             String prefName = prefKeys.next();
-            JSONObject singlePref = prefsObj.getJSONObject(prefName);
+            if (isExcludedPrefFile(prefName)) continue;
 
-            SharedPreferences sp = prefName.equals("io.github.abdurazaaqmohammed.MPManager_preferences")
+            boolean isDefault = isDefaultPrefKey(prefName, defaultPrefName);
+            JSONObject singlePref = prefsObj.getJSONObject(prefName);
+            SharedPreferences sp = isDefault
                     ? PreferenceManager.getDefaultSharedPreferences(context)
                     : context.getSharedPreferences(prefName, Context.MODE_PRIVATE);
 
             SharedPreferences.Editor editor = sp.edit();
+            if (!isDefault) {
+                editor.clear();
+            } else {
+                clearConfigurableDefaultKeysBeforeImport(sp, editor);
+            }
+
             Iterator<String> keys = singlePref.keys();
             while (keys.hasNext()) {
                 String key = keys.next();
@@ -141,6 +219,28 @@ public final class SettingsBackupHelper {
                 }
             }
             editor.apply();
+        }
+    }
+
+    /**
+     * Removes dynamic bottom/selection bar & shortcut keys before re-applying JSON values so
+     * backups captured in default states properly restore defaults instead of keeping newer edits.
+     */
+    private static void clearConfigurableDefaultKeysBeforeImport(SharedPreferences sp,
+                                                                 SharedPreferences.Editor editor) {
+        List<String> keysToReset = new ArrayList<>();
+        for (String key : sp.getAll().keySet()) {
+            if (key == null) continue;
+            if (key.startsWith("bottom_bar_")
+                    || key.startsWith("bottom_shortcut_")
+                    || key.startsWith("bottom_selection_shortcut_")
+                    || key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)
+                    || key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
+                keysToReset.add(key);
+            }
+        }
+        for (String key : keysToReset) {
+            editor.remove(key);
         }
     }
 
