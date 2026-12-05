@@ -1279,12 +1279,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         final int bottomBarTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         final float[] bottomBarDownPos = new float[2];
         final boolean[] bottomBarSwipeTriggered = new boolean[1];
+        final boolean[] bottomBarCouldScrollLeftAtDown = new boolean[1];
+        final boolean[] bottomBarCouldScrollRightAtDown = new boolean[1];
         final float bottomBarSwipeDistance = 50 * getResources().getDisplayMetrics().density;
         bottomBarGestureDetector = new GestureDetectorCompat(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
                     public boolean onDown(@NonNull MotionEvent e) {
                         bottomBarSwipeTriggered[0] = false;
+                        bottomBarCouldScrollLeftAtDown[0] = bottomBarCanScrollHorizontally(-1);
+                        bottomBarCouldScrollRightAtDown[0] = bottomBarCanScrollHorizontally(1);
                         return true; // MUST return true to receive subsequent events
                     }
 
@@ -1299,27 +1303,42 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             openBookmarksDrawer();
                             return true;
                         }
+                        if (Math.abs(dx) > bottomBarSwipeDistance && Math.abs(dx) > Math.abs(dy)) {
+                            if (dx < 0 && !bottomBarCouldScrollRightAtDown[0]) {
+                                bottomBarSwipeTriggered[0] = true;
+                                openRightMenuDrawer();
+                                return true;
+                            }
+                            if (dx > 0 && !bottomBarCouldScrollLeftAtDown[0]) {
+                                bottomBarSwipeTriggered[0] = true;
+                                openSidebarDrawer();
+                                return true;
+                            }
+                        }
                         return false;
                     }
 
                     @Override
                     public boolean onFling(MotionEvent e1, @NonNull MotionEvent e2,
                                            float velocityX, float velocityY) {
-                        if (e1 == null) return false;
+                        if (e1 == null || bottomBarSwipeTriggered[0]) return false;
                         float dx = e2.getX() - e1.getX();
                         float dy = e1.getY() - e2.getY();
                         if (Math.abs(dx) > Math.abs(dy)) {
                             if (Math.abs(dx) > 50 && Math.abs(velocityX) > 200) {
-                                if (dx < 0 && velocityX < 0) {
+                                if (dx < 0 && velocityX < 0
+                                        && !bottomBarCouldScrollRightAtDown[0]) {
                                     // Let the bar scroll while it has content in
                                     // this direction; at its end, open the drawer.
-                                    if (bottomBarCanScrollHorizontally(1)) return false;
+                                    bottomBarSwipeTriggered[0] = true;
                                     openRightMenuDrawer();
-                                } else if (dx > 0 && velocityX > 0) {
-                                    if (bottomBarCanScrollHorizontally(-1)) return false;
+                                    return true;
+                                } else if (dx > 0 && velocityX > 0
+                                        && !bottomBarCouldScrollLeftAtDown[0]) {
+                                    bottomBarSwipeTriggered[0] = true;
                                     openSidebarDrawer();
+                                    return true;
                                 }
-                                return true;
                             }
                         } else if (!bottomBarSwipeTriggered[0]
                                 && dy > bottomBarSwipeDistance && velocityY < -200) {
@@ -1346,14 +1365,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     v.setPressed(false);
                 }
             }
-            boolean handled = bottomBarGestureDetector.onTouchEvent(event);
-            if (handled && action == MotionEvent.ACTION_UP && v.getId() != R.id.bottomBar) {
-                v.cancelLongPress();
-                v.setPressed(false);
-                return true;
-            }
             return v.getId() == R.id.bottomBar;
         };
+
+        BottomBarGestureScrollView bottomBarScroll = findViewById(R.id.bottomBarScroll);
+        bottomBarScroll.setGestureObserver(event -> {
+            bottomBarGestureDetector.onTouchEvent(event);
+            return bottomBarSwipeTriggered[0];
+        });
 
         LinearLayout bottomBar = findViewById(R.id.bottomBar);
         bottomBar.setOnTouchListener(bottomBarTouchListener);
