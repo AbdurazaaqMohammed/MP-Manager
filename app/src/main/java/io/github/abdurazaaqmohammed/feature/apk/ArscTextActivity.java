@@ -221,8 +221,18 @@ public class ArscTextActivity extends BaseActivity {
                 if (btnRedo != null) btnRedo.setEnabled(canRedo);
             }
 
-            public void onSaveRequested() {
-                applyText(null);
+            public void onReloadRequested() {
+                if (applyingText) return;
+                if (bufferDirty) {
+                    new MaterialAlertDialogBuilder(ArscTextActivity.this)
+                            .setTitle(R.string.unsaved_changes)
+                            .setMessage(R.string.hex_discard_unsaved)
+                            .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                loadBlockText();
             }
 
             public void onCloseRequested() {

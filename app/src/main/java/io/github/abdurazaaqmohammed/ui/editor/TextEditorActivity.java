@@ -1646,18 +1646,35 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
     @Override
-    public void onSaveRequested() {
-        // Mapped from the fragment's "Reload file" item: re-read the file from disk
+    public boolean supportsAxmlMode() {
+        return getCurrentTab() != null;
+    }
+
+    @Override
+    public void onReloadRequested() {
         EditorTab t = getCurrentTab();
         if (t == null || t.axml) return;
-        t.loaded = false;
-        t.content = null;
-        t.document = null;
-        // A restored unsaved snapshot must not short-circuit the reload.
-        t.pendingDecoded = null;
-        t.loading = false;
-        t.modified = false; // reloading discards the in-editor changes
-        loadTabContent(t);
+        Runnable perform = () -> {
+            t.loaded = false;
+            t.content = null;
+            t.document = null;
+            // A restored unsaved snapshot must not short-circuit the reload.
+            t.pendingDecoded = null;
+            t.loading = false;
+            t.modified = false; // reloading discards the in-editor changes
+            loadTabContent(t);
+            persistSession();
+        };
+        if (t.modified) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.unsaved_changes)
+                    .setMessage(R.string.hex_discard_unsaved)
+                    .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            perform.run();
+        }
     }
 
     @Override
