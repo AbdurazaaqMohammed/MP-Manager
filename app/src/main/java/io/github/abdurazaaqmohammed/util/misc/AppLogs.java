@@ -34,8 +34,8 @@ public class AppLogs {
     }
 
     public static File getLogsDir() {
-        String base = UiPrefs.appPathDir(appContext,
-                new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath());
+        String base = UiPrefs.logsDir(appContext, UiPrefs.appPathDir(appContext,
+                new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath()));
         File dir = new File(base, "logs");
         dir.mkdirs();
         return dir;

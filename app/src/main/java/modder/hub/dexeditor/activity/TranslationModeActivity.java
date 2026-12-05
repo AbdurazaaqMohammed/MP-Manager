@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -922,7 +921,7 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private File dictionaryDir() {
-        File dir = new File(new File(Environment.getExternalStorageDirectory(), UiPrefs.appPathDir(this, UiPrefs.defaultAppDir())), "dictionaries");
+        File dir = new File(UiPrefs.appPathDir(this, UiPrefs.defaultAppDir()), "dictionaries");
         return !dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory() ? null : dir;
     }
 
