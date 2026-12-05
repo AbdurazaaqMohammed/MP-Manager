@@ -2665,10 +2665,16 @@ public class FileOpener {
             Extensions.showMessage(context, R.string.cannot_open_permission_denied);
             return;
         }
-        Extensions.showMessage(context, R.string.reading_with_elevated_access);
+        // Copying through the privileged backend can take a while for large
+        // files, but finishes near-instantly for small ones. Show the notice
+        // only when staging is still running after a short delay, and retract
+        // it as soon as the copy settles.
+        Runnable stagedNotice = () -> Extensions.showMessage(context, R.string.reading_with_elevated_access);
+        context.handler.postDelayed(stagedNotice, 600);
         AppExecutors.io().execute(() -> {
             try {
                 File staged = PrivilegeManager.Staging.stageForRead(context, file.getAbsolutePath());
+                context.handler.removeCallbacks(stagedNotice);
                 context.handler.post(() -> {
                     try {
                         cb.onReady(staged);
@@ -2677,9 +2683,25 @@ public class FileOpener {
                     }
                 });
             } catch (Exception e) {
+                context.handler.removeCallbacks(stagedNotice);
                 context.handler.post(() -> new ErrorUtil(context).showError(e));
             }
         });
+    }
+
+    /** True when staging this file routes through Shizuku rather than root. */
+    private boolean stagedViaShizuku(File original) {
+        try {
+            return PrivilegeManager.active(context) == PrivilegeManager.Backend.SHIZUKU
+                    && PrivilegeManager.Files.needsElevated(context, original.getAbsolutePath());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private int stagedOpenedMessage(File original) {
+        if (SafFs.isSaf(original)) return R.string.opened_from_provider;
+        return stagedViaShizuku(original) ? R.string.opened_with_shizuku : R.string.opened_with_root;
     }
 
     private Intent rootAwareEditorIntent(File readable, File original) {
@@ -2689,8 +2711,7 @@ public class FileOpener {
             i.putExtra("rootOriginalPath", original.getAbsolutePath());
             // The editor saves through PrivilegeManager.Staging.writeBack, which streams a
             // provider path back into its document; say so instead of "root".
-            Extensions.showMessage(context, SafFs.isSaf(original)
-                    ? R.string.opened_from_provider : R.string.opened_with_root);
+            Extensions.showMessage(context, stagedOpenedMessage(original));
         }
         return i;
     }
@@ -2731,7 +2752,7 @@ public class FileOpener {
         }
         if (!readable.getAbsolutePath().equals(orig.getAbsolutePath())) {
             i.putExtra("rootOriginalPath", orig.getAbsolutePath());
-            Extensions.showMessage(context, R.string.opened_with_root);
+            Extensions.showMessage(context, stagedOpenedMessage(orig));
         }
         context.startActivity(i);
         notifyFileOpened(readable);
@@ -2771,7 +2792,7 @@ public class FileOpener {
             }
             if (!readable.getAbsolutePath().equals(file.getAbsolutePath())) {
                 i.putExtra("rootOriginalPath", file.getAbsolutePath());
-                Extensions.showMessage(context, R.string.opened_with_root);
+                Extensions.showMessage(context, stagedOpenedMessage(file));
             }
             context.startActivity(i);
             notifyFileOpened(readable);

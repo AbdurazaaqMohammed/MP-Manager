@@ -166,6 +166,16 @@ public final class UiPrefs {
         return def;
     }
 
+    /** Logs directory override; falls back to {@code <app dir>/logs} when unset. */
+    public static String logsDir(Context context, String def) {
+        try {
+            String p = PreferenceManager.getDefaultSharedPreferences(context).getString("logs_dir", "");
+            if (p != null && !p.trim().isEmpty()) return p.trim();
+        } catch (Exception ignored) {
+        }
+        return def;
+    }
+
     /** Default working directory base ("MP Manager" on the sdcard). */
     public static String defaultAppDir() {
         return new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath();
