@@ -120,6 +120,8 @@ dependencies {
     // et al.) in static initializers, which is missing below API 26 otherwise.
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     implementation 'org.antlr:antlr-runtime:3.5.2'
+    // Last detector line supporting Android API 23 without newer platform APIs.
+    implementation 'com.github.albfernandez:juniversalchardet:2.0.4'
     implementation files('libs/bin-zip.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'

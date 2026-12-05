@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_encoding_reload_warning">Reload from disk using the selected encoding? Unsaved changes will be discarded after the file loads successfully.</string>
+    <string name="editor_encoding_reload_failed">Could not read the file with this encoding. The current text was kept.</string>
+    <string name="editor_encoding_unrepresentable">Cannot save as %1$s: some characters cannot be represented. Choose UTF-8 or another encoding. The file was not changed.</string>
+    <string name="editor_encoding_detection_hint">Detection is a best guess for files without a BOM. Reload changes how the original bytes are read; Set encoding changes the format used by the next save.</string>
+</resources>

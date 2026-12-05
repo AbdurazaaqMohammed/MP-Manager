@@ -135,7 +135,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public static final int TYPE_SMALI = 0;
     public static final int TYPE_JAVA = 1;
 
-    private static final String[] CHARSETS = { "UTF-8", "UTF-16", "UTF-16BE", "UTF-16LE", "US-ASCII", "ISO-8859-1", "GBK", "Big5" };
     private static final String[] LINEBREAKS = { "LF (\\n)", "CRLF (\\r\\n)", "CR (\\r)" };
 
     public static final String[] SYMBOLS = {
@@ -264,7 +263,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private int type = TYPE_TEXT;
     private boolean isSmali = false;
     private String initialContentText;
-    private String currentCharset = "UTF-8";
     private boolean saved = true;
     private boolean axml = false;
     /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
@@ -1984,6 +1982,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             icns.add(R.drawable.baseline_text_snippet_24);
         }
         for (int i = 0; i < opts.size(); i++) {
+            if ((i == 1 || i == 2) && (!(getActivity() instanceof TextEditorActivity)
+                    || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
             popupMenu.getMenu().add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
         }
         popupMenu.setOnMenuItemClickListener(item -> {
@@ -2671,12 +2671,25 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showCharsetDialog(boolean reload) {
+        if (!(getActivity() instanceof TextEditorActivity)) return;
+        TextEditorActivity activity = (TextEditorActivity) getActivity();
+        io.github.abdurazaaqmohammed.util.misc.TextFileEncoding current = activity.getTextFileEncoding();
+        if (current == null) return;
+        List<io.github.abdurazaaqmohammed.util.misc.TextFileEncoding> encodings =
+                io.github.abdurazaaqmohammed.util.misc.TextFileEncoding.choices();
+        if (!encodings.contains(current)) encodings.add(0, current);
+        String[] labels = new String[encodings.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setItems(CHARSETS, (dialog, which) -> {
-                    currentCharset = CHARSETS[which];
-                    Extensions.showMessage(requireActivity(), getString(R.string.encoding_set_to, currentCharset));
+                .setSingleChoiceItems(labels, encodings.indexOf(current), (dialog, which) -> {
+                    dialog.dismiss();
+                    activity.changeTextFileEncoding(encodings.get(which), reload);
                 })
+                .setNeutralButton(R.string.info, (dialog, which) -> new MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.editor_encoding_detection_hint)
+                        .setPositiveButton(android.R.string.ok, null).show())
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
