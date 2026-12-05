@@ -180,6 +180,7 @@ public class CompareDexActivity extends BaseActivity {
     private RecyclerView classListView;
     private RecyclerView diffListView;
     private DiffSelectionOverlayView selectionOverlay;
+    private DiffMinimapScrollerView diffMinimapView;
     private int selectionHighlightColor = 0x668C7BB8;
     private TreeAdapter treeAdapter;
     private DiffAdapter diffAdapter;
@@ -291,6 +292,10 @@ public class CompareDexActivity extends BaseActivity {
         selectionOverlay = findViewById(R.id.dex_diff_selection_overlay);
         if (selectionOverlay != null) {
             selectionOverlay.attach(diffListView, createSelectionHost());
+        }
+        diffMinimapView = findViewById(R.id.dex_diff_minimap);
+        if (diffMinimapView != null && diffListView != null) {
+            diffMinimapView.attach(diffListView);
         }
 
         setupSearchBar();
@@ -840,8 +845,14 @@ public class CompareDexActivity extends BaseActivity {
                     horizontalScrollX = 0;
                     applyHorizontalScroll(0);
                     diffPositions.clear();
+                    List<DiffRow.Tag> tags = new ArrayList<>(diffLines.size());
                     for (int i = 0; i < diffLines.size(); i++) {
-                        if (diffLines.get(i).tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
+                        DiffRow.Tag tag = diffLines.get(i).tag;
+                        tags.add(tag);
+                        if (tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
+                    }
+                    if (diffMinimapView != null) {
+                        diffMinimapView.setDiffTags(tags);
                     }
                     diffAdapter.setUnified(isUnified());
                     diffAdapter.notifyDataSetChanged();
