@@ -667,6 +667,10 @@ public class RootManager {
     }
 
     public String getOwner(String path) {
+        MpioServeClient.ExtendedStat ext = NativeRootManager.rootStatExtended(context, path);
+        if (ext != null && ext.exists() && ext.owner() != null && !ext.owner().isEmpty()) {
+            return ext.owner() + ":" + (ext.group() == null ? "" : ext.group());
+        }
         ShellResult result = executeFs("stat -c %U:%G " + ShellQuote.escapeShellArg(path), 30);
         return result.isSuccess() ? result.output().trim() : null;
     }
@@ -689,6 +693,10 @@ public class RootManager {
         if (!isChmodModeValid(mode)) {
             throw new IOException("Invalid chmod mode: " + mode + ". Must be 3-4 octal digits (e.g. 755, 0644)");
         }
+        if (NativeRootManager.rootChmod(context, path, mode, false)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = execute("chmod " + mode + " " + ShellQuote.escapeShellArg(path));
         if (!result.isSuccess()) throw new IOException("chmod failed: " + result.error());
     }
@@ -702,6 +710,10 @@ public class RootManager {
     public void chmodFs(String path, String mode) throws IOException {
         if (!isChmodModeValid(mode)) {
             throw new IOException("Invalid chmod mode: " + mode + ". Must be 3-4 octal digits (e.g. 755, 0644)");
+        }
+        if (NativeRootManager.rootChmod(context, path, mode, false)) {
+            invalidateListCache();
+            return;
         }
         ShellResult result = executeFs("chmod " + mode + " -- " + ShellQuote.escapeShellArg(emulatedAlias(path)), 30);
         if (!result.isSuccess()) {
@@ -725,11 +737,19 @@ public class RootManager {
             }
             arg = owner;
         }
+        if (NativeRootManager.rootChown(context, path, owner, group, false)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = execute("chown " + arg + " " + ShellQuote.escapeShellArg(path));
         if (!result.isSuccess()) throw new IOException("chown failed: " + result.error());
     }
 
     public void mkdir(String path) throws IOException {
+        if (NativeRootManager.rootMkdir(context, path)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = executeFs("mkdir -p " + ShellQuote.escapeShellArg(path), 30);
         if (!result.isSuccess()) throw new IOException("mkdir failed: " + result.error());
         invalidateListCache();
@@ -828,6 +848,11 @@ public class RootManager {
      * not a failure: the filesystem is the truth, not the exit code.
      */
     public void rename(String oldPath, String newPath, TransferControl control) throws IOException {
+        if (control != null) control.checkpoint();
+        if (NativeRootManager.rootRename(context, oldPath, newPath)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = executeFs("mv " + ShellQuote.escapeShellArg(oldPath) + " " + ShellQuote.escapeShellArg(newPath),
                 3600, null, control);
         if (!result.isSuccess() && !(isGone(oldPath) && exists(newPath))) {
@@ -1317,12 +1342,20 @@ public class RootManager {
     }
 
     public void touch(String path) throws IOException {
+        if (NativeRootManager.rootTouch(context, path, -1L)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = executeFs("touch " + ShellQuote.escapeShellArg(path), 30);
         if (!result.isSuccess()) throw new IOException("touch failed: " + result.error());
         invalidateListCache();
     }
 
     public void ln(String target, String link) throws IOException {
+        if (NativeRootManager.rootSymlink(context, target, link, true)) {
+            invalidateListCache();
+            return;
+        }
         ShellResult result = executeFs("ln -sf " + ShellQuote.escapeShellArg(target) + " " + ShellQuote.escapeShellArg(link), 30);
         if (!result.isSuccess()) throw new IOException("ln failed: " + result.error());
         invalidateListCache();
@@ -2256,6 +2289,11 @@ public class RootManager {
         if (srcPath == null || !srcPath.startsWith("/")) {
             throw new IOException("Refusing to read non-absolute path");
         }
+        // Virtual filesystems report st_size==0 in fstat, so stream regular files via mpio RD first.
+        if (!srcPath.startsWith("/proc/") && !srcPath.startsWith("/sys/") && !srcPath.startsWith("/dev/")) {
+            long nativeRead = NativeRootManager.rootStreamRead(context, srcPath, out, maxBytes);
+            if (nativeRead >= 0L) return nativeRead;
+        }
         // No upfront stat and no size refusal here: the stat cost one extra su
         // spawn per read, and the cap is enforced while streaming below.
         Process process = null;
@@ -2325,6 +2363,10 @@ public class RootManager {
         }
         if (localSrc.length() > MAX_STAGE_BYTES) {
             throw new IOException("File too large to write back (" + localSrc.length() + " bytes)");
+        }
+        if (NativeRootManager.rootStreamWrite(context, localSrc, dstPath)) {
+            invalidateListCache();
+            return;
         }
         Process process = null;
         try {

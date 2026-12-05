@@ -463,16 +463,61 @@ public final class AccessManager {
         if (ops == null || ops.isEmpty()) return;
         Backend backend = active(context);
         if (backend == Backend.ROOT) {
-            RootManager.getInstance(context).moveAll(ops, progress, control);
+            try {
+                boolean ok = NativeRootManager.moveBatch(context, ops,
+                        (filesDone, bytesDone, currentItem) -> {
+                            if (progress != null) {
+                                progress.onProgress((int) Math.min(Integer.MAX_VALUE, filesDone),
+                                        bytesDone, currentItem);
+                            }
+                        }, control);
+                if (!ok) throw new NativeCopyException("Native move batch did not complete");
+                return;
+            } catch (TransferCancelledException | NativeCopyException e) {
+                throw e;
+            } catch (IOException unavailable) {
+                RootManager.getInstance(context).moveAll(ops, progress, control);
+            } finally {
+                RootManager.getInstance(context).invalidateListCache();
+            }
             return;
         }
         if (backend == Backend.SHIZUKU) {
+            if (ShizukuShell.isGranted()) {
+                try {
+                    boolean ok = NativeRootManager.shizukuMoveBatch(context, ops,
+                            (filesDone, bytesDone, currentItem) -> {
+                                if (progress != null) {
+                                    progress.onProgress((int) Math.min(Integer.MAX_VALUE, filesDone),
+                                            bytesDone, currentItem);
+                                }
+                            }, control);
+                    if (ok) {
+                        for (CopyOp op : ops) {
+                            ShizukuListingCache.invalidateTree(op.src);
+                            ShizukuListingCache.invalidateTree(op.dest);
+                        }
+                        return;
+                    }
+                } catch (TransferCancelledException | NativeCopyException e) {
+                    for (CopyOp op : ops) {
+                        ShizukuListingCache.invalidateTree(op.src);
+                        ShizukuListingCache.invalidateTree(op.dest);
+                    }
+                    throw e;
+                } catch (IOException ignored) {
+                }
+            }
             ShizukuManager.moveAll(context, ops, progress, control);
             return;
         }
+        int files = 0;
+        long bytes = 0L;
         for (CopyOp op : ops) {
-            move(context, op.src, op.dest, false);
-            if (progress != null) progress.onProgress(Math.max(0, op.files), Math.max(0L, op.bytes));
+            move(context, op.src, op.dest, false, control);
+            files += Math.max(0, op.files);
+            bytes += Math.max(0L, op.bytes);
+            if (progress != null) progress.onProgress(files, bytes, op.dest);
         }
     }
 
@@ -537,54 +582,48 @@ public final class AccessManager {
         if (ops == null || ops.isEmpty()) return;
         Backend backend = active(context);
         if (backend == Backend.ROOT) {
-            // High-performance Native I/O Daemon (mpio) path:
-            int completedFiles = 0;
-            long completedBytes = 0L;
-            int completedOps = 0;
+            // Single-process Native I/O Daemon (mpio copy --list) batch path:
             try {
-                for (CopyOp op : ops) {
-                    if (control != null) control.checkpoint();
-                    final int baseFiles = completedFiles;
-                    final long baseBytes = completedBytes;
-                    final long[] itemDone = {0L, 0L};
-                    boolean success = NativeRootManager.copy(context, op.src, op.dest,
-                            (filesDone, bytesDone, currentItem) -> {
-                                itemDone[0] = filesDone;
-                                itemDone[1] = bytesDone;
-                                if (progress != null) {
-                                    progress.onProgress(baseFiles + (int) Math.min(Integer.MAX_VALUE, filesDone),
-                                            baseBytes + bytesDone);
-                                }
-                            }, control);
-                    if (!success) throw new NativeCopyException("Native copy did not complete: " + op.src);
-                    completedFiles += (int) Math.min(Integer.MAX_VALUE, itemDone[0]);
-                    completedBytes += itemDone[1];
-                    completedOps++;
-                }
+                boolean success = NativeRootManager.copyBatch(context, ops,
+                        (filesDone, bytesDone, currentItem) -> {
+                            if (progress != null) {
+                                progress.onProgress((int) Math.min(Integer.MAX_VALUE, filesDone),
+                                        bytesDone, currentItem);
+                            }
+                        }, control);
+                if (!success) throw new NativeCopyException("Native copy batch did not complete");
                 return;
             } catch (TransferCancelledException | NativeCopyException e) {
                 // An I/O failure is not a missing tool. Never hide it by copying
                 // the whole batch again (or letting a partial copy look complete).
                 throw e;
             } catch (IOException unavailable) {
-                // Only extraction/process startup can fall back, and only for
-                // items not already copied successfully.
-                final int baseFiles = completedFiles;
-                final long baseBytes = completedBytes;
-                ShellProgress.Listener relay = progress == null ? null : new ShellProgress.Listener() {
-                    @Override public void onProgress(int filesDone, long bytesDone) {
-                        progress.onProgress(baseFiles + filesDone, baseBytes + bytesDone);
-                    }
-                    @Override public void onFailure() { progress.onFailure(); }
-                    @Override public void onPid(int pid) { progress.onPid(pid); }
-                };
-                RootManager.getInstance(context).copyAllPreserving(ops.subList(completedOps, ops.size()), relay, control);
+                RootManager.getInstance(context).copyAllPreserving(ops, progress, control);
             } finally {
                 RootManager.getInstance(context).invalidateListCache();
             }
             return;
         }
         if (backend == Backend.SHIZUKU) {
+            if (ShizukuShell.isGranted()) {
+                try {
+                    boolean success = NativeRootManager.shizukuCopyBatch(context, ops,
+                            (filesDone, bytesDone, currentItem) -> {
+                                if (progress != null) {
+                                    progress.onProgress((int) Math.min(Integer.MAX_VALUE, filesDone),
+                                            bytesDone, currentItem);
+                                }
+                            }, control);
+                    if (success) {
+                        for (CopyOp op : ops) ShizukuListingCache.invalidateTree(op.dest);
+                        return;
+                    }
+                } catch (TransferCancelledException | NativeCopyException e) {
+                    for (CopyOp op : ops) ShizukuListingCache.invalidateTree(op.dest);
+                    throw e;
+                } catch (IOException ignored) {
+                }
+            }
             ShizukuManager.copyAllPreserving(context, ops, progress, control);
             return;
         }
@@ -688,6 +727,19 @@ public final class AccessManager {
                 return;
             }
             if (backend == Backend.SHIZUKU) {
+                if (ShizukuShell.isGranted()) {
+                    try {
+                        NativeRootManager.shizukuDelete(context, paths, (itemsDone, bytesDone, currentItem) -> {
+                            if (progress != null) progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
+                        }, control);
+                        for (String p : paths) ShizukuListingCache.invalidateTree(p);
+                        return;
+                    } catch (TransferCancelledException | NativeDeleteException failed) {
+                        for (String p : paths) ShizukuListingCache.invalidateTree(p);
+                        throw failed;
+                    } catch (IOException ignored) {
+                    }
+                }
                 ShizukuManager.deleteTree(context, paths, progress, control);
                 return;
             }
@@ -810,6 +862,7 @@ public final class AccessManager {
         try {
             Backend backend = active(context);
             if (backend == Backend.ROOT) {
+                if (NativeRootManager.rootTouch(context, path, millis)) return true;
                 long secs = millis / 1000L;
                 return RootManager.getInstance(context)
                         .execute("touch -d @" + secs + " " + ShellQuote.escapeShellArg(path), 10)
@@ -1153,6 +1206,7 @@ public final class AccessManager {
             }
             Backend backend = active(context);
             if (backend == Backend.ROOT) {
+                if (NativeRootManager.rootTouch(context, dstAbs, t)) return;
                 RootManager rm = RootManager.getInstance(context);
                 long secs = t / 1000L;
                 rm.execute("touch -d @" + secs + " " + ShellQuote.escapeShellArg(dstAbs), 10);

@@ -1,17 +1,15 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
-import io.github.abdurazaaqmohammed.privilege.internal.NativeCopyProcess;
-
+import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.NativeDeleteException;
-import io.github.abdurazaaqmohammed.privilege.internal.NativeProcess;
-import io.github.abdurazaaqmohammed.privilege.internal.NativeScanResult;
-import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.SharedStorageCompat;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import android.content.Context;
@@ -24,32 +22,48 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.nio.charset.StandardCharsets;
-import java.io.OutputStream;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
- * Manages the native I/O daemon (mpio) for root-level file operations.
- * Operates similarly to MT Manager's mtio daemon to deliver high performance
- * and granular progress updates when operating across protected paths (/data/data,
- * /data/user/0) and external storage (/data/media/0).
+ * Manages the native I/O daemon (libmpio.so) across Root, Shizuku (shell uid 2000),
+ * and local non-root modes, providing fast persistent serve I/O, zero-copy batch
+ * transfers with disk-synced progress, native search/grep, and single-pass hashing.
  */
 public final class NativeRootManager {
 
     private static final String BIN_NAME = "mpio";
+    private static final String JNI_LIB_NAME = "libmpio.so";
     private static volatile String cachedMpioPath = null;
     private static final Object extractLock = new Object();
-    private static final Object serveInitLock = new Object();
-    private static volatile MpioServeClient serveClient;
-    private static volatile MpioServeClient sizeServeClient;
-    private static final Object sizeServeInitLock = new Object();
+
+    private static final class ClientGroup {
+        final Object lock = new Object();
+        volatile MpioServeClient main;
+        volatile MpioServeClient size;
+        volatile MpioServeClient find;
+
+        void resetAll() {
+            if (main != null) main.reset();
+            if (size != null) size.reset();
+            if (find != null) find.reset();
+        }
+    }
+
+    private static final ClientGroup ROOT_CLIENTS = new ClientGroup();
+    private static final ClientGroup SHIZUKU_CLIENTS = new ClientGroup();
+    private static final ClientGroup LOCAL_CLIENTS = new ClientGroup();
 
     public static final long DIR_SIZE_TIMED_OUT = -2L;
 
@@ -60,36 +74,65 @@ public final class NativeRootManager {
         void onProgress(long filesDone, long bytesDone, String currentItem);
     }
 
-    private static MpioServeClient createServeClient(Context context) {
-        final Context app = context.getApplicationContext();
-        return new MpioServeClient(globalNs -> {
-            String cmd = "exec " + ShellQuote.escapeShellArg(getMpioPath(app)) + " serve";
-            return new ProcessBuilder(RootManager.suCommandForNs(app, cmd, globalNs))
-                    .redirectErrorStream(false)
-                    .start();
-        });
+    private enum Channel { ROOT, SHIZUKU, LOCAL }
+
+    private static MpioServeClient getClient(Context context, ClientGroup group, Channel ch, int slot) {
+        if (context == null) return null;
+        MpioServeClient cur = slot == 0 ? group.main : (slot == 1 ? group.size : group.find);
+        if (cur != null) return cur;
+        synchronized (group.lock) {
+            cur = slot == 0 ? group.main : (slot == 1 ? group.size : group.find);
+            if (cur != null) return cur;
+            final Context app = context.getApplicationContext();
+            MpioServeClient.DaemonLauncher launcher = switch (ch) {
+                case ROOT -> globalNs -> {
+                    String cmd = "exec " + ShellQuote.escapeShellArg(getMpioPath(app)) + " serve";
+                    return new ProcessBuilder(RootManager.suCommandForNs(app, cmd, globalNs))
+                            .redirectErrorStream(false)
+                            .start();
+                };
+                case SHIZUKU -> globalNs -> {
+                    if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
+                    String cmd = "exec " + ShellQuote.escapeShellArg(getMpioPath(app)) + " serve";
+                    return ShizukuShell.startInteractiveProcess(cmd);
+                };
+                case LOCAL -> globalNs ->
+                        new ProcessBuilder(getMpioPath(app), "serve")
+                                .redirectErrorStream(false)
+                                .start();
+            };
+            cur = new MpioServeClient(launcher);
+            if (slot == 0) group.main = cur;
+            else if (slot == 1) group.size = cur;
+            else group.find = cur;
+            return cur;
+        }
     }
 
-    private static MpioServeClient getServeClient(Context context) {
-        if (serveClient == null && context != null) {
-            synchronized (serveInitLock) {
-                if (serveClient == null) {
-                    serveClient = createServeClient(context);
-                }
-            }
-        }
-        return serveClient;
+    private static boolean useGlobalNs(Context context, Channel ch) {
+        return ch == Channel.ROOT && RootManager.getInstance(context).prefersGlobalNs();
     }
 
-    private static MpioServeClient getSizeServeClient(Context context) {
-        if (sizeServeClient == null && context != null) {
-            synchronized (sizeServeInitLock) {
-                if (sizeServeClient == null) {
-                    sizeServeClient = createServeClient(context);
-                }
+    private static Channel resolveChannel(Context context) {
+        if (context != null) {
+            RootManager rm = RootManager.getInstance(context);
+            WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
+            if (mode == WorkingModePrefs.WorkingMode.ROOT && rm.isRootAvailable()) {
+                return Channel.ROOT;
+            }
+            if (mode == WorkingModePrefs.WorkingMode.SHIZUKU && ShizukuShell.isGranted()) {
+                return Channel.SHIZUKU;
             }
         }
-        return sizeServeClient;
+        return Channel.LOCAL;
+    }
+
+    private static ClientGroup groupFor(Channel ch) {
+        return switch (ch) {
+            case ROOT -> ROOT_CLIENTS;
+            case SHIZUKU -> SHIZUKU_CLIENTS;
+            case LOCAL -> LOCAL_CLIENTS;
+        };
     }
 
     /**
@@ -97,38 +140,78 @@ public final class NativeRootManager {
      * Returns {@code null} when the daemon is unavailable, lacks {@code serve},
      * or cannot open {@code dirPath}.
      */
-    public static java.io.File[] listDir(Context context, String dirPath) {
+    public static File[] listDir(Context context, String dirPath) {
         if (context == null) return null;
         RootManager rm = RootManager.getInstance(context);
         if (!rm.isRootAvailable()) return null;
-        MpioServeClient client = getServeClient(context);
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
         if (client == null || client.isUnsupported()) return null;
         return client.listDir(dirPath, rm.prefersGlobalNs());
     }
 
     /**
-     * Stats a single path via the persistent {@code mpio serve} daemon.
+     * Lists directory entries via Shizuku's persistent {@code mpio serve} process,
+     * converting entries to {@link ShizukuFile} for Shizuku pipeline compatibility.
+     */
+    public static File[] shizukuListDir(Context context, String dirPath) {
+        if (context == null || dirPath == null || !ShizukuShell.isGranted()) return null;
+        MpioServeClient client = getClient(context, SHIZUKU_CLIENTS, Channel.SHIZUKU, 0);
+        if (client == null || client.isUnsupported()) return null;
+        File[] raw = client.listDir(dirPath, false);
+        if (raw == null) return null;
+        ShizukuFile[] out = new ShizukuFile[raw.length];
+        for (int i = 0; i < raw.length; i++) {
+            File f = raw[i];
+            if (f instanceof RootFile rf) {
+                out[i] = new ShizukuFile(rf.getAbsolutePath(), rf.isDirectory(), rf.length(),
+                        rf.lastModified(), rf.isLink(), rf.getRootMode(), true);
+            } else {
+                out[i] = new ShizukuFile(f.getAbsolutePath(), f.isDirectory(), f.length(),
+                        f.lastModified(), false, null, true);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Stats a single path via the persistent {@code mpio serve} root daemon.
      * Returns {@code null} when the daemon is unavailable or permission requires fallback.
      */
     public static RootManager.RootEntry stat(Context context, String path) {
         if (context == null) return null;
         RootManager rm = RootManager.getInstance(context);
         if (!rm.isRootAvailable()) return null;
-        MpioServeClient client = getServeClient(context);
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
         if (client == null || client.isUnsupported()) return null;
         return client.stat(path, rm.prefersGlobalNs());
     }
 
-    /** Tears down both persistent {@code mpio serve} processes so the next call starts fresh. */
+    /** Tears down persistent {@code mpio serve} processes so the next call starts fresh. */
     public static void resetServe() {
-        MpioServeClient client = serveClient;
-        if (client != null) client.reset();
-        MpioServeClient sizes = sizeServeClient;
-        if (sizes != null) sizes.reset();
+        ROOT_CLIENTS.resetAll();
+        SHIZUKU_CLIENTS.resetAll();
+        LOCAL_CLIENTS.resetAll();
+    }
+
+    /** Tears down Shizuku {@code mpio serve} processes when Shizuku binder dies. */
+    public static void resetShizukuServe() {
+        SHIZUKU_CLIENTS.resetAll();
+    }
+
+    /** Returns true when {@code libmpio.so} (or fallback binary) is executable on this device. */
+    public static boolean hasNativeBinary(Context context) {
+        if (context == null) return false;
+        try {
+            String path = getMpioPath(context);
+            return path != null && new File(path).canExecute();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
-     * Extracts and returns the executable path of mpio on device storage.
+     * Returns the executable path of {@code libmpio.so} (preferring {@code nativeLibraryDir},
+     * which SELinux allows executing across Root, Shizuku, and app UID on Android 10+).
      */
     public static String getMpioPath(Context context) throws IOException {
         if (cachedMpioPath != null) {
@@ -141,16 +224,33 @@ public final class NativeRootManager {
                 File f = new File(cachedMpioPath);
                 if (f.exists() && f.canExecute()) return cachedMpioPath;
             }
+            String nativeDir = context.getApplicationInfo() != null ? context.getApplicationInfo().nativeLibraryDir : null;
+            if (nativeDir != null && !nativeDir.isEmpty()) {
+                File jniBin = new File(nativeDir, JNI_LIB_NAME);
+                if (jniBin.isFile() && jniBin.canExecute()) {
+                    cachedMpioPath = jniBin.getAbsolutePath();
+                    return cachedMpioPath;
+                }
+            }
+
+            // Legacy asset fallback (with version stamp so we do not re-extract every launch).
             File internalDir = new File(context.getFilesDir(), "bin");
             if (!internalDir.isDirectory() && !internalDir.mkdirs()) {
                 throw new IOException("Cannot create native tools directory: " + internalDir);
             }
             File mpioBin = new File(internalDir, BIN_NAME);
+            File verFile = new File(internalDir, "mpio.ver");
+            String expectedVer = Integer.toString(BuildConfig.VERSION_CODE);
+            if (mpioBin.isFile() && mpioBin.canExecute() && matchesVersion(verFile, expectedVer)) {
+                cachedMpioPath = mpioBin.getAbsolutePath();
+                return cachedMpioPath;
+            }
 
             String preferredAbi = "arm64-v8a";
             if (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) {
                 for (String abi : Build.SUPPORTED_ABIS) {
-                    if ("arm64-v8a".equals(abi) || "armeabi-v7a".equals(abi) || "x86_64".equals(abi) || "x86".equals(abi)) {
+                    if ("arm64-v8a".equals(abi) || "armeabi-v7a".equals(abi)
+                            || "x86_64".equals(abi) || "x86".equals(abi)) {
                         preferredAbi = abi;
                         break;
                     }
@@ -158,8 +258,6 @@ public final class NativeRootManager {
             }
 
             String assetPath = "bin/" + preferredAbi + "/" + BIN_NAME;
-            // Once per app process, atomically install the current APK's helper.
-            // Binary length is not a version: a same-size bug fix must replace it too.
             File temporary = File.createTempFile("mpio-", ".tmp", internalDir);
             try {
                 try (InputStream in = context.getAssets().open(assetPath);
@@ -173,7 +271,11 @@ public final class NativeRootManager {
                 }
                 if (temporary.length() == 0 || !temporary.setExecutable(true, false)
                         || !temporary.setReadable(true, false) || !temporary.renameTo(mpioBin)) {
-                    throw new IOException("Cannot install native copy helper: " + mpioBin);
+                    throw new IOException("Cannot install native helper: " + mpioBin);
+                }
+                try (FileOutputStream vout = new FileOutputStream(verFile)) {
+                    vout.write(expectedVer.getBytes(StandardCharsets.UTF_8));
+                } catch (IOException ignored) {
                 }
             } finally {
                 if (temporary.exists()) temporary.delete();
@@ -184,9 +286,143 @@ public final class NativeRootManager {
         }
     }
 
+    private static boolean matchesVersion(File verFile, String expected) {
+        if (!verFile.isFile()) return false;
+        try {
+            byte[] data = new byte[(int) Math.min(64L, verFile.length())];
+            try (InputStream in = new java.io.FileInputStream(verFile)) {
+                int n = in.read(data);
+                return n > 0 && expected.equals(new String(data, 0, n, StandardCharsets.UTF_8).trim());
+            }
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    // ---- serve v3 operations (Root, Shizuku, Local) ------------------------
+
+    public static MpioServeClient.ExtendedStat rootStatExtended(Context context, String path) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return null;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return null;
+        return client.statExtended(path, RootManager.getInstance(context).prefersGlobalNs());
+    }
+
+    public static boolean rootRename(Context context, String oldPath, String newPath) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.rename(oldPath, newPath, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static boolean rootMkdir(Context context, String path) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.mkdir(path, null, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static boolean rootTouch(Context context, String path, long mtimeMs) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.touch(path, mtimeMs, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static boolean rootSymlink(Context context, String target, String linkPath, boolean force) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.symlink(target, linkPath, force, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static boolean rootChmod(Context context, String path, String modeOctal, boolean recursive) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.chmod(path, modeOctal, recursive, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static boolean rootChown(Context context, String path, String owner, String group, boolean recursive) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.chown(path, owner, group, recursive, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static long rootStreamRead(Context context, String srcPath, OutputStream out, long maxBytes) {
+        if (context == null || srcPath == null || out == null
+                || !RootManager.getInstance(context).isRootAvailable()) return -1L;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return -1L;
+        return client.readBytes(srcPath, out, maxBytes, RootManager.getInstance(context).prefersGlobalNs());
+    }
+
+    public static boolean rootStreamWrite(Context context, File localSrc, String dstPath) {
+        if (context == null || !RootManager.getInstance(context).isRootAvailable()) return false;
+        MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 0);
+        if (client == null || client.isUnsupported()) return false;
+        return client.writeBytes(localSrc, dstPath, RootManager.getInstance(context).prefersGlobalNs()) == 0;
+    }
+
+    public static MpioServeClient.DiskSpace statvfs(Context context, String path) {
+        if (context == null || path == null || path.isEmpty()) return null;
+        Channel ch = resolveChannel(context);
+        MpioServeClient client = getClient(context, groupFor(ch), ch, 0);
+        if (client == null || client.isUnsupported()) return null;
+        MpioServeClient.DiskSpace ds = client.statvfs(path, useGlobalNs(context, ch));
+        if (ds == null && ch != Channel.LOCAL) {
+            MpioServeClient local = getClient(context, LOCAL_CLIENTS, Channel.LOCAL, 0);
+            if (local != null && !local.isUnsupported()) return local.statvfs(path, false);
+        }
+        return ds;
+    }
+
     /**
-     * Executes native fast scan via root for a single path. Returns Measure (files, bytes).
+     * Single-pass native file hashing (CRC32, MD5, SHA-1, SHA-256, SHA-512) working
+     * across Root, Shizuku, and local app-accessible files. Returns {@code null} when unavailable.
      */
+    public static Map<String, String> hashAll(Context context, String path) {
+        if (context == null || path == null || path.isEmpty()) return null;
+        Channel ch = resolveChannel(context);
+        MpioServeClient client = getClient(context, groupFor(ch), ch, 1);
+        MpioServeClient.HashResult hr = (client != null && !client.isUnsupported())
+                ? client.hashFile(path, useGlobalNs(context, ch)) : null;
+        if (hr == null && ch != Channel.LOCAL) {
+            MpioServeClient local = getClient(context, LOCAL_CLIENTS, Channel.LOCAL, 1);
+            if (local != null && !local.isUnsupported()) hr = local.hashFile(path, false);
+        }
+        if (hr == null) return null;
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("MD5", hr.md5());
+        out.put("SHA-1", hr.sha1());
+        out.put("SHA-256", hr.sha256());
+        out.put("SHA-512", hr.sha512());
+        out.put("CRC32", hr.crc32());
+        return out;
+    }
+
+    /**
+     * Native file search & content grep routed across Root, Shizuku, or local mode.
+     * Returns false when native search cannot run (e.g. invalid POSIX regex or unavailable daemon).
+     */
+    public static boolean find(Context context, String dir, String query, int flags, String textInside,
+                               long minSize, long maxSize, int maxResults,
+                               Consumer<MpioServeClient.FindEntry> onHit, BooleanSupplier isCancelled) {
+        if (context == null || dir == null || dir.isEmpty()) return false;
+        Channel ch = resolveChannel(context);
+        MpioServeClient client = getClient(context, groupFor(ch), ch, 2);
+        if (client != null && !client.isUnsupported()) {
+            if (client.find(dir, query, flags, textInside, minSize, maxSize, maxResults,
+                    useGlobalNs(context, ch), onHit, isCancelled)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---- Scan & folder sizing ----------------------------------------------
+
     public static FileUtils.Measure scan(Context context, String path) {
         if (path == null) return null;
         List<String> paths = new ArrayList<>();
@@ -195,9 +431,6 @@ public final class NativeRootManager {
         return set != null ? set.total : null;
     }
 
-    /**
-     * Executes native fast scan via root for multiple paths. Returns MeasureSet.
-     */
     public static FileUtils.MeasureSet scan(Context context, List<String> paths) {
         if (paths == null || paths.isEmpty()) return null;
         NativeScanResult result = scanStats(context, paths, null, 120_000);
@@ -217,7 +450,7 @@ public final class NativeRootManager {
         if (context != null && path != null && control == null && timeoutMs > 0 && timeoutMs <= 10_000L) {
             RootManager rm = RootManager.getInstance(context);
             if (rm.isRootAvailable()) {
-                MpioServeClient client = getSizeServeClient(context);
+                MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 1);
                 if (client != null && !client.isUnsupported()) {
                     MpioServeClient.ServeDirStats fast = client.dirStats(path, rm.prefersGlobalNs(), timeoutMs);
                     if (fast != null) {
@@ -236,34 +469,35 @@ public final class NativeRootManager {
         return result == null ? null : result.items;
     }
 
-    /**
-     * Measures a single folder size through the persistent {@code mpio serve} v2 pipe
-     * without spawning a shell. Returns bytes ({@code >= 0}), {@link #DIR_SIZE_TIMED_OUT},
-     * or {@code -1} on failure/unavailability.
-     */
     public static long dirSize(Context context, String path, long timeoutMs) {
         if (context == null || path == null || path.isEmpty()) return -1L;
-        RootManager rm = RootManager.getInstance(context);
-        if (!rm.isRootAvailable()) return -1L;
-        MpioServeClient client = getSizeServeClient(context);
+        Channel ch = resolveChannel(context);
+        if (ch == Channel.ROOT) {
+            MpioServeClient client = getClient(context, ROOT_CLIENTS, Channel.ROOT, 1);
+            if (client != null && !client.isUnsupported()) {
+                MpioServeClient.ServeDirStats fast = client.dirStats(path, useGlobalNs(context, ch), timeoutMs);
+                if (fast != null) {
+                    if (fast.timedOut()) return DIR_SIZE_TIMED_OUT;
+                    return fast.isCompleteMeasure() ? fast.bytes() : -1L;
+                }
+            }
+            DirectoryStats fallback = stats(context, path, null, timeoutMs);
+            if (fallback != null && (fallback.complete() || fallback.files() > 0 || fallback.folders() > 0)) {
+                return fallback.bytes();
+            }
+            return -1L;
+        }
+        MpioServeClient client = getClient(context, groupFor(ch), ch, 1);
         if (client != null && !client.isUnsupported()) {
-            MpioServeClient.ServeDirStats fast = client.dirStats(path, rm.prefersGlobalNs(), timeoutMs);
+            MpioServeClient.ServeDirStats fast = client.dirStats(path, false, timeoutMs);
             if (fast != null) {
                 if (fast.timedOut()) return DIR_SIZE_TIMED_OUT;
                 return fast.isCompleteMeasure() ? fast.bytes() : -1L;
             }
         }
-        DirectoryStats fallback = stats(context, path, null, timeoutMs);
-        if (fallback != null && (fallback.complete() || fallback.files() > 0 || fallback.folders() > 0)) {
-            return fallback.bytes();
-        }
         return -1L;
     }
 
-    /**
-     * Measures a batch of folder sizes in one persistent {@code mpio serve} v2 round-trip,
-     * falling back to a single {@code mpio scan --list} process only for legacy binaries.
-     */
     public static BatchSizeResult measureSizesBatch(Context context, List<String> paths,
                                                     long perItemMs, long totalTimeoutMs) {
         return measureSizesBatch(context, paths, perItemMs, totalTimeoutMs, null);
@@ -278,15 +512,11 @@ public final class NativeRootManager {
         if (context == null || paths == null || paths.isEmpty()) {
             return new BatchSizeResult(sizes, timedOut, failed);
         }
-        RootManager rm = RootManager.getInstance(context);
-        if (!rm.isRootAvailable()) {
-            failed.addAll(paths);
-            return new BatchSizeResult(sizes, timedOut, failed);
-        }
-        MpioServeClient client = getSizeServeClient(context);
+        Channel ch = resolveChannel(context);
+        MpioServeClient client = getClient(context, groupFor(ch), ch, 1);
         if (client != null && !client.isUnsupported()) {
             Map<String, MpioServeClient.ServeDirStats> fast =
-                    client.dirSizesBatch(paths, rm.prefersGlobalNs(), perItemMs, totalTimeoutMs,
+                    client.dirSizesBatch(paths, useGlobalNs(context, ch), perItemMs, totalTimeoutMs,
                             onItemReady == null ? null : (path, item) -> {
                                 if (item != null && !item.timedOut() && item.isCompleteMeasure()) {
                                     onItemReady.accept(path, item.bytes());
@@ -308,28 +538,32 @@ public final class NativeRootManager {
                 return new BatchSizeResult(sizes, timedOut, failed);
             }
         }
-        NativeScanResult result = scanStats(context, paths, null, totalTimeoutMs);
-        if (result != null) {
-            for (int i = 0; i < paths.size() && i < result.items.size(); i++) {
-                DirectoryStats item = result.items.get(i);
-                if (item.complete()) {
-                    sizes.put(paths.get(i), item.bytes());
-                } else {
-                    failed.add(paths.get(i));
+        if (ch == Channel.ROOT) {
+            NativeScanResult result = scanStats(context, paths, null, totalTimeoutMs);
+            if (result != null) {
+                for (int i = 0; i < paths.size() && i < result.items.size(); i++) {
+                    DirectoryStats item = result.items.get(i);
+                    if (item.complete()) {
+                        sizes.put(paths.get(i), item.bytes());
+                    } else {
+                        failed.add(paths.get(i));
+                    }
                 }
+                return new BatchSizeResult(sizes, timedOut, failed);
             }
-        } else {
-            timedOut.addAll(paths);
         }
+        failed.addAll(paths);
         return new BatchSizeResult(sizes, timedOut, failed);
     }
 
-    /** One native traversal per sibling, in one persistent query; keyed by the original pane paths. */
+    /** One native traversal per sibling, in one persistent query; works in Root, Shizuku, and Local modes. */
     public static Map<String, Long> sizes(Context context, List<String> paths, long timeoutMs) {
         long perItemMs = paths == null || paths.isEmpty() ? timeoutMs
                 : Math.max(1200L, Math.min(timeoutMs, 3500L));
         return measureSizesBatch(context, paths, perItemMs, timeoutMs).sizes();
     }
+
+    // ---- List writing helpers ----------------------------------------------
 
     private static File writePaths(Context context, List<String> paths) throws IOException {
         File list = File.createTempFile("mpio-paths-", ".list", context.getCacheDir());
@@ -338,6 +572,61 @@ public final class NativeRootManager {
                 if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) throw new IOException("Invalid native path");
                 output.write(path.getBytes(StandardCharsets.UTF_8));
                 output.write(0);
+            }
+            return list;
+        } catch (IOException error) { list.delete(); throw error; }
+    }
+
+    private static File writeCopyList(Context context, List<CopyOp> ops) throws IOException {
+        File list = File.createTempFile("mpio-copy-", ".list", context.getCacheDir());
+        int count = 0;
+        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
+            for (CopyOp op : ops) {
+                if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
+                        || op.dest.isEmpty() || op.src.equals(op.dest)
+                        || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
+                    continue;
+                }
+                output.write(op.src.getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                output.write(op.dest.getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                count++;
+            }
+            if (count == 0) {
+                list.delete();
+                return null;
+            }
+            return list;
+        } catch (IOException error) { list.delete(); throw error; }
+    }
+
+    private static File writeMoveList(Context context, List<CopyOp> ops) throws IOException {
+        File list = File.createTempFile("mpio-move-", ".list", context.getCacheDir());
+        int count = 0;
+        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
+            for (CopyOp op : ops) {
+                if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
+                        || op.dest.isEmpty() || op.src.equals(op.dest)
+                        || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
+                    continue;
+                }
+                if (PathGuards.isPathBlocked(op.src)) {
+                    throw new IOException("Blocked: refusing to move protected path: " + op.src);
+                }
+                output.write(op.src.getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                output.write(op.dest.getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                output.write(Integer.toString(Math.max(1, op.files)).getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                output.write(Long.toString(Math.max(0L, op.bytes)).getBytes(StandardCharsets.UTF_8));
+                output.write(0);
+                count++;
+            }
+            if (count == 0) {
+                list.delete();
+                return null;
             }
             return list;
         } catch (IOException error) { list.delete(); throw error; }
@@ -415,9 +704,14 @@ public final class NativeRootManager {
         } catch (Exception ignored) {}
     }
 
-    /**
-     * Executes native recursive copy via root with streaming progress and cancellation.
-     */
+    private static void shizukuSignal(String command) {
+        try {
+            ShizukuShell.exec(command, 10);
+        } catch (Exception ignored) {}
+    }
+
+    // ---- Batch & single transfers (Root + Shizuku) -------------------------
+
     public static boolean copy(Context context, String src, String dest,
                                ProgressCallback callback, TransferControl control) throws IOException {
         if (control != null) control.checkpoint();
@@ -427,21 +721,87 @@ public final class NativeRootManager {
         String[] cmd = RootManager.suCommandForFs(context, shellCmd);
         Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress, control,
-                signal -> {
-                    Process signalProcess = Runtime.getRuntime().exec(RootManager.suCommandForFs(context, signal));
-                    try {
-                        if (!NativeProcess.await(signalProcess, 10_000)) signalProcess.destroy();
-                    } finally {
-                        if (NativeProcess.isAlive(signalProcess)) signalProcess.destroy();
-                    }
-                });
+                sig -> signal(context, sig));
     }
 
-    /**
-     * Executes native recursive delete via root with streaming progress and cancellation.
-     */
+    public static boolean copyBatch(Context context, List<CopyOp> ops,
+                                    ProgressCallback callback, TransferControl control) throws IOException {
+        if (ops == null || ops.isEmpty()) return true;
+        if (control != null) control.checkpoint();
+        File list = writeCopyList(context, ops);
+        if (list == null) return true;
+        try {
+            String mpio = getMpioPath(context);
+            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                    + " copy --list " + ShellQuote.escapeShellArg(list.getPath());
+            Process process = new ProcessBuilder(RootManager.suCommandForFs(context, shellCmd))
+                    .redirectErrorStream(true).start();
+            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                    control, sig -> signal(context, sig));
+        } finally {
+            list.delete();
+        }
+    }
+
+    public static boolean moveBatch(Context context, List<CopyOp> ops,
+                                    ProgressCallback callback, TransferControl control) throws IOException {
+        if (ops == null || ops.isEmpty()) return true;
+        if (control != null) control.checkpoint();
+        File list = writeMoveList(context, ops);
+        if (list == null) return true;
+        try {
+            String mpio = getMpioPath(context);
+            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                    + " move --list " + ShellQuote.escapeShellArg(list.getPath());
+            Process process = new ProcessBuilder(RootManager.suCommandForFs(context, shellCmd))
+                    .redirectErrorStream(true).start();
+            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                    control, sig -> signal(context, sig));
+        } finally {
+            list.delete();
+        }
+    }
+
+    public static boolean shizukuCopyBatch(Context context, List<CopyOp> ops,
+                                           ProgressCallback callback, TransferControl control) throws IOException {
+        if (ops == null || ops.isEmpty()) return true;
+        if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
+        if (control != null) control.checkpoint();
+        File list = writeCopyList(context, ops);
+        if (list == null) return true;
+        try {
+            String mpio = getMpioPath(context);
+            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                    + " copy --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
+            Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                    control, NativeRootManager::shizukuSignal);
+        } finally {
+            list.delete();
+        }
+    }
+
+    public static boolean shizukuMoveBatch(Context context, List<CopyOp> ops,
+                                           ProgressCallback callback, TransferControl control) throws IOException {
+        if (ops == null || ops.isEmpty()) return true;
+        if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
+        if (control != null) control.checkpoint();
+        File list = writeMoveList(context, ops);
+        if (list == null) return true;
+        try {
+            String mpio = getMpioPath(context);
+            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                    + " move --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
+            Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                    control, NativeRootManager::shizukuSignal);
+        } finally {
+            list.delete();
+        }
+    }
+
     public static boolean delete(Context context, String path,
-                                  ProgressCallback callback, TransferControl control) throws IOException {
+                                 ProgressCallback callback, TransferControl control) throws IOException {
         return delete(context, Collections.singletonList(path), callback, control);
     }
 
@@ -489,6 +849,25 @@ public final class NativeRootManager {
             throw new NativeDeleteException("Cannot continue deletion after " + done[0] + " entries", unavailable);
         } finally {
             if (list != null) list.delete();
+        }
+    }
+
+    public static boolean shizukuDelete(Context context, List<String> paths,
+                                        ProgressCallback callback, TransferControl control) throws IOException {
+        if (paths == null || paths.isEmpty()) return true;
+        if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
+        for (String path : paths) {
+            if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
+        }
+        File list = writePaths(context, paths);
+        try {
+            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(getMpioPath(context))
+                    + " delete --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
+            Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+            return NativeCopyProcess.runDelete(process, callback == null ? null : callback::onProgress,
+                    control, NativeRootManager::shizukuSignal);
+        } finally {
+            list.delete();
         }
     }
 }

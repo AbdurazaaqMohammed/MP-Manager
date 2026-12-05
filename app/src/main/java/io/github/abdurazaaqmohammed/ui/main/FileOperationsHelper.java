@@ -359,8 +359,16 @@ public class FileOperationsHelper {
 
             @Override
             public void onProgress(int filesDone, long bytesDone) {
+                onProgress(filesDone, bytesDone, null);
+            }
+
+            @Override
+            public void onProgress(int filesDone, long bytesDone, String currentItem) {
                 if (totalFiles > 0) pm.setProgress(Math.min(fileOffset + filesDone, totalFiles), totalFiles);
                 if (totalBytes > 0) pm.setBytes(Math.min(byteOffset + bytesDone, totalBytes), totalBytes);
+                if (currentItem != null && !currentItem.isEmpty()) {
+                    pm.setFile(new File(currentItem));
+                }
                 if (ops == null || ops.isEmpty()) return;
                 int show = 0;
                 long boundary = Math.max(1, ops.get(0).files);
@@ -372,7 +380,9 @@ public class FileOperationsHelper {
                 current = show;
                 CopyOp op = ops.get(show);
                 pm.setPaths(op.src, op.dest);
-                pm.setFile(new File(op.dest));
+                if (currentItem == null || currentItem.isEmpty()) {
+                    pm.setFile(new File(op.dest));
+                }
                 if (poller != null) {
                     long before = 0L;
                     for (int i = 0; i < show; i++) before += Math.max(0L, ops.get(i).bytes);
@@ -602,7 +612,11 @@ public class FileOperationsHelper {
                 opFiles += im.files;
             }
             if (!ops.isEmpty()) {
-                DestSizePoller poller = newPoller(totalBytes);
+                PrivilegeManager.Backend moveBackend = PrivilegeManager.Files.active(context);
+                boolean mpioHandlesMove = moveBackend == PrivilegeManager.Backend.ROOT
+                        || (moveBackend == PrivilegeManager.Backend.SHIZUKU
+                            && PrivilegeManager.Native.hasNativeBinary(context));
+                DestSizePoller poller = mpioHandlesMove ? null : newPoller(totalBytes);
                 try {
                     if (listener != null) {
                         listener.onFile(new File(ops.get(0).src), new File(ops.get(0).dest));
@@ -1118,11 +1132,14 @@ public class FileOperationsHelper {
                 opFiles += im.files;
             }
             if (!ops.isEmpty()) {
-                // mpio already reports every written chunk. Sampling a raw
+                // mpio already reports every disk-synced chunk. Sampling a raw
                 // /data/media copy through FUSE can return stale sizes and race
                 // those counters, making the bar jump backwards.
-                DestSizePoller poller = useElevated && PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.ROOT
-                        ? null : newPoller(totalBytes);
+                PrivilegeManager.Backend copyBackend = PrivilegeManager.Files.active(context);
+                boolean mpioHandlesCopy = copyBackend == PrivilegeManager.Backend.ROOT
+                        || (copyBackend == PrivilegeManager.Backend.SHIZUKU
+                            && PrivilegeManager.Native.hasNativeBinary(context));
+                DestSizePoller poller = mpioHandlesCopy ? null : newPoller(totalBytes);
                 try {
                     if (listener != null) {
                         listener.onFile(new File(ops.get(0).src), new File(ops.get(0).dest));

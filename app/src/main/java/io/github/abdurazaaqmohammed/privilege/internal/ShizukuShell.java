@@ -63,6 +63,7 @@ public final class ShizukuShell {
                 Shizuku.addBinderDeadListener(() -> {
                     Log.d(TAG, "binder dead");
                     ShizukuListingCache.clearAll();
+                    NativeRootManager.resetShizukuServe();
                     shutdownPool();
                 });
             }
