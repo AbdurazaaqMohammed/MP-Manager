@@ -64,6 +64,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -756,6 +757,8 @@ public class ImageEditActivity extends BaseActivity {
                     reloadPreview();
                     resetCropToFull();
                     updateInfo();
+                    EditorLongPressHints.showMinimizeOnlyHint(
+                            ImageEditActivity.this, "image_editor", R.string.image_editor);
                 });
             } catch (Exception e) {
                 pm.dismiss();

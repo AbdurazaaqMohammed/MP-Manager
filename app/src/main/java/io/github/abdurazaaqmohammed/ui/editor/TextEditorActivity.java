@@ -171,6 +171,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             // error next to the file actually being opened.
             handleIntent(getIntent());
         }
+        EditorLongPressHints.showIfNeeded(this, "text_editor", R.string.text_editor,
+                EditorLongPressHints.minimizeHint(),
+                EditorLongPressHints.hint(R.string.lp_target_save, R.string.lp_action_save_copy),
+                EditorLongPressHints.translateHint());
     }
 
     @Override

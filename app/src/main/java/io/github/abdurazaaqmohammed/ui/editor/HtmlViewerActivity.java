@@ -234,6 +234,7 @@ public class HtmlViewerActivity extends BaseActivity {
         try {
             webView.getSettings().setAllowFileAccess(true);
             webView.loadUrl(encodeFileUri(dir) + "/" + Uri.encode(file.getName()));
+            EditorLongPressHints.showMinimizeOnlyHint(this, "html_viewer", R.string.html_viewer);
         } catch (Exception e) {
             new ErrorUtil(this).showError(e);
         }

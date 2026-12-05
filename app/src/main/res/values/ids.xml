@@ -19,4 +19,6 @@
     <!-- View tags for toolbar overflow long-press minimize wiring -->
     <item name="tag_overflow_button_long_press" type="id" />
     <item name="tag_overflow_touch_hooked" type="id" />
+    <!-- One-shot per-visit guard tag for EditorLongPressHints -->
+    <item name="tag_long_press_hint_shown" type="id" />
 </resources>

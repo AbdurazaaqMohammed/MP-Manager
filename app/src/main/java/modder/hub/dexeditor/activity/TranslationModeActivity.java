@@ -71,6 +71,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -568,6 +569,10 @@ public class TranslationModeActivity extends BaseActivity {
         }
         if (strings.isEmpty()) {
             showError(getString(emptyErrorRes));
+        } else {
+            EditorLongPressHints.showIfNeeded(this, "translation_mode", R.string.translation_mode,
+                    EditorLongPressHints.minimizeHint(),
+                    EditorLongPressHints.hint(R.string.lp_target_translation_row, R.string.lp_action_translation_multi_select));
         }
     }
 

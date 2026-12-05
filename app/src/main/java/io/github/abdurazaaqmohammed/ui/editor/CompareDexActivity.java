@@ -683,6 +683,9 @@ public class CompareDexActivity extends BaseActivity {
                     allClasses.addAll(differences);
                     applyFilter();
                     progressBar.setVisibility(View.GONE);
+                    EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -747,6 +750,9 @@ public class CompareDexActivity extends BaseActivity {
                     allClasses.addAll(list);
                     applyFilter();
                     progressBar.setVisibility(View.GONE);
+                    EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {

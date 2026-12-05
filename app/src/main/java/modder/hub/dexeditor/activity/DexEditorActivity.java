@@ -118,6 +118,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -3371,6 +3372,11 @@ public class DexEditorActivity extends BaseActivity {
                         if (retainedView.editorVisible && retainedView.selectedTab >= 0
                                 && retainedView.selectedTab < tabs.size()) showEditor(retainedView.selectedTab);
                         else if (openTabRequested < 0) showTreeView();
+                        EditorLongPressHints.showIfNeeded(DexEditorActivity.this, "dex_editor", R.string.dex_editor_plus,
+                                EditorLongPressHints.minimizeHint(),
+                                EditorLongPressHints.hint(R.string.lp_target_class_header, R.string.lp_action_class_menu),
+                                EditorLongPressHints.hint(R.string.lp_target_method_header, R.string.lp_action_select_method),
+                                EditorLongPressHints.translateHint());
                     } catch (Exception e) {
                         handleUiThreadError(e);
                     }

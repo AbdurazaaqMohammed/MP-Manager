@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -361,6 +362,9 @@ public class ArscTextActivity extends BaseActivity {
                     }
                 }
                 Extensions.showMessage(this, entryCount + " entries");
+                EditorLongPressHints.showIfNeeded(ArscTextActivity.this, "arsc_text", R.string.arsc_editor,
+                        EditorLongPressHints.minimizeHint(),
+                        EditorLongPressHints.translateHint());
             });
         });
     }

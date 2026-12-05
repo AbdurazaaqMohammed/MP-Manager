@@ -456,6 +456,9 @@ public class HexEditorActivity extends BaseActivity {
                 recycler.post(() -> setCursor(Math.min(initialOffset, Math.max(0, size - 1)), true));
             }
         }
+        EditorLongPressHints.showIfNeeded(this, "hex_editor", R.string.hex_editor,
+                EditorLongPressHints.minimizeHint(),
+                EditorLongPressHints.hint(R.string.lp_target_hex_byte, R.string.lp_action_hex_select));
     }
 
     private void setupSearch() {

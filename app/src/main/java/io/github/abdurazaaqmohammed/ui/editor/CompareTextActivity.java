@@ -208,6 +208,8 @@ public class CompareTextActivity extends BaseActivity {
                     applyFilter();
                     progressBar.setVisibility(View.GONE);
                     diffContainer.setVisibility(View.VISIBLE);
+                    EditorLongPressHints.showMinimizeOnlyHint(
+                            CompareTextActivity.this, "compare_text", R.string.compare_text);
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {

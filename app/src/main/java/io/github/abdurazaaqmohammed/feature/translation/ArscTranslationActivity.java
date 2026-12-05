@@ -40,6 +40,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -208,6 +209,9 @@ public class ArscTranslationActivity extends BaseActivity {
                     updateToolbarSubtitle();
                     if (entries.isEmpty()) {
                         Extensions.showMessage(this, getString(R.string.arsc_translation_no_strings));
+                    } else {
+                        EditorLongPressHints.showMinimizeOnlyHint(
+                                ArscTranslationActivity.this, "arsc_translation", R.string.translation_mode);
                     }
                 });
             } catch (Exception e) {

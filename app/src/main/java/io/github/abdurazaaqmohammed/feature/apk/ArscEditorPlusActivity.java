@@ -43,6 +43,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -772,6 +773,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     historyAdapter.refresh();
                     if (MODE_QUERIER.equals(mode)) {
                         ArscQuerier.showDialog(this);
+                    } else {
+                        EditorLongPressHints.showIfNeeded(ArscEditorPlusActivity.this,
+                                "arsc_editor_plus", R.string.arsc_editor_plus,
+                                EditorLongPressHints.minimizeHint(),
+                                EditorLongPressHints.hint(R.string.lp_target_arsc_plus_item, R.string.lp_action_arsc_plus_item));
                     }
                 });
             } catch (Exception e) {

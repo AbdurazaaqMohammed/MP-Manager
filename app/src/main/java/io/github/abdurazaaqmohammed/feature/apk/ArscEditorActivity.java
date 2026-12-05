@@ -31,6 +31,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
@@ -241,6 +242,9 @@ public class ArscEditorActivity extends BaseActivity {
                     stack.clear();
                     stack.push(new Root());
                     render(true);
+                    EditorLongPressHints.showIfNeeded(ArscEditorActivity.this, "arsc_editor", R.string.arsc_editor,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_config_row, R.string.lp_action_config_menu));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {

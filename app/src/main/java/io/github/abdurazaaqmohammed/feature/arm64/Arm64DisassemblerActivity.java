@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1408,6 +1409,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         if (t != null) t.select();
                         parkedSelectedTab = 0;
                     }
+                    EditorLongPressHints.showIfNeeded(Arm64DisassemblerActivity.this,
+                            "arm64_disassembler", R.string.arm64_disassembler,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_save, R.string.lp_action_review_patches),
+                            EditorLongPressHints.hint(R.string.lp_target_elf_rows, R.string.lp_action_elf_rows));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
