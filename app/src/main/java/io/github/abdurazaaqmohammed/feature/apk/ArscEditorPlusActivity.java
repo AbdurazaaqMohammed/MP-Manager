@@ -1200,11 +1200,17 @@ public class ArscEditorPlusActivity extends BaseActivity {
             } else if (itemId == R.id.action_search_in_type) {
                 openSearchDialog(node.key);
                 return true;
+            } else if (itemId == R.id.action_copy_config) {
+                ArscConfigUi.promptCopyConfig(this, data, tb, this::onConfigMutated);
+                return true;
+            } else if (itemId == R.id.action_rename_config) {
+                ArscConfigUi.promptRenameConfig(this, data, tb, this::onConfigMutated);
+                return true;
             } else if (itemId == R.id.action_export_config) {
                 exportEntriesNow(ArscData.resourcesOf(tb));
                 return true;
             } else if (itemId == R.id.action_delete_config) {
-                confirmDeleteConfig(tb);
+                ArscConfigUi.confirmDeleteConfig(this, data, tb, this::onConfigMutated);
                 return true;
             }
             return false;
@@ -1213,25 +1219,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
         menu.show();
     }
 
-
-    private void confirmDeleteConfig(TypeBlock tb) {
-        String label = ArscData.configLabel(tb);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.deletex, label))
-                .setMessage(R.string.delete_entry_info)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.delete, (d, w) -> {
-                    int n = data.deleteTypeBlock(tb);
-                    if (n > 0) {
-                        markDirty();
-                        rebuildTree();
-                        refreshStrings();
-                        historyAdapter.refresh();
-                        Extensions.showMessage(this, getString(R.string.deleted_x_entries, n));
-                    } else {
-                        Extensions.showMessage(this, R.string.nothing_deleted);
-                    }
-                }).show();
+    private void onConfigMutated() {
+        markDirty();
+        rebuildTree();
+        refreshStrings();
+        historyAdapter.refresh();
     }
 
     private void openTypeInfo(ArscData.Node node) {

@@ -2842,4 +2842,14 @@
     <string name="symlink_created">تم إنشاء الرابط الرمزي</string>
     <string name="symlink_create_failed">تعذر إنشاء الرابط الرمزي</string>
     <string name="symlink_exists">الوجهة موجودة بالفعل</string>
+    <string name="copy_config">نسخ التهيئة (Config)</string>
+    <string name="rename_config">إعادة تسمية التهيئة (Config)</string>
+    <string name="arsc_config_qualifiers_hint">التهيئة أو المحددات (مثل string-fr أو fr أو default)</string>
+    <string name="arsc_invalid_qualifiers">محددات غير صالحة: %1$s</string>
+    <string name="arsc_config_same">التهيئة الهدف مطابقة للحالية</string>
+    <string name="arsc_config_exists_merge">%1$s موجودة بالفعل. هل تريد دمج العناصر بداخلها؟</string>
+    <string name="arsc_merge">دمج</string>
+    <string name="arsc_copied_config_x">تم نسخ التهيئة إلى %1$s</string>
+    <string name="arsc_renamed_config_x">تمت إعادة تسمية التهيئة إلى %1$s</string>
+    <string name="arsc_deleted_config_x">تم حذف التهيئة %1$s</string>
 </resources>

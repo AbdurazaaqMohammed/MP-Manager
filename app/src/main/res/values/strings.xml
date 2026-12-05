@@ -2915,4 +2915,14 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="symlink_created">Symlink created</string>
     <string name="symlink_create_failed">Failed to create symlink</string>
     <string name="symlink_exists">Destination already exists</string>
+    <string name="copy_config">Copy config</string>
+    <string name="rename_config">Rename config</string>
+    <string name="arsc_config_qualifiers_hint">Config or qualifiers (e.g. string-fr, fr, default)</string>
+    <string name="arsc_invalid_qualifiers">Invalid qualifiers: %1$s</string>
+    <string name="arsc_config_same">Target configuration is unchanged</string>
+    <string name="arsc_config_exists_merge">%1$s already exists. Merge entries into it?</string>
+    <string name="arsc_merge">Merge</string>
+    <string name="arsc_copied_config_x">Copied config to %1$s</string>
+    <string name="arsc_renamed_config_x">Renamed config to %1$s</string>
+    <string name="arsc_deleted_config_x">Deleted config %1$s</string>
 </resources>
