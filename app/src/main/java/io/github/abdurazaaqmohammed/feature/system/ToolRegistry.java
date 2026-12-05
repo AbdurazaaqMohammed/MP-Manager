@@ -43,8 +43,6 @@ public final class ToolRegistry {
                     R.drawable.cloud_download_24px, R.string.cat_network, "tools", true, false),
             new Definition("wifi", R.string.wifi_manager, R.string.wifi_subtitle,
                     R.drawable.wifi_24px, R.string.cat_network, "plugins", false, false),
-            new Definition("adb", R.string.adb_browser, R.string.adb_browser_subtitle,
-                    R.drawable.terminal_24px, R.string.cat_network, null, false, false),
             new Definition("mcp_server", R.string.mcp_server, R.string.mcp_subtitle,
                     R.drawable.code_24px, R.string.cat_network, "plugins", true, false),
             new Definition("sqlite_editor", R.string.sqlite_viewer, R.string.tool_sqlite_subtitle,
