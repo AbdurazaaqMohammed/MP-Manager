@@ -1468,11 +1468,6 @@ public class SettingsController {
         AutoCompleteTextView installerSourceTv = root.findViewById(R.id.installerSourceTv);
         View installerCustomPkgLayout = root.findViewById(R.id.installerCustomPkgLayout);
         TextInputEditText installerCustomPkgEt = root.findViewById(R.id.installerCustomPkgEt);
-        MaterialSwitch installAllowTestToggle = root.findViewById(R.id.installAllowTestToggle);
-        MaterialSwitch installAllowDowngradeToggle = root.findViewById(R.id.installAllowDowngradeToggle);
-        MaterialSwitch installGrantAllToggle = root.findViewById(R.id.installGrantAllToggle);
-        MaterialSwitch installBypassLowTargetToggle = root.findViewById(R.id.installBypassLowTargetToggle);
-        MaterialSwitch installAllUsersToggle = root.findViewById(R.id.installAllUsersToggle);
         MaterialSwitch rootFileOpsToggle = root.findViewById(R.id.rootFileOpsToggle);
         MaterialSwitch shizukuFileOpsToggle = root.findViewById(R.id.shizukuFileOpsToggle);
         MaterialSwitch rootExtractorToggle = root.findViewById(R.id.rootExtractorToggle);
@@ -1700,17 +1695,6 @@ public class SettingsController {
                 settings.edit().putString("installer_custom_pkg", v).apply();
             }
         });
-
-        installAllowTestToggle.setChecked(settings.getBoolean("install_allow_test", false));
-        installAllowTestToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_allow_test", checked).apply());
-        installAllowDowngradeToggle.setChecked(settings.getBoolean("install_allow_downgrade", false));
-        installAllowDowngradeToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_allow_downgrade", checked).apply());
-        installGrantAllToggle.setChecked(settings.getBoolean("install_grant_all", false));
-        installGrantAllToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_grant_all", checked).apply());
-        installBypassLowTargetToggle.setChecked(settings.getBoolean("install_bypass_low_target", false));
-        installBypassLowTargetToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_bypass_low_target", checked).apply());
-        installAllUsersToggle.setChecked(settings.getBoolean("install_all_users", false));
-        installAllUsersToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_all_users", checked).apply());
 
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops", false));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_file_ops", checked).apply());
