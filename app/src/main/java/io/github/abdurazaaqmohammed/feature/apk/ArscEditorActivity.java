@@ -771,6 +771,8 @@ public class ArscEditorActivity extends BaseActivity {
         if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
             Intent result = new Intent();
             result.setData(Uri.fromFile(data.arscFile));
+            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
             setEditorResult(757, result);
         }
         finish();
@@ -814,7 +816,7 @@ public class ArscEditorActivity extends BaseActivity {
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveNow(this::finishWithApkResult))
-                .setNegativeButton(getString(R.string.discard), (d, w) -> finish())
+                .setNegativeButton(getString(R.string.discard), (d, w) -> finishWithApkResult())
                 .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())
                 .show();
     }

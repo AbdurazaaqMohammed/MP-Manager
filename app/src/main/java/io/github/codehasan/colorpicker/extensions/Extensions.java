@@ -124,6 +124,11 @@ public final class Extensions {
                 .show();
     }
 
+    public static void showMessage(Dialog d, @StringRes int message) {
+        if (d == null) return;
+        showMessage(d, d.getContext().getString(message));
+    }
+
     public static void showMessage(Dialog d, CharSequence message) {
         if (d == null) return;
         View root = d.findViewById(android.R.id.content);

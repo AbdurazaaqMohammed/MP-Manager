@@ -46,6 +46,11 @@ public class InspectOverlayManager {
     private InspectOverlayView overlayView;
     private ViewInspectorDialog infoDialog;
     private boolean isInspecting = false;
+    private Runnable onHideListener;
+
+    public void setOnHideListener(Runnable listener) {
+        this.onHideListener = listener;
+    }
 
     public InspectOverlayManager(Context context) {
         this.context = context;
@@ -156,6 +161,9 @@ public class InspectOverlayManager {
             overlayView.stopDrawingViewBoxes();
             windowManager.removeView(overlayView);
             overlayView = null;
+        }
+        if (onHideListener != null) {
+            onHideListener.run();
         }
     }
 

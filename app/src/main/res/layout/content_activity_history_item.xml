@@ -22,7 +22,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingHorizontal="2dp"
+            android:paddingStart="3dp"
+            android:paddingEnd="3dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -55,7 +58,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:layout_weight="1"
-            android:paddingHorizontal="2dp"
+            android:paddingStart="3dp"
+            android:paddingEnd="3dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:textColor="#F5F5F5"
             android:textSize="13sp"
             android:textStyle="bold" />

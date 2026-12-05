@@ -886,10 +886,14 @@ public class ArscData {
         List<SearchHit> out = new ArrayList<>();
         if (query == null) query = "";
         String q = query.trim();
-        String type = searchType == null ? "xml" : searchType;
+        String[] types = (SEARCH_TYPES != null && SEARCH_TYPES.length >= 5)
+                ? SEARCH_TYPES : new String[]{"XML", "resource_id", "string", "integer", "color"};
+        String type = searchType == null ? types[0] : searchType;
         String path = pathFilter == null ? "" : pathFilter.trim();
+        boolean isXmlType = types[0].equalsIgnoreCase(type);
+        boolean isStringType = type.equals(types[2]) || "string".equalsIgnoreCase(type);
         Pattern pattern = null;
-        if (regex && !q.isEmpty() && (type.equals("xml") || type.equals("string"))) {
+        if (regex && !q.isEmpty() && (isXmlType || isStringType)) {
             try {
                 pattern = matchCase ? Pattern.compile(q) : Pattern.compile(q, Pattern.CASE_INSENSITIVE);
             } catch (Exception e) {
@@ -897,7 +901,7 @@ public class ArscData {
             }
         }
         try {
-            if (type.equals(SEARCH_TYPES[1])) { // resource id
+            if (type.equals(types[1])) { // resource id
                 ResourceEntry found = null;
                 String t = q.startsWith("@") ? q.substring(1) : q;
                 if (t.matches("(?i)(0x)?[0-9a-f]+")) {
@@ -947,7 +951,7 @@ public class ArscData {
                     continue;
                 }
                 if (re == null || !matchPath(re, path, searchSubfolders)) continue;
-                if (type.equals("XML")) {
+                if (isXmlType) {
                     if (q.isEmpty() || matchText(re.getName(), q, matchCase, pattern)) {
                         SearchHit hit = new SearchHit();
                         hit.entry = re;
@@ -955,7 +959,7 @@ public class ArscData {
                         hit.detail = re.getHexId();
                         out.add(hit);
                     }
-                } else if (type.equals(SEARCH_TYPES[2])) { // string
+                } else if (isStringType) { // string
                     for (Entry e : re) {
                         if (e == null || e.isNull()) continue;
                         ValueType vt = null;
@@ -979,7 +983,7 @@ public class ArscData {
                             break;
                         }
                     }
-                } else if (type.equals(SEARCH_TYPES[3])) { //int
+                } else if (type.equals(types[3])) { //int
                     int want;
                     try {
                         want = parseNumber(q);
@@ -1009,7 +1013,7 @@ public class ArscData {
                             break;
                         }
                     }
-                } else if (type.equals(SEARCH_TYPES[4])) { //color
+                } else if (type.equals(types[4])) { //color
                     int want;
                     try {
                         want = parseColor(q);

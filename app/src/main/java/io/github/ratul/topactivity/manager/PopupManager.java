@@ -90,6 +90,9 @@ public class PopupManager {
         ImageView closeBtn = view.findViewById(R.id.closeBtn);
         ImageView historyBtn = view.findViewById(R.id.historyBtn);
         inspectBtn = view.findViewById(R.id.inspectBtn);
+        inspectOverlayManager.setOnHideListener(() -> {
+            if (inspectBtn != null) inspectBtn.setImageResource(R.drawable.ic_overlay_inspect);
+        });
 
         View.OnLongClickListener copyListener = v -> {
             TextView textView = (TextView) v;

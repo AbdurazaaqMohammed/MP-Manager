@@ -1553,7 +1553,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                         if (javaCode != null && activity instanceof DexEditorActivity dexActivity) {
                             String cleanedClassName = SmaliHelper.smali2OnlySlash(fullClassName);
                             String title = SmaliHelper.extractSimpleName(fullClassName) + "." + _getTextBefore(methodName, "(");
-                            dexActivity.addTab(cleanedClassName, title, javaCode, 1);
+                            dexActivity.addMethodJavaTab(cleanedClassName, title, methodName, javaCode);
                         }
                     });
                 } catch (final Exception e) {

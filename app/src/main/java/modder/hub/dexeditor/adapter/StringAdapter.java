@@ -476,8 +476,8 @@
                 }
             });
             holder.itemView.setOnLongClickListener(v -> {
-                Haptics.perform(v, Haptics.Event.LONG_PRESS);
                 if (longClickListener != null) {
+                    Haptics.perform(v, Haptics.Event.LONG_PRESS);
                     longClickListener.onStringLongClick(original);
                     return true;
                 }

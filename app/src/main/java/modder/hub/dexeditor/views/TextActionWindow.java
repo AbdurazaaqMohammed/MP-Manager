@@ -278,8 +278,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			menuItems.add("share_btn");
 			menuItems.add("panel_btn_long_select");
 			menuItems.add("delete_btn");
-			menuItems.add("id_btn");
-			menuItems.add("goto_id_btn");
+			menuItems.add("customize_btn");
 		}
 	}
 	
@@ -639,7 +638,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			if (cursor.isSelected()) {
 				String selectedText = getSelectedText(this.codeEditor.getText(), cursor.getLeft(), cursor.getRight());
 				this.selectedText = selectedText;
-				if (selectedText != null) {
+				if (selectedText != null && this.actionCallback != null) {
 					this.actionCallback.onClickTranslate(view, selectedText);
 				}
 			}
@@ -759,7 +758,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	@Override
 	public boolean onLongClick(View view) {
 		String buttonId = (String) view.getTag();
-		if (buttonId != null && buttonId.equals("translate_btn")) {
+		if ("translate_btn".equals(buttonId) && this.actionCallback != null) {
 			this.actionCallback.onLongClickTranslate(view);
 			dismiss();
 			return true;

@@ -113,7 +113,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private RecyclerView searchResultsRv;
     private SearchAdapter searchAdapter;
     private String lastSearchQuery = "";
-    private String lastSearchType = "xml";
+    private String lastSearchType = "XML";
     private String lastSearchPath = "";
     private boolean lastSearchSubfolders = true;
     private boolean lastMatchCase = false;
@@ -320,12 +320,39 @@ public class ArscEditorPlusActivity extends BaseActivity {
         return page;
     }
 
+    private String[] buildSearchTypes() {
+        return new String[]{
+                "XML",
+                getString(R.string.resource_id),
+                getString(R.string.string),
+                getString(R.string.integer),
+                getString(R.string.color)
+        };
+    }
+
+    private static boolean isTextSearchType(String type, String[] searchTypes) {
+        if (type == null || searchTypes == null || searchTypes.length < 3) return false;
+        return searchTypes[0].equalsIgnoreCase(type)
+                || searchTypes[2].equals(type)
+                || "string".equalsIgnoreCase(type);
+    }
+
+    private static int findSearchTypePos(String[] searchTypes, String target) {
+        if (target == null) return 0;
+        for (int i = 0; i < searchTypes.length; i++) {
+            if (searchTypes[i].equals(target)) return i;
+        }
+        if ("xml".equalsIgnoreCase(target)) return 0;
+        if ("string".equalsIgnoreCase(target)) return 2;
+        return 0;
+    }
+
     private void updateSearchInfo() {
         if (searchInfo == null) return;
         int n = searchAdapter == null ? 0 : searchAdapter.getItemCount();
         if (!TextUtils.isEmpty(lastSearchQuery)) {
             searchInfo.setText(n + " results - " + lastSearchQuery + " [" + lastSearchType + "]"
-                    + (TextUtils.isEmpty(lastSearchQuery) ? "" : " in " + lastSearchPath));
+                    + (TextUtils.isEmpty(lastSearchPath) ? "" : " in " + lastSearchPath));
         }
     }
 
@@ -362,23 +389,16 @@ public class ArscEditorPlusActivity extends BaseActivity {
         cbSearchSubfolders.setChecked(lastSearchSubfolders);
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
-        final String[] SEARCH_TYPES = { "XML", getString(R.string.resource_id), getString(R.string.string), getString(R.string.integer), getString(R.string.color)};
+        final String[] SEARCH_TYPES = buildSearchTypes();
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, SEARCH_TYPES);
         typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerSearchType.setAdapter(typeAdapter);
-        int typePos = 0;
-        for (int i = 0; i < SEARCH_TYPES.length; i++) {
-            if (SEARCH_TYPES[i].equals(lastSearchType)) {
-                typePos = i;
-                break;
-            }
-        }
+        int typePos = findSearchTypePos(SEARCH_TYPES, lastSearchType);
         spinnerSearchType.setSelection(typePos);
         spinnerSearchType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selected = SEARCH_TYPES[position];
-                boolean textType = selected.equals("xml") || selected.equals("string");
+                boolean textType = isTextSearchType(SEARCH_TYPES[position], SEARCH_TYPES);
                 cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
                 cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
             }
@@ -386,8 +406,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-        String sel = SEARCH_TYPES[typePos];
-        boolean textType = sel.equals("xml") || sel.equals("string");
+        boolean textType = isTextSearchType(SEARCH_TYPES[typePos], SEARCH_TYPES);
         cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
         cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
         historyBtn.setOnClickListener(v -> {
@@ -426,12 +445,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             boolean matchCase = cbMatchCase.isChecked();
             boolean regex = cbRegex.isChecked();
-            if (regex && !q.isEmpty() && (picked.equals("xml") || picked.equals("string"))) {
+            if (regex && !q.isEmpty() && isTextSearchType(picked, SEARCH_TYPES)) {
                 try {
                     if (matchCase) Pattern.compile(q);
                     else Pattern.compile(q, Pattern.CASE_INSENSITIVE);
                 } catch (Exception e) {
-                    Extensions.showMessage(this, R.string.bad_regex);
+                    Extensions.showMessage(dialog, R.string.bad_regex);
                     return;
                 }
             }
@@ -576,7 +595,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.addView(cbCase);
         root.addView(cbRegex);
         root.addView(cbExact);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.filter_strings)
                 .setView(root)
                 .setNegativeButton(R.string.clear, (d, w) -> {
@@ -587,23 +606,27 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     saveStringsFilter();
                     refreshStrings();
                 })
-                .setPositiveButton(R.string.apply, (d, w) -> {
-                    String q = input.getText() == null ? "" : input.getText().toString();
-                    if (cbRegex.isChecked() && !q.isEmpty()) {
-                        try {
-                            Pattern.compile(q);
-                        } catch (Exception e) {
-                            Extensions.showMessage(this, R.string.bad_regex);
-                            return;
-                        }
-                    }
-                    stringsFilterQuery = q;
-                    stringsMatchCase = cbCase.isChecked();
-                    stringsRegex = cbRegex.isChecked();
-                    stringsExact = cbExact.isChecked();
-                    saveStringsFilter();
-                    refreshStrings();
-                }).show();
+                .setPositiveButton(R.string.apply, null)
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String q = input.getText() == null ? "" : input.getText().toString();
+            if (cbRegex.isChecked() && !q.isEmpty()) {
+                try {
+                    Pattern.compile(q);
+                } catch (Exception e) {
+                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    return;
+                }
+            }
+            stringsFilterQuery = q;
+            stringsMatchCase = cbCase.isChecked();
+            stringsRegex = cbRegex.isChecked();
+            stringsExact = cbExact.isChecked();
+            saveStringsFilter();
+            refreshStrings();
+            dialog.dismiss();
+        });
     }
 
     /** Keeps the strings filter across sessions (also re-applied on create). */
@@ -643,32 +666,39 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.addView(cbCase);
         root.addView(cbRegex);
         root.addView(cbExact);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.replace_in_all_strings)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.replace, (d, w) -> {
-                    String find = findInput.getText() == null ? "" : findInput.getText().toString();
-                    String repl = replInput.getText() == null ? "" : replInput.getText().toString();
-                    if (find.isEmpty()) return;
-                    boolean mc = cbCase.isChecked();
-                    boolean rx = cbRegex.isChecked();
-                    boolean ex = cbExact.isChecked();
-                    if (rx) {
-                        try {
-                            Pattern.compile(find);
-                        } catch (Exception e) {
-                            Extensions.showMessage(this, R.string.bad_regex);
-                            return;
-                        }
-                    }
-                    replacePrefs.edit()
-                            .putBoolean("arsc_strings_replace_case", mc)
-                            .putBoolean("arsc_strings_replace_regex", rx)
-                            .putBoolean("arsc_strings_replace_exact", ex)
-                            .apply();
-                    stageStringsReplace(find, repl, mc, rx, ex);
-                }).show();
+                .setPositiveButton(R.string.replace, null)
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String find = findInput.getText() == null ? "" : findInput.getText().toString();
+            String repl = replInput.getText() == null ? "" : replInput.getText().toString();
+            if (find.isEmpty()) {
+                dialog.dismiss();
+                return;
+            }
+            boolean mc = cbCase.isChecked();
+            boolean rx = cbRegex.isChecked();
+            boolean ex = cbExact.isChecked();
+            if (rx) {
+                try {
+                    Pattern.compile(find);
+                } catch (Exception e) {
+                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    return;
+                }
+            }
+            replacePrefs.edit()
+                    .putBoolean("arsc_strings_replace_case", mc)
+                    .putBoolean("arsc_strings_replace_regex", rx)
+                    .putBoolean("arsc_strings_replace_exact", ex)
+                    .apply();
+            stageStringsReplace(find, repl, mc, rx, ex);
+            dialog.dismiss();
+        });
     }
 
     private void stageStringsReplace(String find, String repl, boolean matchCase, boolean regex, boolean exact) {
@@ -932,7 +962,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveNow(this::finishWithApkResult))
-                .setNegativeButton(R.string.discard, (d, w) -> finish())
+                .setNegativeButton(R.string.discard, (d, w) -> finishWithApkResult())
                 .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())
                 .show();
     }
@@ -1583,7 +1613,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         final boolean regex = lastIsRegex;
         Extensions.showMessage(this, R.string.arsc_searching);
         AppExecutors.io().execute(() -> {
-            final String[] SEARCH_TYPES = { "XML", getString(R.string.resource_id), getString(R.string.string), getString(R.string.integer), getString(R.string.color)};
+            final String[] SEARCH_TYPES = buildSearchTypes();
             List<ArscData.SearchHit> hits = data.search(query, type, path, subfolders, matchCase, regex, SEARCH_TYPES);
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                 searchAdapter.setHits(hits);
@@ -1602,7 +1632,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     void querierStringSearch(String query) {
         lastSearchQuery = query == null ? "" : query;
-        lastSearchType = "string";
+        lastSearchType = getString(R.string.string);
         lastSearchPath = "";
         selectPage(2);
         runSearch();

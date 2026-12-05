@@ -911,7 +911,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         popup.getMenu().add(0, 0, 0, "Copy");
         if (!isDeleted) {
             popup.getMenu().add(0, 1, 0, "Locate");
-            popup.getMenu().add(0, 2, 0, "Compare the difference");
         }
 
         popup.setOnMenuItemClickListener(item -> {
@@ -920,8 +919,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                 showCopySubMenu(view, node);
             } else if (id == 1) {
                 if (listener != null) listener.onLocate(node);
-            } else if (id == 2) {
-                if (listener != null) listener.onCompare(node);
             }
             return true;
         });
@@ -982,7 +979,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         }
         popup.getMenu().add("Add");
         popup.getMenu().add("Delete");
-        popup.getMenu().add("Rename");
         popup.getMenu().add("Batch operations");
 
         popup.setOnMenuItemClickListener(item -> {
@@ -1007,9 +1003,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                     if (listener != null) {
                         listener.onSelectionChanged(getSelectedNodes().size());
                     }
-                    break;
-                default:
-                    Toast.makeText(context, title + " not implemented yet", Toast.LENGTH_SHORT).show();
                     break;
             }
             return true;
@@ -1175,9 +1168,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         void onSelectionChanged(int count);
 
         default void onLocate(TreeNode node) {
-        }
-
-        default void onCompare(TreeNode node) {
         }
 
         default void onCopyName(TreeNode node) {
