@@ -17,6 +17,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
@@ -99,25 +100,56 @@ public final class BottomBarShortcutCatalog {
         return BottomBarShortcuts.decode(prefs.getString(button.prefKey, null));
     }
 
+    public static ShortcutTarget getTarget(Context context, BottomBarItems.Item item) {
+        if (context == null || item == null) return BottomBarShortcuts.DEFAULT_TARGET;
+        String key = BottomBarShortcuts.prefKeyForNormalItem(item);
+        if (key == null) return BottomBarShortcuts.DEFAULT_TARGET;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return BottomBarShortcuts.decode(prefs.getString(key, null));
+    }
+
     public static boolean hasCustom(Context context, ButtonId button) {
         return getTarget(context, button).isCustom();
     }
 
+    public static boolean hasCustom(Context context, BottomBarItems.Item item) {
+        return getTarget(context, item).isCustom();
+    }
+
     public static boolean hasAnyCustom(Context context) {
+        if (context == null) return false;
         for (ButtonId id : ButtonId.values()) {
             if (hasCustom(context, id)) return true;
+        }
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        for (String key : prefs.getAll().keySet()) {
+            if (key != null && key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)) {
+                if (BottomBarShortcuts.decode(prefs.getString(key, null)).isCustom()) {
+                    return true;
+                }
+            }
         }
         return false;
     }
 
     public static void setTarget(Context context, ButtonId button, Category category, String payload) {
         if (context == null || button == null) return;
+        writeNormalTargetKey(context, button.prefKey, category, payload);
+    }
+
+    public static void setTarget(Context context, BottomBarItems.Item item, Category category, String payload) {
+        if (context == null || item == null) return;
+        writeNormalTargetKey(context, BottomBarShortcuts.prefKeyForNormalItem(item), category, payload);
+    }
+
+    private static void writeNormalTargetKey(Context context, String key, Category category, String payload) {
+        if (context == null || key == null) return;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String encoded = BottomBarShortcuts.encode(category, payload);
         if (encoded == null) {
-            prefs.edit().remove(button.prefKey).apply();
+            prefs.edit().remove(key).apply();
         } else {
-            prefs.edit().putString(button.prefKey, encoded).apply();
+            prefs.edit().putString(key, encoded).apply();
         }
     }
 
@@ -126,11 +158,73 @@ public final class BottomBarShortcutCatalog {
         PreferenceManager.getDefaultSharedPreferences(context).edit().remove(button.prefKey).apply();
     }
 
+    public static void clearTarget(Context context, BottomBarItems.Item item) {
+        if (context == null || item == null) return;
+        String key = BottomBarShortcuts.prefKeyForNormalItem(item);
+        if (key != null) {
+            PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+        }
+    }
+
     public static void resetAll(Context context) {
         if (context == null) return;
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences.Editor editor = prefs.edit();
         for (ButtonId id : ButtonId.values()) {
             editor.remove(id.prefKey);
+        }
+        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
+            if (key != null && key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+    }
+
+    public static BottomBarItems.Item getSelectionTarget(Context context, BottomBarItems.Item slotItem) {
+        if (context == null || slotItem == null) return null;
+        String key = BottomBarShortcuts.prefKeyForSelectionItem(slotItem);
+        if (key == null) return null;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return BottomBarShortcuts.decodeSelectionTarget(prefs.getString(key, null));
+    }
+
+    public static void setSelectionTarget(Context context, BottomBarItems.Item slotItem, BottomBarItems.Item target) {
+        if (context == null || slotItem == null) return;
+        String key = BottomBarShortcuts.prefKeyForSelectionItem(slotItem);
+        if (key == null) return;
+        String encoded = BottomBarShortcuts.encodeSelectionTarget(target);
+        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
+        if (encoded == null) editor.remove(key);
+        else editor.putString(key, encoded);
+        editor.apply();
+    }
+
+    public static void clearSelectionTarget(Context context, BottomBarItems.Item slotItem) {
+        setSelectionTarget(context, slotItem, null);
+    }
+
+    public static boolean hasAnyCustomSelection(Context context) {
+        if (context == null) return false;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        for (String key : prefs.getAll().keySet()) {
+            if (key != null && key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
+                if (BottomBarShortcuts.decodeSelectionTarget(prefs.getString(key, null)) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static void resetAllSelection(Context context) {
+        if (context == null) return;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
+            if (key != null && key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
+                editor.remove(key);
+            }
         }
         editor.apply();
     }

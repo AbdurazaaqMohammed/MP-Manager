@@ -7,6 +7,8 @@ import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
 
@@ -36,6 +38,7 @@ import android.widget.EditText;
 import android.widget.Filter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -117,7 +120,7 @@ public class SettingsController {
     private final MainActivity host;
     private final ExternalSettingLauncher externalSettingLauncher;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private Runnable refreshShortcutsUi;
+    private Runnable refreshBottomBarsUi;
 
     public SettingsController(MainActivity activity) {
         this(activity, activity, activity::launchExternalSetting);
@@ -453,107 +456,75 @@ public class SettingsController {
         View btnImport = settingsDialog.findViewById(R.id.btn_import_settings);
         if (btnImport != null) btnImport.setOnClickListener(v -> performImportSettings());
 
-        setupShortcutsSettings(settingsDialog);
-        setupBottomBarSettings(settingsDialog);
+        setupBottomAndSelectionBarSettings(settingsDialog);
         setupClearCache(settingsDialog);
 
         settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
         setupPluginSettings(settingsDialog, settings);
     }
 
-    private void setupShortcutsSettings(ViewFinder root) {
-        LinearLayout container = root.findViewById(R.id.shortcutsButtonsContainer);
-        MaterialButton resetBtn = root.findViewById(R.id.btnResetShortcuts);
-        if (container == null) return;
-
-        LayoutInflater inflater = LayoutInflater.from(activity);
-        TextView[] summaries = new TextView[io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values().length];
-        io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId[] buttons =
-                io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values();
-
-        refreshShortcutsUi = () -> {
-            List<BottomBarShortcutCatalog.ActionItem> cachedActions =
-                    BottomBarShortcutCatalog.peekCachedActions();
-            boolean needAsync = false;
-            for (int i = 0; i < buttons.length; i++) {
-                if (summaries[i] != null) {
-                    io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget target =
-                            BottomBarShortcutCatalog.getTarget(activity, buttons[i]);
-                    if (cachedActions != null) {
-                        summaries[i].setText(BottomBarShortcutCatalog.describeTarget(
-                                activity, target, cachedActions));
-                    } else {
-                        summaries[i].setText(BottomBarShortcutCatalog.describeTargetFast(activity, target));
-                        if (target.isCustom()) needAsync = true;
-                    }
-                }
-            }
-            if (resetBtn != null) {
-                resetBtn.setEnabled(BottomBarShortcutCatalog.hasAnyCustom(activity));
-            }
-            if (needAsync || cachedActions == null) {
-                final Context appCtx = activity.getApplicationContext();
-                AppExecutors.io().execute(() -> {
-                    List<BottomBarShortcutCatalog.ActionItem> fresh =
-                            BottomBarShortcutCatalog.getActionsCached(appCtx);
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        for (int i = 0; i < buttons.length; i++) {
-                            if (summaries[i] != null) {
-                                summaries[i].setText(BottomBarShortcutCatalog.describeTarget(
-                                        activity,
-                                        BottomBarShortcutCatalog.getTarget(activity, buttons[i]),
-                                        fresh));
-                            }
-                        }
-                    });
-                });
-            }
+    private void setupBottomAndSelectionBarSettings(ViewFinder root) {
+        Runnable onHostRefresh = () -> {
+            if (host != null) host.refreshBottomBar();
         };
 
-        container.removeAllViews();
-        for (int i = 0; i < buttons.length; i++) {
-            final io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId btnId = buttons[i];
-            View row = inflater.inflate(R.layout.item_shortcut_button_row, container, false);
-            ImageView icon = row.findViewById(R.id.shortcutButtonIcon);
-            TextView title = row.findViewById(R.id.shortcutButtonTitle);
-            TextView summary = row.findViewById(R.id.shortcutButtonSummary);
-            icon.setImageResource(BottomBarShortcutCatalog.buttonIconRes(btnId));
-            title.setText(BottomBarShortcutCatalog.buttonLabelRes(btnId));
-            summaries[i] = summary;
-            row.setOnClickListener(v -> BottomBarShortcutPickerDialog.show(activity, btnId, refreshShortcutsUi));
-            container.addView(row);
-        }
+        Runnable refreshNormal = bindConfigurableBarCard(
+                root,
+                BarScope.NORMAL,
+                R.id.bottomBarButtonsContainer,
+                R.id.btnAddBottomBarButton,
+                R.id.btnResetBottomBarButtons,
+                R.string.bottom_bar_reset_confirm,
+                onHostRefresh
+        );
 
-        if (resetBtn != null) {
-            resetBtn.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.shortcut_reset_all)
-                    .setMessage(R.string.shortcut_reset_confirm)
-                    .setPositiveButton(R.string.reset, (d, w) -> {
-                        BottomBarShortcutCatalog.resetAll(activity);
-                        refreshShortcutsUi.run();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show());
+        Runnable refreshSelection = bindConfigurableBarCard(
+                root,
+                BarScope.SELECTION,
+                R.id.selectionBarButtonsContainer,
+                R.id.btnAddSelectionBarButton,
+                R.id.btnResetSelectionBarButtons,
+                R.string.selection_bar_reset_confirm,
+                onHostRefresh
+        );
+
+        Runnable refreshOverflow = setupOverflowModeSettings(root, onHostRefresh);
+
+        refreshBottomBarsUi = () -> {
+            if (refreshNormal != null) refreshNormal.run();
+            if (refreshSelection != null) refreshSelection.run();
+            if (refreshOverflow != null) refreshOverflow.run();
+            onHostRefresh.run();
+        };
+
+        if (BottomBarShortcutCatalog.peekCachedActions() == null) {
+            final Context appCtx = activity.getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                BottomBarShortcutCatalog.getActionsCached(appCtx);
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (refreshNormal != null) refreshNormal.run();
+                });
+            });
         }
-        refreshShortcutsUi.run();
     }
 
-    /**
-     * Dynamic primary buttons: the classic five stay the default, and users can
-     * replace, remove, reorder or append file long-press actions (max 10).
-     * These are tap actions; long-press shortcuts remain in the card below.
-     */
-    private void setupBottomBarSettings(ViewFinder root) {
-        LinearLayout container = root.findViewById(R.id.bottomBarButtonsContainer);
-        MaterialButton addButton = root.findViewById(R.id.btnAddBottomBarButton);
-        MaterialButton resetButton = root.findViewById(R.id.btnResetBottomBarButtons);
-        if (container == null) return;
+    private Runnable bindConfigurableBarCard(ViewFinder root, BarScope scope,
+                                             int containerId, int addBtnId, int resetBtnId,
+                                             int resetConfirmRes, Runnable onHostRefresh) {
+        LinearLayout container = root.findViewById(containerId);
+        MaterialButton addButton = root.findViewById(addBtnId);
+        MaterialButton resetButton = root.findViewById(resetBtnId);
+        if (container == null) return null;
 
         LayoutInflater inflater = LayoutInflater.from(activity);
         Runnable[] refresh = new Runnable[1];
+        Runnable applyChange = () -> {
+            if (refresh[0] != null) refresh[0].run();
+            if (onHostRefresh != null) onHostRefresh.run();
+        };
 
         refresh[0] = () -> {
-            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
                 final BottomBarItems.Item item = items.get(i);
@@ -568,7 +539,7 @@ public class SettingsController {
 
                 icon.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
                 title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
-                summary.setText(BottomBarButtonCatalog.summaryForItem(activity, item));
+                summary.setText(BottomBarButtonCatalog.summaryForItem(activity, scope, item));
 
                 setRowControlActive(up, index > 0);
                 setRowControlActive(down, index < items.size() - 1);
@@ -579,18 +550,25 @@ public class SettingsController {
                     for (BottomBarItems.Item other : items) {
                         if (!other.equals(item)) unavailable.add(other.rawValue());
                     }
-                    BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
-                        List<BottomBarItems.Item> updated = new ArrayList<>(items);
-                        updated.set(index, picked);
-                        BottomBarButtonCatalog.save(activity, updated);
-                        refresh[0].run();
-                    });
+                    BottomBarButtonPickerDialog.showEdit(
+                            activity,
+                            scope,
+                            item,
+                            unavailable,
+                            picked -> {
+                                List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                                updated.set(index, picked);
+                                BottomBarButtonCatalog.save(activity, scope, updated);
+                                applyChange.run();
+                            },
+                            applyChange
+                    );
                 });
                 up.setOnClickListener(v -> {
-                    if (index > 0) moveBottomBarButton(items, index, -1, refresh[0]);
+                    if (index > 0) moveBarButton(scope, items, index, -1, applyChange);
                 });
                 down.setOnClickListener(v -> {
-                    if (index < items.size() - 1) moveBottomBarButton(items, index, 1, refresh[0]);
+                    if (index < items.size() - 1) moveBarButton(scope, items, index, 1, applyChange);
                 });
                 remove.setOnClickListener(v -> {
                     if (items.size() <= 1) {
@@ -599,8 +577,8 @@ public class SettingsController {
                     }
                     List<BottomBarItems.Item> updated = new ArrayList<>(items);
                     updated.remove(index);
-                    BottomBarButtonCatalog.save(activity, updated);
-                    refresh[0].run();
+                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    applyChange.run();
                 });
                 container.addView(row);
             }
@@ -608,24 +586,27 @@ public class SettingsController {
                 addButton.setEnabled(items.size() < BottomBarItems.MAX_BUTTONS);
             }
             if (resetButton != null) {
-                resetButton.setEnabled(!BottomBarItems.isDefault(items));
+                boolean hasCustomShortcuts = scope == BarScope.NORMAL
+                        ? BottomBarShortcutCatalog.hasAnyCustom(activity)
+                        : BottomBarShortcutCatalog.hasAnyCustomSelection(activity);
+                resetButton.setEnabled(!BottomBarButtonCatalog.isDefault(scope, items) || hasCustomShortcuts);
             }
         };
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
                 if (items.size() >= BottomBarItems.MAX_BUTTONS) {
                     Extensions.showMessage(activity, R.string.bottom_bar_max_reached);
                     return;
                 }
                 Set<String> unavailable = new HashSet<>();
                 for (BottomBarItems.Item item : items) unavailable.add(item.rawValue());
-                BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
+                BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
                     List<BottomBarItems.Item> updated = new ArrayList<>(items);
                     updated.add(picked);
-                    BottomBarButtonCatalog.save(activity, updated);
-                    if (refresh[0] != null) refresh[0].run();
+                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    applyChange.run();
                 });
             });
         }
@@ -633,37 +614,60 @@ public class SettingsController {
         if (resetButton != null) {
             resetButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.bottom_bar_reset)
-                    .setMessage(R.string.bottom_bar_reset_confirm)
+                    .setMessage(resetConfirmRes)
                     .setPositiveButton(R.string.reset, (dialog, which) -> {
-                        BottomBarButtonCatalog.reset(activity);
-                        if (refresh[0] != null) refresh[0].run();
+                        BottomBarButtonCatalog.reset(activity, scope);
+                        applyChange.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show());
         }
 
         refresh[0].run();
-        if (BottomBarShortcutCatalog.peekCachedActions() == null) {
-            final Context appCtx = activity.getApplicationContext();
-            AppExecutors.io().execute(() -> {
-                BottomBarShortcutCatalog.getActionsCached(appCtx);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (refresh[0] != null) refresh[0].run();
-                });
-            });
-        }
+        return refresh[0];
     }
 
-    private void moveBottomBarButton(List<BottomBarItems.Item> items, int index, int delta,
-                                     Runnable refresh) {
+    private Runnable setupOverflowModeSettings(ViewFinder root, Runnable onHostRefresh) {
+        RadioGroup group = root.findViewById(R.id.bottomBarOverflowGroup);
+        if (group == null) return null;
+
+        final boolean[] programmatic = {false};
+        Runnable syncSelection = () -> {
+            programmatic[0] = true;
+            BottomBarOverflowMode mode = BottomBarButtonCatalog.loadOverflowMode(activity);
+            int targetId = switch (mode) {
+                case TWO_ROWS -> R.id.overflowModeTwoRows;
+                case SHRINK -> R.id.overflowModeShrink;
+                default -> R.id.overflowModeScroll;
+            };
+            if (group.getCheckedRadioButtonId() != targetId) {
+                group.check(targetId);
+            }
+            programmatic[0] = false;
+        };
+
+        syncSelection.run();
+        group.setOnCheckedChangeListener((g, checkedId) -> {
+            if (programmatic[0]) return;
+            BottomBarOverflowMode mode = BottomBarOverflowMode.SCROLL;
+            if (checkedId == R.id.overflowModeTwoRows) mode = BottomBarOverflowMode.TWO_ROWS;
+            else if (checkedId == R.id.overflowModeShrink) mode = BottomBarOverflowMode.SHRINK;
+            BottomBarButtonCatalog.saveOverflowMode(activity, mode);
+            if (onHostRefresh != null) onHostRefresh.run();
+        });
+        return syncSelection;
+    }
+
+    private void moveBarButton(BarScope scope, List<BottomBarItems.Item> items, int index, int delta,
+                               Runnable applyChange) {
         int target = index + delta;
         if (target < 0 || target >= items.size()) return;
         List<BottomBarItems.Item> updated = new ArrayList<>(items);
         BottomBarItems.Item moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
-        BottomBarButtonCatalog.save(activity, updated);
-        if (refresh != null) refresh.run();
+        BottomBarButtonCatalog.save(activity, scope, updated);
+        if (applyChange != null) applyChange.run();
     }
 
     private static void setRowControlActive(View view, boolean active) {
@@ -1978,7 +1982,7 @@ public class SettingsController {
                     Extensions.showMessage(activity, activity.getString(R.string.settings_imported));
                     refreshFileLists();
                     refreshSidebar();
-                    if (refreshShortcutsUi != null) refreshShortcutsUi.run();
+                    if (refreshBottomBarsUi != null) refreshBottomBarsUi.run();
                 } catch (Exception e) {
                     Extensions.showMessage(activity, activity.getString(R.string.import_settings_failed) + ": " + e.getMessage());
                 }

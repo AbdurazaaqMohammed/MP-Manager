@@ -3,6 +3,8 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.view.View;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
@@ -11,21 +13,25 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * Executes customized bottom-bar long-press shortcuts inside {@link MainActivity}.
+ * Executes customized bottom-bar long-press shortcuts inside {@link MainActivity}
+ * for both classic/dynamic normal buttons and selection-mode buttons.
  */
 public final class BottomBarShortcutExecutor {
 
     private BottomBarShortcutExecutor() {}
 
-    /**
-     * Handles long-press on {@code button}. Returns {@code true} if a custom shortcut ran and
-     * consumed the event, or {@code false} when left on {@link Category#DEFAULT} so default
-     * tooltip handling runs.
-     */
     public static boolean handleLongPress(MainActivity activity, View v, ButtonId button) {
         if (activity == null || button == null) return false;
-        ShortcutTarget target = BottomBarShortcutCatalog.getTarget(activity, button);
-        if (!target.isCustom()) return false;
+        return executeNormalTarget(activity, v, BottomBarShortcutCatalog.getTarget(activity, button));
+    }
+
+    public static boolean handleNormalItemLongPress(MainActivity activity, View v, Item item) {
+        if (activity == null || item == null) return false;
+        return executeNormalTarget(activity, v, BottomBarShortcutCatalog.getTarget(activity, item));
+    }
+
+    private static boolean executeNormalTarget(MainActivity activity, View v, ShortcutTarget target) {
+        if (target == null || !target.isCustom()) return false;
 
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         switch (target.category()) {
@@ -42,5 +48,21 @@ public final class BottomBarShortcutExecutor {
             default:
                 return false;
         }
+    }
+
+    public static boolean handleSelectionLongPress(MainActivity activity, View v,
+                                                     Item slotItem, MultiSelectController controller) {
+        if (activity == null || slotItem == null) return false;
+        Item target = BottomBarShortcutCatalog.getSelectionTarget(activity, slotItem);
+        if (target == null) return false;
+
+        Haptics.perform(v, Haptics.Event.LONG_PRESS);
+        if (target.kind() == BottomBarItems.Kind.SEL) {
+            return controller != null && controller.executeSelectionAction(target.id());
+        }
+        if (target.kind() == BottomBarItems.Kind.FILE) {
+            return BottomBarFileActionExecutor.execute(activity, target.id());
+        }
+        return false;
     }
 }

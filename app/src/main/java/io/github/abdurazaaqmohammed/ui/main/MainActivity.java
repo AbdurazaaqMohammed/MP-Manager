@@ -103,6 +103,7 @@ import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
@@ -799,6 +800,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         multiSelect.onPaneTouched(pane);
     }
 
+    public boolean isSelectionModeActive() {
+        return multiSelect != null && multiSelect.isActive();
+    }
+
+    public MultiSelectController getMultiSelectController() {
+        return multiSelect;
+    }
+
 
 
 
@@ -1285,6 +1294,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         bottomBarBinder = new BottomBarViewBinder(this);
         bottomBarBinder.bind();
+        View bottomBarExtraRow = findViewById(R.id.bottomBarExtraRow);
+        if (bottomBarExtraRow != null) {
+            bottomBarExtraRow.setOnTouchListener(bottomBarTouchListener);
+        }
+        handler.post(this::maybePromptLegacyBottomBarReset);
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 
@@ -1911,7 +1925,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         bottomBarTouchListener = (v, event) -> {
             int action = event.getActionMasked();
-            boolean isButton = v.getId() != R.id.bottomBar && v.getId() != R.id.bottomBarScroll;
+            int vid = v.getId();
+            boolean isButton = vid != R.id.bottomBar
+                    && vid != R.id.bottomBarScroll
+                    && vid != R.id.bottomBarExtraRow
+                    && vid != R.id.bottomBarContainer;
             if (action == MotionEvent.ACTION_DOWN) {
                 downRaw[0] = event.getRawX();
                 downRaw[1] = event.getRawY();
@@ -1946,7 +1964,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 v.setPressed(false);
                 return action == MotionEvent.ACTION_UP;
             }
-            return v.getId() == R.id.bottomBar;
+            return vid == R.id.bottomBar || vid == R.id.bottomBarExtraRow || vid == R.id.bottomBarContainer;
         };
 
         View bottomBarScroll = findViewById(R.id.bottomBarScroll);
@@ -4518,9 +4536,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         startActivity(new Intent(this, MainSettingsActivity.class));
     }
 
-    /** Rebuilds the configurable primary bottom bar from preferences. */
+    /** Rebuilds the configurable bottom bar (normal or selection mode) from preferences. */
     public void refreshBottomBar() {
         if (bottomBarBinder != null) bottomBarBinder.bind();
+    }
+
+    private void maybePromptLegacyBottomBarReset() {
+        if (isFinishing() || isDestroyed()) return;
+        if (!BottomBarButtonCatalog.needsLegacyResetPrompt(this)) {
+            BottomBarButtonCatalog.markLegacyResetPromptHandled(this);
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.bottom_bar_v2_reset_title)
+                .setMessage(R.string.bottom_bar_v2_reset_message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.bottom_bar_v2_reset_btn, (d, w) -> {
+                    BottomBarButtonCatalog.resetLegacyAndMarkHandled(this);
+                    refreshBottomBar();
+                })
+                .setNegativeButton(R.string.bottom_bar_v2_keep_btn, (d, w) ->
+                        BottomBarButtonCatalog.markLegacyResetPromptHandled(this))
+                .show();
     }
 
     /** Re-applies the active-pane highlight style after it changes in Settings. */

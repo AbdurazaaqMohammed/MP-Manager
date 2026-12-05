@@ -24,21 +24,26 @@ public final class BottomBarItems {
     /** SharedPreferences key holding the encoded primary button list. */
     public static final String PREF_KEY = "bottom_bar_primary_buttons";
 
+    /** SharedPreferences flag tracking whether the v2 redesign prompt was shown cleanly. */
+    public static final String V2_RESET_PROMPTED_KEY = "bottom_bar_v2_reset_prompted";
+
     /** Hard limit for the configured primary buttons (the default five included). */
     public static final int MAX_BUTTONS = 10;
 
     private static final String DELIMITER = "|";
     private static final String NAV_PREFIX = "nav:";
     private static final String FILE_PREFIX = "file:";
+    private static final String SEL_PREFIX = "sel:";
     private static final String RIGHT_PREFIX = BottomBarShortcuts.Category.RIGHT_MENU.prefix;
     private static final String LEFT_PREFIX = BottomBarShortcuts.Category.LEFT_MENU.prefix;
 
-    /** Whether an entry is one of the classic navigation buttons, file actions, or drawer actions. */
+    /** Whether an entry is navigation, file action, selection helper, or drawer action. */
     public enum Kind {
         NAV(NAV_PREFIX),
         FILE(FILE_PREFIX),
         RIGHT(RIGHT_PREFIX),
-        LEFT(LEFT_PREFIX);
+        LEFT(LEFT_PREFIX),
+        SEL(SEL_PREFIX);
 
         public final String prefix;
 
@@ -118,6 +123,18 @@ public final class BottomBarItems {
     private static final Set<String> RIGHT_ACTION_SET =
             Collections.unmodifiableSet(new HashSet<>(RIGHT_ACTION_IDS));
 
+    /** Selection-mode built-in helper ids. */
+    public static final List<String> SELECTION_ACTION_IDS = Collections.unmodifiableList(Arrays.asList(
+            "select_all",
+            "invert",
+            "exit",
+            "same_type",
+            "help"
+    ));
+
+    private static final Set<String> SELECTION_ACTION_SET =
+            Collections.unmodifiableSet(new HashSet<>(SELECTION_ACTION_IDS));
+
     private BottomBarItems() {}
 
     /** The classic five buttons, in their original left-to-right order. */
@@ -156,6 +173,24 @@ public final class BottomBarItems {
 
     public static boolean isKnownRightAction(String id) {
         return id != null && RIGHT_ACTION_SET.contains(id);
+    }
+
+    public static boolean isKnownSelectionAction(String id) {
+        return id != null && SELECTION_ACTION_SET.contains(id);
+    }
+
+    public static boolean isAllowedInNormalBar(Kind kind) {
+        return kind == Kind.NAV || kind == Kind.RIGHT || kind == Kind.LEFT;
+    }
+
+    public static boolean isAllowedInSelectionBar(Kind kind) {
+        return kind == Kind.SEL || kind == Kind.FILE;
+    }
+
+    public static boolean needsLegacyResetPrompt(boolean alreadyPrompted,
+                                                boolean hasCustomNormalPref,
+                                                boolean hasCustomShortcut) {
+        return !alreadyPrompted && (hasCustomNormalPref || hasCustomShortcut);
     }
 
     public static boolean isKnownLeftPayload(String id) {
@@ -208,6 +243,10 @@ public final class BottomBarItems {
             String id = value.substring(LEFT_PREFIX.length()).trim();
             return isKnownLeftPayload(id) ? new Item(Kind.LEFT, id) : null;
         }
+        if (value.startsWith(SEL_PREFIX)) {
+            String id = value.substring(SEL_PREFIX.length()).trim();
+            return isKnownSelectionAction(id) ? new Item(Kind.SEL, id) : null;
+        }
         return null;
     }
 
@@ -245,6 +284,7 @@ public final class BottomBarItems {
             case FILE -> isKnownFileAction(item.id());
             case RIGHT -> isKnownRightAction(item.id());
             case LEFT -> isKnownLeftPayload(item.id());
+            case SEL -> isKnownSelectionAction(item.id());
         };
     }
 

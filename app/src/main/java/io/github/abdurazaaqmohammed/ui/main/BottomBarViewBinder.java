@@ -22,37 +22,34 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarFileActionExecutor;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
+import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * Lays out the configurable primary bottom bar.
- *
- * <p>The five classic navigation views stay inflated from XML (with their
- * existing listeners and long-press shortcuts intact); this binder only
- * reorders, hides or re-adds them and appends generated buttons for file
- * actions. The bar scrolls horizontally when more than five buttons are
- * configured, while each button keeps at least a 48dp touch width.</p>
+ * Lays out the active bottom bar independently for normal mode and selection mode,
+ * honoring user button lists, per-button short/long press bindings, and >5 overflow
+ * layouts (horizontal scroll, two rows, or shrink to fit).
  */
 public final class BottomBarViewBinder {
 
-    /**
-     * Re-applies selection helpers after this binder rebuilds the row, so a
-     * refresh during multi-select keeps their slots (and the scroll offset).
-     */
-    public interface SelectionOverlay {
-        void reapply(LinearLayout bar);
-    }
-
     private static final int MIN_TOUCH_DP = 48;
+    private static final int SHRINK_MIN_TOUCH_DP = 24;
     private static final int BUTTON_HEIGHT_DP = 44;
-    private static final int SIDE_PADDING_DP = 24;
+    private static final int DEFAULT_ROW_SIDE_PAD_DP = 12;
+    private static final int COMPACT_ROW_SIDE_PAD_DP = 4;
+    private static final int DEFAULT_ICON_PAD_DP = 8;
+    private static final int COMPACT_ICON_PAD_DP = 4;
 
     private final MainActivity activity;
     private final Map<ButtonId, View> navViews = new EnumMap<>(ButtonId.class);
-    private final Map<String, ImageView> extraViews = new HashMap<>();
+    private final Map<String, ImageView> dynamicViews = new HashMap<>();
     private int bindGeneration;
 
     public BottomBarViewBinder(MainActivity activity) {
@@ -64,48 +61,82 @@ public final class BottomBarViewBinder {
 
         LinearLayout bar = activity.findViewById(R.id.bottomBar);
         if (bar == null) return;
+        LinearLayout extraRow = activity.findViewById(R.id.bottomBarExtraRow);
+        View scroll = activity.findViewById(R.id.bottomBarScroll);
         final int generation = ++bindGeneration;
 
-        List<Item> items = BottomBarButtonCatalog.load(activity);
-        if (items.isEmpty()) items = BottomBarItems.defaults();
+        BarScope scope = activity.isSelectionModeActive() ? BarScope.SELECTION : BarScope.NORMAL;
+        List<Item> items = BottomBarButtonCatalog.load(activity, scope);
+        BottomBarOverflowMode overflow = BottomBarButtonCatalog.loadOverflowMode(activity);
 
-        // Cache every classic view before detaching anything so a button that is
-        // configured out now can be re-added later without losing its listeners.
+        // Cache every classic nav view so detached buttons keep listeners and findViewById targets.
         for (ButtonId button : ButtonId.values()) navView(button);
 
         float density = activity.getResources().getDisplayMetrics().density;
-        View scroll = activity.findViewById(R.id.bottomBarScroll);
         final int savedScrollX = scroll instanceof HorizontalScrollView barScroll
                 ? barScroll.getScrollX() : 0;
         int windowWidth = scroll != null && scroll.getWidth() > 0
                 ? scroll.getWidth()
                 : activity.getResources().getDisplayMetrics().widthPixels;
-        int available = windowWidth - dp(SIDE_PADDING_DP, density);
-        int cellWidth = Math.max(dp(MIN_TOUCH_DP, density),
-                available / Math.max(5, items.size()));
-        int height = dp(BUTTON_HEIGHT_DP, density);
 
-        List<View> ordered = new ArrayList<>(items.size());
-        Set<String> used = new HashSet<>();
-        for (Item item : items) {
-            View view = item.isNav() ? navView(item) : extraView(item);
+        boolean shrinkDense = overflow == BottomBarOverflowMode.SHRINK && items.size() > 6;
+        int sidePadPx = dp(shrinkDense ? COMPACT_ROW_SIDE_PAD_DP : DEFAULT_ROW_SIDE_PAD_DP, density);
+        int topBotPadPx = dp(4, density);
+        bar.setPadding(sidePadPx, topBotPadPx, sidePadPx, topBotPadPx);
+        if (extraRow != null) {
+            extraRow.setPadding(sidePadPx, topBotPadPx, sidePadPx, dp(2, density));
+        }
+
+        int availableWidth = Math.max(0, windowWidth - sidePadPx * 2);
+        boolean twoRows = overflow.usesTwoRows(items.size()) && extraRow != null;
+        int bottomCount = overflow.bottomRowCount(items.size());
+        int cellWidth = overflow.cellWidthPx(
+                availableWidth,
+                bottomCount,
+                dp(MIN_TOUCH_DP, density),
+                dp(SHRINK_MIN_TOUCH_DP, density)
+        );
+        int height = dp(BUTTON_HEIGHT_DP, density);
+        int iconPadPx = dp(shrinkDense ? COMPACT_ICON_PAD_DP : DEFAULT_ICON_PAD_DP, density);
+
+        List<View> bottomViews = new ArrayList<>(bottomCount);
+        List<View> topViews = new ArrayList<>(Math.max(0, items.size() - bottomCount));
+        Set<String> usedKeys = new HashSet<>();
+
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
+            View view = resolveView(scope, item, usedKeys, iconPadPx);
             if (view == null) continue;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cellWidth, height);
-            view.setLayoutParams(lp);
+            view.setLayoutParams(new LinearLayout.LayoutParams(cellWidth, height));
             view.setVisibility(View.VISIBLE);
             view.setOnTouchListener(activity.bottomBarTouchListener());
-            ordered.add(view);
-            if (!item.isNav()) used.add(item.rawValue());
+            if (twoRows && i >= bottomCount) {
+                topViews.add(view);
+            } else {
+                bottomViews.add(view);
+            }
         }
-        extraViews.keySet().removeIf(key -> !used.contains(key));
+        dynamicViews.keySet().removeIf(key -> !usedKeys.contains(key));
 
+        if (extraRow != null) {
+            extraRow.removeAllViews();
+        }
         bar.removeAllViews();
-        bar.setGravity(Gravity.CENTER);
-        for (View view : ordered) bar.addView(view);
 
-        // Keep removed classic views attached but collapsed: startup wiring and
-        // findViewById must still reach them, and re-adding them later keeps
-        // their click/long-press listeners.
+        if (extraRow != null) {
+            if (twoRows && !topViews.isEmpty()) {
+                extraRow.setGravity(Gravity.CENTER);
+                for (View v : topViews) extraRow.addView(v);
+                extraRow.setVisibility(View.VISIBLE);
+            } else {
+                extraRow.setVisibility(View.GONE);
+            }
+        }
+
+        bar.setGravity(Gravity.CENTER);
+        for (View view : bottomViews) bar.addView(view);
+
+        // Keep unused classic XML views attached (0x0 GONE) so findViewById & nav state updates stay intact.
         for (ButtonId button : ButtonId.values()) {
             View view = navViews.get(button);
             if (view == null || view.getParent() != null) continue;
@@ -114,35 +145,39 @@ public final class BottomBarViewBinder {
             bar.addView(view);
         }
 
-        // Re-attach multi-select helpers to their slots before the next layout
-        // pass; their widths are unchanged, so this cannot move any button.
-        Object overlay = bar.getTag(R.id.bottomBar);
-        if (overlay instanceof SelectionOverlay selection) selection.reapply(bar);
-
-        // A rebuild must not move the user's horizontal position. Re-apply
-        // after the new content has been measured as well.
-        if (scroll instanceof HorizontalScrollView) {
-            final HorizontalScrollView scrollView = (HorizontalScrollView) scroll;
-            if (savedScrollX > 0) {
-                scrollView.scrollTo(savedScrollX, 0);
-                // Rebuilt children trigger a new layout; the immediate call
-                // above can clamp before that. Restore once global layout is
-                // done, then drop the listener.
+        if (scroll instanceof HorizontalScrollView scrollView) {
+            final int targetScrollX = overflow == BottomBarOverflowMode.SCROLL ? savedScrollX : 0;
+            scrollView.scrollTo(targetScrollX, 0);
+            if (targetScrollX > 0) {
                 final ViewTreeObserver observer = scrollView.getViewTreeObserver();
                 observer.addOnGlobalLayoutListener(
                         new ViewTreeObserver.OnGlobalLayoutListener() {
-                            @Override public void onGlobalLayout() {
+                            @Override
+                            public void onGlobalLayout() {
                                 observer.removeOnGlobalLayoutListener(this);
                                 if (generation != bindGeneration) return;
-                                scrollView.scrollTo(savedScrollX, 0);
+                                scrollView.scrollTo(targetScrollX, 0);
                             }
                         });
                 scrollView.post(() -> {
                     if (generation != bindGeneration) return;
-                    scrollView.scrollTo(savedScrollX, 0);
+                    scrollView.scrollTo(targetScrollX, 0);
                 });
             }
         }
+    }
+
+    private View resolveView(BarScope scope, Item item, Set<String> usedKeys, int iconPadPx) {
+        if (scope == BarScope.NORMAL && item.isNav()) {
+            View nav = navView(item);
+            if (nav != null) {
+                nav.setPadding(iconPadPx, iconPadPx, iconPadPx, iconPadPx);
+            }
+            return nav;
+        }
+        String cacheKey = scope.name() + ":" + item.rawValue();
+        usedKeys.add(cacheKey);
+        return dynamicView(cacheKey, scope, item, iconPadPx);
     }
 
     private View navView(Item item) {
@@ -159,32 +194,35 @@ public final class BottomBarViewBinder {
         return cached;
     }
 
-    private ImageView extraView(Item item) {
-        ImageView cached = extraViews.get(item.rawValue());
-        if (cached != null) {
-            cached.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
-            cached.setContentDescription(BottomBarButtonCatalog.titleForItem(activity, item));
-            return cached;
+    private ImageView dynamicView(String cacheKey, BarScope scope, Item item, int iconPadPx) {
+        ImageView view = dynamicViews.get(cacheKey);
+        if (view == null) {
+            view = new ImageView(activity);
+            view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            view.setBackgroundResource(selectableBorderless());
+            dynamicViews.put(cacheKey, view);
         }
-
-        ImageView view = new ImageView(activity);
-        view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        view.setPadding(dp(8, density()), dp(8, density()), dp(8, density()), dp(8, density()));
-        view.setBackgroundResource(selectableBorderless());
+        view.setPadding(iconPadPx, iconPadPx, iconPadPx, iconPadPx);
         view.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
         view.setContentDescription(BottomBarButtonCatalog.titleForItem(activity, item));
         tintOnSurface(view);
-        view.setOnClickListener(v -> executeExtraItem(item));
-        view.setOnLongClickListener(v -> {
-            activity.showMsgOnLongPress(v);
-            return true;
-        });
+
+        view.setOnClickListener(v -> executeTap(scope, item));
+        view.setOnLongClickListener(v -> executeLongPress(scope, item, v));
         view.setOnTouchListener(activity.bottomBarTouchListener());
-        extraViews.put(item.rawValue(), view);
         return view;
     }
 
-    private void executeExtraItem(Item item) {
+    private void executeTap(BarScope scope, Item item) {
+        if (scope == BarScope.SELECTION) {
+            MultiSelectController ms = activity.getMultiSelectController();
+            if (item.kind() == Kind.SEL) {
+                if (ms != null) ms.executeSelectionAction(item.id());
+            } else if (item.kind() == Kind.FILE) {
+                BottomBarFileActionExecutor.execute(activity, item.id());
+            }
+            return;
+        }
         switch (item.kind()) {
             case FILE -> BottomBarFileActionExecutor.execute(activity, item.id());
             case RIGHT -> {
@@ -201,6 +239,20 @@ public final class BottomBarViewBinder {
         }
     }
 
+    private boolean executeLongPress(BarScope scope, Item item, View v) {
+        if (scope == BarScope.SELECTION) {
+            if (BottomBarShortcutExecutor.handleSelectionLongPress(
+                    activity, v, item, activity.getMultiSelectController())) {
+                return true;
+            }
+            return activity.showMsgOnLongPress(v);
+        }
+        if (BottomBarShortcutExecutor.handleNormalItemLongPress(activity, v, item)) {
+            return true;
+        }
+        return activity.showMsgOnLongPress(v);
+    }
+
     private void tintOnSurface(ImageView view) {
         TypedValue value = new TypedValue();
         activity.getTheme().resolveAttribute(
@@ -213,10 +265,6 @@ public final class BottomBarViewBinder {
         activity.getTheme().resolveAttribute(
                 android.R.attr.selectableItemBackgroundBorderless, value, true);
         return value.resourceId;
-    }
-
-    private float density() {
-        return activity.getResources().getDisplayMetrics().density;
     }
 
     private static int dp(int value, float density) {

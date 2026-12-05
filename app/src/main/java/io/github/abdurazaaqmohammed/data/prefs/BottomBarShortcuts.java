@@ -97,6 +97,42 @@ public final class BottomBarShortcuts {
         return rest.isEmpty() ? null : rest;
     }
 
+    /** Prefix for dynamic custom normal-bar button long-press shortcuts (`nav:` keeps ButtonId keys). */
+    public static final String DYNAMIC_NORMAL_PREFIX = "bottom_shortcut_item_";
+
+    /** Prefix for selection-bar button long-press shortcuts. */
+    public static final String SELECTION_SHORTCUT_PREFIX = "bottom_selection_shortcut_";
+
+    /** SharedPreferences key for a normal-bar item's long-press target. */
+    public static String prefKeyForNormalItem(BottomBarItems.Item item) {
+        if (item == null) return null;
+        if (item.isNav()) {
+            ButtonId button = BottomBarItems.navButton(item.id());
+            if (button != null) return button.prefKey;
+        }
+        return DYNAMIC_NORMAL_PREFIX + item.rawValue();
+    }
+
+    /** SharedPreferences key for a selection-bar item's long-press target. */
+    public static String prefKeyForSelectionItem(BottomBarItems.Item item) {
+        if (item == null) return null;
+        return SELECTION_SHORTCUT_PREFIX + item.rawValue();
+    }
+
+    /** Encodes a selection-bar long-press target, or null for default tooltip/omitted menu. */
+    public static String encodeSelectionTarget(BottomBarItems.Item target) {
+        if (target == null || !BottomBarItems.isAllowedInSelectionBar(target.kind())) return null;
+        return target.rawValue();
+    }
+
+    /** Decodes a persisted selection-bar long-press target, or null if default/invalid. */
+    public static BottomBarItems.Item decodeSelectionTarget(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        BottomBarItems.Item parsed = BottomBarItems.parseItem(raw.trim());
+        if (parsed == null || !BottomBarItems.isAllowedInSelectionBar(parsed.kind())) return null;
+        return parsed;
+    }
+
     /**
      * Evaluates whether a catalog entry matches the selected filter chip and search text.
      * Pass {@code null} or {@link Category#DEFAULT} for {@code selectedFilter} to match all categories.
