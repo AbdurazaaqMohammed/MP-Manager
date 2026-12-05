@@ -64,6 +64,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentIO;
 
 import java.io.Writer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,6 +97,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         String zipEntryPath;
         boolean axml;
         boolean abx;
+        String charset = "UTF-8";
         List<ResEntry> resEntries;
         StringPoolChunk.Encoding poolEncoding;
         String pendingDecoded;
@@ -309,6 +311,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 o.put("readOnly", t.readOnly);
                 o.put("lightweight", t.lightweight);
                 o.put("hasLongLine", t.hasLongLine);
+                if (t.charset != null && !t.charset.isEmpty()) o.put("charset", t.charset);
                 if (t.pendingArchiveUpdate) o.put("pendingArchive", true);
                 boolean untitledWithText = t.file == null && t.fileUri == null && t.loaded
                         && (t.document != null ? t.document.length() > 0 : t.content != null && !t.content.isEmpty());
@@ -388,6 +391,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 t.readOnly = o.optBoolean("readOnly", false);
                 t.lightweight = o.optBoolean("lightweight", false);
                 t.hasLongLine = o.optBoolean("hasLongLine", false);
+                t.charset = o.optString("charset", "UTF-8");
                 t.pendingArchiveUpdate = o.optBoolean("pendingArchive", false);
                 String savedContent = o.optString("content", null);
                 if (savedContent != null && !savedContent.isEmpty()) {
@@ -611,6 +615,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 : (t.file != null ? t.file.getName() : t.title);
         if (f != null) {
             f.setLargeFileMode(t.lightweight, t.hasLongLine);
+            f.setCharset(resolveTabCharset(t).name());
             f.setFileName(fname);
         }
 
@@ -1041,7 +1046,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     return null;
                 }
             }
-            try (Reader reader = new FilterReader(new InputStreamReader(bis, StandardCharsets.UTF_8)) {
+            try (Reader reader = new FilterReader(new InputStreamReader(bis, resolveTabCharset(tab))) {
                 @Override public int read(char[] buffer, int offset, int count) throws IOException {
                     if (tab.loadToken != token || isDestroyed()) throw new InterruptedIOException();
                     return super.read(buffer, offset, count);
@@ -1440,10 +1445,20 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         picker.show();
     }
 
+    private static Charset resolveTabCharset(@Nullable EditorTab tab) {
+        if (tab != null && tab.charset != null && !tab.charset.isEmpty()) {
+            try {
+                return Charset.forName(tab.charset);
+            } catch (Exception ignored) {
+            }
+        }
+        return StandardCharsets.UTF_8;
+    }
+
     private byte[] encodeTabPayload(EditorTab tab, String text) throws Exception {
         if (tab.axml) return new aXMLEncoder().encodeString(text, this, tab.resEntries, tab.poolEncoding);
         if (tab.abx) return AbxUtil.encodeString(text);
-        return text.getBytes(StandardCharsets.UTF_8);
+        return text.getBytes(resolveTabCharset(tab));
     }
 
     private String tabText(EditorTab tab) {
@@ -1453,7 +1468,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private void writeTabPayload(EditorTab tab, String text, OutputStream output) throws Exception {
         if (tab.axml || tab.abx) output.write(encodeTabPayload(tab, text));
         else {
-            OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
+            OutputStreamWriter writer = new OutputStreamWriter(output, resolveTabCharset(tab));
             writer.write(text);
             writer.flush();
         }
@@ -1646,15 +1661,39 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
     @Override
+    public boolean supportsCharset() {
+        EditorTab t = getCurrentTab();
+        return t != null && !t.axml && !t.abx;
+    }
+
+    @Override
+    public void onCharsetChanged(String charset) {
+        EditorTab t = getCurrentTab();
+        if (t == null || t.axml || t.abx || charset == null || charset.isEmpty()) return;
+        t.charset = charset;
+        persistSession();
+    }
+
+    @Override
     public boolean supportsAxmlMode() {
         return getCurrentTab() != null;
     }
 
     @Override
+    public void onReloadWithCharset(String charset) {
+        reloadCurrentTab(charset);
+    }
+
+    @Override
     public void onReloadRequested() {
+        reloadCurrentTab(null);
+    }
+
+    private void reloadCurrentTab(@Nullable String newCharset) {
         EditorTab t = getCurrentTab();
         if (t == null || t.axml) return;
         Runnable perform = () -> {
+            if (newCharset != null && !newCharset.isEmpty()) t.charset = newCharset;
             t.loaded = false;
             t.content = null;
             t.document = null;
@@ -1936,7 +1975,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 backupForSave(tab.file, null);
                 try (OutputStream output = tab.file != null ? FileUtils.getOutputStream(tab.file)
                         : getContentResolver().openOutputStream(tab.fileUri, "wt")) {
-                    ContentIO.writeTo(snapshot, output, StandardCharsets.UTF_8, false);
+                    ContentIO.writeTo(snapshot, output, resolveTabCharset(tab), false);
                 }
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
                     progress.dismiss();
