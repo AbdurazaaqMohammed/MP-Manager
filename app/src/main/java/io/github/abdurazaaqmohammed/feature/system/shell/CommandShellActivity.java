@@ -50,12 +50,14 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -135,6 +137,13 @@ public class CommandShellActivity extends BaseActivity {
     private boolean hasPartialLine = false;
     private boolean lastCharWasCr = false;
 
+    private final Object autoPromptLock = new Object();
+    private final Queue<String> autoOptionQueue = new ArrayDeque<>();
+    private final StringBuilder autoPromptBuffer = new StringBuilder();
+    private ShellScriptOptionHelper.ScriptMode activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+    private long autoOutputSeq = 0L;
+    private Runnable pendingAutoPromptRunnable;
+
     @Override
     protected void onDestroy() {
         mainHandler.removeCallbacksAndMessages(null);
@@ -145,6 +154,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void closeActiveProcessQuietly() {
+        clearAutoPromptState();
         OutputStream os = activeStdin;
         activeStdin = null;
         if (os != null) {
@@ -618,6 +628,10 @@ public class CommandShellActivity extends BaseActivity {
         updateCommandBoxState(getEnteredCommand());
 
         executor.execute(() -> {
+            ShellScriptOptionHelper.LaunchPlan plan = ShellScriptOptionHelper.planCommand(nativeCmd);
+            configureAutoPromptState(runId, plan);
+            final String execCmd = plan.commandToRun;
+
             boolean rootAvailable = PrivilegeManager.Root.isRootAvailable(this);
             boolean rootMode = PrivilegeManager.Root.isRootMode(this);
             boolean shizukuAvailable = PrivilegeManager.shizuku().isAvailable();
@@ -632,17 +646,18 @@ public class CommandShellActivity extends BaseActivity {
                         appendOutputLine(getString(R.string.sh_root_unavailable));
                         return;
                     }
-                    executeRootProcess(nativeCmd);
+                    executeRootProcess(execCmd);
                 } else if (shizukuMode || shizukuAvailable) {
-                    executeShizukuCommand(nativeCmd);
+                    executeShizukuCommand(execCmd);
                 } else {
-                    executeStandardProcess(nativeCmd);
+                    executeStandardProcess(execCmd);
                 }
             } catch (Exception e) {
                 if (!userStopped && activeRunId == runId) {
                     appendOutputLine("Error: " + e.getMessage());
                 }
             } finally {
+                clearAutoPromptState();
                 closeActiveProcessQuietly();
                 mainHandler.post(() -> {
                     if (activeRunId != runId) return;
@@ -694,11 +709,12 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void runStreamingProcess(Process process, String label) throws Exception {
+        final long runId = activeRunId;
         activeProcess = process;
         activeStdin = process.getOutputStream();
 
-        Thread outThread = startStreamPump(process.getInputStream(), false);
-        Thread errThread = startStreamPump(process.getErrorStream(), true);
+        Thread outThread = startStreamPump(process.getInputStream(), false, runId);
+        Thread errThread = startStreamPump(process.getErrorStream(), true, runId);
         outThread.start();
         errThread.start();
 
@@ -711,7 +727,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private Thread startStreamPump(InputStream stream, boolean isStderr) {
+    private Thread startStreamPump(InputStream stream, boolean isStderr, long runId) {
         return new Thread(() -> {
             try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 char[] buf = new char[1024];
@@ -723,19 +739,105 @@ public class CommandShellActivity extends BaseActivity {
                     } else {
                         appendOutputChunk(chunk);
                     }
+                    onProcessOutputChunk(runId, chunk);
                 }
             } catch (Exception ignored) {
             }
         });
     }
 
+    private void configureAutoPromptState(long runId, ShellScriptOptionHelper.LaunchPlan plan) {
+        synchronized (autoPromptLock) {
+            cancelPendingAutoPromptLocked();
+            autoOptionQueue.clear();
+            autoPromptBuffer.setLength(0);
+            autoOutputSeq++;
+            if (activeRunId != runId || plan == null || !plan.hasQueuedOptions()) {
+                activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+                return;
+            }
+            activeScriptMode = plan.mode;
+            autoOptionQueue.addAll(plan.queuedOptions);
+        }
+    }
+
+    private void clearAutoPromptState() {
+        synchronized (autoPromptLock) {
+            cancelPendingAutoPromptLocked();
+            autoOptionQueue.clear();
+            autoPromptBuffer.setLength(0);
+            activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+            autoOutputSeq++;
+        }
+    }
+
+    private void cancelPendingAutoPromptLocked() {
+        if (pendingAutoPromptRunnable != null) {
+            mainHandler.removeCallbacks(pendingAutoPromptRunnable);
+            pendingAutoPromptRunnable = null;
+        }
+    }
+
+    private void onProcessOutputChunk(long runId, String chunk) {
+        if (TextUtils.isEmpty(chunk)) return;
+        synchronized (autoPromptLock) {
+            if (activeRunId != runId || userStopped
+                    || activeScriptMode == ShellScriptOptionHelper.ScriptMode.NONE
+                    || activeScriptMode == ShellScriptOptionHelper.ScriptMode.CLI_ARGS
+                    || autoOptionQueue.isEmpty()) {
+                return;
+            }
+            String clean = ShellScriptOptionHelper.stripAnsi(chunk);
+            if (!clean.isEmpty()) {
+                autoPromptBuffer.append(clean);
+                if (autoPromptBuffer.length() > 512) {
+                    autoPromptBuffer.delete(0, autoPromptBuffer.length() - 512);
+                }
+            }
+            cancelPendingAutoPromptLocked();
+            final long token = ++autoOutputSeq;
+            long delayMs = ShellScriptOptionHelper.computePromptDelayMs(autoPromptBuffer.toString(), activeScriptMode);
+            if (delayMs >= 0L) {
+                Runnable check = () -> dispatchPendingOptionIfSettled(runId, token);
+                pendingAutoPromptRunnable = check;
+                mainHandler.postDelayed(check, delayMs);
+            }
+        }
+    }
+
+    private void dispatchPendingOptionIfSettled(long runId, long expectedToken) {
+        final String nextOption;
+        synchronized (autoPromptLock) {
+            if (activeRunId != runId || userStopped || autoOutputSeq != expectedToken || autoOptionQueue.isEmpty()) {
+                return;
+            }
+            Process p = activeProcess;
+            OutputStream os = activeStdin;
+            if (!isProcessRunning || p == null || !p.isAlive() || os == null) {
+                return;
+            }
+            nextOption = autoOptionQueue.poll();
+            autoPromptBuffer.setLength(0);
+            autoOutputSeq++;
+            pendingAutoPromptRunnable = null;
+        }
+        if (nextOption != null) {
+            sendStdinLine(nextOption, true);
+        }
+    }
+
     private void sendInteractiveInput(String input) {
+        clearAutoPromptState();
+        sendStdinLine(input, false);
+    }
+
+    private void sendStdinLine(String input, boolean autoSelected) {
         final OutputStream os = activeStdin;
         if (!isProcessRunning || os == null) {
             return;
         }
         final String line = input != null ? input : "";
-        appendOutputLine("> " + line);
+        appendOutputLine((autoSelected ? "> [auto] " : "> ") + line);
         stdinExecutor.execute(() -> {
             try {
                 os.write((line + "\n").getBytes(StandardCharsets.UTF_8));
@@ -751,6 +853,7 @@ public class CommandShellActivity extends BaseActivity {
     private void stopActiveProcess() {
         userStopped = true;
         isProcessRunning = false;
+        clearAutoPromptState();
         stdinExecutor.execute(this::closeActiveProcessQuietly);
         appendOutputLine("[Process stopped by user]");
         commandsRv.setVisibility(View.GONE);
