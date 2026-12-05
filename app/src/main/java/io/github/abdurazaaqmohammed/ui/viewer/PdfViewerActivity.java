@@ -41,6 +41,7 @@ import com.google.android.material.card.MaterialCardView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -165,6 +166,8 @@ public class PdfViewerActivity extends BaseActivity {
         loadPreferences();
         setupViewPager();
         setupActions();
+        EditorLongPressHints.showIfNeeded(this, "pdf_viewer", R.string.pdf_viewer,
+                EditorLongPressHints.hint(R.string.lp_target_pdf_eye_comfort, R.string.lp_action_pdf_eye_comfort));
     }
 
     private void initViews(String fileName) {

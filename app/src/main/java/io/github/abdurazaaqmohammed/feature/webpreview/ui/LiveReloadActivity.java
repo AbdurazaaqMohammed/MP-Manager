@@ -19,6 +19,7 @@ import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodingWorkspace;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 /**
  * Tool A: Live Reload — Mobile Live Coding Workspace combining live WebView preview,
@@ -59,6 +60,7 @@ public class LiveReloadActivity extends BaseActivity {
                 getOnBackPressedDispatcher().onBackPressed();
             }
         });
+        EditorLongPressHints.showMinimizeOnlyHint(this, "live_reload", R.string.tool_web_live_reload_title);
     }
 
     @Override

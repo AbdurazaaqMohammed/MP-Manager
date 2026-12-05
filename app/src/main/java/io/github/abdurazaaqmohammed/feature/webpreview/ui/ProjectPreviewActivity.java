@@ -43,6 +43,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 /**
  * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
@@ -212,6 +213,8 @@ public class ProjectPreviewActivity extends BaseActivity {
         emptyState.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        EditorLongPressHints.showMinimizeOnlyHint(
+                this, "project_preview", R.string.tool_web_project_preview_title);
         ParkedProjectPreviewState parked = takeParkedState(ParkedProjectPreviewState.class);
         if (parked != null && parked.project != null) {
             pendingRestoreEruda = parked.erudaOpen;

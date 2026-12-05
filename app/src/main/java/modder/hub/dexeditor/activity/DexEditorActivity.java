@@ -3406,6 +3406,7 @@ public class DexEditorActivity extends BaseActivity {
                                 EditorLongPressHints.minimizeHint(),
                                 EditorLongPressHints.hint(R.string.lp_target_class_header, R.string.lp_action_class_menu),
                                 EditorLongPressHints.hint(R.string.lp_target_method_header, R.string.lp_action_select_method),
+                                EditorLongPressHints.hint(R.string.lp_target_dex_tree_item, R.string.lp_action_dex_tree_menu),
                                 EditorLongPressHints.translateHint());
                     } catch (Exception e) {
                         handleUiThreadError(e);

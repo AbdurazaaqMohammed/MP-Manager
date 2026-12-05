@@ -254,7 +254,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 minLevel = parked.levelPos - 1;
             }
         }
-        EditorLongPressHints.showMinimizeOnlyHint(this, "logcat", R.string.sidebar_logcat);
+        EditorLongPressHints.showIfNeeded(this, "logcat", R.string.sidebar_logcat,
+                EditorLongPressHints.minimizeHint(),
+                EditorLongPressHints.hint(R.string.lp_target_logcat_row, R.string.lp_action_logcat_menu));
     }
 
     @Override

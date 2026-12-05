@@ -20,6 +20,13 @@ public final class EditorLongPressHintPolicy {
     public static boolean shouldShowHint(boolean dismissed,
                                          boolean restoredFromMinimized,
                                          int itemCount) {
-        return !dismissed && !restoredFromMinimized && itemCount > 0;
+        return shouldShowHint(dismissed, restoredFromMinimized, false, itemCount);
+    }
+
+    public static boolean shouldShowHint(boolean dismissed,
+                                         boolean restoredFromMinimized,
+                                         boolean shownThisSession,
+                                         int itemCount) {
+        return !dismissed && !restoredFromMinimized && !shownThisSession && itemCount > 0;
     }
 }

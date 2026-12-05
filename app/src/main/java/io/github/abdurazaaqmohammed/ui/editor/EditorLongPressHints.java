@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -17,6 +18,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.lifecycle.ViewModelStoreOwner;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
@@ -24,7 +31,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
@@ -37,6 +46,11 @@ public final class EditorLongPressHints {
 
     public static final String PREFS_NAME = EditorLongPressHintPolicy.PREFS_NAME;
     public static final String KEY_PREFIX = EditorLongPressHintPolicy.KEY_PREFIX;
+
+    /** Process-retained set of editor hint keys already shown in the current Activity session. */
+    public static final class HintSessionViewModel extends ViewModel {
+        final Set<String> shownKeys = new HashSet<>();
+    }
 
     public static final class HintItem {
         @StringRes public final int targetRes;
@@ -106,12 +120,19 @@ public final class EditorLongPressHints {
                 && intent.getBooleanExtra(EditorTasks.EXTRA_RESTORED_FROM_MINIMIZED, false);
         SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String key = prefKey(editorKey);
-        if (!shouldShowHint(prefs.getBoolean(key, false), restoredFromMinimized, items.size())) {
+        HintSessionViewModel sessionVm = (activity instanceof ViewModelStoreOwner owner)
+                ? new ViewModelProvider(owner).get(HintSessionViewModel.class)
+                : null;
+        boolean shownThisSession = sessionVm != null && sessionVm.shownKeys.contains(key);
+        if (!EditorLongPressHintPolicy.shouldShowHint(
+                prefs.getBoolean(key, false), restoredFromMinimized, shownThisSession, items.size())) {
             decor.setTag(R.id.tag_long_press_hint_shown, Boolean.TRUE);
+            if (sessionVm != null) sessionVm.shownKeys.add(key);
             return;
         }
 
         decor.setTag(R.id.tag_long_press_hint_shown, Boolean.TRUE);
+        if (sessionVm != null) sessionVm.shownKeys.add(key);
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             showDialogNow(activity, prefs, key, editorTitleRes, items);
@@ -184,19 +205,44 @@ public final class EditorLongPressHints {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(container);
 
+        final boolean[] persisted = {false};
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.long_press_hints_title)
                 .setView(scroll)
-                .setPositiveButton(android.R.string.ok, (d, w) -> persistIfChecked(prefs, key, checkBox))
+                .setPositiveButton(android.R.string.ok, (d, w) ->
+                        persistIfChecked(prefs, key, checkBox, persisted))
                 .create();
-        dialog.setOnDismissListener(d -> persistIfChecked(prefs, key, checkBox));
-        dialog.show();
+        if (activity instanceof LifecycleOwner lifecycleOwner) {
+            final Lifecycle lifecycle = lifecycleOwner.getLifecycle();
+            final LifecycleEventObserver[] observerRef = new LifecycleEventObserver[1];
+            observerRef[0] = (source, event) -> {
+                if (event == Lifecycle.Event.ON_DESTROY && dialog.isShowing()) {
+                    try {
+                        dialog.dismiss();
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            };
+            lifecycle.addObserver(observerRef[0]);
+            dialog.setOnDismissListener(d -> {
+                lifecycle.removeObserver(observerRef[0]);
+                persistIfChecked(prefs, key, checkBox, persisted);
+            });
+        } else {
+            dialog.setOnDismissListener(d -> persistIfChecked(prefs, key, checkBox, persisted));
+        }
+        try {
+            dialog.show();
+        } catch (WindowManager.BadTokenException ignored) {
+        }
     }
 
     private static void persistIfChecked(@NonNull SharedPreferences prefs,
                                          @NonNull String key,
-                                         @Nullable MaterialCheckBox checkBox) {
-        if (checkBox != null && checkBox.isChecked()) {
+                                         @Nullable MaterialCheckBox checkBox,
+                                         @NonNull boolean[] persisted) {
+        if (!persisted[0] && checkBox != null && checkBox.isChecked()) {
+            persisted[0] = true;
             prefs.edit().putBoolean(key, true).apply();
         }
     }

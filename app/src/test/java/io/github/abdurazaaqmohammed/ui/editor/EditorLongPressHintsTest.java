@@ -27,4 +27,10 @@ public class EditorLongPressHintsTest {
         assertFalse(EditorLongPressHintPolicy.shouldShowHint(false, true, 2));
         assertFalse(EditorLongPressHintPolicy.shouldShowHint(false, false, 0));
     }
+
+    @Test
+    public void shouldShowHint_suppressesRepeatWithinSameSession() {
+        assertTrue(EditorLongPressHintPolicy.shouldShowHint(false, false, false, 2));
+        assertFalse(EditorLongPressHintPolicy.shouldShowHint(false, false, true, 2));
+    }
 }

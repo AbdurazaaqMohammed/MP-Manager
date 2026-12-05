@@ -2986,4 +2986,16 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="lp_action_export_saf">Export comparison via system file picker (SAF)</string>
     <string name="lp_target_elf_rows">Function / String / Hex row</string>
     <string name="lp_action_elf_rows">Copy value or open row inspection/patch menu</string>
+    <string name="lp_target_compare_dex_row">Class / package row</string>
+    <string name="lp_action_compare_dex_copy">Copy full class or package name</string>
+    <string name="lp_target_logcat_row">Log entry row</string>
+    <string name="lp_action_logcat_menu">Copy or filter by tag, package, PID, or message</string>
+    <string name="lp_target_dex_tree_item">Class / folder row (Tree, History, Search)</string>
+    <string name="lp_action_dex_tree_menu">Open item actions menu (or select a range in multi-select mode)</string>
+    <string name="lp_target_pdf_eye_comfort">Eye Comfort button</string>
+    <string name="lp_action_pdf_eye_comfort">Show or hide the warm-filter intensity slider</string>
+    <string name="lp_target_dex_browser_row">Class row</string>
+    <string name="lp_action_dex_browser_copy">Copy full class descriptor</string>
+    <string name="lp_target_web_project_row">Project card</string>
+    <string name="lp_action_web_project_menu">Open project actions menu</string>
 </resources>

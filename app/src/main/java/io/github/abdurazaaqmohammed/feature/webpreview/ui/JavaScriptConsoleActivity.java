@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
@@ -168,6 +169,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         previewEmpty.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        EditorLongPressHints.showMinimizeOnlyHint(this, "js_console", R.string.tool_web_console_title);
         ParkedConsoleState parked = takeParkedState(ParkedConsoleState.class);
         console.addListener(consoleListener);
         if (parked != null) {

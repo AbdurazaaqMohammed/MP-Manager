@@ -751,7 +751,8 @@ public class CompareDexActivity extends BaseActivity {
                     progressBar.setVisibility(View.GONE);
                     EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
                             EditorLongPressHints.minimizeHint(),
-                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf));
+                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
+                            EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -818,7 +819,8 @@ public class CompareDexActivity extends BaseActivity {
                     progressBar.setVisibility(View.GONE);
                     EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
                             EditorLongPressHints.minimizeHint(),
-                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf));
+                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
+                            EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {

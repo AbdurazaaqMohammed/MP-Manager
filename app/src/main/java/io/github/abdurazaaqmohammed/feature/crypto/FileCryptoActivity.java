@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -83,6 +84,7 @@ public class FileCryptoActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("file_crypto_ui", MODE_PRIVATE);
         buildUi();
+        EditorLongPressHints.showMinimizeOnlyHint(this, "file_crypto", R.string.file_crypto_title);
         ParkedCryptoState parked = takeParkedState(ParkedCryptoState.class);
         if (parked != null && parked.source != null) {
             source = parked.source;

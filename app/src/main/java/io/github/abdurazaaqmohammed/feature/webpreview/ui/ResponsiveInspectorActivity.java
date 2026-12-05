@@ -34,6 +34,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 /**
  * Tool B: Responsive Inspector — independent activity for testing viewport presets,
@@ -178,6 +179,8 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         emptyState.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
+        EditorLongPressHints.showMinimizeOnlyHint(
+                this, "responsive_inspector", R.string.tool_web_responsive_title);
         ParkedResponsiveState parked = takeParkedState(ParkedResponsiveState.class);
         if (parked != null) {
             inspector.setCustomDimensions(parked.widthPx, parked.heightPx);
