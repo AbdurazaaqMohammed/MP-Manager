@@ -1202,13 +1202,17 @@ public class FileOpener {
     }
 
 
-    private boolean isValidElfFile(File file) {
+    private int detectElfMachine(File file) {
         try (RandomAccessFile raf = new RandomAccessFile(file, "r");
-             ElfParser ignored = new ElfParser(raf)) {
-            return true;
+             ElfParser elf = new ElfParser(raf)) {
+            return elf.machine;
         } catch (Exception ignored) {
-            return false;
+            return -1;
         }
+    }
+
+    private boolean isValidElfFile(File file) {
+        return detectElfMachine(file) >= 0;
     }
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
@@ -1253,7 +1257,8 @@ public class FileOpener {
 
         final Context appCtx = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
-            boolean elf = isValidElfFile(file);
+            int machine = detectElfMachine(file);
+            boolean elf = machine >= 0;
             List<ExternalActions.Entry> freshHooks = new ArrayList<>();
             try {
                 Set<String> seenHookIds = new HashSet<>();
@@ -1271,7 +1276,10 @@ public class FileOpener {
                 optionsList.clear();
                 optionActions.clear();
                 if (elf) {
-                    optionsList.add("ARM64 Disassembler");
+                    String disasmLabel = machine == 0x28
+                            ? "ARM32 Disassembler"
+                            : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
+                    optionsList.add(disasmLabel);
                     optionActions.add(() -> openArm64Disassembler(file, originalFile));
                 }
                 appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
