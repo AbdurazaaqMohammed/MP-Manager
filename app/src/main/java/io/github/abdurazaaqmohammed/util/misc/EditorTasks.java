@@ -7,8 +7,6 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 
-import androidx.preference.PreferenceManager;
-
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -22,7 +20,6 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /** Gives each editor its own task without breaking activity-result callers. */
 public final class EditorTasks {
-    public static final String PREF_SHOW_EDITOR_TASKS_IN_RECENTS = "show_editor_tasks_in_recents";
     public static final String EXTRA_RESTORED_FROM_MINIMIZED = "mp.editor.restored_from_minimized";
     public static final String EXTRA_SINGLE_TASK_REQUEST = "mp.editor.single_task_request";
     public static final String EXTRA_MINIMIZE_TOKEN = "mp.editor.minimize_token";
@@ -139,9 +136,7 @@ public final class EditorTasks {
     }
 
     public static boolean showEditorTasksInRecents(Context context) {
-        if (context == null) return false;
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(PREF_SHOW_EDITOR_TASKS_IN_RECENTS, false);
+        return false;
     }
 
     public static void updateRecentsVisibility(Context context, boolean showInRecents) {
