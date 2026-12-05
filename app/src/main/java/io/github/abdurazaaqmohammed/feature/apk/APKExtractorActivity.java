@@ -398,10 +398,10 @@ public class APKExtractorActivity extends BaseActivity {
                     List<String> levels = new ArrayList<>();
                     for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
                     SharedPreferences defSettings = PreferenceManager.getDefaultSharedPreferences(this);
-                    compressTv.setText(defSettings.getString("compressLevel", CompressionLevel.NORMAL.name()), false);
+                    compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
                     compressTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, levels));
                     compressTv.setOnItemClickListener((p, v2, pos, id) ->
-                            defSettings.edit().putString("compressLevel", levels.get(pos)).apply());
+                            defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply());
                 }
             } catch (Exception ignored) { }
 
