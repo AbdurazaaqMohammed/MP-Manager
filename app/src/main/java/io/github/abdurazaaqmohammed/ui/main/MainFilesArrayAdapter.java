@@ -566,6 +566,13 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 });
     }
 
+    /** Reloads cached row metrics, date format, and permission display after Settings changes. */
+    public void reloadDisplayPrefs() {
+        rowStyle.reload();
+        iconLoader.reloadDisplayPrefs();
+        notifyDataSetChanged();
+    }
+
     /** Local directory test, memoized per listing. Never shells out. */
     private boolean isDirCached(File f) {
         if (f == null) return false;

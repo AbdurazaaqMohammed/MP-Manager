@@ -280,6 +280,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final UpdateController updates = new UpdateController(this);
     private final PaneHighlightController paneHighlight = new PaneHighlightController(this);
     private Snackbar activeArchivePasswordSnackbar;
+    private androidx.appcompat.app.AlertDialog legacyResetDialog;
     private String pane1PasswordNoticeArchive;
     private String pane2PasswordNoticeArchive;
 
@@ -4131,6 +4132,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         CURRENT = new WeakReference<>(this);
         // Pane highlight style may have changed in Settings.
         try {
+            refreshVisibleFileLists();
             paneHighlight.attach();
             paneHighlight.reload();
         } catch (Exception ignored) {
@@ -4298,6 +4300,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     protected void onDestroy() {
+        if (legacyResetDialog != null && legacyResetDialog.isShowing()) {
+            legacyResetDialog.dismiss();
+        }
+        legacyResetDialog = null;
         stopBatteryMonitor();
         // Drop any in-flight background listing so it never touches dead views.
         invalidatePaneLoad(true);
@@ -4538,17 +4544,35 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     /** Rebuilds the configurable bottom bar (normal or selection mode) from preferences. */
+    public void refreshVisibleFileLists() {
+        for (int id : new int[]{R.id.listViewPane1, R.id.listViewPane2}) {
+            RecyclerView pane = findViewById(id);
+            if (pane == null) continue;
+            RecyclerView.Adapter<?> adapter = pane.getAdapter();
+            if (adapter instanceof MainFilesArrayAdapter mfa) {
+                mfa.reloadDisplayPrefs();
+            } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter) {
+                ftpAdapter.reloadDisplayPrefs();
+            } else if (adapter instanceof RemoteFilesArrayAdapter remoteAdapter) {
+                remoteAdapter.reloadDisplayPrefs();
+            } else if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+        }
+    }
+
     public void refreshBottomBar() {
         if (bottomBarBinder != null) bottomBarBinder.bind();
     }
 
     private void maybePromptLegacyBottomBarReset() {
         if (isFinishing() || isDestroyed()) return;
+        if (legacyResetDialog != null && legacyResetDialog.isShowing()) return;
         if (!BottomBarButtonCatalog.needsLegacyResetPrompt(this)) {
             BottomBarButtonCatalog.markLegacyResetPromptHandled(this);
             return;
         }
-        dialogUtil.getDialogBuilder()
+        legacyResetDialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.bottom_bar_v2_reset_title)
                 .setMessage(R.string.bottom_bar_v2_reset_message)
                 .setCancelable(false)

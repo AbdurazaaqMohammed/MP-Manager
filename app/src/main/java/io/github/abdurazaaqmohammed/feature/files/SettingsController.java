@@ -1085,6 +1085,7 @@ public class SettingsController {
         ArrayAdapter<String> dateAdapter = dropdownAdapter(UiPrefs.DATE_PRESETS);
         dateTv.setAdapter(dateAdapter);
         dateTv.setText(UiPrefs.getDatePattern(activity), false);
+        dateTv.setOnItemClickListener((p, v, pos, id) -> saveDateFormat(root));
         dateTv.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -1801,12 +1802,7 @@ public class SettingsController {
     private void refreshFileLists() {
         if (host == null) return;
         try {
-            for (int id : new int[]{R.id.listViewPane1, R.id.listViewPane2}) {
-                RecyclerView pane = host.findViewById(id);
-                if (pane != null && pane.getAdapter() != null) {
-                    pane.getAdapter().notifyDataSetChanged();
-                }
-            }
+            host.refreshVisibleFileLists();
         } catch (Exception ignored) {
         }
     }
