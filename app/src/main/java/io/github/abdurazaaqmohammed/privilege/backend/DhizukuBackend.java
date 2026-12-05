@@ -93,7 +93,7 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
                 Thread waiter = new Thread(() -> {
                     try {
                         process.waitFor();
-                    } catch (InterruptedException ignored) {
+                    } catch (Throwable ignored) {
                     }
                 });
                 waiter.setDaemon(true);
