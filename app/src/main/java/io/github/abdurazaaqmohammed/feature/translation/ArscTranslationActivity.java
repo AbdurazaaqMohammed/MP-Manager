@@ -27,7 +27,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -56,14 +60,20 @@ import modder.hub.dexeditor.activity.TranslationModeActivity;
 public class ArscTranslationActivity extends BaseActivity {
 
     private static final AtomicLong SESSION_SEQ = new AtomicLong(1L);
-    private static long activeSessionId;
-    @Nullable
-    private static ArscData activeSessionData;
+    private static final ConcurrentHashMap<Long, ArscData> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
     /** Returns the live in-memory {@link ArscData} session for {@link TranslationModeActivity}. */
     @Nullable
     public static ArscData getSessionData(long sessionId) {
-        return sessionId != 0L && sessionId == activeSessionId ? activeSessionData : null;
+        return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
+    }
+
+    /** Marks a parent ARSC session dirty when {@link TranslationModeActivity} applied changes in memory. */
+    public static void markSessionDirty(long sessionId) {
+        if (sessionId != 0L && ACTIVE_SESSIONS.containsKey(sessionId)) {
+            DIRTY_SESSIONS.add(sessionId);
+        }
     }
 
     private MaterialToolbar toolbar;
@@ -98,7 +108,6 @@ public class ArscTranslationActivity extends BaseActivity {
         apkFile = (apkPath == null || apkPath.isEmpty()) ? null : new File(apkPath);
 
         if (savedInstanceState != null) {
-            dirty = savedInstanceState.getBoolean("arsc_dirty", false);
             savedThisSession = savedInstanceState.getBoolean("arsc_saved_this_session", false);
         }
 
@@ -147,14 +156,23 @@ public class ArscTranslationActivity extends BaseActivity {
         if (parked != null && parked.data != null) {
             data = parked.data;
             mySessionId = parked.sessionId != 0L ? parked.sessionId : SESSION_SEQ.getAndIncrement();
-            activeSessionId = mySessionId;
-            activeSessionData = data;
+            ACTIVE_SESSIONS.put(mySessionId, data);
             dirty = parked.dirty;
             savedThisSession = parked.savedThisSession;
             refreshConfigList();
             updateToolbarSubtitle();
         } else {
             loadArsc();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mySessionId != 0L && DIRTY_SESSIONS.remove(mySessionId) && data != null) {
+            dirty = true;
+            updateToolbarSubtitle();
+            refreshConfigList();
         }
     }
 
@@ -184,9 +202,9 @@ public class ArscTranslationActivity extends BaseActivity {
 
         @Override
         public void discard() {
-            if (sessionId != 0L && activeSessionId == sessionId) {
-                activeSessionData = null;
-                activeSessionId = 0L;
+            if (sessionId != 0L) {
+                ACTIVE_SESSIONS.remove(sessionId);
+                DIRTY_SESSIONS.remove(sessionId);
             }
         }
     }
@@ -200,9 +218,10 @@ public class ArscTranslationActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     pm.dismiss();
                     data = loaded;
-                    mySessionId = SESSION_SEQ.getAndIncrement();
-                    activeSessionId = mySessionId;
-                    activeSessionData = loaded;
+                    if (mySessionId == 0L) {
+                        mySessionId = SESSION_SEQ.getAndIncrement();
+                    }
+                    ACTIVE_SESSIONS.put(mySessionId, loaded);
                     configs.clear();
                     configs.addAll(entries);
                     adapter.notifyDataSetChanged();
@@ -240,8 +259,10 @@ public class ArscTranslationActivity extends BaseActivity {
 
     private void openConfigTranslation(ConfigEntry config) {
         if (data == null || arscFile == null) return;
-        activeSessionId = mySessionId;
-        activeSessionData = data;
+        if (mySessionId == 0L) {
+            mySessionId = SESSION_SEQ.getAndIncrement();
+        }
+        ACTIVE_SESSIONS.put(mySessionId, data);
         Intent intent = new Intent(this, TranslationModeActivity.class);
         intent.putExtra(TranslationModeActivity.EXTRA_ARSC_FILE, arscFile.getAbsolutePath());
         intent.putExtra(TranslationModeActivity.EXTRA_ARSC_PACKAGE, config.packageName);
@@ -334,7 +355,7 @@ public class ArscTranslationActivity extends BaseActivity {
             }
             String firstPkg = selected.get(0).packageName;
             for (ConfigEntry c : selected) {
-                if (firstPkg != null && !firstPkg.equals(c.packageName)) {
+                if (!Objects.equals(firstPkg, c.packageName)) {
                     Extensions.showMessage(dialog, getString(R.string.arsc_generate_dict_same_package));
                     return;
                 }
@@ -429,34 +450,57 @@ public class ArscTranslationActivity extends BaseActivity {
 
     private void showAddLanguageDialog() {
         if (data == null || data.table == null) return;
+        Set<String> pkgs = new LinkedHashSet<>();
+        for (ConfigEntry c : configs) {
+            if (c.packageName != null && !c.packageName.isEmpty()) pkgs.add(c.packageName);
+        }
+        if (pkgs.size() > 1) {
+            String[] pkgList = pkgs.toArray(new String[0]);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.arsc_add_language)
+                    .setItems(pkgList, (d, which) -> promptAddLanguageForPackage(pkgList[which]))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            String singlePkg = pkgs.isEmpty() ? null : pkgs.iterator().next();
+            promptAddLanguageForPackage(singlePkg);
+        }
+    }
+
+    private void promptAddLanguageForPackage(@Nullable String targetPkg) {
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.arsc_add_language)
                 .setView(UiFields.wrap(this, input, getString(R.string.arsc_add_language_hint), 16))
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String raw = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (raw.isEmpty()) return;
-                    String pkg = configs.isEmpty() ? null : configs.get(0).packageName;
-                    AddConfigResult res = ArscTranslationEngine.createConfig(data.table, pkg, raw);
-                    if (!res.success) {
-                        Extensions.showMessage(this, res.errorMessage);
-                        return;
-                    }
-                    if (!res.alreadyExisted) {
-                        dirty = true;
-                        updateToolbarSubtitle();
-                    }
-                    refreshConfigList();
-                    for (ConfigEntry c : configs) {
-                        if (res.qualifiers.equals(c.qualifiers)) {
-                            openConfigTranslation(c);
-                            break;
-                        }
-                    }
-                })
+                .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String raw = input.getText() == null ? "" : input.getText().toString().trim();
+            if (raw.isEmpty()) {
+                Extensions.showMessage(dialog, getString(R.string.arsc_add_language_hint));
+                return;
+            }
+            AddConfigResult res = ArscTranslationEngine.createConfig(data.table, targetPkg, raw);
+            if (!res.success) {
+                Extensions.showMessage(dialog, res.errorMessage);
+                return;
+            }
+            dialog.dismiss();
+            if (!res.alreadyExisted) {
+                dirty = true;
+                updateToolbarSubtitle();
+            }
+            refreshConfigList();
+            for (ConfigEntry c : configs) {
+                if (Objects.equals(targetPkg, c.packageName) && res.qualifiers.equals(c.qualifiers)) {
+                    openConfigTranslation(c);
+                    break;
+                }
+            }
+        });
     }
 
     private void saveArsc(@Nullable Runnable onDone) {
@@ -469,6 +513,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     pm.dismiss();
                     dirty = false;
                     if (data.apkFile != null) savedThisSession = true;
+                    refreshConfigList();
                     updateToolbarSubtitle();
                     Extensions.showMessage(this, getString(R.string.saved));
                     if (onDone != null) onDone.run();
@@ -515,9 +560,9 @@ public class ArscTranslationActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        if (shouldDiscardStateOnDestroy() && activeSessionId == mySessionId) {
-            activeSessionData = null;
-            activeSessionId = 0L;
+        if (shouldDiscardStateOnDestroy() && mySessionId != 0L) {
+            ACTIVE_SESSIONS.remove(mySessionId);
+            DIRTY_SESSIONS.remove(mySessionId);
         }
         super.onDestroy();
     }

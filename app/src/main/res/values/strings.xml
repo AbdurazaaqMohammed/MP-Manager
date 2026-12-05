@@ -1146,6 +1146,9 @@ Layout Inspector
     <string name="translation_check_message">Strings: %1$d
 Translated: %2$d
 Untranslated: %3$d</string>
+    <string name="translation_check_placeholders">Placeholder mismatches: %1$d</string>
+    <string name="translation_jump_out_of_range">Enter a number between 1 and %1$d</string>
+    <string name="translation_replace_failed">Replace failed: %1$s</string>
     <string name="translation_jump_first">Jump to first untranslated</string>
     <string name="translation_select_all">Select all</string>
     <string name="translation_invert">Invert selection</string>

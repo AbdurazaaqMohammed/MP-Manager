@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.Headers;
@@ -71,13 +72,11 @@ public final class AutoTranslateClient {
         return PROVIDER_BATCH_SIZES[provider];
     }
 
-    private static OkHttpClient client() {
-        return new OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(90, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .build();
-    }
+    private static final OkHttpClient SHARED_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build();
 
     /**
      * Translates {@code texts} in order. {@code target} is a language code
@@ -123,7 +122,7 @@ public final class AutoTranslateClient {
                 JSONArray q = new JSONArray();
                 for (String t : texts) q.put(t);
                 body.put("text", q);
-                body.put("target_lang", target.toUpperCase());
+                body.put("target_lang", target.toUpperCase(Locale.ROOT));
                 Headers headers = Headers.of("Authorization", "DeepL-Auth-Key " + apiKey);
                 JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null));
                 JSONArray translations = response.getJSONArray("translations");
@@ -194,11 +193,9 @@ public final class AutoTranslateClient {
 
     private static String postJsonRaw(String url, JSONObject body,
                                       Headers headers, Integer timeoutOverride) throws Exception {
-        OkHttpClient.Builder builder = new OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(120, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS);
-        OkHttpClient client = builder.build();
+        OkHttpClient client = (timeoutOverride != null && timeoutOverride > 0)
+                ? SHARED_CLIENT.newBuilder().readTimeout(timeoutOverride, TimeUnit.SECONDS).build()
+                : SHARED_CLIENT;
         Request.Builder request = new Request.Builder()
                 .url(url)
                 .post(RequestBody.create(body.toString(), MediaType.parse("application/json")));

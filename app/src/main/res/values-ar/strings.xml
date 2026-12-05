@@ -2194,6 +2194,9 @@
     <string name="translation_check_message">السلاسل: %1$d
 المترجمة: %2$d
 غير المترجمة: %3$d</string>
+    <string name="translation_check_placeholders">اختلاف عناصر التنسيق: %1$d</string>
+    <string name="translation_jump_out_of_range">أدخل رقمًا بين 1 و %1$d</string>
+    <string name="translation_replace_failed">فشل الاستبدال: %1$s</string>
     <string name="translation_jump_first">الانتقال إلى أول غير مترجمة</string>
     <string name="translation_select_all">تحديد الكل</string>
     <string name="translation_invert">عكس التحديد</string>

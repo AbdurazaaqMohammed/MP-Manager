@@ -7,6 +7,7 @@ import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.value.Entry;
 import com.reandroid.arsc.value.ResConfig;
 import com.reandroid.arsc.value.ValueType;
+import com.reandroid.xml.StyleDocument;
 
 import java.io.File;
 import java.io.IOException;
@@ -210,7 +211,7 @@ public final class ArscTranslationEngine {
         if (defaultBlock == null) defaultBlock = targetBlock;
 
         Map<Integer, StringEntryRecord> baselineEntries = readStringEntriesById(defaultBlock);
-        boolean editingDefault = normTarget.isEmpty() || targetBlock == defaultBlock;
+        boolean editingDefault = normTarget.isEmpty() || (targetBlock != null && targetBlock == defaultBlock);
         Map<Integer, StringEntryRecord> targetEntries = editingDefault
                 ? Collections.emptyMap()
                 : readStringEntriesById(targetBlock);
@@ -261,7 +262,7 @@ public final class ArscTranslationEngine {
         String normTarget = normalizeRawQualifiers(rawQualifiers);
         TypeBlock defaultBlock = findDefaultTypeBlock(spec);
         TypeBlock targetBlock = findTypeBlock(spec, normTarget);
-        boolean editingDefault = normTarget.isEmpty() || targetBlock == defaultBlock;
+        boolean editingDefault = normTarget.isEmpty() || (targetBlock != null && targetBlock == defaultBlock);
         if (targetBlock == null && !normTarget.isEmpty()) {
             AddConfigResult created = createConfig(table, packageName, normTarget);
             if (created.success) {
@@ -355,9 +356,12 @@ public final class ArscTranslationEngine {
         if (created == null) return AddConfigResult.error("Could not create config block");
         TypeBlock defaultBlock = findDefaultTypeBlock(spec);
         if (defaultBlock != null) {
-            created.getHeaderBlock().setOffsetType(defaultBlock.getHeaderBlock().getOffsetType());
-            if (defaultBlock.getEntryArray().size() > created.getEntryArray().size()) {
-                created.ensureEntriesCount(defaultBlock.getEntryArray().size());
+            if (!defaultBlock.isSparse()) {
+                created.getHeaderBlock().setOffsetType(defaultBlock.getHeaderBlock().getOffsetType());
+            }
+            int targetCount = Math.max(defaultBlock.getEntryArray().size(), spec.getHighestEntryId() + 1);
+            if (targetCount > created.getEntryArray().size()) {
+                created.ensureEntriesCount(targetCount);
             }
         }
         created.setTypeName("string");
@@ -573,7 +577,7 @@ public final class ArscTranslationEngine {
                 if (e == null || e.isNull()) continue;
                 try {
                     if (!e.isComplex() && e.getValueType() == ValueType.STRING
-                            && e.getValueAsString() != null) {
+                            && readEntryString(e) != null) {
                         count++;
                     }
                 } catch (Exception ignored) {
@@ -592,7 +596,7 @@ public final class ArscTranslationEngine {
                 if (e == null || e.isNull()) continue;
                 try {
                     if (e.isComplex() || e.getValueType() != ValueType.STRING) continue;
-                    String val = e.getValueAsString();
+                    String val = readEntryString(e);
                     if (val == null) continue;
                     int entryId = e.getId();
                     out.put(entryId, new StringEntryRecord(entryId, e.getSpecReference(), val));
@@ -602,6 +606,14 @@ public final class ArscTranslationEngine {
         } catch (Exception ignored) {
         }
         return out;
+    }
+
+    private static String readEntryString(Entry entry) {
+        StyleDocument styleDoc = entry.getValueAsStyleDocument();
+        if (styleDoc != null && styleDoc.hasElements()) {
+            return styleDoc.getXml(false);
+        }
+        return entry.getValueAsString();
     }
 
     private static Entry safeGetEntry(TypeBlock tb, int entryId) {
@@ -614,6 +626,18 @@ public final class ArscTranslationEngine {
 
     private static boolean writeStringEntry(Entry entry, String text) {
         try {
+            if (text != null && text.indexOf('<') >= 0 && text.indexOf('>') >= 0) {
+                try {
+                    StyleDocument doc = new StyleDocument();
+                    doc.parseString(text);
+                    if (doc.hasElements()) {
+                        entry.setValueAsString(doc);
+                        return true;
+                    }
+                } catch (Exception ignored) {
+                    // Fall back to plain string when text is not valid styled XML.
+                }
+            }
             entry.setValueAsString(text);
             return true;
         } catch (Exception ignored) {

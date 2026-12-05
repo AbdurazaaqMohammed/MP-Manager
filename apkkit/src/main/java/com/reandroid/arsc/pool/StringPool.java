@@ -49,6 +49,7 @@ public abstract class StringPool<T extends StringItem> extends Chunk<StringPoolH
     private final Object mLock = new Object();
     private final StringItemList<T> mArrayStrings;
     private final StyleItemList mArrayStyles;
+    private final StyleItemListEnd styleItemListEnd;
 
     private final MultiMap<String, T> poolMap;
     private boolean stringLinkLocked;
@@ -80,7 +81,7 @@ public abstract class StringPool<T extends StringItem> extends Chunk<StringPoolH
                 header.getStartStyles(),
                 offsetStyles);
 
-        StyleItemListEnd styleItemListEnd = new StyleItemListEnd(header.getCountStyles());
+        this.styleItemListEnd = new StyleItemListEnd(header.getCountStyles());
 
         addChild(offsetStrings);
         addChild(offsetStyles);
@@ -332,6 +333,19 @@ public abstract class StringPool<T extends StringItem> extends Chunk<StringPoolH
 
     @Override
     protected void onChunkRefreshed() {
+        boolean stylesCountMismatch = mArrayStyles.getOffsetReferenceList().size() != mArrayStyles.size();
+        boolean startStringsMismatch = !mArrayStrings.isEmpty()
+                && getHeaderBlock().getStartStrings().get() != countUpTo(mArrayStrings);
+        boolean startStylesMismatch = mArrayStyles.isEmpty()
+                ? getHeaderBlock().getStartStyles().get() != 0
+                : getHeaderBlock().getStartStyles().get() != countUpTo(mArrayStyles);
+        if (stylesCountMismatch || startStringsMismatch || startStylesMismatch) {
+            mArrayStyles.getOffsetReferenceList().setSize(mArrayStyles.size());
+            mArrayStrings.buildOffsetList();
+            mArrayStyles.buildOffsetList();
+            styleItemListEnd.refresh();
+            getHeaderBlock().refreshHeader();
+        }
     }
     @Override
     public void onChunkLoaded() {

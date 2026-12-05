@@ -293,7 +293,7 @@
         </service>
         <activity
             android:name="modder.hub.dexeditor.activity.TranslationModeActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <!-- Direct picker entry point for resolvers that offer activities. -->

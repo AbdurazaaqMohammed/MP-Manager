@@ -106,6 +106,29 @@ public class SavedDictionaryHelperTest {
         assertFalse(matched.containsKey("Orange"));
     }
 
+    @Test
+    public void loadDictionariesPrioritizesRegionalLanguageTagAndParseMtdRecoversStrayBrace() throws Exception {
+        String corruptedThenValid = "{ malformed unquoted brace\n"
+                + "{\n\"NextKey\"\n\"NextVal\"\n}\n";
+        Map<String, String> parsed = SavedDictionaryHelper.parseMtd(corruptedThenValid);
+        assertEquals("NextVal", parsed.get("NextKey"));
+
+        File dir = Files.createTempDirectory("saved-dict-region-").toFile();
+        try {
+            writeUtf8(new File(dir, "app_en.json"), "{\"Save\":\"SaveEn\"}");
+            writeUtf8(new File(dir, "app_ar-rSA.mtd"), "{\n\"Save\"\n\"حفظ السعودية\"\n}\n");
+            Map<String, String> mergedAr = SavedDictionaryHelper.loadDictionaries(
+                    dir, SavedDictionaryHelper.ALL_DICTIONARIES, "ar");
+            assertEquals("حفظ السعودية", mergedAr.get("Save"));
+        } finally {
+            File[] children = dir.listFiles();
+            if (children != null) {
+                for (File child : children) child.delete();
+            }
+            dir.delete();
+        }
+    }
+
     private static void writeUtf8(File file, String content) throws Exception {
         try (FileOutputStream fos = new FileOutputStream(file)) {
             fos.write(content.getBytes(StandardCharsets.UTF_8));

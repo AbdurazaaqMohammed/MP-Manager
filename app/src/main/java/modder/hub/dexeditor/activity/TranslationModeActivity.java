@@ -54,9 +54,11 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
@@ -299,6 +301,8 @@ public class TranslationModeActivity extends BaseActivity {
                 mod,
                 base,
                 language,
+                copyFilterSpec(adapter != null ? adapter.getCurrentSpec() : null),
+                currentScrollPosition(),
                 dirty,
                 loaded);
     }
@@ -308,6 +312,7 @@ public class TranslationModeActivity extends BaseActivity {
         if (parked.standaloneArscData != null) standaloneArscData = parked.standaloneArscData;
         if (parked.jsonDocument != null) jsonDocument = parked.jsonDocument;
         if (parked.language != null) language = parked.language;
+        else if (retainedView != null && retainedView.language != null) language = retainedView.language;
         originals.clear();
         originals.addAll(parked.originals);
         adapter.setCountEmptyAsTranslated(!isArscMode());
@@ -316,9 +321,20 @@ public class TranslationModeActivity extends BaseActivity {
         if (retainedView != null && !retainedView.translations.isEmpty()) {
             adapter.applyTranslations(retainedView.translations);
         }
+        StringAdapter.FilterSpec specToRestore = parked.filterSpec != null
+                ? copyFilterSpec(parked.filterSpec)
+                : (retainedView != null ? copyFilterSpec(retainedView.filterSpec) : null);
+        if (specToRestore != null && specToRestore.active) {
+            adapter.applyFilter(specToRestore);
+        }
         dirty = parked.dirty;
         loaded = parked.loaded && !originals.isEmpty();
         adapter.refresh();
+        int scrollPos = parked.scrollPos >= 0 ? parked.scrollPos
+                : (retainedView != null ? retainedView.scrollPos : -1);
+        if (scrollPos >= 0 && scrollPos < adapter.getItemCount()) {
+            list.scrollToPosition(scrollPos);
+        }
         if (getSupportActionBar() != null) {
             getSupportActionBar().setSubtitle(adapter.getTranslatedCount() + "/" + originals.size());
         }
@@ -332,6 +348,8 @@ public class TranslationModeActivity extends BaseActivity {
         final Map<String, String> translations;
         final Map<String, String> baselineTranslations;
         final String language;
+        final StringAdapter.FilterSpec filterSpec;
+        final int scrollPos;
         final boolean dirty;
         final boolean loaded;
 
@@ -342,6 +360,8 @@ public class TranslationModeActivity extends BaseActivity {
                                    Map<String, String> translations,
                                    Map<String, String> baselineTranslations,
                                    String language,
+                                   StringAdapter.FilterSpec filterSpec,
+                                   int scrollPos,
                                    boolean dirty,
                                    boolean loaded) {
             this.dexSession = dexSession;
@@ -351,6 +371,8 @@ public class TranslationModeActivity extends BaseActivity {
             this.translations = translations;
             this.baselineTranslations = baselineTranslations;
             this.language = language;
+            this.filterSpec = filterSpec;
+            this.scrollPos = scrollPos;
             this.dirty = dirty;
             this.loaded = loaded;
         }
@@ -436,6 +458,13 @@ public class TranslationModeActivity extends BaseActivity {
         if (session != null) session.setFinishedCleanly(shouldDiscardStateOnDestroy());
         if (!isFinishing()) retainTranslations();
         autoTranslateCancelled = true;
+        autoTranslateActive = false;
+        if (autoTranslateDialog != null && autoTranslateDialog.isShowing()) {
+            try {
+                autoTranslateDialog.dismiss();
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         super.onDestroy();
     }
 
@@ -443,10 +472,36 @@ public class TranslationModeActivity extends BaseActivity {
         if (retainedView == null || adapter == null) return;
         retainedView.translations.clear();
         retainedView.translations.putAll(adapter.getModifiedStrings());
+        retainedView.language = language;
+        retainedView.filterSpec = copyFilterSpec(adapter.getCurrentSpec());
+        retainedView.scrollPos = currentScrollPosition();
+    }
+
+    private int currentScrollPosition() {
+        if (list != null && list.getLayoutManager() instanceof LinearLayoutManager lm) {
+            return lm.findFirstVisibleItemPosition();
+        }
+        return -1;
+    }
+
+    private static StringAdapter.FilterSpec copyFilterSpec(StringAdapter.FilterSpec src) {
+        if (src == null) return null;
+        StringAdapter.FilterSpec copy = new StringAdapter.FilterSpec();
+        copy.query = src.query;
+        copy.status = src.status;
+        copy.exclude = src.exclude;
+        copy.matchCase = src.matchCase;
+        copy.regex = src.regex;
+        copy.exact = src.exact;
+        copy.active = src.active;
+        return copy;
     }
 
     public static class TranslationViewState extends ViewModel {
         final Map<String, String> translations = new LinkedHashMap<>();
+        String language;
+        StringAdapter.FilterSpec filterSpec;
+        int scrollPos = -1;
     }
 
     // ------------------------------------------------------------------
@@ -557,12 +612,27 @@ public class TranslationModeActivity extends BaseActivity {
     private void applyLoadedStrings(List<String> strings, int emptyErrorRes) {
         originals.clear();
         originals.addAll(strings);
-        if (!retainedView.translations.isEmpty()) {
-            adapter.applyTranslations(retainedView.translations);
+        if (retainedView != null) {
+            if (retainedView.language != null && !retainedView.language.isEmpty()) {
+                language = retainedView.language;
+            }
+            if (!retainedView.translations.isEmpty()) {
+                adapter.applyTranslations(retainedView.translations);
+            }
+            dirty = !retainedView.translations.isEmpty();
+        } else {
+            dirty = false;
         }
-        dirty = !retainedView.translations.isEmpty();
         loaded = !strings.isEmpty();
-        adapter.refresh();
+        if (retainedView != null && retainedView.filterSpec != null && retainedView.filterSpec.active) {
+            adapter.applyFilter(copyFilterSpec(retainedView.filterSpec));
+        } else {
+            adapter.refresh();
+        }
+        if (retainedView != null && retainedView.scrollPos >= 0
+                && retainedView.scrollPos < adapter.getItemCount()) {
+            list.scrollToPosition(retainedView.scrollPos);
+        }
         if (getSupportActionBar() != null) {
             getSupportActionBar().setSubtitle(
                     adapter.getTranslatedCount() + "/" + originals.size());
@@ -1022,13 +1092,16 @@ public class TranslationModeActivity extends BaseActivity {
                     List<String> chunk = targets.subList(start, end);
                     final List<String> out = AutoTranslateClient.translate(provider, endpoint,
                             apiKey, model, language, new ArrayList<>(chunk));
+                    if (autoTranslateCancelled) break;
                     Map<String, String> updates = new LinkedHashMap<>();
                     for (int i = 0; i < chunk.size() && i < out.size(); i++) {
                         updates.put(chunk.get(i), out.get(i));
                     }
                     AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                        adapter.applyTranslations(updates);
-                        dirty = true;
+                        if (!autoTranslateCancelled) {
+                            adapter.applyTranslations(updates);
+                            dirty = true;
+                        }
                     });
                     autoTranslateDone = end;
                     final int doneF = autoTranslateDone;
@@ -1040,19 +1113,33 @@ public class TranslationModeActivity extends BaseActivity {
                     });
                 }
                 final int done = autoTranslateDone;
+                final boolean cancelled = autoTranslateCancelled;
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                    if (autoTranslateDialog != null) autoTranslateDialog.dismiss();
+                    dismissAutoTranslateDialog();
                     autoTranslateActive = false;
-                    toast(getString(R.string.translation_auto_finished, done));
+                    if (!cancelled) {
+                        toast(getString(R.string.translation_auto_finished, done));
+                    }
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                    if (autoTranslateDialog != null) autoTranslateDialog.dismiss();
+                    dismissAutoTranslateDialog();
                     autoTranslateActive = false;
-                    showError(String.valueOf(e.getMessage()));
+                    if (!autoTranslateCancelled) {
+                        showError(String.valueOf(e.getMessage()));
+                    }
                 });
             }
         });
+    }
+
+    private void dismissAutoTranslateDialog() {
+        if (autoTranslateDialog != null && autoTranslateDialog.isShowing()) {
+            try {
+                autoTranslateDialog.dismiss();
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
     }
 
     private void runDictionaryAutoTranslate(List<String> targets, String dictChoice) {
@@ -1113,6 +1200,10 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void saveTranslations() {
+        saveTranslations(false);
+    }
+
+    private void saveTranslations(boolean exitIfEmpty) {
         boolean keepIdentical = isArscMode()
                 && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
         Map<String, String> changes = new LinkedHashMap<>();
@@ -1122,7 +1213,12 @@ public class TranslationModeActivity extends BaseActivity {
             }
         }
         if (changes.isEmpty()) {
-            toast(R.string.translation_nothing_to_save);
+            if (exitIfEmpty) {
+                dirty = false;
+                finish();
+            } else {
+                toast(R.string.translation_nothing_to_save);
+            }
             return;
         }
         if (isArscMode()) {
@@ -1225,7 +1321,7 @@ public class TranslationModeActivity extends BaseActivity {
                     pm.dismiss();
                     toast(getString(R.string.json_translation_applied, applied.replacedOccurrences));
                     Intent result = new Intent().putExtra(EXTRA_JSON_FILE, jsonTempPath);
-                    setResult(RESULT_OK, result);
+                    setEditorResult(RESULT_OK, result);
                     finish();
                 });
             } catch (Throwable e) {
@@ -1258,15 +1354,26 @@ public class TranslationModeActivity extends BaseActivity {
                         targetData.table, arscPackage, arscQualifiers, changes);
                 if (!backedByActivity) {
                     targetData.save();
+                } else if (applied > 0) {
+                    ArscTranslationActivity.markSessionDirty(arscSessionId);
                 }
                 dirty = false;
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     pm.dismiss();
                     toast(getString(R.string.arsc_translation_applied, applied));
-                    Intent result = new Intent()
-                            .putExtra(EXTRA_ARSC_APPLIED_COUNT, applied)
-                            .putExtra(EXTRA_ARSC_SAVED_TO_DISK, !backedByActivity);
-                    setEditorResult(RESULT_OK, result);
+                    if (!backedByActivity && zipFilePath != null && !zipFilePath.isEmpty()
+                            && getCallingActivity() == null) {
+                        Intent apkResult = new Intent();
+                        apkResult.setData(Uri.fromFile(new File(arscFilePath)));
+                        apkResult.putExtra("zipFilePath", zipFilePath);
+                        if (zipEntryPath != null) apkResult.putExtra("zipEntryPath", zipEntryPath);
+                        setEditorResult(757, apkResult);
+                    } else {
+                        Intent result = new Intent()
+                                .putExtra(EXTRA_ARSC_APPLIED_COUNT, applied)
+                                .putExtra(EXTRA_ARSC_SAVED_TO_DISK, !backedByActivity);
+                        setEditorResult(RESULT_OK, result);
+                    }
                     finish();
                 });
             } catch (Throwable e) {
@@ -1317,9 +1424,18 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void saveDictionary() {
         Map<String, String> nonEmpty = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
+        for (Map.Entry<String, String> entry : adapter.getBaselineTranslations().entrySet()) {
             if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
                 nonEmpty.put(entry.getKey(), entry.getValue());
+            }
+        }
+        for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                if (entry.getValue().isEmpty()) {
+                    nonEmpty.remove(entry.getKey());
+                } else {
+                    nonEmpty.put(entry.getKey(), entry.getValue());
+                }
             }
         }
         if (nonEmpty.isEmpty()) {
@@ -1331,13 +1447,17 @@ public class TranslationModeActivity extends BaseActivity {
             showError(getString(R.string.translation_dict_dir_failed));
             return;
         }
-        try {
-            File out = new File(dir, dictionaryBase() + "_" + language + ".json");
-            SavedDictionaryHelper.writeJsonMapFile(out, nonEmpty);
-            toast(getString(R.string.translation_dictionary_saved, out.getName()));
-        } catch (Exception e) {
-            showError(String.valueOf(e.getMessage()));
-        }
+        File out = new File(dir, dictionaryBase() + "_" + language + ".json");
+        AppExecutors.io().execute(() -> {
+            try {
+                SavedDictionaryHelper.writeJsonMapFile(out, nonEmpty);
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                        toast(getString(R.string.translation_dictionary_saved, out.getName())));
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                        showError(String.valueOf(e.getMessage())));
+            }
+        });
     }
 
     /** @param applyOnly true hides the delete action (bottom-bar quick apply). */
@@ -1346,19 +1466,24 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void applyDictionary(File file) {
-        try {
-            Map<String, String> loaded = SavedDictionaryHelper.parseFile(file);
-            Map<String, String> matched = SavedDictionaryHelper.matchTargets(loaded, originals);
-            if (matched.isEmpty()) {
-                toast(R.string.translation_dict_not_found);
-                return;
+        AppExecutors.io().execute(() -> {
+            try {
+                Map<String, String> loadedDict = SavedDictionaryHelper.parseFile(file);
+                Map<String, String> matched = SavedDictionaryHelper.matchTargets(loadedDict, originals);
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    if (matched.isEmpty()) {
+                        toast(R.string.translation_dict_not_found);
+                        return;
+                    }
+                    adapter.applyTranslations(matched);
+                    dirty = true;
+                    toast(getString(R.string.translation_dictionary_applied, matched.size()));
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                        showError(String.valueOf(e.getMessage())));
             }
-            adapter.applyTranslations(matched);
-            dirty = true;
-            toast(getString(R.string.translation_dictionary_applied, matched.size()));
-        } catch (Exception e) {
-            showError(String.valueOf(e.getMessage()));
-        }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -1370,8 +1495,9 @@ public class TranslationModeActivity extends BaseActivity {
         List<SearchHistoryHelper.Item> history = SearchHistoryHelper.load(this, FILTER_HISTORY_KEY);
         String lastSpecJson = prefs.getString(PREF_LAST_FILTER, null);
 
-        StringAdapter.FilterSpec last = null;
-        if (lastSpecJson != null) {
+        StringAdapter.FilterSpec activeSpec = adapter.getCurrentSpec();
+        StringAdapter.FilterSpec last = (activeSpec != null && activeSpec.active) ? activeSpec : null;
+        if (last == null && lastSpecJson != null) {
             try {
                 JSONObject json = new JSONObject(lastSpecJson);
                 last = new StringAdapter.FilterSpec();
@@ -1454,46 +1580,59 @@ public class TranslationModeActivity extends BaseActivity {
         optionsRow2.addView(exactBox);
         root.addView(optionsRow2);
 
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.filter_strings)
                 .setView(root)
-                .setPositiveButton(R.string.apply, (d, w) -> {
-                    StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
-                    spec.query = String.valueOf(queryView.getText());
-                    String scope = String.valueOf(scopeView.getText());
-                    spec.status = scope.equals(scopes[1]) ? 1 : scope.equals(scopes[2]) ? 2 : 0;
-                    spec.exclude = excludeBox.isChecked();
-                    spec.matchCase = caseBox.isChecked();
-                    spec.regex = regexBox.isChecked();
-                    spec.exact = exactBox.isChecked();
-                    spec.active = !spec.query.trim().isEmpty() || spec.status != 0;
-                    adapter.applyFilter(spec);
-                    // history: dedupe, most recent first
-                    List<SearchHistoryHelper.Item> updated = new ArrayList<>();
-                    String query = spec.query.trim();
-                    if (!query.isEmpty()) updated.add(new SearchHistoryHelper.Item(query, false));
-                    for (SearchHistoryHelper.Item item : history) {
-                        if (!item.query.equals(query)) updated.add(item);
-                    }
-                    SearchHistoryHelper.save(this, FILTER_HISTORY_KEY, updated);
-                    // persist the whole spec for next-time autofill
-                    try {
-                        JSONObject json = new JSONObject();
-                        json.put("q", spec.query);
-                        json.put("status", spec.status);
-                        json.put("exclude", spec.exclude);
-                        json.put("mc", spec.matchCase);
-                        json.put("re", spec.regex);
-                        json.put("ex", spec.exact);
-                        prefs.edit().putString(PREF_LAST_FILTER, json.toString()).apply();
-                    } catch (Exception ignored) {
-                    }
-                })
+                .setPositiveButton(R.string.apply, null)
                 .setNegativeButton(R.string.clear, (d, w) -> {
                     adapter.applyFilter(new StringAdapter.FilterSpec());
                     prefs.edit().remove(PREF_LAST_FILTER).apply();
                 })
-                .show();
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String rawQuery = String.valueOf(queryView.getText());
+            if (regexBox.isChecked() && !rawQuery.isEmpty()) {
+                try {
+                    Pattern.compile(rawQuery,
+                            caseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                } catch (PatternSyntaxException e) {
+                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    return;
+                }
+            }
+            StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
+            spec.query = rawQuery;
+            String scope = String.valueOf(scopeView.getText());
+            spec.status = scope.equals(scopes[1]) ? 1 : scope.equals(scopes[2]) ? 2 : 0;
+            spec.exclude = excludeBox.isChecked();
+            spec.matchCase = caseBox.isChecked();
+            spec.regex = regexBox.isChecked();
+            spec.exact = exactBox.isChecked();
+            spec.active = !spec.query.isEmpty() || spec.status != 0;
+            adapter.applyFilter(spec);
+            // history: dedupe, most recent first
+            List<SearchHistoryHelper.Item> updated = new ArrayList<>();
+            String query = spec.query.trim();
+            if (!query.isEmpty()) updated.add(new SearchHistoryHelper.Item(query, false));
+            for (SearchHistoryHelper.Item item : history) {
+                if (!item.query.equals(query)) updated.add(item);
+            }
+            SearchHistoryHelper.save(this, FILTER_HISTORY_KEY, updated);
+            // persist the whole spec for next-time autofill
+            try {
+                JSONObject json = new JSONObject();
+                json.put("q", spec.query);
+                json.put("status", spec.status);
+                json.put("exclude", spec.exclude);
+                json.put("mc", spec.matchCase);
+                json.put("re", spec.regex);
+                json.put("ex", spec.exact);
+                prefs.edit().putString(PREF_LAST_FILTER, json.toString()).apply();
+            } catch (Exception ignored) {
+            }
+            dialog.dismiss();
+        });
         showKeyboard(queryView);
     }
 
@@ -1548,28 +1687,43 @@ public class TranslationModeActivity extends BaseActivity {
         exactBox.setText(R.string.translation_exactly);
         container.addView(exactBox);
 
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.replace_in_all_strings)
                 .setView(container)
-                .setPositiveButton(R.string.replace, (d, w) -> {
-                    String find = String.valueOf(findInput.getText());
-                    String replace = String.valueOf(replaceInput.getText());
-                    if (find.isEmpty()) return;
-                    int count = applyReplaceAll(find, replace,
-                            matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked());
-                    if (count == 0) {
-                        toast(R.string.translation_nothing_matched);
-                    } else {
-                        dirty = true;
-                        toast(getString(R.string.translation_replaced, count));
-                    }
-                })
+                .setPositiveButton(R.string.replace, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String find = String.valueOf(findInput.getText());
+            String replace = String.valueOf(replaceInput.getText());
+            if (find.isEmpty()) {
+                dialog.dismiss();
+                return;
+            }
+            if (regexBox.isChecked()) {
+                try {
+                    Pattern.compile(find,
+                            matchCaseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                } catch (PatternSyntaxException e) {
+                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    return;
+                }
+            }
+            int count = applyReplaceAll(find, replace,
+                    matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked());
+            dialog.dismiss();
+            if (count == 0) {
+                toast(R.string.translation_nothing_matched);
+            } else {
+                dirty = true;
+                toast(getString(R.string.translation_replaced, count));
+            }
+        });
     }
 
     /** Applies find/replace over every string's current translation (or the
-     *  original when untranslated). @return how many strings changed. */
+     *  original when untranslated outside target-locale ARSC mode). @return how many strings changed. */
     private int applyReplaceAll(String find, String replace, boolean matchCase,
                                 boolean regex, boolean exact) {
         int changed = 0;
@@ -1583,7 +1737,10 @@ public class TranslationModeActivity extends BaseActivity {
                 return 0;
             }
         }
+        boolean skipUntranslatedArsc = isArscMode()
+                && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
         for (String original : originals) {
+            if (skipUntranslatedArsc && !adapter.hasTranslation(original)) continue;
             String current = adapter.getPendingValue(original);
             String updated;
             if (exact) {
@@ -1594,13 +1751,14 @@ public class TranslationModeActivity extends BaseActivity {
                 Matcher m = pattern.matcher(current);
                 try {
                     updated = m.replaceAll(replace);
-                } catch (IllegalArgumentException e) {
+                } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
                     updated = m.replaceAll(Matcher.quoteReplacement(replace));
                 }
             } else {
                 updated = matchCase
                         ? current.replace(find, replace)
-                        : Pattern.compile(Pattern.quote(find), Pattern.CASE_INSENSITIVE)
+                        : Pattern.compile(Pattern.quote(find),
+                                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
                                 .matcher(current).replaceAll(Matcher.quoteReplacement(replace));
             }
             if (!updated.equals(current)) {
@@ -1615,21 +1773,44 @@ public class TranslationModeActivity extends BaseActivity {
     // check / language / jump
     // ------------------------------------------------------------------
 
+    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile(
+            "%(\\d+\\$)?[-#+ 0,(]*\\d*(\\.\\d+)?[bBhHsScCdoxXeEfgGaAtT]");
+
+    private static Map<String, Integer> countPlaceholders(String text) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        if (text == null || text.indexOf('%') < 0) return counts;
+        Matcher m = PLACEHOLDER_PATTERN.matcher(text.replace("%%", ""));
+        while (m.find()) {
+            String token = m.group().toLowerCase(Locale.ROOT);
+            counts.put(token, counts.getOrDefault(token, 0) + 1);
+        }
+        return counts;
+    }
+
     private void showCheckDialog() {
         int total = originals.size();
         int translated = 0;
+        int placeholderMismatches = 0;
         String firstUntranslated = null;
         for (String original : originals) {
             if (adapter.hasTranslation(original)) {
                 translated++;
+                String val = adapter.getPendingValue(original);
+                if (!countPlaceholders(original).equals(countPlaceholders(val))) {
+                    placeholderMismatches++;
+                }
             } else if (firstUntranslated == null) {
                 firstUntranslated = original;
             }
         }
         final String jumpTarget = firstUntranslated;
+        String message = getString(R.string.translation_check_message, total, translated, total - translated);
+        if (placeholderMismatches > 0) {
+            message += "\n" + getString(R.string.translation_check_placeholders, placeholderMismatches);
+        }
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_check)
-                .setMessage(getString(R.string.translation_check_message, total, translated, total - translated))
+                .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null);
         if (jumpTarget != null) {
             builder.setNeutralButton(R.string.translation_jump_first, (d, w) -> {
@@ -1668,25 +1849,33 @@ public class TranslationModeActivity extends BaseActivity {
         }
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_jump)
                 .setView(UiFields.wrap(this, input, getString(R.string.translation_jump_hint, visibleCount), 16))
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    try {
-                        String val = input.getText() == null ? "" : input.getText().toString().trim();
-                        int n = Integer.parseInt(val);
-                        if (n >= 1 && n <= visibleCount) {
-                            list.scrollToPosition(n - 1);
-                            String item = adapter.getDisplayedItem(n - 1);
-                            if (!adapter.isSelectionMode() && item != null) {
-                                showEditDialog(indexOf(item));
-                            }
-                        }
-                    } catch (Exception ignored) {
-                    }
-                })
+                .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String val = input.getText() == null ? "" : input.getText().toString().trim();
+            int n;
+            try {
+                n = Integer.parseInt(val);
+            } catch (NumberFormatException e) {
+                Extensions.showMessage(dialog, getString(R.string.translation_jump_out_of_range, visibleCount));
+                return;
+            }
+            if (n < 1 || n > visibleCount) {
+                Extensions.showMessage(dialog, getString(R.string.translation_jump_out_of_range, visibleCount));
+                return;
+            }
+            dialog.dismiss();
+            list.scrollToPosition(n - 1);
+            String item = adapter.getDisplayedItem(n - 1);
+            if (!adapter.isSelectionMode() && item != null) {
+                showEditDialog(indexOf(item));
+            }
+        });
     }
 
     private void confirmExit() {
@@ -1701,7 +1890,7 @@ public class TranslationModeActivity extends BaseActivity {
         DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
-                .setPositiveButton(R.string.save, (d, w) -> saveTranslations())
+                .setPositiveButton(R.string.save, (d, w) -> saveTranslations(true))
                 .setNegativeButton(R.string.discard, (d, w) -> finish())
                 .setNeutralButton(android.R.string.cancel, null));
     }

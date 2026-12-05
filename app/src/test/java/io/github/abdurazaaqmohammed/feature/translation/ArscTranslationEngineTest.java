@@ -238,4 +238,48 @@ public class ArscTranslationEngineTest {
         assertEquals("الأول", dict.get("First string"));
         assertEquals("الثاني", dict.get("Second string"));
     }
+
+    @Test
+    public void styledXmlStringsRoundTripThroughTableAndSparseHighIdsWork() throws Exception {
+        TableBlock table = new TableBlock();
+        PackageBlock pkg = table.newPackage(0x7F, "com.example.styled");
+        Entry defStyled = pkg.getOrCreate("", "string", "welcome");
+        com.reandroid.xml.StyleDocument welcomeDoc = new com.reandroid.xml.StyleDocument();
+        welcomeDoc.parseString("Hello <b>World</b>");
+        defStyled.setValueAsString(welcomeDoc);
+        ArscTranslationEngine.createConfig(table, "com.example.styled", "ar");
+
+        TypeBlock defBlock = pkg.getSpecTypePair("string").getTypeBlock("");
+        Entry highEntry = defBlock.getOrCreateEntry(25);
+        highEntry.setSpecReference(defStyled.getSpecReference());
+        highEntry.setValueAsString("High Entry");
+
+        ConfigStrings loadedDef = ArscTranslationEngine.loadStringsForConfig(table, "com.example.styled", "-ar");
+        assertTrue(loadedDef.sources.contains("Hello <b>World</b>"));
+        assertTrue(loadedDef.sources.contains("High Entry"));
+
+        Map<String, String> arEdits = new LinkedHashMap<>();
+        arEdits.put("Hello <b>World</b>", "مرحبا <b>بالعالم</b>");
+        arEdits.put("High Entry", "عنصر مرتفع");
+        int applied = ArscTranslationEngine.applyTranslations(table, "com.example.styled", "-ar", arEdits);
+        assertEquals(2, applied);
+
+        File dir = Files.createTempDirectory("arsc_tr_styled_").toFile();
+        try {
+            File arscFile = new File(dir, "resources.arsc");
+            ArscData data = new ArscData();
+            data.table = table;
+            data.arscFile = arscFile;
+            data.save();
+
+            TableBlock reloaded = TableBlock.load(new ByteArrayInputStream(Files.readAllBytes(arscFile.toPath())));
+            ConfigStrings reloadedAr = ArscTranslationEngine.loadStringsForConfig(reloaded, "com.example.styled", "-ar");
+            assertEquals("مرحبا <b>بالعالم</b>", reloadedAr.existingTranslations.get("Hello <b>World</b>"));
+            assertEquals("عنصر مرتفع", reloadedAr.existingTranslations.get("High Entry"));
+        } finally {
+            File[] files = dir.listFiles();
+            if (files != null) for (File f : files) f.delete();
+            dir.delete();
+        }
+    }
 }

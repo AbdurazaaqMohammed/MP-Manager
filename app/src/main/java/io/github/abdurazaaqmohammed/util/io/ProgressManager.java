@@ -400,6 +400,11 @@ public class ProgressManager {
      * to stop it.
      */
     private void setupControls() {
+        // The dialog must not be dismissed by tapping outside or by Back while work runs.
+        if (dialog != null) {
+            dialog.setCanceledOnTouchOutside(false);
+            dialog.setCancelable(false);
+        }
         View controlRow = contentView.findViewById(R.id.controlRow);
         if (!controllable) {
             controlRow.setVisibility(View.GONE);
@@ -413,13 +418,6 @@ public class ProgressManager {
             render();
         });
         contentView.findViewById(R.id.cancelButton).setOnClickListener(v -> confirmCancel());
-        // The dialog must not be dismissed by tapping outside or by Back: the
-        // work would keep running with no visible way to stop it. The user can
-        // still hide it (the notification carries the same controls) or cancel.
-        if (dialog != null) {
-            dialog.setCanceledOnTouchOutside(false);
-            dialog.setCancelable(false);
-        }
     }
 
     /**
@@ -574,15 +572,23 @@ public class ProgressManager {
         if (!dismissRequested.compareAndSet(false, true)) return;
         dismissed = true;
         handler.post(() -> {
-            if (startMs >= 0 && !cancelling && !control.isCancelled())
+            if (startMs >= 0 && !cancelling && !control.isCancelled()
+                    && !activity.isFinishing() && !activity.isDestroyed()
+                    && activity.getWindow() != null) {
                 Haptics.perform(activity.getWindow().getDecorView(), Haptics.Event.COMPLETION);
+            }
             // A dismissed dialog must not leave a worker parked in a
             // checkpoint: release it so the operation can finish and unwind.
             if (control.isPaused()) notificationWorker.execute(control::resume);
             stopTicker();
             activeInstances.remove(this);
             liveInstances.remove(this);
-            if (dialog != null) dialog.dismiss();
+            if (dialog != null && dialog.isShowing()) {
+                try {
+                    dialog.dismiss();
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
             cancelNotification();
             stopBackgroundServiceIfIdle();
             notificationWorker.shutdown();

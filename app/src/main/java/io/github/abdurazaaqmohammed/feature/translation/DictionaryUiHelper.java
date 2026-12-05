@@ -15,6 +15,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;
 
@@ -54,6 +55,10 @@ public final class DictionaryUiHelper {
             boolean applyOnly,
             @Nullable OnDictionarySelected onApply) {
         File dir = dictionaryDir(activity);
+        if (dir == null) {
+            Extensions.showMessage(activity, activity.getString(R.string.translation_dict_dir_failed));
+            return;
+        }
         List<File> dictionaries = SavedDictionaryHelper.listAllDictionariesPrioritized(dir, preferredPrefix);
         if (dictionaries.isEmpty()) {
             Extensions.showMessage(activity, activity.getString(R.string.translation_no_dictionaries_saved));
@@ -89,8 +94,13 @@ public final class DictionaryUiHelper {
                         .setTitle(R.string.delete)
                         .setMessage(activity.getString(R.string.translation_delete_dictionary, target.getName()))
                         .setPositiveButton(R.string.delete, (d, w) -> {
-                            target.delete();
-                            dialog.dismiss();
+                            if (target.delete()) {
+                                dialog.dismiss();
+                                showDictionaryManager(activity, preferredPrefix, false, onApply);
+                            } else {
+                                Extensions.showMessage(activity,
+                                        activity.getString(R.string.delete_failed, target.getName()));
+                            }
                         })
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
@@ -100,12 +110,14 @@ public final class DictionaryUiHelper {
     }
 
     private static void showDictionarySummary(Activity activity, File file) {
-        Map<String, String> entries = SavedDictionaryHelper.parseFile(file);
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(file.getName())
-                .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        AppExecutors.io().execute(() -> {
+            Map<String, String> entries = SavedDictionaryHelper.parseFile(file);
+            AppExecutors.runOnUiIfAlive(activity, () -> new MaterialAlertDialogBuilder(activity)
+                    .setTitle(file.getName())
+                    .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show());
+        });
     }
 
     private static void showMultiDeleteDialog(

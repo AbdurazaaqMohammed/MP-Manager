@@ -91,12 +91,15 @@ public final class SavedDictionaryHelper {
         List<File> files = listAllDictionaries(dir);
         if (files.isEmpty()) return merged;
 
-        String langTag = targetLanguage == null || targetLanguage.trim().isEmpty()
-                ? null : ("_" + targetLanguage.trim().toLowerCase(Locale.ROOT) + ".");
+        String normLang = targetLanguage == null || targetLanguage.trim().isEmpty()
+                ? null : targetLanguage.trim().toLowerCase(Locale.ROOT);
+        String langTagDot = normLang == null ? null : ("_" + normLang + ".");
+        String langTagDash = normLang == null ? null : ("_" + normLang + "-");
         List<File> fallback = new ArrayList<>();
         List<File> matchingLang = new ArrayList<>();
         for (File f : files) {
-            if (langTag != null && f.getName().toLowerCase(Locale.ROOT).contains(langTag)) {
+            String lower = f.getName().toLowerCase(Locale.ROOT);
+            if (normLang != null && (lower.contains(langTagDot) || lower.contains(langTagDash))) {
                 matchingLang.add(f);
             } else {
                 fallback.add(f);
@@ -251,9 +254,13 @@ public final class SavedDictionaryHelper {
             if (open == -1) break;
             int[] pos = new int[]{open + 1};
             String src = readQuotedToken(content, pos);
-            String dst = src == null ? null : readQuotedToken(content, pos);
+            if (src == null) {
+                i = open + 1;
+                continue;
+            }
+            String dst = readQuotedToken(content, pos);
             int close = content.indexOf('}', pos[0]);
-            if (src != null && dst != null && !src.isEmpty() && !dst.isEmpty()) {
+            if (dst != null && !src.isEmpty() && !dst.isEmpty()) {
                 map.put(src, dst);
             }
             i = close >= 0 ? close + 1 : pos[0];

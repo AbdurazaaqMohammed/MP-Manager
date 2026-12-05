@@ -43,6 +43,7 @@
     import java.util.LinkedHashMap;
     import java.util.LinkedHashSet;
     import java.util.List;
+    import java.util.Locale;
     import java.util.Map;
     import java.util.Set;
     import java.util.regex.Pattern;
@@ -175,8 +176,12 @@
             } else {
                 modifiedStrings.put(original, translation);
             }
-            notifyDataSetChanged();
-            notifyCountChanged();
+            if ((currentSpec != null && currentSpec.status != 0) || untranslatedOnly) {
+                applyCurrentFilter();
+            } else {
+                notifyDataSetChanged();
+                notifyCountChanged();
+            }
         }
 
         /** Batch-applies multiple non-null translations in a single adapter pass. */
@@ -187,8 +192,12 @@
                     modifiedStrings.put(entry.getKey(), entry.getValue());
                 }
             }
-            notifyDataSetChanged();
-            notifyCountChanged();
+            if ((currentSpec != null && currentSpec.status != 0) || untranslatedOnly) {
+                applyCurrentFilter();
+            } else {
+                notifyDataSetChanged();
+                notifyCountChanged();
+            }
         }
 
         public boolean hasTranslation(String original) {
@@ -317,6 +326,10 @@
             }
             selected.clear();
             selected.addAll(inverted);
+            if (selected.isEmpty()) {
+                exitSelectionMode();
+                return;
+            }
             notifyDataSetChanged();
             notifySelectionChanged();
         }
@@ -348,7 +361,7 @@
         public void setFilter(String query) {
             FilterSpec spec = new FilterSpec();
             spec.query = query == null ? "" : query;
-            spec.active = query != null && !query.trim().isEmpty();
+            spec.active = query != null && !query.isEmpty();
             currentSpec = spec;
             applyCurrentFilter();
         }
@@ -373,7 +386,7 @@
         public void setUntranslatedOnly(boolean only) {
             FilterSpec spec = currentSpec != null ? currentSpec : new FilterSpec();
             spec.status = only ? 2 : 0;
-            spec.active = only || (spec.query != null && !spec.query.trim().isEmpty());
+            spec.active = only || (spec.query != null && !spec.query.isEmpty());
             currentSpec = spec;
             applyCurrentFilter();
         }
@@ -406,7 +419,7 @@
                             match = regex.matcher(s).find();
                         } else {
                             match = spec.matchCase ? s.contains(spec.query)
-                                    : s.toLowerCase().contains(spec.query.toLowerCase());
+                                    : s.toLowerCase(Locale.ROOT).contains(spec.query.toLowerCase(Locale.ROOT));
                         }
                         if (spec.exclude) match = !match;
                     }
@@ -417,6 +430,18 @@
                 filtered.add(s);
             }
             displayedStrings = filtered;
+            if (selectionMode && !selected.isEmpty()) {
+                int before = selected.size();
+                selected.retainAll(filtered);
+                if (selected.isEmpty()) {
+                    exitSelectionMode();
+                    notifyCountChanged();
+                    return;
+                }
+                if (selected.size() != before) {
+                    notifySelectionChanged();
+                }
+            }
             notifyDataSetChanged();
             notifyCountChanged();
         }
