@@ -348,20 +348,17 @@ public class FileOpener {
         actualView.setTextSize(12);
         content.addView(reportedView);
         content.addView(actualView);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        SwitchMaterial useActualSwitch =
-                new SwitchMaterial(context);
-        useActualSwitch.setText(R.string.use_actual_mime);
-        useActualSwitch.setChecked(settings.getBoolean("fix_mime_type", false));
-        useActualSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("fix_mime_type", isChecked).apply());
-        content.addView(useActualSwitch);
-        content.addView(gridView);
+        String initialReported = null;
         try {
-            reportedView.setText(context.getString(R.string.reported_mime) + ": "
-                    + MimeUtil.getReportedMimeType(context, file));
+            initialReported = MimeUtil.getReportedMimeType(context, file);
+            reportedView.setText(context.getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
+        SwitchMaterial useActualSwitch = new SwitchMaterial(context);
+        useActualSwitch.setText(R.string.use_actual_mime);
+        useActualSwitch.setChecked(MimeUtil.shouldAutoDetectMime(initialReported, fileName));
+        content.addView(useActualSwitch);
+        content.addView(gridView);
         AppExecutors.io().execute(() -> {
             String real = MimeUtil.getRealMimeType(file);
             context.handler.post(() -> {
