@@ -722,34 +722,35 @@ public class OverlayInjectorUtil {
             sb.append(advancedViewSmali(opts, urlViewListener, dismissListener, blinkListener, fontAssets, waveRgb, videoHelper, ps));
         } else {
             if (title != null && !title.isEmpty()) {
-            sb.append(loadTextSmali(title, opts.base64, titleHtml, 1, 2, ps));
-            sb.append("    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;\n");
-            sb.append("    move-result-object v0\n");
+                sb.append(loadTextSmali(title, opts.base64, titleHtml, 1, 2, ps));
+                sb.append("    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;\n");
+                sb.append("    move-result-object v0\n");
+            }
+            if (message != null && !message.isEmpty()) {
+                sb.append(loadTextSmali(message, opts.base64, msgHtml, 1, 2, ps));
+                sb.append("    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;\n");
+                sb.append("    move-result-object v0\n");
+            }
+            appendButtonSmali(sb, btnColored ? fontWrap(opts.positive, opts.btnColor) : opts.positive,
+                    opts.positiveUrl, "setPositiveButton", opts, urlListener, btnColored, ps);
+            appendButtonSmali(sb, btnColored ? fontWrap(opts.negative, opts.btnColor) : opts.negative,
+                    opts.negativeUrl, "setNegativeButton", opts, urlListener, btnColored, ps);
+            if (!(opts.dontShowAgain && noshowListener != null)) {
+                appendButtonSmali(sb, btnColored ? fontWrap(opts.neutral, opts.btnColor) : opts.neutral,
+                        opts.neutralUrl, "setNeutralButton", opts, urlListener, btnColored, ps);
+            }
         }
-        if (message != null && !message.isEmpty()) {
-            sb.append(loadTextSmali(message, opts.base64, msgHtml, 1, 2, ps));
-            sb.append("    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;\n");
-            sb.append("    move-result-object v0\n");
-        }
-        appendButtonSmali(sb, btnColored ? fontWrap(opts.positive, opts.btnColor) : opts.positive,
-                opts.positiveUrl, "setPositiveButton", opts, urlListener, btnColored, ps);
-        appendButtonSmali(sb, btnColored ? fontWrap(opts.negative, opts.btnColor) : opts.negative,
-                opts.negativeUrl, "setNegativeButton", opts, urlListener, btnColored, ps);
         if (opts.dontShowAgain && noshowListener != null) {
             sb.append(loadStringSmali(ps, "Don't show again", 1, 2));
             sb.append("    new-instance v2, ").append(noshowListener).append("\n");
             sb.append("    invoke-direct {v2, p0}, ").append(noshowListener).append("-><init>(Landroid/content/Context;)V\n");
             sb.append("    invoke-virtual {v0, v1, v2}, Landroid/app/AlertDialog$Builder;->setNeutralButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;\n");
             sb.append("    move-result-object v0\n");
-        } else {
-            appendButtonSmali(sb, btnColored ? fontWrap(opts.neutral, opts.btnColor) : opts.neutral,
-                    opts.neutralUrl, "setNeutralButton", opts, urlListener, btnColored, ps);
         }
         if (!opts.cancelable) {
             sb.append("    const/4 v1, 0x0\n");
             sb.append("    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setCancelable(Z)Landroid/app/AlertDialog$Builder;\n");
             sb.append("    move-result-object v0\n");
-        }
         }
         if (useBg) {
             if (useWave) {
