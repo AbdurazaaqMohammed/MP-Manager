@@ -1350,12 +1350,13 @@ static int read_file_nul_tokens(FILE *list, char ***out_tokens, size_t *out_coun
 }
 
 static int do_copy_list(const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **tokens = NULL;
     size_t count = 0;
     int read_rc = read_file_nul_tokens(list, &tokens, &count);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     if (read_rc != 0 || count == 0 || (count % 2) != 0) {
         for (size_t i = 0; i < count; i++) free(tokens[i]);
         free(tokens);
@@ -1406,12 +1407,13 @@ static int do_copy_list(const char *list_path) {
 static uint64_t parse_u64_default(const char *s, uint64_t def_val);
 
 static int do_move_list(const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **tokens = NULL;
     size_t count = 0;
     int read_rc = read_file_nul_tokens(list, &tokens, &count);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     if (read_rc != 0 || count == 0 || (count % 4) != 0) {
         for (size_t i = 0; i < count; i++) free(tokens[i]);
         free(tokens);
@@ -3429,7 +3431,8 @@ static int do_serve(void) {
 // A NUL-delimited list avoids Android's per-argument limit for large selections
 // and preserves spaces, quotes and newlines without invoking a shell per file.
 static int from_path_list(const char *command, const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **paths = NULL, *line = NULL;
     size_t capacity = 0, count = 0;
@@ -3457,7 +3460,7 @@ done:
     free(line);
     for (size_t i = 0; i < count; i++) free(paths[i]);
     free(paths);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     return result;
 }
 
