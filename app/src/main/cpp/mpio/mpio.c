@@ -831,38 +831,109 @@ static void report_delete_progress(DeleteContext *ctx, const char *cur_name, boo
     fflush(stdout);
 }
 
-static int delete_recursive_depth(const char *path, DeleteContext *ctx, int depth) {
+static int delete_dir_contents_fd(int dfd, DeleteContext *ctx, int depth) {
+    if (g_cancelled) { close(dfd); errno = ECANCELED; return -1; }
+    if (depth > 128) { close(dfd); errno = ELOOP; return -1; }
+    DIR *dir = fdopendir(dfd);
+    if (!dir) {
+        int err = errno;
+        close(dfd);
+        errno = err;
+        return -1;
+    }
+    int result = 0;
+    int saved_errno = 0;
+    for (;;) {
+        if (g_cancelled) { saved_errno = ECANCELED; result = -1; break; }
+        errno = 0;
+        struct dirent *entry = readdir(dir);
+        if (!entry) {
+            if (errno != 0) { saved_errno = errno; result = -1; }
+            break;
+        }
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+
+        bool is_dir = false;
+        if (entry->d_type == DT_DIR) {
+            is_dir = true;
+        } else if (entry->d_type == DT_UNKNOWN) {
+            struct stat st;
+            if (fstatat(dfd, entry->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+                if (errno == ENOENT) continue;
+                saved_errno = errno;
+                result = -1;
+                break;
+            }
+            is_dir = S_ISDIR(st.st_mode);
+        }
+
+        if (!is_dir) {
+            if (unlinkat(dfd, entry->d_name, 0) != 0) {
+                if (errno == ENOENT) continue;
+                if (errno == EISDIR) {
+                    is_dir = true;
+                } else {
+                    saved_errno = errno;
+                    result = -1;
+                    break;
+                }
+            } else {
+                ctx->done_items++;
+                report_delete_progress(ctx, entry->d_name, false);
+                continue;
+            }
+        }
+
+        int subfd = openat(dfd, entry->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (subfd < 0) {
+            if (errno == ENOENT) continue;
+            saved_errno = errno;
+            result = -1;
+            break;
+        }
+        if (delete_dir_contents_fd(subfd, ctx, depth + 1) != 0) {
+            saved_errno = errno;
+            result = -1;
+            break;
+        }
+        if (g_cancelled) { saved_errno = ECANCELED; result = -1; break; }
+        if (unlinkat(dfd, entry->d_name, AT_REMOVEDIR) != 0 && errno != ENOENT) {
+            saved_errno = errno;
+            result = -1;
+            break;
+        }
+        ctx->done_items++;
+        report_delete_progress(ctx, entry->d_name, false);
+    }
+    if (closedir(dir) != 0 && result == 0) return -1;
+    if (result != 0) {
+        errno = saved_errno ? saved_errno : EIO;
+        return -1;
+    }
+    return 0;
+}
+
+static int delete_contents_recursive(const char *path, DeleteContext *ctx) {
     if (g_cancelled) { errno = ECANCELED; return -1; }
-    if (depth > 128) { errno = ELOOP; return -1; }
     struct stat st;
     if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
+    if (!S_ISDIR(st.st_mode)) {
+        errno = ENOTDIR;
+        return -1;
+    }
+    int dfd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dfd < 0) return errno == ENOENT ? 0 : -1;
+    return delete_dir_contents_fd(dfd, ctx, 0);
+}
 
+static int delete_recursive(const char *path, DeleteContext *ctx) {
+    if (g_cancelled) { errno = ECANCELED; return -1; }
+    struct stat st;
+    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
     if (S_ISDIR(st.st_mode)) {
-        DIR *dir = opendir(path);
-        if (!dir) return -1;
-        char *subpath = malloc(4096);
-        if (!subpath) {
-            closedir(dir);
-            errno = ENOMEM;
-            return -1;
-        }
-        int result = 0;
-        for (;;) {
-            if (g_cancelled) { errno = ECANCELED; result = -1; break; }
-            errno = 0;
-            struct dirent *entry = readdir(dir);
-            if (!entry) { if (errno != 0) result = -1; break; }
-            if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
-            int len = snprintf(subpath, 4096, "%s/%s", path, entry->d_name);
-            if (len < 0 || len >= 4096) {
-                errno = ENAMETOOLONG; result = -1; break;
-            }
-            if (delete_recursive_depth(subpath, ctx, depth + 1) != 0) { result = -1; break; }
-        }
-        int saved_errno = errno;
-        free(subpath);
-        if (closedir(dir) != 0 && result == 0) return -1;
-        if (result != 0) { errno = saved_errno; return -1; }
+        int dfd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (dfd < 0) return errno == ENOENT ? 0 : -1;
+        if (delete_dir_contents_fd(dfd, ctx, 0) != 0) return -1;
         if (g_cancelled) { errno = ECANCELED; return -1; }
         if (rmdir(path) != 0 && errno != ENOENT) return -1;
     } else {
@@ -871,10 +942,6 @@ static int delete_recursive_depth(const char *path, DeleteContext *ctx, int dept
     ctx->done_items++;
     report_delete_progress(ctx, path, false);
     return 0;
-}
-
-static int delete_recursive(const char *path, DeleteContext *ctx) {
-    return delete_recursive_depth(path, ctx, 0);
 }
 
 static int move_single_item(const char *src, const char *dst,
@@ -1095,7 +1162,7 @@ static int do_move_list(const char *list_path) {
     return 0;
 }
 
-static int do_delete(int count, char *paths[]) {
+static int do_delete_mode(int count, char *paths[], bool contents_only) {
     DeleteContext ctx = {0};
     uint64_t t0 = current_time_ms();
     printf("MPIO_PID %ld\n", (long)getpid());
@@ -1115,7 +1182,10 @@ static int do_delete(int count, char *paths[]) {
             result = -1;
             continue;
         }
-        if (delete_recursive(fast_path, &ctx) != 0) {
+        int rc = contents_only
+                ? delete_contents_recursive(fast_path, &ctx)
+                : delete_recursive(fast_path, &ctx);
+        if (rc != 0) {
             if (result == 0) first_errno = errno;
             result = -1;
             if (g_cancelled) break;
@@ -1137,6 +1207,14 @@ static int do_delete(int count, char *paths[]) {
     printf("DELETE_DONE done_items=%" PRIu64 " ms=%" PRIu64 "\n", ctx.done_items, elapsed);
     fflush(stdout);
     return 0;
+}
+
+static int do_delete(int count, char *paths[]) {
+    return do_delete_mode(count, paths, false);
+}
+
+static int do_delete_contents(int count, char *paths[]) {
+    return do_delete_mode(count, paths, true);
 }
 
 static int64_t stat_mtime_ms(const struct stat *st) {
@@ -3071,7 +3149,13 @@ static int from_path_list(const char *command, const char *list_path) {
         count++;
     }
     if (!ferror(list) && count > 0) {
-        result = strcmp(command, "scan") == 0 ? do_scan((int)count, paths) : do_delete((int)count, paths);
+        if (strcmp(command, "scan") == 0) {
+            result = do_scan((int)count, paths);
+        } else if (strcmp(command, "delete-contents") == 0) {
+            result = do_delete_contents((int)count, paths);
+        } else {
+            result = do_delete((int)count, paths);
+        }
     }
 done:
     free(line);
@@ -3098,6 +3182,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "  %s copy <src> <dst> | --list <file>\n", argv[0]);
         fprintf(stderr, "  %s move <src> <dst> | --list <file>\n", argv[0]);
         fprintf(stderr, "  %s delete <path1> [path2 ...] | --list <file>\n", argv[0]);
+        fprintf(stderr, "  %s delete-contents <dir1> [dir2 ...] | --list <file>\n", argv[0]);
         return 1;
     }
 
@@ -3119,7 +3204,8 @@ int main(int argc, char *argv[]) {
         return do_hash_cli(argv[2]);
     }
     if (argc == 4 && strcmp(argv[2], "--list") == 0) {
-        if (strcmp(cmd, "scan") == 0 || strcmp(cmd, "delete") == 0) {
+        if (strcmp(cmd, "scan") == 0 || strcmp(cmd, "delete") == 0
+                || strcmp(cmd, "delete-contents") == 0) {
             return from_path_list(cmd, argv[3]);
         } else if (strcmp(cmd, "copy") == 0) {
             return do_copy_list(argv[3]);
@@ -3139,6 +3225,9 @@ int main(int argc, char *argv[]) {
     } else if (strcmp(cmd, "delete") == 0) {
         if (argc < 3) return 1;
         return do_delete(argc - 2, argv + 2);
+    } else if (strcmp(cmd, "delete-contents") == 0) {
+        if (argc < 3) return 1;
+        return do_delete_contents(argc - 2, argv + 2);
     } else {
         fprintf(stderr, "Unknown command: %s\n", cmd);
         return 1;

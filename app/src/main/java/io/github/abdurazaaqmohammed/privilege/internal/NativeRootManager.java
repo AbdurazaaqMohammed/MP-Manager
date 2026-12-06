@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
+import io.github.abdurazaaqmohammed.privilege.api.NativeCopyException;
 import io.github.abdurazaaqmohammed.privilege.api.NativeDeleteException;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -805,34 +806,138 @@ public final class NativeRootManager {
         return delete(context, Collections.singletonList(path), callback, control);
     }
 
+    private static final class StagedDelete {
+        final File original;
+        final File staged;
+        final String origCanonical;
+        final String stagedCanonical;
+
+        StagedDelete(File original, File staged, String origCanonical, String stagedCanonical) {
+            this.original = original;
+            this.staged = staged;
+            this.origCanonical = origCanonical;
+            this.stagedCanonical = stagedCanonical;
+        }
+    }
+
+    private static String safeCanonical(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (Exception ignored) {
+            return file.getAbsolutePath();
+        }
+    }
+
     public static boolean delete(Context context, List<String> paths,
                                  ProgressCallback callback, TransferControl control) throws IOException {
         List<String> nativePaths = new ArrayList<>();
+        List<File> parallelFuseDirs = new ArrayList<>();
+        List<StagedDelete> stagedPublicDirs = new ArrayList<>();
         for (String path : paths) {
             if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
         }
         final long[] done = {0L};
+        FileUtils.TransferListener listener = new FileUtils.TransferListener() {
+            @Override public void onFile(File source, File destination) {
+                ++done[0];
+                if (callback != null) callback.onProgress(done[0], 0L, source.getPath());
+            }
+            @Override public void onBytes(long count) {}
+            @Override public void checkpoint() {
+                if (control != null) control.checkpoint();
+            }
+        };
+
         for (String path : paths) {
             if (control != null) control.checkpoint();
             File file = new File(path);
             if (SharedStorageCompat.canDeleteThroughApp(file)) {
-                // Removing a public file through /data/media bypasses FUSE's
-                // permanent dentry cache and breaks the next same-name creation.
-                FileUtils.TransferListener listener = new FileUtils.TransferListener() {
-                    @Override public void onFile(File source, File destination) {
-                        ++done[0];
-                        if (callback != null) callback.onProgress(done[0], 0L, source.getPath());
+                if (!file.isDirectory() || FileUtils.isSymlink(file) || FileUtils.isSmallFlatDir(file)) {
+                    if (!FileUtils.deleteTree(file, listener)) throw new NativeDeleteException("Cannot delete " + path);
+                } else if (SharedStorageCompat.isPrimaryEmulatedPublicPath(file)) {
+                    String origCanonical = safeCanonical(file);
+                    File staged = SharedStorageCompat.renameForFastDelete(file);
+                    if (staged != null) {
+                        stagedPublicDirs.add(new StagedDelete(file, staged, origCanonical, safeCanonical(staged)));
+                    } else {
+                        parallelFuseDirs.add(file);
                     }
-                    @Override public void onBytes(long count) {}
-                    @Override public void checkpoint() {
-                        if (control != null) control.checkpoint();
-                    }
-                };
-                if (!FileUtils.deleteTree(file, listener)) throw new NativeDeleteException("Cannot delete " + path);
+                } else {
+                    parallelFuseDirs.add(file);
+                }
             } else {
                 nativePaths.add(path);
             }
         }
+
+        if (!stagedPublicDirs.isEmpty()) {
+            List<String> stagedPaths = new ArrayList<>(stagedPublicDirs.size());
+            for (StagedDelete s : stagedPublicDirs) stagedPaths.add(s.staged.getAbsolutePath());
+            File stagedList = null;
+            final long base = done[0];
+            final long[] stagedProgress = {0L};
+            boolean stagedCompleted = false;
+            try {
+                stagedList = writePaths(context, stagedPaths);
+                String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(getMpioPath(context))
+                        + " delete-contents --list " + ShellQuote.escapeShellArg(stagedList.getPath());
+                Process process = new ProcessBuilder(RootManager.suCommandForFs(context, shellCmd))
+                        .redirectErrorStream(true).start();
+                NativeCopyProcess.runDelete(process, (files, bytes, item) -> {
+                    stagedProgress[0] = files;
+                    if (callback != null) callback.onProgress(base + files, bytes, item);
+                }, control, command -> signal(context, command));
+                done[0] = base + stagedProgress[0];
+                stagedCompleted = true;
+            } catch (TransferCancelledException cancelled) {
+                for (StagedDelete s : stagedPublicDirs) {
+                    if (s.staged.exists() && !s.original.exists()) s.staged.renameTo(s.original);
+                    SharedStorageCompat.purgeMediaStoreTreeAsync(context, s.origCanonical, s.stagedCanonical);
+                }
+                throw cancelled;
+            } catch (IOException unavailable) {
+                if (!(unavailable instanceof NativeCopyException) && stagedProgress[0] == 0L) {
+                    // Root mpio never started: restore original names and fall back to parallel FUSE delete.
+                    for (StagedDelete s : stagedPublicDirs) {
+                        boolean restored = s.staged.exists() && !s.original.exists() && s.staged.renameTo(s.original);
+                        parallelFuseDirs.add(restored ? s.original : s.staged);
+                    }
+                } else {
+                    for (StagedDelete s : stagedPublicDirs) {
+                        if (s.staged.exists() && !s.original.exists()) s.staged.renameTo(s.original);
+                        SharedStorageCompat.purgeMediaStoreTreeAsync(context, s.origCanonical, s.stagedCanonical);
+                    }
+                    if (unavailable instanceof NativeDeleteException) throw unavailable;
+                    throw new NativeDeleteException("Cannot continue deletion after " + (base + stagedProgress[0]) + " entries", unavailable);
+                }
+            } finally {
+                if (stagedList != null) stagedList.delete();
+            }
+
+            if (stagedCompleted) {
+                for (StagedDelete s : stagedPublicDirs) {
+                    if (control != null) control.checkpoint();
+                    boolean gone = s.staged.delete();
+                    if (!gone && s.staged.exists()) {
+                        gone = FileUtils.deleteTreeParallel(s.staged, null);
+                    }
+                    if (!gone && s.staged.exists()) {
+                        throw new NativeDeleteException("Cannot remove staged directory " + s.original.getName());
+                    }
+                    done[0]++;
+                    if (callback != null) callback.onProgress(done[0], 0L, s.original.getPath());
+                    SharedStorageCompat.purgeMediaStoreTreeAsync(context, s.origCanonical, s.stagedCanonical);
+                }
+            }
+        }
+
+        for (File dir : parallelFuseDirs) {
+            if (control != null) control.checkpoint();
+            if (!FileUtils.deleteTreeParallel(dir, listener)) {
+                throw new NativeDeleteException("Cannot delete " + dir.getAbsolutePath());
+            }
+        }
+
         if (nativePaths.isEmpty()) return true;
         File list = null;
         try {

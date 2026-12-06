@@ -765,7 +765,7 @@ public final class AccessManager {
             }
         };
         for (String path : paths) {
-            if (!FileUtils.deleteTree(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
+            if (!FileUtils.deleteTreeParallel(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
         }
     }
 
