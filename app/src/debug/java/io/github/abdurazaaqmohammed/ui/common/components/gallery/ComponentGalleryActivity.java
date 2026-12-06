@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.components.gallery;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -14,7 +15,10 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
@@ -44,13 +48,28 @@ public class ComponentGalleryActivity extends BaseActivity {
             "Third option"
     };
     private static final String[] DIALOG_SAMPLES = {
-            "Confirm", "Input (themed custom view)", "Single choice", "Multi choice", "Popup menu", "Snackbar"
+            "Confirm", "Input (themed custom view)", "Single choice", "Multi choice", "Progress", "Popup menu", "Snackbar"
     };
+
+    // Debug-only, activity-scoped display fixture. It avoids changing the device's
+    // locale or font-scale settings during repeatable gallery review.
+    @Nullable private static Configuration reviewConfiguration;
+
+    public static void setReviewConfiguration(@Nullable Configuration configuration) {
+        reviewConfiguration = configuration == null ? null : new Configuration(configuration);
+    }
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        Configuration review = reviewConfiguration;
+        super.attachBaseContext(review == null ? base : base.createConfigurationContext(review));
+    }
 
     private SettingsPageScaffold scaffold;
     private TextInputLayout nameField;
     private TextInputLayout selectField;
     private TextInputLayout errorField;
+    private TextInputLayout noteField;
     private MaterialCheckBox checkBox;
     private MaterialSwitch switchControl;
     private Slider slider;
@@ -67,6 +86,9 @@ public class ComponentGalleryActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (reviewConfiguration != null) {
+            getWindow().getDecorView().setLayoutDirection(reviewConfiguration.getLayoutDirection());
+        }
         scaffold = SettingsPageScaffold.bind(this, "Component gallery");
 
         addTextSection();
@@ -96,6 +118,19 @@ public class ComponentGalleryActivity extends BaseActivity {
         errorField.setSaveFromParentEnabled(false);
         MpFields.setError(errorField, "Example validation message");
         scaffold.addRow("Error state", "Validation and helper slot", errorField);
+
+        noteField = MpFields.outlinedText(this, "Notes", "Multiple lines", true);
+        noteField.setSaveFromParentEnabled(false);
+        noteField.setTag("gallery_multiline");
+        noteField.setHelperText("Optional supporting text");
+        scaffold.addRow("Multiline text", "Helper text and a filled value", noteField);
+        noteField.getEditText().setText("First line\nSecond line");
+
+        TextInputLayout disabled = MpFields.outlinedText(this, "Unavailable", null, false);
+        disabled.setSaveFromParentEnabled(false);
+        disabled.getEditText().setText("Disabled value");
+        disabled.setEnabled(false);
+        scaffold.addRow("Disabled text", "Label and value remain legible", disabled);
     }
 
     private void addSelectionSection() {
@@ -134,6 +169,10 @@ public class ComponentGalleryActivity extends BaseActivity {
         MaterialCheckBox disabled = MpFields.checkBox(this, "Disabled option", true, null);
         disabled.setEnabled(false);
         scaffold.addRow("Disabled checkbox", "Contrast in unavailable state", disabled);
+
+        MaterialSwitch disabledSwitch = MpFields.switchControl(this, "Disabled switch", true, null);
+        disabledSwitch.setEnabled(false);
+        scaffold.addRow("Disabled switch", "Unavailable on state", disabledSwitch);
     }
 
     private void addFeedbackSection() {
@@ -151,6 +190,31 @@ public class ComponentGalleryActivity extends BaseActivity {
         AppFont.applyTo(stateView);
         stateView.setTag("gallery_state");
         scaffold.addRow("Current dummy state", "Updated by the controls above", stateView);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOutlineVariant, 0));
+        scaffold.content().addView(divider, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiButtons.dp(this, 1)));
+
+        MaterialButton icon = UiButtons.createIcon(this, android.R.drawable.ic_menu_info_details,
+                "Show sample information");
+        icon.setTag("gallery_icon");
+        icon.setOnClickListener(v -> showSnackbar("Gallery information"));
+        scaffold.addRow("Icon action", "Accessible label without visible button text", icon);
+        ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
+        iconParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        icon.setLayoutParams(iconParams);
+
+        Chip badge = new Chip(this);
+        badge.setText("Sample badge");
+        badge.setCheckable(false);
+        badge.setClickable(false);
+        AppFont.applyTo(badge);
+        scaffold.addRow("Badge", "Non-interactive status label", badge);
+        ViewGroup.LayoutParams badgeParams = badge.getLayoutParams();
+        badgeParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        badge.setLayoutParams(badgeParams);
     }
 
     private void addActions() {
@@ -207,7 +271,8 @@ public class ComponentGalleryActivity extends BaseActivity {
                         case 1 -> showInputSample();
                         case 2 -> showSingleChoiceSample();
                         case 3 -> showMultiChoiceSample();
-                        case 4 -> showPopupSample(dialogButton);
+                        case 4 -> showProgressSample();
+                        case 5 -> showPopupSample(dialogButton);
                         default -> showSnackbar("Snackbar sample");
                     }
                 })
@@ -232,7 +297,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         field.setTag("gallery_dialog_field");
         lastDialog = DialogUtil.showHorizontal(builder
                 .setTitle("Input (themed custom view)")
-                .setView(field)
+                .setView(dialogContent(dialogContext, field))
                 .setPositiveButton("Save", (dialog, which) -> showSnackbar("Note: "
                         + (field.getEditText() == null ? "" : field.getEditText().getText())))
                 .setNegativeButton(android.R.string.cancel, null));
@@ -267,6 +332,27 @@ public class ComponentGalleryActivity extends BaseActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null);
         lastDialog = DialogUtil.showHorizontal(builder);
+    }
+
+    public void showProgressSample() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        CircularProgressIndicator progress = new CircularProgressIndicator(builder.getContext());
+        progress.setIndeterminate(true);
+        progress.setContentDescription("Sample operation in progress");
+        lastDialog = DialogUtil.showHorizontal(builder
+                .setTitle("Progress sample")
+                .setMessage("Demonstration only; no background operation is running.")
+                .setView(dialogContent(builder.getContext(), progress))
+                .setNegativeButton("Close", null));
+    }
+
+    private View dialogContent(Context context, View child) {
+        android.widget.FrameLayout content = new android.widget.FrameLayout(context);
+        int padding = UiButtons.dp(context, 24);
+        content.setPadding(padding, UiButtons.dp(context, 8), padding, 0);
+        content.addView(child, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return content;
     }
 
     private void showPopupSample(@NonNull View anchor) {
@@ -330,6 +416,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         Bundle state = new Bundle();
         android.widget.EditText nameInput = editText(nameField);
         state.putString("name", nameInput == null ? "" : nameInput.getText().toString());
+        state.putString("notes", noteField.getEditText().getText().toString());
 
         // Capture live control values so programmatic changes (which do not
         // fire fromUser callbacks) still round-trip through save/restore.
@@ -364,6 +451,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         String name = state.getString("name", "");
         android.widget.EditText nameInput = editText(nameField);
         if (nameInput != null) nameInput.setText(name);
+        noteField.getEditText().setText(state.getString("notes", "First line\nSecond line"));
         setSelection(selectedIndex);
         checkBox.setChecked(checked);
         switchControl.setChecked(switched);

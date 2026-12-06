@@ -96,6 +96,10 @@ public final class UiButtons {
                 break;
         }
         MaterialButton button = (MaterialButton) LayoutInflater.from(context).inflate(layoutRes, null, false);
+        // Preserve the themed visual insets while giving standard actions a
+        // full touch target. Explicit compact-pill callers can still opt out.
+        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
         button.setText(text);
         if (iconRes != 0) {
             button.setIconResource(iconRes);
@@ -115,6 +119,10 @@ public final class UiButtons {
                                             CharSequence contentDesc) {
         MaterialButton button = (MaterialButton) LayoutInflater.from(context)
                 .inflate(R.layout.view_button_icon_tonal, null, false);
+        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
+        button.setMinWidth(Math.max(button.getMinWidth(), dp(context, 48)));
+        button.setMinimumWidth(Math.max(button.getMinimumWidth(), dp(context, 48)));
         button.setIconResource(iconRes);
         button.setContentDescription(contentDesc);
         return button;

@@ -144,6 +144,7 @@ public class ComponentGalleryInstrumentedTest {
         ComponentGalleryActivity screen = open();
         TextInputLayout name = (TextInputLayout) screen.findTagged("gallery_name");
         MaterialCheckBox check = (MaterialCheckBox) screen.findTagged("gallery_checkbox");
+        TextInputLayout notes = (TextInputLayout) screen.findTagged("gallery_multiline");
         MaterialSwitch toggle = (MaterialSwitch) screen.findTagged("gallery_switch");
         Slider slider = (Slider) screen.findTagged("gallery_slider");
         assertNotNull(name);
@@ -156,6 +157,7 @@ public class ComponentGalleryInstrumentedTest {
         assertNotNull(input);
         instrumentation.runOnMainSync(() -> {
             name.getEditText().setText("kept value");
+            notes.getEditText().setText("kept multiline\nsecond line");
             check.setChecked(false);
             toggle.setChecked(true);
             slider.setValue(7f); // programmatic: fromUser callback must not be required
@@ -176,6 +178,7 @@ public class ComponentGalleryInstrumentedTest {
 
             Bundle after = activity.captureState();
             assertEquals("kept value", after.getString("name"));
+            assertEquals("kept multiline\nsecond line", after.getString("notes"));
             assertEquals(2, after.getInt("selection", -1));
             assertFalse(after.getBoolean("checked"));
             assertTrue(after.getBoolean("switched"));
