@@ -388,7 +388,10 @@ public class ComponentGalleryActivity extends BaseActivity {
     }
 
     private void showSnackbar(@NonNull CharSequence message) {
-        Snackbar.make(scaffold.root(), message, Snackbar.LENGTH_SHORT).show();
+        // Keep feedback above the sticky actions. BaseActivity already keeps
+        // the content (including this anchor) above system bars and the IME.
+        Snackbar.make(scaffold.root(), message, Snackbar.LENGTH_SHORT)
+                .setAnchorView(scaffold.actions()).show();
     }
 
     private void setSelection(int index) {
