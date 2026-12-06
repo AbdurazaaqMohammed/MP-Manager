@@ -2930,4 +2930,11 @@
     <string name="xml_search_cancelled">تم إلغاء بحث XML</string>
     <string name="xml_search_progress">%1$d ملف XML…</string>
     <string name="xml_search_progress_total">%1$d / %2$d ملف XML…</string>
+    <string name="xml_search_text_to_find">النص المطلوب البحث عنه</string>
+    <string name="xml_search_type_xml">XML</string>
+    <string name="xml_search_type_string">نص (String)</string>
+    <string name="xml_search_type_res_id">معرّف المورد (Resource Id)</string>
+    <string name="xml_search_type_color">لون (Color)</string>
+    <string name="xml_search_type_integer">عدد صحيح (Integer)</string>
+    <string name="xml_search_id2name">تحويل المعرّف لاسم (ID2Name)</string>
 </resources>

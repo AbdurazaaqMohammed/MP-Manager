@@ -52,16 +52,26 @@ public class aXMLDecoder {
 
 	private final InputStream inputStream;
 	private final List<ResEntry> resourceEntries;
+	private final Map<Integer, ResEntry> preindexedById;
 	private StringPoolChunk.Encoding poolEncoding = StringPoolChunk.Encoding.UNICODE;
 
 	public aXMLDecoder(InputStream inputStream) {
-		this.inputStream = inputStream;
-		this.resourceEntries = null;
+		this(inputStream, null, null);
 	}
 
 	public aXMLDecoder(InputStream inputStream, List<ResEntry> resourceEntries) {
+		this(inputStream, resourceEntries, null);
+	}
+
+	private aXMLDecoder(InputStream inputStream, List<ResEntry> resourceEntries, Map<Integer, ResEntry> preindexedById) {
 		this.inputStream = inputStream;
 		this.resourceEntries = resourceEntries;
+		this.preindexedById = preindexedById;
+	}
+
+	/** Creates a decoder reusing a pre-indexed resource map across multiple files. */
+	public static aXMLDecoder withIndexedResources(InputStream inputStream, Map<Integer, ResEntry> resourceById) {
+		return new aXMLDecoder(inputStream, null, resourceById);
 	}
 
 	public StringPoolChunk.Encoding getPoolEncoding() {
@@ -75,8 +85,8 @@ public class aXMLDecoder {
 
 		// One lookup per attribute, so index the resource table instead of scanning all of
 		// it (~10k entries) for every attribute of every element.
-		Map<Integer, ResEntry> byId = null;
-		if (resourceEntries != null && !resourceEntries.isEmpty()) {
+		Map<Integer, ResEntry> byId = preindexedById;
+		if (byId == null && resourceEntries != null && !resourceEntries.isEmpty()) {
 			byId = new HashMap<>(resourceEntries.size() * 2);
 			for (ResEntry e : resourceEntries) byId.putIfAbsent(e.getResourceId(), e);
 		}

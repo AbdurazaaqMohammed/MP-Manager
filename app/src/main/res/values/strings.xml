@@ -3004,4 +3004,11 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="xml_search_cancelled">XML search cancelled</string>
     <string name="xml_search_progress">%1$d XML files…</string>
     <string name="xml_search_progress_total">%1$d / %2$d XML files…</string>
+    <string name="xml_search_text_to_find">Text to find</string>
+    <string name="xml_search_type_xml">Xml</string>
+    <string name="xml_search_type_string">String</string>
+    <string name="xml_search_type_res_id">Resource Id</string>
+    <string name="xml_search_type_color">Color</string>
+    <string name="xml_search_type_integer">Integer</string>
+    <string name="xml_search_id2name">ID2Name</string>
 </resources>

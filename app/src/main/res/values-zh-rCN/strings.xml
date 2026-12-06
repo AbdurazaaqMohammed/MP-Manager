@@ -3233,4 +3233,11 @@ Layout Inspector
     <string name="xml_search_cancelled">已取消 XML 搜索</string>
     <string name="xml_search_progress">已搜索 %1$d 个 XML 文件…</string>
     <string name="xml_search_progress_total">已搜索 %1$d / %2$d 个 XML 文件…</string>
+    <string name="xml_search_text_to_find">查找内容</string>
+    <string name="xml_search_type_xml">Xml</string>
+    <string name="xml_search_type_string">字符串</string>
+    <string name="xml_search_type_res_id">资源 ID</string>
+    <string name="xml_search_type_color">颜色</string>
+    <string name="xml_search_type_integer">整数</string>
+    <string name="xml_search_id2name">ID 转名称 (ID2Name)</string>
 </resources>
