@@ -1373,6 +1373,14 @@ public class SettingsController {
                 pickDirInto(apkExtractPathTv, "settings_apk_extract", chosen -> {
                     settings.edit().putString("apk_extract_dir", chosen).apply();
                 }));
+
+        TextView logsPathTv = root.findViewById(R.id.logsPathTv);
+        logsPathTv.setText(UiPrefs.logsDir(activity, new File(
+                UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()), "logs").getPath()));
+        root.findViewById(R.id.pickLogsPathBtn).setOnClickListener(v ->
+                pickDirInto(logsPathTv, "settings_logs_dir", chosen -> {
+                    settings.edit().putString("logs_dir", chosen).apply();
+                }));
     }
 
     public interface DirPicked {

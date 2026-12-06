@@ -939,6 +939,8 @@ Layout Inspector
     <string name="home_folder_2">Home folder, pane 2</string>
     <string name="app_path_dir">App files directory</string>
     <string name="apk_extract_dir">APK extract directory</string>
+    <string name="logs_dir">Logs directory</string>
+    <string name="opened_with_shizuku">Opened via Shizuku</string>
     <string name="pick_folder">Pick folder</string>
     <string name="gen_backup">Create .bak backup before editing</string>
     <string name="preserve_mtime">Keep original date when copying</string>

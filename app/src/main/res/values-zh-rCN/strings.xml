@@ -2284,6 +2284,8 @@ Layout Inspector
     <string name="all">全部</string>
     <string name="android_properties">属性</string>
     <string name="apk_extract_dir">APK 提取目录</string>
+    <string name="logs_dir">日志目录</string>
+    <string name="opened_with_shizuku">已通过 Shizuku 打开</string>
     <string name="app_ops">应用操作</string>
     <string name="app_ops_action_clear_data">清除数据</string>
     <string name="app_ops_action_disable">禁用</string>

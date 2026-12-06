@@ -146,11 +146,10 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
     @Override
     public boolean onTouch(View v, MotionEvent event) {
-        // Only move the highlight here. setCurrentPane() re-counts the folder
-        // and can trigger a synchronous listFiles() for shell-only paths; doing
-        // that on every ACTION_DOWN delayed the tap ripple in Shizuku mode.
-        // The gesture callbacks below select the full pane on an actual tap.
-        context.setSelectedPane(pane);
+        // Pane selection is interaction-driven: taps and long-presses select
+        // the pane inside the gesture callbacks below. Touching or swiping a
+        // row must NOT switch panes, or an edge-swipe back gesture landing on
+        // the other pane would hijack it and navigate the wrong folder.
         gestureDetector.onTouchEvent(event);
 
         switch (event.getActionMasked()) {

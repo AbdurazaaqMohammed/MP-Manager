@@ -1443,21 +1443,20 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         pane2.setRecycledViewPool(sharedPool);
         setupPullToRefresh();
 
+        // Pane selection is navigation-driven: tapping a row or folder in a
+        // pane switches there (see the adapters' click listeners). Merely
+        // touching the empty area below the list must not, or an edge-swipe
+        // back gesture landing on the other pane would hijack it and its
+        // back navigation would hit the wrong folder.
         pane1.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                if (lastPaneSelected != 1) setCurrentPane(1);
-                onPaneTouched(1);
-            }
+            if (event.getAction() == MotionEvent.ACTION_DOWN) onPaneTouched(1);
             return false;
         });
 
 
 
         pane2.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                if (lastPaneSelected != 2) setCurrentPane(2);
-                onPaneTouched(2);
-            }
+            if (event.getAction() == MotionEvent.ACTION_DOWN) onPaneTouched(2);
             return false;
         });
 
@@ -3360,6 +3359,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * This is user-initiated (pull-to-refresh), so scroll is reset to the top.
      */
     public void refreshPane(boolean pane1) {
+        // Refreshing a pane is an explicit intent on it: make it the active
+        // pane so follow-up actions (up button, paste, back) target it.
+        setSelectedPane(pane1 ? 1 : 2);
         clearGreen(true);
         clearGreen(false);
         clearDiffColors();
