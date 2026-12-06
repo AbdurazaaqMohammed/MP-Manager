@@ -13,6 +13,13 @@
             android:name="io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPaletteTestActivity"
             android:exported="false" />
 
+        <!-- Debug-only reference page for the shared Material control layer.
+             No launcher icon: start it from adb or instrumentation. -->
+        <activity
+            android:name="io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity"
+            android:exported="true"
+            android:theme="@style/Theme.MyApp.System" />
+
     </application>
 
 </manifest>

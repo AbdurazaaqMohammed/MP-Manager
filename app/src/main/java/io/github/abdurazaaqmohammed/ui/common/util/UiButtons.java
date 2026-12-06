@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -23,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.List;
@@ -234,7 +234,7 @@ public final class UiButtons {
             @Override
             public View getView(int position, View convertView, @NonNull ViewGroup parent) {
                 View row = convertView != null ? convertView : inflater.inflate(R.layout.aapt2_dropdown_item, parent, false);
-                CheckBox check = row.findViewById(R.id.aapt2_dropdown_check);
+                MaterialCheckBox check = row.findViewById(R.id.aapt2_dropdown_check);
                 TextView label = row.findViewById(R.id.aapt2_dropdown_label);
                 label.setText(getItem(position));
                 check.setChecked(selectedItems[position]);

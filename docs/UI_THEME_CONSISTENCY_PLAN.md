@@ -1,0 +1,360 @@
+# UI / Theme Consistency Plan — MP Manager
+
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs (2026-12-06); whole-app migration pending**. The continuation adds readable accent-history swatches and shared dialog construction, and repairs gallery issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4 for continuation validation; the gallery matrix gate still applies.
+
+### First milestone boundary
+
+- **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
+- **Not included:** mass screen migration, `MpDialogs`/`MpPopups`/`ComponentGallery`-wide wrapper APIs, `FormPageScaffold`/`ListPageScaffold`, editor buffers, file operations, vendored code, `FileIconSpec` color branch (deferred — see F4), theme-policy changes.
+
+The goal is a consistent Material 3 feel across the app while **keeping the existing brand and theme system intact**: dynamic/system/light/dark/black modes, user accent, theme packs and plugin themes must continue to work exactly as they do today. Work is incremental and screen-by-screen so a large app can be migrated without breaking stored settings, action IDs, JSON formats or state restoration (the same rule used in `docs/SYMBOL_CONFIGURATION_MATERIAL3.md`).
+
+---
+
+## 1. Scope and ground rules
+
+- **Inspect/adopt first, invent second.** The app already has a substantial UI foundation. Extend it rather than adding a parallel system.
+- **Composition over inheritance.** Almost every activity already extends `BaseActivity` (Java single inheritance); new "page structure" must be a view/scaffold helper attached to a screen, not another mandatory superclass. Dialogs/popups should be factories/wrappers around `MaterialAlertDialogBuilder` / `PopupMenu`, not new framework subclasses.
+- **Theme tokens, not literal colors.** New controls resolve `?attr/color*` / Material roles so light, dark, black, theme-pack and dynamic-color paths all stay correct.
+- **Behavior-preserving migrations.** Keep preference keys, IDs, strings, callbacks, result codes and JSON. Replace only presentation widgets/styling.
+- **Prioritize shared and low-risk surfaces** before editor canvases and vendored code.
+
+---
+
+## 2. Verified current architecture (evidence paths)
+
+Paths below are relative to repository root. Findings in this section were verified by reading the files, not inferred from screenshots.
+
+### 2.1 Build and variants
+
+- `app/build.gradle:15-23` — `minSdk 23`, `targetSdk 37`, Java 17 at `67-70`.
+- `app/build.gradle:55-66` — flavors `full` / `lite` in dimension `version`. Use flavor-specific Gradle tasks; there is no generic `debug` variant to target.
+- `app/build.gradle:179` — Material Components `1.12.0`; `198` — `androidx.preference`; `244-249` — unit/instrumentation test dependencies.
+- `app/build.gradle:79-83` — unit-test JVM heap configuration.
+- `app/build.gradle:41-43` — `-PeditorRegressionBuild` adds `.editorregression` to the debug application id; several instrumented tests assert this suffix.
+
+### 2.2 Theme resources
+
+- `app/src/main/res/values/styles.xml:6-73` — `Theme.MyApp.System/Light/Dark/Black` parented to `Theme.Material3.DynamicColors.*.NoActionBar`, with surface/status/nav-bar handling, shared shape appearances (`259-270`) and MP button styles (`276-357`).
+- `app/src/main/res/values/styles.xml:74-77, 105-132` — popup overlay and dialog theme overlays (`ThemeOverlay.MPManager.MaterialAlertDialog`, `ThemeOverlay.MPManager.AlertDialog`, `ThemeOverlay.MPManager.Defaults`) centralizing dialog button styling.
+- `app/src/main/res/values/styles.xml:163-258` — eight `ThemeOverlay.Accent.*` presets with literal hex values (fallback accent path).
+- `app/src/main/res/values-night/styles.xml:3-17` and `app/src/main/res/values-v27/styles.xml:5-34` — night/API-27 navigation-bar corrections; `values/styles.xml:40-43` documents the pre-27 workaround (`mp_nav_bar_legacy`).
+- `app/src/main/res/values/theme_pack_colors.xml:3-138` — host-owned color slots and styles for theme-pack palettes (primary/on-primary, surfaces, containers, outline, error, accent …).
+- `app/src/main/res/values/colors.xml:4` — only one static brand-ish color (`md_theme_primary`); most color identity lives in theme attributes, overlays and packs.
+- `app/src/main/res/values/splash.xml:3-5` and `values-v31/splash.xml` — launch theme `Theme.MPManager.Splash` (`Theme.Material3.DayNight.NoActionBar` parent).
+- `app/src/main/AndroidManifest.xml:88` — application theme `Theme.MyApp.System`; `93` — MainActivity splash theme; many activity entries (e.g. `189-224`, `259-274`, `314-333`, `382-469`, `591-624`) declare the generic `Theme.Material3.DayNight.NoActionBar` as their manifest theme.
+
+### 2.3 Runtime theme pipeline (already centralized)
+
+- `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java`
+  - `347-371` — current theme id with one-way bridge from the legacy int `theme` preference; `373-396` — id changes notify once and deliberately avoid process-global `setDefaultNightMode`.
+  - `398-417` — per-theme night mode and `currentStyleRes()`.
+  - `517-605` — `applyAccent()` precedence: API 30+ runtime `ThemePackPalette` roles (preferred, keeps pure-black surfaces); API 31+ seeded `DynamicColors` only as loader-install fallback (documented Material 1.12 long-resource-name crash risk); pre-30/final fallback `AccentOverlays`. Black theme skips the seeded dynamic path.
+  - `1216-1248` — `applySaved()` sets base style, `delegate.setLocalNightMode(...)`, adds `ThemeOverlay_MPManager_Defaults`, then plugin hook — called before `super.onCreate()`.
+  - `1261-1329` — `applyInPlace()` / night-mode update for live editors without activity recreation.
+- `BuiltInThemes.java:26-33` — system/light/dark/black ids + night modes. `AccentOverlays.java:12-19` — preset overlays. `ThemePlugin.java:20-23` — plugin style/night-mode hook.
+- `ThemePackPalette.java:144` — per-activity resource-loader slot application; `theme_pack_colors.xml` supplies the slots.
+- `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/base/BaseActivity.java:38-80` — applies saved theme + accent + font before `super.onCreate()`, registers theme listener, handles insets, system bars and background; `99-109` — `onThemeChanged()` hook (default `recreate()`, editors override); `145-172` — resume/configuration epoch catch-up.
+- Static count: **48** source classes extend `BaseActivity`; the only feature activity still extending plain `AppCompatActivity` is `app/src/main/java/io/github/ratul/topactivity/ui/ClipboardActivity.java:28`, which is intentional — it uses the translucent `ClipboardCopyTheme` (`values/styles.xml:94-103`, manifest `626-630`) and is invisible.
+
+### 2.4 Existing UI foundation to build on
+
+- `ui/common/theme/ThemeRegistry.java:616-624, 891-910, 923-929` — existing color resolvers: `packColor()` / `packColorOrNull()` for theme-pack tokens, `elevatedSurfaceColor(Context)` with its day/night fallback chain, `onSurfaceColor(Context, int)` with contrast fallback for headless/custom themes, and `tintMenuIcons(...)`. Reuse these rather than defining a competing color policy.
+- `ui/common/base/BaseDialog.java:16-27` — `builder(Context)` and `inflate()` helpers around `MaterialAlertDialogBuilder`; `inflate()` simply inflates with the Context it is given and does not apply a theme by itself.
+- `ui/common/util/DialogUtil.java:37-53, 61-179` — shared builder creation and `keepButtonsHorizontal()` responsive button-bar logic.
+- `ui/common/util/UiButtons.java:34-107` — `create(..., Variant.PRIMARY/TONAL/OUTLINED/TEXT)` inflates M3 XML templates (`res/layout/view_button_*.xml`), so tokens/corners/font scaling stay consistent; `146-197` — responsive bars and multi-choice headers; `223-272` — multi-choice panel. **Audit correction:** its row layout `res/layout/aapt2_dropdown_item.xml:12` already used `MaterialCheckBox` before this milestone (git diff confirms the XML was unchanged); only the Java local type was aligned.
+- `ui/common/util/ThemeDialogs.java:37-60` — theme chooser via `BaseDialog.builder`; `65-137` — accent chooser; `171-260` — custom accent picker built imperatively with `EditText`/`ColorWheelView`.
+- `ui/common/util/PopupMenus.java:28-44, 50-102` — toolbar overflow/popup helpers; `Haptics.java`, `KeyboardUtil.java`, `AppFont.java`, `ViewPagers.java`, `ResponsiveButtonBar.java` — other shared utilities.
+- Static pattern counts (all Java under `app/src/main/java`, read-only scans): `MaterialAlertDialogBuilder` in **120 files / 553 uses**; `TextInputLayout` in **41 files / 256 uses**; `MaterialCheckBox` in **20 files / 86 uses**; `MaterialAutoCompleteTextView` in **14 files / 74 uses**; `MaterialToolbar` in **31 files / 71 uses**. Legacy patterns still present: `new EditText(` **46 files / 100 uses**, `new CheckBox(` **19 files / 34 uses**, platform `Spinner` imported in **10 files** (constructions listed below), `Toast.makeText` **41 files / 116 uses** vs `Snackbar.make` **8 files / 11 uses**, `PopupWindow`/`PopupMenu` **25 files / 56 uses**. Layout scans: `TextInputLayout` in 47 files, `TextInputEditText` in 38, `MaterialCheckBox` in 28, but platform `<CheckBox` in 4, `<EditText` in 6, `<Spinner` in 2, and literal color attributes in 12 files / 24 occurrences.
+
+### 2.5 Existing tests and precedent (reuse, do not duplicate)
+
+- `docs/SYMBOL_CONFIGURATION_MATERIAL3.md:7-16` — previous bounded migration: switches, sliders, dropdowns, outlined fields, checkboxes, dialogs and buttons; `18-32` — recorded checks/commands.
+- `app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/editor/symbols/SymbolConfigurationMaterialTest.java:37-90` — light/dark widget assertions (`MaterialSwitch`, `Slider`, `MaterialAutoCompleteTextView`, `TextInputLayout.BOX_BACKGROUND_OUTLINE`, absence of framework `Switch`/`SeekBar`/`Spinner`); `44-48` asserts the isolated `.editorregression` package.
+- `app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemePackPaletteLifecycleTest.java:36-48, 71-82` — API 30+ (`@SdkSuppress(minSdkVersion = 30)`) real-activity palette lifecycle: user accent vs pack palette precedence, one loader per activity, palette clearing; asserts `.editorregression` package in `setUp()`.
+- `app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialogInstrumentedTest.java` — icon-variant toggling, transparent-color draft and accessibility-window dialog coverage.
+- `app/src/androidTest/java/modder/hub/dexeditor/ui/FloatingMenuRowThemeInstrumentedTest.java:103-154` — actual rendering tests: app-selected Dark beats a light OS, System follows OS light/dark, with sampled row luminance and icon/title contrast assertions.
+- Other related suites: `SymbolDrawerIntegrationTest.java`, `ui/main/FileIconThemeCorrectnessTest.java`, `ui/main/BottomBarSelectionStabilityTest.java`, `plugins/themes/LocalThemesIntegrationTest.java`, `plugins/ipc/PluginThemeEditorInstrumentedTest.java`.
+- JVM source/style guards also exist: `app/src/test/java/modder/hub/dexeditor/ui/TextActionWindowThemeTest.java:71-97` intentionally requires monochrome vector paths to use `@android:color/white` **so runtime tint works**, and asserts source-level style choices for `TextActionWindow`; `FloatingMenuRowThemeTest.java` similarly asserts source strings/styles. These guards catch regressions but **do not prove rendered appearance**; keep them, and validate appearance separately with targeted behavioral/rendering checks rather than writing tests that merely mirror implementation details.
+
+---
+
+## 3. Verified inconsistency findings (static evidence)
+
+These are concrete code/resource observations. Whether each is *visibly* wrong in a given theme is marked in section 4.
+
+| # | Area | Evidence | Observation | Intended direction | Phase |
+|---|---|---|---|---|---|
+| F1 | Dialog text inputs | `modder/hub/dexeditor/activity/DexEditorActivity.java:2845, 2885, 2990-3003`; `modder/hub/dexeditor/fragment/SearchFragment.java:425-438`; `feature/dex/DexTools.java:993-999, 1074`; `feature/arm64/Arm64DisassemblerActivity.java:536, 655, 718, 899, 1847`; `feature/webpreview/ui/WebPreviewUiHelper.java:151` | `new EditText(...)` inserted into `MaterialAlertDialogBuilder` dialogs; no outlined `TextInputLayout`, label or helper/error slot | Shared outlined field factory | 1, 4 |
+| F2 | Dialog checkboxes | `DexEditorActivity.java:2925-2929`; `DexTools.java:999`; `feature/dumper/PartitionDumperDialog.java:640` remain valid raw-constructor findings. **Audit false-positive:** `UiButtons.java:237` local `CheckBox` type was inferred to mean a platform checkbox; its row layout `aapt2_dropdown_item.xml:12` was already `MaterialCheckBox` (git diff confirms XML unchanged) | No production checkbox migration was accomplished in `UiButtons`; only the local Java type was aligned to `MaterialCheckBox`, preserving adapter/public structure. Remaining per-screen raw `new CheckBox(...)` findings stay pending | Shared `MpFields.checkBox(...)` factory; per-screen migration later | 1, 4 |
+| F3 | Selection menus | `feature/files/SplitDialog.java:110, 128, 158`; `feature/sqlite/SqliteViewerActivity.java:139`; `feature/system/LogcatActivity.java:189`; `feature/system/SetEditActivity.java:663`; `feature/system/StorageManagerActivity.java:231`; `feature/arm64/Arm64DisassemblerActivity.java:4579-4651`; `ui/main/CommandHelper.java:270` | Platform `Spinner` for enum/unit/encoding choices; the previously fixed symbol settings now use exposed dropdowns (`SymbolConfigurationMaterialTest.java:73, 76`), so the app has two selection languages | Exposed-dropdown select field with same API shape as text field | 1, 4 |
+| F4 | Hard-coded light/dark branches in Java | `feature/ftp/ProfileHelper.java` (removed style-id override; layout `res/layout/dropdownitem.xml:10` already had `?attr/colorOnSurface`); `ui/main/FileIconSpec.java:123` (**deferred**) | **ProfileHelper fixed:** the redundant `theme == Theme_MyApp_Light ? Color.BLACK : Color.WHITE` override was removed so the themed dropdown attr wins for packs/accents/dynamic colors. **FileIconSpec deferred:** that branch returns a distinct gray `FILE` artwork spec for light themes; replacing it would change icon/type-pack color contracts and needs runtime review | Resolve `?attr/colorOnSurface` / Material roles via existing `ThemeRegistry` resolvers | 1 (partial), 4 |
+| F5 | Accent-colored labels | Original `ui/common/util/ThemeDialogs.java:139-157` used `text.setTextColor(history.get(h))` | **Fixed in continuation:** history labels resolve `colorOnSurface`; user colors appear as separate outlined swatches, cleared on recycled plain rows | Wider palette/visual matrix remains open | 1, 2 |
+| F6 | Literal colors in styles/layouts | `values/styles.xml:163-258` (accent presets); `res/layout/activity_app_ops_detail.xml:455, 465`; `res/layout/item_app_ops_app.xml:77-93`; `res/layout/dialog_jump_to_line.xml:16`; `res/layout/layout_activity_info.xml:21, 69, 80, 98, 109`; `res/layout/activity_media_player.xml:75, 94`; intentionally white vectors guarded by `app/src/test/java/modder/hub/dexeditor/ui/TextActionWindowThemeTest.java:71-97`. Note: `values/styles.xml:147-162` (`HexKey`) has a **stale comment** claiming fixed gray/white, but items `157-158` already use `?attr/colorOnSurface` and `?attr/selectableItemBackgroundBorderless` — not a literal-color defect | Literal hex fills/text survive in themed screens; some are **intentional** semantic colors (error/warning) or white vector masks that must stay white for runtime tinting — triage case by case, never blanket-remove literals | Semantic color tokens (`colorError`, `colorOnSurfaceVariant`, surface containers) only where the color is theme-dependent; preserve intentional white masks; optionally correct the stale `HexKey` comment | 1, 4 |
+| F7 | Dialog infrastructure split | `values/styles.xml:90-92` (`inspectorDialogTheme` → `AppCompat.Dialog`) alongside `105-125` MP overlays; original `ThemeDialogs` mixed raw/shared builders; `DialogUtil.java:61-179` mutates `ButtonBarLayout` after show | **ThemeDialogs unified in continuation:** `BaseDialog` + `DialogUtil` and builder-context content. Other construction paths/custom layouts remain for later review | Reuse existing shared construction and overlays | 2 |
+| F8 | Feedback inconsistency | 116 `Toast.makeText` uses vs 11 `Snackbar.make`; e.g. `feature/webpreview/ui/WebPreviewStudioActivity.java:104, 215, 283-296, 338`, `io/github/ratul/topactivity/extensions/ActivityExtensions.java:88`, `io/github/codehasan/colorpicker/extensions/Extensions.java:59-64` (already anchors Snackbar to bottom bar) | No shared rule for where transient messages appear relative to bottom nav / IME | `MpFeedback` helper: Snackbar when a bottom bar or keyboard is present, Toast otherwise | 2, 4 |
+| F9 | Custom popups | 25 files use `PopupWindow`/`PopupMenu`; `ui/common/util/PopupMenus.java:33-44` still uses reflection to force icons | Popup surfaces are not guaranteed to use theme attrs; reflection helper is already centralized | Themed popup factory wrapping existing helper; no behavior change to long-press hooks | 2 |
+| F10 | Manifest theme placeholders | `AndroidManifest.xml:189-624` declare `Theme.Material3.DayNight.NoActionBar` on many activities while `BaseActivity.java:38-47` applies the saved theme before `super.onCreate()` | Two sources of theme truth during activity start; possible launch flash/mismatch | Verify at runtime first; if visible, standardize manifest placeholder to one app theme without changing `BaseActivity` pipeline | 4 (runtime-gated) |
+
+---
+
+## 4. Areas requiring runtime review (not verified this turn)
+
+Static evidence cannot answer these; they need device/emulator checks before or during migration:
+
+1. Whether F10 produces a visible light/dark flash in system/light/dark/black themes, with theme packs, and on cold vs warm start.
+2. Contrast of accent-colored text (F5), literal colors (F6) and theme-pack palettes in light, dark, **pure black**, and dynamic-color modes; also with large system font scaling.
+3. Which remaining platform `Spinner`/`CheckBox`/`EditText` instances are on first-party user-facing screens versus vendored/internal/dex-editor code (`modder/hub/...`, `zero-symbol-input-view*`); migration order depends on this.
+4. Whether `Toast` vs `Snackbar` messages are obscured by the bottom bar, IME or dialogs on small screens and landscape/tablets (F8).
+5. API 23/26/27 vs API 30/31+ behavior: legacy nav-bar workaround, `ThemePackPalette` loader availability and `DynamicColors` fallback (documented in `ThemeRegistry.java:517-575`).
+6. RTL/locale changes and theme-change recreation for editors with unsaved state (`BaseActivity.onThemeChanged` overrides) when restyling their chrome.
+7. Floating menu rows, theme-editor dialog windows and plugin-supplied themes (`FloatingMenuRowThemeInstrumentedTest`, `ThemeEditorDialogInstrumentedTest`, `PluginThemeEditorInstrumentedTest`) — preserve their hooks.
+
+---
+
+## 5. Target design: component foundations
+
+All new code goes under `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/` (new package) and/or `res/layout/` templates. Names are proposals; implementation can adjust as long as one owner per concern remains.
+
+### 5.1 Theme color resolution (reuse first)
+
+- **Do not create a competing color policy.** `ThemeRegistry` already exposes `packColor()` / `packColorOrNull()` (`616-624`), `elevatedSurfaceColor(Context)` (`891-900`), `onSurfaceColor(Context, int)` with contrast fallback (`902-910`), and `tintMenuIcons(...)` (`923-929`). New controls must call these and `MaterialColors.getColor(...)` / `?attr` on the **calling Activity/view Context** for any additional tokens (`colorOutline`, `colorError`, etc.).
+- `MpThemeColors` is only a **provisional thin facade if repeated call sites justify it**; it must delegate to the existing resolvers and preserve their night/day fallbacks, contrast fallback and theme-pack precedence — not reimplement them. **Not added in this milestone:** `MpFields` and `SettingsPageScaffold` call `ThemeRegistry`/`MaterialColors` directly.
+- This replaces style-id checks (F4) and arbitrary swatch-as-text (F5) without changing the palette; theme packs and plugin overlays keep precedence because resolution reads the already-applied theme (see `ThemeRegistry.applySaved/applyAccent`, `ThemePackPalette`).
+
+### 5.2 Input, selection and check controls
+
+- **Implemented:** `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpFields.java` provides the factories below and takes a themed `Context` from the caller (dialog content uses `builder.getContext()`).
+- Programmatic controls bypass `AppFont`'s inflater `Factory2`, so they call the new `AppFont.applyTo(TextView)` helper, which reuses `AppFont.typeface(context)` and preserves bold/italic — no new font policy. The scaffold's section/label/support TextViews and the gallery state view do the same.
+- `MpFields` factory (composition):
+  - `outlinedText(context, label, hint, ...)` → `TextInputLayout` + `TextInputEditText`, outlined box, helper/error text, single/multi-line variants, IME options.
+  - `exposedSelect(context, label, entries, selected, onSelected)` → `TextInputLayout` + `MaterialAutoCompleteTextView` with `setSimpleItems`/adapter, select-only input, same visual metrics as text fields.
+  - `checkbox(context, label, checked, onChanged)` and `switchControl(...)` → `MaterialCheckBox` / `MaterialSwitch` with themed label and 48dp touch target.
+  - `integerSlider(context, min, max, value, onChanged)` → `Slider` with step size 1, mirroring the verified settings pattern.
+- Reuse `UiButtons.create(...)` and `res/layout/view_button_*.xml` for actions; add `res/layout/view_field_*.xml` templates rather than building widgets with Java dp math where practical.
+- Keep `UiButtons.createMultiChoicePanel` behavior but swap its row checkbox to the Material factory.
+
+### 5.3 Alerts and dialogs
+
+- **Milestone decision:** no `MpDialogs` wrapper API was added. The gallery uses `BaseDialog.builder(...)` + `DialogUtil.showHorizontal(...)` directly for confirm/input/single/multi-choice samples, satisfying the reference page without speculative abstraction. The factory list below remains a later option if several screens need it.
+- Extend `BaseDialog` (or add `MpDialogs` alongside it) with **factory methods**, not subclasses:
+  - `confirm(...)`, `input(...)`, `singleChoice(...)`, `multiChoice(...)`, `customView(...)`, `progress(...)`.
+  - Every method returns/configures `MaterialAlertDialogBuilder`, applies `ThemeOverlay.MPManager.*` through the theme, and routes `show()` through `DialogUtil.showHorizontal(...)` where action buttons are used.
+  - Custom views come from XML templates, but `BaseDialog.inflate(context, layout)` only uses the Context passed to it. Pass `builder.getContext()` (or the builder's themed ContextWrapper) to `BaseDialog.inflate(...)`, layout inflation and any widget factory creation so the dialog's `ThemeOverlay.MPManager.*` is inherited — never a raw Activity or application Context. This fixes F1/F2/F7 incrementally.
+- `ProgressManager`, `AlertProgress`, `AlertCircularProgress` stay as engines; restyle their views through the same factory rather than rewriting progress logic.
+
+### 5.4 Popups and transient feedback
+
+- `MpPopups` — wraps `PopupMenu` / `ListPopupWindow` with themed background, text and icon tint from `MpThemeColors`, anchored to the triggering view; delegates long-press/overflow behavior to `PopupMenus` so existing hooks keep working. **Not added in this milestone:** the gallery calls `new PopupMenu(...)` plus `PopupMenus.forceShowIcons(...)` directly.
+- `MpFeedback` — one entry point for `Snackbar` (anchor bottom bar / IME-aware) vs `Toast` (short, context fallback); migrate call sites by wave, starting with shared utilities. **Not added in this milestone:** the gallery uses `Snackbar.make(scaffold.root(), ...)` directly.
+
+### 5.5 Foundational page structure (composition)
+
+- **Implemented:** `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/SettingsPageScaffold.java`. It binds into an existing activity content view from `onCreate()` after `BaseActivity` applied the theme/font/insets; no new Activity base class was introduced. It is reached via `SettingsPageScaffold.bind(this, title)`.
+- `SettingsPageScaffold` — a helper that binds into an existing activity/fragment content view:
+  - `MaterialToolbar` header with standard navigation/actions.
+  - Scroll container with consistent 16dp gutters.
+  - Section header + row template (leading icon, label, supporting text, trailing control from 5.2).
+  - Sticky/footer action bar via `UiButtons.createResponsiveBar(...)`, using `ResponsiveButtonBar` for small screens.
+- `FormPageScaffold` and `ListPageScaffold` — same composition pattern for edit forms and list/detail screens.
+- **No new base Activity class is required.** Screens keep extending `BaseActivity`; they call `SettingsPageScaffold.bind(this, container)` (or equivalent). A thin base class is only acceptable if a future audit shows a majority of screens sharing lifecycle code not already in `BaseActivity`.
+- Publish one **reference screen** per scaffold (settings, form, list) and use it as the conformance example; the already-migrated symbol configuration screens are the precedent.
+- The **early component gallery** in 5.6 is the first required consumer of `SettingsPageScaffold`; it is the review target before any mass screen migration.
+
+### 5.6 Early component gallery / reference page (implemented, debug-only)
+
+- **Implemented:** `app/src/debug/java/io/github/abdurazaaqmohammed/ui/common/components/gallery/ComponentGalleryActivity.java`, declared only in `app/src/debug/AndroidManifest.xml` with `android:exported="true"` and no launcher icon. It uses in-memory/dummy state only and writes no production settings.
+- Launch from adb (replace the package with the active debug application id; with `-PeditorRegressionBuild` it ends in `.editorregression`):
+```
+adb shell am start -n io.github.abdurazaaqmohammed.MPManager.editorregression/io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity
+```
+  Without the isolation property the component is `io.github.abdurazaaqmohammed.MPManager/io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity`.
+- Assemble, inside the shared page structure from 5.5 (`MaterialToolbar` header, scrollable sections, 16dp gutters, row template, footer action bar):
+  - **Text inputs:** outlined field with label/hint, helper text, error state, disabled state, single-line and multi-line variants.
+  - **Selection controls:** exposed dropdown (single select), select-only dropdown with long labels, and a choice row using `MaterialAutoCompleteTextView`; no platform `Spinner`.
+  - **Check controls:** `MaterialCheckBox` (checked/unchecked/disabled) and `MaterialSwitch` (on/off/disabled).
+  - **Supporting controls:** integer `Slider` with step 1, `UiButtons` primary/tonal/outlined/text variants, icon button, and themed divider/badge.
+  - **Common states:** default, focused, filled, error, disabled, long-text/truncation, and large-font scaling; each row shows both the control and its label so contrast can be judged.
+  - **Overlay samples:** buttons that open a confirm dialog, input dialog, single/multi-choice dialog, progress dialog, popup menu and Snackbar, so dialogs/popups can be reviewed in the same page context.
+- The gallery is the **review gate** for the component layer: review it in system/light/dark/black, with a user accent and an active theme pack, plus RTL and 1.3× font scale, before Wave B begins. Findings are fixed in the factories/scaffold once, not per screen.
+- **Milestone evidence:** `ComponentGalleryInstrumentedTest.captureGalleryScreenshotsInLightDarkAndBlack()` writes six PNGs into `context.getExternalFilesDir(null)`: `component_gallery_light.png`, `component_gallery_light_bottom.png`, `component_gallery_dark.png`, `component_gallery_dark_bottom.png`, `component_gallery_black.png`, `component_gallery_black_bottom.png` (`_bottom` follows `ScrollView.fullScroll(FOCUS_DOWN)` so checkboxes/switch/slider are visible). Pull from `/sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/`. Parent runs the capture/build; no screenshots were generated by this writer.
+- Remaining gallery review (accent/theme pack/RTL/font scale) is still open — see §8.3.
+
+---
+
+## 6. Adoption strategy for a large app
+
+- **Rule:** one screen or one shared helper per change; never a repo-wide widget sweep. Keep IDs/strings/preference keys stable so tests and user data survive.
+- **Review gate:** build and review the early component gallery (5.6) before Wave B; no mass screen migration until its light/dark/black/accent/theme-pack and accessibility states are accepted.
+- **Wave A — shared infrastructure (highest leverage):** reuse/extend existing `ThemeRegistry` resolvers (thin facade only if justified), field/control factories, dialog factory, popup/feedback helpers; risk-based behavior/accessibility/state checks rather than construction-mirroring unit tests.
+- **Wave B — settings surfaces:** `MainSettingsActivity`, `EditorSettingsActivity`, `modder/hub/dexeditor/activity/SettingsActivity.java`, `io/github/ratul/topactivity/ui/SettingsActivity.java` / `SettingsFragment.java`; reuse the symbol settings pattern.
+- **Wave C — file-management dialogs:** `SplitDialog`, `CommandHelper`, rename/copy prompts, `FileIconSpec` / `ProfileHelper` color branches.
+- **Wave D — tools:** `LogcatActivity`, `SetEditActivity`, `StorageManagerActivity`, `SqliteViewerActivity`, `PartitionDumperDialog`.
+- **Wave E — APK/dex/editor chrome:** `DexEditorActivity`, `SearchFragment`, `DexTools`, `TranslationModeActivity`, editor settings; only after state-restoration tests, because these activities override `onThemeChanged()`.
+- **Wave F — web preview and remaining areas:** `WebPreviewUiHelper`, `WebPreviewStudioActivity`, `ProjectFileExplorer`.
+- **Deferred / guarded:** vendored and upstream-derived trees (`modder/hub/dexeditor/views`, `zero-symbol-input-view`, `zero-symbol-input-view-v2`, plugin SDK samples) — touch only where first-party chrome wraps them, and keep their contracts.
+- After each wave: update this file's checkboxes, record evidence (screens/commits) and run the wave's validation slice.
+
+---
+
+## 7. Phased task list and progress
+
+Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending implementation/verification. Nothing implementation-related is pre-marked complete.
+
+### Phase 0 — Audit and plan (this turn)
+
+- [x] Map build variants, theme resources, night/API qualifiers and manifest theme declarations (`app/build.gradle`, `res/values*/styles.xml`, `AndroidManifest.xml`, `splash.xml`).
+- [x] Trace runtime theme/application pipeline (`ThemeRegistry`, `BaseActivity`, `ThemePackPalette`, `BuiltInThemes`, `AccentOverlays`, `ThemePlugin`).
+- [x] Inventory existing shared UI foundations (`BaseDialog`, `DialogUtil`, `UiButtons`, `ThemeDialogs`, `PopupMenus`, `ResponsiveButtonBar`, `AppFont`).
+- [x] Collect representative static evidence for inconsistent widgets, colors, dialogs, popups and feedback (section 3).
+- [x] Inventory existing light/dark, palette-lifecycle, theme-editor and floating-menu instrumented coverage to reuse (section 2.5).
+- [x] Write this single plan/progress file in `docs/`; no source/resource files changed.
+- [ ] Runtime review of section 4 questions (device/emulator; not started).
+
+### Phase 1 — Theme tokens and control factories
+
+- [x] Reuse `ThemeRegistry` color resolvers directly; **no `MpThemeColors` facade added** (would duplicate existing policy).
+- [x] Add `MpFields` outlined text / exposed select / checkbox / switch / integer slider factories using two small XML templates (`res/layout/view_field_outlined.xml`, `res/layout/view_field_exposed_select.xml`) so Material 3 outlined padding/styles are inherited; dropdown rows still reuse `res/layout/dropdownitem.xml`.
+- [x] Apply the existing app font to programmatic controls via `AppFont.applyTo(TextView)`, preserving bold/italic; no new font policy.
+- [x] Align `UiButtons` multi-choice local type to `MaterialCheckBox`; the row layout (`aapt2_dropdown_item.xml:12`) already used `MaterialCheckBox`, and adapter/public structure is unchanged.
+- [x] Remove the redundant theme-id text-color override in `ProfileHelper`; `dropdownitem.xml:10` already supplies `?attr/colorOnSurface`.
+- [ ] `FileIconSpec.java:123` **deferred**: the light-theme gray `FILE` spec is an icon/type-pack color contract; changing it by guesswork would risk pack behavior. Needs runtime review.
+- [ ] F6 literal-color triage remains pending (semantic colors and white vector masks stay as-is).
+
+### Phase 2 — Dialog, popup and feedback foundations
+
+- [x] Gallery dialog samples use `BaseDialog.builder(...)` + `DialogUtil.showHorizontal(...)`; custom input content is created with `builder.getContext()`. Focused test covers themed custom content.
+- [x] Gallery popup uses `PopupMenu` + existing `PopupMenus.forceShowIcons(...)`; gallery feedback uses `Snackbar.make(scaffold.root(), ...)`.
+- [ ] `MpDialogs` / `MpPopups` / `MpFeedback` wrapper APIs **not added** — deliberately deferred until more screens need them.
+- [x] Fix `ThemeDialogs` accent swatch text contrast (F5) and consolidate its raw builders (F7): themed on-surface hex labels, separate outlined swatches, recycled-row reset, `BaseDialog` + `DialogUtil`, and builder-context custom content with an `MpFields` hex field. Focused runtime validation is recorded below.
+- [ ] Broader dialog/popup accessibility and state checks in light/dark/black remain pending.
+
+### Phase 3 — Foundational page scaffolds + early gallery
+
+- [x] Build `SettingsPageScaffold` (toolbar, scrollable sections, rows, `UiButtons` action bar) and bind from `BaseActivity.onCreate()` via `SettingsPageScaffold.bind(this, title)`; no competing Activity hierarchy.
+- [x] Assemble the debug-only `ComponentGalleryActivity` as the scaffold's first consumer: inputs, error state, exposed select, checkboxes/switch (including disabled), integer slider, long labels, action variants and dialog/popup/Snackbar samples; dummy in-memory state only.
+- [x] Add `ComponentGalleryInstrumentedTest` covering real popup selection (displayed popup `ListView.performItemClick`, API 29+ window inspection), validation/focus via `TextInputLayout.getEditText()`, actual `Activity.recreate()` state survival via `ActivityMonitor`, themed dialog content, single-choice Apply/Cancel staging, and six top/bottom screenshots in light/dark/black. Device-discovered fixes are recorded in §8.4.
+- [ ] Visual review of the captured screenshots plus accent/theme-pack/RTL/1.3× font-scale pass remains open.
+- [ ] Build `FormPageScaffold` and `ListPageScaffold`; publish reference screens for later scaffolds.
+
+### Phase 4 — Incremental migration waves (gated on gallery review)
+
+- [ ] Gate: do not start Wave B until the gallery review above is accepted.
+- [ ] Wave A: partial — `UiButtons` and `ProfileHelper` adoptions done; remaining common utilities pending.
+- [ ] Wave B: settings screens.
+- [ ] Wave C: file-management dialogs and color branches (`FileIconSpec` decision included here).
+- [ ] Wave D: tools.
+- [ ] Wave E: dex/editor chrome (state-sensitive; requires restoration checks).
+- [ ] Wave F: web preview and remaining first-party screens.
+- [ ] Runtime-gate F10: decide on manifest placeholder themes only after visual verification.
+- [ ] Re-run section 4 matrix after each wave; update findings/progress here.
+
+### Phase 5 — Validation and documentation
+
+- [x] Lite-flavor app + instrumentation compilation executed successfully during continuation (§8.4); focused device results recorded there. Full builds remain for broader milestones (§8.2).
+- [x] Instrumented test writes six PNGs (light/dark/black × top/bottom) to the isolated app's external files dir.
+- [ ] Parent pulls and visually reviews those screenshots; accent/theme-pack/RTL/font-scale review remains open.
+- [ ] Final review of later migrations: no new framework widgets in migrated screens, no theme-id color branches, no settings/ID/JSON changes.
+
+---
+
+## 8. Validation strategy
+
+### 8.1 Original milestone writer checks
+
+- Writer-local checks (this milestone): source/file reads, PowerShell XML parse of `app/src/debug/AndroidManifest.xml` and both new field templates (passed), brace/parenthesis delimiter balance across all changed Java files (all balanced), stale-claim grep of this plan (none), and `javap` inspection of cached Material 1.12 / AppCompat classes confirming the constructors, `getEditText()`/`getEndIconDrawable()`/`END_ICON_DROPDOWN_MENU`, `getContext()`/`setItems`/`setView` signatures used (passed).
+- **No Gradle build, unit test, instrumented test, device run or lint was executed by the original milestone writer.** Later continuation checks are recorded in §8.4.
+
+### 8.2 Verification commands
+
+From repository root in this **Windows PowerShell workspace** use `.\gradlew.bat`. Lite flavor is the default verification target; flavors are verified at `app/build.gradle:55-66` and `-PeditorRegressionBuild` at `41-43`.
+
+```powershell
+.\gradlew.bat :app:compileLiteDebugJavaWithJavac
+
+# Isolated instrumented build; required for tests that assert the .editorregression package
+# (No unrelated JVM source-guard test is needed for this milestone; TextActionWindow is unchanged.)
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild
+
+# Connected instrumentation filtering uses an Android runner argument, NOT Gradle JVM --tests
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolConfigurationMaterialTest"
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPaletteLifecycleTest"
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialogInstrumentedTest"
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=modder.hub.dexeditor.ui.FloatingMenuRowThemeInstrumentedTest"
+
+# New milestone test (selection callback, validation/focus, state restore,
+# themed dialog content, light/dark/black screenshots):
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryInstrumentedTest"
+```
+
+- `--tests` above applies to the **JVM unit-test task only**. `connected*AndroidTest` must be filtered with `-Pandroid.testInstrumentationRunnerArguments.class="fully.qualified.TestClass"`.
+- These lines are **example targets, not a checklist**: choose the tests affected by the current wave and run only those; do not run every line each wave.
+- Full-flavor builds are for broader milestones or full-specific changes, not every wave:
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest
+.\gradlew.bat :app:assembleFullDebug :app:assembleFullDebugAndroidTest -PeditorRegressionBuild
+```
+- Instrumented tests that assert `.editorregression` (`SymbolConfigurationMaterialTest.java:46`, `ThemePackPaletteLifecycleTest.java:74-75`, and the new gallery test) **must** be run with `-PeditorRegressionBuild`; never install that build over the user's release/data. Connected tasks require a connected device/emulator.
+- If Gradle's connected task uninstalls the test APK before screenshots are pulled, run the already-built APKs directly instead (adjust paths to the actual `liteDebug` outputs):
+```powershell
+adb install -r <app-lite-debug.apk>
+adb install -r <app-lite-debug-androidTest.apk>
+adb shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_light.png .
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_dark.png .
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_black.png .
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_light_bottom.png .
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_dark_bottom.png .
+adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregression/files/component_gallery_black_bottom.png .
+```
+- Add new per-wave tests next to the suites above; prefer risk-based view-hierarchy/behavior assertions (Material widget class, `TextInputLayout.BOX_BACKGROUND_OUTLINE`, absence of framework `Spinner`/`CheckBox` **in targeted screens where no intentional exception applies**, attr-resolved colors and accessible labels) over brittle pixel checks or factory-construction assertions. Keep existing source-assertion guards (`TextActionWindowThemeTest`, `FloatingMenuRowThemeTest`) but do **not** add tests that merely mirror implementation strings/styles; verify the rendered result with targeted behavioral/rendering checks (section 8.3) instead.
+- `.\gradlew.bat :app:lintLiteDebug` is optional advisory only: `app/build.gradle:9-14` sets `abortOnError = false` and disables release/lint-dependency checks.
+
+### 8.3 Manual/device matrix
+
+- Themes: system, light, dark, black, user accent (preset + custom), theme pack with palette, colorless theme pack, dynamic colors where available.
+- API levels: 23/26/27 (legacy nav bar / preset accent fallback), 30 (palette loader), 31+ (DynamicColors fallback), current target.
+- Display: font scale 1.0 and 1.3+, RTL locale, portrait/landscape, small phone and tablet; bottom bar + IME visible.
+- Gallery gate (before Wave B): every documented state (default, focused, filled, error, disabled, long text) is legible in the theme matrix; overlay samples open and behave according to their own cancelability/validation/progress rules; findings are fixed in the shared factories/scaffold and the gallery is re-reviewed.
+- Screens per wave: migrated screen opens; dialogs/popups honor their **existing** semantics (a validation dialog may block dismissal; a progress/non-cancelable operation must not be cancelled by back/outside tap); no state loss on theme change; background task/progress dialogs still resume.
+- Acceptance: no **new** framework input/select/check widgets in migrated first-party screens, except documented intentional exceptions (vendored widgets, platform widgets with no suitable Material equivalent, guarded white vector masks); text and icons readable in every theme; controls have accessible labels, work with focus/keyboard navigation and meet ~48dp minimum touch targets; no regression in settings persistence, editor state or plugin/theme-pack behavior.
+
+---
+
+### 8.4 ThemeDialogs continuation (2026-12-06)
+
+- Bounded Wave A adoption: `ThemeDialogs` uses `colorOnSurface` labels and separate 24dp outlined history swatches; its adapter clears swatches on recycled non-history rows. Existing single-choice checked semantics, labels, preference keys and callbacks remain. All three dialogs use `BaseDialog` / `DialogUtil`; custom picker views use the builder context, an outlined `MpFields` hex input and relative preview spacing.
+- Added `ThemeDialogsInstrumentedTest` (API 29+ window inspection): light/dark/black label roles, swatch recycling, checked selection, history/selection Cancel persistence, and actual custom-picker entry/draft cancellation. Runs only in the isolated regression package and restores preferences.
+- First compile: `:app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0. Fixed an undeclared gallery-test dialog local discovered before compilation. Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-compile.log`.
+- Device execution exposed and repaired the existing dropdown filter crash (attempt to clear the fixed-size array adapter). Filtering now only notifies because all entries always remain available. Gallery recreation also exposed duplicate XML editor IDs interfering with explicit restoration; gallery field subtrees now use the gallery's explicit state owner. Popup tests use API 29+ window inspection to select displayed popup rows instead of assuming `performCompletion()` controls Material's popup. These two popup-dependent methods are skipped below API 29; other gallery coverage remains available.
+- Initial connected runs failed (exit 1): first on the adapter crash, then popup/restoration assertions; the second also lost the emulator when its launch shell timed out. Logs: `ui-theme-gallery.log`, `ui-theme-focused.log` in the same temporary directory. Emulator was relaunched independently for settled-state checks.
+- Subsequent full focused runs isolated popup test interaction (`ui-theme-focused-final.log`, 5/7 passed), then passed popup selection/recreation but exposed a posted dialog-button callback race (`ui-theme-settled.log`, 6/7 passed). Added `waitForIdleSync()` after dialog button clicks before asserting the committed selection. Final APK/direct-run evidence is recorded below.
+- First successful direct run: `OK (7 tests)` on API 36. Pulled all six PNGs after direct instrumentation (Gradle connected cleanup removes the installed app/files). Visual review found empty outlined labels overlapping editor hints; `MpFields.outlinedText` now uses `TextInputLayout.setPlaceholderText` for optional hints and keeps the label floated with `setExpandedHintEnabled(false)`, including before first focus. Rebuilt and reran after that fix.
+- **Final settled result:** `:app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` passed (exit 0, log `ui-theme-apks.log`). Installed both isolated APKs with `adb install -r`, then ran `adb shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ThemeDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (7 tests), 29.897s**, exit 0; log `ui-theme-instrumentation-final.log` in the temporary directory above. `git diff --check` passed.
+- Pulled and reviewed six final light/dark/black top/bottom captures; outlined labels and placeholders no longer overlap, controls/footers are readable, and the black surface remains black on this API 36 emulator at default font scale. Final PNGs and `review.png` contact sheet: `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-screenshots\files\`. Earlier PNGs in its parent directory are superseded. Stopped the emulator launched for verification.
+- Remaining matrix: system/accent/theme-pack palettes, RTL, large fonts, older APIs and visual acceptance before Wave B. This bounded continuation does not accept that gate.
+
+## 9. Risks and constraints
+
+- **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
+- **Theme precedence:** user accent, theme packs, plugin styles and built-in themes have a tested precedence chain (`ThemeRegistry.applyAccent`, `ThemePackPaletteLifecycleTest`). Token helpers must read the applied theme, never re-derive it from style ids.
+- **Black theme / Material 1.12:** keep the documented dynamic-color restrictions (`ThemeRegistry.java:524-529`); new controls must not hard-code surface colors.
+- **Vendored code:** `modder/hub/dexeditor` and `zero-symbol-input-view*` have their own contracts; change only first-party wrappers.
+- **State-sensitive editors:** activities overriding `onThemeChanged()` need restoration checks before restyling their chrome.
+- **Programmatic text needs the app font explicitly:** `AppFont` installs an inflater `Factory2` (lines 132-172), so Java-created `TextView`s bypass it. New controls call `AppFont.applyTo(TextView)`, which reuses `AppFont.typeface(context)` and preserves bold/italic; no separate font policy was introduced.
+- **Not all literals are defects:** monochrome drawables intentionally use `@android:color/white` so tint works in every theme (`TextActionWindowThemeTest.java:71-97`); semantic error/warning colors may be literal by design. Triage individually and validate appearance behaviorally, not with implementation-mirroring assertions.
+- **Scope discipline:** no settings/schema/migration changes, no mass rename, no brand-color replacement.
+
+---
+
+## 10. Progress log
+
+| Date | Work | Result |
+|---|---|---|
+| 2026-12-06 | Static UI/theme audit of app module + pertinent modules, existing theme docs/tests, and foundation inventory | Completed; findings in sections 2-4 |
+| 2026-12-06 | Created this plan/progress file | Completed; only file changed this turn |
+| 2026-12-06 | Defined early component gallery/reference page as the pre-migration review gate (5.6, Phase 3) | Superseded: implemented in the first milestone below |
+| 2026-12-06 | First bounded implementation milestone: `MpFields` + two field XML templates, `SettingsPageScaffold`, debug-only `ComponentGalleryActivity` + manifest entry, `AppFont.applyTo`, focused instrumentation with six screenshots and actual recreation check, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` color override removal | Implemented; Gradle/device execution pending parent |
+| 2026-12-06 | Deferred `FileIconSpec.java:123` color branch | Explicitly deferred: icon/type-pack color contract needs runtime review |
+| 2026-12-06 | Continued Wave A with ThemeDialogs swatches/shared builders/outlined hex input; added dialog coverage and repaired dropdown filtering, gallery restoration and overlapping field hints discovered on API 36 | Isolated lite APK builds passed; 7/7 focused device tests passed; six final screenshots reviewed (§8.4). Wider gallery gate remains open |
+| — | Gallery visual review, remaining waves and final validation | Pending |

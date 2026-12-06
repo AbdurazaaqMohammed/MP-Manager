@@ -1,0 +1,410 @@
+package io.github.abdurazaaqmohammed.ui.common.components.gallery;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.PopupMenu;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+
+/**
+ * Debug-only review page for the shared control layer.
+ *
+ * <p>Declared only in {@code src/debug/AndroidManifest.xml}. All values are
+ * in-memory/dummy; nothing here writes user preferences or production data.
+ */
+public class ComponentGalleryActivity extends BaseActivity {
+
+    private static final CharSequence[] SELECTION_ENTRIES = {
+            "Short option",
+            "A deliberately long option label that must stay readable at large font scales",
+            "Third option"
+    };
+    private static final String[] DIALOG_SAMPLES = {
+            "Confirm", "Input (themed custom view)", "Single choice", "Multi choice", "Popup menu", "Snackbar"
+    };
+
+    private SettingsPageScaffold scaffold;
+    private TextInputLayout nameField;
+    private TextInputLayout selectField;
+    private TextInputLayout errorField;
+    private MaterialCheckBox checkBox;
+    private MaterialSwitch switchControl;
+    private Slider slider;
+    private TextView stateView;
+    private MaterialButton dialogButton;
+
+    private int selectedIndex = 0;
+    private boolean checked = true;
+    private boolean switched;
+    private int sliderValue = 3;
+    private String appliedMessage = "Nothing applied yet";
+    private AlertDialog lastDialog;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        scaffold = SettingsPageScaffold.bind(this, "Component gallery");
+
+        addTextSection();
+        addSelectionSection();
+        addCheckSection();
+        addFeedbackSection();
+        addActions();
+
+        if (savedInstanceState != null) {
+            restoreState(savedInstanceState);
+        } else {
+            pushValuesToViews();
+        }
+        refreshState();
+    }
+
+    private void addTextSection() {
+        scaffold.addSection("Text fields");
+        nameField = MpFields.outlinedText(this, "Name", "Type a value", false);
+        // The XML field templates reuse child IDs. This gallery owns restoration
+        // explicitly, so framework hierarchy restore must not cross-fill editors.
+        nameField.setSaveFromParentEnabled(false);
+        nameField.setTag("gallery_name");
+        scaffold.addRow("Outlined text", "Required for Apply", nameField);
+
+        errorField = MpFields.outlinedText(this, "Field with error", "Helper text", false);
+        errorField.setSaveFromParentEnabled(false);
+        MpFields.setError(errorField, "Example validation message");
+        scaffold.addRow("Error state", "Validation and helper slot", errorField);
+    }
+
+    private void addSelectionSection() {
+        scaffold.addSection("Selection");
+        selectField = MpFields.exposedSelect(this, "Choose an option", SELECTION_ENTRIES, selectedIndex,
+                index -> {
+                    selectedIndex = index;
+                    refreshState();
+                });
+        selectField.setTag("gallery_select");
+        selectField.setSaveFromParentEnabled(false);
+        scaffold.addRow("Exposed dropdown", "Select-only; no editable input", selectField);
+
+        Slider other = MpFields.integerSlider(this, 0, 10, 0, ignored -> { });
+        other.setEnabled(false);
+        scaffold.addRow("Disabled slider", "Integer steps, unavailable state", other);
+    }
+
+    private void addCheckSection() {
+        scaffold.addSection("Check controls");
+        checkBox = MpFields.checkBox(this, "A checkbox with a fairly long label so wrapping can be reviewed",
+                checked, value -> {
+                    checked = value;
+                    refreshState();
+                });
+        checkBox.setTag("gallery_checkbox");
+        scaffold.addRow("Checkbox", "Checked / unchecked", checkBox);
+
+        switchControl = MpFields.switchControl(this, "Switch", switched, value -> {
+            switched = value;
+            refreshState();
+        });
+        switchControl.setTag("gallery_switch");
+        scaffold.addRow("Switch", "On / off", switchControl);
+
+        MaterialCheckBox disabled = MpFields.checkBox(this, "Disabled option", true, null);
+        disabled.setEnabled(false);
+        scaffold.addRow("Disabled checkbox", "Contrast in unavailable state", disabled);
+    }
+
+    private void addFeedbackSection() {
+        scaffold.addSection("Feedback and values");
+        slider = MpFields.integerSlider(this, 0, 10, sliderValue, value -> {
+            sliderValue = value;
+            refreshState();
+        });
+        slider.setTag("gallery_slider");
+        scaffold.addRow("Integer slider", "Step size 1", slider);
+
+        stateView = new TextView(this);
+        stateView.setTextSize(13f);
+        stateView.setTextColor(scaffold.onSurfaceColor());
+        AppFont.applyTo(stateView);
+        stateView.setTag("gallery_state");
+        scaffold.addRow("Current dummy state", "Updated by the controls above", stateView);
+    }
+
+    private void addActions() {
+        MaterialButton apply = UiButtons.create(this, "Apply", UiButtons.Variant.PRIMARY);
+        apply.setTag("gallery_apply");
+        apply.setOnClickListener(v -> applyValues());
+        scaffold.actions().addView(apply);
+
+        dialogButton = UiButtons.create(this, "Dialogs", UiButtons.Variant.TONAL);
+        dialogButton.setTag("gallery_dialogs");
+        dialogButton.setOnClickListener(v -> showDialogSamples());
+        scaffold.actions().addView(dialogButton);
+
+        MaterialButton popupButton = UiButtons.create(this, "Popup", UiButtons.Variant.OUTLINED);
+        popupButton.setTag("gallery_popup");
+        popupButton.setOnClickListener(this::showPopupSample);
+        scaffold.actions().addView(popupButton);
+
+        MaterialButton close = UiButtons.create(this, "Close", UiButtons.Variant.TEXT);
+        close.setTag("gallery_close");
+        close.setOnClickListener(v -> finish());
+        scaffold.actions().addView(close);
+    }
+
+    private void applyValues() {
+        String value = editText(nameField) == null ? "" : editText(nameField).getText().toString().trim();
+        if (value.isEmpty()) {
+            MpFields.setError(nameField, "Name is required");
+            nameField.requestFocus();
+            return;
+        }
+        MpFields.setError(nameField, null);
+        appliedMessage = "Applied: " + value;
+        refreshState();
+    }
+
+    private void refreshState() {
+        if (stateView == null) return;
+        String selection = selectedIndex >= 0 && selectedIndex < SELECTION_ENTRIES.length
+                ? SELECTION_ENTRIES[selectedIndex].toString() : "none";
+        stateView.setText("Selection: " + selection
+                + "\nCheckbox: " + checked
+                + "\nSwitch: " + switched
+                + "\nSlider: " + sliderValue
+                + "\n" + appliedMessage);
+    }
+
+    private void showDialogSamples() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
+                .setTitle("Dialog samples")
+                .setItems(DIALOG_SAMPLES, (dialog, which) -> {
+                    switch (which) {
+                        case 0 -> showConfirmSample();
+                        case 1 -> showInputSample();
+                        case 2 -> showSingleChoiceSample();
+                        case 3 -> showMultiChoiceSample();
+                        case 4 -> showPopupSample(dialogButton);
+                        default -> showSnackbar("Snackbar sample");
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        lastDialog = DialogUtil.showHorizontal(builder);
+    }
+
+    private void showConfirmSample() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
+                .setTitle("Confirm")
+                .setMessage("Keep the current dummy values?")
+                .setPositiveButton("Keep", (dialog, which) -> showSnackbar("Values kept"))
+                .setNegativeButton(android.R.string.cancel, null);
+        lastDialog = DialogUtil.showHorizontal(builder);
+    }
+
+    /** Custom content is created with the builder's Context so the dialog overlay is inherited. */
+    public void showInputSample() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext, "Dialog note", "Type here", false);
+        field.setTag("gallery_dialog_field");
+        lastDialog = DialogUtil.showHorizontal(builder
+                .setTitle("Input (themed custom view)")
+                .setView(field)
+                .setPositiveButton("Save", (dialog, which) -> showSnackbar("Note: "
+                        + (field.getEditText() == null ? "" : field.getEditText().getText())))
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    /** Public for focused instrumentation of Apply vs Cancel staging. */
+    public void showSingleChoiceSample() {
+        final int[] draft = {selectedIndex};
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
+                .setTitle("Single choice")
+                .setSingleChoiceItems(SELECTION_ENTRIES, draft[0],
+                        (dialog, which) -> draft[0] = which)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    setSelection(draft[0]);
+                    refreshState();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        lastDialog = DialogUtil.showHorizontal(builder);
+    }
+
+    private void showMultiChoiceSample() {
+        boolean[] flags = {checked, switched};
+        String[] labels = {"Checkbox value", "Switch value"};
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
+                .setTitle("Multi choice")
+                .setMultiChoiceItems(labels, flags, (dialog, which, value) -> flags[which] = value)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    checked = flags[0];
+                    switched = flags[1];
+                    pushValuesToViews();
+                    refreshState();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        lastDialog = DialogUtil.showHorizontal(builder);
+    }
+
+    private void showPopupSample(@NonNull View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Copy dummy state");
+        popup.getMenu().add(0, 2, 0, "Clear dummy note");
+        PopupMenus.forceShowIcons(popup);
+        popup.setOnMenuItemClickListener(item -> onPopupItem(item));
+        popup.show();
+    }
+
+    private boolean onPopupItem(@NonNull MenuItem item) {
+        if (item.getItemId() == 1) {
+            showSnackbar("State: " + stateView.getText());
+            return true;
+        }
+        appliedMessage = "Nothing applied yet";
+        refreshState();
+        showSnackbar("Dummy note cleared");
+        return true;
+    }
+
+    private void showSnackbar(@NonNull CharSequence message) {
+        Snackbar.make(scaffold.root(), message, Snackbar.LENGTH_SHORT).show();
+    }
+
+    private void setSelection(int index) {
+        selectedIndex = index;
+        MaterialAutoCompleteTextView input = autoComplete(selectField);
+        if (input != null && index >= 0 && index < SELECTION_ENTRIES.length) {
+            input.setText(SELECTION_ENTRIES[index], false);
+        }
+    }
+
+    @Nullable
+    private static MaterialAutoCompleteTextView autoComplete(@Nullable TextInputLayout layout) {
+        if (layout == null) return null;
+        // TextInputLayout wraps its editor in an internal FrameLayout; always
+        // use the public accessor instead of scanning direct children.
+        return layout.getEditText() instanceof MaterialAutoCompleteTextView input ? input : null;
+    }
+
+    @Nullable
+    private static android.widget.EditText editText(@Nullable TextInputLayout layout) {
+        if (layout == null) return null;
+        return layout.getEditText();
+    }
+
+    private void pushValuesToViews() {
+        if (nameField == null) return;
+        // Never reset entered text here: applying a sample must preserve it.
+        setSelection(selectedIndex);
+        checkBox.setChecked(checked);
+        switchControl.setChecked(switched);
+        slider.setValue(sliderValue);
+    }
+
+    /** In-memory state used by both onSaveInstanceState and behavioral tests. */
+    @NonNull
+    public Bundle captureState() {
+        Bundle state = new Bundle();
+        android.widget.EditText nameInput = editText(nameField);
+        state.putString("name", nameInput == null ? "" : nameInput.getText().toString());
+
+        // Capture live control values so programmatic changes (which do not
+        // fire fromUser callbacks) still round-trip through save/restore.
+        int liveSelection = selectedIndex;
+        MaterialAutoCompleteTextView input = autoComplete(selectField);
+        if (input != null) {
+            String text = String.valueOf(input.getText());
+            for (int i = 0; i < SELECTION_ENTRIES.length; i++) {
+                if (text.contentEquals(SELECTION_ENTRIES[i])) {
+                    liveSelection = i;
+                    break;
+                }
+            }
+        }
+        state.putInt("selection", liveSelection);
+        state.putBoolean("checked", checkBox.isChecked());
+        state.putBoolean("switched", switchControl.isChecked());
+        state.putInt("slider", Math.round(slider.getValue()));
+        state.putString("applied", appliedMessage);
+        return state;
+    }
+
+    /** Restores the captured in-memory state; no SharedPreferences are touched. */
+    public void restoreState(@NonNull Bundle state) {
+        selectedIndex = state.getInt("selection", 0);
+        checked = state.getBoolean("checked", true);
+        switched = state.getBoolean("switched", false);
+        sliderValue = state.getInt("slider", 3);
+        appliedMessage = state.getString("applied", "Nothing applied yet");
+        // Listeners are installed once when the controls are created; restore
+        // only assigns values so recreation cannot stack duplicate callbacks.
+        String name = state.getString("name", "");
+        android.widget.EditText nameInput = editText(nameField);
+        if (nameInput != null) nameInput.setText(name);
+        setSelection(selectedIndex);
+        checkBox.setChecked(checked);
+        switchControl.setChecked(switched);
+        slider.setValue(sliderValue);
+        refreshState();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (scaffold != null) outState.putAll(captureState());
+    }
+
+    @Nullable
+    public AlertDialog lastDialog() {
+        return lastDialog;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (lastDialog != null && lastDialog.isShowing()) lastDialog.dismiss();
+        lastDialog = null;
+        super.onDestroy();
+    }
+
+    /** Allows tests to find the action buttons without relying on text matching. */
+    @Nullable
+    public View findTagged(@NonNull String tag) {
+        return findTagged(scaffold.root(), tag);
+    }
+
+    @Nullable
+    private static View findTagged(@Nullable View root, @NonNull String tag) {
+        if (root == null) return null;
+        if (tag.equals(root.getTag())) return root;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findTagged(group.getChildAt(i), tag);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+}
