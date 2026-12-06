@@ -183,7 +183,7 @@ public class aXMLDecoder {
 			if (usedPrefixes.contains("android"))
 				nsEntries.add(new XMLEntry(ATTR_INLINE + "xmlns:android","=\"","http://schemas.android.com/apk/res/android","\""));
 			if (usedPrefixes.contains("tools"))
-				nsEntries.add(new XMLEntry(ATTR_INLINE + "xmlns:tools","=\"","http://schemas.android.com/apk/res-auto","\""));
+				nsEntries.add(new XMLEntry(ATTR_INLINE + "xmlns:tools","=\"","http://schemas.android.com/tools","\""));
 			for (String p : usedPrefixes) {
 				if (p.equals("android") || p.equals("tools")) continue;
 				nsEntries.add(new XMLEntry(ATTR_INLINE + "xmlns:" + p,"=\"","http://schemas.android.com/apk/res-auto","\""));
