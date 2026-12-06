@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -14,6 +15,7 @@ import androidx.core.view.ViewCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -79,6 +81,10 @@ public final class SettingsPageScaffold {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         activity.setContentView(root);
+        if (title != null && title.length() > 0) {
+            // Announce the page itself when a screen reader enters the window.
+            ViewCompat.setAccessibilityPaneTitle(root, title);
+        }
         return new SettingsPageScaffold(activity, root, content, actions, toolbar);
     }
 
@@ -126,6 +132,12 @@ public final class SettingsPageScaffold {
     /**
      * Adds one row: label (and optional supporting text) above the supplied
      * control so long labels remain readable at large font scales.
+     *
+     * <p>The label is associated with the control's real focus target instead
+     * of overwriting its spoken name. Controls that already name themselves
+     * (text fields via their Material hint, check/switch text, buttons) keep
+     * their own label; only a nameless leaf control such as a slider receives
+     * the row label as a fallback content description.
      */
     @NonNull
     public View addRow(@NonNull CharSequence label,
@@ -133,7 +145,11 @@ public final class SettingsPageScaffold {
                        @NonNull View control) {
         int onSurface = onSurfaceColor();
         if (control.getId() == View.NO_ID) control.setId(View.generateViewId());
-        if (control.getContentDescription() == null) control.setContentDescription(label);
+
+        View focusTarget = focusTarget(control);
+        if (focusTarget.getId() == View.NO_ID) focusTarget.setId(View.generateViewId());
+        if (needsFallbackLabel(focusTarget)) focusTarget.setContentDescription(label);
+
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, UiButtons.dp(activity, 8), 0, UiButtons.dp(activity, 8));
@@ -142,7 +158,7 @@ public final class SettingsPageScaffold {
         labelView.setText(label);
         labelView.setTextSize(15f);
         labelView.setTextColor(onSurface);
-        labelView.setLabelFor(control.getId());
+        labelView.setLabelFor(focusTarget.getId());
         AppFont.applyTo(labelView);
         row.addView(labelView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -165,5 +181,30 @@ public final class SettingsPageScaffold {
         content.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
+    }
+
+    /**
+     * Text fields expose their own editor; the wrapper layout is deliberately
+     * hidden from accessibility by Material, so labels must point at the editor
+     * (whose ID is unique per {@code MpFields} instance).
+     */
+    @NonNull
+    private static View focusTarget(@NonNull View control) {
+        if (control instanceof TextInputLayout) {
+            EditText editor = ((TextInputLayout) control).getEditText();
+            if (editor != null) return editor;
+        }
+        return control;
+    }
+
+    /**
+     * True only for controls with no self-provided name. TextViews (including
+     * check/switch/button labels and the state readout) and containers are left
+     * alone so their own text or child semantics stay authoritative.
+     */
+    private static boolean needsFallbackLabel(@NonNull View target) {
+        return target.getContentDescription() == null
+                && !(target instanceof TextView)
+                && !(target instanceof ViewGroup);
     }
 }

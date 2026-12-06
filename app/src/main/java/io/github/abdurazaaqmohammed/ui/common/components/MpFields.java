@@ -57,7 +57,12 @@ public final class MpFields {
         layout.setPlaceholderText(hint);
 
         TextInputEditText input = layout.findViewById(R.id.mp_field_input);
+        // The XML template is inflated for every field, so its fixed IDs would
+        // be duplicated across a page. Unique IDs keep ids,
+        // labelFor/labeledBy relations and hierarchy state unambiguous.
+        layout.setId(android.view.View.generateViewId());
         if (input != null) {
+            input.setId(android.view.View.generateViewId());
             input.setSingleLine(!multiLine);
             if (multiLine) {
                 input.setMinLines(3);
@@ -85,7 +90,11 @@ public final class MpFields {
         layout.setHint(label);
 
         MaterialAutoCompleteTextView input = layout.findViewById(R.id.mp_select_input);
+        // See outlinedText: each inflated field gets unique IDs instead of the
+        // template's shared ones.
+        layout.setId(android.view.View.generateViewId());
         if (input == null) return layout;
+        input.setId(android.view.View.generateViewId());
 
         input.setInputType(InputType.TYPE_NULL);
         input.setKeyListener(null);

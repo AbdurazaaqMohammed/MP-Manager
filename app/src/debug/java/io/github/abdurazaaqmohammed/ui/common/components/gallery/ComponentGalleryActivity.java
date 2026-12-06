@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.ViewCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -140,6 +141,7 @@ public class ComponentGalleryActivity extends BaseActivity {
 
         TextInputLayout disabled = MpFields.outlinedText(this, "Unavailable", null, false);
         disabled.setSaveFromParentEnabled(false);
+        disabled.setTag("gallery_disabled_text");
         disabled.getEditText().setText("Disabled value");
         disabled.setEnabled(false);
         scaffold.addRow("Disabled text", "Label and value remain legible", disabled);
@@ -157,6 +159,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         scaffold.addRow("Exposed dropdown", "Select-only; no editable input", selectField);
 
         Slider other = MpFields.integerSlider(this, 0, 10, 0, ignored -> { });
+        other.setTag("gallery_disabled_slider");
         other.setEnabled(false);
         scaffold.addRow("Disabled slider", "Integer steps, unavailable state", other);
     }
@@ -179,10 +182,12 @@ public class ComponentGalleryActivity extends BaseActivity {
         scaffold.addRow("Switch", "On / off", switchControl);
 
         MaterialCheckBox disabled = MpFields.checkBox(this, "Disabled option", true, null);
+        disabled.setTag("gallery_disabled_checkbox");
         disabled.setEnabled(false);
         scaffold.addRow("Disabled checkbox", "Contrast in unavailable state", disabled);
 
         MaterialSwitch disabledSwitch = MpFields.switchControl(this, "Disabled switch", true, null);
+        disabledSwitch.setTag("gallery_disabled_switch");
         disabledSwitch.setEnabled(false);
         scaffold.addRow("Disabled switch", "Unavailable on state", disabledSwitch);
     }
@@ -201,11 +206,18 @@ public class ComponentGalleryActivity extends BaseActivity {
         stateView.setTextColor(scaffold.onSurfaceColor());
         AppFont.applyTo(stateView);
         stateView.setTag("gallery_state");
+        // The readout changes after every control edit; announce it politely
+        // instead of requiring a screen-reader user to re-focus the row.
+        ViewCompat.setAccessibilityLiveRegion(stateView, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
         scaffold.addRow("Current dummy state", "Updated by the controls above", stateView);
 
         View divider = new View(this);
+        divider.setTag("gallery_divider");
         divider.setBackgroundColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOutlineVariant, 0));
+        // Purely decorative: no spoken stop and no keyboard focus target.
+        ViewCompat.setImportantForAccessibility(divider,
+                ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO);
         scaffold.content().addView(divider, new android.widget.LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiButtons.dp(this, 1)));
 
@@ -222,6 +234,10 @@ public class ComponentGalleryActivity extends BaseActivity {
         badge.setText("Sample badge");
         badge.setCheckable(false);
         badge.setClickable(false);
+        // Chips are CompoundButtons: without this they would be a dead
+        // keyboard focus stop even though the sample is not interactive.
+        badge.setFocusable(false);
+        badge.setTag("gallery_badge");
         AppFont.applyTo(badge);
         scaffold.addRow("Badge", "Non-interactive status label", badge);
         ViewGroup.LayoutParams badgeParams = badge.getLayoutParams();
@@ -483,6 +499,12 @@ public class ComponentGalleryActivity extends BaseActivity {
     @Nullable
     public AlertDialog lastDialog() {
         return lastDialog;
+    }
+
+    /** Debug-only access for instrumentation that inspects the shared scaffold. */
+    @Nullable
+    public SettingsPageScaffold scaffold() {
+        return scaffold;
     }
 
     @Override
