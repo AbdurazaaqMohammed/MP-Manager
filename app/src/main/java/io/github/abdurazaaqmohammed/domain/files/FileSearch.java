@@ -20,6 +20,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
  * Pure file-search logic extracted from MainActivity.
@@ -275,6 +276,9 @@ public final class FileSearch {
     /** Called from worker threads; the caller marshals to the UI thread. */
     public interface Progress {
         void onProgress(int scannedFiles);
+        default void onTotalKnown(int totalFiles) {}
+        default boolean isCancelled() { return false; }
+        default void checkpoint() {}
     }
 
     public static List<ContentHit> searchInXmlFiles(File root, String query,
@@ -289,10 +293,13 @@ public final class FileSearch {
         String normQuery = matchCase ? query : query.toLowerCase();
         int[] scanned = {0};
 
-        if (root.isFile() && (root.getName().toLowerCase().endsWith(".apk") || root.getName().toLowerCase().endsWith(".zip"))) {
-            searchInArchiveXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
-        } else {
-            searchInDirectoryXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
+        try {
+            if (root.isFile() && (root.getName().toLowerCase().endsWith(".apk") || root.getName().toLowerCase().endsWith(".zip"))) {
+                searchInArchiveXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
+            } else {
+                searchInDirectoryXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
+            }
+        } catch (TransferCancelledException ignored) {
         }
         return hits;
     }
@@ -306,6 +313,10 @@ public final class FileSearch {
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File f : files) {
+            if (progress != null) {
+                progress.checkpoint();
+                if (progress.isCancelled()) return;
+            }
             if (hits.size() >= MAX_HITS) return;
             if (f.isDirectory()) {
                 if (searchSubfolders) {
@@ -368,8 +379,8 @@ public final class FileSearch {
         } catch (Exception ignored) {
             return;
         }
+        List<net.lingala.zip4j.model.FileHeader> xmlHeaders = new ArrayList<>();
         for (net.lingala.zip4j.model.FileHeader fh : headers) {
-            if (hits.size() >= MAX_HITS) return;
             String name = fh.getFileName().replace('\\', '/');
             if (!fh.isDirectory() && name.toLowerCase(Locale.ROOT).endsWith(".xml")
                     && fh.getUncompressedSize() < MAX_CONTENT_BYTES) {
@@ -377,9 +388,21 @@ public final class FileSearch {
                     // Skip subfolder entries if not searching subfolders
                     continue;
                 }
+                xmlHeaders.add(fh);
+            }
+        }
+        if (progress != null) progress.onTotalKnown(xmlHeaders.size());
+        try (ZipCompat.ArchiveReader reader = ZipCompat.openReader(archive)) {
+            for (net.lingala.zip4j.model.FileHeader fh : xmlHeaders) {
+                if (progress != null) {
+                    progress.checkpoint();
+                    if (progress.isCancelled()) return;
+                }
+                if (hits.size() >= MAX_HITS) return;
+                String name = fh.getFileName().replace('\\', '/');
                 scanned[0]++;
                 if (progress != null) progress.onProgress(scanned[0]);
-                try (InputStream is = ZipCompat.openEntry(archive, name)) {
+                try (InputStream is = reader.openEntry(name)) {
                     byte[] bytes = readBoundedBytes(is, (int) MAX_CONTENT_BYTES);
                     String decoded = null;
                     if (bytes.length >= 4 && bytes[0] == 0x03 && bytes[1] == 0x00
@@ -396,6 +419,7 @@ public final class FileSearch {
                 } catch (Exception ignored) {
                 }
             }
+        } catch (IOException ignored) {
         }
     }
 

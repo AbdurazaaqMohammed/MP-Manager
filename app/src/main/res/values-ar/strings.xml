@@ -2926,4 +2926,8 @@
     <string name="lp_action_dex_browser_copy">نسخ المسار الكامل للكلاس</string>
     <string name="lp_target_web_project_row">بطاقة المشروع</string>
     <string name="lp_action_web_project_menu">فتح قائمة إجراءات المشروع</string>
+    <string name="progress_back_again_to_cancel">اضغط زر الرجوع مرة أخرى للإلغاء</string>
+    <string name="xml_search_cancelled">تم إلغاء بحث XML</string>
+    <string name="xml_search_progress">%1$d ملف XML…</string>
+    <string name="xml_search_progress_total">%1$d / %2$d ملف XML…</string>
 </resources>

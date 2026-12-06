@@ -56,6 +56,7 @@ import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -70,6 +71,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -1201,17 +1203,56 @@ public class FileSearchController {
                 return;
             }
         }
-        ProgressManager pm = new ProgressManager(activity, true).show();
+        ProgressManager pm = new ProgressManager(activity, true)
+                .setOperation(R.string.xml_search)
+                .setControllable(true)
+                .setConfirmCancel(false)
+                .show();
         pm.setText(activity.rss.getString(R.string.searching));
+        final TransferControl control = pm.control();
+        final AtomicInteger totalXml = new AtomicInteger(-1);
         AppExecutors.io().execute(() -> {
-            List<ContentHit> hits = FileSearch.searchInXmlFiles(searchTarget, query, searchSubfolders, matchCase, regex,
-                    scanned -> {
-                        if (scanned % 50 == 0) {
-                            pm.setText(scanned + " XML files…");
-                        }
-                    });
-            pm.dismiss();
+            List<ContentHit> hits;
+            try {
+                hits = FileSearch.searchInXmlFiles(searchTarget, query, searchSubfolders, matchCase, regex,
+                        new FileSearch.Progress() {
+                            @Override
+                            public void onTotalKnown(int totalFiles) {
+                                totalXml.set(totalFiles);
+                                if (totalFiles > 0) pm.setTotal(totalFiles);
+                            }
+
+                            @Override
+                            public void onProgress(int scanned) {
+                                int total = totalXml.get();
+                                if (total > 0) pm.setProgress(scanned, total);
+                                else pm.setItems(scanned, 0);
+                                if (scanned == 1 || scanned % 10 == 0 || (total > 0 && scanned == total)) {
+                                    pm.setText(total > 0
+                                            ? activity.getString(R.string.xml_search_progress_total, scanned, total)
+                                            : activity.getString(R.string.xml_search_progress, scanned));
+                                }
+                            }
+
+                            @Override
+                            public boolean isCancelled() {
+                                return control.isCancelled();
+                            }
+
+                            @Override
+                            public void checkpoint() {
+                                control.checkpoint();
+                            }
+                        });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
             activity.handler.post(() -> {
+                if (control.isCancelled()) {
+                    Extensions.showMessage(activity, R.string.xml_search_cancelled);
+                    return;
+                }
                 if (hits.isEmpty()) {
                     Extensions.showMessage(activity, R.string.no_files_found);
                     return;

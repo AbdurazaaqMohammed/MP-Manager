@@ -3229,4 +3229,8 @@ Layout Inspector
     <string name="lp_action_dex_browser_copy">复制完整类描述符</string>
     <string name="lp_target_web_project_row">项目卡片</string>
     <string name="lp_action_web_project_menu">打开项目操作菜单</string>
+    <string name="progress_back_again_to_cancel">再按一次返回键取消</string>
+    <string name="xml_search_cancelled">已取消 XML 搜索</string>
+    <string name="xml_search_progress">已搜索 %1$d 个 XML 文件…</string>
+    <string name="xml_search_progress_total">已搜索 %1$d / %2$d 个 XML 文件…</string>
 </resources>

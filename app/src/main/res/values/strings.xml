@@ -3000,4 +3000,8 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="lp_action_dex_browser_copy">Copy full class descriptor</string>
     <string name="lp_target_web_project_row">Project card</string>
     <string name="lp_action_web_project_menu">Open project actions menu</string>
+    <string name="progress_back_again_to_cancel">Press Back again to cancel</string>
+    <string name="xml_search_cancelled">XML search cancelled</string>
+    <string name="xml_search_progress">%1$d XML files…</string>
+    <string name="xml_search_progress_total">%1$d / %2$d XML files…</string>
 </resources>
