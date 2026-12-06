@@ -896,6 +896,10 @@ public class ApkInfoDialogs {
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
+                                if (!options.force && options.outputFile != null && options.outputFile.exists()) {
+                                    throw new IOException("Output file already exists: " + options.outputFile.getName());
+                                }
+                                options.validateValues();
                                 options.newCommandExecutor(logger).runCommand();
                                 logger.close();
                                 pm.dismiss();
@@ -908,8 +912,8 @@ public class ApkInfoDialogs {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> {
                                     try { dialog2.dismiss(); } catch (Exception ignored) {}
+                                    new ErrorUtil(context).showError(e);
                                 });
-                                new ErrorUtil(context).showError(e);
                                 logger.close();
                             }
                         });
