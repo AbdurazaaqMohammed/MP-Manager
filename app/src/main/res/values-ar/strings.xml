@@ -44,7 +44,7 @@
     <string name="func">الوظائف</string>
     <string name="pkg_name_save">حفظ الملفات باسم الحزمة بدلاً من اسم التطبيق</string>
     <string name="invalid_pkg_name">اسم الحزمة غير صالح</string>
-    <string name="me_confirm_remove">إزالة %1$d إذن (أذونات) محددة نهائيًا؟ سيتم إنشاء نسخة احتياطية (.bak) أولاً.</string>
+    <string name="me_confirm_remove">إزالة %1$d إذن (أذونات) غير محددة نهائيًا؟ سيتم إنشاء نسخة احتياطية (.bak) أولاً.</string>
     <string name="me_perms_updated">تم تحديث %1$d من الأذونات</string>
     <string name="disabled">معطل</string>
     <string name="split">مقسم</string>
