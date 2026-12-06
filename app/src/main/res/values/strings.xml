@@ -3031,4 +3031,15 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="translation_noise_filter_off">Showing all %1$d strings (filter off)</string>
     <string name="sig_aligned_resign_required">Aligned APK; re-signing required for V2/V3 verification</string>
     <string name="frida_prop_key">Key</string>
+    <string name="search_settings">Search settings…</string>
+    <string name="settings_no_results">No matching settings found</string>
+    <string name="settings_section_general_appearance">General &amp; Appearance</string>
+    <string name="settings_section_interface_bars">Interface &amp; Bars</string>
+    <string name="settings_section_files_folders">Files &amp; Folders</string>
+    <string name="settings_section_behavior_haptics">Behavior &amp; Haptics</string>
+    <string name="settings_section_apk_signing">APK &amp; Signing</string>
+    <string name="settings_section_root">Root &amp; Elevated Access</string>
+    <string name="settings_section_backup_about">Backup, Storage &amp; About</string>
+    <string name="settings_card_file_menu_sidebar">File menu &amp; sidebar</string>
+    <string name="settings_card_apk_install">APK &amp; Installation</string>
 </resources>
