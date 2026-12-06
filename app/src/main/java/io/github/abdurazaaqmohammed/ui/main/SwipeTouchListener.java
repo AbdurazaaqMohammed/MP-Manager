@@ -146,16 +146,13 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
     @Override
     public boolean onTouch(View v, MotionEvent event) {
-        // Pane selection is interaction-driven: taps and long-presses select
-        // the pane inside the gesture callbacks below. Touching or swiping a
-        // row must NOT switch panes, or an edge-swipe back gesture landing on
-        // the other pane would hijack it and navigate the wrong folder.
+        // Taps and long-presses select here; MainActivity commits completed
+        // scrolls. Cancelled back/drawer gestures must never switch panes.
         gestureDetector.onTouchEvent(event);
 
         switch (event.getActionMasked()) {
 
             case MotionEvent.ACTION_DOWN:
-                context.onPaneTouched(pane);
                 touchView = v;
                 // Rows route clicks through this listener and have no
                 // OnClickListener, so View.onTouchEvent never marks them

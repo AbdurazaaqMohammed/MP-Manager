@@ -225,6 +225,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final PaneNavigationController navigation = new PaneNavigationController(this);
     private HistoryAdapter historyAdapter;
     public DrawerLayout drawerLayout;
+    private int touchedPane;
     private BottomSheetBehavior<LinearLayout> bottomSheetBehavior;
     public boolean isSidebarDrawerOpen;
     public boolean isBookmarksDrawerOpen;
@@ -1247,7 +1248,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             @Override
+            public void onDrawerStateChanged(int newState) {
+                // A drawer can consume the stream without cancelling the Activity's copy.
+                if (newState != DrawerLayout.STATE_IDLE) touchedPane = 0;
+            }
+
+            @Override
             public void onDrawerOpened(View drawerView) {
+                touchedPane = 0;
                 if (drawerView.getId() == R.id.right_menu_drawer) {
                     isRightDrawerOpen = true;
                     startBatteryMonitor();
@@ -1443,22 +1451,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         pane2.setRecycledViewPool(sharedPool);
         setupPullToRefresh();
 
-        // Pane selection is navigation-driven: tapping a row or folder in a
-        // pane switches there (see the adapters' click listeners). Merely
-        // touching the empty area below the list must not, or an edge-swipe
-        // back gesture landing on the other pane would hijack it and its
-        // back navigation would hit the wrong folder.
-        pane1.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) onPaneTouched(1);
-            return false;
-        });
-
-
-
-        pane2.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) onPaneTouched(2);
-            return false;
-        });
+        // dispatchTouchEvent observes completed pane gestures, including those
+        // intercepted by RecyclerView for scrolling or pull-to-refresh.
 
         // Listener wiring must run on the main thread (was a WrongThread
         // violation inside new Thread). Registration is cheap: dialog/menu
@@ -1977,6 +1971,26 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            touchedPane = 0;
+            if (!isBookmarksDrawerOpen && drawerLayout != null
+                    && !drawerLayout.isDrawerVisible(GravityCompat.START)
+                    && !drawerLayout.isDrawerVisible(GravityCompat.END)) {
+                Rect bounds = new Rect();
+                for (int pane = 1; pane <= 2; pane++) {
+                    View list = findViewById(pane == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
+                    if (list != null && list.getGlobalVisibleRect(bounds)
+                            && bounds.contains((int) ev.getX(), (int) ev.getY())) {
+                        touchedPane = pane;
+                        break;
+                    }
+                }
+            }
+        } else if (action == MotionEvent.ACTION_CANCEL
+                || action == MotionEvent.ACTION_POINTER_DOWN) {
+            touchedPane = 0;
+        }
         if (isBookmarksDrawerOpen && ev.getAction() == MotionEvent.ACTION_DOWN) {
             View drawer = findViewById(R.id.bookmarks_drawer);
             if (drawer != null && drawer.getVisibility() == View.VISIBLE) {
@@ -1988,7 +2002,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             }
         }
-        return super.dispatchTouchEvent(ev);
+        boolean handled = super.dispatchTouchEvent(ev);
+        if (action == MotionEvent.ACTION_UP) {
+            int pane = touchedPane;
+            touchedPane = 0;
+            // System back sends CANCEL; DrawerLayout invalidates the candidate
+            // when dragging starts. Never select a pane on the initial DOWN.
+            if (pane != 0) {
+                if (lastPaneSelected != pane) setCurrentPane(pane);
+                onPaneTouched(pane);
+            }
+        }
+        return handled;
     }
 
     @Override
