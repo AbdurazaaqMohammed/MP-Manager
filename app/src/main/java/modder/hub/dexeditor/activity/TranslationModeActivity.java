@@ -68,9 +68,11 @@ import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.feature.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
+import io.github.abdurazaaqmohammed.feature.translation.TranslationBottomBarShortcuts;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
@@ -231,8 +233,9 @@ public class TranslationModeActivity extends BaseActivity {
         list.setAdapter(adapter);
 
         // Bottom bar order: select all > invert selection > auto translate >
-        // jump to string > untranslated filter. Long-press shows descriptions.
-        bindBottomButton(R.id.btn_select_all, R.string.translation_select_all,
+        // jump to string > untranslated filter. Long-press actions are user-customizable.
+        bindBottomButton(R.id.btn_select_all, TranslationBottomBarShortcuts.SLOT_SELECT_ALL,
+                R.string.translation_select_all,
                 v -> {
                     if (adapter.isSelectionMode()
                             && adapter.getSelected().size() >= displayedCount()) {
@@ -241,13 +244,17 @@ public class TranslationModeActivity extends BaseActivity {
                         adapter.selectAll();
                     }
                 });
-        bindBottomButton(R.id.btn_invert, R.string.translation_invert,
+        bindBottomButton(R.id.btn_invert, TranslationBottomBarShortcuts.SLOT_INVERT,
+                R.string.translation_invert,
                 v -> adapter.invertSelection());
-        bindBottomButton(R.id.btn_translate, R.string.translation_auto,
+        bindBottomButton(R.id.btn_translate, TranslationBottomBarShortcuts.SLOT_TRANSLATE,
+                R.string.translation_auto,
                 v -> showAutoTranslateDialog());
-        bindBottomButton(R.id.btn_jump, R.string.translation_jump,
+        bindBottomButton(R.id.btn_jump, TranslationBottomBarShortcuts.SLOT_JUMP,
+                R.string.translation_jump,
                 v -> showJumpDialog());
-        bindBottomButton(R.id.btn_untranslated, R.string.translation_show_untranslated,
+        bindBottomButton(R.id.btn_untranslated, TranslationBottomBarShortcuts.SLOT_UNTRANSLATED,
+                R.string.translation_show_untranslated,
                 v -> {
                     StringAdapter.FilterSpec spec = adapter.getCurrentSpec();
                     spec.status = spec.status == 2 ? 0 : 2;
@@ -400,13 +407,125 @@ public class TranslationModeActivity extends BaseActivity {
         return adapter.getItemCount();
     }
 
-    private void bindBottomButton(int id, int descRes, View.OnClickListener click) {
+    private void bindBottomButton(int id, String slotKey, int descRes, View.OnClickListener click) {
         View button = findViewById(id);
         button.setOnClickListener(click);
         button.setOnLongClickListener(v -> {
-            Extensions.showMessage(this, getString(descRes));
+            Haptics.perform(v, Haptics.Event.LONG_PRESS);
+            executeBottomBarLongPress(slotKey, descRes);
             return true;
         });
+    }
+
+    private void executeBottomBarLongPress(String slotKey, int defaultDescRes) {
+        String action = TranslationBottomBarShortcuts.getAction(this, slotKey);
+        switch (action) {
+            case TranslationBottomBarShortcuts.ACTION_SAVE -> saveTranslations();
+            case TranslationBottomBarShortcuts.ACTION_SAVE_DICTIONARY -> saveDictionary();
+            case TranslationBottomBarShortcuts.ACTION_DICTIONARY_MANAGER -> showDictionaryManager(false);
+            case TranslationBottomBarShortcuts.ACTION_FILTER -> showFilterDialog();
+            case TranslationBottomBarShortcuts.ACTION_REPLACE -> showReplaceDialog();
+            case TranslationBottomBarShortcuts.ACTION_CHECK -> showCheckDialog();
+            case TranslationBottomBarShortcuts.ACTION_LANGUAGE -> showLanguageDialog();
+            case TranslationBottomBarShortcuts.ACTION_MINIMIZE ->
+                    MinimizedEditors.minimize(this, getMinimizeTitle());
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_FILTER -> {
+                adapter.applyFilter(new StringAdapter.FilterSpec());
+                toast(R.string.translation_showing_all);
+            }
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_SELECTION -> adapter.clearSelection();
+            case TranslationBottomBarShortcuts.ACTION_JUMP_FIRST_UNTRANSLATED -> jumpToFirstUntranslated();
+            case TranslationBottomBarShortcuts.ACTION_CUSTOMIZE -> showBottomBarLongPressDialog();
+            case TranslationBottomBarShortcuts.ACTION_EXIT -> confirmExit();
+            default -> Extensions.showMessage(this, getString(defaultDescRes));
+        }
+    }
+
+    private void jumpToFirstUntranslated() {
+        for (String s : originals) {
+            if (!adapter.hasTranslation(s)) {
+                int displayed = adapter.displayedIndexOf(s);
+                if (displayed < 0) {
+                    adapter.applyFilter(new StringAdapter.FilterSpec());
+                    displayed = adapter.displayedIndexOf(s);
+                }
+                int index = indexOf(s);
+                if (displayed >= 0) list.scrollToPosition(displayed);
+                if (index >= 0) showEditDialog(index);
+                return;
+            }
+        }
+        toast(R.string.translation_all_translated);
+    }
+
+    private String bottomSlotLabel(String slotKey) {
+        return switch (slotKey) {
+            case TranslationBottomBarShortcuts.SLOT_SELECT_ALL -> getString(R.string.translation_select_all);
+            case TranslationBottomBarShortcuts.SLOT_INVERT -> getString(R.string.translation_invert);
+            case TranslationBottomBarShortcuts.SLOT_TRANSLATE -> getString(R.string.translation_auto);
+            case TranslationBottomBarShortcuts.SLOT_JUMP -> getString(R.string.translation_jump);
+            case TranslationBottomBarShortcuts.SLOT_UNTRANSLATED -> getString(R.string.translation_show_untranslated);
+            default -> slotKey;
+        };
+    }
+
+    private String bottomActionLabel(String actionId) {
+        return switch (actionId) {
+            case TranslationBottomBarShortcuts.ACTION_SAVE -> getString(R.string.save);
+            case TranslationBottomBarShortcuts.ACTION_SAVE_DICTIONARY -> getString(R.string.translation_save_dictionary);
+            case TranslationBottomBarShortcuts.ACTION_DICTIONARY_MANAGER -> getString(R.string.translation_dictionary_manager);
+            case TranslationBottomBarShortcuts.ACTION_FILTER -> getString(R.string.filter);
+            case TranslationBottomBarShortcuts.ACTION_REPLACE -> getString(R.string.replace);
+            case TranslationBottomBarShortcuts.ACTION_CHECK -> getString(R.string.translation_check);
+            case TranslationBottomBarShortcuts.ACTION_LANGUAGE -> getString(R.string.translation_language);
+            case TranslationBottomBarShortcuts.ACTION_MINIMIZE -> getString(R.string.minimize);
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_FILTER -> getString(R.string.translation_lp_action_clear_filter);
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_SELECTION -> getString(R.string.translation_lp_action_clear_selection);
+            case TranslationBottomBarShortcuts.ACTION_JUMP_FIRST_UNTRANSLATED -> getString(R.string.translation_jump_first);
+            case TranslationBottomBarShortcuts.ACTION_CUSTOMIZE -> getString(R.string.translation_customize_long_press);
+            case TranslationBottomBarShortcuts.ACTION_EXIT -> getString(R.string.exit);
+            default -> getString(R.string.translation_lp_action_hint);
+        };
+    }
+
+    private void showBottomBarLongPressDialog() {
+        List<String> slots = TranslationBottomBarShortcuts.allSlots();
+        CharSequence[] rows = new CharSequence[slots.size()];
+        for (int i = 0; i < slots.size(); i++) {
+            String slot = slots.get(i);
+            String currentAction = TranslationBottomBarShortcuts.getAction(this, slot);
+            rows[i] = bottomSlotLabel(slot) + "\n\u21B3 " + bottomActionLabel(currentAction);
+        }
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.translation_customize_long_press)
+                .setItems(rows, (d, which) -> showPickBottomBarActionDialog(slots.get(which)))
+                .setNeutralButton(R.string.reset, (d, w) -> {
+                    TranslationBottomBarShortcuts.resetAll(this);
+                    toast(R.string.translation_lp_reset_done);
+                    showBottomBarLongPressDialog();
+                })
+                .setPositiveButton(R.string.close, null));
+    }
+
+    private void showPickBottomBarActionDialog(String slotKey) {
+        List<String> actions = TranslationBottomBarShortcuts.allActions();
+        String current = TranslationBottomBarShortcuts.getAction(this, slotKey);
+        int checked = 0;
+        CharSequence[] labels = new CharSequence[actions.size()];
+        for (int i = 0; i < actions.size(); i++) {
+            String act = actions.get(i);
+            labels[i] = bottomActionLabel(act);
+            if (act.equals(current)) checked = i;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(bottomSlotLabel(slotKey))
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    TranslationBottomBarShortcuts.setAction(this, slotKey, actions.get(which));
+                    dialog.dismiss();
+                    showBottomBarLongPressDialog();
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog())
+                .show();
     }
 
     private boolean onMenuItem(@NonNull MenuItem item) {
@@ -431,6 +550,9 @@ public class TranslationModeActivity extends BaseActivity {
             return true;
         } else if (id == R.id.action_language) {
             showLanguageDialog();
+            return true;
+        } else if (id == R.id.action_bottom_bar_long_press) {
+            showBottomBarLongPressDialog();
             return true;
         } else if (id == R.id.action_exit) {
             confirmExit();

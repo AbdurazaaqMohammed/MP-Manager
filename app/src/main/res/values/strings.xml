@@ -3011,4 +3011,10 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="xml_search_type_color">Color</string>
     <string name="xml_search_type_integer">Integer</string>
     <string name="xml_search_id2name">ID2Name</string>
+    <string name="translation_customize_long_press">Bottom bar long-press</string>
+    <string name="translation_lp_action_hint">Show button description (Default)</string>
+    <string name="translation_lp_action_clear_filter">Clear filter (Show all)</string>
+    <string name="translation_lp_action_clear_selection">Clear selection</string>
+    <string name="translation_lp_reset_done">Bottom bar long-press shortcuts reset</string>
+    <string name="translation_all_translated">All strings are translated</string>
 </resources>

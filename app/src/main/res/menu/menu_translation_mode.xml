@@ -45,6 +45,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_bottom_bar_long_press"
+        android:icon="@drawable/ic_tune_24"
+        android:title="@string/translation_customize_long_press"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_exit"
         android:icon="@drawable/ic_exit"
         android:title="@string/exit"

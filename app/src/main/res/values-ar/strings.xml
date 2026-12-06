@@ -2937,4 +2937,10 @@
     <string name="xml_search_type_color">لون (Color)</string>
     <string name="xml_search_type_integer">عدد صحيح (Integer)</string>
     <string name="xml_search_id2name">تحويل المعرّف لاسم (ID2Name)</string>
+    <string name="translation_customize_long_press">تخصيص الضغط المطوّل للشريط السفلي</string>
+    <string name="translation_lp_action_hint">عرض وصف الزر (افتراضي)</string>
+    <string name="translation_lp_action_clear_filter">مسح الفلتر (عرض الكل)</string>
+    <string name="translation_lp_action_clear_selection">إلغاء التحديد</string>
+    <string name="translation_lp_reset_done">تمت إعادة ضبط اختصارات الضغط المطوّل</string>
+    <string name="translation_all_translated">تمت ترجمة جميع النصوص</string>
 </resources>
