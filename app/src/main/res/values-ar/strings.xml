@@ -2968,4 +2968,8 @@
     <string name="settings_section_backup_about">النسخ الاحتياطي والصيانة وحول</string>
     <string name="settings_card_file_menu_sidebar">قائمة الملفات والشريط الجانبي</string>
     <string name="settings_card_apk_install">ملفات APK والتثبيت</string>
+    <string name="minimized_processes_menu_side">قائمة العمليات المصغّرة</string>
+    <string name="minimized_processes_display_mode">عرض العمليات المصغّرة</string>
+    <string name="minimized_display_grouped">مجمّعة (كارت واحد + نافذة منبثقة)</string>
+    <string name="minimized_display_individual">متفردة (كل عملية لوحدها)</string>
 </resources>

@@ -402,6 +402,36 @@ public class SettingsController {
             refreshSidebar();
         });
 
+        AutoCompleteTextView minimizedMenuTv = settingsDialog.findViewById(R.id.minimizedProcessesMenuTv);
+        if (minimizedMenuTv != null) {
+            String[] menuSides = {
+                    activity.getString(R.string.shortcut_cat_right),
+                    activity.getString(R.string.shortcut_cat_left)
+            };
+            minimizedMenuTv.setAdapter(dropdownAdapter(menuSides));
+            minimizedMenuTv.setText(menuSides[UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0], false);
+            minimizedMenuTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesMenuSide(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
+
+        AutoCompleteTextView minimizedDisplayTv = settingsDialog.findViewById(R.id.minimizedProcessesDisplayTv);
+        if (minimizedDisplayTv != null) {
+            String[] displayModes = {
+                    activity.getString(R.string.minimized_display_grouped),
+                    activity.getString(R.string.minimized_display_individual)
+            };
+            minimizedDisplayTv.setAdapter(dropdownAdapter(displayModes));
+            minimizedDisplayTv.setText(displayModes[UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0], false);
+            minimizedDisplayTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesDisplayMode(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
+
         CompoundButton showRestoreDialogToggle = settingsDialog.findViewById(R.id.showRestoreDialogToggle);
         if (showRestoreDialogToggle != null) {
             showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));

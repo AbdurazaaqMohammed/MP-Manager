@@ -3042,4 +3042,8 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="settings_section_backup_about">Backup, Storage &amp; About</string>
     <string name="settings_card_file_menu_sidebar">File menu &amp; sidebar</string>
     <string name="settings_card_apk_install">APK &amp; Installation</string>
+    <string name="minimized_processes_menu_side">Minimized processes menu</string>
+    <string name="minimized_processes_display_mode">Minimized processes display</string>
+    <string name="minimized_display_grouped">Grouped (one card &amp; popup)</string>
+    <string name="minimized_display_individual">Individual (separate items)</string>
 </resources>
