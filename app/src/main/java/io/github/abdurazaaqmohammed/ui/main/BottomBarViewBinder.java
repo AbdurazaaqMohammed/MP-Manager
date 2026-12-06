@@ -8,6 +8,7 @@ import android.view.ViewTreeObserver;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Space;
 
 import androidx.core.widget.ImageViewCompat;
 
@@ -39,6 +40,7 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  */
 public final class BottomBarViewBinder {
 
+    private static final int STABLE_PRIMARY_SLOTS = 5;
     private static final int MIN_TOUCH_DP = 48;
     private static final int SHRINK_MIN_TOUCH_DP = 24;
     private static final int BUTTON_HEIGHT_DP = 44;
@@ -66,7 +68,13 @@ public final class BottomBarViewBinder {
         final int generation = ++bindGeneration;
 
         BarScope scope = activity.isSelectionModeActive() ? BarScope.SELECTION : BarScope.NORMAL;
-        List<Item> items = BottomBarButtonCatalog.load(activity, scope);
+        List<Item> normalItems = BottomBarButtonCatalog.load(activity, BarScope.NORMAL);
+        List<Item> selectionItems = BottomBarButtonCatalog.load(activity, BarScope.SELECTION);
+        // Keep a stable set of primary slots across mode changes. Selection
+        // controls replace the first five slots; configured normal buttons
+        // beyond those slots stay where they are. A short row keeps empty slots
+        // so the remaining buttons do not re-center when selection changes.
+        List<Item> items = layoutItems(scope, normalItems, selectionItems);
         BottomBarOverflowMode overflow = BottomBarButtonCatalog.loadOverflowMode(activity);
 
         // Cache every classic nav view so detached buttons keep listeners and findViewById targets.
@@ -102,20 +110,50 @@ public final class BottomBarViewBinder {
         List<View> bottomViews = new ArrayList<>(bottomCount);
         List<View> topViews = new ArrayList<>(Math.max(0, items.size() - bottomCount));
         Set<String> usedKeys = new HashSet<>();
+        MultiSelectController selection = activity.getMultiSelectController();
+        boolean rotationTargetBound = false;
 
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
-            View view = resolveView(scope, item, usedKeys, iconPadPx);
+            if (item == null) {
+                View spacer = new Space(activity);
+                spacer.setVisibility(View.INVISIBLE);
+                spacer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                spacer.setLayoutParams(new LinearLayout.LayoutParams(cellWidth, height));
+                if (twoRows && i >= bottomCount) {
+                    topViews.add(spacer);
+                } else {
+                    bottomViews.add(spacer);
+                }
+                continue;
+            }
+            BarScope itemScope = scope == BarScope.SELECTION && i >= STABLE_PRIMARY_SLOTS
+                    && i < normalItems.size()
+                    ? BarScope.NORMAL : scope;
+            View view = resolveView(itemScope, item, usedKeys, iconPadPx);
             if (view == null) continue;
             view.setLayoutParams(new LinearLayout.LayoutParams(cellWidth, height));
             view.setVisibility(View.VISIBLE);
             view.setOnTouchListener(activity.bottomBarTouchListener());
+            if (selection != null && view instanceof ImageView image) {
+                if (scope == BarScope.NORMAL && item.isNav()
+                        && BottomBarItems.navButton(item.id()) == ButtonId.ADD) {
+                    selection.bindAddRotation(image, 0);
+                    rotationTargetBound = true;
+                } else if (scope == BarScope.SELECTION && item.kind() == Kind.SEL
+                        && "exit".equals(item.id())) {
+                    selection.bindAddRotation(
+                            image, MultiSelectController.ADD_ROTATION_MAX_LEVEL);
+                    rotationTargetBound = true;
+                }
+            }
             if (twoRows && i >= bottomCount) {
                 topViews.add(view);
             } else {
                 bottomViews.add(view);
             }
         }
+        if (selection != null && !rotationTargetBound) selection.resetAddRotation();
         dynamicViews.keySet().removeIf(key -> !usedKeys.contains(key));
 
         if (extraRow != null) {
@@ -165,6 +203,28 @@ public final class BottomBarViewBinder {
                 });
             }
         }
+    }
+
+    private static List<Item> layoutItems(BarScope scope, List<Item> normalItems,
+                                          List<Item> selectionItems) {
+        int slotCount = Math.max(STABLE_PRIMARY_SLOTS,
+                Math.max(normalItems.size(), selectionItems.size()));
+        List<Item> slots = new ArrayList<>(slotCount);
+        if (scope == BarScope.NORMAL) {
+            slots.addAll(normalItems);
+            while (slots.size() < slotCount) slots.add(null);
+            return slots;
+        }
+
+        for (int i = 0; i < slotCount; i++) {
+            if (i < STABLE_PRIMARY_SLOTS) {
+                slots.add(i < selectionItems.size() ? selectionItems.get(i) : null);
+            } else {
+                slots.add(i < normalItems.size() ? normalItems.get(i)
+                        : i < selectionItems.size() ? selectionItems.get(i) : null);
+            }
+        }
+        return slots;
     }
 
     private View resolveView(BarScope scope, Item item, Set<String> usedKeys, int iconPadPx) {

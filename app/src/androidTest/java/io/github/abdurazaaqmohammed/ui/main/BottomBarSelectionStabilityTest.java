@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
+import io.github.abdurazaaqmohammed.data.prefs.SelectionBarItems;
 
 /**
  * Regression coverage for primary bottom-bar stability through multi-select.
@@ -55,12 +56,18 @@ public class BottomBarSelectionStabilityTest {
 
     private static final String SIX_BUTTONS =
             "nav:back|nav:forward|nav:add|nav:sync|nav:up|file:copy";
+    private static final String SIX_BUTTONS_SELECTION =
+            "sel:select_all|sel:invert|sel:exit|sel:same_type|sel:help|file:copy";
+    private static final String SINGLE_FILE_SELECTION = "file:copy";
     private static final String FIVE_BUTTONS =
             "nav:back|nav:forward|nav:add|nav:sync|nav:up";
     private static final String REORDERED_NO_ADD =
             "file:rename|nav:up|file:copy|nav:sync|nav:back";
     private static final String TEN_BUTTONS =
             "nav:back|nav:forward|nav:add|nav:sync|nav:up"
+                    + "|file:copy|file:move|file:rename|file:delete|file:share";
+    private static final String TEN_BUTTONS_SELECTION =
+            "sel:select_all|sel:invert|sel:exit|sel:same_type|sel:help"
                     + "|file:copy|file:move|file:rename|file:delete|file:share";
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -69,6 +76,7 @@ public class BottomBarSelectionStabilityTest {
     private Application application;
     private SharedPreferences preferences;
     private String originalBar;
+    private String originalSelectionBar;
     private MainActivity main;
     private MainFilesArrayAdapter adapter;
     private File folder;
@@ -77,6 +85,7 @@ public class BottomBarSelectionStabilityTest {
         application = (Application) instrumentation.getTargetContext().getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(application);
         originalBar = preferences.getString(BottomBarItems.PREF_KEY, null);
+        originalSelectionBar = preferences.getString(SelectionBarItems.PREF_KEY, null);
 
         String[] keys = {"working_mode", "su_command", "startup_request_root", "root_file_ops",
                 "back_navigates_folders", "show_file_permissions"};
@@ -111,6 +120,8 @@ public class BottomBarSelectionStabilityTest {
             }
             if (originalBar == null) restore.remove(BottomBarItems.PREF_KEY);
             else restore.putString(BottomBarItems.PREF_KEY, originalBar);
+            if (originalSelectionBar == null) restore.remove(SelectionBarItems.PREF_KEY);
+            else restore.putString(SelectionBarItems.PREF_KEY, originalSelectionBar);
             restore.commit();
         }
         deleteRecursively(folder);
@@ -148,17 +159,32 @@ public class BottomBarSelectionStabilityTest {
     }
 
     private void launchWith(String barConfig) throws Exception {
-        preferences.edit().putString(BottomBarItems.PREF_KEY, barConfig).commit();
+        launchWith(barConfig, SelectionBarItems.serialize(SelectionBarItems.defaults()));
+    }
+
+    /**
+     * Selection buttons are stored independently from the primary bar, so every
+     * fixture must configure both. The selection list accepts {@code sel:} and
+     * {@code file:} entries only; custom fixtures mirror the normal slot count where the test
+     * checks that layout does not move.
+     */
+    private void launchWith(String barConfig, String selectionConfig) throws Exception {
+        SharedPreferences.Editor editor = preferences.edit()
+                .putString(BottomBarItems.PREF_KEY, barConfig);
+        if (selectionConfig == null) editor.remove(SelectionBarItems.PREF_KEY);
+        else editor.putString(SelectionBarItems.PREF_KEY, selectionConfig);
+        editor.commit();
         main = (MainActivity) instrumentation.startActivitySync(
                 new Intent(application, MainActivity.class)
                         .putExtra("locatePath", folder.getAbsolutePath())
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         assertNotNull("MainActivity failed to launch", main);
         instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(() -> {
-            main.setSelectedPane(1);
-            main.loadFolderInPane(folder, true);
-        });
+        // locatePath already loads pane 1 during Activity startup (see
+        // MainActivity.onResume). A second load here races that async call and
+        // can leave `adapter` pointing at a view the pane later replaces, so
+        // selection entered on the captured instance is lost on pane return.
+        instrumentation.runOnMainSync(() -> main.setSelectedPane(1));
         instrumentation.waitForIdleSync();
         await("fixture folder must be listed", () -> {
             RecyclerView pane = main.findViewById(R.id.listViewPane1);
@@ -280,7 +306,7 @@ public class BottomBarSelectionStabilityTest {
 
     private View selectionExit() {
         LinearLayout bar = main.findViewById(R.id.bottomBar);
-        String exit = main.getString(R.string.exit);
+        String exit = main.getString(R.string.selection_action_exit);
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
             if (child.getVisibility() == View.VISIBLE
@@ -421,7 +447,7 @@ public class BottomBarSelectionStabilityTest {
         startSelectionBySwipe();
         assertStable("enter selection", before, 5);
         assertEquals("Exit must remain in the familiar Add slot",
-                main.getString(R.string.exit), snapshot().descriptions().get(2));
+                main.getString(R.string.selection_action_exit), snapshot().descriptions().get(2));
         screenshot("five-selected");
 
         instrumentation.runOnMainSync(main::refreshBottomBar);
@@ -456,7 +482,7 @@ public class BottomBarSelectionStabilityTest {
     }
 
     @Test public void sixButtonCopyWithSelectionKeepsPrimaryBounds() throws Exception {
-        launchWith(SIX_BUTTONS);
+        launchWith(SIX_BUTTONS, SIX_BUTTONS_SELECTION);
         Snapshot before = snapshot();
         assertEquals(6, before.bounds().size());
         screenshot("six-normal");
@@ -493,7 +519,7 @@ public class BottomBarSelectionStabilityTest {
     }
 
     @Test public void singleFileButtonKeepsItsSlotAndCanExitSelection() throws Exception {
-        launchWith("file:copy");
+        launchWith("file:copy", SINGLE_FILE_SELECTION);
         Snapshot before = snapshot();
         assertEquals(1, before.bounds().size());
 
@@ -509,8 +535,29 @@ public class BottomBarSelectionStabilityTest {
         assertStable("exit selection", before, 1);
     }
 
+    @Test public void shortSelectionBarKeepsFirstSlotsAndLeavesRemainingSlotsEmpty() throws Exception {
+        launchWith(FIVE_BUTTONS, "sel:exit|sel:select_all");
+        Snapshot before = snapshot();
+        assertEquals(5, before.bounds().size());
+
+        startSelection();
+        Snapshot selected = snapshot();
+        assertEquals("only the two configured selection actions should be visible",
+                2, selected.bounds().size());
+        assertEquals("selection action 1 should stay in slot 1",
+                before.bounds().get(0), selected.bounds().get(0));
+        assertEquals("selection action 2 should stay in slot 2",
+                before.bounds().get(1), selected.bounds().get(1));
+        assertEquals(before.bar(), selected.bar());
+        assertEquals(before.pane(), selected.pane());
+        assertEquals(before.scrollX(), selected.scrollX());
+
+        exitSelection();
+        assertStable("exit selection", before, 5);
+    }
+
     @Test public void tenButtonScrolledBarKeepsPrimaryBoundsAndOffset() throws Exception {
-        launchWith(TEN_BUTTONS);
+        launchWith(TEN_BUTTONS, TEN_BUTTONS_SELECTION);
         instrumentation.runOnMainSync(() -> {
             HorizontalScrollView scroll = main.findViewById(R.id.bottomBarScroll);
             View content = scroll.getChildAt(0);

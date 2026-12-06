@@ -5,8 +5,12 @@ import static org.junit.Assert.*;
 import android.app.Application;
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import androidx.core.view.GravityCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.After;
@@ -51,6 +55,53 @@ public class PaneListingRegressionTest {
 
     @After public void tearDown() {
         if (main != null) instrumentation.runOnMainSync(() -> main.finish());
+    }
+
+    private void paneGesture(int pane, boolean cancel, boolean openDrawer) {
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView list = main.findViewById(pane == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            Rect bounds = new Rect();
+            assertTrue(list.getGlobalVisibleRect(bounds));
+            float x = bounds.exactCenterX();
+            float y = bounds.top + bounds.height() * 0.75f;
+            long start = SystemClock.uptimeMillis();
+            dispatchPaneTouch(start, start, MotionEvent.ACTION_DOWN, x, y);
+            assertEquals("touch down must not select a pane", 3 - pane, main.lastPaneSelected);
+            dispatchPaneTouch(start, start + 20, MotionEvent.ACTION_MOVE, x, y - 100);
+            if (openDrawer) main.drawerLayout.openDrawer(GravityCompat.START, false);
+            dispatchPaneTouch(start, start + 40,
+                    cancel ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP, x, y - 100);
+        });
+    }
+
+    private void dispatchPaneTouch(long downTime, long eventTime, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(downTime, eventTime, action, x, y, 0);
+        try { main.dispatchTouchEvent(event); }
+        finally { event.recycle(); }
+    }
+
+    @Test public void completedScrollSelectsEitherPane() {
+        for (int pane : new int[]{1, 2}) {
+            final int otherPane = 3 - pane;
+            instrumentation.runOnMainSync(() -> main.setCurrentPane(otherPane));
+            paneGesture(pane, false, false);
+            assertEquals(pane, main.lastPaneSelected);
+        }
+    }
+
+    @Test public void cancelledBackTouchDoesNotSelectEitherPane() {
+        for (int pane : new int[]{1, 2}) {
+            final int otherPane = 3 - pane;
+            instrumentation.runOnMainSync(() -> main.setCurrentPane(otherPane));
+            paneGesture(pane, true, false);
+            assertEquals(otherPane, main.lastPaneSelected);
+        }
+    }
+
+    @Test public void drawerTakingOverTouchDoesNotSelectPane() {
+        instrumentation.runOnMainSync(() -> main.setCurrentPane(2));
+        paneGesture(1, false, true);
+        assertEquals(2, main.lastPaneSelected);
     }
 
     private static class ListedFolder extends File {
