@@ -3246,4 +3246,13 @@ Layout Inspector
     <string name="translation_lp_action_clear_selection">取消选择</string>
     <string name="translation_lp_reset_done">已重置底部按钮长按功能</string>
     <string name="translation_all_translated">所有字符串均已翻译</string>
+    <string name="translation_never_show">不再提示</string>
+    <string name="translation_check_show_errors">查看错误项</string>
+    <string name="translation_check_auto_fix">自动修复符号</string>
+    <string name="translation_check_auto_fixable">可自动修复的符号问题：%1$d</string>
+    <string name="translation_check_auto_fixed">已自动修复 %1$d 处格式符问题</string>
+    <string name="translation_showing_format_errors">正在显示 %1$d 条格式符异常项</string>
+    <string name="translation_check_prompt_message">检测到 %1$d 条译文的格式控制符（如 %%s、%%1$d 或中文全角符号）异常，是否立即检查？</string>
+    <string name="translation_check_save_warning">有 %1$d 条译文存在格式控制符异常（如 %%s、%%1$d 或中文符号），是否在保存前检查？</string>
+    <string name="translation_save_anyway">仍然保存</string>
 </resources>

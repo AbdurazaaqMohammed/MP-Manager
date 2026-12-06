@@ -2943,4 +2943,13 @@
     <string name="translation_lp_action_clear_selection">إلغاء التحديد</string>
     <string name="translation_lp_reset_done">تمت إعادة ضبط اختصارات الضغط المطوّل</string>
     <string name="translation_all_translated">تمت ترجمة جميع النصوص</string>
+    <string name="translation_never_show">عدم الإظهار مجددًا</string>
+    <string name="translation_check_show_errors">عرض الأخطاء</string>
+    <string name="translation_check_auto_fix">تصحيح تلقائي</string>
+    <string name="translation_check_auto_fixable">مشاكل رموز قابلة للتصحيح التلقائي: %1$d</string>
+    <string name="translation_check_auto_fixed">تم تصحيح %1$d خطأ في رموز التنسيق</string>
+    <string name="translation_showing_format_errors">عرض %1$d نص به أخطاء في رموز التنسيق</string>
+    <string name="translation_check_prompt_message">تم العثور على %1$d ترجمة بها أخطاء في رموز التنسيق (مثل %%s أو %%1$d أو الرموز الصينية). هل تريد فحصها الآن؟</string>
+    <string name="translation_check_save_warning">يوجد %1$d ترجمة بها أخطاء في رموز التنسيق (مثل %%s أو %%1$d). هل تريد مراجعتها قبل الحفظ؟</string>
+    <string name="translation_save_anyway">حفظ على أي حال</string>
 </resources>

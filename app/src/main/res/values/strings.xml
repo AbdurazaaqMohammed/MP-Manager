@@ -3017,4 +3017,13 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="translation_lp_action_clear_selection">Clear selection</string>
     <string name="translation_lp_reset_done">Bottom bar long-press shortcuts reset</string>
     <string name="translation_all_translated">All strings are translated</string>
+    <string name="translation_never_show">Never show</string>
+    <string name="translation_check_show_errors">Show errors</string>
+    <string name="translation_check_auto_fix">Auto-fix</string>
+    <string name="translation_check_auto_fixable">Auto-fixable symbol issues: %1$d</string>
+    <string name="translation_check_auto_fixed">Fixed %1$d format placeholder issue(s)</string>
+    <string name="translation_showing_format_errors">Showing %1$d string(s) with format issues</string>
+    <string name="translation_check_prompt_message">Found %1$d translation(s) with format control character issues (such as %%s, %%1$d, or full-width symbols). Check them now?</string>
+    <string name="translation_check_save_warning">Found %1$d translation(s) with format control character issues (such as %%s, %%1$d, or full-width symbols). Review before saving?</string>
+    <string name="translation_save_anyway">Save anyway</string>
 </resources>
