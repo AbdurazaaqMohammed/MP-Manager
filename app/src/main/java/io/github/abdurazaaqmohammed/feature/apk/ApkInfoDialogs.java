@@ -945,13 +945,19 @@ public class ApkInfoDialogs {
                                 apkCloner.setPath(filePath, pkgNameFromApk, pkgNameInput);
                                 try {
                                     apkCloner.processApk();
-                                    File cloned = new File(filePath.replace(".apk", "_clone.apk"));
+                                    File cloned = new File(apkCloner.getOutApk());
                                     if (sign[0]) {
                                         wrapper[0].signApk(cloned);
                                     }
                                     pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, context::refreshAllPanes);
-                                } catch (Exception e) { pm.dismiss(); new ErrorUtil(context).showError(e); }
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(R.string.saved) + " " + cloned.getName());
+                                        context.refreshAllPanes();
+                                    });
+                                } catch (Exception e) {
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                }
                             });
                         };
                         if (sign[0]) SignWrapper.requireAuth(context, sw -> {
