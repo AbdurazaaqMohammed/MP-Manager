@@ -248,24 +248,7 @@ public class DeepOptimizer {
     }
 
     private void phaseB(ApkModule module, boolean dynamicLookup) {
-        if (!options.shortenNames || hardConservative || dynamicLookup || !module.hasTableBlock()) return;
-        boolean hasNative = false;
-        for (InputSource source : module.getInputSources()) {
-            String name = source.getName();
-            if (name != null && name.endsWith(".so")) { hasNative = true; break; }
-        }
-        if (hasNative) {
-            log("Native libraries present - skipping resource name shortening");
-            return;
-        }
-        try {
-            log("Phase B: shortening resource names");
-            AutoRefactor refactor = new AutoRefactor(module);
-            refactor.setApkLogger(logger);
-            refactor.refactor();
-        } catch (Exception e) {
-            report.log("Resource name shortening failed (kept original names): " + e);
-        }
+        // Intentional no-op: true resource-name shortening is not yet implemented safely.
     }
 
     /** Safety net: a valid, installable repack of the ORIGINAL apk instead of nothing. */
