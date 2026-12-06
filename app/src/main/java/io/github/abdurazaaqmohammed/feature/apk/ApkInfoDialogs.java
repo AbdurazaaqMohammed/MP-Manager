@@ -1292,7 +1292,7 @@ public class ApkInfoDialogs {
 
                     AppExecutors.io().execute(() -> {
                         try {
-                            int fwVer = settings.getInt("fwVer", 35);
+                            int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
                             int loadDexValue = settings.getInt("loadDex", 3);
                             int decodeTypesValue = settings.getInt("decodeTypes", 0);
                             int dexLibValue = settings.getInt("dexLib", 0);
@@ -1305,14 +1305,25 @@ public class ApkInfoDialogs {
                             boolean vrdValue = settings.getBoolean("vrd", true);
                             DecompileOptions decompileOptions = new DecompileOptions();
                             decompileOptions.inputFile = file;
-                            File outputFile = new File(file.getPath().replaceFirst('.' + FilenameUtils.getExtension(fileName) + "$", ""));
-                            outputFile.mkdir();
+                            String decExt = FilenameUtils.getExtension(fileName);
+                            File outputFile = new File(decExt.isEmpty()
+                                    ? file.getPath() + "_decompiled"
+                                    : file.getPath().replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(decExt) + "$", ""));
+                            if (!forceDeleteOutputPath && outputFile.exists()) {
+                                String[] existing = outputFile.list();
+                                if (!outputFile.isDirectory() || (existing != null && existing.length > 0)) {
+                                    throw new IOException("Output directory already exists: " + outputFile.getName());
+                                }
+                            }
                             decompileOptions.outputFile = outputFile;
                             decompileOptions.frameworkVersion = fwVer;
                             decompileOptions.loadDex = loadDexValue;
                             decompileOptions.type = decodeTypesValue == 0 ? "xml"
                                     : decodeTypesValue == 1 ? "json"
                                     : decodeTypesValue == 2 ? "raw" : "sig";
+                            if (decodeTypesValue == 3) {
+                                decompileOptions.signaturesDirectory = outputFile;
+                            }
                             decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
                             decompileOptions.dex = keepDex;
                             decompileOptions.dexMarkers = dexMarkersValue;
@@ -1333,7 +1344,7 @@ public class ApkInfoDialogs {
                             });
                         } catch (Exception e) {
                             pm.dismiss();
-                            new ErrorUtil(context).showError(e);
+                            AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
                             logger.close();
                         }
                     });
