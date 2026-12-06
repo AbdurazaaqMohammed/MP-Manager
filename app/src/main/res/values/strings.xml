@@ -3030,4 +3030,5 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="translation_noise_filter_on">Filtered out %1$d non-translatable string(s)</string>
     <string name="translation_noise_filter_off">Showing all %1$d strings (filter off)</string>
     <string name="sig_aligned_resign_required">Aligned APK; re-signing required for V2/V3 verification</string>
+    <string name="frida_prop_key">Key</string>
 </resources>
