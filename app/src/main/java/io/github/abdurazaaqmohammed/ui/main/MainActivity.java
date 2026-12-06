@@ -1184,25 +1184,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             int prevPrio = Process.getThreadPriority(Process.myTid());
             try {
                 Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
-                File frameworks = UiPrefs.frameworkDir(this);
-                if (frameworks.exists() || frameworks.mkdirs()) {
-                    int[] resourceIds = {
-                            R.raw.android_23, R.raw.android_24, R.raw.android_25,
-                            R.raw.android_26, R.raw.android_27, R.raw.android_28,
-                            R.raw.android_29, R.raw.android_30, R.raw.android_31,
-                            R.raw.android_32, R.raw.android_33, R.raw.android_34,
-                            R.raw.android_35, R.raw.android_36
-                    };
-
-                    for (int i = 23; i < 37; i++) {
-                        File out = new File(frameworks, "android_" + i + ".apk");
-
-                        if (!out.exists()) try (InputStream in = rss.openRawResource(resourceIds[i - 23])) {
-                            FileUtils.copyFile(in, out);
-                        } catch (Exception ignored) { }
-                    }
-
-                }
+                io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor.extractAllMissing(this);
             } finally {
                 Process.setThreadPriority(prevPrio);
             }
