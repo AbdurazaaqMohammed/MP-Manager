@@ -104,16 +104,30 @@ final class PlaybackEngine {
 
     void setDataSource(Context context, Uri uri) throws IOException {
         if (platform != null) { platform.setDataSource(context, uri); return; }
-        Media media;
-        if ("content".equals(uri.getScheme())) {
-            sourceDescriptor = context.getContentResolver().openAssetFileDescriptor(uri, "r");
-            if (sourceDescriptor == null) throw new IOException("Cannot open media URI");
-            media = new Media(lib, sourceDescriptor);
-        } else media = new Media(lib, uri);
+        if (sourceDescriptor != null) {
+            try { sourceDescriptor.close(); } catch (IOException ignored) {}
+            sourceDescriptor = null;
+        }
+        Media media = null;
         try {
+            if ("content".equals(uri.getScheme())) {
+                sourceDescriptor = context.getContentResolver().openAssetFileDescriptor(uri, "r");
+                if (sourceDescriptor == null) throw new IOException("Cannot open media URI");
+                media = new Media(lib, sourceDescriptor);
+            } else {
+                media = new Media(lib, uri);
+            }
             media.setHWDecoderEnabled(false, false);
             vlc.setMedia(media);
-        } finally { media.release(); }
+        } catch (IOException | RuntimeException e) {
+            if (sourceDescriptor != null) {
+                try { sourceDescriptor.close(); } catch (IOException ignored) {}
+                sourceDescriptor = null;
+            }
+            throw e;
+        } finally {
+            if (media != null) media.release();
+        }
     }
 
     void setVideoSource(boolean video) { videoSource = video; }

@@ -79,10 +79,12 @@ object AnimatedBadgeViewHelper {
         }
         val density = iconView.resources.displayMetrics.density
         val px = (sizeDp * density).toInt()
-        if (iconView.layoutParams.width != px || iconView.layoutParams.height != px) {
-            iconView.layoutParams.width = px
-            iconView.layoutParams.height = px
-            iconView.requestLayout()
+        iconView.layoutParams?.let { lp ->
+            if (lp.width != px || lp.height != px) {
+                lp.width = px
+                lp.height = px
+                iconView.requestLayout()
+            }
         }
     }
 }

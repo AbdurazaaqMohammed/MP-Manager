@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codec_use_software">使用软解码器</string>
+    <string name="codec_use_device">使用设备解码器</string>
+    <string name="codec_title">检测到可能的播放问题</string>
+    <string name="codec_download_message">可尝试安装可选的 VLC 软解码器，以播放设备不支持的 AV1 等格式。\n\n下载大小约 88MB。\n\n软件解码会消耗更多电量，在较旧设备上可能较慢；无法绕过 DRM 保护或修复已损坏的文件。\n\nLibVLC 基于 LGPL 2.1 及以上版本许可发布。源码与许可：code.videolan.org/videolan/libvlcjni</string>
+    <string name="codec_installed_message">是否使用可选的 VLC 软解码器播放此视频？解码器已下载，无需联网。软件解码可能会增加电量消耗，在较旧设备上运行可能较慢。</string>
+    <string name="codec_downloading">正在下载可选解码器…</string>
+    <string name="codec_loading">正在校验并加载可选解码器…</string>
+    <string name="codec_download_progress">正在下载可选解码器… %1$d%%</string>
+    <string name="codec_failed">软解码器不可用</string>
+    <string name="codec_download_again">重新下载</string>
+    <string name="codec_license">VLC 许可与源码</string>
+</resources>
