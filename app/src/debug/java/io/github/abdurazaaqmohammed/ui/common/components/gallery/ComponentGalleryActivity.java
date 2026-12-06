@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.common.components.gallery;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -62,7 +63,11 @@ public class ComponentGalleryActivity extends BaseActivity {
             // here would freeze the portrait resources across real rotation.
             reviewConfiguration = new Configuration();
             reviewConfiguration.fontScale = configuration.fontScale;
-            reviewConfiguration.setLocales(configuration.getLocales());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                reviewConfiguration.setLocales(configuration.getLocales());
+            } else {
+                reviewConfiguration.setLocale(configuration.locale);
+            }
         }
     }
 
