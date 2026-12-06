@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage and keyboard/accessibility semantics (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.9 for validation; the gallery matrix gate still applies.
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage and keyboard/accessibility semantics; Phase 3 now adds the form scaffold/reference (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.10 for validation; the gallery matrix gate still applies.
 
 ### First milestone boundary
 
@@ -156,7 +156,7 @@ All new code goes under `app/src/main/java/io/github/abdurazaaqmohammed/ui/commo
   - Scroll container with consistent 16dp gutters.
   - Section header + row template (leading icon, label, supporting text, trailing control from 5.2).
   - Sticky/footer action bar via `UiButtons.createResponsiveBar(...)`, using `ResponsiveButtonBar` for small screens.
-- `FormPageScaffold` and `ListPageScaffold` — same composition pattern for edit forms and list/detail screens.
+- `FormPageScaffold` composes `SettingsPageScaffold` for edit forms, adding field spacing, validation focus/reveal, up-navigation and responsive Save/Cancel actions. Its debug-only `FormReferenceActivity` is reachable through the gallery toolbar overflow; see §8.10 for evidence. `ListPageScaffold` remains pending for list/detail screens.
 - **No new base Activity class is required.** Screens keep extending `BaseActivity`; they call `SettingsPageScaffold.bind(this, container)` (or equivalent). A thin base class is only acceptable if a future audit shows a majority of screens sharing lifecycle code not already in `BaseActivity`.
 - Publish one **reference screen** per scaffold (settings, form, list) and use it as the conformance example; the already-migrated symbol configuration screens are the precedent.
 - The **early component gallery** in 5.6 is the first required consumer of `SettingsPageScaffold`; it is the review target before any mass screen migration.
@@ -245,7 +245,8 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - [x] Preserve control names and field label associations in scaffold rows, give field instances unique IDs, and remove the noninteractive badge's keyboard focus stop (§8.9).
 - [x] Verify API 36 keyboard Tab reachability, checkbox/switch Space activation, dropdown Enter/arrow selection and accessibility-node semantics in light/dark/black with RTL and 1.3× fonts (§8.9); TalkBack acceptance remains pending.
 - [ ] Complete the broader gallery gate: remaining older-API combinations, remaining popup/feedback/choice/focus states and accessibility navigation. API 23 built-in RTL/large-font review is recorded in §8.7 and API 36 tablet-size review in §8.8; production RTL opt-in remains a separate decision (§8.5).
-- [ ] Build `FormPageScaffold` and `ListPageScaffold`; publish reference screens for later scaffolds.
+- [x] Build `FormPageScaffold` and publish its debug reference form, with validation, Save/Cancel results and explicit draft restoration (§8.10).
+- [ ] Build `ListPageScaffold` and publish its reference screen.
 
 ### Phase 4 — Incremental migration waves (gated on gallery review)
 
@@ -304,6 +305,9 @@ From repository root in this **Windows PowerShell workspace** use `.\gradlew.bat
 
 # Keyboard traversal/activation and accessibility-node semantics (API 30+):
 .\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest"
+
+# Form reference: validation, Save/Cancel, draft recreation and themed layout:
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffoldInstrumentedTest"
 ```
 
 - `--tests` above applies to the **JVM unit-test task only**. `connected*AndroidTest` must be filtered with `-Pandroid.testInstrumentationRunnerArguments.class="fully.qualified.TestClass"`.
@@ -415,6 +419,18 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 - **Settled API 36 evidence:** the initial direct runner selected `ComponentGalleryAccessibilityInstrumentedTest,ComponentGalleryInstrumentedTest,ThemeDialogsInstrumentedTest` with `adb -s emulator-5554 shell am instrument -w -e class <classes> io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner` (33.647s). Reused its ten passing results because the repair changes only the failed method's semantics assertion. Reran that method using the same command with `-e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest#tabTraversalAndSpokenSemanticsAcrossBuiltInThemes`: **OK (1 test), 5.706s**, command/wrapper exit 0 (`ui-theme-navigation-final-device.log`). The wrapper requires the runner's `OK` marker. Thus all 11 selected tests have passing evidence at the settled behavior, across the two runs; this is not a claim that the initial 11-test invocation passed.
 - Both new methods cover light/dark/black with scoped RTL and 1.3× fonts. Tab reaches enabled fields, checks, slider and actions while skipping disabled/decorative samples; Space toggles checks; Enter/arrows commit a dropdown choice. Node checks cover names, field labels, state readout, slider semantics and page title. Existing tests cover gallery recreation, staged dialogs, popup selection and custom accent cancellation. No additional visual acceptance or TalkBack navigation is claimed; older-platform/accessibility/plugin-theme combinations and the broader gallery gate remain open.
 
+### 8.10 Form scaffold/reference continuation (2026-12-06)
+
+- Bounded Phase 3 increment: `FormPageScaffold` composes the existing settings structure rather than duplicating toolbar, scrolling, colors or insets. It adds field spacing, supplied validation messages with first-invalid-field focus/reveal, up-navigation and responsive Save/Cancel actions.
+- Debug-only `FormReferenceActivity` demonstrates outlined text/multiline/numeric fields, an exposed dropdown and checkbox. It owns draft/error restoration explicitly, returns dummy result extras on valid Save and discards on Cancel/up; it writes no production settings. Reach it from the component gallery toolbar overflow, **Open form reference**. The two debug references share the locale/font-scale fixture without overriding real display orientation.
+- Focused verification covers form validation/focus, result values, actual recreation and gallery launch wiring, plus rendered light/dark/black RTL/1.3× layout captures. Result assertions inspect the values supplied by the debug form to `setResult`; they do not exercise delivery to a requesting activity. This increment does not accept the broader gallery gate or start Wave B; `ListPageScaffold` remains pending.
+- **Build:** `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0, `BUILD SUCCESSFUL in 26s`. Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-form-build.log`.
+- Installed both isolated APKs successfully, then ran `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffoldInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (13 tests), 57.857s**, command/wrapper exit 0 on API 36. Log: `ui-theme-form-device.log` in the same temporary directory. The wrapper requires the runner's `OK` marker as well as adb success.
+- Review of the initial 12 compositor captures found stale scroll/value frames, so those captures are superseded. The follow-up changes capture synchronization only; settled capture evidence follows below.
+- **Capture follow-up:** `.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` passed, exit 0, 7s (`ui-theme-form-capture-build.log`). After installing the updated test APK successfully, reran the direct runner above with `-e class io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffoldInstrumentedTest#formLayoutAndValidationAcrossThemesAtRtlLargeFont`: **OK (1 test), 13.33s**, command/wrapper exit 0 (`ui-theme-form-capture-device.log`). The other 12 passing results remain valid: only this method's capture timing and typed-value assertion changed; product behavior is unchanged.
+- Pulled and reviewed 12 fresh compositor PNGs and `review.jpg` in `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-form-settled\`. At API 36 phone portrait size with RTL/1.3× fonts, labels/values, error messages and footer actions are readable; scrolling exposes the final checkbox, and filled captures now show count `12`. The count error remains until the next Save validation, as intended. Initial page captures include the scroll container's focus highlight; these are not assertions that every focused surface is pure black. Earlier captures under `ui-theme-form-final` are superseded.
+- `git diff --check` passed. Form-specific older-API, landscape/tablet, accent/pack/plugin and TalkBack acceptance are not established by this run; existing gallery evidence is unchanged. The verification emulator was stopped afterward. No push.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -443,4 +459,5 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 | 2026-12-06 | Checkpointed existing work as `7209e487`; fixed API 23 gallery locale configuration and shared dialog action touch targets; added legacy-safe RTL/font/recreation review | Isolated lite builds, API 23 test and all 14 focused API 36 tests passed; 24 API 23 captures reviewed (§8.7). No push; broader gallery gate remains open |
 | 2026-12-06 | Checkpointed existing work as `711b6db1`; anchored gallery feedback above sticky actions and extended review to tablet-size portrait/landscape | Tablet-size gallery/overlay captures reviewed; focused IME validation recorded in §8.8. No push; broader gallery gate remains open |
 | 2026-12-06 | Checkpointed existing work as `53cde49e`; continued Wave A with scaffold label semantics, distinct field IDs and gallery keyboard/accessibility coverage (`790dad9e`) | Isolated lite builds passed; all 11 selected API 36 tests have passing evidence after correcting the virtual-slider-node assertion (§8.9). No push; TalkBack and the broader gallery gate remain open |
+| 2026-12-06 | Continued Phase 3 with `FormPageScaffold`, a debug reference form and shared review configuration; added validation/focus, draft recreation, result-value and gallery launch checks | Isolated lite APK builds and 13 focused API 36 tests passed; capture-only follow-up passed and 12 fresh images reviewed (§8.10). `ListPageScaffold` and the broader gallery gate remain open |
 | — | Gallery visual review, remaining waves and final validation | Pending |

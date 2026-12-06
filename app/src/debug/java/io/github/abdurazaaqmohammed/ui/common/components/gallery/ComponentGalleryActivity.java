@@ -1,9 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.common.components.gallery;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
-import android.os.Build;
 import android.os.Bundle;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,30 +53,17 @@ public class ComponentGalleryActivity extends BaseActivity {
     private static final String[] DIALOG_SAMPLES = {
             "Confirm", "Input (themed custom view)", "Single choice", "Multi choice", "Progress", "Popup menu", "Snackbar"
     };
+    /** Stable ID for instrumentation; the item lives in the toolbar overflow. */
+    public static final int MENU_FORM_REFERENCE = 0x4D504631;
 
-    // Debug-only, activity-scoped display fixture. It avoids changing the device's
-    // locale or font-scale settings during repeatable gallery review.
-    @Nullable private static Configuration reviewConfiguration;
-
+    // Debug-only, activity-scoped display fixture (locale/font scale only).
     public static void setReviewConfiguration(@Nullable Configuration configuration) {
-        reviewConfiguration = null;
-        if (configuration != null) {
-            // Override only review inputs; copying screen dimensions/orientation
-            // here would freeze the portrait resources across real rotation.
-            reviewConfiguration = new Configuration();
-            reviewConfiguration.fontScale = configuration.fontScale;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                reviewConfiguration.setLocales(configuration.getLocales());
-            } else {
-                reviewConfiguration.setLocale(configuration.locale);
-            }
-        }
+        ReviewConfiguration.set(configuration);
     }
 
     @Override
     protected void attachBaseContext(Context base) {
-        Configuration review = reviewConfiguration;
-        super.attachBaseContext(review == null ? base : base.createConfigurationContext(review));
+        super.attachBaseContext(ReviewConfiguration.wrap(base));
     }
 
     private SettingsPageScaffold scaffold;
@@ -99,10 +87,11 @@ public class ComponentGalleryActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (reviewConfiguration != null) {
-            getWindow().getDecorView().setLayoutDirection(reviewConfiguration.getLayoutDirection());
+        if (ReviewConfiguration.current() != null) {
+            getWindow().getDecorView().setLayoutDirection(ReviewConfiguration.layoutDirection());
         }
         scaffold = SettingsPageScaffold.bind(this, "Component gallery");
+        installFormReferenceMenu();
 
         addTextSection();
         addSelectionSection();
@@ -116,6 +105,28 @@ public class ComponentGalleryActivity extends BaseActivity {
             pushValuesToViews();
         }
         refreshState();
+    }
+
+    /**
+     * Reference form is reached from the toolbar so the existing footer action
+     * tags/order stay unchanged for current gallery checks.
+     */
+    private void installFormReferenceMenu() {
+        scaffold.toolbar().getMenu().add(Menu.NONE, MENU_FORM_REFERENCE, Menu.NONE,
+                        "Open form reference")
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        scaffold.toolbar().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == MENU_FORM_REFERENCE) {
+                openFormReference();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Public so focused instrumentation can verify the launch wiring. */
+    public void openFormReference() {
+        startActivity(new Intent(this, FormReferenceActivity.class));
     }
 
     private void addTextSection() {
