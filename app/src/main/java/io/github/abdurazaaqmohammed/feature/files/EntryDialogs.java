@@ -60,6 +60,7 @@ import io.github.abdurazaaqmohammed.util.io.RenameUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
@@ -479,23 +480,44 @@ public class EntryDialogs {
             if (!(file instanceof SafFile) && PathGuards.isPathBlocked(file.getAbsolutePath()))
                 throw new IOException("Blocked: refusing to delete critical path: " + file.getAbsolutePath());
         }
-        pm.setText(context.getString(R.string.calculating));
         pm.setFile(files.get(0));
         pm.setPaths(files.get(0).getAbsolutePath(), null);
-        int[] shares = new int[files.size()];
-        long entries = 0;
-        boolean exact = true;
         PrivilegeManager.Backend backend = PrivilegeManager.Files.active(context);
         List<String> paths = new ArrayList<>();
         for (File file : files) paths.add(file.getAbsolutePath());
         boolean allLocal = files.stream().noneMatch(file -> file instanceof SafFile);
+        if (toBin) {
+            int total = files.size();
+            pm.setProgress(0, total);
+            pm.setText(context.getString(R.string.deleting, names));
+            int removedCount = 0;
+            for (File file : files) {
+                pm.control().checkpoint();
+                pm.setFile(file);
+                pm.setPaths(file.getAbsolutePath(), null);
+                if (!RecycleBin.moveToBin(context, file)) {
+                    // Bin failure is not consent to permanently delete a file.
+                    throw new IOException(context.getString(R.string.recycle_bin_move_failed, file.getName()));
+                }
+                removedCount++;
+                pm.setProgress(Math.min(removedCount, total), total);
+            }
+            pm.setProgress(total, total);
+            context.handler.post(() -> {
+                state.clearSelection();
+                context.refreshPaneAfterChange(pane1, null);
+            });
+            return;
+        }
+        pm.setText(context.getString(R.string.calculating));
+        long entries = 0;
+        boolean exact = true;
         List<DirectoryStats> batch = allLocal && backend == PrivilegeManager.Backend.ROOT
                 ? PrivilegeManager.Native.stats(context, paths, pm.control(), 120_000) : null;
         for (int i = 0; i < files.size(); i++) {
             pm.control().checkpoint();
             File file = files.get(i);
             DirectoryStats stats = batch != null ? batch.get(i) : FileTreeStats.read(context, file, pm.control(), 120_000);
-            shares[i] = (int) Math.min(Integer.MAX_VALUE, stats.entries());
             entries += stats.entries();
             exact &= stats.complete();
         }
@@ -503,32 +525,30 @@ public class EntryDialogs {
         pm.setProgress(0, total);
         pm.setText(context.getString(R.string.deleting, names));
         int[] removed = {0};
-        // Shizuku's service is one opaque unlink operation per root. Do not
-        // pretend that its root counter is the native per-entry counter.
-        boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU;
-        if (toBin) {
-            for (int i = 0; i < files.size(); i++) {
-                pm.control().checkpoint();
-                File file = files.get(i);
-                pm.setFile(file);
-                pm.setPaths(file.getAbsolutePath(), null);
-                if (!RecycleBin.moveToBin(context, file)) {
-                    // Bin failure is not consent to permanently delete a file.
-                    throw new IOException(context.getString(R.string.recycle_bin_move_failed, file.getName()));
+        // Legacy Shizuku service reports once per root; native mpio reports every entry.
+        boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
+                || PrivilegeManager.Native.isShizukuNativeReady(context);
+        if (allLocal) {
+            PrivilegeManager.Files.deleteTree(context, paths, elevated, new ShellProgress.Listener() {
+                @Override
+                public void onProgress(int done, long bytes) {
+                    if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);
                 }
-                removed[0] += shares[i];
-                if (total > 0) pm.setProgress(Math.min(removed[0], total), total);
-            }
-        } else if (elevated && allLocal) {
-            PrivilegeManager.Files.deleteTree(context, paths, true, (done, bytes) -> {
-                if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);
+
+                @Override
+                public void onProgress(int done, long bytes, String currentItem) {
+                    if (currentItem != null && !currentItem.isEmpty()) {
+                        pm.setFile(currentItem);
+                    }
+                    onProgress(done, bytes);
+                }
             }, pm.control());
         } else {
             for (File file : files) {
                 pm.control().checkpoint();
                 if (file instanceof SafFile saf) {
                     SafFs.delete(saf);
-                } else if (!FileUtils.deleteTree(file, countingDeleter(pm, removed, total))) {
+                } else if (!FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total))) {
                     throw new IOException(context.getString(R.string.delete_failed, file.getName()));
                 }
             }

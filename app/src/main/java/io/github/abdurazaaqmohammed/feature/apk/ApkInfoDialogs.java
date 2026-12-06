@@ -1210,8 +1210,8 @@ public class ApkInfoDialogs {
         CompoundButton vrd = dialogView.findViewById(R.id.vrd);
 
         int[] frameworkVersions = context.getResources().getIntArray(R.array.framework_versions);
-        int savedFramework = settings.getInt("fwVer", 35);
-        int frameworkSelection = savedFramework > frameworkVersions.length ? 0 : savedFramework;
+        int savedFramework = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+        int frameworkSelection = FrameworkVersions.resolveFrameworkIndex(frameworkVersions, savedFramework);
         String[] frameworkStrings = new String[frameworkVersions.length];
         for (int i = 0; i < frameworkVersions.length; i++) {
             frameworkStrings[i] = Integer.toString(frameworkVersions[i]);
@@ -1309,6 +1309,7 @@ public class ApkInfoDialogs {
                             decompileOptions.noDexDebug = noDexDebugValue;
                             decompileOptions.splitJson = splitJsonValue;
                             decompileOptions.validateResDir = vrdValue;
+                            FrameworkExtractor.ensureFrameworkExtracted(context, fwVer);
                             Decompiler decompiler = decompileOptions.newCommandExecutor(logger);
                             decompiler.setEnableLog(true);
                             decompiler.runCommand();

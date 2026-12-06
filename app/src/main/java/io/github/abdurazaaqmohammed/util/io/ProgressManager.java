@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.format.Formatter;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -88,6 +89,8 @@ public class ProgressManager {
     /** True when the caller has no idea about sizes yet (spinner until proven otherwise). */
     private final boolean indeterminate;
 
+    private static final long BACK_CANCEL_WINDOW_MS = 2000L;
+
     /**
      * Pause / resume / cancel token for this operation.
      *
@@ -98,8 +101,11 @@ public class ProgressManager {
     private final TransferControl control = new TransferControl();
     /** Whether the dialog offers pause and cancel. */
     private volatile boolean controllable;
+    /** Whether clicking Cancel asks for confirmation first (default true). */
+    private volatile boolean confirmCancel = true;
     /** Set while a cancel has been requested but the worker has not stopped yet. */
     private volatile boolean cancelling;
+    private long lastBackPressMs;
 
     public AlertDialog dialog;
     private View contentView;
@@ -317,6 +323,12 @@ public class ProgressManager {
         return this;
     }
 
+    /** Controls whether the Cancel button asks for confirmation before cancelling. */
+    public ProgressManager setConfirmCancel(boolean confirmCancel) {
+        this.confirmCancel = confirmCancel;
+        return this;
+    }
+
     public boolean isControllable() {
         return controllable;
     }
@@ -421,7 +433,27 @@ public class ProgressManager {
             else pause();
             render();
         });
-        contentView.findViewById(R.id.cancelButton).setOnClickListener(v -> confirmCancel());
+        contentView.findViewById(R.id.cancelButton).setOnClickListener(v -> {
+            if (confirmCancel) confirmCancel();
+            else cancel();
+        });
+        if (dialog != null) {
+            dialog.setOnKeyListener((d, keyCode, event) -> {
+                if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                    if (!controllable || dismissed || control.isCancelled()) return true;
+                    long now = SystemClock.uptimeMillis();
+                    if (now - lastBackPressMs <= BACK_CANCEL_WINDOW_MS) {
+                        lastBackPressMs = 0L;
+                        cancel();
+                    } else {
+                        lastBackPressMs = now;
+                        Extensions.showMessage(activity, R.string.progress_back_again_to_cancel);
+                    }
+                    return true;
+                }
+                return false;
+            });
+        }
     }
 
     /**

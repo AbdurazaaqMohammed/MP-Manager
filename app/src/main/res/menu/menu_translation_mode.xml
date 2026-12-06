@@ -27,6 +27,14 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_filter_non_translatable"
+        android:checkable="true"
+        android:checked="true"
+        android:icon="@drawable/baseline_filter_list_24"
+        android:title="@string/translation_filter_non_translatable"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_replace"
         android:icon="@drawable/find_replace_24px"
         android:title="@string/replace"
@@ -42,6 +50,12 @@
         android:id="@+id/action_language"
         android:icon="@drawable/language_24px"
         android:title="@string/translation_language"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_bottom_bar_long_press"
+        android:icon="@drawable/ic_tune_24"
+        android:title="@string/translation_customize_long_press"
         app:showAsAction="never" />
 
     <item

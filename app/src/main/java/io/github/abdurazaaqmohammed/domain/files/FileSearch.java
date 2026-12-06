@@ -1,10 +1,9 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import com.apk.axml.aXMLDecoder;
+import com.apk.axml.ResourceTableParser;
+import com.apk.axml.serializableItems.ResEntry;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -16,10 +15,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
  * Pure file-search logic extracted from MainActivity.
@@ -275,24 +277,38 @@ public final class FileSearch {
     /** Called from worker threads; the caller marshals to the UI thread. */
     public interface Progress {
         void onProgress(int scannedFiles);
+        default void onTotalKnown(int totalFiles) {}
+        default boolean isCancelled() { return false; }
+        default void checkpoint() {}
     }
 
     public static List<ContentHit> searchInXmlFiles(File root, String query,
             boolean searchSubfolders, boolean matchCase, boolean regex, Progress progress) {
+        return searchInXmlFiles(root, query,
+                XmlSearchOptions.defaults(searchSubfolders, matchCase, regex), progress);
+    }
+
+    public static List<ContentHit> searchInXmlFiles(File root, String query,
+            XmlSearchOptions options, Progress progress) {
         List<ContentHit> hits = new ArrayList<>();
+        XmlSearchOptions opts = options != null ? options : XmlSearchOptions.defaults(true, false, false);
         Pattern pattern;
         try {
-            pattern = compilePattern(query, matchCase, regex);
+            pattern = compilePattern(query, opts.matchCase, opts.regex);
         } catch (Exception e) {
             return hits;
         }
-        String normQuery = matchCase ? query : query.toLowerCase();
+        String normQuery = opts.matchCase ? query : query.toLowerCase(Locale.ROOT);
         int[] scanned = {0};
 
-        if (root.isFile() && (root.getName().toLowerCase().endsWith(".apk") || root.getName().toLowerCase().endsWith(".zip"))) {
-            searchInArchiveXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
-        } else {
-            searchInDirectoryXml(root, normQuery, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
+        try {
+            if (root.isFile() && (root.getName().toLowerCase(Locale.ROOT).endsWith(".apk")
+                    || root.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))) {
+                searchInArchiveXml(root, normQuery, opts, pattern, hits, scanned, progress);
+            } else {
+                searchInDirectoryXml(root, normQuery, opts, pattern, hits, scanned, progress);
+            }
+        } catch (TransferCancelledException ignored) {
         }
         return hits;
     }
@@ -301,60 +317,41 @@ public final class FileSearch {
         return searchInXmlFiles(root, query, true, matchCase, regex, progress);
     }
 
-    private static void searchInDirectoryXml(File dir, String query, boolean searchSubfolders, boolean matchCase, boolean regex,
+    private static void searchInDirectoryXml(File dir, String query, XmlSearchOptions options,
             Pattern pattern, List<ContentHit> hits, int[] scanned, Progress progress) {
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File f : files) {
+            if (progress != null) {
+                progress.checkpoint();
+                if (progress.isCancelled()) return;
+            }
             if (hits.size() >= MAX_HITS) return;
             if (f.isDirectory()) {
-                if (searchSubfolders) {
-                    searchInDirectoryXml(f, query, searchSubfolders, matchCase, regex, pattern, hits, scanned, progress);
+                if (options.searchSubfolders) {
+                    searchInDirectoryXml(f, query, options, pattern, hits, scanned, progress);
                 }
-            } else if (f.isFile() && f.getName().toLowerCase().endsWith(".xml") && f.length() < MAX_CONTENT_BYTES) {
+            } else if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".xml")
+                    && f.length() < MAX_CONTENT_BYTES) {
                 scanned[0]++;
                 if (progress != null) progress.onProgress(scanned[0]);
-                searchSingleXmlFile(f, f.getName(), query, matchCase, regex, pattern, hits);
+                searchSingleXmlFile(f, f.getName(), query, options, pattern, hits);
             }
         }
     }
 
-    private static void searchSingleXmlFile(File file, String displayName, String query, boolean matchCase,
-            boolean regex, Pattern pattern, List<ContentHit> hits) {
-        try (InputStream is = new BufferedInputStream(new FileInputStream(file))) {
-            is.mark(4);
-            byte[] magic = new byte[4];
-            int r = is.read(magic);
-            is.reset();
-            String decodedXml = null;
-            if (r == 4 && magic[0] == 0x03 && magic[1] == 0x00 && magic[2] == 0x08 && magic[3] == 0x00) {
-                // Binary Android XML
-                try {
-                    decodedXml = new aXMLDecoder(is).decodeAsString();
-                } catch (Exception ignored) {
+    private static void searchSingleXmlFile(File file, String displayName, String query,
+            XmlSearchOptions options, Pattern pattern, List<ContentHit> hits) {
+        try (InputStream is = new FileInputStream(file)) {
+            byte[] bytes = readBoundedBytes(is, (int) MAX_CONTENT_BYTES);
+            if (PlainXmlSearchScanner.isBinaryXml(bytes)) {
+                if (BinaryXmlSearchScanner.searchBinaryXml(bytes, file, displayName, query, options,
+                        pattern, null, hits, MAX_HITS)) {
+                    return;
                 }
             }
-            if (decodedXml != null) {
-                matchXmlLines(decodedXml, file, displayName, query, matchCase, regex, pattern, hits);
-            } else {
-                try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                    String line;
-                    int lineNo = 0;
-                    while ((line = br.readLine()) != null) {
-                        lineNo++;
-                        boolean hit;
-                        if (pattern != null) hit = pattern.matcher(line).find();
-                        else hit = matchCase ? line.contains(query) : line.toLowerCase().contains(query);
-                        if (hit) {
-                            String snippet = line.trim();
-                            if (snippet.length() > SNIPPET_LEN)
-                                snippet = snippet.substring(0, SNIPPET_LEN) + "\u2026";
-                            hits.add(new ContentHit(file, lineNo, snippet, displayName));
-                            if (hits.size() >= MAX_HITS) return;
-                        }
-                    }
-                }
-            }
+            PlainXmlSearchScanner.searchPlainXml(new String(bytes, StandardCharsets.UTF_8),
+                    file, displayName, query, options, pattern, hits, MAX_HITS);
         } catch (Exception ignored) {
         }
     }
@@ -362,40 +359,68 @@ public final class FileSearch {
     /** XML content search inside zip-family archives, per-entry charset aware. */
     static void searchInArchiveXml(File archive, String query, boolean searchSubfolders, boolean matchCase, boolean regex,
             Pattern pattern, List<ContentHit> hits, int[] scanned, Progress progress) {
+        searchInArchiveXml(archive, query, XmlSearchOptions.defaults(searchSubfolders, matchCase, regex),
+                pattern, hits, scanned, progress);
+    }
+
+    private static void searchInArchiveXml(File archive, String query, XmlSearchOptions options,
+            Pattern pattern, List<ContentHit> hits, int[] scanned, Progress progress) {
         List<net.lingala.zip4j.model.FileHeader> headers;
         try {
             headers = ZipCompat.listHeaders(archive);
         } catch (Exception ignored) {
             return;
         }
+        List<net.lingala.zip4j.model.FileHeader> xmlHeaders = new ArrayList<>();
+        boolean hasResourcesArsc = false;
         for (net.lingala.zip4j.model.FileHeader fh : headers) {
-            if (hits.size() >= MAX_HITS) return;
             String name = fh.getFileName().replace('\\', '/');
+            if ("resources.arsc".equals(name)) {
+                hasResourcesArsc = true;
+            }
             if (!fh.isDirectory() && name.toLowerCase(Locale.ROOT).endsWith(".xml")
                     && fh.getUncompressedSize() < MAX_CONTENT_BYTES) {
-                if (!searchSubfolders && name.contains("/")) {
+                if (!options.searchSubfolders && name.contains("/")) {
                     // Skip subfolder entries if not searching subfolders
                     continue;
                 }
-                scanned[0]++;
-                if (progress != null) progress.onProgress(scanned[0]);
-                try (InputStream is = ZipCompat.openEntry(archive, name)) {
-                    byte[] bytes = readBoundedBytes(is, (int) MAX_CONTENT_BYTES);
-                    String decoded = null;
-                    if (bytes.length >= 4 && bytes[0] == 0x03 && bytes[1] == 0x00
-                            && bytes[2] == 0x08 && bytes[3] == 0x00) {
-                        try {
-                            decoded = new aXMLDecoder(new ByteArrayInputStream(bytes)).decodeAsString();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    if (decoded == null) {
-                        decoded = new String(bytes, StandardCharsets.UTF_8);
-                    }
-                    matchXmlLines(decoded, archive, name, query, matchCase, regex, pattern, hits);
+                xmlHeaders.add(fh);
+            }
+        }
+        if (progress != null) progress.onTotalKnown(xmlHeaders.size());
+        try (ZipCompat.ArchiveReader reader = ZipCompat.openReader(archive)) {
+            Map<Integer, ResEntry> resById = null;
+            if (hasResourcesArsc && options.id2Name
+                    && (options.type == XmlSearchType.XML || options.type == XmlSearchType.RESOURCE_ID)) {
+                try (InputStream ris = reader.openEntry("resources.arsc")) {
+                    resById = BinaryXmlSearchScanner.indexResources(new ResourceTableParser(ris).parse());
                 } catch (Exception ignored) {
                 }
             }
+            for (net.lingala.zip4j.model.FileHeader fh : xmlHeaders) {
+                if (progress != null) {
+                    progress.checkpoint();
+                    if (progress.isCancelled()) return;
+                }
+                if (hits.size() >= MAX_HITS) return;
+                String name = fh.getFileName().replace('\\', '/');
+                scanned[0]++;
+                if (progress != null) progress.onProgress(scanned[0]);
+                try (InputStream is = reader.openEntry(name)) {
+                    byte[] bytes = readBoundedBytes(is, (int) MAX_CONTENT_BYTES);
+                    boolean handled = false;
+                    if (PlainXmlSearchScanner.isBinaryXml(bytes)) {
+                        handled = BinaryXmlSearchScanner.searchBinaryXml(bytes, archive, name, query, options,
+                                pattern, resById, hits, MAX_HITS);
+                    }
+                    if (!handled) {
+                        PlainXmlSearchScanner.searchPlainXml(new String(bytes, StandardCharsets.UTF_8),
+                                archive, name, query, options, pattern, hits, MAX_HITS);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (IOException ignored) {
         }
     }
 
@@ -410,24 +435,6 @@ public final class FileSearch {
             remaining -= n;
         }
         return out.toByteArray();
-    }
-
-    private static void matchXmlLines(String text, File file, String displayName, String query,
-            boolean matchCase, boolean regex, Pattern pattern, List<ContentHit> hits) {
-        String[] lines = text.split("\r?\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            boolean hit;
-            if (pattern != null) hit = pattern.matcher(line).find();
-            else hit = matchCase ? line.contains(query) : line.toLowerCase().contains(query);
-            if (hit) {
-                String snippet = line.trim();
-                if (snippet.length() > SNIPPET_LEN)
-                    snippet = snippet.substring(0, SNIPPET_LEN) + "\u2026";
-                hits.add(new ContentHit(file, i + 1, snippet, displayName));
-                if (hits.size() >= MAX_HITS) return;
-            }
-        }
     }
 
     /**

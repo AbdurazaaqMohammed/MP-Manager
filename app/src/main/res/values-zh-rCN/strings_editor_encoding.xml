@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_encoding_reload_warning">是否使用所选编码从磁盘重新加载？文件成功加载后，未保存的更改将被丢弃。</string>
+    <string name="editor_encoding_reload_failed">无法使用此编码读取文件，已保留当前文本内容。</string>
+    <string name="editor_encoding_unrepresentable">无法以 %1$s 保存：部分字符无法在该编码中表示。请选择 UTF-8 或其他编码，文件未被修改。</string>
+    <string name="editor_encoding_detection_hint">对于无 BOM 的文件，自动检测仅供参考。“重新加载”会重新按所选编码读取原字节，“设置编码”将决定下次保存时使用的格式。</string>
+</resources>

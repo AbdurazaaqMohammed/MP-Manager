@@ -28,7 +28,9 @@ import java.io.SequenceInputStream;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.CRC32;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
@@ -202,6 +204,64 @@ public final class ZipCompat {
         ZipFile zf = openZip(zip);
         if (password != null) zf.setPassword(password);
         return zf;
+    }
+
+    /** Opens an archive handle once for reading multiple entries in a single pass. */
+    public static ArchiveReader openReader(File zip) throws IOException {
+        if (zip == null) throw new IOException("Missing archive");
+        File target = SplitArchiveUtil.isZipSplit(zip) ? SplitArchiveUtil.findFirstPart(zip) : zip;
+        if (target == null || !target.exists()) target = zip;
+        return new ArchiveReader(target);
+    }
+
+    /**
+     * Reusable reader backed by a single {@link ZipFile} handle so bulk scans
+     * avoid re-opening and re-parsing the central directory on every entry.
+     */
+    public static final class ArchiveReader implements AutoCloseable {
+        private final File target;
+        private ZipFile zf;
+        private Map<String, FileHeader> byNormName;
+
+        ArchiveReader(File target) {
+            this.target = target;
+            try {
+                this.zf = openZip(target);
+                List<FileHeader> headers = zf.getFileHeaders();
+                this.byNormName = new HashMap<>(headers.size() * 2);
+                for (FileHeader fh : headers) {
+                    String norm = fh.getFileName().replace('\\', '/');
+                    byNormName.putIfAbsent(norm, fh);
+                }
+            } catch (IOException | RuntimeException ignored) {
+                closeQuietly(this.zf);
+                this.zf = null;
+                this.byNormName = null;
+            }
+        }
+
+        public InputStream openEntry(String entryName) throws IOException {
+            if (entryName == null) throw new IOException("Missing entry name");
+            if (zf != null) {
+                String norm = entryName.replace('\\', '/');
+                FileHeader fh = byNormName != null ? byNormName.get(norm) : null;
+                if (fh == null) fh = zf.getFileHeader(entryName);
+                if (fh != null && !fh.isEncrypted()) {
+                    try {
+                        return zf.getInputStream(fh);
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                }
+            }
+            return openRawEntry(target, entryName);
+        }
+
+        @Override
+        public void close() {
+            closeQuietly(zf);
+            zf = null;
+            byNormName = null;
+        }
     }
 
     /**

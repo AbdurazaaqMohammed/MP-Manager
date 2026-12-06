@@ -21,6 +21,7 @@
 #include <utime.h>
 #include <errno.h>
 #include <signal.h>
+#include <pthread.h>
 #include <dlfcn.h>
 #include <regex.h>
 #include <fnmatch.h>
@@ -831,38 +832,404 @@ static void report_delete_progress(DeleteContext *ctx, const char *cur_name, boo
     fflush(stdout);
 }
 
-static int delete_recursive_depth(const char *path, DeleteContext *ctx, int depth) {
-    if (g_cancelled) { errno = ECANCELED; return -1; }
-    if (depth > 128) { errno = ELOOP; return -1; }
-    struct stat st;
-    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
+#define MPIO_DELETE_WORKERS 6
 
-    if (S_ISDIR(st.st_mode)) {
-        DIR *dir = opendir(path);
-        if (!dir) return -1;
-        char *subpath = malloc(4096);
-        if (!subpath) {
-            closedir(dir);
-            errno = ENOMEM;
-            return -1;
+static void record_delete_progress(DeleteContext *ctx, pthread_mutex_t *lock,
+                                   uint64_t delta, const char *cur_name, bool force) {
+    if (lock) pthread_mutex_lock(lock);
+    ctx->done_items += delta;
+    report_delete_progress(ctx, cur_name, force);
+    if (lock) pthread_mutex_unlock(lock);
+}
+
+typedef struct {
+    char **items;
+    size_t count;
+    size_t cap;
+} DeleteNameList;
+
+static void delete_name_list_free(DeleteNameList *list) {
+    if (!list) return;
+    for (size_t i = 0; i < list->count; i++) {
+        free(list->items[i]);
+    }
+    free(list->items);
+    list->items = NULL;
+    list->count = 0;
+    list->cap = 0;
+}
+
+static int delete_name_list_push(DeleteNameList *list, const char *name) {
+    if (list->count == list->cap) {
+        size_t new_cap = list->cap ? list->cap * 2 : 32;
+        char **grown = realloc(list->items, new_cap * sizeof(char *));
+        if (!grown) return -1;
+        list->items = grown;
+        list->cap = new_cap;
+    }
+    char *copy = strdup(name);
+    if (!copy) return -1;
+    list->items[list->count++] = copy;
+    return 0;
+}
+
+static int delete_dir_contents_fd(int dfd, DeleteContext *ctx, int depth,
+                                  bool allow_parallel, pthread_mutex_t *progress_lock);
+
+typedef struct {
+    int dfd;
+    DeleteContext *ctx;
+    pthread_mutex_t *progress_lock;
+    int depth;
+    char **names;
+    size_t count;
+    size_t next_idx;
+    pthread_mutex_t queue_lock;
+    int first_errno;
+} DeletePoolState;
+
+static void delete_pool_record_error(DeletePoolState *pool, int err) {
+    pthread_mutex_lock(&pool->queue_lock);
+    if (pool->first_errno == 0) pool->first_errno = err ? err : EIO;
+    pthread_mutex_unlock(&pool->queue_lock);
+}
+
+static bool delete_pool_next(DeletePoolState *pool, size_t *out_idx) {
+    pthread_mutex_lock(&pool->queue_lock);
+    if (g_cancelled) {
+        if (pool->first_errno == 0) pool->first_errno = ECANCELED;
+        pthread_mutex_unlock(&pool->queue_lock);
+        return false;
+    }
+    if (pool->first_errno != 0 || pool->next_idx >= pool->count) {
+        pthread_mutex_unlock(&pool->queue_lock);
+        return false;
+    }
+    *out_idx = pool->next_idx++;
+    pthread_mutex_unlock(&pool->queue_lock);
+    return true;
+}
+
+static void *delete_leaf_worker(void *arg) {
+    DeletePoolState *pool = (DeletePoolState *)arg;
+    size_t idx = 0;
+    uint64_t local_done = 0;
+    const char *last_name = NULL;
+    while (delete_pool_next(pool, &idx)) {
+        const char *name = pool->names[idx];
+        if (unlinkat(pool->dfd, name, 0) != 0) {
+            if (errno == ENOENT) continue;
+            if (errno == EISDIR) {
+                int subfd = openat(pool->dfd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+                if (subfd < 0) {
+                    if (errno == ENOENT) continue;
+                    delete_pool_record_error(pool, errno);
+                    break;
+                }
+                if (delete_dir_contents_fd(subfd, pool->ctx, pool->depth + 1,
+                                           false, pool->progress_lock) != 0) {
+                    delete_pool_record_error(pool, errno);
+                    break;
+                }
+                if (g_cancelled) {
+                    delete_pool_record_error(pool, ECANCELED);
+                    break;
+                }
+                if (unlinkat(pool->dfd, name, AT_REMOVEDIR) != 0 && errno != ENOENT) {
+                    delete_pool_record_error(pool, errno);
+                    break;
+                }
+            } else {
+                delete_pool_record_error(pool, errno);
+                break;
+            }
         }
-        int result = 0;
+        local_done++;
+        last_name = name;
+        if (local_done >= 16) {
+            record_delete_progress(pool->ctx, pool->progress_lock, local_done, last_name, false);
+            local_done = 0;
+        }
+    }
+    if (local_done > 0) {
+        record_delete_progress(pool->ctx, pool->progress_lock, local_done, last_name, false);
+    }
+    return NULL;
+}
+
+static void *delete_dir_worker(void *arg) {
+    DeletePoolState *pool = (DeletePoolState *)arg;
+    size_t idx = 0;
+    while (delete_pool_next(pool, &idx)) {
+        const char *name = pool->names[idx];
+        int subfd = openat(pool->dfd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (subfd < 0) {
+            if (errno == ENOENT) continue;
+            delete_pool_record_error(pool, errno);
+            break;
+        }
+        if (delete_dir_contents_fd(subfd, pool->ctx, pool->depth + 1,
+                                   false, pool->progress_lock) != 0) {
+            delete_pool_record_error(pool, errno);
+            break;
+        }
+        if (g_cancelled) {
+            delete_pool_record_error(pool, ECANCELED);
+            break;
+        }
+        if (unlinkat(pool->dfd, name, AT_REMOVEDIR) != 0 && errno != ENOENT) {
+            delete_pool_record_error(pool, errno);
+            break;
+        }
+        record_delete_progress(pool->ctx, pool->progress_lock, 1, name, false);
+    }
+    return NULL;
+}
+
+static int run_delete_pool(int dfd, DeleteContext *ctx, int depth, pthread_mutex_t *progress_lock,
+                           char **names, size_t count, size_t max_workers,
+                           void *(*worker_fn)(void *)) {
+    DeletePoolState pool = {
+        .dfd = dfd,
+        .ctx = ctx,
+        .progress_lock = progress_lock,
+        .depth = depth,
+        .names = names,
+        .count = count,
+        .next_idx = 0,
+        .queue_lock = PTHREAD_MUTEX_INITIALIZER,
+        .first_errno = 0
+    };
+    size_t nworkers = count < max_workers ? count : max_workers;
+    if (nworkers <= 1) {
+        worker_fn(&pool);
+    } else {
+        pthread_t threads[MPIO_DELETE_WORKERS];
+        size_t started = 0;
+        for (size_t i = 0; i < nworkers; i++) {
+            if (pthread_create(&threads[started], NULL, worker_fn, &pool) != 0) {
+                break;
+            }
+            started++;
+        }
+        if (started == 0) {
+            worker_fn(&pool);
+        } else {
+            for (size_t i = 0; i < started; i++) {
+                pthread_join(threads[i], NULL);
+            }
+        }
+    }
+    pthread_mutex_destroy(&pool.queue_lock);
+    if (pool.first_errno != 0) {
+        errno = pool.first_errno;
+        return -1;
+    }
+    return 0;
+}
+
+static int delete_dir_contents_fd(int dfd, DeleteContext *ctx, int depth,
+                                  bool allow_parallel, pthread_mutex_t *progress_lock) {
+    if (g_cancelled) { close(dfd); errno = ECANCELED; return -1; }
+    if (depth > 128) { close(dfd); errno = ELOOP; return -1; }
+    DIR *dir = fdopendir(dfd);
+    if (!dir) {
+        int err = errno;
+        close(dfd);
+        errno = err;
+        return -1;
+    }
+    int result = 0;
+    int saved_errno = 0;
+
+    if (!allow_parallel) {
+        uint64_t local_done = 0;
+        char last_name[256];
+        last_name[0] = '\0';
         for (;;) {
-            if (g_cancelled) { errno = ECANCELED; result = -1; break; }
+            if (g_cancelled) { saved_errno = ECANCELED; result = -1; break; }
             errno = 0;
             struct dirent *entry = readdir(dir);
-            if (!entry) { if (errno != 0) result = -1; break; }
-            if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
-            int len = snprintf(subpath, 4096, "%s/%s", path, entry->d_name);
-            if (len < 0 || len >= 4096) {
-                errno = ENAMETOOLONG; result = -1; break;
+            if (!entry) {
+                if (errno != 0) { saved_errno = errno; result = -1; }
+                break;
             }
-            if (delete_recursive_depth(subpath, ctx, depth + 1) != 0) { result = -1; break; }
+            if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+
+            bool is_dir = false;
+            if (entry->d_type == DT_DIR) {
+                is_dir = true;
+            } else if (entry->d_type == DT_UNKNOWN) {
+                struct stat st;
+                if (fstatat(dfd, entry->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+                    if (errno == ENOENT) continue;
+                    saved_errno = errno;
+                    result = -1;
+                    break;
+                }
+                is_dir = S_ISDIR(st.st_mode);
+            }
+
+            if (!is_dir) {
+                if (unlinkat(dfd, entry->d_name, 0) != 0) {
+                    if (errno == ENOENT) continue;
+                    if (errno == EISDIR) {
+                        is_dir = true;
+                    } else {
+                        saved_errno = errno;
+                        result = -1;
+                        break;
+                    }
+                } else {
+                    local_done++;
+                    snprintf(last_name, sizeof(last_name), "%s", entry->d_name);
+                    if (local_done >= 16) {
+                        record_delete_progress(ctx, progress_lock, local_done, last_name, false);
+                        local_done = 0;
+                    }
+                    continue;
+                }
+            }
+
+            if (local_done > 0) {
+                record_delete_progress(ctx, progress_lock, local_done, last_name, false);
+                local_done = 0;
+            }
+
+            int subfd = openat(dfd, entry->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            if (subfd < 0) {
+                if (errno == ENOENT) continue;
+                saved_errno = errno;
+                result = -1;
+                break;
+            }
+            if (delete_dir_contents_fd(subfd, ctx, depth + 1, false, progress_lock) != 0) {
+                saved_errno = errno;
+                result = -1;
+                break;
+            }
+            if (g_cancelled) { saved_errno = ECANCELED; result = -1; break; }
+            if (unlinkat(dfd, entry->d_name, AT_REMOVEDIR) != 0 && errno != ENOENT) {
+                saved_errno = errno;
+                result = -1;
+                break;
+            }
+            record_delete_progress(ctx, progress_lock, 1, entry->d_name, false);
         }
-        int saved_errno = errno;
-        free(subpath);
-        if (closedir(dir) != 0 && result == 0) return -1;
-        if (result != 0) { errno = saved_errno; return -1; }
+        if (local_done > 0) {
+            record_delete_progress(ctx, progress_lock, local_done, last_name, false);
+        }
+    } else {
+        DeleteNameList leaves = {0};
+        DeleteNameList dirs = {0};
+        for (;;) {
+            if (g_cancelled) { saved_errno = ECANCELED; result = -1; break; }
+            errno = 0;
+            struct dirent *entry = readdir(dir);
+            if (!entry) {
+                if (errno != 0) { saved_errno = errno; result = -1; }
+                break;
+            }
+            if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+
+            bool is_dir = false;
+            if (entry->d_type == DT_DIR) {
+                is_dir = true;
+            } else if (entry->d_type == DT_UNKNOWN) {
+                struct stat st;
+                if (fstatat(dfd, entry->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+                    if (errno == ENOENT) continue;
+                    saved_errno = errno;
+                    result = -1;
+                    break;
+                }
+                is_dir = S_ISDIR(st.st_mode);
+            }
+
+            if (delete_name_list_push(is_dir ? &dirs : &leaves, entry->d_name) != 0) {
+                saved_errno = ENOMEM;
+                result = -1;
+                break;
+            }
+        }
+
+        if (result == 0 && leaves.count > 0) {
+            size_t workers = leaves.count >= 16 ? MPIO_DELETE_WORKERS : 1;
+            if (run_delete_pool(dfd, ctx, depth, progress_lock,
+                                leaves.items, leaves.count, workers, delete_leaf_worker) != 0) {
+                saved_errno = errno;
+                result = -1;
+            }
+        }
+        if (result == 0 && dirs.count == 1) {
+            const char *only_dir = dirs.items[0];
+            int subfd = openat(dfd, only_dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            if (subfd < 0) {
+                if (errno != ENOENT) { saved_errno = errno; result = -1; }
+            } else if (delete_dir_contents_fd(subfd, ctx, depth + 1, true, progress_lock) != 0) {
+                saved_errno = errno;
+                result = -1;
+            } else if (g_cancelled) {
+                saved_errno = ECANCELED;
+                result = -1;
+            } else if (unlinkat(dfd, only_dir, AT_REMOVEDIR) != 0 && errno != ENOENT) {
+                saved_errno = errno;
+                result = -1;
+            } else {
+                record_delete_progress(ctx, progress_lock, 1, only_dir, false);
+            }
+        } else if (result == 0 && dirs.count >= 2) {
+            if (run_delete_pool(dfd, ctx, depth, progress_lock,
+                                dirs.items, dirs.count, MPIO_DELETE_WORKERS, delete_dir_worker) != 0) {
+                saved_errno = errno;
+                result = -1;
+            }
+        }
+        delete_name_list_free(&leaves);
+        delete_name_list_free(&dirs);
+    }
+
+    if (closedir(dir) != 0 && result == 0) return -1;
+    if (result != 0) {
+        errno = saved_errno ? saved_errno : EIO;
+        return -1;
+    }
+    return 0;
+}
+
+static int delete_contents_recursive(const char *path, DeleteContext *ctx) {
+    if (g_cancelled) { errno = ECANCELED; return -1; }
+    struct stat st;
+    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
+    if (!S_ISDIR(st.st_mode)) {
+        errno = ENOTDIR;
+        return -1;
+    }
+    int dfd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dfd < 0) return errno == ENOENT ? 0 : -1;
+    pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    int rc = delete_dir_contents_fd(dfd, ctx, 0, true, &lock);
+    int err = errno;
+    pthread_mutex_destroy(&lock);
+    errno = err;
+    return rc;
+}
+
+static int delete_recursive(const char *path, DeleteContext *ctx) {
+    if (g_cancelled) { errno = ECANCELED; return -1; }
+    struct stat st;
+    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
+    if (S_ISDIR(st.st_mode)) {
+        int dfd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (dfd < 0) return errno == ENOENT ? 0 : -1;
+        pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+        int rc = delete_dir_contents_fd(dfd, ctx, 0, true, &lock);
+        int err = errno;
+        pthread_mutex_destroy(&lock);
+        if (rc != 0) {
+            errno = err;
+            return -1;
+        }
         if (g_cancelled) { errno = ECANCELED; return -1; }
         if (rmdir(path) != 0 && errno != ENOENT) return -1;
     } else {
@@ -871,10 +1238,6 @@ static int delete_recursive_depth(const char *path, DeleteContext *ctx, int dept
     ctx->done_items++;
     report_delete_progress(ctx, path, false);
     return 0;
-}
-
-static int delete_recursive(const char *path, DeleteContext *ctx) {
-    return delete_recursive_depth(path, ctx, 0);
 }
 
 static int move_single_item(const char *src, const char *dst,
@@ -1095,7 +1458,7 @@ static int do_move_list(const char *list_path) {
     return 0;
 }
 
-static int do_delete(int count, char *paths[]) {
+static int do_delete_mode(int count, char *paths[], bool contents_only) {
     DeleteContext ctx = {0};
     uint64_t t0 = current_time_ms();
     printf("MPIO_PID %ld\n", (long)getpid());
@@ -1115,7 +1478,10 @@ static int do_delete(int count, char *paths[]) {
             result = -1;
             continue;
         }
-        if (delete_recursive(fast_path, &ctx) != 0) {
+        int rc = contents_only
+                ? delete_contents_recursive(fast_path, &ctx)
+                : delete_recursive(fast_path, &ctx);
+        if (rc != 0) {
             if (result == 0) first_errno = errno;
             result = -1;
             if (g_cancelled) break;
@@ -1137,6 +1503,14 @@ static int do_delete(int count, char *paths[]) {
     printf("DELETE_DONE done_items=%" PRIu64 " ms=%" PRIu64 "\n", ctx.done_items, elapsed);
     fflush(stdout);
     return 0;
+}
+
+static int do_delete(int count, char *paths[]) {
+    return do_delete_mode(count, paths, false);
+}
+
+static int do_delete_contents(int count, char *paths[]) {
+    return do_delete_mode(count, paths, true);
 }
 
 static int64_t stat_mtime_ms(const struct stat *st) {
@@ -3071,7 +3445,13 @@ static int from_path_list(const char *command, const char *list_path) {
         count++;
     }
     if (!ferror(list) && count > 0) {
-        result = strcmp(command, "scan") == 0 ? do_scan((int)count, paths) : do_delete((int)count, paths);
+        if (strcmp(command, "scan") == 0) {
+            result = do_scan((int)count, paths);
+        } else if (strcmp(command, "delete-contents") == 0) {
+            result = do_delete_contents((int)count, paths);
+        } else {
+            result = do_delete((int)count, paths);
+        }
     }
 done:
     free(line);
@@ -3098,6 +3478,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "  %s copy <src> <dst> | --list <file>\n", argv[0]);
         fprintf(stderr, "  %s move <src> <dst> | --list <file>\n", argv[0]);
         fprintf(stderr, "  %s delete <path1> [path2 ...] | --list <file>\n", argv[0]);
+        fprintf(stderr, "  %s delete-contents <dir1> [dir2 ...] | --list <file>\n", argv[0]);
         return 1;
     }
 
@@ -3119,7 +3500,8 @@ int main(int argc, char *argv[]) {
         return do_hash_cli(argv[2]);
     }
     if (argc == 4 && strcmp(argv[2], "--list") == 0) {
-        if (strcmp(cmd, "scan") == 0 || strcmp(cmd, "delete") == 0) {
+        if (strcmp(cmd, "scan") == 0 || strcmp(cmd, "delete") == 0
+                || strcmp(cmd, "delete-contents") == 0) {
             return from_path_list(cmd, argv[3]);
         } else if (strcmp(cmd, "copy") == 0) {
             return do_copy_list(argv[3]);
@@ -3139,6 +3521,9 @@ int main(int argc, char *argv[]) {
     } else if (strcmp(cmd, "delete") == 0) {
         if (argc < 3) return 1;
         return do_delete(argc - 2, argv + 2);
+    } else if (strcmp(cmd, "delete-contents") == 0) {
+        if (argc < 3) return 1;
+        return do_delete_contents(argc - 2, argv + 2);
     } else {
         fprintf(stderr, "Unknown command: %s\n", cmd);
         return 1;

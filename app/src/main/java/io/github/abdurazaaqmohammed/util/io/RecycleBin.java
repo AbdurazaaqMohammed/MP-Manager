@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 
 
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -23,7 +24,9 @@ import java.io.FileWriter;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -197,7 +200,7 @@ public final class RecycleBin {
         Map<String, Meta> meta = loadMeta(root);
         Arrays.sort(kids, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         for (File k : kids) {
-            if (k.getName().equals(META_FILE)) continue;
+            if (k.getName().equals(META_FILE) || ".nomedia".equals(k.getName())) continue;
             Meta m = meta.get(k.getName());
             out.add(new Entry(k, m == null ? null : m.origin,
                     m == null || m.time <= 0 ? k.lastModified() : m.time,
@@ -538,18 +541,79 @@ public final class RecycleBin {
     /** Permanently removes one binned item. */
     public static boolean deleteEntry(Context context, Entry entry) {
         if (entry == null || entry.file == null) return false;
-        boolean ok = deleteFile(context, entry.file);
-        File root = entry.file.getParentFile();
-        if (root != null) {
-            Map<String, Meta> meta = loadMeta(root);
-            if (meta.remove(entry.file.getName()) != null) saveMeta(root, meta);
+        return deleteEntries(context, Collections.singletonList(entry)) > 0;
+    }
+
+    /** Permanently removes binned items in a single batch without a UI progress dialog. */
+    public static int deleteEntries(Context context, List<Entry> entries) {
+        return deleteEntries(context, entries, null, null);
+    }
+
+    /**
+     * Permanently removes binned items in a single batch using the same native / parallel
+     * deletion path as permanent delete, pruning bin metadata once per bin directory.
+     */
+    public static int deleteEntries(Context context, List<Entry> entries,
+                                    ShellProgress.Listener progress, TransferControl control) {
+        if (context == null || entries == null || entries.isEmpty()) return 0;
+        List<Entry> valid = new ArrayList<>(entries.size());
+        List<String> paths = new ArrayList<>(entries.size());
+        for (Entry e : entries) {
+            if (e != null && e.file != null) {
+                valid.add(e);
+                paths.add(e.file.getAbsolutePath());
+            }
         }
-        return ok;
+        if (valid.isEmpty()) return 0;
+
+        boolean elevatedOn = PrivilegeManager.Files.fileOpsOn(context);
+        try {
+            try {
+                PrivilegeManager.Files.deleteTree(context, paths, elevatedOn, progress, control);
+            } catch (TransferCancelledException cancelled) {
+                throw cancelled;
+            } catch (Exception batchFailed) {
+                // Partial batch failure falls back per entry so removable items still clear.
+                for (Entry e : valid) {
+                    if (control != null) control.checkpoint();
+                    deleteFile(context, e.file);
+                }
+            }
+        } finally {
+            Map<File, List<Entry>> byRoot = new LinkedHashMap<>();
+            for (Entry e : valid) {
+                File root = e.file.getParentFile();
+                if (root == null) continue;
+                List<Entry> group = byRoot.get(root);
+                if (group == null) {
+                    group = new ArrayList<>();
+                    byRoot.put(root, group);
+                }
+                group.add(e);
+            }
+            for (Map.Entry<File, List<Entry>> group : byRoot.entrySet()) {
+                File root = group.getKey();
+                Map<String, Meta> meta = loadMeta(root);
+                boolean dirty = false;
+                for (Entry e : group.getValue()) {
+                    if (!fileExists(context, e.file) && meta.remove(e.file.getName()) != null) {
+                        dirty = true;
+                    }
+                }
+                if (dirty) saveMeta(root, meta);
+            }
+        }
+
+        int deleted = 0;
+        for (Entry e : valid) {
+            if (!fileExists(context, e.file)) deleted++;
+        }
+        return deleted;
     }
 
     /** Permanently removes everything in the bin. */
     public static void emptyBin(Context context) {
-        for (Entry e : entries(context)) deleteEntry(context, e);
+        deleteEntries(context, entries(context));
     }
 
     /** Removes entries older than the retention period. 0 days = keep all. */
@@ -557,33 +621,30 @@ public final class RecycleBin {
         int days = retentionDays(context);
         if (days <= 0) return 0;
         long cutoff = System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L;
-        int removed = 0;
+        List<Entry> expired = new ArrayList<>();
         for (Entry e : entries(context)) {
-            if (e.deletedAt > 0 && e.deletedAt < cutoff && deleteEntry(context, e)) removed++;
+            if (e.deletedAt > 0 && e.deletedAt < cutoff) expired.add(e);
         }
-        return removed;
+        return expired.isEmpty() ? 0 : deleteEntries(context, expired);
     }
 
-    /** Delete that works on root-owned paths through the elevated backend. */
+    /** Delete that uses the same native/parallel engine as permanent delete. */
     private static boolean deleteFile(Context context, File f) {
+        if (f == null) return true;
+        boolean elevatedOn = PrivilegeManager.Files.fileOpsOn(context);
         try {
-            if (f.delete()) return true;
+            PrivilegeManager.Files.deleteTree(context,
+                    Collections.singletonList(f.getAbsolutePath()), elevatedOn, null, null);
+            return elevatedOn
+                    ? !PrivilegeManager.Files.exists(context, f.getAbsolutePath())
+                    : !f.exists();
         } catch (Exception ignored) {
         }
-        if (f.isDirectory()) {
-            try {
-                if (deleteTree(f)) return true;
-            } catch (Exception ignored) {
-            }
-        }
         try {
-            if (PrivilegeManager.Files.fileOpsOn(context)) {
-                PrivilegeManager.Files.delete(context, f.getAbsolutePath(), true);
-                return !PrivilegeManager.Files.exists(context, f.getAbsolutePath());
-            }
+            if (FileUtils.deleteTreeParallel(f, null)) return true;
         } catch (Exception ignored) {
         }
-        return false;
+        return !f.exists();
     }
 
     private static boolean isDir(Context context, File f) {
@@ -632,13 +693,6 @@ public final class RecycleBin {
     }
 
     private static boolean deleteTree(File f) {
-        if (f == null || !f.exists()) return true;
-        File[] kids = f.isDirectory() ? f.listFiles() : null;
-        if (kids != null) {
-            for (File k : kids) {
-                if (!deleteTree(k)) return false;
-            }
-        }
-        return f.delete();
+        return FileUtils.deleteTreeParallel(f, null);
     }
 }

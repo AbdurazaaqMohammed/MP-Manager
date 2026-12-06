@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_encoding_reload_warning">إعادة التحميل من التخزين بالترميز المحدد؟ سيتم تجاهل التعديلات غير المحفوظة بعد نجاح فتح الملف.</string>
+    <string name="editor_encoding_reload_failed">تعذّر قراءة الملف بهذا الترميز. تم الاحتفاظ بالنص الحالي.</string>
+    <string name="editor_encoding_unrepresentable">لا يمكن الحفظ بصيغة %1$s: بعض الأحرف غير مدعومة فيه. اختر UTF-8 أو ترميزًا آخر. لم يتم تعديل الملف.</string>
+    <string name="editor_encoding_detection_hint">الاكتشاف مجرد تخمين للملفات التي لا تحتوي على BOM. «إعادة التحميل» تغيّر طريقة قراءة الملف الأصلي؛ أما «تعيين الترميز» فيغيّر صيغة الحفظ القادمة.</string>
+</resources>

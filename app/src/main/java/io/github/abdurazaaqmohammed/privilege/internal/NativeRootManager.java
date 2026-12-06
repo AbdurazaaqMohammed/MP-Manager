@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
+import io.github.abdurazaaqmohammed.privilege.api.NativeCopyException;
 import io.github.abdurazaaqmohammed.privilege.api.NativeDeleteException;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -14,6 +15,8 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import android.content.Context;
 import android.os.Build;
+import android.system.Os;
+import android.system.OsConstants;
 
 import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
@@ -207,6 +210,11 @@ public final class NativeRootManager {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /** Returns true when Shizuku is granted and {@code libmpio.so} can execute natively. */
+    public static boolean isShizukuNativeReady(Context context) {
+        return ShizukuShell.isGranted() && hasNativeBinary(context);
     }
 
     /**
@@ -710,6 +718,30 @@ public final class NativeRootManager {
         } catch (Exception ignored) {}
     }
 
+    private static void localSignal(String command) {
+        if (command == null || command.isEmpty()) return;
+        for (String clause : command.split(";")) {
+            String[] parts = clause.trim().split("\\s+");
+            int sig = 0;
+            int pid = -1;
+            for (String token : parts) {
+                if ("-STOP".equals(token)) sig = OsConstants.SIGSTOP;
+                else if ("-CONT".equals(token)) sig = OsConstants.SIGCONT;
+                else if ("-TERM".equals(token)) sig = OsConstants.SIGTERM;
+                else if ("-KILL".equals(token)) sig = OsConstants.SIGKILL;
+                else if (pid <= 1 && token.matches("\\d+")) {
+                    try { pid = Integer.parseInt(token); } catch (NumberFormatException ignored) {}
+                }
+            }
+            if (sig != 0 && pid > 1) {
+                try {
+                    Os.kill(pid, sig);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
     // ---- Batch & single transfers (Root + Shizuku) -------------------------
 
     public static boolean copy(Context context, String src, String dest,
@@ -805,34 +837,130 @@ public final class NativeRootManager {
         return delete(context, Collections.singletonList(path), callback, control);
     }
 
+    private static final class FastPublicDir {
+        final File dir;
+        final String canonicalPath;
+
+        FastPublicDir(File dir, String canonicalPath) {
+            this.dir = dir;
+            this.canonicalPath = canonicalPath;
+        }
+    }
+
+    private static String safeCanonical(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (Exception ignored) {
+            return file.getAbsolutePath();
+        }
+    }
+
     public static boolean delete(Context context, List<String> paths,
                                  ProgressCallback callback, TransferControl control) throws IOException {
         List<String> nativePaths = new ArrayList<>();
+        List<File> parallelFuseDirs = new ArrayList<>();
+        List<FastPublicDir> fastPublicDirs = new ArrayList<>();
         for (String path : paths) {
             if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
         }
         final long[] done = {0L};
+        FileUtils.TransferListener listener = new FileUtils.TransferListener() {
+            @Override public void onFile(File source, File destination) {
+                ++done[0];
+                if (callback != null) callback.onProgress(done[0], 0L, source.getPath());
+            }
+            @Override public void onBytes(long count) {}
+            @Override public void checkpoint() {
+                if (control != null) control.checkpoint();
+            }
+        };
+
         for (String path : paths) {
             if (control != null) control.checkpoint();
             File file = new File(path);
             if (SharedStorageCompat.canDeleteThroughApp(file)) {
-                // Removing a public file through /data/media bypasses FUSE's
-                // permanent dentry cache and breaks the next same-name creation.
-                FileUtils.TransferListener listener = new FileUtils.TransferListener() {
-                    @Override public void onFile(File source, File destination) {
-                        ++done[0];
-                        if (callback != null) callback.onProgress(done[0], 0L, source.getPath());
-                    }
-                    @Override public void onBytes(long count) {}
-                    @Override public void checkpoint() {
-                        if (control != null) control.checkpoint();
-                    }
-                };
-                if (!FileUtils.deleteTree(file, listener)) throw new NativeDeleteException("Cannot delete " + path);
+                if (!file.isDirectory() || FileUtils.isSymlink(file) || FileUtils.isSmallFlatDir(file)) {
+                    if (!FileUtils.deleteTree(file, listener)) throw new NativeDeleteException("Cannot delete " + path);
+                } else if (SharedStorageCompat.isPrimaryEmulatedPublicPath(file)) {
+                    // Empty via /data/media/0 first (avoiding blocking FUSE directory rename),
+                    // then remove the empty directory itself via FUSE rmdir.
+                    fastPublicDirs.add(new FastPublicDir(file, safeCanonical(file)));
+                } else {
+                    parallelFuseDirs.add(file);
+                }
             } else {
                 nativePaths.add(path);
             }
         }
+
+        if (!fastPublicDirs.isEmpty()) {
+            List<String> fastPaths = new ArrayList<>(fastPublicDirs.size());
+            for (FastPublicDir d : fastPublicDirs) fastPaths.add(d.dir.getAbsolutePath());
+            File fastList = null;
+            final long base = done[0];
+            final long[] fastProgress = {0L};
+            boolean fastCompleted = false;
+            try {
+                fastList = writePaths(context, fastPaths);
+                String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(getMpioPath(context))
+                        + " delete-contents --list " + ShellQuote.escapeShellArg(fastList.getPath());
+                Process process = new ProcessBuilder(RootManager.suCommandForFs(context, shellCmd))
+                        .redirectErrorStream(true).start();
+                NativeCopyProcess.runDelete(process, (files, bytes, item) -> {
+                    fastProgress[0] = files;
+                    if (callback != null) callback.onProgress(base + files, bytes, item);
+                }, control, command -> signal(context, command));
+                done[0] = base + fastProgress[0];
+                fastCompleted = true;
+            } catch (TransferCancelledException cancelled) {
+                for (FastPublicDir d : fastPublicDirs) {
+                    SharedStorageCompat.purgeMediaStoreTreeAsync(context, d.canonicalPath);
+                }
+                throw cancelled;
+            } catch (IOException unavailable) {
+                if (!(unavailable instanceof NativeDeleteException)
+                        && !(unavailable instanceof NativeCopyException)
+                        && fastProgress[0] == 0L) {
+                    // Root mpio never started: fall back cleanly to parallel FUSE deletion.
+                    for (FastPublicDir d : fastPublicDirs) {
+                        parallelFuseDirs.add(d.dir);
+                    }
+                } else {
+                    for (FastPublicDir d : fastPublicDirs) {
+                        SharedStorageCompat.purgeMediaStoreTreeAsync(context, d.canonicalPath);
+                    }
+                    if (unavailable instanceof NativeDeleteException) throw unavailable;
+                    throw new NativeDeleteException("Cannot continue deletion after " + (base + fastProgress[0]) + " entries", unavailable);
+                }
+            } finally {
+                if (fastList != null) fastList.delete();
+            }
+
+            if (fastCompleted) {
+                for (FastPublicDir d : fastPublicDirs) {
+                    if (control != null) control.checkpoint();
+                    boolean gone = d.dir.delete();
+                    if (!gone && d.dir.exists()) {
+                        gone = FileUtils.deleteTreeParallel(d.dir, null);
+                    }
+                    if (!gone && d.dir.exists()) {
+                        nativePaths.add(d.dir.getAbsolutePath());
+                    } else {
+                        done[0]++;
+                        if (callback != null) callback.onProgress(done[0], 0L, d.dir.getPath());
+                    }
+                    SharedStorageCompat.purgeMediaStoreTreeAsync(context, d.canonicalPath);
+                }
+            }
+        }
+
+        for (File dir : parallelFuseDirs) {
+            if (control != null) control.checkpoint();
+            if (!FileUtils.deleteTreeParallel(dir, listener)) {
+                throw new NativeDeleteException("Cannot delete " + dir.getAbsolutePath());
+            }
+        }
+
         if (nativePaths.isEmpty()) return true;
         File list = null;
         try {
@@ -852,6 +980,58 @@ public final class NativeRootManager {
         }
     }
 
+    public static boolean localDelete(Context context, List<String> paths,
+                                      ProgressCallback callback, TransferControl control) throws IOException {
+        if (paths == null || paths.isEmpty()) return true;
+        for (String path : paths) {
+            if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
+        }
+        final long[] done = {0L};
+        FileUtils.TransferListener listener = new FileUtils.TransferListener() {
+            @Override public void onFile(File source, File destination) {
+                ++done[0];
+                if (callback != null) callback.onProgress(done[0], 0L, source != null ? source.getPath() : "");
+            }
+            @Override public void onBytes(long count) {}
+            @Override public void checkpoint() {
+                if (control != null) control.checkpoint();
+            }
+        };
+
+        List<String> dirPaths = new ArrayList<>();
+        for (String path : paths) {
+            if (control != null) control.checkpoint();
+            File file = new File(path);
+            if (!file.isDirectory() || FileUtils.isSymlink(file) || FileUtils.isSmallFlatDir(file)) {
+                if (!FileUtils.deleteTree(file, listener)) throw new NativeDeleteException("Cannot delete " + path);
+            } else {
+                dirPaths.add(path);
+            }
+        }
+        if (dirPaths.isEmpty()) return true;
+
+        File list = null;
+        final long base = done[0];
+        final long[] nativeDone = {0L};
+        try {
+            list = writePaths(context, dirPaths);
+            Process process = new ProcessBuilder(getMpioPath(context), "delete", "--list", list.getPath())
+                    .redirectErrorStream(true).start();
+            return NativeCopyProcess.runDelete(process, (files, bytes, item) -> {
+                nativeDone[0] = files;
+                if (callback != null) callback.onProgress(base + files, bytes, item);
+            }, control, NativeRootManager::localSignal);
+        } catch (IOException unavailable) {
+            if (base > 0L || nativeDone[0] > 0L || unavailable instanceof NativeDeleteException) {
+                if (unavailable instanceof NativeDeleteException) throw unavailable;
+                throw new NativeDeleteException("Cannot continue deletion after " + (base + nativeDone[0]) + " entries", unavailable);
+            }
+            throw unavailable;
+        } finally {
+            if (list != null) list.delete();
+        }
+    }
+
     public static boolean shizukuDelete(Context context, List<String> paths,
                                         ProgressCallback callback, TransferControl control) throws IOException {
         if (paths == null || paths.isEmpty()) return true;
@@ -860,12 +1040,20 @@ public final class NativeRootManager {
             if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
         }
         File list = writePaths(context, paths);
+        final long[] nativeDone = {0L};
         try {
             String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(getMpioPath(context))
                     + " delete --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
             Process process = ShizukuShell.startInteractiveProcess(shellCmd);
-            return NativeCopyProcess.runDelete(process, callback == null ? null : callback::onProgress,
-                    control, NativeRootManager::shizukuSignal);
+            return NativeCopyProcess.runDelete(process, (files, bytes, item) -> {
+                nativeDone[0] = files;
+                if (callback != null) callback.onProgress(files, bytes, item);
+            }, control, NativeRootManager::shizukuSignal);
+        } catch (IOException unavailable) {
+            if (nativeDone[0] > 0L && !(unavailable instanceof NativeDeleteException)) {
+                throw new NativeDeleteException("Cannot continue deletion after " + nativeDone[0] + " entries", unavailable);
+            }
+            throw unavailable;
         } finally {
             list.delete();
         }

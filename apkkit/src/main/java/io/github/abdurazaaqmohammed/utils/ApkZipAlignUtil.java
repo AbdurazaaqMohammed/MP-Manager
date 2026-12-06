@@ -32,6 +32,9 @@ public final class ApkZipAlignUtil {
     private static final int SIG_LOCAL = 0x04034b50;
     private static final int SIG_CENTRAL = 0x02014b50;
     private static final int SIG_EOCD = 0x06054b50;
+    private static final long SIG_ZIP64_LOCATOR = 0x07064b50L;
+    private static final long SIG_ZIP64_EOCD = 0x06064b50L;
+    private static final int EXTRA_ZIP64 = 0x0001;
     private static final int SIG_DATA_DESC = 0x08074b50;
     private static final int FLAG_DESCRIPTOR = 0x08;
     private static final int FLAG_UTF8 = 0x800;
@@ -317,10 +320,15 @@ public final class ApkZipAlignUtil {
     }
 
     private static final class LocalHeader {
-        int flags, method, time, date;
+        int flags;
+        int method;
+        int time;
+        int date;
         int crc;
-        long compSize, uncompSize;
-        byte[] name, extra;
+        long compSize;
+        long uncompSize;
+        byte[] name;
+        byte[] extra;
         long headerLen;
     }
 
@@ -358,26 +366,128 @@ public final class ApkZipAlignUtil {
         return readU32(b, 0) == SIG_DATA_DESC ? 16 : 12;
     }
 
+    private static boolean startsWithSig(RandomAccessFile raf, long offset, long sig) throws IOException {
+        if (offset < 0 || offset + 4 > raf.length()) return false;
+        raf.seek(offset);
+        byte[] b = new byte[4];
+        raf.readFully(b);
+        return readU32(b, 0) == sig;
+    }
+
+    private static int findEocdOffset(RandomAccessFile raf, byte[] tail, long searchStart, int searchLen) throws IOException {
+        for (int i = searchLen - 22; i >= 0; i--) {
+            if (readU32(tail, i) != SIG_EOCD) continue;
+            int commentLen = readU16(tail, i + 20);
+            if (i + 22 + commentLen != searchLen) continue;
+            long cdCount = readU16(tail, i + 10);
+            long cdSize = readU32(tail, i + 12);
+            long cdOff = readU32(tail, i + 16);
+            if (cdCount == 0 || cdOff == 0xFFFFFFFFL || startsWithSig(raf, cdOff, SIG_CENTRAL)) {
+                return i;
+            }
+            long expectedCdOff = (searchStart + i) - cdSize;
+            if (expectedCdOff >= 0 && startsWithSig(raf, expectedCdOff, SIG_CENTRAL)) {
+                return i;
+            }
+        }
+        // Fallback when extra trailing bytes exist after EOCD comment (ignore fake SIG_EOCD inside comments)
+        for (int i = searchLen - 22; i >= 0; i--) {
+            if (readU32(tail, i) != SIG_EOCD) continue;
+            int commentLen = readU16(tail, i + 20);
+            if (i + 22 + commentLen > searchLen) continue;
+            long cdCount = readU16(tail, i + 10);
+            long cdSize = readU32(tail, i + 12);
+            long cdOff = readU32(tail, i + 16);
+            if (cdCount == 0 || cdOff == 0xFFFFFFFFL || startsWithSig(raf, cdOff, SIG_CENTRAL)) {
+                return i;
+            }
+            long expectedCdOff = (searchStart + i) - cdSize;
+            if (expectedCdOff >= 0 && startsWithSig(raf, expectedCdOff, SIG_CENTRAL)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void applyZip64ExtraIfNeeded(CDEntry e) {
+        boolean needUncomp = e.uncompSize == 0xFFFFFFFFL;
+        boolean needComp = e.compSize == 0xFFFFFFFFL;
+        boolean needOffset = e.localOffset == 0xFFFFFFFFL;
+        if (!needUncomp && !needComp && !needOffset) return;
+        byte[] extra = e.extra;
+        if (extra == null || extra.length < 4) return;
+        int pos = 0;
+        while (pos + 4 <= extra.length) {
+            int id = readU16(extra, pos);
+            int size = readU16(extra, pos + 2);
+            pos += 4;
+            if (pos + size > extra.length) break;
+            if (id == EXTRA_ZIP64) {
+                int p = pos;
+                if (needUncomp && p + 8 <= pos + size) {
+                    e.uncompSize = readU64(extra, p);
+                    p += 8;
+                }
+                if (needComp && p + 8 <= pos + size) {
+                    e.compSize = readU64(extra, p);
+                    p += 8;
+                }
+                if (needOffset && p + 8 <= pos + size) {
+                    e.localOffset = readU64(extra, p);
+                }
+                return;
+            }
+            pos += size;
+        }
+    }
+
     private static List<CDEntry> readCentralDirectory(File apk) throws IOException {
         try (RandomAccessFile raf = new RandomAccessFile(apk, "r")) {
             long fileLen = raf.length();
+            if (fileLen < 22) throw new IOException("EOCD not found (file too small)");
             long searchStart = Math.max(0, fileLen - (22 + 65535 + 256));
             int searchLen = (int) (fileLen - searchStart);
             byte[] tail = new byte[searchLen];
             raf.seek(searchStart);
             raf.readFully(tail);
-            int eocd = -1;
-            for (int i = searchLen - 22; i >= 0; i--) {
-                if (readU32(tail, i) == SIG_EOCD) {
-                    eocd = i;
-                    break;
-                }
-            }
-            if (eocd < 0) throw new IOException("EOCD not found (Zip64 unsupported)");
+            int eocd = findEocdOffset(raf, tail, searchStart, searchLen);
+            if (eocd < 0) throw new IOException("EOCD not found");
+            long eocdAbs = searchStart + eocd;
             long cdCount = readU16(tail, eocd + 10);
             long cdSize = readU32(tail, eocd + 12);
             long cdOff = readU32(tail, eocd + 16);
-            if (cdCount == 0xFFFF) throw new IOException("Zip64 unsupported");
+            long zip64EocdOff = -1L;
+            if ((cdCount == 0xFFFF || cdSize == 0xFFFFFFFFL || cdOff == 0xFFFFFFFFL) && eocdAbs >= 20) {
+                raf.seek(eocdAbs - 20);
+                byte[] loc = new byte[20];
+                raf.readFully(loc);
+                if (readU32(loc, 0) != SIG_ZIP64_LOCATOR) {
+                    throw new IOException("Zip64 locator missing");
+                }
+                zip64EocdOff = readU64(loc, 8);
+                if (zip64EocdOff < 0 || zip64EocdOff + 56 > fileLen) {
+                    throw new IOException("Bad Zip64 EOCD offset");
+                }
+                raf.seek(zip64EocdOff);
+                byte[] z64 = new byte[56];
+                raf.readFully(z64);
+                if (readU32(z64, 0) != SIG_ZIP64_EOCD) {
+                    throw new IOException("Bad Zip64 EOCD header");
+                }
+                cdCount = readU64(z64, 32);
+                cdSize = readU64(z64, 40);
+                cdOff = readU64(z64, 48);
+            }
+            long cdEnd = zip64EocdOff >= 0 ? zip64EocdOff : eocdAbs;
+            long expectedCdOff = cdEnd - cdSize;
+            long delta = expectedCdOff - cdOff;
+            long offsetDelta = 0L;
+            if (cdCount > 0 && !startsWithSig(raf, cdOff, SIG_CENTRAL)) {
+                if (delta != 0 && expectedCdOff >= 0 && startsWithSig(raf, expectedCdOff, SIG_CENTRAL)) {
+                    cdOff = expectedCdOff;
+                    offsetDelta = delta;
+                }
+            }
             List<CDEntry> list = new ArrayList<>((int) Math.min(cdCount, 100000));
             long pos = cdOff;
             for (long i = 0; i < cdCount; i++) {
@@ -407,6 +517,13 @@ public final class ApkZipAlignUtil {
                 raf.readFully(e.extra);
                 e.comment = new byte[commentLen];
                 raf.readFully(e.comment);
+                applyZip64ExtraIfNeeded(e);
+                if (offsetDelta != 0) {
+                    e.localOffset += offsetDelta;
+                } else if (delta > 0 && !startsWithSig(raf, e.localOffset, SIG_LOCAL)
+                        && startsWithSig(raf, e.localOffset + delta, SIG_LOCAL)) {
+                    e.localOffset += delta;
+                }
                 String nm = e.name();
                 e.isDir = nm.endsWith("/");
                 pos = pos + 46 + nameLen + extraLen + commentLen;
@@ -420,16 +537,18 @@ public final class ApkZipAlignUtil {
     private static byte[] readArchiveComment(File apk) throws IOException {
         try (RandomAccessFile raf = new RandomAccessFile(apk, "r")) {
             long fileLen = raf.length();
+            if (fileLen < 22) return new byte[0];
             long searchStart = Math.max(0, fileLen - (22 + 65535 + 256));
             int searchLen = (int) (fileLen - searchStart);
             byte[] tail = new byte[searchLen];
             raf.seek(searchStart);
             raf.readFully(tail);
-            for (int i = searchLen - 22; i >= 0; i--) {
-                if (readU32(tail, i) == SIG_EOCD) {
-                    int commentLen = readU16(tail, i + 20);
+            int eocd = findEocdOffset(raf, tail, searchStart, searchLen);
+            if (eocd >= 0) {
+                int commentLen = Math.min(readU16(tail, eocd + 20), searchLen - (eocd + 22));
+                if (commentLen > 0) {
                     byte[] comment = new byte[commentLen];
-                    System.arraycopy(tail, i + 22, comment, 0, commentLen);
+                    System.arraycopy(tail, eocd + 22, comment, 0, commentLen);
                     return comment;
                 }
             }
@@ -805,6 +924,10 @@ public final class ApkZipAlignUtil {
     private static long readU32(byte[] b, int off) {
         return ((b[off] & 0xFFL)) | ((b[off + 1] & 0xFFL) << 8)
                 | ((b[off + 2] & 0xFFL) << 16) | ((b[off + 3] & 0xFFL) << 24);
+    }
+
+    private static long readU64(byte[] b, int off) {
+        return (readU32(b, off)) | (readU32(b, off + 4) << 32);
     }
 
     private static void writeU16(OutputStream out, int v) throws IOException {

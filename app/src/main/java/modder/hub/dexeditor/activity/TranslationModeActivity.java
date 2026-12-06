@@ -68,9 +68,13 @@ import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.feature.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
+import io.github.abdurazaaqmohammed.feature.translation.TranslationBottomBarShortcuts;
+import io.github.abdurazaaqmohammed.feature.translation.TranslationNoiseFilter;
+import io.github.abdurazaaqmohammed.feature.translation.TranslationPlaceholderChecker;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
@@ -112,6 +116,8 @@ public class TranslationModeActivity extends BaseActivity {
     private static final String PREF_AT_ENDPOINT = "at_endpoint";
     private static final String PREF_AT_MODEL = "at_model";
     private static final String PREF_AT_DICTIONARY = "at_dictionary";
+    private static final String PREF_SKIP_FORMAT_CHECK_PROMPT = "translation_skip_format_check_prompt";
+    private static final String PREF_FILTER_NON_TRANSLATABLE = "translation_filter_non_translatable";
     private static final int REQUEST_AUTO_TRANSLATE = 4242;
 
     private List<String> dexPaths;
@@ -130,7 +136,9 @@ public class TranslationModeActivity extends BaseActivity {
     private ClassTree classTree;
     private DexEditorSession session;
     private TranslationViewState retainedView;
+    private final List<String> allLoadedOriginals = new ArrayList<>();
     private final List<String> originals = new ArrayList<>();
+    private boolean filterNonTranslatable = true;
     private StringAdapter adapter;
     private String lastTapped;
     private String language = "en";
@@ -163,6 +171,8 @@ public class TranslationModeActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_translation_mode);
+        filterNonTranslatable = getSharedPreferences("translation_prefs", 0)
+                .getBoolean(PREF_FILTER_NON_TRANSLATABLE, true);
 
         Intent launch = getIntent();
         dexPaths = launch.getStringArrayListExtra("SelectedDexFiles");
@@ -231,8 +241,9 @@ public class TranslationModeActivity extends BaseActivity {
         list.setAdapter(adapter);
 
         // Bottom bar order: select all > invert selection > auto translate >
-        // jump to string > untranslated filter. Long-press shows descriptions.
-        bindBottomButton(R.id.btn_select_all, R.string.translation_select_all,
+        // jump to string > untranslated filter. Long-press actions are user-customizable.
+        bindBottomButton(R.id.btn_select_all, TranslationBottomBarShortcuts.SLOT_SELECT_ALL,
+                R.string.translation_select_all,
                 v -> {
                     if (adapter.isSelectionMode()
                             && adapter.getSelected().size() >= displayedCount()) {
@@ -241,15 +252,20 @@ public class TranslationModeActivity extends BaseActivity {
                         adapter.selectAll();
                     }
                 });
-        bindBottomButton(R.id.btn_invert, R.string.translation_invert,
+        bindBottomButton(R.id.btn_invert, TranslationBottomBarShortcuts.SLOT_INVERT,
+                R.string.translation_invert,
                 v -> adapter.invertSelection());
-        bindBottomButton(R.id.btn_translate, R.string.translation_auto,
+        bindBottomButton(R.id.btn_translate, TranslationBottomBarShortcuts.SLOT_TRANSLATE,
+                R.string.translation_auto,
                 v -> showAutoTranslateDialog());
-        bindBottomButton(R.id.btn_jump, R.string.translation_jump,
+        bindBottomButton(R.id.btn_jump, TranslationBottomBarShortcuts.SLOT_JUMP,
+                R.string.translation_jump,
                 v -> showJumpDialog());
-        bindBottomButton(R.id.btn_untranslated, R.string.translation_show_untranslated,
+        bindBottomButton(R.id.btn_untranslated, TranslationBottomBarShortcuts.SLOT_UNTRANSLATED,
+                R.string.translation_show_untranslated,
                 v -> {
                     StringAdapter.FilterSpec spec = adapter.getCurrentSpec();
+                    spec.whitelist = null;
                     spec.status = spec.status == 2 ? 0 : 2;
                     spec.active = spec.status != 0
                             || (spec.query != null && !spec.query.isEmpty());
@@ -298,6 +314,7 @@ public class TranslationModeActivity extends BaseActivity {
                 standaloneArscData,
                 jsonDocument,
                 jsonTempPath,
+                new ArrayList<>(allLoadedOriginals),
                 new ArrayList<>(originals),
                 mod,
                 base,
@@ -314,14 +331,19 @@ public class TranslationModeActivity extends BaseActivity {
         if (parked.jsonDocument != null) jsonDocument = parked.jsonDocument;
         if (parked.language != null) language = parked.language;
         else if (retainedView != null && retainedView.language != null) language = retainedView.language;
-        originals.clear();
-        originals.addAll(parked.originals);
+        allLoadedOriginals.clear();
+        if (parked.allLoadedOriginals != null && !parked.allLoadedOriginals.isEmpty()) {
+            allLoadedOriginals.addAll(parked.allLoadedOriginals);
+        } else {
+            allLoadedOriginals.addAll(parked.originals);
+        }
         adapter.setCountEmptyAsTranslated(!isArscMode());
         adapter.setBaselineTranslations(parked.baselineTranslations);
         adapter.loadTranslations(parked.translations);
         if (retainedView != null && !retainedView.translations.isEmpty()) {
             adapter.applyTranslations(retainedView.translations);
         }
+        rebuildFilteredOriginals();
         StringAdapter.FilterSpec specToRestore = parked.filterSpec != null
                 ? copyFilterSpec(parked.filterSpec)
                 : (retainedView != null ? copyFilterSpec(retainedView.filterSpec) : null);
@@ -330,7 +352,6 @@ public class TranslationModeActivity extends BaseActivity {
         }
         dirty = parked.dirty;
         loaded = parked.loaded && !originals.isEmpty();
-        adapter.refresh();
         int scrollPos = parked.scrollPos >= 0 ? parked.scrollPos
                 : (retainedView != null ? retainedView.scrollPos : -1);
         if (scrollPos >= 0 && scrollPos < adapter.getItemCount()) {
@@ -346,6 +367,7 @@ public class TranslationModeActivity extends BaseActivity {
         final ArscData standaloneArscData;
         final JsonTranslationEngine.Document jsonDocument;
         final String jsonTempPath;
+        final List<String> allLoadedOriginals;
         final List<String> originals;
         final Map<String, String> translations;
         final Map<String, String> baselineTranslations;
@@ -359,6 +381,7 @@ public class TranslationModeActivity extends BaseActivity {
                                    ArscData standaloneArscData,
                                    JsonTranslationEngine.Document jsonDocument,
                                    String jsonTempPath,
+                                   List<String> allLoadedOriginals,
                                    List<String> originals,
                                    Map<String, String> translations,
                                    Map<String, String> baselineTranslations,
@@ -371,6 +394,7 @@ public class TranslationModeActivity extends BaseActivity {
             this.standaloneArscData = standaloneArscData;
             this.jsonDocument = jsonDocument;
             this.jsonTempPath = jsonTempPath;
+            this.allLoadedOriginals = allLoadedOriginals;
             this.originals = originals;
             this.translations = translations;
             this.baselineTranslations = baselineTranslations;
@@ -390,6 +414,7 @@ public class TranslationModeActivity extends BaseActivity {
                 } catch (Exception ignored) {
                 }
             }
+            allLoadedOriginals.clear();
             originals.clear();
             translations.clear();
             baselineTranslations.clear();
@@ -400,13 +425,127 @@ public class TranslationModeActivity extends BaseActivity {
         return adapter.getItemCount();
     }
 
-    private void bindBottomButton(int id, int descRes, View.OnClickListener click) {
+    private void bindBottomButton(int id, String slotKey, int descRes, View.OnClickListener click) {
         View button = findViewById(id);
         button.setOnClickListener(click);
         button.setOnLongClickListener(v -> {
-            Extensions.showMessage(this, getString(descRes));
+            Haptics.perform(v, Haptics.Event.LONG_PRESS);
+            executeBottomBarLongPress(slotKey, descRes);
             return true;
         });
+    }
+
+    private void executeBottomBarLongPress(String slotKey, int defaultDescRes) {
+        String action = TranslationBottomBarShortcuts.getAction(this, slotKey);
+        switch (action) {
+            case TranslationBottomBarShortcuts.ACTION_SAVE -> saveTranslations();
+            case TranslationBottomBarShortcuts.ACTION_SAVE_DICTIONARY -> saveDictionary();
+            case TranslationBottomBarShortcuts.ACTION_DICTIONARY_MANAGER -> showDictionaryManager(false);
+            case TranslationBottomBarShortcuts.ACTION_FILTER -> showFilterDialog();
+            case TranslationBottomBarShortcuts.ACTION_REPLACE -> showReplaceDialog();
+            case TranslationBottomBarShortcuts.ACTION_CHECK -> showCheckDialog();
+            case TranslationBottomBarShortcuts.ACTION_LANGUAGE -> showLanguageDialog();
+            case TranslationBottomBarShortcuts.ACTION_MINIMIZE ->
+                    MinimizedEditors.minimize(this, getMinimizeTitle());
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_FILTER -> {
+                adapter.applyFilter(new StringAdapter.FilterSpec());
+                toast(R.string.translation_showing_all);
+            }
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_SELECTION -> adapter.clearSelection();
+            case TranslationBottomBarShortcuts.ACTION_JUMP_FIRST_UNTRANSLATED -> jumpToFirstUntranslated();
+            case TranslationBottomBarShortcuts.ACTION_TOGGLE_NOISE_FILTER -> toggleNoiseFilter();
+            case TranslationBottomBarShortcuts.ACTION_CUSTOMIZE -> showBottomBarLongPressDialog();
+            case TranslationBottomBarShortcuts.ACTION_EXIT -> confirmExit();
+            default -> Extensions.showMessage(this, getString(defaultDescRes));
+        }
+    }
+
+    private void jumpToFirstUntranslated() {
+        for (String s : originals) {
+            if (!adapter.hasTranslation(s)) {
+                int displayed = adapter.displayedIndexOf(s);
+                if (displayed < 0) {
+                    adapter.applyFilter(new StringAdapter.FilterSpec());
+                    displayed = adapter.displayedIndexOf(s);
+                }
+                int index = indexOf(s);
+                if (displayed >= 0) list.scrollToPosition(displayed);
+                if (index >= 0) showEditDialog(index);
+                return;
+            }
+        }
+        toast(R.string.translation_all_translated);
+    }
+
+    private String bottomSlotLabel(String slotKey) {
+        return switch (slotKey) {
+            case TranslationBottomBarShortcuts.SLOT_SELECT_ALL -> getString(R.string.translation_select_all);
+            case TranslationBottomBarShortcuts.SLOT_INVERT -> getString(R.string.translation_invert);
+            case TranslationBottomBarShortcuts.SLOT_TRANSLATE -> getString(R.string.translation_auto);
+            case TranslationBottomBarShortcuts.SLOT_JUMP -> getString(R.string.translation_jump);
+            case TranslationBottomBarShortcuts.SLOT_UNTRANSLATED -> getString(R.string.translation_show_untranslated);
+            default -> slotKey;
+        };
+    }
+
+    private String bottomActionLabel(String actionId) {
+        return switch (actionId) {
+            case TranslationBottomBarShortcuts.ACTION_SAVE -> getString(R.string.save);
+            case TranslationBottomBarShortcuts.ACTION_SAVE_DICTIONARY -> getString(R.string.translation_save_dictionary);
+            case TranslationBottomBarShortcuts.ACTION_DICTIONARY_MANAGER -> getString(R.string.translation_dictionary_manager);
+            case TranslationBottomBarShortcuts.ACTION_FILTER -> getString(R.string.filter);
+            case TranslationBottomBarShortcuts.ACTION_REPLACE -> getString(R.string.replace);
+            case TranslationBottomBarShortcuts.ACTION_CHECK -> getString(R.string.translation_check);
+            case TranslationBottomBarShortcuts.ACTION_LANGUAGE -> getString(R.string.translation_language);
+            case TranslationBottomBarShortcuts.ACTION_MINIMIZE -> getString(R.string.minimize);
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_FILTER -> getString(R.string.translation_lp_action_clear_filter);
+            case TranslationBottomBarShortcuts.ACTION_CLEAR_SELECTION -> getString(R.string.translation_lp_action_clear_selection);
+            case TranslationBottomBarShortcuts.ACTION_JUMP_FIRST_UNTRANSLATED -> getString(R.string.translation_jump_first);
+            case TranslationBottomBarShortcuts.ACTION_TOGGLE_NOISE_FILTER -> getString(R.string.translation_filter_non_translatable);
+            case TranslationBottomBarShortcuts.ACTION_CUSTOMIZE -> getString(R.string.translation_customize_long_press);
+            case TranslationBottomBarShortcuts.ACTION_EXIT -> getString(R.string.exit);
+            default -> getString(R.string.translation_lp_action_hint);
+        };
+    }
+
+    private void showBottomBarLongPressDialog() {
+        List<String> slots = TranslationBottomBarShortcuts.allSlots();
+        CharSequence[] rows = new CharSequence[slots.size()];
+        for (int i = 0; i < slots.size(); i++) {
+            String slot = slots.get(i);
+            String currentAction = TranslationBottomBarShortcuts.getAction(this, slot);
+            rows[i] = bottomSlotLabel(slot) + "\n\u21B3 " + bottomActionLabel(currentAction);
+        }
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.translation_customize_long_press)
+                .setItems(rows, (d, which) -> showPickBottomBarActionDialog(slots.get(which)))
+                .setNeutralButton(R.string.reset, (d, w) -> {
+                    TranslationBottomBarShortcuts.resetAll(this);
+                    toast(R.string.translation_lp_reset_done);
+                    showBottomBarLongPressDialog();
+                })
+                .setPositiveButton(R.string.close, null));
+    }
+
+    private void showPickBottomBarActionDialog(String slotKey) {
+        List<String> actions = TranslationBottomBarShortcuts.allActions();
+        String current = TranslationBottomBarShortcuts.getAction(this, slotKey);
+        int checked = 0;
+        CharSequence[] labels = new CharSequence[actions.size()];
+        for (int i = 0; i < actions.size(); i++) {
+            String act = actions.get(i);
+            labels[i] = bottomActionLabel(act);
+            if (act.equals(current)) checked = i;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(bottomSlotLabel(slotKey))
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    TranslationBottomBarShortcuts.setAction(this, slotKey, actions.get(which));
+                    dialog.dismiss();
+                    showBottomBarLongPressDialog();
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog())
+                .show();
     }
 
     private boolean onMenuItem(@NonNull MenuItem item) {
@@ -423,6 +562,9 @@ public class TranslationModeActivity extends BaseActivity {
         } else if (id == R.id.action_filter) {
             showFilterDialog();
             return true;
+        } else if (id == R.id.action_filter_non_translatable) {
+            toggleNoiseFilter();
+            return true;
         } else if (id == R.id.action_replace) {
             showReplaceDialog();
             return true;
@@ -431,6 +573,9 @@ public class TranslationModeActivity extends BaseActivity {
             return true;
         } else if (id == R.id.action_language) {
             showLanguageDialog();
+            return true;
+        } else if (id == R.id.action_bottom_bar_long_press) {
+            showBottomBarLongPressDialog();
             return true;
         } else if (id == R.id.action_exit) {
             confirmExit();
@@ -448,6 +593,15 @@ public class TranslationModeActivity extends BaseActivity {
                     () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         }
         return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(@NonNull Menu menu) {
+        MenuItem filterNoiseItem = menu.findItem(R.id.action_filter_non_translatable);
+        if (filterNoiseItem != null) {
+            filterNoiseItem.setChecked(filterNonTranslatable);
+        }
+        return super.onPrepareOptionsMenu(menu);
     }
 
     @Override
@@ -504,6 +658,7 @@ public class TranslationModeActivity extends BaseActivity {
         copy.regex = src.regex;
         copy.exact = src.exact;
         copy.active = src.active;
+        copy.whitelist = src.whitelist == null ? null : new java.util.LinkedHashSet<>(src.whitelist);
         return copy;
     }
 
@@ -619,9 +774,47 @@ public class TranslationModeActivity extends BaseActivity {
         });
     }
 
-    private void applyLoadedStrings(List<String> strings, int emptyErrorRes) {
+    private TranslationNoiseFilter.Mode currentNoiseMode() {
+        if (isArscMode()) return TranslationNoiseFilter.Mode.ARSC;
+        if (isJsonMode()) return TranslationNoiseFilter.Mode.JSON;
+        return TranslationNoiseFilter.Mode.DEX;
+    }
+
+    private void rebuildFilteredOriginals() {
         originals.clear();
-        originals.addAll(strings);
+        if (filterNonTranslatable) {
+            originals.addAll(TranslationNoiseFilter.filter(
+                    allLoadedOriginals, currentNoiseMode(), adapter::hasTranslation));
+            if (originals.isEmpty() && !allLoadedOriginals.isEmpty()) {
+                originals.addAll(allLoadedOriginals);
+            }
+        } else {
+            originals.addAll(allLoadedOriginals);
+        }
+        adapter.refresh();
+        if (getSupportActionBar() != null && !adapter.isSelectionMode()) {
+            getSupportActionBar().setSubtitle(adapter.getTranslatedCount() + "/" + originals.size());
+        }
+    }
+
+    private void toggleNoiseFilter() {
+        filterNonTranslatable = !filterNonTranslatable;
+        getSharedPreferences("translation_prefs", 0).edit()
+                .putBoolean(PREF_FILTER_NON_TRANSLATABLE, filterNonTranslatable)
+                .apply();
+        rebuildFilteredOriginals();
+        invalidateOptionsMenu();
+        if (filterNonTranslatable) {
+            int hidden = Math.max(0, allLoadedOriginals.size() - originals.size());
+            toast(getString(R.string.translation_noise_filter_on, hidden));
+        } else {
+            toast(getString(R.string.translation_noise_filter_off, originals.size()));
+        }
+    }
+
+    private void applyLoadedStrings(List<String> strings, int emptyErrorRes) {
+        allLoadedOriginals.clear();
+        allLoadedOriginals.addAll(strings);
         if (retainedView != null) {
             if (retainedView.language != null && !retainedView.language.isEmpty()) {
                 language = retainedView.language;
@@ -633,11 +826,10 @@ public class TranslationModeActivity extends BaseActivity {
         } else {
             dirty = false;
         }
-        loaded = !strings.isEmpty();
+        rebuildFilteredOriginals();
+        loaded = !allLoadedOriginals.isEmpty();
         if (retainedView != null && retainedView.filterSpec != null && retainedView.filterSpec.active) {
             adapter.applyFilter(copyFilterSpec(retainedView.filterSpec));
-        } else {
-            adapter.refresh();
         }
         if (retainedView != null && retainedView.scrollPos >= 0
                 && retainedView.scrollPos < adapter.getItemCount()) {
@@ -647,7 +839,7 @@ public class TranslationModeActivity extends BaseActivity {
             getSupportActionBar().setSubtitle(
                     adapter.getTranslatedCount() + "/" + originals.size());
         }
-        if (strings.isEmpty()) {
+        if (allLoadedOriginals.isEmpty()) {
             showError(getString(emptyErrorRes));
         } else {
             EditorLongPressHints.showIfNeeded(this, "translation_mode", R.string.translation_mode,
@@ -1129,6 +1321,7 @@ public class TranslationModeActivity extends BaseActivity {
                     autoTranslateActive = false;
                     if (!cancelled) {
                         toast(getString(R.string.translation_auto_finished, done));
+                        maybePromptFormatCheckAfterAutoTranslate();
                     }
                 });
             } catch (Exception e) {
@@ -1192,6 +1385,7 @@ public class TranslationModeActivity extends BaseActivity {
             if (autoTranslateDialog != null) autoTranslateDialog.dismiss();
             autoTranslateActive = false;
             toast(getString(R.string.translation_dict_auto_finished, finalMatched, totalCount));
+            maybePromptFormatCheckAfterAutoTranslate();
         });
     }
 
@@ -1231,6 +1425,28 @@ public class TranslationModeActivity extends BaseActivity {
             }
             return;
         }
+        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        if (!prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) {
+            TranslationPlaceholderChecker.CheckReport report =
+                    TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
+            if (!report.isEmpty()) {
+                DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.translation_check)
+                        .setMessage(getString(R.string.translation_check_save_warning, report.issues.size()))
+                        .setPositiveButton(R.string.translation_check, (d, w) -> showCheckDialog())
+                        .setNeutralButton(R.string.translation_never_show, (d, w) -> {
+                            prefs.edit().putBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, true).apply();
+                            performSaveTranslations(changes);
+                        })
+                        .setNegativeButton(R.string.translation_save_anyway,
+                                (d, w) -> performSaveTranslations(changes)));
+                return;
+            }
+        }
+        performSaveTranslations(changes);
+    }
+
+    private void performSaveTranslations(Map<String, String> changes) {
         if (isArscMode()) {
             saveArscTranslations(changes);
             return;
@@ -1785,56 +2001,98 @@ public class TranslationModeActivity extends BaseActivity {
     // check / language / jump
     // ------------------------------------------------------------------
 
-    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile(
-            "%(\\d+\\$)?[-#+ 0,(]*\\d*(\\.\\d+)?[bBhHsScCdoxXeEfgGaAtT]");
-
-    private static Map<String, Integer> countPlaceholders(String text) {
-        Map<String, Integer> counts = new LinkedHashMap<>();
-        if (text == null || text.indexOf('%') < 0) return counts;
-        Matcher m = PLACEHOLDER_PATTERN.matcher(text.replace("%%", ""));
-        while (m.find()) {
-            String token = m.group().toLowerCase(Locale.ROOT);
-            counts.put(token, counts.getOrDefault(token, 0) + 1);
+    private Map<String, String> collectTranslatedMap() {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (String original : originals) {
+            if (adapter.hasTranslation(original)) {
+                map.put(original, adapter.getPendingValue(original));
+            }
         }
-        return counts;
+        return map;
+    }
+
+    private void applyPlaceholderErrorFilter(java.util.Set<String> errorOriginals) {
+        StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
+        spec.whitelist = errorOriginals;
+        spec.active = true;
+        adapter.applyFilter(spec);
+        if (list != null) list.scrollToPosition(0);
+        toast(getString(R.string.translation_showing_format_errors, errorOriginals.size()));
+    }
+
+    private void maybePromptFormatCheckAfterAutoTranslate() {
+        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        if (prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) return;
+        TranslationPlaceholderChecker.CheckReport report =
+                TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());
+        if (report.isEmpty()) return;
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.translation_check)
+                .setMessage(getString(R.string.translation_check_prompt_message, report.issues.size()))
+                .setNeutralButton(R.string.translation_never_show, (d, w) ->
+                        prefs.edit().putBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, true).apply())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> showCheckDialog()));
     }
 
     private void showCheckDialog() {
         int total = originals.size();
         int translated = 0;
-        int placeholderMismatches = 0;
         String firstUntranslated = null;
+        Map<String, String> translatedMap = new LinkedHashMap<>();
         for (String original : originals) {
             if (adapter.hasTranslation(original)) {
                 translated++;
-                String val = adapter.getPendingValue(original);
-                if (!countPlaceholders(original).equals(countPlaceholders(val))) {
-                    placeholderMismatches++;
-                }
+                translatedMap.put(original, adapter.getPendingValue(original));
             } else if (firstUntranslated == null) {
                 firstUntranslated = original;
             }
         }
+        TranslationPlaceholderChecker.CheckReport report =
+                TranslationPlaceholderChecker.checkAll(originals, translatedMap);
+        int placeholderMismatches = report.issues.size();
+        int autoFixable = report.autoFixableCount();
         final String jumpTarget = firstUntranslated;
         String message = getString(R.string.translation_check_message, total, translated, total - translated);
         if (placeholderMismatches > 0) {
             message += "\n" + getString(R.string.translation_check_placeholders, placeholderMismatches);
+            if (autoFixable > 0) {
+                message += "\n" + getString(R.string.translation_check_auto_fixable, autoFixable);
+            }
         }
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translation_check)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null);
-        if (jumpTarget != null) {
-            builder.setNeutralButton(R.string.translation_jump_first, (d, w) -> {
-                int displayed = adapter.displayedIndexOf(jumpTarget);
-                if (displayed < 0) {
-                    adapter.applyFilter(new StringAdapter.FilterSpec());
-                    displayed = adapter.displayedIndexOf(jumpTarget);
-                }
-                int index = indexOf(jumpTarget);
-                if (displayed >= 0) list.scrollToPosition(displayed);
-                if (index >= 0) showEditDialog(index);
-            });
+                .setMessage(message);
+        if (placeholderMismatches > 0) {
+            builder.setPositiveButton(R.string.translation_check_show_errors,
+                    (d, w) -> applyPlaceholderErrorFilter(report.errorOriginals()));
+            if (autoFixable > 0) {
+                builder.setNeutralButton(R.string.translation_check_auto_fix, (d, w) -> {
+                    Map<String, String> fixes = report.autoFixes();
+                    adapter.applyTranslations(fixes);
+                    dirty = true;
+                    toast(getString(R.string.translation_check_auto_fixed, fixes.size()));
+                    if (TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap())
+                            .issues.size() > 0) {
+                        showCheckDialog();
+                    }
+                });
+            }
+            builder.setNegativeButton(R.string.close, null);
+        } else {
+            builder.setPositiveButton(android.R.string.ok, null);
+            if (jumpTarget != null) {
+                builder.setNeutralButton(R.string.translation_jump_first, (d, w) -> {
+                    int displayed = adapter.displayedIndexOf(jumpTarget);
+                    if (displayed < 0) {
+                        adapter.applyFilter(new StringAdapter.FilterSpec());
+                        displayed = adapter.displayedIndexOf(jumpTarget);
+                    }
+                    int index = indexOf(jumpTarget);
+                    if (displayed >= 0) list.scrollToPosition(displayed);
+                    if (index >= 0) showEditDialog(index);
+                });
+            }
         }
         DialogUtil.showHorizontal(builder);
     }

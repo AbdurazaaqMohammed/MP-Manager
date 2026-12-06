@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-
+import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.database.Cursor;
@@ -62,6 +63,62 @@ final public class SharedStorageCompat {
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    /**
+     * True when {@code file} lives inside a public folder on primary external
+     * storage (excluding the storage root itself, {@code Android/data}, {@code Android/obb},
+     * and secondary SD volumes), where a FUSE rename + Root {@code /data/media/0}
+     * delete avoids per-file FUSE IPC latency without leaving orphan dentries.
+     */
+    public static boolean isPrimaryEmulatedPublicPath(File file) {
+        if (!canDeleteThroughApp(file)) return false;
+        try {
+            String path = file.getCanonicalPath();
+            String primary = Environment.getExternalStorageDirectory().getCanonicalPath() + "/";
+            return path.startsWith(primary) && path.length() > primary.length();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    static String escapeSqlLike(String value) {
+        if (value == null || value.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '\\' || c == '%' || c == '_') sb.append('\\');
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Best-effort asynchronous MediaStore cleanup after Root deletes the contents
+     * of a public directory through {@code /data/media/0} without triggering
+     * blocking FUSE SQLite renames.
+     */
+    public static void purgeMediaStoreTreeAsync(Context context, String canonicalPath) {
+        if (context == null || Build.VERSION.SDK_INT < 29 || canonicalPath == null || canonicalPath.isEmpty()) {
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            try {
+                String primaryPrefix = Environment.getExternalStorageDirectory().getCanonicalPath() + "/";
+                if (!canonicalPath.startsWith(primaryPrefix) || canonicalPath.length() <= primaryPrefix.length()) {
+                    return;
+                }
+                ContentResolver cr = appContext.getContentResolver();
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String escaped = escapeSqlLike(canonicalPath);
+                cr.delete(collection,
+                        MediaStore.MediaColumns.DATA + "=? OR "
+                                + MediaStore.MediaColumns.DATA + " LIKE ? ESCAPE '\\'",
+                        new String[]{canonicalPath, escaped + "/%"});
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     /**

@@ -64,6 +64,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentIO;
 
 import java.io.Writer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -1085,23 +1086,40 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 }
             }
             TextFileEncoding encoding = forcedEncoding != null ? forcedEncoding : TextFileEncoding.detect(bis);
-            try (Reader reader = new FilterReader(encoding.reader(bis)) {
-                @Override public int read(char[] buffer, int offset, int count) throws IOException {
-                    if (tab.loadToken != token || isDestroyed()) throw new InterruptedIOException();
-                    return super.read(buffer, offset, count);
+            try {
+                return readStreamAsContent(bis, encoding, true, tab, token);
+            } catch (CharacterCodingException strictFailure) {
+                if (forcedEncoding != null) return null;
+                try (InputStream rawRetry = isFromFile ? FileUtils.getInputStream(tab.file)
+                        : getContentResolver().openInputStream(tab.fileUri);
+                     BufferedInputStream bisRetry = rawRetry instanceof BufferedInputStream
+                             ? (BufferedInputStream) rawRetry : new BufferedInputStream(rawRetry, 65536)) {
+                    return readStreamAsContent(bisRetry, encoding, false, tab, token);
+                } catch (Exception ignored) {
+                    return null;
                 }
-            }) {
-                // Sora's streaming reader preserves CRLF/CR/LF and the final newline,
-                // builds the line model off-thread, and avoids a second full-file String.
-                Content result = ContentIO.createFrom(reader);
-                if (tab.loadToken != token) return null;
-                tab.textEncoding = encoding;
-                return result;
             } catch (Exception e) {
                 return null;
             }
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private Content readStreamAsContent(BufferedInputStream bis, TextFileEncoding encoding,
+            boolean strict, EditorTab tab, int token) throws IOException {
+        try (Reader reader = new FilterReader(encoding.reader(bis, strict)) {
+            @Override public int read(char[] buffer, int offset, int count) throws IOException {
+                if (tab.loadToken != token || isDestroyed()) throw new InterruptedIOException();
+                return super.read(buffer, offset, count);
+            }
+        }) {
+            // Sora's streaming reader preserves CRLF/CR/LF and the final newline,
+            // builds the line model off-thread, and avoids a second full-file String.
+            Content result = ContentIO.createFrom(reader);
+            if (tab.loadToken != token) return null;
+            tab.textEncoding = encoding;
+            return result;
         }
     }
 

@@ -27,4 +27,5 @@ dependencies {
     implementation 'org.bouncycastle:bcprov-jdk18on:1.86'
     implementation 'org.antlr:antlr-runtime:3.5.2'
     implementation files('../app/libs/JCommand.jar')
+    testImplementation 'junit:junit:4.13.2'
 }

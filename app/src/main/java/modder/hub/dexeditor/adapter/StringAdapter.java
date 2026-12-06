@@ -77,6 +77,7 @@
             public boolean regex;
             public boolean exact;
             public boolean active;  // whether any filter is currently applied
+            public Set<String> whitelist; // optional subset of originals (e.g., format errors)
         }
 
         // Full, unfiltered dataset - kept as a reference to the activity's backing list
@@ -385,6 +386,7 @@
         /** Legacy untranslated-only quick toggle (bottom bar no5). */
         public void setUntranslatedOnly(boolean only) {
             FilterSpec spec = currentSpec != null ? currentSpec : new FilterSpec();
+            spec.whitelist = null;
             spec.status = only ? 2 : 0;
             spec.active = only || (spec.query != null && !spec.query.isEmpty());
             currentSpec = spec;
@@ -407,6 +409,7 @@
             for (String s : allStrings) {
                 if (s == null) continue;
                 if (spec != null) {
+                    if (spec.whitelist != null && !spec.whitelist.contains(s)) continue;
                     boolean translated = hasTranslation(s);
                     if (spec.status == 1 && !translated) continue;
                     if (spec.status == 2 && translated) continue;
