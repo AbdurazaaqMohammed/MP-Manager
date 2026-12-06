@@ -16,6 +16,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
@@ -68,6 +69,8 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
     };
     /** Untagged editor rows are still expected in the page order. */
     private static final String ERROR_FIELD_LABEL = "Field with error";
+    /** BaseSlider exposes one virtual node per thumb, indexed by value. */
+    private static final int SLIDER_THUMB_VIRTUAL_ID = 0;
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
@@ -174,14 +177,29 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
                 ViewCompat.getAccessibilityLiveRegion(state));
 
         Slider slider = (Slider) activity.findTagged("gallery_slider");
-        AccessibilityNodeInfo sliderNode = node(slider);
-        assertNotNull(sliderNode);
-        assertEquals("Integer slider", String.valueOf(sliderNode.getContentDescription()));
-        AccessibilityNodeInfo.RangeInfo range = sliderNode.getRangeInfo();
-        assertNotNull("Keyboard users can read the slider range", range);
+        assertEquals("Integer slider", String.valueOf(slider.getContentDescription()));
+        // Material sliders keep the value/range on the virtual thumb node
+        // (ExploreByTouchHelper), not on the host view node. Ask the provider
+        // for the thumb node instead of weakening the semantics expectation.
+        AccessibilityNodeInfo thumb = virtualNode(slider, SLIDER_THUMB_VIRTUAL_ID);
+        assertEquals("android.widget.SeekBar", String.valueOf(thumb.getClassName()));
+        assertTrue("Thumb carries the slider label: " + thumb.getContentDescription(),
+                String.valueOf(thumb.getContentDescription()).startsWith("Integer slider"));
+        assertTrue("Thumb announces the current value: " + thumb.getContentDescription(),
+                String.valueOf(thumb.getContentDescription()).contains("3"));
+        AccessibilityNodeInfo.RangeInfo range = thumb.getRangeInfo();
+        assertNotNull("Keyboard/screen-reader users can read the slider range", range);
         assertEquals(0f, range.getMin(), 0.01f);
         assertEquals(10f, range.getMax(), 0.01f);
         assertEquals(3f, range.getCurrent(), 0.01f);
+        boolean adjustsProgress = false;
+        for (AccessibilityNodeInfo.AccessibilityAction action : thumb.getActionList()) {
+            if (action.getId() == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()) {
+                adjustsProgress = true;
+                break;
+            }
+        }
+        assertTrue("Thumb exposes progress adjustment", adjustsProgress);
 
         TextInputLayout name = (TextInputLayout) activity.findTagged("gallery_name");
         TextInputLayout error = fieldByHint(ERROR_FIELD_LABEL);
@@ -363,6 +381,17 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
     private AccessibilityNodeInfo node(View view) {
         AccessibilityNodeInfo[] info = new AccessibilityNodeInfo[1];
         instrumentation.runOnMainSync(() -> info[0] = view.createAccessibilityNodeInfo());
+        return info[0];
+    }
+
+    /** Reads a child node from a view's virtual accessibility tree. */
+    private AccessibilityNodeInfo virtualNode(View host, int virtualViewId) {
+        AccessibilityNodeProvider provider = host.getAccessibilityNodeProvider();
+        assertNotNull("View publishes virtual accessibility nodes", provider);
+        AccessibilityNodeInfo[] info = new AccessibilityNodeInfo[1];
+        instrumentation.runOnMainSync(() ->
+                info[0] = provider.createAccessibilityNodeInfo(virtualViewId));
+        assertNotNull("Virtual node " + virtualViewId + " exists", info[0]);
         return info[0];
     }
 

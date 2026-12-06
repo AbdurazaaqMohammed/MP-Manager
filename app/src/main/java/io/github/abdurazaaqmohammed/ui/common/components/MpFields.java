@@ -58,7 +58,7 @@ public final class MpFields {
 
         TextInputEditText input = layout.findViewById(R.id.mp_field_input);
         // The XML template is inflated for every field, so its fixed IDs would
-        // be duplicated across a page. Unique IDs keep ids,
+        // be duplicated across a page. Unique IDs keep identifiers,
         // labelFor/labeledBy relations and hierarchy state unambiguous.
         layout.setId(android.view.View.generateViewId());
         if (input != null) {
