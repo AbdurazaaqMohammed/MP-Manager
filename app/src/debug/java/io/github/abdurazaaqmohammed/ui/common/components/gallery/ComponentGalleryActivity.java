@@ -56,7 +56,14 @@ public class ComponentGalleryActivity extends BaseActivity {
     @Nullable private static Configuration reviewConfiguration;
 
     public static void setReviewConfiguration(@Nullable Configuration configuration) {
-        reviewConfiguration = configuration == null ? null : new Configuration(configuration);
+        reviewConfiguration = null;
+        if (configuration != null) {
+            // Override only review inputs; copying screen dimensions/orientation
+            // here would freeze the portrait resources across real rotation.
+            reviewConfiguration = new Configuration();
+            reviewConfiguration.fontScale = configuration.fontScale;
+            reviewConfiguration.setLocales(configuration.getLocales());
+        }
     }
 
     @Override

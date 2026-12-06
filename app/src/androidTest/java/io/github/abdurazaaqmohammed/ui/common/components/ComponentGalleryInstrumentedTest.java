@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.KeyEvent;
 import android.view.inspector.WindowInspector;
 import android.widget.CheckBox;
 import android.widget.ListView;
@@ -117,6 +118,58 @@ public class ComponentGalleryInstrumentedTest {
             assertTrue("All options must remain available", input.getAdapter().getCount() >= 3);
         });
         instrumentation.runOnMainSync(input::dismissDropDown);
+    }
+
+    @Test
+    public void keyboardCanToggleFocusedCheckControls() {
+        ComponentGalleryActivity screen = open();
+        MaterialCheckBox check = (MaterialCheckBox) screen.findTagged("gallery_checkbox");
+        MaterialSwitch toggle = (MaterialSwitch) screen.findTagged("gallery_switch");
+        for (android.widget.CompoundButton control : new android.widget.CompoundButton[]{check, toggle}) {
+            boolean before = control.isChecked();
+            instrumentation.runOnMainSync(() -> {
+                control.setFocusableInTouchMode(true);
+                assertTrue("Check control accepts keyboard focus", control.requestFocus());
+                control.requestRectangleOnScreen(new Rect(0, 0, control.getWidth(), control.getHeight()), true);
+            });
+            instrumentation.waitForIdleSync();
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_SPACE);
+            instrumentation.waitForIdleSync();
+            assertEquals("Space toggles the focused control", !before, control.isChecked());
+        }
+        assertNotNull("Icon action has a spoken label",
+                screen.findTagged("gallery_icon").getContentDescription());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void popupActionPreservesDraftAndShowsFeedback() {
+        ComponentGalleryActivity screen = open();
+        TextInputLayout name = (TextInputLayout) screen.findTagged("gallery_name");
+        instrumentation.runOnMainSync(() -> {
+            name.getEditText().setText("draft stays");
+            screen.findTagged("gallery_apply").performClick();
+            screen.findTagged("gallery_popup").performClick();
+        });
+        instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                ListView list = first(descendants(root), ListView.class);
+                if (list == null || !list.isShown() || list.getAdapter() == null) continue;
+                if (list.getAdapter().getCount() != 2) continue;
+                View row = list.getChildAt(1 - list.getFirstVisiblePosition());
+                assertNotNull("Popup row is displayed", row);
+                assertTrue(list.performItemClick(row, 1, list.getAdapter().getItemId(1)));
+                return;
+            }
+            throw new AssertionError("Displayed gallery popup not found");
+        });
+        instrumentation.waitForIdleSync();
+        assertEquals("draft stays", screen.captureState().getString("name"));
+        assertEquals("Nothing applied yet", screen.captureState().getString("applied"));
+        TextView feedback = screen.findViewById(com.google.android.material.R.id.snackbar_text);
+        assertNotNull("Popup action displays Snackbar", feedback);
+        assertEquals("Dummy note cleared", feedback.getText().toString());
     }
 
     @Test

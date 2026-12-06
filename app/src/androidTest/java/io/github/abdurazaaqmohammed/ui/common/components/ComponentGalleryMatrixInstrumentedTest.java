@@ -7,6 +7,7 @@ import android.app.UiModeManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -16,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ListView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
@@ -107,6 +109,16 @@ public class ComponentGalleryMatrixInstrumentedTest {
     }
 
     @Test
+    public void landscapeOverlaysAtLargeFontAndRtl() throws Exception {
+        for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
+                BuiltInThemes.BLACK_ID}) {
+            String name = theme + "_landscape_rtl_large";
+            review(name, theme, true, 1.3f, false, true);
+            reviewRemainingOverlays(name);
+        }
+    }
+
+    @Test
     public void presetAndCustomAccentRolesReachGalleryControls() throws Exception {
         prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "preset:Red").commit();
         review("preset_red", BuiltInThemes.LIGHT_ID, false, 1f, false);
@@ -149,6 +161,11 @@ public class ComponentGalleryMatrixInstrumentedTest {
 
     private void review(String name, String theme, boolean rtl, float fontScale, boolean systemDark)
             throws Exception {
+        review(name, theme, rtl, fontScale, systemDark, false);
+    }
+
+    private void review(String name, String theme, boolean rtl, float fontScale,
+                        boolean systemDark, boolean landscape) throws Exception {
         close();
         // FOLLOW_SYSTEM reads the real application/OS mode through AppCompat;
         // changing only a wrapped activity Configuration would fake that path.
@@ -164,7 +181,27 @@ public class ComponentGalleryMatrixInstrumentedTest {
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
+        if (landscape && activity.getResources().getConfiguration().orientation
+                != Configuration.ORIENTATION_LANDSCAPE) {
+            Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                    ComponentGalleryActivity.class.getName(), null, false);
+            try {
+                instrumentation.runOnMainSync(() -> activity.setRequestedOrientation(
+                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+                activity = (ComponentGalleryActivity) monitor.waitForActivityWithTimeout(5000);
+                assertNotNull("Rotation recreates the gallery", activity);
+                instrumentation.waitForIdleSync();
+            } finally {
+                instrumentation.removeMonitor(monitor);
+            }
+        }
         awaitFrame();
+        if (landscape) {
+            assertEquals(Configuration.ORIENTATION_LANDSCAPE,
+                    activity.getResources().getConfiguration().orientation);
+            assertTrue("Real landscape window", activity.getWindow().getDecorView().getWidth()
+                    > activity.getWindow().getDecorView().getHeight());
+        }
         assertEquals(fontScale, activity.getResources().getConfiguration().fontScale, .01f);
         assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR,
                 activity.getWindow().getDecorView().getLayoutDirection());
@@ -209,6 +246,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         awaitFrame();
         AlertDialog progress = activity.lastDialog();
         save(progress.getWindow().getDecorView(), name + "_progress");
+        if (landscape) saveScreen(name + "_progress_window");
         instrumentation.runOnMainSync(() -> progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
         instrumentation.waitForIdleSync();
         assertFalse("Progress sample can be closed", progress.isShowing());
@@ -220,6 +258,61 @@ public class ComponentGalleryMatrixInstrumentedTest {
         TextView apply = (TextView) activity.findTagged("gallery_apply");
         assertEquals("Controls inherit the activity accent", expected,
                 color(apply.getContext(), com.google.android.material.R.attr.colorPrimary));
+    }
+
+    private void reviewRemainingOverlays(String name) throws Exception {
+        openSample(0);
+        AlertDialog confirm = activity.lastDialog();
+        save(confirm.getWindow().getDecorView(), name + "_confirm");
+        saveScreen(name + "_confirm_window");
+        instrumentation.runOnMainSync(confirm::cancel);
+        instrumentation.waitForIdleSync();
+
+        openSample(2);
+        AlertDialog single = activity.lastDialog();
+        save(single.getWindow().getDecorView(), name + "_single");
+        instrumentation.runOnMainSync(single::cancel);
+        instrumentation.waitForIdleSync();
+
+        boolean checked = activity.captureState().getBoolean("checked");
+        boolean switched = activity.captureState().getBoolean("switched");
+        openSample(3);
+        AlertDialog multi = activity.lastDialog();
+        clickChoice(multi, 0);
+        clickChoice(multi, 1);
+        save(multi.getWindow().getDecorView(), name + "_multi");
+        instrumentation.runOnMainSync(multi::cancel);
+        instrumentation.waitForIdleSync();
+        assertEquals("Cancel preserves checkbox", checked, activity.captureState().getBoolean("checked"));
+        assertEquals("Cancel preserves switch", switched, activity.captureState().getBoolean("switched"));
+        openSample(3);
+        multi = activity.lastDialog();
+        clickChoice(multi, 0);
+        clickChoice(multi, 1);
+        final AlertDialog apply = multi;
+        instrumentation.runOnMainSync(() -> apply.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
+        instrumentation.waitForIdleSync();
+        assertEquals("Apply commits checkbox", !checked, activity.captureState().getBoolean("checked"));
+        assertEquals("Apply commits switch", !switched, activity.captureState().getBoolean("switched"));
+    }
+
+    /** Enter samples through the visible gallery picker, preserving the real wiring. */
+    private void openSample(int position) throws Exception {
+        instrumentation.runOnMainSync(() -> activity.findTagged("gallery_dialogs").performClick());
+        instrumentation.waitForIdleSync();
+        clickChoice(activity.lastDialog(), position);
+        awaitFrame();
+        assertTrue("Sample opens", activity.lastDialog().isShowing());
+    }
+
+    private void clickChoice(AlertDialog dialog, int position) {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = dialog.getListView();
+            assertNotNull(list);
+            View row = list.getAdapter().getView(position, null, list);
+            assertTrue(list.performItemClick(row, position, list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
     }
 
     private void capturePages(String name) throws Exception {
@@ -250,6 +343,19 @@ public class ComponentGalleryMatrixInstrumentedTest {
         assertTrue(dir.isDirectory() || dir.mkdirs());
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         instrumentation.runOnMainSync(() -> view.draw(new Canvas(bitmap)));
+        try (FileOutputStream output = new FileOutputStream(new File(dir, name + ".png"))) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    /** Compositor capture also preserves hardware outline clipping around dialogs. */
+    private void saveScreen(String name) throws Exception {
+        Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
+        assertNotNull("Rendered screen is available", bitmap);
+        File dir = new File(context.getExternalFilesDir(null), "gallery_matrix");
+        assertTrue(dir.isDirectory() || dir.mkdirs());
         try (FileOutputStream output = new FileOutputStream(new File(dir, name + ".png"))) {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
         } finally {

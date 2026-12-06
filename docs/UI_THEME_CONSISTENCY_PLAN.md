@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs and expanded gallery review (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.5 for validation; the gallery matrix gate still applies.
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs and portrait/landscape gallery review (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.6 for validation; the gallery matrix gate still applies.
 
 ### First milestone boundary
 
@@ -210,7 +210,7 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - [x] Collect representative static evidence for inconsistent widgets, colors, dialogs, popups and feedback (section 3).
 - [x] Inventory existing light/dark, palette-lifecycle, theme-editor and floating-menu instrumented coverage to reuse (section 2.5).
 - [x] Write this single plan/progress file in `docs/`; no source/resource files changed.
-- [ ] Runtime review of section 4 questions (device/emulator; not started).
+- [ ] Complete runtime review of section 4 questions (partial API 36 gallery coverage in §8.4–8.6).
 
 ### Phase 1 — Theme tokens and control factories
 
@@ -237,7 +237,8 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - [x] Add `ComponentGalleryInstrumentedTest` covering real popup selection (displayed popup `ListView.performItemClick`, API 29+ window inspection), validation/focus via `TextInputLayout.getEditText()`, actual `Activity.recreate()` state survival via `ActivityMonitor`, themed dialog content, single-choice Apply/Cancel staging, and six top/bottom screenshots in light/dark/black. Device-discovered fixes are recorded in §8.4.
 - [x] Expand gallery samples and add `ComponentGalleryMatrixInstrumentedTest` for system, accent, local theme-pack, RTL and 1.3× review, including overlapping scroll-page and dialog captures. Matrix checks cover contrast, touch targets, label clipping and palette precedence; execution/review evidence is recorded in §8.5.
 - [x] Review API 36 portrait gallery captures across system light/dark, light/dark/black with RTL and 1.3× fonts, preset/custom accents and local palette/colorless packs; 60 settled captures reviewed (§8.5).
-- [ ] Complete the broader gallery gate: older APIs, landscape/tablet, remaining popup/feedback/choice/focus states and accessibility navigation. Production RTL opt-in remains a separate decision (§8.5).
+- [x] Extend API 36 review to real landscape windows, confirm/single/multi-choice overlays, keyboard check-control activation and popup action feedback (§8.6).
+- [ ] Complete the broader gallery gate: older APIs, tablet, remaining popup/feedback/choice/focus states and accessibility navigation. API 36 built-in-theme landscape review is recorded in §8.6; production RTL opt-in remains a separate decision (§8.5).
 - [ ] Build `FormPageScaffold` and `ListPageScaffold`; publish reference screens for later scaffolds.
 
 ### Phase 4 — Incremental migration waves (gated on gallery review)
@@ -353,6 +354,17 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 - Pulled **60 final PNGs** and reviewed ten contact sheets: `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-matrix-final\` (`review_*.jpg`). In these portrait configurations, field labels/placeholders and enabled text are readable, long checkbox text wraps, action labels fit, input dialogs have side gutters, icon/badge widths are natural, mirroring is visible and custom accents preserve black surfaces. These supersede the earlier partial matrix captures in `ui-theme-matrix-screenshots`. The verification emulator was stopped afterward.
 - **Remaining scope:** no older-API, landscape/tablet, TalkBack/keyboard, IME/Snackbar anchoring, plugin-supplied theme, arbitrary user palette, or complete popup/choice-overlay visual matrix was accepted by this run. No Wave B migration or whole-app RTL opt-in was performed. Standard button minimum sizing is verified here on the gallery, not on every existing factory consumer.
 
+### 8.6 Landscape and interaction continuation (2026-12-06)
+
+- Checkpointed the existing gallery matrix work locally as `53db1d82`; no push.
+- Fixed the debug review fixture to override only locale/font scale. Copying the full display configuration could pin portrait resources when the real activity rotates. The new landscape matrix requests actual activity rotation, checks the real window dimensions and resource orientation, and reuses overlapping page/input/progress captures in light/dark/black with RTL and 1.3× fonts.
+- Added confirm/single/multi-choice captures through the visible sample picker, multi-choice Cancel/Apply state checks, hardware Space activation of focused checkbox/switch controls, and real popup action selection with Snackbar feedback and preservation of the input draft.
+- **Build:** `./gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 6s`); log `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-landscape-build.log`.
+- Installed both isolated lite APKs with `adb install -r` (both successful). Direct runner command: `adb shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ThemeDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryMatrixInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (13 tests), 79.957s**, command/runner exit 0. Log: `ui-theme-landscape-device.log` in the same temporary directory. This includes all previous portrait matrix cases after narrowing the configuration override.
+- Pulled 108 PNGs, including 48 new landscape page/dialog captures, to `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-landscape-final\gallery_matrix\`. Reviewed `review_landscape_light.jpg`, `review_landscape_dark.jpg` and `review_landscape_black.jpg`: action labels fit, fields and long check/choice labels remain readable, scrolling exposes the full reference page and black surfaces remain black. Off-screen `View.draw()` dialog captures show light corner artifacts in some dark dialogs; compositor captures were added to distinguish actual window rendering from software-canvas clipping.
+- **Capture follow-up:** same isolated APK build tasks passed again (exit 0, 6s; `ui-theme-landscape-capture-build.log`). After installing the updated test APK, ran the same direct runner with `-e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryMatrixInstrumentedTest#landscapeOverlaysAtLargeFontAndRtl`: **OK (1 test), 25.124s**, command/runner exit 0; `ui-theme-landscape-capture-device.log`. This reruns all three landscape cases after adding compositor captures; other test behavior is unchanged. Pulled the final 114 PNGs and reviewed all six `_confirm_window` / `_progress_window` captures: real window corners are correctly rounded with no white wedges. Software-only corner artifacts do not justify changing the production dialog theme. Final landscape contact sheets now contain 18 captures each (54 total). `git diff --check` passed. Stopped the verification emulator afterward.
+- These checks do not establish complete keyboard traversal, TalkBack navigation, IME anchoring, tablet/older-API behavior or production RTL support. Popup/Snackbar checks establish behavior on the default device configuration, not their complete visual/theme matrix. Wave B remains gated.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -377,4 +389,5 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 | 2026-12-06 | Deferred `FileIconSpec.java:123` color branch | Explicitly deferred: icon/type-pack color contract needs runtime review |
 | 2026-12-06 | Continued Wave A with ThemeDialogs swatches/shared builders/outlined hex input; added dialog coverage and repaired dropdown filtering, gallery restoration and overlapping field hints discovered on API 36 | Isolated lite APK builds passed; 7/7 focused device tests passed; six final screenshots reviewed (§8.4). Wider gallery gate remains open |
 | 2026-12-06 | Committed existing work as `98b1a2ce`; expanded reference states, added repeatable gallery matrix, corrected standard action touch targets and debug RTL opt-in | Isolated lite APK builds passed; 10/10 focused device tests passed; 60 matrix captures reviewed (§8.5). No push; broader gallery gate remains open |
+| 2026-12-06 | Checkpointed existing work as `53db1d82`; narrowed the debug configuration override and extended gallery review to landscape overlays, multi-choice staging, keyboard activation and popup feedback | Isolated lite builds passed; 13/13 focused device tests passed; 48 landscape captures reviewed (§8.6). No push; broader gallery gate remains open |
 | — | Gallery visual review, remaining waves and final validation | Pending |
