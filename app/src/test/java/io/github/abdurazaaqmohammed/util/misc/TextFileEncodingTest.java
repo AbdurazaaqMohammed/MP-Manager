@@ -163,4 +163,28 @@ public class TextFileEncodingTest {
         assertTrue(TextFileEncoding.choices().contains(new TextFileEncoding("UTF-8", true)));
         assertTrue(TextFileEncoding.choices().contains(TextFileEncoding.UTF8));
     }
+
+    @Test public void lenientReaderDecodesMalformedBytesPastSampleWhileStrictRejects() throws Exception {
+        byte[] prefix = new byte[70000];
+        Arrays.fill(prefix, (byte) 'a');
+        prefix[prefix.length - 1] = (byte) 0xff;
+        TextFileEncoding detected = TextFileEncoding.detect(
+                new BufferedInputStream(new ByteArrayInputStream(prefix)));
+        assertEquals(TextFileEncoding.UTF8, detected);
+
+        try {
+            read(detected, new BufferedInputStream(new ByteArrayInputStream(prefix)));
+            fail("Strict reader must reject malformed bytes");
+        } catch (CharacterCodingException expected) {
+        }
+
+        StringBuilder out = new StringBuilder();
+        try (Reader r = detected.reader(
+                new BufferedInputStream(new ByteArrayInputStream(prefix)), false)) {
+            char[] buf = new char[4096];
+            int n;
+            while ((n = r.read(buf)) != -1) out.append(buf, 0, n);
+        }
+        assertTrue(out.toString().endsWith("\uFFFD"));
+    }
 }

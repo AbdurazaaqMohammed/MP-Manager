@@ -114,6 +114,15 @@ public final class TextFileEncoding {
     }
 
     public Reader reader(BufferedInputStream input) throws IOException {
+        return reader(input, true);
+    }
+
+    /**
+     * Opens a reader for this encoding, consuming a matching BOM signature if present.
+     * Callers opening files with guessed encodings can pass {@code strict = false} on fallback
+     * so files with malformed trailing bytes still open instead of failing completely.
+     */
+    public Reader reader(BufferedInputStream input, boolean strict) throws IOException {
         // Consume only a matching signature. Never expose it as editable U+FEFF.
         byte[] prefix = signature(charset.name());
         if (prefix.length > 0) {
@@ -122,8 +131,9 @@ public final class TextFileEncoding {
             for (byte b : prefix) if (input.read() != (b & 255)) { match = false; break; }
             if (!match) input.reset();
         }
+        CodingErrorAction action = strict ? CodingErrorAction.REPORT : CodingErrorAction.REPLACE;
         return new InputStreamReader(input, charset.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT));
+                .onMalformedInput(action).onUnmappableCharacter(action));
     }
 
     /** Preflight before opening/truncating a destination; constant extra memory. */
