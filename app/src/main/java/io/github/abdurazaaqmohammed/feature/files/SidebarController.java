@@ -56,7 +56,11 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
+import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
@@ -1308,28 +1312,15 @@ public class SidebarController {
                         .setMessage(R.string.empty_recycle_bin_confirm)
                         .setPositiveButton(R.string.delete, (d, w) -> {
                             List<RecycleBin.Entry> toDel = new ArrayList<>(allEntries);
-                            ProgressManager pm = new ProgressManager(activity, false);
-                            pm.setText(activity.getString(R.string.deleting));
-                            pm.setOperation(R.string.op_deleting);
-                            pm.setTotal(toDel.size());
-                            pm.show();
-                            AppExecutors.io().execute(() -> {
-                                for (int i = 0; i < toDel.size(); i++) {
-                                    RecycleBin.Entry entry = toDel.get(i);
-                                    pm.setFile(entry.displayName());
-                                    pm.setPaths(entry.originPath != null ? entry.originPath
-                                            : entry.file.getAbsolutePath(), null);
-                                    RecycleBin.deleteEntry(activity, entry);
-                                    pm.setProgress(i + 1, toDel.size());
-                                }
-                                AppExecutors.runOnUiIfAlive(activity, () -> {
-                                    pm.dismiss();
-                                    allEntries.clear();
-                                    filteredEntries.clear();
-                                    selectedEntries.clear();
-                                    sortAndRefresh.run();
+                            deleteBinEntriesAsync(toDel, () -> {
+                                selectedEntries.clear();
+                                allEntries.clear();
+                                allEntries.addAll(RecycleBin.entries(activity));
+                                filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
+                                sortAndRefresh.run();
+                                if (allEntries.isEmpty()) {
                                     Extensions.showMessage(activity, R.string.recycle_bin_emptied);
-                                });
+                                }
                             });
                         })
                         .setNegativeButton(android.R.string.cancel, null)
@@ -1345,29 +1336,13 @@ public class SidebarController {
                         .setMessage(activity.getString(R.string.confirm_delete_f, selectedEntries.size() + " items"))
                         .setPositiveButton(R.string.delete, (d, w) -> {
                             List<RecycleBin.Entry> toDel = new ArrayList<>(selectedEntries);
-                            ProgressManager pm = new ProgressManager(activity, false);
-                            pm.setText(activity.getString(R.string.deleting));
-                            pm.setOperation(R.string.op_deleting);
-                            pm.setTotal(toDel.size());
-                            pm.show();
-                            AppExecutors.io().execute(() -> {
-                                for (int i = 0; i < toDel.size(); i++) {
-                                    RecycleBin.Entry entry = toDel.get(i);
-                                    pm.setFile(entry.displayName());
-                                    pm.setPaths(entry.originPath != null ? entry.originPath
-                                            : entry.file.getAbsolutePath(), null);
-                                    RecycleBin.deleteEntry(activity, entry);
-                                    pm.setProgress(i + 1, toDel.size());
-                                }
-                                AppExecutors.runOnUiIfAlive(activity, () -> {
-                                    pm.dismiss();
-                                    selectedEntries.clear();
-                                    allEntries.clear();
-                                    allEntries.addAll(RecycleBin.entries(activity));
-                                    filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
-                                    sortAndRefresh.run();
-                                    Extensions.showMessage(activity, R.string.item_deleted);
-                                });
+                            deleteBinEntriesAsync(toDel, () -> {
+                                selectedEntries.clear();
+                                allEntries.clear();
+                                allEntries.addAll(RecycleBin.entries(activity));
+                                filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
+                                sortAndRefresh.run();
+                                Extensions.showMessage(activity, R.string.item_deleted);
                             });
                         })
                         .setNegativeButton(android.R.string.cancel, null)
@@ -1544,12 +1519,9 @@ public class SidebarController {
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
                     d.dismiss();
-                    AppExecutors.io().execute(() -> {
-                        RecycleBin.deleteEntry(activity, entry);
-                        AppExecutors.runOnUiIfAlive(activity, () -> {
-                            Extensions.showMessage(activity, R.string.item_deleted);
-                            if (onUpdated != null) onUpdated.run();
-                        });
+                    deleteBinEntriesAsync(Collections.singletonList(entry), () -> {
+                        Extensions.showMessage(activity, R.string.item_deleted);
+                        if (onUpdated != null) onUpdated.run();
                     });
                 })
                 .setPositiveButton(R.string.action_jump, (d, w) -> {
@@ -1567,6 +1539,71 @@ public class SidebarController {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
+        if (toDel == null || toDel.isEmpty()) return;
+        ProgressManager pm = new ProgressManager(activity, false);
+        pm.setText(activity.getString(R.string.deleting));
+        pm.setOperation(R.string.op_deleting);
+        pm.setControllable(true);
+        pm.show();
+        AppExecutors.io().execute(() -> {
+            int total = 0;
+            try {
+                PrivilegeManager.Backend backend = PrivilegeManager.Files.active(activity);
+                if (backend == PrivilegeManager.Backend.ROOT) {
+                    List<String> paths = new ArrayList<>(toDel.size());
+                    for (RecycleBin.Entry e : toDel) {
+                        if (e != null && e.file != null) paths.add(e.file.getAbsolutePath());
+                    }
+                    if (!paths.isEmpty()) {
+                        List<DirectoryStats> stats = PrivilegeManager.Native.stats(
+                                activity, paths, pm.control(), 15_000L);
+                        if (stats != null) {
+                            long sum = 0L;
+                            boolean exact = true;
+                            for (DirectoryStats ds : stats) {
+                                sum += ds.entries();
+                                exact &= ds.complete();
+                            }
+                            if (exact && sum > 0 && sum <= Integer.MAX_VALUE) {
+                                total = (int) sum;
+                                pm.setProgress(0, total);
+                            }
+                        }
+                    }
+                }
+                final int knownTotal = total;
+                final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
+                        || PrivilegeManager.Native.isShizukuNativeReady(activity);
+                ShellProgress.Listener listener = new ShellProgress.Listener() {
+                    @Override
+                    public void onProgress(int filesDone, long bytesDone) {
+                        if (entryProgress && knownTotal > 0) {
+                            pm.setProgress(Math.min(filesDone, knownTotal), knownTotal);
+                        }
+                    }
+
+                    @Override
+                    public void onProgress(int filesDone, long bytesDone, String currentItem) {
+                        if (currentItem != null && !currentItem.isEmpty()) {
+                            pm.setFile(currentItem);
+                            pm.setPaths(currentItem, null);
+                        }
+                        onProgress(filesDone, bytesDone);
+                    }
+                };
+                RecycleBin.deleteEntries(activity, toDel, listener, pm.control());
+                if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
+            } catch (TransferCancelledException ignored) {
+            } finally {
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    pm.dismiss();
+                    if (onUiDone != null) onUiDone.run();
+                });
+            }
+        });
     }
 
     private void showRenameBinnedItemDialog(RecycleBin.Entry entry, Runnable onUpdated) {

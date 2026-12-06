@@ -1134,7 +1134,7 @@ public class RootManager {
         for (String path : paths) {
             if (control != null) control.checkpoint();
             File file = new File(path);
-            if (SharedStorageCompat.canDeleteThroughApp(file) && FileUtils.deleteTree(file, listener)) {
+            if (SharedStorageCompat.canDeleteThroughApp(file) && FileUtils.deleteTreeParallel(file, listener)) {
                 if (!countDirs) {
                     if (progress != null) progress.onProgress(++done[0], 0L);
                     else done[0]++;

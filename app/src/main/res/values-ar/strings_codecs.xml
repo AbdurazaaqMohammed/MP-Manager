@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codec_use_software">استخدام مفكك الترميز البرمجي</string>
+    <string name="codec_use_device">استخدام مفكك ترميز الجهاز</string>
+    <string name="codec_title">تم اكتشاف مشكلة محتملة في التشغيل</string>
+    <string name="codec_download_message">جرّب حزمة ترميز VLC البرمجية الاختيارية لتشغيل صيغ AV1 وغيرها مما لا يدعمه جهازك.\n\nحجم التنزيل ~88 ميجابايت.\n\nفك الترميز البرمجي قد يستهلك بطارية أكبر وقد يكون بطيئًا على الأجهزة الأقدم، ولا يمكنه تجاوز حماية DRM أو إصلاح الملفات التالفة.\n\nمكتبة LibVLC مرخصة بموجب LGPL 2.1 أو أحدث. المصدر والترخيص: code.videolan.org/videolan/libvlcjni</string>
+    <string name="codec_installed_message">هل تريد استخدام حزمة ترميز VLC البرمجية الاختيارية لهذا الفيديو؟ الملفات منزّلة بالفعل ولا يلزم تحميل من الإنترنت. فك الترميز البرمجي قد يستهلك بطارية أكبر على الأجهزة الأقدم.</string>
+    <string name="codec_downloading">جارٍ تنزيل حزم الترميز الاختيارية…</string>
+    <string name="codec_loading">جارٍ التحقق من حزم الترميز وتحميلها…</string>
+    <string name="codec_download_progress">جارٍ تنزيل حزم الترميز الاختيارية… %1$d%%</string>
+    <string name="codec_failed">مفكك الترميز البرمجي غير متاح</string>
+    <string name="codec_download_again">إعادة التنزيل</string>
+    <string name="codec_license">ترخيص ومصدر VLC</string>
+</resources>

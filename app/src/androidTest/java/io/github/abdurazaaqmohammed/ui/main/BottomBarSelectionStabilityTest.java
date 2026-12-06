@@ -535,7 +535,7 @@ public class BottomBarSelectionStabilityTest {
         assertStable("exit selection", before, 1);
     }
 
-    @Test public void shortSelectionBarKeepsFirstSlotsAndLeavesRemainingSlotsEmpty() throws Exception {
+    @Test public void shortSelectionBarShowsOnlyConfiguredSelectionActions() throws Exception {
         launchWith(FIVE_BUTTONS, "sel:exit|sel:select_all");
         Snapshot before = snapshot();
         assertEquals(5, before.bounds().size());
@@ -544,16 +544,32 @@ public class BottomBarSelectionStabilityTest {
         Snapshot selected = snapshot();
         assertEquals("only the two configured selection actions should be visible",
                 2, selected.bounds().size());
-        assertEquals("selection action 1 should stay in slot 1",
-                before.bounds().get(0), selected.bounds().get(0));
-        assertEquals("selection action 2 should stay in slot 2",
-                before.bounds().get(1), selected.bounds().get(1));
+        assertEquals(main.getString(R.string.selection_action_exit), selected.descriptions().get(0));
+        assertEquals(main.getString(android.R.string.selectAll), selected.descriptions().get(1));
         assertEquals(before.bar(), selected.bar());
         assertEquals(before.pane(), selected.pane());
         assertEquals(before.scrollX(), selected.scrollX());
 
         exitSelection();
         assertStable("exit selection", before, 5);
+    }
+
+    @Test public void selectionBarBeyondFiveButtonsShowsAllConfiguredSelectionActions() throws Exception {
+        launchWith(
+                "nav:back|nav:forward|nav:add|nav:sync|nav:up|file:copy|file:move",
+                "sel:select_all|sel:invert|sel:exit|sel:same_type|sel:help|file:delete|file:share");
+        Snapshot before = snapshot();
+        assertEquals(7, before.bounds().size());
+
+        startSelection();
+        Snapshot selected = snapshot();
+        assertEquals("all 7 configured selection actions should be visible",
+                7, selected.bounds().size());
+        assertEquals(main.getString(R.string.delete), selected.descriptions().get(5));
+        assertEquals(main.getString(R.string.share), selected.descriptions().get(6));
+
+        exitSelection();
+        assertStable("exit selection", before, 7);
     }
 
     @Test public void tenButtonScrolledBarKeepsPrimaryBoundsAndOffset() throws Exception {

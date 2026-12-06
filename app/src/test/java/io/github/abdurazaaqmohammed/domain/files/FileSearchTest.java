@@ -393,4 +393,40 @@ public class FileSearchTest {
         assertEquals(20000, full.length);
         assertTrue(Arrays.equals(data, full));
     }
+
+    /** Cancelling via Progress aborts archive XML scanning immediately after the cancelled file. */
+    @Test
+    public void searchInXmlFilesHonorsProgressCancellation() throws Exception {
+        File zip = folder.newFile("cancel-xml.apk");
+        byte[] a = "<resources><string name=\"a\">target</string></resources>\n".getBytes(StandardCharsets.UTF_8);
+        byte[] b = "<resources><string name=\"b\">target</string></resources>\n".getBytes(StandardCharsets.UTF_8);
+        byte[] c = "<resources><string name=\"c\">target</string></resources>\n".getBytes(StandardCharsets.UTF_8);
+        writeZip(zip, Arrays.asList(
+                file("res/values/a.xml", StandardCharsets.UTF_8, a),
+                file("res/values/b.xml", StandardCharsets.UTF_8, b),
+                file("res/values/c.xml", StandardCharsets.UTF_8, c)));
+
+        final int[] count = {0};
+        final int[] knownTotal = {0};
+        List<ContentHit> hits = FileSearch.searchInXmlFiles(zip, "target", true, false, false,
+                new FileSearch.Progress() {
+                    @Override
+                    public void onTotalKnown(int totalFiles) {
+                        knownTotal[0] = totalFiles;
+                    }
+
+                    @Override
+                    public void onProgress(int scannedFiles) {
+                        count[0] = scannedFiles;
+                    }
+
+                    @Override
+                    public boolean isCancelled() {
+                        return count[0] >= 1;
+                    }
+                });
+        assertEquals(3, knownTotal[0]);
+        assertEquals(1, count[0]);
+        assertEquals(1, hits.size());
+    }
 }

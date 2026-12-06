@@ -1959,22 +1959,28 @@ public class FileIconLoader {
         if (bitmap == null && !resolvedPath.equals(path)) {
             bitmap = decodeBitmapFromFile(path);
         }
-        if (bitmap == null && isRootAccessAvailable()) {
-            bitmap = decodeBitmapViaRootStream(path);
-        }
         if (bitmap == null) {
-            bitmap = decodeBitmapViaShizukuStream(path);
+            bitmap = loadImageThumbnailElevated(path);
         }
         return bitmap;
     }
 
-    private static boolean isRootAccessAvailable() {
+    private static Bitmap loadImageThumbnailElevated(String path) {
         try {
             Context app = App.getInstance();
-            return app != null && PrivilegeManager.Root.isRootMode(app)
-                    && PrivilegeManager.Root.isRootAvailable(app);
+            if (app == null) return null;
+            PrivilegeManager.Backend backend = PrivilegeManager.active(app);
+            if (backend == PrivilegeManager.Backend.NONE) return null;
+            if (!PrivilegeManager.Files.needsElevated(app, path)) return null;
+            if (backend == PrivilegeManager.Backend.ROOT) {
+                return decodeBitmapViaRootStream(path);
+            }
+            if (backend == PrivilegeManager.Backend.SHIZUKU) {
+                return decodeBitmapViaShizukuStream(path);
+            }
+            return null;
         } catch (Throwable t) {
-            return false;
+            return null;
         }
     }
 
@@ -2075,19 +2081,27 @@ public class FileIconLoader {
      * just to draw a 160dp icon.
      */
     private static Bitmap loadVideoThumbnailElevated(String path) {
+        File staged = null;
         try {
             Context app = App.getInstance();
-            if (PrivilegeManager.active(app) == PrivilegeManager.Backend.NONE) return null;
+            if (app == null || PrivilegeManager.active(app) == PrivilegeManager.Backend.NONE) {
+                return null;
+            }
+            if (!PrivilegeManager.Files.needsElevated(app, path)) {
+                return null;
+            }
             long size = PrivilegeManager.Files.getSize(app, path);
             if (size <= 0 || size > VIDEO_THUMBNAIL_STAGE_LIMIT) return null;
-            File staged = PrivilegeManager.Staging.stageForRead(app, path);
+            staged = PrivilegeManager.Staging.stageForRead(app, path);
             if (staged == null || !staged.isFile()) return null;
-            Bitmap b = ThumbnailUtils.createVideoThumbnail(staged.getAbsolutePath(), MediaStore.Video.Thumbnails.MINI_KIND);
-            //noinspection ResultOfMethodCallIgnored
-            staged.delete();
-            return b;
+            return ThumbnailUtils.createVideoThumbnail(staged.getAbsolutePath(), MediaStore.Video.Thumbnails.MINI_KIND);
         } catch (Throwable t) {
             return null;
+        } finally {
+            if (staged != null) {
+                //noinspection ResultOfMethodCallIgnored
+                staged.delete();
+            }
         }
     }
 

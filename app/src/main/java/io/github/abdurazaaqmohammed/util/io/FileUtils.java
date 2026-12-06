@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.system.Os;
 import android.system.OsConstants;
+import android.system.StructStat;
 
 import org.apache.commons.io.FilenameUtils;
 
@@ -673,46 +674,78 @@ public class FileUtils {
      *
      * @return true when nothing of the tree is left behind
      */
-    public static boolean deleteTree(File root, TransferListener listener) {
-        if (root == null) return true;
-        // The checkpoint sits before each entry, so a cancel stops the walk
-        // before the next unlink rather than after the whole tree is gone.
-        if (listener != null) listener.checkpoint();
-
-        // One lstat decides link/dir/file, so a large tree does not pay three
-        // stat syscalls per entry just to be measured.
-        int mode = lstatMode(root);
-        boolean link = mode >= 0 && OsConstants.S_ISLNK(mode);
-        boolean isDir = !link && (mode >= 0 ? OsConstants.S_ISDIR(mode) : root.isDirectory());
-        boolean isFile = !link && (mode >= 0 ? OsConstants.S_ISREG(mode) : root.isFile());
-
-        if (isDir) {
-            File[] kids;
-            try {
-                kids = root.listFiles();
-            } catch (Exception e) {
-                kids = null;
+    private static final ParallelDeleteTree.StatProvider ANDROID_STAT_PROVIDER = (file, outSize) -> {
+        StructStat st = lstatSafe(file);
+        if (st != null) {
+            if (OsConstants.S_ISLNK(st.st_mode)) {
+                if (outSize != null && outSize.length > 0) outSize[0] = 0L;
+                return ParallelDeleteTree.StatProvider.TYPE_LINK;
             }
-            if (kids != null) {
-                for (File kid : kids) if (!deleteTree(kid, listener)) return false;
-            } else {
-                return false;
+            if (OsConstants.S_ISDIR(st.st_mode)) {
+                if (outSize != null && outSize.length > 0) outSize[0] = 0L;
+                return ParallelDeleteTree.StatProvider.TYPE_DIR;
             }
+            if (OsConstants.S_ISREG(st.st_mode)) {
+                if (outSize != null && outSize.length > 0) outSize[0] = Math.max(0L, st.st_size);
+                return ParallelDeleteTree.StatProvider.TYPE_FILE;
+            }
+            if (outSize != null && outSize.length > 0) outSize[0] = 0L;
+            return ParallelDeleteTree.StatProvider.TYPE_UNKNOWN;
         }
-        long size = isFile ? safeLength(root) : 0L;
-        boolean gone = root.delete();
-        if (gone && listener != null) listener.onFile(root, null);
-        if (gone && size > 0 && listener != null) listener.onBytes(size);
-        return gone || !root.exists();
+        if (file.isDirectory()) {
+            if (outSize != null && outSize.length > 0) outSize[0] = 0L;
+            return ParallelDeleteTree.StatProvider.TYPE_DIR;
+        }
+        if (file.isFile()) {
+            if (outSize != null && outSize.length > 0) outSize[0] = safeLength(file);
+            return ParallelDeleteTree.StatProvider.TYPE_FILE;
+        }
+        if (outSize != null && outSize.length > 0) outSize[0] = 0L;
+        return ParallelDeleteTree.StatProvider.TYPE_UNKNOWN;
+    };
+
+    private static ParallelDeleteTree.Callbacks deleteCallbacks(TransferListener listener) {
+        if (listener == null) return null;
+        return new ParallelDeleteTree.Callbacks() {
+            @Override
+            public void onDeleted(File file, long size) {
+                listener.onFile(file, null);
+                if (size > 0L) listener.onBytes(size);
+            }
+
+            @Override
+            public void checkpoint() {
+                listener.checkpoint();
+            }
+        };
+    }
+
+    public static boolean deleteTree(File root, TransferListener listener) {
+        return ParallelDeleteTree.delete(root, ANDROID_STAT_PROVIDER, deleteCallbacks(listener), false);
+    }
+
+    /** Work-stealing parallel recursive delete for large directory trees (e.g. FUSE storage). */
+    public static boolean deleteTreeParallel(File root, TransferListener listener) {
+        return ParallelDeleteTree.delete(root, ANDROID_STAT_PROVIDER, deleteCallbacks(listener), true);
+    }
+
+    /** True if {@code dir} is a small flat directory better unlinked sequentially. */
+    public static boolean isSmallFlatDir(File dir) {
+        return ParallelDeleteTree.isSmallFlatDir(dir, ANDROID_STAT_PROVIDER);
+    }
+
+    private static StructStat lstatSafe(File f) {
+        try {
+            return Os.lstat(f.getAbsolutePath());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** {@code st_mode} from lstat, or -1 when it cannot be read. */
     private static int lstatMode(File f) {
-        try {
-            return Os.lstat(f.getAbsolutePath()).st_mode;
-        } catch (Exception e) {
-            return -1;
-        }
+        StructStat st = lstatSafe(f);
+        return st != null ? st.st_mode : -1;
     }
 
     /** True for a symbolic link; {@code File.isDirectory()} would follow it. */

@@ -3,7 +3,7 @@
     <string name="codec_use_software">Use software decoder</string>
     <string name="codec_use_device">Use device decoder</string>
     <string name="codec_title">Possible playback issue detected</string>
-    <string name="codec_download_message">Try the optional VLC software codecs for AV1 and other formats your device cannot play.\n\nDownload ~40MB.\n\nSoftware decoding can use more battery and may be slow on older devices. It cannot bypass DRM or repair damaged files.\n\nLibVLC is licensed under LGPL 2.1 or later. Source and license: code.videolan.org/videolan/libvlcjni</string>
+    <string name="codec_download_message">Try the optional VLC software codecs for AV1 and other formats your device cannot play.\n\nDownload ~88MB.\n\nSoftware decoding can use more battery and may be slow on older devices. It cannot bypass DRM or repair damaged files.\n\nLibVLC is licensed under LGPL 2.1 or later. Source and license: code.videolan.org/videolan/libvlcjni</string>
     <string name="codec_installed_message">Use the optional VLC software codecs for this video? They are already downloaded, so no network download is needed. Software decoding can use more battery and may be slow on older devices.</string>
     <string name="codec_downloading">Downloading optional codecs…</string>
     <string name="codec_loading">Verifying and loading optional codecs…</string>

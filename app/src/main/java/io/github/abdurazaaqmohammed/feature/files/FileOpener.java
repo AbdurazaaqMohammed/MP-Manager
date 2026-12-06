@@ -2521,6 +2521,7 @@ public class FileOpener {
                 try {
                     File staged = PrivilegeManager.Staging.stageForRead(context, file.getAbsolutePath());
                     context.handler.post(() -> {
+                        if (context.isFinishing() || context.isDestroyed()) return;
                         try {
                             cb.onReady(staged);
                         } catch (Exception e) {
@@ -2528,7 +2529,10 @@ public class FileOpener {
                         }
                     });
                 } catch (Exception e) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    context.handler.post(() -> {
+                        if (context.isFinishing() || context.isDestroyed()) return;
+                        new ErrorUtil(context).showError(e);
+                    });
                 }
             });
             return;
@@ -2562,13 +2566,18 @@ public class FileOpener {
         // files, but finishes near-instantly for small ones. Show the notice
         // only when staging is still running after a short delay, and retract
         // it as soon as the copy settles.
-        Runnable stagedNotice = () -> Extensions.showMessage(context, R.string.reading_with_elevated_access);
+        Runnable stagedNotice = () -> {
+            if (!context.isFinishing() && !context.isDestroyed()) {
+                Extensions.showMessage(context, R.string.reading_with_elevated_access);
+            }
+        };
         context.handler.postDelayed(stagedNotice, 600);
         AppExecutors.io().execute(() -> {
             try {
                 File staged = PrivilegeManager.Staging.stageForRead(context, file.getAbsolutePath());
                 context.handler.removeCallbacks(stagedNotice);
                 context.handler.post(() -> {
+                    if (context.isFinishing() || context.isDestroyed()) return;
                     try {
                         cb.onReady(staged);
                     } catch (Exception e) {
@@ -2577,7 +2586,10 @@ public class FileOpener {
                 });
             } catch (Exception e) {
                 context.handler.removeCallbacks(stagedNotice);
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                context.handler.post(() -> {
+                    if (context.isFinishing() || context.isDestroyed()) return;
+                    new ErrorUtil(context).showError(e);
+                });
             }
         });
     }

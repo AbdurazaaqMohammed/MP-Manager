@@ -118,7 +118,9 @@ public final class CodecPackManager {
             if (connection.getResponseCode() != 200) throw new IOException("Codec download HTTP " + connection.getResponseCode());
             // The artifact is below 2 GiB; getContentLengthLong requires API 24.
             long announced = connection.getContentLength();
-            if (announced != CodecPackFiles.ARCHIVE_BYTES) throw new IOException("Unexpected codec download size");
+            if (announced >= 0 && announced != CodecPackFiles.ARCHIVE_BYTES) {
+                throw new IOException("Unexpected codec download size");
+            }
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                  FileOutputStream output = new FileOutputStream(target)) {
                 byte[] buffer = new byte[65536];
