@@ -664,10 +664,8 @@ public class ApkInfoDialogs {
             safeMode.setChecked(settings.getBoolean("deep_opt_safe_mode", true));
             safeMode.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_safe_mode", isChecked).apply());
             ll.findViewById(R.id.choose_files_delete).setOnClickListener(v8 -> {
-                Set<String> filesToDelete = settings.getStringSet("filesToDelete", null);
-                String[] filesFiDelete = (filesToDelete == null) ? new String[]{"assets/audience_network.dex", "androidsupportmultidexversion.txt", "DebugProbesKt.bin", "stamp-cert-sha256", "user-messaging-platform.properties", "transport-runtime.properties", "transport-backend-cct.properties", "transport-api.properties", "protolite-well-known-types.properties", "play-services-tasks.properties", "play-services-stats.properties", "play-services-measurement-sdk-api.properties", "play-services-measurement-sdk.properties", "play-services-measurement-impl.properties", "play-services-measurement-base.properties", "play-services-measurement-api.properties", "play-services-measurement.properties", "play-services-cloud-messaging.properties", "play-services-basement.properties", "play-services-base.properties", "play-services-appset.properties", "play-services-ads-lite.properties", "play-services-ads-identifier.properties", "play-services-ads-base.properties", "play-services-ads.properties", "firebase-abt.properties", "firebase-analytics-ktx.properties", "firebase-analytics.properties", "firebase-annotations.properties", "firebase-common-ktx.properties", "firebase-common.properties", "firebase-components.properties", "firebase-config-ktx.properties", "firebase-config.properties", "firebase-crashlytics-ktx.properties", "firebase-crashlytics.properties", "firebase-datatransport.properties", "firebase-encoders-json.properties", "firebase-encoders-proto.properties", "firebase-encoders.properties", "firebase-iid-interop.properties", "firebase-installations-interop.properties", "firebase-installations.properties", "firebase-measurement-connector.properties", "firebase-messaging-ktx.properties", "firebase-messaging.properties", "firebase-perf-ktx.properties", "firebase-perf.properties"}
-                        : filesToDelete.toArray(new String[0]);
-                List<String> filesFiDel = new ArrayList<>(Arrays.asList(filesFiDelete));
+                List<String> filesFiDel = new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings));
+                java.util.Collections.sort(filesFiDel);
                 ListView listView = new ListView(context);
                 ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_bottom_bar_config, filesFiDel) {
                     @NonNull
@@ -688,19 +686,27 @@ public class ApkInfoDialogs {
                     }
                 };
                 listView.setAdapter(adapter);
-                dialogUtil.getDialogBuilder()
+                AlertDialog listDialog = dialogUtil.getDialogBuilder()
                         .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                        .setNeutralButton(context.rss.getString(R.string.add), (dialog9, which6) -> {
-                            EditText et = new EditText(context);
-                            dialogUtil.getDialogBuilder().setView(UiFields.wrap(context, et, null, 16)).setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                                    .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> {
-                                        filesFiDel.add(et.getText().toString());
-                                        adapter.notifyDataSetChanged();
-                                    }).show();
-                        })
-                        .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
+                        .setNeutralButton(context.rss.getString(R.string.add), null)
+                        .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next),
+                                (dialog8, which5) -> settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
                         .setView(listView)
-                        .show();
+                        .create();
+                listDialog.setOnShowListener(d -> listDialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).setOnClickListener(vAdd -> {
+                    EditText et = new EditText(context);
+                    dialogUtil.getDialogBuilder()
+                            .setView(UiFields.wrap(context, et, null, 16))
+                            .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
+                            .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> {
+                                String entry = et.getText() == null ? "" : et.getText().toString().trim();
+                                if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
+                                    filesFiDel.add(entry);
+                                    adapter.notifyDataSetChanged();
+                                }
+                            }).show();
+                }));
+                listDialog.show();
             });
             dialogUtil.getDialogBuilder().setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
@@ -715,7 +721,7 @@ public class ApkInfoDialogs {
                                     if (deepOpt[0]) {
                                         logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
                                         opt = ApkDeepOptimizer.optimize(context, file,
-                                                delFiles[0] ? settings.getStringSet("filesToDelete", null) : null,
+                                                delFiles[0] ? ApkOptimizer.resolveFilesToDelete(settings) : null,
                                                 settings, logger);
                                     } else {
                                         opt = ApkOptimizer.optimize(context, file, delFiles[0], settings, logger);

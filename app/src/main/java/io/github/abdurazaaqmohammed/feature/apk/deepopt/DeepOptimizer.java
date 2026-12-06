@@ -23,6 +23,8 @@ import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
 
+import java.util.regex.PatternSyntaxException;
+
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import java.io.ByteArrayInputStream;
@@ -306,9 +308,17 @@ public class DeepOptimizer {
             String name = source.getName();
             if (name == null || isProtectedPath(name)) continue;
             for (String fd : filesToDelete) {
-                if (name.endsWith(fd) || name.matches(fd)) {
+                if (fd == null || fd.isEmpty()) continue;
+                if (name.endsWith(fd)) {
                     toRemove.add(name);
                     break;
+                }
+                try {
+                    if (name.matches(fd)) {
+                        toRemove.add(name);
+                        break;
+                    }
+                } catch (PatternSyntaxException ignored) {
                 }
             }
         }
