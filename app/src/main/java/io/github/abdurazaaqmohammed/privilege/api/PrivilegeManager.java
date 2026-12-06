@@ -590,6 +590,8 @@ public final class PrivilegeManager {
 
         public static boolean hasNativeBinary(Context context) { return NativeRootManager.hasNativeBinary(context); }
 
+        public static boolean isShizukuNativeReady(Context context) { return NativeRootManager.isShizukuNativeReady(context); }
+
         public static Map<String, String> hashAll(Context context, String path) { return NativeRootManager.hashAll(context, path); }
 
         public static DiskSpace statvfs(Context context, String path) {

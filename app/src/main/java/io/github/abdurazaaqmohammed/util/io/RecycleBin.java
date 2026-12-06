@@ -568,41 +568,15 @@ public final class RecycleBin {
 
         boolean elevatedOn = PrivilegeManager.Files.fileOpsOn(context);
         try {
-            if (elevatedOn) {
-                try {
-                    PrivilegeManager.Files.deleteTree(context, paths, true, progress, control);
-                } catch (TransferCancelledException cancelled) {
-                    throw cancelled;
-                } catch (Exception batchFailed) {
-                    // Partial batch failure falls back per entry so removable items still clear.
-                    for (Entry e : valid) {
-                        if (control != null) control.checkpoint();
-                        deleteFile(context, e.file);
-                    }
-                }
-            } else {
-                final int[] done = {0};
-                FileUtils.TransferListener perEntry = new FileUtils.TransferListener() {
-                    @Override
-                    public void onFile(File source, File destination) {
-                        ++done[0];
-                        if (progress != null) {
-                            progress.onProgress(done[0], 0L, source != null ? source.getPath() : "");
-                        }
-                    }
-
-                    @Override
-                    public void onBytes(long count) {
-                    }
-
-                    @Override
-                    public void checkpoint() {
-                        if (control != null) control.checkpoint();
-                    }
-                };
+            try {
+                PrivilegeManager.Files.deleteTree(context, paths, elevatedOn, progress, control);
+            } catch (TransferCancelledException cancelled) {
+                throw cancelled;
+            } catch (Exception batchFailed) {
+                // Partial batch failure falls back per entry so removable items still clear.
                 for (Entry e : valid) {
                     if (control != null) control.checkpoint();
-                    FileUtils.deleteTreeParallel(e.file, perEntry);
+                    deleteFile(context, e.file);
                 }
             }
         } finally {
@@ -654,15 +628,16 @@ public final class RecycleBin {
         return expired.isEmpty() ? 0 : deleteEntries(context, expired);
     }
 
-    /** Delete that uses the same elevated/parallel engine as permanent delete. */
+    /** Delete that uses the same native/parallel engine as permanent delete. */
     private static boolean deleteFile(Context context, File f) {
         if (f == null) return true;
+        boolean elevatedOn = PrivilegeManager.Files.fileOpsOn(context);
         try {
-            if (PrivilegeManager.Files.fileOpsOn(context)) {
-                PrivilegeManager.Files.deleteTree(context,
-                        Collections.singletonList(f.getAbsolutePath()), true, null, null);
-                return !PrivilegeManager.Files.exists(context, f.getAbsolutePath());
-            }
+            PrivilegeManager.Files.deleteTree(context,
+                    Collections.singletonList(f.getAbsolutePath()), elevatedOn, null, null);
+            return elevatedOn
+                    ? !PrivilegeManager.Files.exists(context, f.getAbsolutePath())
+                    : !f.exists();
         } catch (Exception ignored) {
         }
         try {

@@ -1575,7 +1575,8 @@ public class SidebarController {
                     }
                 }
                 final int knownTotal = total;
-                final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU;
+                final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
+                        || PrivilegeManager.Native.isShizukuNativeReady(activity);
                 ShellProgress.Listener listener = new ShellProgress.Listener() {
                     @Override
                     public void onProgress(int filesDone, long bytesDone) {

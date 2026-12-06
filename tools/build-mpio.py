@@ -80,7 +80,7 @@ def main():
         for abi, target in targets.items():
             output = Path(temporary) / abi
             subprocess.run([
-                str(clang), "--target=" + target, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                str(clang), "--target=" + target, "-std=c11", "-pthread", "-O2", "-Wall", "-Wextra", "-Werror",
                 "-fPIE", "-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                 "-Wl,-z,max-page-size=16384", "-Wl,-z,common-page-size=16384", "-Wl,-s",
                 str(src), "-o", str(output), "-ldl",

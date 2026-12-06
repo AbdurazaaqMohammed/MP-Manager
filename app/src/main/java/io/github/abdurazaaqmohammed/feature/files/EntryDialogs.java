@@ -525,11 +525,11 @@ public class EntryDialogs {
         pm.setProgress(0, total);
         pm.setText(context.getString(R.string.deleting, names));
         int[] removed = {0};
-        // Shizuku's service is one opaque unlink operation per root. Do not
-        // pretend that its root counter is the native per-entry counter.
-        boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU;
-        if (elevated && allLocal) {
-            PrivilegeManager.Files.deleteTree(context, paths, true, new ShellProgress.Listener() {
+        // Legacy Shizuku service reports once per root; native mpio reports every entry.
+        boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
+                || PrivilegeManager.Native.isShizukuNativeReady(context);
+        if (allLocal) {
+            PrivilegeManager.Files.deleteTree(context, paths, elevated, new ShellProgress.Listener() {
                 @Override
                 public void onProgress(int done, long bytes) {
                     if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);

@@ -746,14 +746,13 @@ public final class AccessManager {
                 return;
             }
         }
-        // Plain delete still reports per entry, so the dialog keeps moving.
         final int[] done = {0};
         FileUtils.TransferListener perEntry = new FileUtils.TransferListener() {
             @Override
             public void onFile(File source, File destination) {
                 if (source == null) return;
                 ++done[0];
-                if (progress != null) progress.onProgress(done[0], 0L);
+                if (progress != null) progress.onProgress(done[0], 0L, source.getName());
             }
 
             @Override
@@ -766,6 +765,18 @@ public final class AccessManager {
                 if (control != null) control.checkpoint();
             }
         };
+        try {
+            NativeRootManager.localDelete(context, paths, (itemsDone, bytesDone, currentItem) -> {
+                if (progress != null) {
+                    progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
+                }
+            }, control);
+            return;
+        } catch (TransferCancelledException | NativeDeleteException failed) {
+            throw failed;
+        } catch (IOException ignored) {
+            // Native helper could not start locally; fall back to parallel Java deletion.
+        }
         for (String path : paths) {
             if (!FileUtils.deleteTreeParallel(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
         }
