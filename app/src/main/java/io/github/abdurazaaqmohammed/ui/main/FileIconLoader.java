@@ -167,12 +167,12 @@ public class FileIconLoader {
      * adapter). Reading prefs and resolving the active backend used to happen on
      * every bind, which made big folders stutter while scrolling.
      */
-    private final float dateTextSize;
-    private final int dateTextSizePx;
-    private final String datePattern;
+    private float dateTextSize;
+    private int dateTextSizePx;
+    private String datePattern;
     private final boolean elevatedFileOps;
     /** Render Unix permissions instead of dates for non-user-storage rows. */
-    private final boolean showPerms;
+    private boolean showPerms;
     /** always: recursive sizes everywhere; archive: zip metadata only; never: no sizes. */
     private final String folderSizeMode;
     /** Backend readiness snapshotted once per listing; a binder ping per row stuttered scroll. */
@@ -259,11 +259,7 @@ public class FileIconLoader {
     public FileIconLoader(MainActivity context, boolean isInZip, boolean metadataOnly) {
         this.context = context;
         this.isInZip = isInZip;
-        this.dateTextSize = UiPrefs.dateSize(UiPrefs.getScale(context));
-        this.dateTextSizePx = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                this.dateTextSize, context.getResources().getDisplayMetrics()));
-        this.datePattern = UiPrefs.getDatePattern(context);
-        this.showPerms = UiPrefs.showFilePermissions(context);
+        reloadDisplayPrefs();
         String mode;
         try {
             mode = PreferenceManager.getDefaultSharedPreferences(context)
@@ -292,6 +288,19 @@ public class FileIconLoader {
         if (loaderThemeVersion != iconThemeVersion) {
             loaderThemeVersion = iconThemeVersion;
             iconMemo.clear();
+        }
+    }
+
+    /** Refreshes display prefs (scale, date format, permissions) after Settings edits. */
+    public void reloadDisplayPrefs() {
+        this.dateTextSize = UiPrefs.dateSize(UiPrefs.getScale(context));
+        this.dateTextSizePx = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                this.dateTextSize, context.getResources().getDisplayMetrics()));
+        this.datePattern = UiPrefs.getDatePattern(context);
+        boolean nextShowPerms = UiPrefs.showFilePermissions(context);
+        if (nextShowPerms != this.showPerms) {
+            this.showPerms = nextShowPerms;
+            permMemo.clear();
         }
     }
 
@@ -1950,13 +1959,23 @@ public class FileIconLoader {
         if (bitmap == null && !resolvedPath.equals(path)) {
             bitmap = decodeBitmapFromFile(path);
         }
-        if (bitmap == null && path.startsWith("/data/")) {
+        if (bitmap == null && isRootAccessAvailable()) {
             bitmap = decodeBitmapViaRootStream(path);
         }
         if (bitmap == null) {
             bitmap = decodeBitmapViaShizukuStream(path);
         }
         return bitmap;
+    }
+
+    private static boolean isRootAccessAvailable() {
+        try {
+            Context app = App.getInstance();
+            return app != null && PrivilegeManager.Root.isRootMode(app)
+                    && PrivilegeManager.Root.isRootAvailable(app);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static Bitmap decodeBitmapFromFile(String filePath) {
@@ -1991,9 +2010,11 @@ public class FileIconLoader {
 
     private static Bitmap decodeBitmapViaRootStream(String path) {
         try {
-            if (!PrivilegeManager.Root.isRootAvailable(App.getInstance())) return null;
+            Context app = App.getInstance();
+            if (app == null || !PrivilegeManager.Root.isRootMode(app)
+                    || !PrivilegeManager.Root.isRootAvailable(app)) return null;
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            PrivilegeManager.Root.streamFromRoot(App.getInstance(), path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
+            PrivilegeManager.Root.streamFromRoot(app, path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
             byte[] data = baos.toByteArray();
             if (data == null || data.length == 0) return null;
             return decodeBitmapFromBytes(path, data);

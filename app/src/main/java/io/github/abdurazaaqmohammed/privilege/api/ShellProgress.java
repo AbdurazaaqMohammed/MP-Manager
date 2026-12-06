@@ -39,6 +39,11 @@ public final class ShellProgress {
          */
         void onProgress(int filesDone, long bytesDone);
 
+        /** Optional overload delivering the active item name/path alongside counters. */
+        default void onProgress(int filesDone, long bytesDone, String currentItem) {
+            onProgress(filesDone, bytesDone);
+        }
+
         /** One unit of the batch failed; the operation will throw at the end. */
         default void onFailure() {
         }

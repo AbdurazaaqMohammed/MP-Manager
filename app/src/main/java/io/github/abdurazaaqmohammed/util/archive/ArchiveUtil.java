@@ -413,6 +413,9 @@ public class ArchiveUtil {
             if (token != null && token.isCancelled()) {
                 throw new TransferCancelledException();
             }
+            if (!preserveTime) {
+                resetTimestamps(destDir, System.currentTimeMillis());
+            }
         } catch (ZipException e) {
             // A cancelled extraction must never fall through to the fallback
             // reader: that would restart the work the user just stopped.
@@ -421,6 +424,20 @@ public class ArchiveUtil {
             if (password != null || isPasswordError(e)) throw e;
             ZipCompat.extractAll(archive, destDir, preserveTime, token);
         }
+    }
+
+    private static void resetTimestamps(File dir, long now) {
+        if (dir == null) return;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (child.isDirectory()) resetTimestamps(child, now);
+                else //noinspection ResultOfMethodCallIgnored
+                    child.setLastModified(now);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        dir.setLastModified(now);
     }
 
     /**

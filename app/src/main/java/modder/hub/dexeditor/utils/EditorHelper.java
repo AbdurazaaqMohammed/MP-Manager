@@ -1,6 +1,7 @@
 package modder.hub.dexeditor.utils;
 
 import android.app.Activity;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -26,6 +27,7 @@ public class EditorHelper {
     }
 
     public static void cutLine(CodeEditor editor) {
+        if (editor == null || !editor.isEditable()) return;
         int line = editor.getCursor().getLeftLine();
         String text = editor.getText().getLineString(line);
         Context context = editor.getContext();
@@ -37,6 +39,7 @@ public class EditorHelper {
     }
 
     public static void deleteLine(CodeEditor editor) {
+        if (editor == null || !editor.isEditable()) return;
         int line = editor.getCursor().getLeftLine();
         editor.getText().delete(line, 0, line, editor.getText().getColumnCount(line));
         if (line < editor.getText().getLineCount() - 1) {
@@ -45,17 +48,34 @@ public class EditorHelper {
     }
 
     public static void emptyLine(CodeEditor editor) {
+        if (editor == null || !editor.isEditable()) return;
         int line = editor.getCursor().getLeftLine();
         editor.getText().delete(line, 0, line, editor.getText().getColumnCount(line));
     }
 
+    /** Replaces the current line with the primary clipboard text, if any. */
+    public static void replaceLine(CodeEditor editor) {
+        if (editor == null || !editor.isEditable()) return;
+        Context context = editor.getContext();
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip() || clipboard.getPrimaryClip().getItemCount() == 0) {
+            return;
+        }
+        CharSequence clip = clipboard.getPrimaryClip().getItemAt(0).getText();
+        if (clip == null) return;
+        int line = editor.getCursor().getLeftLine();
+        editor.getText().replace(line, 0, line, editor.getText().getColumnCount(line), clip);
+    }
+
     public static void duplicateLine(CodeEditor editor) {
+        if (editor == null || !editor.isEditable()) return;
         int line = editor.getCursor().getLeftLine();
         String text = editor.getText().getLineString(line);
         editor.getText().insert(line, editor.getText().getColumnCount(line), "\n" + text);
     }
 
     public static void convertSelectedTextCase(CodeEditor editor, boolean toUpper) {
+        if (editor == null || !editor.isEditable()) return;
         if (editor.getCursor().isSelected()) {
             int start = editor.getCursor().getLeft();
             int end = editor.getCursor().getRight();
@@ -65,6 +85,7 @@ public class EditorHelper {
     }
 
     public static void indent(CodeEditor editor, boolean indent) {
+        if (editor == null || !editor.isEditable()) return;
         if (editor.getCursor().isSelected()) {
             int startLine = editor.getCursor().getLeftLine();
             int endLine = editor.getCursor().getRightLine();

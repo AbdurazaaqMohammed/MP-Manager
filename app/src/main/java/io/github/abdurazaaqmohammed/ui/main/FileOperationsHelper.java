@@ -359,8 +359,16 @@ public class FileOperationsHelper {
 
             @Override
             public void onProgress(int filesDone, long bytesDone) {
+                onProgress(filesDone, bytesDone, null);
+            }
+
+            @Override
+            public void onProgress(int filesDone, long bytesDone, String currentItem) {
                 if (totalFiles > 0) pm.setProgress(Math.min(fileOffset + filesDone, totalFiles), totalFiles);
                 if (totalBytes > 0) pm.setBytes(Math.min(byteOffset + bytesDone, totalBytes), totalBytes);
+                if (currentItem != null && !currentItem.isEmpty()) {
+                    pm.setFile(new File(currentItem));
+                }
                 if (ops == null || ops.isEmpty()) return;
                 int show = 0;
                 long boundary = Math.max(1, ops.get(0).files);
@@ -372,7 +380,9 @@ public class FileOperationsHelper {
                 current = show;
                 CopyOp op = ops.get(show);
                 pm.setPaths(op.src, op.dest);
-                pm.setFile(new File(op.dest));
+                if (currentItem == null || currentItem.isEmpty()) {
+                    pm.setFile(new File(op.dest));
+                }
                 if (poller != null) {
                     long before = 0L;
                     for (int i = 0; i < show; i++) before += Math.max(0L, ops.get(i).bytes);
@@ -602,7 +612,11 @@ public class FileOperationsHelper {
                 opFiles += im.files;
             }
             if (!ops.isEmpty()) {
-                DestSizePoller poller = newPoller(totalBytes);
+                PrivilegeManager.Backend moveBackend = PrivilegeManager.Files.active(context);
+                boolean mpioHandlesMove = moveBackend == PrivilegeManager.Backend.ROOT
+                        || (moveBackend == PrivilegeManager.Backend.SHIZUKU
+                            && PrivilegeManager.Native.hasNativeBinary(context));
+                DestSizePoller poller = mpioHandlesMove ? null : newPoller(totalBytes);
                 try {
                     if (listener != null) {
                         listener.onFile(new File(ops.get(0).src), new File(ops.get(0).dest));
@@ -1118,11 +1132,14 @@ public class FileOperationsHelper {
                 opFiles += im.files;
             }
             if (!ops.isEmpty()) {
-                // mpio already reports every written chunk. Sampling a raw
+                // mpio already reports every disk-synced chunk. Sampling a raw
                 // /data/media copy through FUSE can return stale sizes and race
                 // those counters, making the bar jump backwards.
-                DestSizePoller poller = useElevated && PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.ROOT
-                        ? null : newPoller(totalBytes);
+                PrivilegeManager.Backend copyBackend = PrivilegeManager.Files.active(context);
+                boolean mpioHandlesCopy = copyBackend == PrivilegeManager.Backend.ROOT
+                        || (copyBackend == PrivilegeManager.Backend.SHIZUKU
+                            && PrivilegeManager.Native.hasNativeBinary(context));
+                DestSizePoller poller = mpioHandlesCopy ? null : newPoller(totalBytes);
                 try {
                     if (listener != null) {
                         listener.onFile(new File(ops.get(0).src), new File(ops.get(0).dest));
@@ -1934,29 +1951,34 @@ public class FileOperationsHelper {
         File destDir = FileUtils.getUnusedFile(new File(realDestParent, folderName));
         AppExecutors.io().execute(() -> {
             char[] password = null;
+            File staged = null;
+            ProgressManager pm = null;
             try {
-                // Ask for a password BEFORE showing any progress UI, so
-                // cancelling the prompt means nothing was ever started.
-                boolean encrypted = PrivilegeManager.Staging.needsStaging(context, archive)
-                        ? ArchiveUtil.needsPassword(PrivilegeManager.Staging.stageForRead(context, archive.getAbsolutePath()))
-                        : ArchiveUtil.needsPassword(archive);
-                if (encrypted) {
-                    password = ArchivePasswordPrompt.prompt(context, false);
-                    if (password == null) return;
-                }
-                destDir.mkdirs();
-                // Root-only archives are unreadable to zip4j/tar readers:
-                // stage a copy into cache first (binary-safe). Staging happens
-                // before measuring so the totals describe the file we will
-                // actually read.
+                // Stage root/SAF archives once so both password probing and
+                // extraction share the same readable copy without leaking duplicates.
                 File readable = archive;
-                File staged = null;
                 if (PrivilegeManager.Staging.needsStaging(context, archive)) {
                     staged = PrivilegeManager.Staging.stageForRead(
                             context, archive.getAbsolutePath());
                     readable = staged;
                 }
-                ProgressManager pm = new ProgressManager(context, false);
+                // Ask for a password BEFORE showing any progress UI, so
+                // cancelling the prompt means nothing was ever started.
+                boolean encrypted = ArchiveUtil.needsPassword(readable);
+                if (encrypted) {
+                    char[] cached = ArchiveBrowseUtil.getCachedPassword(archive);
+                    if (cached != null && cached.length > 0) {
+                        password = cached;
+                    } else {
+                        password = ArchivePasswordPrompt.prompt(context, false);
+                        if (password == null) return;
+                    }
+                }
+                if (!destDir.isDirectory() && !destDir.mkdirs() && !destIsSaf
+                        && PrivilegeManager.Files.needsElevated(context, destDir.getAbsolutePath())) {
+                    PrivilegeManager.Files.mkdir(context, destDir.getAbsolutePath(), true);
+                }
+                pm = new ProgressManager(context, false);
                 pm.showCount(true);
                 pm.setControllable(true);
                 int totalEntries = archiveEntryCount(readable);
@@ -1969,44 +1991,37 @@ public class FileOperationsHelper {
                 pm.setText(context.rss.getString(R.string.extracting_to_folder, destDir.getName()));
                 pm.show();
                 FileUtils.TransferListener listener = pm.listener();
-                try {
-                    boolean keepTime = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("preserve_mtime", true);
-                    while (true) {
-                        try {
-                            ArchiveUtil.extract(readable, destDir, keepTime, password, listener);
-                            if (password != null && password.length > 0) {
-                                ArchiveBrowseUtil.putCachedPassword(archive, password);
-                            }
-                            break;
-                        } catch (Exception e) {
-                            // Missing or wrong password: prompt and retry until it
-                            // succeeds or the user cancels. On a retry the previous
-                            // password was wrong - say so.
-                            if (!ArchiveUtil.isPasswordError(e)) throw e;
-                            password = ArchivePasswordPrompt.prompt(context, password != null);
-                            if (password == null) {
-                                pm.dismiss();
-                                return;
-                            }
-                            // A retry restarts the byte count from zero.
-                            pm.setBytes(0L, totalBytes);
+                boolean keepTime = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("preserve_mtime", true);
+                while (true) {
+                    try {
+                        ArchiveUtil.extract(readable, destDir, keepTime, password, listener);
+                        if (password != null && password.length > 0) {
+                            ArchiveBrowseUtil.putCachedPassword(archive, password);
                         }
-                    }
-                    if (destIsSaf) {
-                        File[] kids = destDir.listFiles();
-                        if (kids != null) {
-                            for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, null);
+                        break;
+                    } catch (Exception e) {
+                        // Missing or wrong password: prompt and retry until it
+                        // succeeds or the user cancels. On a retry the previous
+                        // password was wrong - say so.
+                        if (!ArchiveUtil.isPasswordError(e)) throw e;
+                        password = ArchivePasswordPrompt.prompt(context, password != null);
+                        if (password == null) {
+                            FileUtils.deleteTree(destDir, null);
+                            return;
                         }
-                        FileUtils.deleteTree(destDir, null);
-                    }
-                    pm.setProgress(totalEntries, totalEntries);
-                    pm.setBytes(totalBytes, totalBytes);
-                } finally {
-                    if (staged != null) {
-                        //noinspection ResultOfMethodCallIgnored
-                        staged.delete();
+                        // A retry restarts the byte count from zero.
+                        pm.setBytes(0L, totalBytes);
                     }
                 }
+                if (destIsSaf) {
+                    File[] kids = destDir.listFiles();
+                    if (kids != null) {
+                        for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, null);
+                    }
+                    FileUtils.deleteTree(destDir, null);
+                }
+                pm.setProgress(totalEntries, totalEntries);
+                pm.setBytes(totalBytes, totalBytes);
                 pm.dismiss();
                 if (destIsSaf) {
                     context.handler.post(() -> context.loadFolderInPane(safDest, adapter.pane1, false));
@@ -2014,6 +2029,7 @@ public class FileOperationsHelper {
                     context.handler.post(() -> context.highlightAndFocusItem(adapter.pane1, destDir.getName()));
                 }
             } catch (Exception e) {
+                if (pm != null) pm.dismiss();
                 // A cancelled extraction leaves a half-written tree behind, so
                 // it is removed: the user asked to stop, not to keep a mess.
                 FileUtils.deleteTree(destDir, null);
@@ -2022,6 +2038,12 @@ public class FileOperationsHelper {
                     context.handler.post(context::reloadCurrentFolder);
                 } else {
                     context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
+            } finally {
+                if (pm != null) pm.dismiss();
+                if (staged != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    staged.delete();
                 }
             }
         });

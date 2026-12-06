@@ -384,7 +384,7 @@
 <string name="permissions_updated">Autorisations mises à jour</string>
 <string name="invert_selection">Inverser la sélection</string>
 <string name="playback_error">Erreur de lecture</string>
-<string name="buffering">Mise en mémoire tampon : %1$d\%</string>
+<string name="buffering">Mise en mémoire tampon : %1$d%%</string>
 <string name="search_ex_paths">Définissez une liste de chemins à exclure de la zone de recherche, un par ligne, par exemple :\ncom/gms/\nandroidx/\nAttention ! La liste d’exclusion ne s’applique que si le chemin de recherche est vide ou \"/\" !</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">Respecter la casse</string>

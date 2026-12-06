@@ -90,6 +90,9 @@ public class PopupManager {
         ImageView closeBtn = view.findViewById(R.id.closeBtn);
         ImageView historyBtn = view.findViewById(R.id.historyBtn);
         inspectBtn = view.findViewById(R.id.inspectBtn);
+        inspectOverlayManager.setOnHideListener(() -> {
+            if (inspectBtn != null) inspectBtn.setImageResource(R.drawable.ic_overlay_inspect);
+        });
 
         View.OnLongClickListener copyListener = v -> {
             TextView textView = (TextView) v;
@@ -120,11 +123,11 @@ public class PopupManager {
                 //      return;
             } else if (inspectOverlayManager.isShowing()) {
                 inspectOverlayManager.hide();
-                inspectBtn.setColorFilter(null);
+                inspectBtn.setImageResource(R.drawable.ic_overlay_inspect);
                 App.showToast(context, context.getString(R.string.inspect_stopped));
             } else {
                 baseView.post(inspectOverlayManager::show);
-                inspectBtn.setColorFilter(0xFF00FF00);
+                inspectBtn.setImageResource(R.drawable.ic_overlay_inspect_active);
                 App.showToast(context, context.getString(R.string.tap_view_to_inspect));
             }
         });

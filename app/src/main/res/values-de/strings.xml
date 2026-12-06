@@ -384,7 +384,7 @@
 <string name="permissions_updated">Berechtigungen aktualisiert</string>
 <string name="invert_selection">Auswahl umkehren</string>
 <string name="playback_error">Wiedergabefehler</string>
-<string name="buffering">Puffern: %1$d\%</string>
+<string name="buffering">Puffern: %1$d%%</string>
 <string name="search_ex_paths">Lege eine Liste von Pfaden fest, die vom Suchbereich ausgeschlossen werden sollen, einen pro Zeile, zum Beispiel:\ncom/gms/\nandroidx/\nAchtung! Die Ausschlussliste greift nur, wenn der Suchpfad leer oder „/“ ist!</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">Groß-/Kleinschreibung beachten</string>

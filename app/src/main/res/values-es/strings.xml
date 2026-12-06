@@ -173,7 +173,8 @@
         <item>@string/ftp_security_none</item>
         <item>@string/ftp_security_ftps_explicit</item>
         <item>@string/ftp_security_ftps_implicit</item>
-    </string-array>
+    <item>@string/ftp_security_sftp</item>
+</string-array>
     <string name="screen_capture_permission_needed_for_color_picker">Se necesita permiso de captura de pantalla para el selector de color</string>
     <string name="tg">Discusión en Telegram</string>
     <string name="enter_name">Introduce el nombre</string>
@@ -304,7 +305,7 @@
     <string name="permissions_updated">Permisos actualizados</string>
     <string name="invert_selection">Invertir selección</string>
     <string name="playback_error">Error de reproducción</string>
-    <string name="buffering">En búfer: %1$d\%</string>
+    <string name="buffering">En búfer: %1$d%%</string>
     <string name="search_ex_paths">Establece una lista de rutas que deben excluirse del rango de búsqueda, una por línea, por ejemplo:\ncom/gms/\nandroidx/\n¡Atención! ¡La lista de exclusión solo tiene efecto cuando la ruta de búsqueda está vacía o es \"/\"!</string>
     <string name="dex_editor_plus">Editor Dex Plus</string>
     <string name="match_case">Distinguir mayúsculas</string>
@@ -1715,8 +1716,8 @@ Layout Inspector
     <string name="install_core_patch">Cómo instalar un APK firmado de forma distinta (Core Patch)</string>
     <string name="install_save_data">Conservar los datos de la app</string>
     <string name="install_save_data_failed">No se pudieron respaldar los datos de esta app, por lo que no se desinstaló. Concede acceso root si quieres conservar los datos.</string>
-    <string name="install_uninstall_note_root">"Desinstalar e instalar" elimina la app existente e instala esta. Sus datos se copian primero y se restauran después.</string>
-    <string name="install_uninstall_note_no_data">"Desinstalar e instalar" elimina la app existente e instala esta. Sus datos no pueden leerse sin root, por lo que se perderán.</string>
+    <string name="install_uninstall_note_root">\"Desinstalar e instalar\" elimina la app existente e instala esta. Sus datos se copian primero y se restauran después.</string>
+    <string name="install_uninstall_note_no_data">\"Desinstalar e instalar\" elimina la app existente e instala esta. Sus datos no pueden leerse sin root, por lo que se perderán.</string>
     <string name="install_dont_show_again">No mostrar esto de nuevo</string>
     <string name="open_in_play_store">Abrir en Play Store</string>
     <string name="date_taken">Fecha de toma</string>

@@ -192,6 +192,13 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (intent != null && intent.getBooleanExtra("restore_progress", false)) {
             ProgressManager.restoreHidden();
         }
+        MinimizedEditors.ParkedState incoming = MinimizedEditors.takePendingParkedState(intent);
+        if (incoming != null) {
+            if (pendingParkedState != null && pendingParkedState != incoming) {
+                pendingParkedState.discard();
+            }
+            pendingParkedState = incoming;
+        }
     }
 
     @Override
@@ -199,7 +206,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         // Explicit user exits unregister immediately; OS background evictions keep
         // reopenIntent entries intact, and minimized pops keep their parked state.
         if (explicitFinish && !minimizedFinish) MinimizedEditors.unregister(this);
-        if (!isChangingConfigurations() && pendingParkedState != null) {
+        if (pendingParkedState != null) {
             pendingParkedState.discard();
             pendingParkedState = null;
         }

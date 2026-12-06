@@ -247,12 +247,6 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.system.AdbBrowserActivity"
-            android:windowSoftInputMode="adjustResize"
-            android:exported="false">
-        </activity>
-        <activity
-            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.mcp.McpServerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection"
             android:exported="false">
@@ -293,7 +287,7 @@
         </service>
         <activity
             android:name="modder.hub.dexeditor.activity.TranslationModeActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <!-- Direct picker entry point for resolvers that offer activities. -->
@@ -441,6 +435,12 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
             android:name="io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

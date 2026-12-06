@@ -39,6 +39,7 @@ package modder.hub.dexeditor.smali;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.io.StringReader;
 
 /*
 Author @developer-krushna
@@ -54,54 +55,61 @@ public class SmaliMethodBody {
         this.methodsToDraw = methodsToDraw;
         this.isExtractClassDetails = isExtractClassDetails;
     }
-    
+
+    /** Extracts {@code .class}/{@code .super} plus one method block from in-memory Smali source. */
+    public static String extractMethodSmali(String smaliContent, String methodName) {
+        if (smaliContent == null || methodName == null || methodName.isEmpty()) return "";
+        try (BufferedReader reader = new BufferedReader(new StringReader(smaliContent))) {
+            return parseReader(reader, new String[]{methodName}, true);
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
     public String parseClassInSmali() {
-        StringBuilder extractedCode = new StringBuilder();
-        
         try (BufferedReader smaliFile = new BufferedReader(new FileReader(smaliFilePath))) {
-            String line;
-            StringBuilder methodBlock = new StringBuilder();
-            boolean inMethod = false;
-            
-            while ((line = smaliFile.readLine()) != null) {
-                String trimLine = line.trim();
-                
-                // Print the .class and .super lines if enabled
-                if(isExtractClassDetails && !inMethod){
-                    if (trimLine.startsWith(".class") || trimLine.startsWith(".super")) {
-                        extractedCode.append(line).append("\n");
-                    }
-                }
-                
-                // Handle method blocks
-                if (trimLine.startsWith(".method")) {
-                    inMethod = true;
-                    methodBlock.setLength(0); // Reset methodBlock for a new method
-                    methodBlock.append(line).append("\n");
-                } else if (inMethod) {
-                    // For all lines within a method, preserve them exactly as they are
-                    methodBlock.append(line).append("\n");
-                }
-                
-                // Check for ".end method" to mark the end of the method block
-                if (inMethod && trimLine.equals(".end method")) {
-                    inMethod = false;
-                    
-                    // Check if this is one of the target methods
-                    String methodName = extractMethodName(methodBlock.toString());
-                    if (containsMethod(methodsToDraw, methodName)) {
-                        extractedCode.append(methodBlock);
-                    }
-                }
-            }
+            return parseReader(smaliFile, methodsToDraw, isExtractClassDetails);
         } catch (IOException e) {
             e.printStackTrace();
+            return "";
         }
-        
+    }
+
+    private static String parseReader(BufferedReader smaliFile, String[] methodsToDraw, boolean isExtractClassDetails) throws IOException {
+        StringBuilder extractedCode = new StringBuilder();
+        String line;
+        StringBuilder methodBlock = new StringBuilder();
+        boolean inMethod = false;
+
+        while ((line = smaliFile.readLine()) != null) {
+            String trimLine = line.trim();
+
+            if (isExtractClassDetails && !inMethod) {
+                if (trimLine.startsWith(".class") || trimLine.startsWith(".super")) {
+                    extractedCode.append(line).append("\n");
+                }
+            }
+
+            if (trimLine.startsWith(".method")) {
+                inMethod = true;
+                methodBlock.setLength(0);
+                methodBlock.append(line).append("\n");
+            } else if (inMethod) {
+                methodBlock.append(line).append("\n");
+            }
+
+            if (inMethod && trimLine.equals(".end method")) {
+                inMethod = false;
+                String methodName = extractMethodName(methodBlock.toString());
+                if (containsMethod(methodsToDraw, methodName)) {
+                    extractedCode.append(methodBlock);
+                }
+            }
+        }
         return extractedCode.toString();
     }
-    
-    private String extractMethodName(String methodBlock) {
+
+    private static String extractMethodName(String methodBlock) {
         // Extract the method name from the method block
         String[] lines = methodBlock.split("\\n");
         if (lines.length > 0) {
@@ -113,8 +121,8 @@ public class SmaliMethodBody {
         }
         return "";
     }
-    
-    private boolean containsMethod(String[] methodsToDraw, String methodName) {
+
+    private static boolean containsMethod(String[] methodsToDraw, String methodName) {
         // Check if the given array contains the target method name
         if (methodsToDraw == null) {
             return false;

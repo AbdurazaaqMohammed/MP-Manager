@@ -384,7 +384,7 @@
 <string name="permissions_updated">権限を更新しました</string>
 <string name="invert_selection">選択を反転</string>
 <string name="playback_error">再生エラー</string>
-<string name="buffering">バッファリング: %1$d\%</string>
+<string name="buffering">バッファリング: %1$d%%</string>
 <string name="search_ex_paths">検索範囲から除外するパスのリストを設定します。1行に1つずつ入力します。例:\ncom/gms/\nandroidx/\n注意！除外リストは、検索パスが空または「/」の場合にのみ有効です！</string>
 <string name="dex_editor_plus">Dex Editor Plus</string>
 <string name="match_case">大文字と小文字を区別</string>

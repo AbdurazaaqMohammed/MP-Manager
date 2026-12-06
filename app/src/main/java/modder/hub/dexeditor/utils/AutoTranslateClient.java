@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.Headers;
@@ -35,7 +36,8 @@ public final class AutoTranslateClient {
     public static final int PROVIDER_DEEPL_PRO = 2;
     public static final int PROVIDER_GOOGLE = 3;
     public static final int PROVIDER_OPENAI = 4;
-    public static final int PROVIDER_COUNT = 5;
+    public static final int PROVIDER_DICTIONARY = 5;
+    public static final int PROVIDER_COUNT = 6;
 
     public static final String[] PROVIDER_NAMES = {
             "LibreTranslate",
@@ -43,6 +45,7 @@ public final class AutoTranslateClient {
             "DeepL API (pro)",
             "Google Cloud Translate",
             "OpenAI-compatible",
+            "Saved dictionary",
     };
 
     public static final String[] PROVIDER_DEFAULT_ENDPOINTS = {
@@ -51,9 +54,10 @@ public final class AutoTranslateClient {
             "https://api.deepl.com/v2/translate",
             "https://translation.googleapis.com/language/translate/v2",
             "https://api.openai.com/v1/chat/completions",
+            "",
     };
 
-    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10};
+    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10, 500};
 
     private AutoTranslateClient() {
     }
@@ -68,13 +72,11 @@ public final class AutoTranslateClient {
         return PROVIDER_BATCH_SIZES[provider];
     }
 
-    private static OkHttpClient client() {
-        return new OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(90, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .build();
-    }
+    private static final OkHttpClient SHARED_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build();
 
     /**
      * Translates {@code texts} in order. {@code target} is a language code
@@ -120,7 +122,7 @@ public final class AutoTranslateClient {
                 JSONArray q = new JSONArray();
                 for (String t : texts) q.put(t);
                 body.put("text", q);
-                body.put("target_lang", target.toUpperCase());
+                body.put("target_lang", target.toUpperCase(Locale.ROOT));
                 Headers headers = Headers.of("Authorization", "DeepL-Auth-Key " + apiKey);
                 JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null));
                 JSONArray translations = response.getJSONArray("translations");
@@ -191,11 +193,9 @@ public final class AutoTranslateClient {
 
     private static String postJsonRaw(String url, JSONObject body,
                                       Headers headers, Integer timeoutOverride) throws Exception {
-        OkHttpClient.Builder builder = new OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(120, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS);
-        OkHttpClient client = builder.build();
+        OkHttpClient client = (timeoutOverride != null && timeoutOverride > 0)
+                ? SHARED_CLIENT.newBuilder().readTimeout(timeoutOverride, TimeUnit.SECONDS).build()
+                : SHARED_CLIENT;
         Request.Builder request = new Request.Builder()
                 .url(url)
                 .post(RequestBody.create(body.toString(), MediaType.parse("application/json")));

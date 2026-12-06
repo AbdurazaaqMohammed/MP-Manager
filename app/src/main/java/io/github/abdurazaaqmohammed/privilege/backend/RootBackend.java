@@ -47,7 +47,7 @@ public final class RootBackend implements PrivilegeBackend, ShellCap, FileOpsCap
     @Override
     public boolean isAvailable(Context context) {
         try {
-            return RootManager.getInstance(context).autoEnableRootIfAvailable();
+            return RootManager.getInstance(context).isRootAvailable();
         } catch (Exception e) {
             return false;
         }

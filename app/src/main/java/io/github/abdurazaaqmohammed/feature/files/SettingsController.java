@@ -7,6 +7,8 @@ import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
 
@@ -36,6 +38,7 @@ import android.widget.EditText;
 import android.widget.Filter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -117,7 +120,7 @@ public class SettingsController {
     private final MainActivity host;
     private final ExternalSettingLauncher externalSettingLauncher;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private Runnable refreshShortcutsUi;
+    private Runnable refreshBottomBarsUi;
 
     public SettingsController(MainActivity activity) {
         this(activity, activity, activity::launchExternalSetting);
@@ -362,10 +365,6 @@ public class SettingsController {
         playerModeSwitch.setChecked(settings.getBoolean("player_open_activity", false));
         playerModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("player_open_activity", isChecked).apply());
 
-        CompoundButton fixMimeTypeToggle = settingsDialog.findViewById(R.id.fixMimeTypeToggle);
-        fixMimeTypeToggle.setChecked(settings.getBoolean("fix_mime_type", false));
-        fixMimeTypeToggle.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("fix_mime_type", isChecked).apply());
-
         CompoundButton backNavigatesFoldersToggle = settingsDialog.findViewById(R.id.backNavigatesFoldersToggle);
         backNavigatesFoldersToggle.setChecked(settings.getBoolean("back_navigates_folders", true));
         backNavigatesFoldersToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
@@ -373,8 +372,10 @@ public class SettingsController {
 
         CompoundButton compressPathToggle = settingsDialog.findViewById(R.id.compressPathToggle);
         compressPathToggle.setChecked(settings.getBoolean("compress_path_display", false));
-        compressPathToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("compress_path_display", isChecked).apply());
+        compressPathToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            settings.edit().putBoolean("compress_path_display", isChecked).apply();
+            if (activity instanceof MainActivity main) main.refreshFolderPathDisplay();
+        });
 
         CompoundButton askBookmarkTabToggle = settingsDialog.findViewById(R.id.askBookmarkTabToggle);
         askBookmarkTabToggle.setChecked(settings.getBoolean("ask_bookmark_tab", false));
@@ -406,17 +407,6 @@ public class SettingsController {
             showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
             showRestoreDialogToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
                     settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, isChecked).apply());
-        }
-
-        CompoundButton showEditorTasksInRecentsToggle = settingsDialog.findViewById(R.id.showEditorTasksInRecentsToggle);
-        if (showEditorTasksInRecentsToggle != null) {
-            showEditorTasksInRecentsToggle.setChecked(
-                    settings.getBoolean(io.github.abdurazaaqmohammed.util.misc.EditorTasks.PREF_SHOW_EDITOR_TASKS_IN_RECENTS, false));
-            showEditorTasksInRecentsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                settings.edit().putBoolean(
-                        io.github.abdurazaaqmohammed.util.misc.EditorTasks.PREF_SHOW_EDITOR_TASKS_IN_RECENTS, isChecked).apply();
-                io.github.abdurazaaqmohammed.util.misc.EditorTasks.updateRecentsVisibility(activity, isChecked);
-            });
         }
 
         EditText searchHistoryLimitEt = settingsDialog.findViewById(R.id.searchHistoryLimitEt);
@@ -453,107 +443,75 @@ public class SettingsController {
         View btnImport = settingsDialog.findViewById(R.id.btn_import_settings);
         if (btnImport != null) btnImport.setOnClickListener(v -> performImportSettings());
 
-        setupShortcutsSettings(settingsDialog);
-        setupBottomBarSettings(settingsDialog);
+        setupBottomAndSelectionBarSettings(settingsDialog);
         setupClearCache(settingsDialog);
 
         settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
         setupPluginSettings(settingsDialog, settings);
     }
 
-    private void setupShortcutsSettings(ViewFinder root) {
-        LinearLayout container = root.findViewById(R.id.shortcutsButtonsContainer);
-        MaterialButton resetBtn = root.findViewById(R.id.btnResetShortcuts);
-        if (container == null) return;
-
-        LayoutInflater inflater = LayoutInflater.from(activity);
-        TextView[] summaries = new TextView[io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values().length];
-        io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId[] buttons =
-                io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId.values();
-
-        refreshShortcutsUi = () -> {
-            List<BottomBarShortcutCatalog.ActionItem> cachedActions =
-                    BottomBarShortcutCatalog.peekCachedActions();
-            boolean needAsync = false;
-            for (int i = 0; i < buttons.length; i++) {
-                if (summaries[i] != null) {
-                    io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget target =
-                            BottomBarShortcutCatalog.getTarget(activity, buttons[i]);
-                    if (cachedActions != null) {
-                        summaries[i].setText(BottomBarShortcutCatalog.describeTarget(
-                                activity, target, cachedActions));
-                    } else {
-                        summaries[i].setText(BottomBarShortcutCatalog.describeTargetFast(activity, target));
-                        if (target.isCustom()) needAsync = true;
-                    }
-                }
-            }
-            if (resetBtn != null) {
-                resetBtn.setEnabled(BottomBarShortcutCatalog.hasAnyCustom(activity));
-            }
-            if (needAsync || cachedActions == null) {
-                final Context appCtx = activity.getApplicationContext();
-                AppExecutors.io().execute(() -> {
-                    List<BottomBarShortcutCatalog.ActionItem> fresh =
-                            BottomBarShortcutCatalog.getActionsCached(appCtx);
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        for (int i = 0; i < buttons.length; i++) {
-                            if (summaries[i] != null) {
-                                summaries[i].setText(BottomBarShortcutCatalog.describeTarget(
-                                        activity,
-                                        BottomBarShortcutCatalog.getTarget(activity, buttons[i]),
-                                        fresh));
-                            }
-                        }
-                    });
-                });
-            }
+    private void setupBottomAndSelectionBarSettings(ViewFinder root) {
+        Runnable onHostRefresh = () -> {
+            if (host != null) host.refreshBottomBar();
         };
 
-        container.removeAllViews();
-        for (int i = 0; i < buttons.length; i++) {
-            final io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId btnId = buttons[i];
-            View row = inflater.inflate(R.layout.item_shortcut_button_row, container, false);
-            ImageView icon = row.findViewById(R.id.shortcutButtonIcon);
-            TextView title = row.findViewById(R.id.shortcutButtonTitle);
-            TextView summary = row.findViewById(R.id.shortcutButtonSummary);
-            icon.setImageResource(BottomBarShortcutCatalog.buttonIconRes(btnId));
-            title.setText(BottomBarShortcutCatalog.buttonLabelRes(btnId));
-            summaries[i] = summary;
-            row.setOnClickListener(v -> BottomBarShortcutPickerDialog.show(activity, btnId, refreshShortcutsUi));
-            container.addView(row);
-        }
+        Runnable refreshNormal = bindConfigurableBarCard(
+                root,
+                BarScope.NORMAL,
+                R.id.bottomBarButtonsContainer,
+                R.id.btnAddBottomBarButton,
+                R.id.btnResetBottomBarButtons,
+                R.string.bottom_bar_reset_confirm,
+                onHostRefresh
+        );
 
-        if (resetBtn != null) {
-            resetBtn.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.shortcut_reset_all)
-                    .setMessage(R.string.shortcut_reset_confirm)
-                    .setPositiveButton(R.string.reset, (d, w) -> {
-                        BottomBarShortcutCatalog.resetAll(activity);
-                        refreshShortcutsUi.run();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show());
+        Runnable refreshSelection = bindConfigurableBarCard(
+                root,
+                BarScope.SELECTION,
+                R.id.selectionBarButtonsContainer,
+                R.id.btnAddSelectionBarButton,
+                R.id.btnResetSelectionBarButtons,
+                R.string.selection_bar_reset_confirm,
+                onHostRefresh
+        );
+
+        Runnable refreshOverflow = setupOverflowModeSettings(root, onHostRefresh);
+
+        refreshBottomBarsUi = () -> {
+            if (refreshNormal != null) refreshNormal.run();
+            if (refreshSelection != null) refreshSelection.run();
+            if (refreshOverflow != null) refreshOverflow.run();
+            onHostRefresh.run();
+        };
+
+        if (BottomBarShortcutCatalog.peekCachedActions() == null) {
+            final Context appCtx = activity.getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                BottomBarShortcutCatalog.getActionsCached(appCtx);
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (refreshNormal != null) refreshNormal.run();
+                });
+            });
         }
-        refreshShortcutsUi.run();
     }
 
-    /**
-     * Dynamic primary buttons: the classic five stay the default, and users can
-     * replace, remove, reorder or append file long-press actions (max 10).
-     * These are tap actions; long-press shortcuts remain in the card below.
-     */
-    private void setupBottomBarSettings(ViewFinder root) {
-        LinearLayout container = root.findViewById(R.id.bottomBarButtonsContainer);
-        MaterialButton addButton = root.findViewById(R.id.btnAddBottomBarButton);
-        MaterialButton resetButton = root.findViewById(R.id.btnResetBottomBarButtons);
-        if (container == null) return;
+    private Runnable bindConfigurableBarCard(ViewFinder root, BarScope scope,
+                                             int containerId, int addBtnId, int resetBtnId,
+                                             int resetConfirmRes, Runnable onHostRefresh) {
+        LinearLayout container = root.findViewById(containerId);
+        MaterialButton addButton = root.findViewById(addBtnId);
+        MaterialButton resetButton = root.findViewById(resetBtnId);
+        if (container == null) return null;
 
         LayoutInflater inflater = LayoutInflater.from(activity);
         Runnable[] refresh = new Runnable[1];
+        Runnable applyChange = () -> {
+            if (refresh[0] != null) refresh[0].run();
+            if (onHostRefresh != null) onHostRefresh.run();
+        };
 
         refresh[0] = () -> {
-            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
                 final BottomBarItems.Item item = items.get(i);
@@ -568,7 +526,7 @@ public class SettingsController {
 
                 icon.setImageResource(BottomBarButtonCatalog.iconForItem(activity, item));
                 title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
-                summary.setText(BottomBarButtonCatalog.summaryForItem(activity, item));
+                summary.setText(BottomBarButtonCatalog.summaryForItem(activity, scope, item));
 
                 setRowControlActive(up, index > 0);
                 setRowControlActive(down, index < items.size() - 1);
@@ -579,18 +537,25 @@ public class SettingsController {
                     for (BottomBarItems.Item other : items) {
                         if (!other.equals(item)) unavailable.add(other.rawValue());
                     }
-                    BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
-                        List<BottomBarItems.Item> updated = new ArrayList<>(items);
-                        updated.set(index, picked);
-                        BottomBarButtonCatalog.save(activity, updated);
-                        refresh[0].run();
-                    });
+                    BottomBarButtonPickerDialog.showEdit(
+                            activity,
+                            scope,
+                            item,
+                            unavailable,
+                            picked -> {
+                                List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                                updated.set(index, picked);
+                                BottomBarButtonCatalog.save(activity, scope, updated);
+                                applyChange.run();
+                            },
+                            applyChange
+                    );
                 });
                 up.setOnClickListener(v -> {
-                    if (index > 0) moveBottomBarButton(items, index, -1, refresh[0]);
+                    if (index > 0) moveBarButton(scope, items, index, -1, applyChange);
                 });
                 down.setOnClickListener(v -> {
-                    if (index < items.size() - 1) moveBottomBarButton(items, index, 1, refresh[0]);
+                    if (index < items.size() - 1) moveBarButton(scope, items, index, 1, applyChange);
                 });
                 remove.setOnClickListener(v -> {
                     if (items.size() <= 1) {
@@ -599,8 +564,8 @@ public class SettingsController {
                     }
                     List<BottomBarItems.Item> updated = new ArrayList<>(items);
                     updated.remove(index);
-                    BottomBarButtonCatalog.save(activity, updated);
-                    refresh[0].run();
+                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    applyChange.run();
                 });
                 container.addView(row);
             }
@@ -608,24 +573,27 @@ public class SettingsController {
                 addButton.setEnabled(items.size() < BottomBarItems.MAX_BUTTONS);
             }
             if (resetButton != null) {
-                resetButton.setEnabled(!BottomBarItems.isDefault(items));
+                boolean hasCustomShortcuts = scope == BarScope.NORMAL
+                        ? BottomBarShortcutCatalog.hasAnyCustom(activity)
+                        : BottomBarShortcutCatalog.hasAnyCustomSelection(activity);
+                resetButton.setEnabled(!BottomBarButtonCatalog.isDefault(scope, items) || hasCustomShortcuts);
             }
         };
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity);
+                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
                 if (items.size() >= BottomBarItems.MAX_BUTTONS) {
                     Extensions.showMessage(activity, R.string.bottom_bar_max_reached);
                     return;
                 }
                 Set<String> unavailable = new HashSet<>();
                 for (BottomBarItems.Item item : items) unavailable.add(item.rawValue());
-                BottomBarButtonPickerDialog.show(activity, unavailable, picked -> {
+                BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
                     List<BottomBarItems.Item> updated = new ArrayList<>(items);
                     updated.add(picked);
-                    BottomBarButtonCatalog.save(activity, updated);
-                    if (refresh[0] != null) refresh[0].run();
+                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    applyChange.run();
                 });
             });
         }
@@ -633,28 +601,60 @@ public class SettingsController {
         if (resetButton != null) {
             resetButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.bottom_bar_reset)
-                    .setMessage(R.string.bottom_bar_reset_confirm)
+                    .setMessage(resetConfirmRes)
                     .setPositiveButton(R.string.reset, (dialog, which) -> {
-                        BottomBarButtonCatalog.reset(activity);
-                        if (refresh[0] != null) refresh[0].run();
+                        BottomBarButtonCatalog.reset(activity, scope);
+                        applyChange.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show());
         }
 
         refresh[0].run();
+        return refresh[0];
     }
 
-    private void moveBottomBarButton(List<BottomBarItems.Item> items, int index, int delta,
-                                     Runnable refresh) {
+    private Runnable setupOverflowModeSettings(ViewFinder root, Runnable onHostRefresh) {
+        RadioGroup group = root.findViewById(R.id.bottomBarOverflowGroup);
+        if (group == null) return null;
+
+        final boolean[] programmatic = {false};
+        Runnable syncSelection = () -> {
+            programmatic[0] = true;
+            BottomBarOverflowMode mode = BottomBarButtonCatalog.loadOverflowMode(activity);
+            int targetId = switch (mode) {
+                case TWO_ROWS -> R.id.overflowModeTwoRows;
+                case SHRINK -> R.id.overflowModeShrink;
+                default -> R.id.overflowModeScroll;
+            };
+            if (group.getCheckedRadioButtonId() != targetId) {
+                group.check(targetId);
+            }
+            programmatic[0] = false;
+        };
+
+        syncSelection.run();
+        group.setOnCheckedChangeListener((g, checkedId) -> {
+            if (programmatic[0]) return;
+            BottomBarOverflowMode mode = BottomBarOverflowMode.SCROLL;
+            if (checkedId == R.id.overflowModeTwoRows) mode = BottomBarOverflowMode.TWO_ROWS;
+            else if (checkedId == R.id.overflowModeShrink) mode = BottomBarOverflowMode.SHRINK;
+            BottomBarButtonCatalog.saveOverflowMode(activity, mode);
+            if (onHostRefresh != null) onHostRefresh.run();
+        });
+        return syncSelection;
+    }
+
+    private void moveBarButton(BarScope scope, List<BottomBarItems.Item> items, int index, int delta,
+                               Runnable applyChange) {
         int target = index + delta;
         if (target < 0 || target >= items.size()) return;
         List<BottomBarItems.Item> updated = new ArrayList<>(items);
         BottomBarItems.Item moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
-        BottomBarButtonCatalog.save(activity, updated);
-        if (refresh != null) refresh.run();
+        BottomBarButtonCatalog.save(activity, scope, updated);
+        if (applyChange != null) applyChange.run();
     }
 
     private static void setRowControlActive(View view, boolean active) {
@@ -914,18 +914,33 @@ public class SettingsController {
                 "日本語", "한국어", "हिन्दी"};
         languageTv.setAdapter(dropdownAdapter(langLabels));
         String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
-        int selected = 0;
-        for (int i = 0; i < langTags.length; i++) {
-            if (langTags[i].equals(current)) {
-                selected = i;
-                break;
-            }
-        }
+        int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) ->
                 AppCompatDelegate.setApplicationLocales(langTags[pos].isEmpty()
                         ? LocaleListCompat.getEmptyLocaleList()
                         : LocaleListCompat.forLanguageTags(langTags[pos])));
+    }
+
+    private static int matchLocaleTagIndex(String[] langTags, String current) {
+        if (current == null || current.trim().isEmpty()) return 0;
+        String first = current.split(",", -1)[0].trim().replace('_', '-');
+        if (first.isEmpty()) return 0;
+        String lower = first.toLowerCase(java.util.Locale.US);
+        if (lower.startsWith("zh-hans") || "zh-cn".equals(lower) || "zh-sg".equals(lower)) {
+            first = "zh-CN";
+        } else if ("in".equals(lower) || lower.startsWith("in-")) {
+            first = "id";
+        }
+        for (int i = 1; i < langTags.length; i++) {
+            if (langTags[i].equalsIgnoreCase(first)) return i;
+        }
+        String primary = first.split("-", -1)[0];
+        if ("in".equalsIgnoreCase(primary)) primary = "id";
+        for (int i = 1; i < langTags.length; i++) {
+            if (langTags[i].equalsIgnoreCase(primary)) return i;
+        }
+        return 0;
     }
 
     /**
@@ -1087,6 +1102,7 @@ public class SettingsController {
         ArrayAdapter<String> dateAdapter = dropdownAdapter(UiPrefs.DATE_PRESETS);
         dateTv.setAdapter(dateAdapter);
         dateTv.setText(UiPrefs.getDatePattern(activity), false);
+        dateTv.setOnItemClickListener((p, v, pos, id) -> saveDateFormat(root));
         dateTv.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -1478,11 +1494,6 @@ public class SettingsController {
         AutoCompleteTextView installerSourceTv = root.findViewById(R.id.installerSourceTv);
         View installerCustomPkgLayout = root.findViewById(R.id.installerCustomPkgLayout);
         TextInputEditText installerCustomPkgEt = root.findViewById(R.id.installerCustomPkgEt);
-        MaterialSwitch installAllowTestToggle = root.findViewById(R.id.installAllowTestToggle);
-        MaterialSwitch installAllowDowngradeToggle = root.findViewById(R.id.installAllowDowngradeToggle);
-        MaterialSwitch installGrantAllToggle = root.findViewById(R.id.installGrantAllToggle);
-        MaterialSwitch installBypassLowTargetToggle = root.findViewById(R.id.installBypassLowTargetToggle);
-        MaterialSwitch installAllUsersToggle = root.findViewById(R.id.installAllUsersToggle);
         MaterialSwitch rootFileOpsToggle = root.findViewById(R.id.rootFileOpsToggle);
         MaterialSwitch shizukuFileOpsToggle = root.findViewById(R.id.shizukuFileOpsToggle);
         MaterialSwitch rootExtractorToggle = root.findViewById(R.id.rootExtractorToggle);
@@ -1579,7 +1590,7 @@ public class SettingsController {
                     boolean ok = PrivilegeManager.Root.isRootAvailable(activity);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (ok) {
-                            WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.ROOT);
+                            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.ROOT);
                             if (!settings.contains("root_file_ops")) {
                                 settings.edit().putBoolean("root_file_ops", true).apply();
                                 rootFileOpsToggle.setChecked(true);
@@ -1612,7 +1623,7 @@ public class SettingsController {
                             workingModeTv.setText(labelNonRoot, false);
                             return;
                         }
-                        WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.SHIZUKU);
+                        PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.SHIZUKU);
                         applyModeUi.run();
                         if (!granted) {
                             requestShizukuPerm(applyModeUi);
@@ -1621,41 +1632,14 @@ public class SettingsController {
                 });
                 return;
             }
-            WorkingModePrefs.set(activity, WorkingModePrefs.WorkingMode.NON_ROOT);
+            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.NON_ROOT);
             applyModeUi.run();
         });
 
         grantShizukuBtn.setOnClickListener(v -> requestShizukuPerm(applyModeUi));
 
         View groupDhizuku = root.findViewById(R.id.groupDhizuku);
-        TextView dhizukuStatusTv = root.findViewById(R.id.dhizukuStatusTv);
-        MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
-        Runnable renderDhizukuCached = () -> {
-            boolean available = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekAvailable());
-            boolean granted = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekGranted());
-            groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
-            if (available) {
-                dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
-                grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
-            }
-        };
-        Runnable applyDhizukuUi = () -> {
-            renderDhizukuCached.run();
-            final Context appCtx = activity.getApplicationContext();
-            AppExecutors.io().execute(() -> {
-                boolean available = PrivilegeManager.Dhizuku.isAvailable(appCtx);
-                boolean granted = available && PrivilegeManager.Dhizuku.isPermissionGranted(appCtx);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
-                    if (available) {
-                        dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
-                        grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
-                    }
-                });
-            });
-        };
-        applyDhizukuUi.run();
-        grantDhizukuBtn.setOnClickListener(v -> requestDhizukuPerm(applyDhizukuUi));
+        if (groupDhizuku != null) groupDhizuku.setVisibility(View.GONE);
 
         silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
         silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());
@@ -1710,17 +1694,6 @@ public class SettingsController {
                 settings.edit().putString("installer_custom_pkg", v).apply();
             }
         });
-
-        installAllowTestToggle.setChecked(settings.getBoolean("install_allow_test", false));
-        installAllowTestToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_allow_test", checked).apply());
-        installAllowDowngradeToggle.setChecked(settings.getBoolean("install_allow_downgrade", false));
-        installAllowDowngradeToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_allow_downgrade", checked).apply());
-        installGrantAllToggle.setChecked(settings.getBoolean("install_grant_all", false));
-        installGrantAllToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_grant_all", checked).apply());
-        installBypassLowTargetToggle.setChecked(settings.getBoolean("install_bypass_low_target", false));
-        installBypassLowTargetToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_bypass_low_target", checked).apply());
-        installAllUsersToggle.setChecked(settings.getBoolean("install_all_users", false));
-        installAllUsersToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("install_all_users", checked).apply());
 
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops", false));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_file_ops", checked).apply());
@@ -1827,12 +1800,7 @@ public class SettingsController {
     private void refreshFileLists() {
         if (host == null) return;
         try {
-            for (int id : new int[]{R.id.listViewPane1, R.id.listViewPane2}) {
-                RecyclerView pane = host.findViewById(id);
-                if (pane != null && pane.getAdapter() != null) {
-                    pane.getAdapter().notifyDataSetChanged();
-                }
-            }
+            host.refreshVisibleFileLists();
         } catch (Exception ignored) {
         }
     }
@@ -1977,7 +1945,7 @@ public class SettingsController {
                     Extensions.showMessage(activity, activity.getString(R.string.settings_imported));
                     refreshFileLists();
                     refreshSidebar();
-                    if (refreshShortcutsUi != null) refreshShortcutsUi.run();
+                    if (refreshBottomBarsUi != null) refreshBottomBarsUi.run();
                 } catch (Exception e) {
                     Extensions.showMessage(activity, activity.getString(R.string.import_settings_failed) + ": " + e.getMessage());
                 }

@@ -74,7 +74,6 @@ public final class ToolLauncher {
             case "documents" -> DocumentsBrowserActivity.class;
             case "storagemanager" -> StorageManagerActivity.class;
             case "wifi" -> WifiManagerActivity.class;
-            case "adb" -> AdbBrowserActivity.class;
             case "mcp_server" -> McpServerActivity.class;
             case "logcat" -> LogcatActivity.class;
             case "frida_console" -> FridaConsoleActivity.class;

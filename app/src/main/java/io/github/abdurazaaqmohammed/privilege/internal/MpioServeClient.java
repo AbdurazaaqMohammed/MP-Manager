@@ -6,6 +6,7 @@ import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -20,12 +21,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Persistent client for {@code mpio serve}, providing sub-millisecond native
  * directory listings and single-path stats over an already-open NUL-framed pipe.
  */
-final class MpioServeClient {
+public final class MpioServeClient {
 
     @FunctionalInterface
     interface DaemonLauncher {
@@ -38,8 +41,24 @@ final class MpioServeClient {
         }
     }
 
+    public record ExtendedStat(boolean exists, boolean isDirectory, boolean isFile, boolean isLink,
+                               long size, long mtimeMs, String mode, int uid, int gid,
+                               String owner, String group, String linkTarget, String selinuxContext) {
+    }
+
+    public record DiskSpace(long totalBytes, long freeBytes, long availBytes) {
+    }
+
+    public record HashResult(String crc32, String md5, String sha1, String sha256, String sha512) {
+    }
+
+    public record FindEntry(String path, boolean isDirectory, boolean isFile, boolean isLink,
+                            long size, long mtimeMs, String mode) {
+    }
+
     private static final long STARTUP_TIMEOUT_MS = 5_000L;
     private static final long QUERY_TIMEOUT_MS = 10_000L;
+    private static final long HASH_TIMEOUT_MS = 120_000L;
     private static final int MAX_TOKEN_BYTES = 1024 * 1024;
     private static final int ENOENT = 2;
     private static final int ENOTDIR = 20;
@@ -73,6 +92,10 @@ final class MpioServeClient {
 
     boolean supportsDirSize() {
         return !unsupported && protocolVersion >= 2;
+    }
+
+    boolean supportsV3() {
+        return !unsupported && protocolVersion >= 3;
     }
 
     File[] listDir(String dirPath, boolean globalNs) {
@@ -239,6 +262,269 @@ final class MpioServeClient {
     void reset() {
         synchronized (lock) {
             closeLocked();
+            unsupported = false;
+        }
+    }
+
+    ExtendedStat statExtended(String path, boolean globalNs) {
+        if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return null;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, QUERY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked("X", path);
+                    ExtendedStat res = parseServeStatExtResponse(stdout, tokenScratch);
+                    if (done.get()) { closeLocked(); return null; }
+                    return res;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return null;
+            }
+        }
+    }
+
+    int rename(String oldPath, String newPath, boolean globalNs) {
+        if (oldPath == null || newPath == null || oldPath.isEmpty() || newPath.isEmpty()
+                || oldPath.indexOf('\0') >= 0 || newPath.indexOf('\0') >= 0) return -1;
+        return runStatusCommand(globalNs, QUERY_TIMEOUT_MS, "R", oldPath, newPath);
+    }
+
+    int mkdir(String path, String modeOctal, boolean globalNs) {
+        if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) return -1;
+        return runStatusCommand(globalNs, QUERY_TIMEOUT_MS, "M", path, modeOctal == null ? "" : modeOctal);
+    }
+
+    int touch(String path, long mtimeMs, boolean globalNs) {
+        if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) return -1;
+        String ms = mtimeMs >= 0L ? Long.toString(mtimeMs) : "";
+        return runStatusCommand(globalNs, QUERY_TIMEOUT_MS, "T", path, ms);
+    }
+
+    int symlink(String target, String linkPath, boolean force, boolean globalNs) {
+        if (target == null || linkPath == null || target.isEmpty() || linkPath.isEmpty()
+                || target.indexOf('\0') >= 0 || linkPath.indexOf('\0') >= 0) return -1;
+        return runStatusCommand(globalNs, QUERY_TIMEOUT_MS, "K", target, linkPath, force ? "1" : "0");
+    }
+
+    int chmod(String path, String modeOctal, boolean recursive, boolean globalNs) {
+        if (path == null || path.isEmpty() || modeOctal == null || modeOctal.isEmpty()
+                || path.indexOf('\0') >= 0 || modeOctal.indexOf('\0') >= 0) return -1;
+        return runStatusCommand(globalNs, recursive ? HASH_TIMEOUT_MS : QUERY_TIMEOUT_MS,
+                "CM", path, modeOctal, recursive ? "1" : "0");
+    }
+
+    int chown(String path, String owner, String group, boolean recursive, boolean globalNs) {
+        if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) return -1;
+        return runStatusCommand(globalNs, recursive ? HASH_TIMEOUT_MS : QUERY_TIMEOUT_MS,
+                "CO", path, owner == null ? "" : owner, group == null ? "" : group, recursive ? "1" : "0");
+    }
+
+    DiskSpace statvfs(String path, boolean globalNs) {
+        if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return null;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, QUERY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked("V", path);
+                    DiskSpace ds = parseServeStatvfsResponse(stdout, tokenScratch);
+                    if (done.get()) { closeLocked(); return null; }
+                    return ds;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return null;
+            }
+        }
+    }
+
+    HashResult hashFile(String path, boolean globalNs) {
+        if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return null;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, HASH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked("H", path);
+                    HashResult hr = parseServeHashResponse(stdout, tokenScratch);
+                    if (done.get()) { closeLocked(); return null; }
+                    return hr;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return null;
+            }
+        }
+    }
+
+    /**
+     * Streams native search hits. Returns true if query ran cleanly, false on protocol/regex error
+     * or unavailable daemon so callers can fall back cleanly.
+     */
+    boolean find(String dir, String query, int flags, String textInside,
+                 long minSize, long maxSize, int maxResults, boolean globalNs,
+                 Consumer<FindEntry> onHit, BooleanSupplier isCancelled) {
+        if (unsupported || dir == null || dir.isEmpty() || dir.indexOf('\0') >= 0) return false;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return false;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, HASH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked("F", dir,
+                            query == null ? "" : query,
+                            Integer.toString(flags),
+                            textInside == null ? "" : textInside,
+                            Long.toString(minSize),
+                            Long.toString(maxSize),
+                            Integer.toString(maxResults));
+                    boolean ok = parseServeFindStream(stdout, tokenScratch, onHit, () -> {
+                        if (isCancelled != null && isCancelled.getAsBoolean()) {
+                            NativeProcess.destroy(running);
+                            return true;
+                        }
+                        return false;
+                    });
+                    if (done.get() || (isCancelled != null && isCancelled.getAsBoolean())) {
+                        closeLocked();
+                    }
+                    return ok;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return false;
+            }
+        }
+    }
+
+    /** Streams a file's raw bytes into {@code out}. Returns bytes written, or -1 if unavailable/failed. */
+    long readBytes(String path, OutputStream out, long maxBytes, boolean globalNs) {
+        if (unsupported || path == null || path.isEmpty() || out == null || path.indexOf('\0') >= 0) return -1L;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return -1L;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, HASH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked("RD", path, Long.toString(maxBytes));
+                    long total = parseServeReadStream(stdout, out, tokenScratch);
+                    if (done.get()) { closeLocked(); return -1L; }
+                    return total;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return -1L;
+            }
+        }
+    }
+
+    /** Streams raw bytes from {@code localSrc} over the persistent pipe. Returns 0 on OK, errno > 0, or -1. */
+    int writeBytes(File localSrc, String dstPath, boolean globalNs) {
+        if (unsupported || localSrc == null || !localSrc.isFile() || !localSrc.canRead()
+                || dstPath == null || dstPath.isEmpty() || dstPath.indexOf('\0') >= 0) return -1;
+        long len = localSrc.length();
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return -1;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, HASH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                try (InputStream in = new FileInputStream(localSrc)) {
+                    for (String tok : new String[]{"WR", dstPath, Long.toString(len)}) {
+                        stdin.write(tok.getBytes(StandardCharsets.UTF_8));
+                        stdin.write(0);
+                    }
+                    byte[] buf = new byte[65536];
+                    long remaining = len;
+                    while (remaining > 0) {
+                        int want = (int) Math.min(buf.length, remaining);
+                        int n = in.read(buf, 0, want);
+                        if (n < 0) throw new EOFException("Local source truncated during WR");
+                        stdin.write(buf, 0, n);
+                        remaining -= n;
+                    }
+                    stdin.flush();
+                    int rc = parseServeStatusResponse(stdout, tokenScratch);
+                    if (done.get() || rc < 0) { closeLocked(); return -1; }
+                    return rc;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return -1;
+            }
+        }
+    }
+
+    private int runStatusCommand(boolean globalNs, long timeoutMs, String... tokens) {
+        if (unsupported) return -1;
+        synchronized (lock) {
+            try {
+                ensureStartedLocked(globalNs);
+                if (protocolVersion < 3) return -1;
+                final Process running = this.process;
+                AtomicBoolean done = new AtomicBoolean(false);
+                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
+                }, timeoutMs, TimeUnit.MILLISECONDS);
+                try {
+                    sendTokensLocked(tokens);
+                    int rc = parseServeStatusResponse(stdout, tokenScratch);
+                    if (done.get() || rc < 0) { closeLocked(); return -1; }
+                    return rc;
+                } finally {
+                    done.set(true);
+                    timeout.cancel(false);
+                }
+            } catch (Exception e) {
+                closeLocked();
+                return -1;
+            }
         }
     }
 
@@ -505,6 +791,147 @@ final class MpioServeClient {
         String mode = "-".equals(parts[6]) ? null : parts[6];
         return new RootFile(cleanParent, name, true, isDir, isFile,
                 isDir ? 0L : Math.max(0L, size), Math.max(0L, mtime), mode, isLink);
+    }
+
+    static int parseServeStatusResponse(InputStream in, ByteArrayOutputStream scratch)
+            throws IOException {
+        String tag = readNulToken(in, scratch);
+        if (tag == null) return -1;
+        if ("OK".equals(tag)) return 0;
+        if ("ERR".equals(tag)) {
+            String err = readNulToken(in, scratch);
+            return Math.max(1, parseIntSafe(err, 1));
+        }
+        throw new IOException("Malformed mpio status frame: " + tag);
+    }
+
+    static ExtendedStat parseServeStatExtResponse(InputStream in, ByteArrayOutputStream scratch)
+            throws IOException {
+        String tag = readNulToken(in, scratch);
+        if (tag == null) throw new EOFException("Unexpected EOF during mpio statx");
+        if ("ERR".equals(tag)) {
+            String errStr = readNulToken(in, scratch);
+            int errno = parseIntSafe(errStr, -1);
+            if (errno == ENOENT || errno == ENOTDIR) {
+                return new ExtendedStat(false, false, false, false, 0L, 0L, null, -1, -1, "", "", "", "");
+            }
+            return null;
+        }
+        if (!tag.startsWith("X ")) {
+            throw new IOException("Malformed mpio statx frame: " + tag);
+        }
+        String[] parts = splitFixedFields(tag, 10);
+        if (parts == null) throw new IOException("Invalid mpio statx header: " + tag);
+        String owner = readNulToken(in, scratch);
+        String group = readNulToken(in, scratch);
+        String linkTarget = readNulToken(in, scratch);
+        String selinux = readNulToken(in, scratch);
+        if (owner == null || group == null || linkTarget == null || selinux == null) {
+            throw new EOFException("Unexpected EOF during mpio statx metadata");
+        }
+        boolean exists = "1".equals(parts[1]);
+        boolean isDir = "1".equals(parts[2]);
+        boolean isFile = "1".equals(parts[3]);
+        boolean isLink = "1".equals(parts[4]);
+        long size = Math.max(0L, parseLongSafe(parts[5], 0L));
+        long mtime = Math.max(0L, parseLongSafe(parts[6], 0L));
+        String mode = "-".equals(parts[7]) ? null : parts[7];
+        int uid = parseIntSafe(parts[8], -1);
+        int gid = parseIntSafe(parts[9], -1);
+        return new ExtendedStat(exists, isDir, isFile, isLink,
+                isDir ? 0L : size, mtime, mode, uid, gid, owner, group, linkTarget, selinux);
+    }
+
+    static DiskSpace parseServeStatvfsResponse(InputStream in, ByteArrayOutputStream scratch)
+            throws IOException {
+        String tag = readNulToken(in, scratch);
+        if (tag == null) throw new EOFException("Unexpected EOF during mpio statvfs");
+        if ("ERR".equals(tag)) {
+            readNulToken(in, scratch);
+            return null;
+        }
+        if (!tag.startsWith("V ")) {
+            throw new IOException("Malformed mpio statvfs frame: " + tag);
+        }
+        String[] parts = splitFixedFields(tag, 4);
+        if (parts == null) throw new IOException("Invalid mpio statvfs header: " + tag);
+        long total = Math.max(0L, parseLongSafe(parts[1], 0L));
+        long free = Math.max(0L, parseLongSafe(parts[2], 0L));
+        long avail = Math.max(0L, parseLongSafe(parts[3], 0L));
+        return new DiskSpace(total, free, avail);
+    }
+
+    static HashResult parseServeHashResponse(InputStream in, ByteArrayOutputStream scratch)
+            throws IOException {
+        String tag = readNulToken(in, scratch);
+        if (tag == null) throw new EOFException("Unexpected EOF during mpio hash");
+        if ("ERR".equals(tag)) {
+            readNulToken(in, scratch);
+            return null;
+        }
+        if (!tag.startsWith("H ")) {
+            throw new IOException("Malformed mpio hash frame: " + tag);
+        }
+        String[] parts = splitFixedFields(tag, 6);
+        if (parts == null) throw new IOException("Invalid mpio hash header: " + tag);
+        return new HashResult(parts[1], parts[2], parts[3], parts[4], parts[5]);
+    }
+
+    static boolean parseServeFindStream(InputStream in, ByteArrayOutputStream scratch,
+                                        Consumer<FindEntry> onHit, BooleanSupplier isCancelled)
+            throws IOException {
+        for (;;) {
+            if (isCancelled != null && isCancelled.getAsBoolean()) return false;
+            String tag = readNulToken(in, scratch);
+            if (tag == null) throw new EOFException("Unexpected EOF during mpio find");
+            if ("OK".equals(tag)) return true;
+            if ("ERR".equals(tag)) {
+                readNulToken(in, scratch);
+                return false;
+            }
+            if (!tag.startsWith("F ")) {
+                throw new IOException("Malformed mpio find frame: " + tag);
+            }
+            String fullPath = readNulToken(in, scratch);
+            if (fullPath == null) throw new EOFException("Unexpected EOF reading mpio find path");
+            String[] parts = splitFixedFields(tag, 7);
+            if (parts == null) throw new IOException("Invalid mpio find header: " + tag);
+            if (onHit != null) {
+                boolean isDir = "1".equals(parts[1]);
+                boolean isFile = "1".equals(parts[2]);
+                boolean isLink = "1".equals(parts[3]);
+                long size = Math.max(0L, parseLongSafe(parts[4], 0L));
+                long mtime = Math.max(0L, parseLongSafe(parts[5], 0L));
+                String mode = "-".equals(parts[6]) ? null : parts[6];
+                onHit.accept(new FindEntry(fullPath, isDir, isFile, isLink, isDir ? 0L : size, mtime, mode));
+            }
+        }
+    }
+
+    static long parseServeReadStream(InputStream in, OutputStream out, ByteArrayOutputStream scratch)
+            throws IOException {
+        String tag = readNulToken(in, scratch);
+        if (tag == null) throw new EOFException("Unexpected EOF during mpio read");
+        if ("ERR".equals(tag)) {
+            readNulToken(in, scratch);
+            return -1L;
+        }
+        if (!tag.startsWith("DATA ")) {
+            throw new IOException("Malformed mpio read frame: " + tag);
+        }
+        long len = parseLongSafe(tag.substring(5).trim(), -1L);
+        if (len < 0L) throw new IOException("Invalid mpio read length: " + tag);
+        byte[] buf = new byte[65536];
+        long rem = len;
+        while (rem > 0) {
+            int want = (int) Math.min(buf.length, rem);
+            int n = in.read(buf, 0, want);
+            if (n < 0) throw new EOFException("Truncated mpio read payload");
+            out.write(buf, 0, n);
+            rem -= n;
+        }
+        out.flush();
+        return len;
     }
 
     private static String[] splitFixedFields(String line, int count) {

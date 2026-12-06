@@ -104,7 +104,7 @@ int main(int argc, char *argv[]) {
 
     char hdr[128], tok[4096], name[4096];
     assert(read_line(from_child[0], hdr, sizeof(hdr)) == 1);
-    assert(strcmp(hdr, "MPIO_SERVE 2") == 0);
+    assert(strcmp(hdr, "MPIO_SERVE 3") == 0);
 
     // 1. Empty directory must reply OK immediately (never ERR).
     send_cmd(to_child[1], "L", empty);
@@ -205,11 +205,119 @@ int main(int argc, char *argv[]) {
         assert((int)idx == expected_idx);
         if (expected_idx == 0) assert(timed_out == 0 && bytes == 11 && errors == 0);
         if (expected_idx == 1) assert(timed_out == 0 && bytes == 0 && dirs == 1 && errors == 0);
-        if (expected_idx == 2) assert(timed_out == 0 && bytes == 0 && files == 1 && dirs == 0);
+        if (expected_idx == 2) assert(timed_out == 0 && bytes == 0 && files == 0 && dirs == 1 && errors == 0);
         if (expected_idx == 3) assert(errors == 1);
     }
     assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
     assert(strcmp(tok, "OK") == 0);
+
+    // 4d. v3 Extended stat ('X')
+    send_cmd(to_child[1], "X", reg);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
+    assert(strncmp(tok, "X 1 0 1 0 11 ", 13) == 0);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1); // owner
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1); // group
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1); // link target
+    assert(tok[0] == '\0');
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1); // selinux
+
+    // 4e. v3 Single-pass hash ('H') of "hello world"
+    send_cmd(to_child[1], "H", reg);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
+    assert(strcmp(tok,
+                  "H 0d4a1185 "
+                  "5eb63bbbe01eeed093cb22bb8f5acdc3 "
+                  "2aae6c35c94fcfb415dbe95f408b9ce91ee846ed "
+                  "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9 "
+                  "309ecc489c12d6eb4cc40f50c902f2b4d0ed77ee511a7c7a9bcd3ca86d4cd86f989dd35bc5ff499670da34255b45b0cfd830e81f605dcf7dc5542e93ae9cd76f") == 0);
+
+    // 4f. v3 statvfs ('V')
+    send_cmd(to_child[1], "V", root);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
+    {
+        unsigned long long v_tot = 0, v_free = 0, v_avail = 0;
+        assert(sscanf(tok, "V %llu %llu %llu", &v_tot, &v_free, &v_avail) == 3);
+        assert(v_tot > 0);
+    }
+
+    // 4g. v3 mkdir ('M'), touch ('T'), write ('WR'), read ('RD'), symlink ('K'), chmod ('CM'), rename ('R'), find ('F')
+    char v3_dir[4096], v3_file[4096], v3_renamed[4096], v3_link[4096];
+    assert(snprintf(v3_dir, sizeof(v3_dir), "%s/v3sub/nested", root) < (int)sizeof(v3_dir));
+    send_cmd(to_child[1], "M", v3_dir);
+    send_cmd(to_child[1], "750", NULL);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    assert(snprintf(v3_file, sizeof(v3_file), "%s/alpha.txt", v3_dir) < (int)sizeof(v3_file));
+    send_cmd(to_child[1], "T", v3_file);
+    send_cmd(to_child[1], "1700000123000", NULL);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    const char *payload = "SecretNeedle\x00BinaryTail";
+    const size_t payload_len = 23;
+    send_cmd(to_child[1], "WR", v3_file);
+    send_cmd(to_child[1], "23", NULL);
+    assert(write(to_child[1], payload, payload_len) == (ssize_t)payload_len);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    // Failed WR must drain all bytes cleanly so the serve stream remains aligned.
+    send_cmd(to_child[1], "WR", "/definitely-missing-parent-dir/no/such/file.bin");
+    send_cmd(to_child[1], "10", NULL);
+    assert(write(to_child[1], "0123456789", 10) == 10);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "ERR") == 0);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
+
+    // Binary RD read-back must match exact bytes including NUL.
+    send_cmd(to_child[1], "RD", v3_file);
+    send_cmd(to_child[1], "1024", NULL);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "DATA 23") == 0);
+    {
+        char rbuf[32];
+        size_t got = 0;
+        while (got < payload_len) {
+            ssize_t r = read(from_child[0], rbuf + got, payload_len - got);
+            assert(r > 0);
+            got += (size_t)r;
+        }
+        assert(memcmp(rbuf, payload, payload_len) == 0);
+    }
+
+    send_cmd(to_child[1], "CM", v3_file);
+    send_cmd(to_child[1], "640", "0");
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    assert(snprintf(v3_renamed, sizeof(v3_renamed), "%s/beta_match.txt", v3_dir) < (int)sizeof(v3_renamed));
+    send_cmd(to_child[1], "R", v3_file);
+    send_cmd(to_child[1], v3_renamed, NULL);
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    assert(snprintf(v3_link, sizeof(v3_link), "%s/v3_sym", v3_dir) < (int)sizeof(v3_link));
+    send_cmd(to_child[1], "K", "beta_match.txt");
+    send_cmd(to_child[1], v3_link, "1");
+    assert(read_token(from_child[0], tok, sizeof(tok)) == 1 && strcmp(tok, "OK") == 0);
+
+    // Find ('F') with wildcard + case-insensitive content grep.
+    send_cmd(to_child[1], "F", root);
+    send_cmd(to_child[1], "*MATCH*.txt", "9"); // flags: subfolders(1) | wildcard(8)
+    send_cmd(to_child[1], "secretneedle", "-1");
+    send_cmd(to_child[1], "-1", "100");
+    int found_match = 0;
+    for (;;) {
+        assert(read_token(from_child[0], tok, sizeof(tok)) == 1);
+        if (strcmp(tok, "OK") == 0) break;
+        assert(tok[0] == 'F' && tok[1] == ' ');
+        assert(read_token(from_child[0], name, sizeof(name)) == 1);
+        if (strcmp(name, v3_renamed) == 0) found_match++;
+    }
+    assert(found_match == 1);
+
+    // Cleanup v3 artifacts.
+    assert(unlink(v3_link) == 0 && unlink(v3_renamed) == 0);
+    assert(rmdir(v3_dir) == 0);
+    {
+        char v3_parent[4096];
+        assert(snprintf(v3_parent, sizeof(v3_parent), "%s/v3sub", root) < (int)sizeof(v3_parent));
+        assert(rmdir(v3_parent) == 0);
+    }
 
     // 5. Unknown op + clean quit.
     send_cmd(to_child[1], "Z", NULL);
@@ -231,6 +339,6 @@ int main(int argc, char *argv[]) {
     assert(unlink(weird) == 0 && unlink(reg) == 0);
     assert(rmdir(sub) == 0 && rmdir(empty) == 0 && rmdir(root) == 0);
 
-    puts("mpio serve/list/dirsize/batch regression passed: empty dir, error recovery, symlinks, ELOOP, weird filenames, stat, dirsize, batch, persistent daemon");
+    puts("mpio serve v3 regression passed: empty dir, error recovery, symlinks, ELOOP, weird filenames, stat, dirsize, batch, statx, hash, statvfs, fs ops, find/grep, read/write");
     return 0;
 }

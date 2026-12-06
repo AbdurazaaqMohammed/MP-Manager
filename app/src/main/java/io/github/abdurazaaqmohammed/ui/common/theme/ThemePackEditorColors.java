@@ -493,7 +493,8 @@ public final class ThemePackEditorColors {
         return Math.max(0, Math.min(255, v));
     }
 
-    private static boolean isColorDark(int argb) {
+    /** Returns true when {@code argb} has perceptual luminance below mid-grey. */
+    public static boolean isColorDark(int argb) {
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;

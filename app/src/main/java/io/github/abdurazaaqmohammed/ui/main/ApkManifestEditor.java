@@ -247,11 +247,11 @@ public class ApkManifestEditor {
             for (CompressionLevel cl
                     : CompressionLevel.values()) levels.add(cl.name());
             SharedPreferences defSettings = PreferenceManager.getDefaultSharedPreferences(context);
-            compressTv.setText(defSettings.getString("compressLevel",
+            compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY,
                     CompressionLevel.NORMAL.name()), false);
             compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
             compressTv.setOnItemClickListener((parent, view, position, id) ->
-                    defSettings.edit().putString("compressLevel", levels.get(position)).apply());
+                    defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(position)).apply());
         } catch (Exception ignored) { }
     }
 

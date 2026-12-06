@@ -31,6 +31,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -133,6 +134,10 @@ public class DexBrowserActivity extends BaseActivity {
                 progress.setVisibility(View.GONE);
                 summary.setText(loaded.summary());
                 applyFilter(search.getText().toString());
+                if (report != null && !report.classes.isEmpty()) {
+                    EditorLongPressHints.showIfNeeded(DexBrowserActivity.this, "dex_browser", R.string.dex_browser,
+                            EditorLongPressHints.hint(R.string.lp_target_dex_browser_row, R.string.lp_action_dex_browser_copy));
+                }
             });
         });
     }

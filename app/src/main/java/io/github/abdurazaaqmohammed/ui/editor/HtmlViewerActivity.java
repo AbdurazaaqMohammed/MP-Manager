@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.ByteArrayOutputStream;
@@ -38,7 +39,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -70,6 +75,7 @@ public class HtmlViewerActivity extends BaseActivity {
     private static final int MENU_OPEN_EXTERNAL = 4;
     private static final int SOURCE_PREVIEW_LIMIT = 2 * 1024 * 1024;
 
+    private Toolbar toolbar;
     private WebView webView;
     private ProgressBar progressBar;
     private File file;
@@ -89,7 +95,7 @@ public class HtmlViewerActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        Toolbar toolbar = new Toolbar(this);
+        toolbar = new Toolbar(this);
         toolbar.setTitle(displayName);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -115,8 +121,21 @@ public class HtmlViewerActivity extends BaseActivity {
             finish();
             return;
         }
+        ParkedHtmlState parked = takeParkedState(ParkedHtmlState.class);
+        if (parked != null && parked.warningAccepted) {
+            warningAccepted = true;
+            if (parked.webViewState != null && webView != null) {
+                webView.getSettings().setAllowFileAccess(true);
+                webView.restoreState(parked.webViewState);
+            } else {
+                startLoad();
+            }
+            return;
+        }
         showSecurityWarningThenLoad();
     }
+
+    private boolean warningAccepted;
 
     private void configureWebView() {
         WebSettings s = webView.getSettings();
@@ -147,7 +166,13 @@ public class HtmlViewerActivity extends BaseActivity {
             cm.setAcceptThirdPartyCookies(webView, false);
         } catch (Exception ignored) {
         }
-        webView.setBackgroundColor(Color.WHITE);
+        int surfaceColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSurface, 0);
+        if (surfaceColor == 0) {
+            surfaceColor = ThemeRegistry.isSystemNightMode(this) ? 0xFF1C1B1F : Color.WHITE;
+        }
+        webView.setBackgroundColor(surfaceColor);
+        configureWebViewDarkening(s, ThemePackEditorColors.isColorDark(surfaceColor));
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -222,6 +247,7 @@ public class HtmlViewerActivity extends BaseActivity {
         try {
             webView.getSettings().setAllowFileAccess(true);
             webView.loadUrl(encodeFileUri(dir) + "/" + Uri.encode(file.getName()));
+            EditorLongPressHints.showMinimizeOnlyHint(this, "html_viewer", R.string.html_viewer);
         } catch (Exception e) {
             new ErrorUtil(this).showError(e);
         }
@@ -237,7 +263,10 @@ public class HtmlViewerActivity extends BaseActivity {
                 .setMessage(R.string.html_warning_message)
                 .setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
-                .setPositiveButton(R.string.html_warn_proceed, (d, w) -> startLoad())
+                .setPositiveButton(R.string.html_warn_proceed, (d, w) -> {
+                    warningAccepted = true;
+                    startLoad();
+                })
                 .show();
     }
 
@@ -247,11 +276,44 @@ public class HtmlViewerActivity extends BaseActivity {
     }
 
     @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.html_viewer, displayName);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        Bundle state = null;
+        if (warningAccepted && webView != null) {
+            state = new Bundle();
+            webView.saveState(state);
+        }
+        return new ParkedHtmlState(warningAccepted, state);
+    }
+
+    private static final class ParkedHtmlState implements MinimizedEditors.ParkedState {
+        final boolean warningAccepted;
+        final Bundle webViewState;
+
+        ParkedHtmlState(boolean warningAccepted, Bundle webViewState) {
+            this.warningAccepted = warningAccepted;
+            this.webViewState = webViewState;
+        }
+
+        @Override
+        public void discard() {
+        }
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, MENU_REFRESH, Menu.NONE, R.string.html_menu_refresh);
         menu.add(Menu.NONE, MENU_SOURCE, Menu.NONE, R.string.html_menu_view_source);
         menu.add(Menu.NONE, MENU_OPEN_TEXT, Menu.NONE, R.string.open_as_text);
         menu.add(Menu.NONE, MENU_OPEN_EXTERNAL, Menu.NONE, R.string.html_menu_open_external);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
         return true;
     }
 
@@ -343,6 +405,15 @@ public class HtmlViewerActivity extends BaseActivity {
                         .show();
             });
         });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void configureWebViewDarkening(WebSettings settings, boolean dark) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            settings.setAlgorithmicDarkeningAllowed(dark);
+        } else if (Build.VERSION.SDK_INT >= 29 && dark) {
+            settings.setForceDark(WebSettings.FORCE_DARK_ON);
+        }
     }
 
     @Override

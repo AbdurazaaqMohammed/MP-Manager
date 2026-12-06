@@ -60,7 +60,7 @@ public class ToolRegistrySidebarDefaultsTest {
 
     @Test
     public void nonSidebarRegistryToolsStayOutOfBothSections() {
-        for (String id : Arrays.asList("storagemanager", "adb", "jiagu_dumper")) {
+        for (String id : Arrays.asList("storagemanager", "jiagu_dumper")) {
             assertFalse(ToolRegistry.isDefaultSidebarTool(id));
             assertFalse(ToolRegistry.isInSidebarSection(id, "tools"));
             assertFalse(ToolRegistry.isInSidebarSection(id, "plugins"));
@@ -72,7 +72,6 @@ public class ToolRegistrySidebarDefaultsTest {
         // Once explicitly added from the hub these land in the advanced
         // plugins section; the adapter picks that up from the null section.
         assertNull(ToolRegistry.sidebarSectionOf("storagemanager"));
-        assertNull(ToolRegistry.sidebarSectionOf("adb"));
         assertNull(ToolRegistry.sidebarSectionOf("jiagu_dumper"));
         assertEquals("tools", ToolRegistry.sidebarSectionOf("screen_ocr"));
         assertEquals("plugins", ToolRegistry.sidebarSectionOf("wifi"));

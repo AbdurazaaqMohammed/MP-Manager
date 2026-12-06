@@ -22,6 +22,8 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -31,6 +33,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -60,6 +63,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -70,14 +74,19 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.feature.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -147,10 +156,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private final List<Arm64Function> filteredFunctions = new ArrayList<>();
     private final List<Arm64Instruction> currentInstructions = new ArrayList<>();
 
-    // Pending patches: fileOffset -> 4 modified bytes
+    // Pending patches: fileOffset -> modified bytes (2 or 4 bytes)
     private final Map<Long, byte[]> pendingPatches = new LinkedHashMap<>();
 
     private final ArmDisasmDecoder decoder = new ArmDisasmDecoder();
+    private final Arm32DisasmDecoder arm32Decoder = new Arm32DisasmDecoder();
+    private volatile boolean isArm64 = true;
+    private MaterialButton btnArchMode;
     private Arm64Function currentFunction = null;
     private boolean isDisassemblyMode = false;
 
@@ -200,6 +212,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private boolean isPatchMode = false;
     private long hexFileSize = 0;
     private boolean backupOriginalRequested = false;
+    private int parkedSelectedTab = 0;
     private ElfParser.Section[] elfSections;
     private final TreeMap<Long, Arm64Function> functionVaddrMap = new TreeMap<>();
 
@@ -247,8 +260,67 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
 
         initUi();
+        ParkedElfState parked = takeParkedState(ParkedElfState.class);
+        if (parked != null) {
+            pendingPatches.putAll(parked.patches);
+            backupOriginalRequested = parked.backupOriginalRequested;
+            parkedSelectedTab = parked.selectedTab;
+        }
         setupBackHandler();
         loadElfData();
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        String name = !TextUtils.isEmpty(originalPath) ? new File(originalPath).getName() : null;
+        return MinimizedEditors.composeLabel(this, R.string.arm64_disassembler, name);
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        int tab = tabLayout != null ? tabLayout.getSelectedTabPosition() : 0;
+        return new ParkedElfState(new LinkedHashMap<>(pendingPatches), backupOriginalRequested, tab);
+    }
+
+    private void showElfToolbarMenu() {
+        View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
+        if (anchor == null) anchor = toolbar;
+        PopupMenu popup = new PopupMenu(this, anchor);
+        Menu menu = popup.getMenu();
+        if (!pendingPatches.isEmpty()) {
+            menu.add(0, 1, 0, getString(R.string.save) + " (" + pendingPatches.size() + ")");
+        }
+        menu.add(0, 2, 1, R.string.minimize);
+        menu.add(0, 3, 2, R.string.exit);
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> saveAllPatches();
+                case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
+                case 3 -> {
+                    if (!pendingPatches.isEmpty()) showDiscardConfirmDialog();
+                    else finish();
+                }
+            }
+            return true;
+        });
+        popup.show();
+    }
+
+    private static final class ParkedElfState implements MinimizedEditors.ParkedState {
+        final Map<Long, byte[]> patches;
+        final boolean backupOriginalRequested;
+        final int selectedTab;
+
+        ParkedElfState(Map<Long, byte[]> patches, boolean backupOriginalRequested, int selectedTab) {
+            this.patches = patches;
+            this.backupOriginalRequested = backupOriginalRequested;
+            this.selectedTab = selectedTab;
+        }
+
+        @Override
+        public void discard() {
+            patches.clear();
+        }
     }
 
     private void setupBackHandler() {
@@ -327,6 +399,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnGoTo.setLayoutParams(goToParams);
         actionLayout.addView(btnGoTo);
 
+        btnArchMode = compactOutlinedButton("Mode: Thumb");
+        btnArchMode.setVisibility(View.GONE);
+        btnArchMode.setOnClickListener(v -> {
+            if (!isArm64 && currentFunction != null) {
+                currentFunction.isThumb = !currentFunction.isThumb;
+                disassembleFunction(currentFunction);
+            }
+        });
+        LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modeParams.leftMargin = dp(8);
+        btnArchMode.setLayoutParams(modeParams);
+        actionLayout.addView(btnArchMode);
+
         btnReview = compactOutlinedButton("Diff");
         btnReview.setVisibility(View.GONE);
         btnReview.setOnClickListener(v -> showReviewPatchesDialog());
@@ -358,7 +444,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         // 2. Toolbar (Row 2 - Clean and Spacious)
         toolbar = new Toolbar(this);
         toolbar.setTitle(new File(originalPath).getName());
-        toolbar.setSubtitle("ARM64 Disassembler");
+        toolbar.setSubtitle("Native Disassembler");
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> {
             if (tabLayout != null && tabLayout.getSelectedTabPosition() == 0 && isDisassemblyMode) {
@@ -373,6 +459,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 finish();
             }
         });
+        Menu toolbarMenu = toolbar.getMenu();
+        toolbarMenu.add(0, R.id.action_more, 0, R.string.more)
+                .setIcon(R.drawable.baseline_more_vert_24)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        ThemeRegistry.tintMenuIcons(this, toolbarMenu);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_more) {
+                showElfToolbarMenu();
+                return true;
+            }
+            return false;
+        });
+        PopupMenus.installOverflowButtonLongClick(toolbar,
+                () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         root.addView(toolbar);
 
         // Status / Info Bar
@@ -414,6 +514,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 if (pos == 2 && hexAdapter != null) {
                     hexAdapter.notifyDataSetChanged();
                 }
+                updateArchModeButton();
             }
 
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
@@ -882,7 +983,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             try (RandomAccessFile raf = new RandomAccessFile(soFile, "r");
                  ElfParser elf = new ElfParser(raf)) {
 
-                if (!elf.is64 || elf.machine != 0xB7) {
+                if (!Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine)) {
                     final boolean is64 = elf.is64;
                     final int machine = elf.machine;
                     AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
@@ -891,6 +992,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     });
                     return;
                 }
+                isArm64 = elf.is64 && elf.machine == Elf32DisasmSupport.ELF_MACHINE_AARCH64;
 
                 ElfParser.Section textSec = elf.section(".text");
                 if (textSec != null) {
@@ -911,23 +1013,28 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 Map<Long, Arm64Function> funcMap = new TreeMap<>();
                 for (ElfParser.Symbol s : rawSymbols) {
                     if (TextUtils.isEmpty(s.name) || s.value == 0) continue;
+                    boolean symThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(s.value);
+                    long symAddr = Elf32DisasmSupport.normalizeSymbolAddress(s.value, isArm64);
                     boolean isFunc = (s.type == 2 || s.type == 10);
-                    boolean inText = (textSec != null && s.value >= textSec.addr && s.value < textSec.addr + textSec.size);
+                    boolean inText = (textSec != null && symAddr >= textSec.addr && symAddr < textSec.addr + textSec.size);
                     if (isFunc || inText) {
-                        long offset = elf.addrToOffset(s.value);
+                        long offset = elf.addrToOffset(symAddr);
                         if (offset >= 0) {
-                            Arm64Function f = funcMap.get(s.value);
+                            Arm64Function f = funcMap.get(symAddr);
                             if (f == null) {
                                 f = new Arm64Function();
-                                f.vaddr = s.value;
+                                f.vaddr = symAddr;
                                 f.fileOffset = offset;
                                 f.name = s.name;
                                 f.demangledName = CppDemangler.demangle(s.name);
                                 f.size = s.size;
                                 f.bindName = s.bindName();
                                 f.isExported = s.name.startsWith("Java_") || s.name.contains("JNI_") || "GLOBAL".equals(s.bindName());
-                                funcMap.put(s.value, f);
+                                f.isArm32 = !isArm64;
+                                f.isThumb = symThumb;
+                                funcMap.put(symAddr, f);
                             } else {
+                                f.isThumb |= symThumb;
                                 if (s.size > f.size) f.size = s.size;
                                 if (s.name.startsWith("Java_") || !f.name.startsWith("Java_")) {
                                     f.name = s.name;
@@ -952,7 +1059,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     execSegments.add(new long[]{textSec.offset, textSec.addr, textSec.size});
                 }
 
-                if (!execSegments.isEmpty()) {
+                if (!execSegments.isEmpty() && !isArm64) {
+                    discoverArm32Functions(raf, elf, execSegments, funcMap);
+                } else if (!execSegments.isEmpty()) {
                     byte[] chunk = new byte[262144];
 
                     // Pass 1: Collect internal branch targets (B.cond, CBZ/CBNZ, TBZ/TBNZ)
@@ -1052,17 +1161,21 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     }
                 }
 
-                if (elf.entry > 0 && !funcMap.containsKey(elf.entry)) {
-                    long entryOffset = elf.addrToOffset(elf.entry);
+                long entryAddr = Elf32DisasmSupport.normalizeSymbolAddress(elf.entry, isArm64);
+                boolean entryThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(elf.entry);
+                if (entryAddr > 0 && !funcMap.containsKey(entryAddr)) {
+                    long entryOffset = elf.addrToOffset(entryAddr);
                     if (entryOffset >= 0) {
                         Arm64Function entryFunc = new Arm64Function();
-                        entryFunc.vaddr = elf.entry;
+                        entryFunc.vaddr = entryAddr;
                         entryFunc.fileOffset = entryOffset;
                         entryFunc.name = "_start";
                         entryFunc.demangledName = "_start";
                         entryFunc.bindName = "GLOBAL";
                         entryFunc.isExported = true;
-                        funcMap.put(elf.entry, entryFunc);
+                        entryFunc.isArm32 = !isArm64;
+                        entryFunc.isThumb = entryThumb;
+                        funcMap.put(entryAddr, entryFunc);
                     }
                 }
 
@@ -1089,6 +1202,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     f.size = textSec.size;
                     f.bindName = "SECTION";
                     f.isExported = true;
+                    f.isArm32 = !isArm64;
+                    f.isThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(elf.entry);
                     list.add(f);
                 }
 
@@ -1150,17 +1265,18 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
                 for (ElfParser.Symbol s : dynsym) {
                     if (TextUtils.isEmpty(s.name)) continue;
+                    long symAddr = Elf32DisasmSupport.normalizeSymbolAddress(s.value, isArm64);
                     if (s.shndx == 0) {
                         impCount++;
                         if (importItems.size() < 300) {
-                            long off = elf.addrToOffset(s.value);
-                            importItems.add(ElfTreeItem.symbol(s.name, "Import · " + s.typeName(), s.value, off, s.size));
+                            long off = elf.addrToOffset(symAddr);
+                            importItems.add(ElfTreeItem.symbol(s.name, "Import · " + s.typeName(), symAddr, off, s.size));
                         }
                     } else if (s.bind == 1 || s.bind == 2) {
                         expCount++;
                         if (exportItems.size() < 300) {
-                            long off = elf.addrToOffset(s.value);
-                            exportItems.add(ElfTreeItem.symbol(s.name, "Export · " + s.bindName(), s.value, off, s.size));
+                            long off = elf.addrToOffset(symAddr);
+                            exportItems.add(ElfTreeItem.symbol(s.name, "Export · " + s.bindName(), symAddr, off, s.size));
                         }
                     }
                 }
@@ -1178,7 +1294,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 // 3. Tree Items (matching 0xA0: Root, Segments, Code, Read-only data, Data, Exports, Imports)
                 List<ElfTreeItem> treeList = new ArrayList<>();
                 String rootName = new File(originalPath).getName();
-                String rootSubtitle = String.format(Locale.ROOT, "%d functions  ·  ELF64 AArch64", programmeCount);
+                String rootSubtitle = String.format(Locale.ROOT, "%d functions  ·  %s",
+                        programmeCount, Elf32DisasmSupport.archSubtitle(isArm64));
                 treeList.add(ElfTreeItem.header(rootName, rootSubtitle));
 
                 if (phs != null && phs.length > 0) {
@@ -1262,10 +1379,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    String info = String.format(Locale.ROOT, "ELF64 AArch64 | %,d functions | .text: 0x%X - 0x%X",
-                            allFunctions.size(), textSecAddr, textSecAddr + textSecSize);
+                    String info = String.format(Locale.ROOT, "%s | %,d functions | .text: 0x%X - 0x%X",
+                            Elf32DisasmSupport.archSubtitle(isArm64), allFunctions.size(), textSecAddr, textSecAddr + textSecSize);
                     tvStatusInfo.setText(info);
-                    toolbar.setSubtitle(String.format(Locale.ROOT, "ARM64 · %,d Functions", allFunctions.size()));
+                    toolbar.setSubtitle(String.format(Locale.ROOT, "%s · %,d Functions",
+                            Elf32DisasmSupport.archBadge(isArm64), allFunctions.size()));
                     if (tabLayout != null && tabLayout.getTabCount() >= 4) {
                         tabLayout.getTabAt(0).setText(String.format(Locale.ROOT, "Functions (%,d)", allFunctions.size()));
                         tabLayout.getTabAt(1).setText(String.format(Locale.ROOT, "Strings (%,d)", allStrings.size()));
@@ -1285,6 +1403,17 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
                     if (elfTreeAdapter != null) elfTreeAdapter.notifyDataSetChanged();
                     updateExpandCollapseButtonsUI();
+                    updateSaveButtonUi();
+                    if (parkedSelectedTab > 0 && tabLayout != null && parkedSelectedTab < tabLayout.getTabCount()) {
+                        TabLayout.Tab t = tabLayout.getTabAt(parkedSelectedTab);
+                        if (t != null) t.select();
+                        parkedSelectedTab = 0;
+                    }
+                    EditorLongPressHints.showIfNeeded(Arm64DisassemblerActivity.this,
+                            "arm64_disassembler", R.string.arm64_disassembler,
+                            EditorLongPressHints.minimizeHint(),
+                            EditorLongPressHints.hint(R.string.lp_target_save, R.string.lp_action_review_patches),
+                            EditorLongPressHints.hint(R.string.lp_target_elf_rows, R.string.lp_action_elf_rows));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
@@ -1295,13 +1424,118 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         });
     }
 
+    private void discoverArm32Functions(RandomAccessFile raf, ElfParser elf,
+                                        List<long[]> execSegments, Map<Long, Arm64Function> funcMap) throws IOException {
+        ElfParser.Section pltSec = elf.section(".plt");
+        long pltStart = pltSec != null ? pltSec.addr : -1L;
+        long pltEnd = pltSec != null ? pltSec.addr + pltSec.size : -1L;
+        byte[] chunk = new byte[262144];
+
+        for (long[] seg : execSegments) {
+            long segOff = seg[0];
+            long segVaddr = seg[1];
+            long segLen = seg[2];
+            long cur = 0;
+            boolean wasArmEpi = true;
+            boolean wasThumbEpi = true;
+
+            while (cur + 2 <= segLen) {
+                int toRead = (int) Math.min(chunk.length, segLen - cur);
+                raf.seek(segOff + cur);
+                int read = raf.read(chunk, 0, toRead);
+                if (read < 2) break;
+
+                // Scan 32-bit aligned ARM (A32) call targets and PUSH {..., LR} prologues
+                for (int i = 0; i + 3 < read; i += 4) {
+                    int insn = Elf32DisasmSupport.readLe32(chunk, i);
+                    long curVaddr = segVaddr + cur + i;
+                    long curInsnOff = segOff + cur + i;
+
+                    long encodedTarget = Elf32DisasmSupport.decodeArm32BlTarget(curVaddr, insn);
+                    if (encodedTarget >= 0) {
+                        boolean targetThumb = (encodedTarget & 1L) != 0L;
+                        registerHeuristicArm32Function(elf, execSegments, funcMap,
+                                encodedTarget & ~1L, targetThumb);
+                    }
+                    if (wasArmEpi && Elf32DisasmSupport.isArm32Prologue(insn) && !funcMap.containsKey(curVaddr)) {
+                        addHeuristicArm32Function(funcMap, curVaddr, curInsnOff, false);
+                    }
+                    wasArmEpi = Elf32DisasmSupport.isArm32Epilogue(insn)
+                            || insn == 0 || insn == 0xE1A00000 || insn == 0xE320F000;
+                }
+
+                // Scan 16-bit aligned Thumb / Thumb-2 prologues and BL/BLX targets (skipping A32 .plt)
+                for (int i = 0; i + 1 < read; i += 2) {
+                    long curVaddr = segVaddr + cur + i;
+                    long curInsnOff = segOff + cur + i;
+                    if (pltStart >= 0 && curVaddr >= pltStart && curVaddr < pltEnd) continue;
+
+                    int hw1 = Elf32DisasmSupport.readLe16(chunk, i);
+                    int hw2 = (i + 3 < read) ? Elf32DisasmSupport.readLe16(chunk, i + 2) : 0;
+
+                    if (i + 3 < read && Arm32DisasmDecoder.isThumb32Prefix(hw1)) {
+                        long encodedTarget = Elf32DisasmSupport.decodeThumbBlTarget(curVaddr, hw1, hw2);
+                        if (encodedTarget >= 0) {
+                            boolean targetThumb = (encodedTarget & 1L) != 0L;
+                            registerHeuristicArm32Function(elf, execSegments, funcMap,
+                                    encodedTarget & ~1L, targetThumb);
+                        }
+                        if (Elf32DisasmSupport.isThumb32Prologue(hw1, hw2) && !funcMap.containsKey(curVaddr)) {
+                            addHeuristicArm32Function(funcMap, curVaddr, curInsnOff, true);
+                        }
+                        wasThumbEpi = (hw1 == 0xE8BD && (hw2 & 0x8000) != 0) || (hw1 == 0xF3AF && hw2 == 0x8000);
+                    } else {
+                        if (wasThumbEpi && Elf32DisasmSupport.isThumb16Prologue(hw1) && !funcMap.containsKey(curVaddr)) {
+                            addHeuristicArm32Function(funcMap, curVaddr, curInsnOff, true);
+                        }
+                        wasThumbEpi = Elf32DisasmSupport.isThumb16Epilogue(hw1) || hw1 == 0 || hw1 == 0xBF00;
+                    }
+                }
+                cur += read;
+            }
+        }
+    }
+
+    private void registerHeuristicArm32Function(ElfParser elf, List<long[]> execSegments,
+                                                Map<Long, Arm64Function> funcMap,
+                                                long targetVaddr, boolean isThumbTarget) {
+        long alignMask = isThumbTarget ? 1L : 3L;
+        if ((targetVaddr & alignMask) != 0 || funcMap.containsKey(targetVaddr)) return;
+        for (long[] s : execSegments) {
+            if (targetVaddr >= s[1] && targetVaddr < s[1] + s[2]) {
+                try {
+                    long targetOffset = elf.addrToOffset(targetVaddr);
+                    if (targetOffset >= 0) {
+                        addHeuristicArm32Function(funcMap, targetVaddr, targetOffset, isThumbTarget);
+                    }
+                } catch (IOException ignored) {
+                }
+                break;
+            }
+        }
+    }
+
+    private void addHeuristicArm32Function(Map<Long, Arm64Function> funcMap,
+                                           long vaddr, long fileOffset, boolean isThumbTarget) {
+        Arm64Function f = new Arm64Function();
+        f.vaddr = vaddr;
+        f.fileOffset = fileOffset;
+        f.name = String.format(Locale.ROOT, "Fun_%X", vaddr);
+        f.demangledName = f.name;
+        f.bindName = "LOCAL";
+        f.isExported = false;
+        f.isArm32 = true;
+        f.isThumb = isThumbTarget;
+        funcMap.put(vaddr, f);
+    }
+
     private void showUnsupportedElfDialog(boolean is64, int machine) {
         String archName = ElfParser.machineName(machine);
         String bitStr = is64 ? "64-bit" : "32-bit";
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Unsupported Architecture")
                 .setMessage(String.format(Locale.ROOT,
-                        "This library is %s %s (Machine: 0x%X).\n\nThe ARM64 Disassembler currently supports 64-bit ARM64 (AArch64) binaries.\n\nYou can still inspect the raw file in the Hex Editor.",
+                        "This library is %s %s (Machine: 0x%X).\n\nThe Native Disassembler currently supports 64-bit ARM64 (AArch64) and 32-bit ARM32 (ARMv7 / Thumb-2) binaries.\n\nYou can still inspect the raw file in the Hex Editor.",
                         bitStr, archName, machine))
                 .setPositiveButton("Open Hex Editor", (d, w) -> {
                     Intent i = new Intent(this, HexEditorActivity.class).putExtra("path", soFile.getAbsolutePath());
@@ -1386,48 +1620,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             try (RandomAccessFile raf = new RandomAccessFile(soFile, "r")) {
-                List<Arm64Instruction> instrs = new ArrayList<>();
                 long startOffset = func.fileOffset;
                 long startVaddr = func.vaddr;
+                boolean thumbMode = !isArm64 && func.isThumb;
+                int align = thumbMode ? 2 : 4;
                 int numBytes = (int) Math.min(func.size, DISASM_CHUNK_SIZE);
                 if (numBytes <= 0) numBytes = 128;
-                numBytes = (numBytes / 4) * 4;
+                numBytes = (numBytes / align) * align;
 
-                byte[] buffer = new byte[numBytes];
-                raf.seek(startOffset);
-                int read = raf.read(buffer);
-                if (read < 4) read = 0;
+                boolean isLastChunk = (numBytes >= func.size) || (startOffset + numBytes >= raf.length());
+                int[] consumed = new int[1];
+                List<Arm64Instruction> instrs = decodeInstructionChunk(
+                        raf, startOffset, startVaddr, numBytes, thumbMode, isLastChunk, consumed);
 
-                for (int i = 0; i + 3 < read; i += 4) {
-                    long curOffset = startOffset + i;
-                    long curVaddr = startVaddr + i;
-
-                    byte[] bytes = pendingPatches.containsKey(curOffset)
-                            ? pendingPatches.get(curOffset)
-                            : new byte[]{buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3]};
-
-                    int op = (bytes[0] & 0xFF) | ((bytes[1] & 0xFF) << 8) | ((bytes[2] & 0xFF) << 16) | ((bytes[3] & 0xFF) << 24);
-
-                    Arm64Instruction inst = new Arm64Instruction();
-                    inst.address = curVaddr;
-                    inst.fileOffset = curOffset;
-                    inst.opcode = op;
-                    inst.rawBytes = bytes;
-                    inst.originalBytes = new byte[]{buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3]};
-                    inst.isModified = pendingPatches.containsKey(curOffset);
-
-                    try {
-                        AsmStatement stmt = decoder.decode(curVaddr, op);
-                        inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
-                        inst.fullAsm = stmt.format();
-                    } catch (Throwable t) {
-                        inst.mnemonic = ".INST";
-                        inst.fullAsm = String.format(Locale.ROOT, ".inst 0x%08X", op);
-                    }
-                    instrs.add(inst);
-                }
-
-                loadedInstructionBytes = (read / 4) * 4;
+                loadedInstructionBytes = consumed[0];
 
                 synchronized (currentInstructions) {
                     currentInstructions.clear();
@@ -1455,50 +1661,22 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             try (RandomAccessFile raf = new RandomAccessFile(soFile, "r")) {
-                List<Arm64Instruction> instrs = new ArrayList<>();
                 long startOffset = currentFunction.fileOffset + loadedInstructionBytes;
                 long startVaddr = currentFunction.vaddr + loadedInstructionBytes;
                 long remaining = currentFunction.size - loadedInstructionBytes;
+                boolean thumbMode = !isArm64 && currentFunction.isThumb;
+                int align = thumbMode ? 2 : 4;
                 int numBytes = (int) Math.min(remaining, DISASM_CHUNK_SIZE);
                 if (numBytes <= 0) return;
-                numBytes = (numBytes / 4) * 4;
+                numBytes = (numBytes / align) * align;
 
-                byte[] buffer = new byte[numBytes];
-                raf.seek(startOffset);
-                int read = raf.read(buffer);
-                if (read < 4) read = 0;
+                boolean isLastChunk = (loadedInstructionBytes + numBytes >= currentFunction.size)
+                        || (startOffset + numBytes >= raf.length());
+                int[] consumed = new int[1];
+                List<Arm64Instruction> instrs = decodeInstructionChunk(
+                        raf, startOffset, startVaddr, numBytes, thumbMode, isLastChunk, consumed);
 
-                for (int i = 0; i + 3 < read; i += 4) {
-                    long curOffset = startOffset + i;
-                    long curVaddr = startVaddr + i;
-
-                    byte[] bytes = pendingPatches.containsKey(curOffset)
-                            ? pendingPatches.get(curOffset)
-                            : new byte[]{buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3]};
-
-                    int op = (bytes[0] & 0xFF) | ((bytes[1] & 0xFF) << 8) | ((bytes[2] & 0xFF) << 16) | ((bytes[3] & 0xFF) << 24);
-
-                    Arm64Instruction inst = new Arm64Instruction();
-                    inst.address = curVaddr;
-                    inst.fileOffset = curOffset;
-                    inst.opcode = op;
-                    inst.rawBytes = bytes;
-                    inst.originalBytes = new byte[]{buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3]};
-                    inst.isModified = pendingPatches.containsKey(curOffset);
-
-                    try {
-                        AsmStatement stmt = decoder.decode(curVaddr, op);
-                        inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
-                        inst.fullAsm = stmt.format();
-                    } catch (Throwable t) {
-                        inst.mnemonic = ".INST";
-                        inst.fullAsm = String.format(Locale.ROOT, ".inst 0x%08X", op);
-                    }
-                    instrs.add(inst);
-                }
-
-                int addedBytes = (read / 4) * 4;
-                loadedInstructionBytes += addedBytes;
+                loadedInstructionBytes += consumed[0];
 
                 final int oldSize;
                 synchronized (currentInstructions) {
@@ -1521,6 +1699,73 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         });
     }
 
+    private List<Arm64Instruction> decodeInstructionChunk(RandomAccessFile raf,
+                                                            long startOffset,
+                                                            long startVaddr,
+                                                            int numBytes,
+                                                            boolean thumbMode,
+                                                            boolean isLastChunk,
+                                                            int[] consumedOut) throws IOException {
+        List<Arm64Instruction> instrs = new ArrayList<>();
+        if (numBytes < (thumbMode ? 2 : 4)) {
+            consumedOut[0] = 0;
+            return instrs;
+        }
+        byte[] buffer = new byte[numBytes];
+        raf.seek(startOffset);
+        int read = raf.read(buffer);
+        if (read < (thumbMode ? 2 : 4)) {
+            consumedOut[0] = 0;
+            return instrs;
+        }
+
+        int i = 0;
+        while (i < read) {
+            long curOffset = startOffset + i;
+            long curVaddr = startVaddr + i;
+            byte[] exactPatch = pendingPatches.get(curOffset);
+            int step;
+            if (!thumbMode) {
+                if (i + 4 > read) break;
+                step = 4;
+            } else if (exactPatch != null && (exactPatch.length == 2 || exactPatch.length == 4)) {
+                if (i + exactPatch.length > read) break;
+                step = exactPatch.length;
+            } else {
+                step = Elf32DisasmSupport.stepLength(true, buffer, i, read, isLastChunk);
+                if (step <= 0) break;
+            }
+
+            byte[] origBytes = Arrays.copyOfRange(buffer, i, i + step);
+            byte[] bytes = exactPatch != null ? exactPatch.clone() : origBytes.clone();
+
+            Arm64Instruction inst = new Arm64Instruction();
+            inst.address = curVaddr;
+            inst.fileOffset = curOffset;
+            inst.isThumb = thumbMode;
+            inst.rawBytes = bytes;
+            inst.originalBytes = origBytes;
+            inst.opcode = Elf32DisasmSupport.readLe32(bytes, 0);
+            inst.isModified = exactPatch != null;
+
+            try {
+                AsmStatement stmt = Elf32DisasmSupport.decode(
+                        isArm64, thumbMode, curVaddr, bytes, decoder, arm32Decoder);
+                inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
+                inst.fullAsm = stmt.format();
+            } catch (Throwable t) {
+                inst.mnemonic = step == 2 ? ".INST.N" : ".INST";
+                inst.fullAsm = step == 2
+                        ? String.format(Locale.ROOT, ".inst.n 0x%04X", inst.opcode & 0xFFFF)
+                        : String.format(Locale.ROOT, ".inst 0x%08X", inst.opcode);
+            }
+            instrs.add(inst);
+            i += step;
+        }
+        consumedOut[0] = i;
+        return instrs;
+    }
+
     private void updateDisassemblyHeader() {
         if (currentFunction == null) return;
         toolbar.setSubtitle(currentFunction.getDisplayName());
@@ -1540,7 +1785,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         if (currentFunction == null || btnLoadMore == null) return;
         boolean hasMore = loadedInstructionBytes < currentFunction.size && (currentFunction.fileOffset + loadedInstructionBytes < soFile.length());
         if (hasMore) {
-            int remainingInstrs = (int) ((currentFunction.size - loadedInstructionBytes) / 4);
+            int divisor = (!isArm64 && currentFunction.isThumb) ? 2 : 4;
+            int remainingInstrs = (int) ((currentFunction.size - loadedInstructionBytes) / divisor);
             int nextBatch = Math.min(16384, remainingInstrs);
             btnLoadMore.setText("Load More (+" + nextBatch + ")");
             btnLoadMore.setVisibility(View.VISIBLE);
@@ -1562,6 +1808,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         disassemblyContainer.setVisibility(View.VISIBLE);
         updateDisassemblyHeader();
         updateLoadMoreButton();
+        updateArchModeButton();
         if (hsvDisasm != null) {
             hsvDisasm.scrollTo(0, 0);
         }
@@ -1579,7 +1826,21 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         if (hexContainer != null) hexContainer.setVisibility(View.GONE);
         if (treeContainer != null) treeContainer.setVisibility(View.GONE);
         functionsContainer.setVisibility(View.VISIBLE);
-        toolbar.setSubtitle(String.format(Locale.ROOT, "ARM64 · %,d Functions", allFunctions.size()));
+        updateArchModeButton();
+        toolbar.setSubtitle(String.format(Locale.ROOT, "%s · %,d Functions",
+                Elf32DisasmSupport.archBadge(isArm64), allFunctions.size()));
+    }
+
+    private void updateArchModeButton() {
+        if (btnArchMode == null) return;
+        boolean show = !isArm64 && isDisassemblyMode && currentFunction != null
+                && (tabLayout == null || tabLayout.getSelectedTabPosition() == 0);
+        if (show) {
+            btnArchMode.setText(currentFunction.isThumb ? "Mode: Thumb" : "Mode: A32");
+            btnArchMode.setVisibility(View.VISIBLE);
+        } else {
+            btnArchMode.setVisibility(View.GONE);
+        }
     }
 
     private void showGoToDialog() {
@@ -1625,19 +1886,33 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             try (RandomAccessFile raf = new RandomAccessFile(soFile, "r");
                  ElfParser elf = new ElfParser(raf)) {
 
-                long vaddr = target;
-                long offset = elf.addrToOffset(target);
+                boolean targetThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(target);
+                long lookupTarget = Elf32DisasmSupport.normalizeSymbolAddress(target, isArm64);
+
+                long vaddr = lookupTarget;
+                long offset = elf.addrToOffset(lookupTarget);
                 if (offset < 0) {
-                    long mappedVaddr = elf.offsetToAddr(target);
+                    long mappedVaddr = elf.offsetToAddr(lookupTarget);
                     if (mappedVaddr >= 0) {
-                        offset = target;
+                        offset = lookupTarget;
                         vaddr = mappedVaddr;
                     } else {
-                        offset = target;
+                        offset = lookupTarget;
                     }
                 }
-                offset = (offset / 4) * 4;
-                vaddr = (vaddr / 4) * 4;
+                if (!isArm64 && !targetThumb) {
+                    synchronized (functionVaddrMap) {
+                        Map.Entry<Long, Arm64Function> floor = functionVaddrMap.floorEntry(vaddr);
+                        if (floor != null && vaddr < floor.getValue().vaddr + Math.max(4L, floor.getValue().size)) {
+                            targetThumb = floor.getValue().isThumb;
+                        } else if ((vaddr & 2L) != 0 || (offset & 2L) != 0) {
+                            targetThumb = true;
+                        }
+                    }
+                }
+                long align = targetThumb ? 2L : 4L;
+                offset = (offset / align) * align;
+                vaddr = (vaddr / align) * align;
 
                 if (offset < 0 || offset >= soFile.length()) {
                     AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
@@ -1654,6 +1929,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 f.size = 256;
                 f.bindName = "GOTO";
                 f.isExported = false;
+                f.isArm32 = !isArm64;
+                f.isThumb = targetThumb;
 
                 disassembleFunction(f);
             } catch (Exception e) {
@@ -1667,10 +1944,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private long extractBranchTarget(Arm64Instruction inst) {
         if (inst == null || inst.mnemonic == null || inst.fullAsm == null) return -1;
-        String m = inst.mnemonic;
-        boolean isBranch = m.equals("B") || m.startsWith("B.") || m.equals("BL")
-                || m.startsWith("CB") || m.startsWith("TB");
-        if (!isBranch) return -1;
+        if (!Elf32DisasmSupport.isBranchMnemonic(inst.mnemonic)) return -1;
 
         String full = inst.fullAsm;
         int idx = 0;
@@ -1737,21 +2011,22 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void navigateToAddress(long targetAddr) {
         if (targetAddr <= 0) return;
         recordCurrentNavLocation();
+        long lookupAddr = Elf32DisasmSupport.normalizeSymbolAddress(targetAddr, isArm64);
 
         // 1. Check if target is already loaded in currentInstructions
-        int pos = findInstructionPosition(targetAddr);
+        int pos = findInstructionPosition(lookupAddr);
         if (pos >= 0) {
             ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(pos, dp(30));
             instructionsAdapter.notifyItemChanged(pos);
-            Extensions.showMessage(this, String.format(Locale.ROOT, "Jumped to 0x%08X (line %d)", targetAddr, pos + 1));
+            Extensions.showMessage(this, String.format(Locale.ROOT, "Jumped to 0x%08X (line %d)", lookupAddr, pos + 1));
             return;
         }
 
         // 2. If not in currentInstructions, check if it belongs to a known function
         for (Arm64Function f : allFunctions) {
-            if (targetAddr >= f.vaddr && targetAddr < f.vaddr + f.size) {
+            if (lookupAddr >= f.vaddr && lookupAddr < f.vaddr + f.size) {
                 disassembleFunction(f, () -> {
-                    int p = findInstructionPosition(targetAddr);
+                    int p = findInstructionPosition(lookupAddr);
                     if (p >= 0) {
                         ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(p, dp(30));
                     }
@@ -1767,6 +2042,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void showPatchDialog(Arm64Instruction inst, int position) {
         final androidx.appcompat.app.AlertDialog[] dialogRef = new androidx.appcompat.app.AlertDialog[1];
+        final boolean thumb = !isArm64 && inst.isThumb;
+        final int slotBytes = (inst.rawBytes != null && inst.rawBytes.length == 2) ? 2 : 4;
+        final int expectedHexLen = slotBytes * 2;
+        int nextSlotBytes = 0;
+        if (position + 1 < currentInstructions.size() && currentInstructions.get(position + 1).rawBytes != null) {
+            nextSlotBytes = currentInstructions.get(position + 1).rawBytes.length;
+        }
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -1777,16 +2059,17 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvInfo.setTextSize(13);
         tvInfo.setText(String.format(Locale.ROOT, "Address: 0x%08X (Offset: 0x%08X)\nOriginal: %s  (%s)\nCurrent:  %s  (%s)",
                 inst.address, inst.fileOffset,
-                decodeAsmString(inst.address, inst.originalBytes), inst.getOriginalHexBytes(),
+                decodeAsmString(inst.address, inst.originalBytes, thumb), inst.getOriginalHexBytes(),
                 inst.fullAsm, inst.getHexBytes()));
         layout.addView(tvInfo);
 
         final long branchTarget = extractBranchTarget(inst);
         if (branchTarget > 0) {
-            String symName = symbolAddressMap.get(branchTarget);
+            long lookupBranch = Elf32DisasmSupport.normalizeSymbolAddress(branchTarget, isArm64);
+            String symName = symbolAddressMap.get(lookupBranch);
             String label = (symName != null && !symName.isEmpty())
-                    ? String.format(Locale.ROOT, "Follow Branch -> %s (0x%08X)", symName, branchTarget)
-                    : String.format(Locale.ROOT, "Follow Branch Target (0x%08X) ->", branchTarget);
+                    ? String.format(Locale.ROOT, "Follow Branch -> %s (0x%08X)", symName, lookupBranch)
+                    : String.format(Locale.ROOT, "Follow Branch Target (0x%08X) ->", lookupBranch);
 
             MaterialButton btnJumpTarget = UiButtons.create(this, label, UiButtons.Variant.OUTLINED);
             LinearLayout.LayoutParams lpJump = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1799,13 +2082,16 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             layout.addView(btnJumpTarget);
         }
 
-        // Preset Section 1: Function Exit (MOV W0, #x + RET)
-        boolean hasRoomForRet = (position + 1 < currentInstructions.size());
+        // Preset Section 1: Function Exit (MOV + RET / BX LR)
+        Elf32DisasmSupport.ReturnPatchPlan returnTruePlan =
+                Elf32DisasmSupport.buildReturnPlan(isArm64, thumb, slotBytes, nextSlotBytes, true);
+        boolean hasRoomForRet = returnTruePlan.possible;
         TextView tvFuncExit = new TextView(this);
+        String exitDesc = isArm64 ? "MOV + RET" : "MOV + BX LR";
         if (hasRoomForRet) {
-            tvFuncExit.setText("Function Return (MOV + RET):");
+            tvFuncExit.setText("Function Return (" + exitDesc + "):");
         } else {
-            tvFuncExit.setText("Function Return (MOV + RET) - [Last instruction, needs 2 slots]:");
+            tvFuncExit.setText("Function Return (" + exitDesc + ") - [Needs more bytes]:");
             tvFuncExit.setTextColor(0xFF888888);
         }
         tvFuncExit.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1814,10 +2100,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         ResponsiveButtonBar rowFunc = new ResponsiveButtonBar(this);
 
-        MaterialButton btnFuncTrue = compactOutlinedButton("Return 1 (MOV+RET)");
+        MaterialButton btnFuncTrue = compactOutlinedButton("Return 1 (" + exitDesc + ")");
         btnFuncTrue.setEnabled(hasRoomForRet);
 
-        MaterialButton btnFuncFalse = compactOutlinedButton("Return 0 (MOV+RET)");
+        MaterialButton btnFuncFalse = compactOutlinedButton("Return 0 (" + exitDesc + ")");
         btnFuncFalse.setEnabled(hasRoomForRet);
 
         rowFunc.addView(btnFuncTrue);
@@ -1831,40 +2117,41 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvPresets.setPadding(0, dp(10), 0, dp(4));
         layout.addView(tvPresets);
 
+        List<Elf32DisasmSupport.PatchPreset> presets = Elf32DisasmSupport.singlePresets(isArm64, thumb, slotBytes);
         ResponsiveButtonBar presetsRow1 = new ResponsiveButtonBar(this);
-
-        MaterialButton btnRet1 = compactOutlinedButton("MOV W0, #1");
-        MaterialButton btnRet0 = compactOutlinedButton("MOV W0, #0");
-
-        presetsRow1.addView(btnRet1);
-        presetsRow1.addView(btnRet0);
-        layout.addView(presetsRow1);
-
         ResponsiveButtonBar presetsRow2 = new ResponsiveButtonBar(this);
         presetsRow2.setPadding(0, dp(6), 0, 0);
 
-        MaterialButton btnNop = compactOutlinedButton("NOP");
-        MaterialButton btnRet = compactOutlinedButton("RET");
-
-        presetsRow2.addView(btnNop);
-        presetsRow2.addView(btnRet);
-        layout.addView(presetsRow2);
-
         TextView tvCustom = new TextView(this);
-        tvCustom.setText("Custom Hex (4 Bytes, Little-Endian):");
+        tvCustom.setText("Custom Hex (" + slotBytes + " Bytes, Little-Endian):");
         tvCustom.setTypeface(Typeface.DEFAULT_BOLD);
         tvCustom.setPadding(0, dp(14), 0, dp(4));
-        layout.addView(tvCustom);
 
         EditText etHex = new EditText(this);
         etHex.setText(inst.getHexBytes().replace(" ", ""));
-        etHex.setHint("e.g. 20008052 or 1F2003D5");
+        etHex.setHint(thumb && slotBytes == 2
+                ? "e.g. 0120 or 00BF"
+                : (isArm64 ? "e.g. 20008052 or 1F2003D5" : "e.g. 0100A0E3 or 1EFF2FE1"));
         etHex.setTypeface(Typeface.MONOSPACE);
         etHex.setTextSize(14);
         etHex.setFilters(new android.text.InputFilter[] {
-                new android.text.InputFilter.LengthFilter(8),
+                new android.text.InputFilter.LengthFilter(expectedHexLen),
                 new android.text.InputFilter.AllCaps()
         });
+
+        for (int idx = 0; idx < presets.size(); idx++) {
+            final Elf32DisasmSupport.PatchPreset preset = presets.get(idx);
+            MaterialButton btnPreset = compactOutlinedButton(preset.label);
+            btnPreset.setOnClickListener(v -> etHex.setText(preset.hex));
+            if (idx < 2) {
+                presetsRow1.addView(btnPreset);
+            } else {
+                presetsRow2.addView(btnPreset);
+            }
+        }
+        layout.addView(presetsRow1);
+        layout.addView(presetsRow2);
+        layout.addView(tvCustom);
         layout.addView(etHex);
 
         TextView tvHexPreview = new TextView(this);
@@ -1881,10 +2168,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 String clean = s != null ? s.toString().replaceAll("[^0-9a-fA-F]", "") : "";
-                if (clean.length() == 8) {
-                    byte[] parsed = parseHexInput(clean);
-                    String decoded = decodeAsmString(inst.address, parsed);
-                    if (decoded.startsWith(".inst")) {
+                if (clean.length() == expectedHexLen) {
+                    byte[] parsed = Elf32DisasmSupport.parseHexInput(clean, slotBytes);
+                    String decoded = decodeAsmString(inst.address, parsed, thumb);
+                    if (decoded.toLowerCase(Locale.ROOT).startsWith(".inst")) {
                         tvHexPreview.setTextColor(0xFFFFA726); // Orange warning for raw opcode
                         tvHexPreview.setText("Decoded: " + decoded + " (Raw/Unallocated opcode)");
                     } else {
@@ -1893,18 +2180,12 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     }
                 } else {
                     tvHexPreview.setTextColor(0xFF888888);
-                    tvHexPreview.setText("Enter 8 hex digits (" + clean.length() + "/8)");
+                    tvHexPreview.setText("Enter " + expectedHexLen + " hex digits (" + clean.length() + "/" + expectedHexLen + ")");
                 }
             }
             @Override
             public void afterTextChanged(Editable s) {}
         });
-
-        // Preset click handlers fill etHex
-        btnRet1.setOnClickListener(v -> etHex.setText("20008052")); // MOV W0, #1
-        btnRet0.setOnClickListener(v -> etHex.setText("00008052")); // MOV W0, #0
-        btnNop.setOnClickListener(v -> etHex.setText("1F2003D5"));  // NOP
-        btnRet.setOnClickListener(v -> etHex.setText("C0035FD6"));  // RET
 
         btnFuncTrue.setOnClickListener(v -> applyReturnFunctionPatch(inst, position, true, dialogRef[0]));
         btnFuncFalse.setOnClickListener(v -> applyReturnFunctionPatch(inst, position, false, dialogRef[0]));
@@ -1913,9 +2194,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle("Patch Instruction")
                 .setView(layout)
                 .setPositiveButton("Apply", (d, w) -> {
-                    byte[] parsed = parseHexInput(etHex.getText().toString());
-                    if (parsed == null || parsed.length != 4) {
-                        Extensions.showMessage(this, "Invalid hex bytes! Must be 8 characters.");
+                    byte[] parsed = Elf32DisasmSupport.parseHexInput(etHex.getText().toString(), slotBytes);
+                    if (parsed == null) {
+                        Extensions.showMessage(this, "Invalid hex bytes! Must be " + expectedHexLen + " characters.");
                         return;
                     }
                     applyInstructionPatch(inst, parsed, position);
@@ -1977,22 +2258,29 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void applyReturnFunctionPatch(Arm64Instruction inst, int position, boolean returnTrue, androidx.appcompat.app.AlertDialog dialog) {
-        if (position + 1 >= currentInstructions.size()) {
-            Extensions.showMessage(this, "Cannot apply Return preset: needs 2 instruction slots (MOV+RET), but instruction is at the end of section.");
+        int slotBytes = (inst.rawBytes != null && inst.rawBytes.length == 2) ? 2 : 4;
+        int nextSlotBytes = 0;
+        if (position + 1 < currentInstructions.size() && currentInstructions.get(position + 1).rawBytes != null) {
+            nextSlotBytes = currentInstructions.get(position + 1).rawBytes.length;
+        }
+        Elf32DisasmSupport.ReturnPatchPlan plan = Elf32DisasmSupport.buildReturnPlan(
+                isArm64, !isArm64 && inst.isThumb, slotBytes, nextSlotBytes, returnTrue);
+        if (!plan.possible) {
+            Extensions.showMessage(this, plan.toastMessage);
             return;
         }
 
-        byte[] movBytes = parseHexInput(returnTrue ? "20008052" : "00008052");
-        byte[] retBytes = parseHexInput("C0035FD6");
-
-        applyInstructionPatch(inst, movBytes, position, false);
-
-        Arm64Instruction nextInst = currentInstructions.get(position + 1);
-        applyInstructionPatch(nextInst, retBytes, position + 1, false);
-        instructionsAdapter.notifyItemRangeChanged(position, 2);
+        applyInstructionPatch(inst, plan.firstSlotBytes, position, false);
+        if (plan.usesSecondSlot && position + 1 < currentInstructions.size()) {
+            Arm64Instruction nextInst = currentInstructions.get(position + 1);
+            applyInstructionPatch(nextInst, plan.secondSlotBytes, position + 1, false);
+            instructionsAdapter.notifyItemRangeChanged(position, 2);
+        } else {
+            instructionsAdapter.notifyItemChanged(position);
+        }
 
         if (dialog != null) dialog.dismiss();
-        Extensions.showMessage(this, returnTrue ? "Patched: Return 1 (MOV W0, #1; RET)" : "Patched: Return 0 (MOV W0, #0; RET)");
+        Extensions.showMessage(this, plan.toastMessage);
     }
 
     private void applyInstructionPatch(Arm64Instruction inst, byte[] newBytes, int position) {
@@ -2001,17 +2289,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void applyInstructionPatch(Arm64Instruction inst, byte[] newBytes, int position, boolean showToast) {
         pendingPatches.put(inst.fileOffset, newBytes);
-        inst.rawBytes = newBytes.clone();
-        inst.opcode = (newBytes[0] & 0xFF) | ((newBytes[1] & 0xFF) << 8) | ((newBytes[2] & 0xFF) << 16) | ((newBytes[3] & 0xFF) << 24);
-        try {
-            AsmStatement stmt = decoder.decode(inst.address, inst.opcode);
-            inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
-            inst.fullAsm = stmt.format();
-        } catch (Throwable t) {
-            inst.mnemonic = ".INST";
-            inst.fullAsm = String.format(Locale.ROOT, ".inst 0x%08X", inst.opcode);
-        }
-        inst.isModified = true;
+        updateInstructionFromBytes(inst, newBytes, true);
 
         instructionsAdapter.notifyItemChanged(position);
         updateSaveButtonUi();
@@ -2022,21 +2300,28 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void revertInstructionPatch(Arm64Instruction inst, int position) {
         pendingPatches.remove(inst.fileOffset);
-        inst.rawBytes = inst.originalBytes.clone();
-        inst.opcode = (inst.rawBytes[0] & 0xFF) | ((inst.rawBytes[1] & 0xFF) << 8) | ((inst.rawBytes[2] & 0xFF) << 16) | ((inst.rawBytes[3] & 0xFF) << 24);
-        try {
-            AsmStatement stmt = decoder.decode(inst.address, inst.opcode);
-            inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
-            inst.fullAsm = stmt.format();
-        } catch (Throwable t) {
-            inst.mnemonic = ".INST";
-            inst.fullAsm = String.format(Locale.ROOT, ".inst 0x%08X", inst.opcode);
-        }
-        inst.isModified = false;
+        updateInstructionFromBytes(inst, inst.originalBytes, false);
 
         instructionsAdapter.notifyItemChanged(position);
         updateSaveButtonUi();
         Extensions.showMessage(this, "Reverted to original");
+    }
+
+    private void updateInstructionFromBytes(Arm64Instruction inst, byte[] bytes, boolean modified) {
+        inst.rawBytes = bytes != null ? bytes.clone() : null;
+        inst.opcode = Elf32DisasmSupport.readLe32(inst.rawBytes, 0);
+        try {
+            AsmStatement stmt = Elf32DisasmSupport.decode(
+                    isArm64, !isArm64 && inst.isThumb, inst.address, inst.rawBytes, decoder, arm32Decoder);
+            inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
+            inst.fullAsm = stmt.format();
+        } catch (Throwable t) {
+            inst.mnemonic = (inst.rawBytes != null && inst.rawBytes.length == 2) ? ".INST.N" : ".INST";
+            inst.fullAsm = (inst.rawBytes != null && inst.rawBytes.length == 2)
+                    ? String.format(Locale.ROOT, ".inst.n 0x%04X", inst.opcode & 0xFFFF)
+                    : String.format(Locale.ROOT, ".inst 0x%08X", inst.opcode);
+        }
+        inst.isModified = modified;
     }
 
     private void updateSaveButtonUi() {
@@ -2092,6 +2377,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
             final Arm64Instruction inst = foundInst;
             final long addr = inst != null ? inst.address : (textSecAddr + (fileOff - textSecOffset));
+            final boolean thumb = isThumbForPatch(inst, fileOff, patchedBytes);
             byte[] origBytes = inst != null ? inst.originalBytes : null;
 
             LinearLayout item = new LinearLayout(this);
@@ -2117,8 +2403,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             TextView tvDiff = new TextView(this);
             tvDiff.setTypeface(Typeface.MONOSPACE);
             tvDiff.setTextSize(12);
-            String origAsm = (origBytes != null) ? decodeAsmString(addr, origBytes) : "original";
-            String patchedAsm = decodeAsmString(addr, patchedBytes);
+            String origAsm = (origBytes != null) ? decodeAsmString(addr, origBytes, thumb) : "original";
+            String patchedAsm = decodeAsmString(addr, patchedBytes, thumb);
             String origHex = (origBytes != null) ? formatBytesHex(origBytes) : "??";
             String patchedHex = formatBytesHex(patchedBytes);
             tvDiff.setText(String.format(Locale.ROOT, "- Orig: %s  [%s]\n+ Mod:  %s  [%s]",
@@ -2140,17 +2426,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             btnDrop.setOnClickListener(v -> {
                 pendingPatches.remove(fileOff);
                 if (inst != null) {
-                    inst.rawBytes = inst.originalBytes.clone();
-                    inst.opcode = (inst.rawBytes[0] & 0xFF) | ((inst.rawBytes[1] & 0xFF) << 8) | ((inst.rawBytes[2] & 0xFF) << 16) | ((inst.rawBytes[3] & 0xFF) << 24);
-                    try {
-                        AsmStatement stmt = decoder.decode(inst.address, inst.opcode);
-                        inst.mnemonic = stmt.opcode != null ? stmt.opcode.toUpperCase(Locale.ROOT) : ".INST";
-                        inst.fullAsm = stmt.format();
-                    } catch (Throwable t) {
-                        inst.mnemonic = ".INST";
-                        inst.fullAsm = String.format(Locale.ROOT, ".inst 0x%08X", inst.opcode);
-                    }
-                    inst.isModified = false;
+                    updateInstructionFromBytes(inst, inst.originalBytes, false);
                     instructionsAdapter.notifyDataSetChanged();
                 }
                 updateSaveButtonUi();
@@ -2244,11 +2520,12 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 try (RandomAccessFile raf = new RandomAccessFile(soFile, "rw")) {
                     for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
                         long off = entry.getKey();
-                        if (off < 0 || off + 4 > fileLen) {
+                        byte[] patchData = entry.getValue();
+                        if (patchData == null || off < 0 || off + patchData.length > fileLen) {
                             throw new IOException("Offset out of bounds: 0x" + Long.toHexString(off));
                         }
                         raf.seek(off);
-                        raf.write(entry.getValue());
+                        raf.write(patchData);
                     }
                 } catch (Exception writeEx) {
                     // Fallback: create patched copy in private cache and overwrite via PrivilegeManager
@@ -2257,9 +2534,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     try (RandomAccessFile rafTmp = new RandomAccessFile(tmp, "rw")) {
                         for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
                             long off = entry.getKey();
-                            if (off >= 0 && off + 4 <= fileLen) {
+                            byte[] patchData = entry.getValue();
+                            if (patchData != null && off >= 0 && off + patchData.length <= fileLen) {
                                 rafTmp.seek(off);
-                                rafTmp.write(entry.getValue());
+                                rafTmp.write(patchData);
                             }
                         }
                     }
@@ -2374,26 +2652,32 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .show();
     }
 
-    private String decodeAsmString(long addr, byte[] bytes) {
-        if (bytes == null || bytes.length < 4) return ".inst ??";
-        int op = (bytes[0] & 0xFF) | ((bytes[1] & 0xFF) << 8) | ((bytes[2] & 0xFF) << 16) | ((bytes[3] & 0xFF) << 24);
-        try {
-            AsmStatement stmt = decoder.decode(addr, op);
-            return stmt.format();
-        } catch (Throwable t) {
-            return String.format(Locale.ROOT, ".inst 0x%08X", op);
+    private boolean isThumbForPatch(Arm64Instruction inst, long fileOff, byte[] bytes) {
+        if (isArm64) return false;
+        if (inst != null) return inst.isThumb;
+        if (bytes != null && bytes.length == 2) return true;
+        synchronized (allFunctions) {
+            for (Arm64Function f : allFunctions) {
+                if (fileOff >= f.fileOffset && fileOff < f.fileOffset + Math.max(4L, f.size)) {
+                    return f.isThumb;
+                }
+            }
         }
+        return false;
     }
 
-    private byte[] parseHexInput(String hex) {
-        if (hex == null) return null;
-        String clean = hex.replaceAll("[^0-9a-fA-F]", "");
-        if (clean.length() != 8) return null;
-        byte[] b = new byte[4];
-        for (int i = 0; i < 4; i++) {
-            b[i] = (byte) Integer.parseInt(clean.substring(i * 2, i * 2 + 2), 16);
+    private String decodeAsmString(long addr, byte[] bytes, boolean isThumb) {
+        if (bytes == null || bytes.length < 2) return ".inst ??";
+        try {
+            AsmStatement stmt = Elf32DisasmSupport.decode(
+                    isArm64, isThumb, addr, bytes, decoder, arm32Decoder);
+            return stmt.format();
+        } catch (Throwable t) {
+            int raw = Elf32DisasmSupport.readLe32(bytes, 0);
+            return bytes.length == 2
+                    ? String.format(Locale.ROOT, ".inst.n 0x%04X", raw & 0xFFFF)
+                    : String.format(Locale.ROOT, ".inst 0x%08X", raw);
         }
-        return b;
     }
 
     private void copyToClipboard(String text, String label) {
@@ -2570,17 +2854,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             holder.tvHex.setText(inst.getHexBytes());
             holder.tvMnemonic.setText(inst.mnemonic);
 
-            // Mnemonic coloring based on ARM64 instruction semantics
+            // Mnemonic coloring based on ARM64 / ARM32 instruction semantics
             String m = inst.mnemonic;
-            if (m.startsWith("B") || m.startsWith("CB") || m.startsWith("TB")) {
+            if (Elf32DisasmSupport.isBranchMnemonic(m)) {
                 holder.tvMnemonic.setTextColor(0xFFFFA726); // Branch orange
-            } else if (m.equals("RET")) {
+            } else if (Elf32DisasmSupport.isReturnMnemonic(m, inst.fullAsm)) {
                 holder.tvMnemonic.setTextColor(0xFFEF5350); // Return red
-            } else if (m.startsWith("LDR") || m.startsWith("STR") || m.startsWith("STP") || m.startsWith("LDP")) {
+            } else if (m.startsWith("LDR") || m.startsWith("STR") || m.startsWith("STP") || m.startsWith("LDP")
+                    || m.startsWith("PUSH") || m.startsWith("LDM") || m.startsWith("STM")) {
                 holder.tvMnemonic.setTextColor(0xFF42A5F5); // Load/store blue
-            } else if (m.equals("MOV") || m.equals("MVN") || m.equals("NOP")) {
+            } else if (m.startsWith("MOV") || m.startsWith("MVN") || m.startsWith("NOP")) {
                 holder.tvMnemonic.setTextColor(0xFF66BB6A); // Mov/Nop green
-            } else if (m.startsWith("ADD") || m.startsWith("SUB") || m.startsWith("CMP") || m.startsWith("AND") || m.startsWith("ORR")) {
+            } else if (m.startsWith("ADD") || m.startsWith("SUB") || m.startsWith("CMP") || m.startsWith("AND")
+                    || m.startsWith("ORR") || m.startsWith("EOR") || m.startsWith("LSL") || m.startsWith("LSR")
+                    || m.startsWith("MUL") || m.startsWith("TST")) {
                 holder.tvMnemonic.setTextColor(0xFFBA68C8); // Arithmetic purple
             } else {
                 holder.tvMnemonic.setTextColor(MaterialColors.getColor(holder.tvMnemonic, android.R.attr.textColorPrimary, 0xFFFFFFFF));
@@ -2592,8 +2879,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             String operands = (spaceIdx >= 0 && spaceIdx + 1 < full.length()) ? full.substring(spaceIdx + 1) : "";
 
             long branchTarget = extractBranchTarget(inst);
-            if (branchTarget > 0 && symbolAddressMap.containsKey(branchTarget)) {
-                String symName = symbolAddressMap.get(branchTarget);
+            long lookupTarget = Elf32DisasmSupport.normalizeSymbolAddress(branchTarget, isArm64);
+            if (branchTarget > 0 && symbolAddressMap.containsKey(lookupTarget)) {
+                String symName = symbolAddressMap.get(lookupTarget);
                 operands += "  <" + symName + ">";
             }
             holder.tvAsm.setText(operands);
@@ -4023,8 +4311,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void showAiDecompileDialog() {
         if (currentFunction == null) return;
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format(Locale.ROOT, "Please decompile and explain the following ARM64 assembly function to clean, idiomatic C++:\n\nFunction: %s (0x%X, %d bytes)\n\n",
-                currentFunction.getDisplayName(), currentFunction.vaddr, currentFunction.size));
+        String archDesc = isArm64 ? "ARM64" : (currentFunction.isThumb ? "ARM32 (Thumb-2)" : "ARM32 (A32)");
+        sb.append(String.format(Locale.ROOT, "Please decompile and explain the following %s assembly function to clean, idiomatic C++:\n\nFunction: %s (0x%X, %d bytes)\n\n",
+                archDesc, currentFunction.getDisplayName(), currentFunction.vaddr, currentFunction.size));
         synchronized (currentInstructions) {
             int limit = Math.min(currentInstructions.size(), 200);
             for (int i = 0; i < limit; i++) {
@@ -4190,7 +4479,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         addInfoRow(layout, "Lib Name", new File(originalPath).getName());
         addInfoRow(layout, "Size", String.format(Locale.US, "%s (%d bytes)", ElfTreeItem.formatSize(soFile.length()), soFile.length()));
-        addInfoRow(layout, "Architecture", "ARM64 (AArch64) - Little Endian");
+        addInfoRow(layout, "Architecture", Elf32DisasmSupport.archDetail(isArm64));
         addInfoRow(layout, "Entry Point", String.format("0x%X", elfEntryPoint));
         addInfoRow(layout, "Base Address", String.format("0x%X", textSecAddr));
         addInfoRow(layout, "End Address", String.format("0x%X", textSecAddr + textSecSize));
@@ -4219,7 +4508,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setNeutralButton("Copy All", (d, w) -> {
                     String allInfo = "Lib Name: " + new File(originalPath).getName() + "\n"
                             + "Size: " + soFile.length() + " bytes\n"
-                            + "Architecture: ARM64\n"
+                            + "Architecture: " + Elf32DisasmSupport.archBadge(isArm64) + "\n"
                             + "Entry Point: " + String.format("0x%X", elfEntryPoint) + "\n"
                             + "Base Address: " + String.format("0x%X", textSecAddr) + "\n"
                             + "End Address: " + String.format("0x%X", textSecAddr + textSecSize) + "\n"

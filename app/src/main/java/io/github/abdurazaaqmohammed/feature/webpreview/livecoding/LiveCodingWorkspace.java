@@ -40,6 +40,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsContro
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
@@ -59,6 +60,7 @@ public final class LiveCodingWorkspace {
     private static final int MENU_PROJECT_INFO = 3;
     private static final int MENU_SAVE_ALL = 4;
     private static final int MENU_STUDIO = 5;
+    private static final int MENU_MINIMIZE = 6;
     private static final int MENU_HELP = 10;
 
     private final LiveReloadActivity activity;
@@ -213,6 +215,8 @@ public final class LiveCodingWorkspace {
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, MENU_STUDIO, 5, R.string.web_preview_studio_title)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        toolbar.getMenu().add(0, MENU_MINIMIZE, 6, R.string.minimize)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
 
         toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
@@ -225,9 +229,14 @@ public final class LiveCodingWorkspace {
                     WebPreviewManager.launchTool(activity, WebPreviewManager.ToolTarget.STUDIO, stateManager.getProject());
                     return true;
                 }
+                case MENU_MINIMIZE -> {
+                    activity.minimizeFromWorkspace();
+                    return true;
+                }
                 default -> { return false; }
             }
         });
+        PopupMenus.installOverflowButtonLongClick(toolbar, activity::minimizeFromWorkspace);
 
         liveSyncBtn.setOnClickListener(v -> {
             boolean next = !stateManager.isLiveSyncEnabled();
@@ -983,5 +992,11 @@ public final class LiveCodingWorkspace {
             case SVG -> "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">\n  <circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"#7C3AED\" />\n</svg>\n";
             default -> "";
         };
+    }
+
+    @Nullable
+    public String getActiveProjectName() {
+        WebProject project = stateManager.getProject();
+        return project != null ? project.displayName : null;
     }
 }

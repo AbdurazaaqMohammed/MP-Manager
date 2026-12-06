@@ -74,4 +74,44 @@ public final class WrappedIndentPolicy {
         float remaining = fullWidthPx - Math.max(0f, visualIndentPx) - Math.max(0f, miniGraphWidthPx);
         return Math.max(safeMin, (int) Math.floor(remaining));
     }
+
+    /**
+     * Picks a non-blank break column for Row 0 when word breaking rewound all the way into
+     * leading whitespace ({@code rowEnd <= leadingWhitespaceCols}) despite visible text after
+     * {@code leadingWhitespaceCols} fitting within Row 0 ({@code hardEnd > leadingWhitespaceCols}).
+     *
+     * <p>Prefers breaking right after a code/path separator strictly after
+     * {@code leadingWhitespaceCols} in the trailing half of the fitted prefix so Row 0 remains
+     * populated and visually readable, falling back to {@code hardEnd} when no separator fits.
+     */
+    public static int chooseFirstRowBreakAfterLeadingWhitespace(
+            CharSequence line,
+            int leadingWhitespaceCols,
+            int hardEnd,
+            int maxLen) {
+        if (line == null || leadingWhitespaceCols <= 0) {
+            return hardEnd;
+        }
+        int bound = Math.min(maxLen, line.length());
+        int clampedHardEnd = Math.min(hardEnd, bound);
+        if (clampedHardEnd <= leadingWhitespaceCols || clampedHardEnd >= bound) {
+            return clampedHardEnd;
+        }
+        int tokenSpan = clampedHardEnd - leadingWhitespaceCols;
+        int minBreak = leadingWhitespaceCols + Math.max(1, tokenSpan / 2);
+        for (int i = clampedHardEnd - 1; i >= minBreak - 1; i--) {
+            char ch = line.charAt(i);
+            if (isFirstRowBreakDelimiter(ch) && i + 1 > leadingWhitespaceCols) {
+                return i + 1;
+            }
+        }
+        return clampedHardEnd;
+    }
+
+    private static boolean isFirstRowBreakDelimiter(char ch) {
+        return ch == '.' || ch == '/' || ch == ':' || ch == '='
+                || ch == ',' || ch == ';' || ch == ')' || ch == ']'
+                || ch == '}' || ch == '-' || ch == '>' || ch == '|'
+                || ch == '_';
+    }
 }

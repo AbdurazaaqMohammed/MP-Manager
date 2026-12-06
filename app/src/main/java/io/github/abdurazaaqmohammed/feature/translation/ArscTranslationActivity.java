@@ -1,0 +1,635 @@
+package io.github.abdurazaaqmohammed.feature.translation;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.AddConfigResult;
+import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.ConfigEntry;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.codehasan.colorpicker.extensions.Extensions;
+import modder.hub.dexeditor.activity.TranslationModeActivity;
+
+/**
+ * MT-Manager-style {@code resources.arsc} Translation Mode entry screen: lists string
+ * configurations ({@code [DEFAULT]}, {@code af}, {@code ar}, …), opens two-column editing per
+ * config via {@link TranslationModeActivity}, and provides {@code Generate dictionary},
+ * {@code Dictionary manager}, and atomic {@code resources.arsc} persistence.
+ */
+public class ArscTranslationActivity extends BaseActivity {
+
+    private static final AtomicLong SESSION_SEQ = new AtomicLong(1L);
+    private static final ConcurrentHashMap<Long, ArscData> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
+
+    /** Returns the live in-memory {@link ArscData} session for {@link TranslationModeActivity}. */
+    @Nullable
+    public static ArscData getSessionData(long sessionId) {
+        return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
+    }
+
+    /** Marks a parent ARSC session dirty when {@link TranslationModeActivity} applied changes in memory. */
+    public static void markSessionDirty(long sessionId) {
+        if (sessionId != 0L && ACTIVE_SESSIONS.containsKey(sessionId)) {
+            DIRTY_SESSIONS.add(sessionId);
+        }
+    }
+
+    private MaterialToolbar toolbar;
+    private RecyclerView recyclerView;
+    private ConfigListAdapter adapter;
+    private final List<ConfigEntry> configs = new ArrayList<>();
+
+    private long mySessionId;
+    private ArscData data;
+    private File arscFile;
+    private File apkFile;
+    private String zipEntryPath;
+    private boolean dirty;
+    private boolean savedThisSession;
+
+    private ActivityResultLauncher<Intent> editorLauncher;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Intent launch = getIntent();
+        String arscPath = launch.getStringExtra("path");
+        String apkPath = launch.getStringExtra("apkPath");
+        zipEntryPath = launch.getStringExtra("zipEntryPath");
+        if (arscPath == null || arscPath.isEmpty()) {
+            Extensions.showMessage(this, getString(R.string.file_no_longer_available));
+            finish();
+            return;
+        }
+        arscFile = new File(arscPath);
+        apkFile = (apkPath == null || apkPath.isEmpty()) ? null : new File(apkPath);
+
+        if (savedInstanceState != null) {
+            savedThisSession = savedInstanceState.getBoolean("arsc_saved_this_session", false);
+        }
+
+        editorLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        int applied = result.getData().getIntExtra(
+                                TranslationModeActivity.EXTRA_ARSC_APPLIED_COUNT, 0);
+                        boolean savedToDisk = result.getData().getBooleanExtra(
+                                TranslationModeActivity.EXTRA_ARSC_SAVED_TO_DISK, false);
+                        if (savedToDisk) {
+                            dirty = false;
+                            savedThisSession = true;
+                            loadArsc();
+                        } else if (applied > 0) {
+                            dirty = true;
+                            updateToolbarSubtitle();
+                            refreshConfigList();
+                        }
+                    }
+                });
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        toolbar = new MaterialToolbar(this);
+        toolbar.setTitle(R.string.translation_mode);
+        toolbar.setSubtitle(arscFile.getName());
+        root.addView(toolbar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setSupportActionBar(toolbar);
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationOnClickListener(v -> confirmExit());
+
+        recyclerView = new RecyclerView(this);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+        adapter = new ConfigListAdapter();
+        recyclerView.setAdapter(adapter);
+        root.addView(recyclerView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        setContentView(root);
+        ParkedArscTranslationState parked = takeParkedState(ParkedArscTranslationState.class);
+        if (parked != null && parked.data != null) {
+            data = parked.data;
+            mySessionId = parked.sessionId != 0L ? parked.sessionId : SESSION_SEQ.getAndIncrement();
+            ACTIVE_SESSIONS.put(mySessionId, data);
+            dirty = parked.dirty;
+            savedThisSession = parked.savedThisSession;
+            refreshConfigList();
+            updateToolbarSubtitle();
+        } else {
+            loadArsc();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mySessionId != 0L && DIRTY_SESSIONS.remove(mySessionId) && data != null) {
+            dirty = true;
+            updateToolbarSubtitle();
+            refreshConfigList();
+        }
+    }
+
+    @Override
+    protected String getMinimizeTitle() {
+        return MinimizedEditors.composeLabel(this, R.string.translation_mode,
+                arscFile != null ? arscFile.getName() : "resources.arsc");
+    }
+
+    @Override
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
+        return new ParkedArscTranslationState(data, mySessionId, dirty, savedThisSession);
+    }
+
+    private static final class ParkedArscTranslationState implements MinimizedEditors.ParkedState {
+        final ArscData data;
+        final long sessionId;
+        final boolean dirty;
+        final boolean savedThisSession;
+
+        ParkedArscTranslationState(ArscData data, long sessionId, boolean dirty, boolean savedThisSession) {
+            this.data = data;
+            this.sessionId = sessionId;
+            this.dirty = dirty;
+            this.savedThisSession = savedThisSession;
+        }
+
+        @Override
+        public void discard() {
+            if (sessionId != 0L) {
+                ACTIVE_SESSIONS.remove(sessionId);
+                DIRTY_SESSIONS.remove(sessionId);
+            }
+        }
+    }
+
+    private void loadArsc() {
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                ArscData loaded = ArscData.load(arscFile, apkFile, zipEntryPath);
+                List<ConfigEntry> entries = ArscTranslationEngine.listStringConfigs(loaded.table);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    data = loaded;
+                    if (mySessionId == 0L) {
+                        mySessionId = SESSION_SEQ.getAndIncrement();
+                    }
+                    ACTIVE_SESSIONS.put(mySessionId, loaded);
+                    configs.clear();
+                    configs.addAll(entries);
+                    adapter.notifyDataSetChanged();
+                    updateToolbarSubtitle();
+                    if (entries.isEmpty()) {
+                        Extensions.showMessage(this, getString(R.string.arsc_translation_no_strings));
+                    } else {
+                        EditorLongPressHints.showMinimizeOnlyHint(
+                                ArscTranslationActivity.this, "arsc_translation", R.string.translation_mode);
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    new ErrorUtil(this).showError(e);
+                    finish();
+                });
+            }
+        });
+    }
+
+    private void refreshConfigList() {
+        if (data == null || data.table == null) return;
+        List<ConfigEntry> updated = ArscTranslationEngine.listStringConfigs(data.table);
+        configs.clear();
+        configs.addAll(updated);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void updateToolbarSubtitle() {
+        if (getSupportActionBar() == null) return;
+        String base = arscFile != null ? arscFile.getName() : "resources.arsc";
+        getSupportActionBar().setSubtitle(dirty ? (base + " *") : base);
+    }
+
+    private void openConfigTranslation(ConfigEntry config) {
+        if (data == null || arscFile == null) return;
+        if (mySessionId == 0L) {
+            mySessionId = SESSION_SEQ.getAndIncrement();
+        }
+        ACTIVE_SESSIONS.put(mySessionId, data);
+        Intent intent = new Intent(this, TranslationModeActivity.class);
+        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_FILE, arscFile.getAbsolutePath());
+        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_PACKAGE, config.packageName);
+        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_QUALIFIERS, config.qualifiers);
+        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_TITLE, config.displayLabel);
+        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_SESSION_ID, mySessionId);
+        if (apkFile != null) intent.putExtra("zipFilePath", apkFile.getAbsolutePath());
+        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
+        editorLauncher.launch(intent);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_arsc_translation, menu);
+        ThemeRegistry.tintMenuIcons(this, menu);
+        if (toolbar != null) {
+            PopupMenus.installOverflowButtonLongClick(toolbar,
+                    () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_arsc_save) {
+            saveArsc(null);
+            return true;
+        } else if (id == R.id.action_arsc_dictionary_manager) {
+            DictionaryUiHelper.showDictionaryManager(this, dictionaryBaseName(), false, null);
+            return true;
+        } else if (id == R.id.action_arsc_generate_dictionary) {
+            showGenerateDictionaryDialog();
+            return true;
+        } else if (id == R.id.action_arsc_add_language) {
+            showAddLanguageDialog();
+            return true;
+        } else if (id == R.id.action_arsc_exit) {
+            confirmExit();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private String dictionaryBaseName() {
+        File source = apkFile != null ? apkFile : arscFile;
+        if (source == null) return "resources";
+        String name = source.getName();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    private void showGenerateDictionaryDialog() {
+        if (data == null || configs.isEmpty()) {
+            Extensions.showMessage(this, getString(R.string.arsc_translation_no_strings));
+            return;
+        }
+        String[] labels = new String[configs.size()];
+        boolean[] checked = new boolean[configs.size()];
+        for (int i = 0; i < configs.size(); i++) {
+            labels[i] = configs.get(i).listTitle;
+        }
+        final String[] format = {ArscTranslationEngine.FORMAT_MTD};
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.arsc_generate_dictionary)
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.arsc_dict_format_mtd, null)
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            boolean toJson = ArscTranslationEngine.FORMAT_MTD.equals(format[0]);
+            format[0] = toJson ? ArscTranslationEngine.FORMAT_JSON : ArscTranslationEngine.FORMAT_MTD;
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setText(
+                    toJson ? R.string.arsc_dict_format_json : R.string.arsc_dict_format_mtd);
+        });
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            List<ConfigEntry> selected = new ArrayList<>();
+            for (int i = 0; i < configs.size(); i++) {
+                if (checked[i]) selected.add(configs.get(i));
+            }
+            if (selected.isEmpty()) {
+                Extensions.showMessage(dialog, getString(R.string.translation_select_at_least_one));
+                return;
+            }
+            String firstPkg = selected.get(0).packageName;
+            for (ConfigEntry c : selected) {
+                if (!Objects.equals(firstPkg, c.packageName)) {
+                    Extensions.showMessage(dialog, getString(R.string.arsc_generate_dict_same_package));
+                    return;
+                }
+            }
+            dialog.dismiss();
+            resolveSourceAndGenerate(selected, format[0]);
+        });
+    }
+
+    private void resolveSourceAndGenerate(List<ConfigEntry> selected, String format) {
+        if (selected.size() == 2) {
+            ConfigEntry first = selected.get(0);
+            ConfigEntry second = selected.get(1);
+            // Put [DEFAULT] -> target first when one of the pair is [DEFAULT].
+            if (second.qualifiers.isEmpty() && !first.qualifiers.isEmpty()) {
+                first = selected.get(1);
+                second = selected.get(0);
+            }
+            final ConfigEntry a = first;
+            final ConfigEntry b = second;
+            String[] directions = {
+                    a.displayLabel + " -> " + b.displayLabel,
+                    b.displayLabel + " -> " + a.displayLabel
+            };
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.arsc_generate_dict_direction)
+                    .setItems(directions, (d, which) -> {
+                        ConfigEntry src = which == 0 ? a : b;
+                        performGenerateDictionary(selected, src.qualifiers, format);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        boolean hasDefault = false;
+        for (ConfigEntry c : selected) {
+            if (c.qualifiers.isEmpty()) {
+                hasDefault = true;
+                break;
+            }
+        }
+        if (selected.size() > 2 && !hasDefault) {
+            String[] choices = new String[selected.size()];
+            for (int i = 0; i < selected.size(); i++) choices[i] = selected.get(i).displayLabel;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.arsc_generate_dict_pick_source)
+                    .setItems(choices, (d, which) ->
+                            performGenerateDictionary(selected, selected.get(which).qualifiers, format))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        performGenerateDictionary(selected, null, format);
+    }
+
+    private void performGenerateDictionary(
+            List<ConfigEntry> selected,
+            @Nullable String sourceQualifierOverride,
+            String format) {
+        File dir = DictionaryUiHelper.dictionaryDir(this);
+        if (dir == null) {
+            Extensions.showMessage(this, getString(R.string.translation_dict_dir_failed));
+            return;
+        }
+        List<String> qualifiers = new ArrayList<>(selected.size());
+        for (ConfigEntry c : selected) qualifiers.add(c.qualifiers);
+        String pkgName = selected.get(0).packageName;
+
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                File out = ArscTranslationEngine.generateDictionaryFile(
+                        data.table,
+                        pkgName,
+                        dictionaryBaseName(),
+                        qualifiers,
+                        sourceQualifierOverride,
+                        dir,
+                        format);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    Extensions.showMessage(this, getString(R.string.translation_dictionary_saved, out.getName()));
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    Extensions.showMessage(this, String.valueOf(e.getMessage()));
+                });
+            }
+        });
+    }
+
+    private void showAddLanguageDialog() {
+        if (data == null || data.table == null) return;
+        Set<String> pkgs = new LinkedHashSet<>();
+        for (ConfigEntry c : configs) {
+            if (c.packageName != null && !c.packageName.isEmpty()) pkgs.add(c.packageName);
+        }
+        if (pkgs.size() > 1) {
+            String[] pkgList = pkgs.toArray(new String[0]);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.arsc_add_language)
+                    .setItems(pkgList, (d, which) -> promptAddLanguageForPackage(pkgList[which]))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            String singlePkg = pkgs.isEmpty() ? null : pkgs.iterator().next();
+            promptAddLanguageForPackage(singlePkg);
+        }
+    }
+
+    private void promptAddLanguageForPackage(@Nullable String targetPkg) {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.arsc_add_language)
+                .setView(UiFields.wrap(this, input, getString(R.string.arsc_add_language_hint), 16))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String raw = input.getText() == null ? "" : input.getText().toString().trim();
+            if (raw.isEmpty()) {
+                Extensions.showMessage(dialog, getString(R.string.arsc_add_language_hint));
+                return;
+            }
+            AddConfigResult res = ArscTranslationEngine.createConfig(data.table, targetPkg, raw);
+            if (!res.success) {
+                Extensions.showMessage(dialog, res.errorMessage);
+                return;
+            }
+            dialog.dismiss();
+            if (!res.alreadyExisted) {
+                dirty = true;
+                updateToolbarSubtitle();
+            }
+            refreshConfigList();
+            for (ConfigEntry c : configs) {
+                if (Objects.equals(targetPkg, c.packageName) && res.qualifiers.equals(c.qualifiers)) {
+                    openConfigTranslation(c);
+                    break;
+                }
+            }
+        });
+    }
+
+    private void saveArsc(@Nullable Runnable onDone) {
+        if (data == null) return;
+        ProgressManager pm = new ProgressManager(this, true).show();
+        AppExecutors.io().execute(() -> {
+            try {
+                data.save();
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    dirty = false;
+                    if (data.apkFile != null) savedThisSession = true;
+                    refreshConfigList();
+                    updateToolbarSubtitle();
+                    Extensions.showMessage(this, getString(R.string.saved));
+                    if (onDone != null) onDone.run();
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    pm.dismiss();
+                    new ErrorUtil(this).showError(e);
+                });
+            }
+        });
+    }
+
+    private void confirmExit() {
+        if (!dirty) {
+            finishWithApkResult();
+            return;
+        }
+        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.unsaved_changes)
+                .setMessage(R.string.save_before_exit)
+                .setPositiveButton(R.string.save, (d, w) -> saveArsc(this::finishWithApkResult))
+                .setNegativeButton(R.string.discard, (d, w) -> finishWithApkResult())
+                .setNeutralButton(android.R.string.cancel, null));
+    }
+
+    private void finishWithApkResult() {
+        if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
+            Intent result = new Intent();
+            result.setData(Uri.fromFile(data.arscFile));
+            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+            setEditorResult(757, result);
+        }
+        finish();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putBoolean("arsc_dirty", dirty);
+        outState.putBoolean("arsc_saved_this_session", savedThisSession);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (shouldDiscardStateOnDestroy() && mySessionId != 0L) {
+            ACTIVE_SESSIONS.remove(mySessionId);
+            DIRTY_SESSIONS.remove(mySessionId);
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {
+        confirmExit();
+    }
+
+    private final class ConfigListAdapter extends RecyclerView.Adapter<ConfigListAdapter.Holder> {
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            int hPad = dp(16);
+            int vPad = dp(14);
+            LinearLayout row = new LinearLayout(parent.getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(hPad, vPad, hPad, vPad);
+            row.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TypedValue ripple = new TypedValue();
+            if (parent.getContext().getTheme().resolveAttribute(
+                    android.R.attr.selectableItemBackground, ripple, true)) {
+                row.setBackgroundResource(ripple.resourceId);
+            }
+
+            TextView title = new TextView(parent.getContext());
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(title, titleLp);
+
+            TextView count = new TextView(parent.getContext());
+            count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            count.setAlpha(0.65f);
+            row.addView(count, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return new Holder(row, title, count);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            ConfigEntry item = configs.get(position);
+            holder.title.setText(item.listTitle);
+            holder.count.setText(item.translatedCount + "/" + item.totalDefaultCount);
+            holder.itemView.setOnClickListener(v -> openConfigTranslation(item));
+        }
+
+        @Override
+        public int getItemCount() {
+            return configs.size();
+        }
+
+        private int dp(int value) {
+            return Math.round(value * getResources().getDisplayMetrics().density);
+        }
+
+        final class Holder extends RecyclerView.ViewHolder {
+            final TextView title;
+            final TextView count;
+
+            Holder(View itemView, TextView title, TextView count) {
+                super(itemView);
+                this.title = title;
+                this.count = count;
+            }
+        }
+    }
+}

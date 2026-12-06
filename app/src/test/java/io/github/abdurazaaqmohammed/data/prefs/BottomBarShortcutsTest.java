@@ -106,4 +106,23 @@ public class BottomBarShortcutsTest {
         assertFalse(BottomBarShortcuts.matchesFilter(
                 null, Category.RIGHT_MENU, "Filter", null, ""));
     }
+
+    @Test
+    public void expandDrawerPayloadsRoundTripCleanly() {
+        String rightExpand = BottomBarShortcuts.encode(
+                Category.RIGHT_MENU, BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD);
+        assertEquals("right:expand_right_menu", rightExpand);
+        ShortcutTarget rTarget = BottomBarShortcuts.decode(rightExpand);
+        assertTrue(rTarget.isCustom());
+        assertEquals(Category.RIGHT_MENU, rTarget.category());
+        assertEquals(BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD, rTarget.payload());
+
+        String leftExpand = BottomBarShortcuts.encode(
+                Category.LEFT_MENU, BottomBarShortcuts.LEFT_EXPAND_PAYLOAD);
+        assertEquals("left:expand_left_menu", leftExpand);
+        ShortcutTarget lTarget = BottomBarShortcuts.decode(leftExpand);
+        assertTrue(lTarget.isCustom());
+        assertEquals(Category.LEFT_MENU, lTarget.category());
+        assertEquals(BottomBarShortcuts.LEFT_EXPAND_PAYLOAD, lTarget.payload());
+    }
 }

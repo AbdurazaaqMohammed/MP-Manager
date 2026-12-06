@@ -319,7 +319,7 @@ public class ResourceTableParser {
         private static int readLength8Safe(LE le) {
             int a = le.u8();
             if ((a & 0x80) == 0) return a;
-            return ((a & 0x7F) << 7) | (le.u8() & 0x7F);
+            return ((a & 0x7F) << 8) | le.u8();
         }
         private static String readUtf16(LE le) {
             int u16len = readLength16Safe(le);

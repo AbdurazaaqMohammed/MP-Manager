@@ -31,13 +31,27 @@
                 android:layout_weight="1"
                 android:visibility="gone" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/text_diff_list"
+            <FrameLayout
+                android:id="@+id/text_diff_list_wrap"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:clipToPadding="false"
-                android:paddingBottom="16dp" />
+                android:visibility="gone">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/text_diff_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="16dp" />
+
+                <io.github.abdurazaaqmohammed.ui.editor.DiffMinimapScrollerView
+                    android:id="@+id/text_diff_minimap"
+                    android:layout_width="22dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end" />
+            </FrameLayout>
 
             <LinearLayout
                 android:id="@+id/text_search_bar"

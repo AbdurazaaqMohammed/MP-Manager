@@ -1,0 +1,177 @@
+package io.github.abdurazaaqmohammed.feature.apk;
+
+import android.app.Activity;
+import android.text.InputType;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.PopupMenu;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.reandroid.arsc.chunk.TypeBlock;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.codehasan.colorpicker.extensions.Extensions;
+
+/**
+ * Shared UI actions and dialogs for copying, renaming, and deleting ARSC configuration blocks
+ * across both {@link ArscEditorActivity} and {@link ArscEditorPlusActivity}.
+ */
+final class ArscConfigUi {
+
+    private static final int MENU_COPY = 1;
+    private static final int MENU_DELETE = 2;
+    private static final int MENU_RENAME = 3;
+
+    private ArscConfigUi() {
+    }
+
+    /** Shows Copy / Delete / Rename actions anchored on a config row. */
+    static void showSimpleConfigMenu(Activity activity, ArscData data, TypeBlock tb,
+                                     View anchor, Runnable onMutated) {
+        if (activity == null || data == null || tb == null || anchor == null) return;
+        PopupMenu menu = new PopupMenu(activity, anchor);
+        menu.getMenu().add(0, MENU_COPY, 0, android.R.string.copy);
+        menu.getMenu().add(0, MENU_DELETE, 1, R.string.delete);
+        menu.getMenu().add(0, MENU_RENAME, 2, R.string.rename);
+        menu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case MENU_COPY -> promptCopyConfig(activity, data, tb, onMutated);
+                case MENU_DELETE -> confirmDeleteConfig(activity, data, tb, onMutated);
+                case MENU_RENAME -> promptRenameConfig(activity, data, tb, onMutated);
+                default -> {
+                    return false;
+                }
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    /** Prompts for target qualifiers and copies {@code tb} into that configuration. */
+    static void promptCopyConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+        promptQualifierOperation(activity, data, tb, true, onMutated);
+    }
+
+    /** Prompts for new qualifiers and renames {@code tb}. */
+    static void promptRenameConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+        promptQualifierOperation(activity, data, tb, false, onMutated);
+    }
+
+    /** Confirms and deletes {@code tb}, invoking {@code onMutated} on success. */
+    static void confirmDeleteConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+        if (activity == null || data == null || tb == null) return;
+        String label = ArscData.configLabel(tb);
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.deletex, label))
+                .setMessage(R.string.delete_entry_info)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    ArscData.ConfigOpResult res = data.removeTypeBlock(tb);
+                    if (res.status == ArscData.ConfigOpStatus.OK) {
+                        if (onMutated != null) onMutated.run();
+                        Extensions.showMessage(activity, res.entryCount > 0
+                                ? activity.getString(R.string.deleted_x_entries, res.entryCount)
+                                : activity.getString(R.string.arsc_deleted_config_x, label));
+                    } else {
+                        Extensions.showMessage(activity, R.string.nothing_deleted);
+                    }
+                })
+                .show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+    }
+
+    private static void promptQualifierOperation(Activity activity, ArscData data, TypeBlock tb,
+                                                 boolean isCopy, Runnable onMutated) {
+        if (activity == null || data == null || tb == null) return;
+        String currentLabel = ArscData.configLabel(tb);
+        EditText input = new EditText(activity);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setSingleLine(true);
+        input.setText(currentLabel);
+        int dash = currentLabel.indexOf('-');
+        if (dash >= 0 && dash + 1 <= currentLabel.length()) {
+            input.setSelection(dash + 1, currentLabel.length());
+        } else {
+            input.setSelection(currentLabel.length());
+        }
+
+        String title = (isCopy ? activity.getString(R.string.copy_config)
+                : activity.getString(R.string.rename_config)) + ": " + currentLabel;
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(title)
+                .setView(UiFields.wrap(activity, input,
+                        activity.getString(R.string.arsc_config_qualifiers_hint), 16))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(isCopy ? android.R.string.copy : R.string.rename, null)
+                .create();
+        KeyboardUtil.focusOnShow(dialog, input, false);
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String raw = input.getText() == null ? "" : input.getText().toString();
+            ArscData.ConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
+            if (res.status == ArscData.ConfigOpStatus.EXISTS) {
+                dialog.dismiss();
+                confirmMergeCollision(activity, data, tb, raw, res.targetLabel, isCopy, onMutated);
+                return;
+            }
+            if (handleResultToast(activity, res, isCopy, onMutated)) {
+                dialog.dismiss();
+            }
+        });
+    }
+
+    private static void confirmMergeCollision(Activity activity, ArscData data, TypeBlock tb,
+                                              String rawTarget, String targetLabel,
+                                              boolean isCopy, Runnable onMutated) {
+        AlertDialog confirm = new MaterialAlertDialogBuilder(activity)
+                .setTitle(targetLabel)
+                .setMessage(activity.getString(R.string.arsc_config_exists_merge, targetLabel))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.arsc_merge, (d, w) -> {
+                    ArscData.ConfigOpResult merged = runOperation(data, tb, rawTarget, isCopy, true);
+                    handleResultToast(activity, merged, isCopy, onMutated);
+                })
+                .show();
+        DialogUtil.keepButtonsHorizontal(confirm);
+    }
+
+    private static ArscData.ConfigOpResult runOperation(ArscData data, TypeBlock tb,
+                                                        String rawTarget, boolean isCopy, boolean allowMerge) {
+        return isCopy
+                ? data.copyTypeBlock(tb, rawTarget, allowMerge)
+                : data.renameTypeBlock(tb, rawTarget, allowMerge);
+    }
+
+    private static boolean handleResultToast(Activity activity, ArscData.ConfigOpResult res,
+                                             boolean isCopy, Runnable onMutated) {
+        switch (res.status) {
+            case OK -> {
+                if (onMutated != null) onMutated.run();
+                Extensions.showMessage(activity, activity.getString(
+                        isCopy ? R.string.arsc_copied_config_x : R.string.arsc_renamed_config_x,
+                        res.targetLabel));
+                return true;
+            }
+            case SAME_CONFIG -> {
+                Extensions.showMessage(activity, R.string.arsc_config_same);
+                return false;
+            }
+            case INVALID_INPUT -> {
+                Extensions.showMessage(activity, activity.getString(
+                        R.string.arsc_invalid_qualifiers,
+                        res.errorDetail == null ? "" : res.errorDetail));
+                return false;
+            }
+            default -> {
+                Extensions.showMessage(activity, R.string.arsc_update_failed);
+                return false;
+            }
+        }
+    }
+}

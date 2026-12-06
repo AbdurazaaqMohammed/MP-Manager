@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_arsc_save"
+        android:icon="@drawable/save_24px"
+        android:title="@string/save"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_arsc_dictionary_manager"
+        android:icon="@drawable/language_24px"
+        android:title="@string/translation_dictionary_manager"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_arsc_generate_dictionary"
+        android:icon="@drawable/language_24px"
+        android:title="@string/arsc_generate_dictionary"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_arsc_add_language"
+        android:icon="@drawable/add_24px"
+        android:title="@string/arsc_add_language"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_arsc_exit"
+        android:icon="@drawable/ic_exit"
+        android:title="@string/exit"
+        app:showAsAction="never" />
+</menu>
