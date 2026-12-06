@@ -60,6 +60,7 @@ import io.github.abdurazaaqmohammed.util.io.RenameUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
@@ -528,8 +529,19 @@ public class EntryDialogs {
         // pretend that its root counter is the native per-entry counter.
         boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU;
         if (elevated && allLocal) {
-            PrivilegeManager.Files.deleteTree(context, paths, true, (done, bytes) -> {
-                if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);
+            PrivilegeManager.Files.deleteTree(context, paths, true, new ShellProgress.Listener() {
+                @Override
+                public void onProgress(int done, long bytes) {
+                    if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);
+                }
+
+                @Override
+                public void onProgress(int done, long bytes, String currentItem) {
+                    if (currentItem != null && !currentItem.isEmpty()) {
+                        pm.setFile(currentItem);
+                    }
+                    onProgress(done, bytes);
+                }
             }, pm.control());
         } else {
             for (File file : files) {

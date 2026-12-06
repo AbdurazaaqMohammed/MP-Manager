@@ -713,7 +713,9 @@ public final class AccessManager {
             if (backend == Backend.ROOT) {
                 try {
                     NativeRootManager.delete(context, paths, (itemsDone, bytesDone, currentItem) -> {
-                        if (progress != null) progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L);
+                        if (progress != null) {
+                            progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
+                        }
                     }, control);
                 } catch (TransferCancelledException | NativeDeleteException failed) {
                     throw failed;

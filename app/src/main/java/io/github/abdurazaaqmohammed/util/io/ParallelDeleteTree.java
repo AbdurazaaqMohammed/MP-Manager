@@ -44,15 +44,16 @@ public final class ParallelDeleteTree {
      */
     public static boolean isSmallFlatDir(File dir, StatProvider stat) {
         if (dir == null || stat == null) return false;
-        File[] kids;
+        String[] names;
         try {
-            kids = dir.listFiles();
+            names = dir.list();
         } catch (Exception ignored) {
             return false;
         }
-        if (kids == null || kids.length > SMALL_FLAT_THRESHOLD) return false;
+        if (names == null || names.length > SMALL_FLAT_THRESHOLD) return false;
         long[] sizeOut = new long[1];
-        for (File kid : kids) {
+        for (String name : names) {
+            File kid = new File(dir, name);
             int type = stat.stat(kid, sizeOut);
             if (type == StatProvider.TYPE_DIR || (type == StatProvider.TYPE_UNKNOWN && kid.isDirectory())) {
                 return false;

@@ -20,14 +20,11 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.ratul.topactivity.App;
 
 /** Keeps app-uid shared-storage I/O consistent with Android's FUSE view. */
 final public class SharedStorageCompat {
-    private static final AtomicInteger STAGED_DELETE_SEQ = new AtomicInteger();
-
     private SharedStorageCompat() {
     }
 
@@ -85,25 +82,6 @@ final public class SharedStorageCompat {
         }
     }
 
-    /**
-     * Renames {@code dir} to a unique hidden sibling inside the same parent via
-     * FUSE so the original name's FUSE dentry and directory slot are released
-     * immediately before native deletion clears the directory contents.
-     */
-    public static File renameForFastDelete(File dir) {
-        if (dir == null || FileUtils.isSymlink(dir) || !dir.isDirectory()) return null;
-        File parent = dir.getParentFile();
-        if (parent == null || !parent.isDirectory()) return null;
-        for (int attempt = 0; attempt < 4; attempt++) {
-            String tempName = ".mp_del_" + System.nanoTime() + "_" + STAGED_DELETE_SEQ.incrementAndGet();
-            File candidate = new File(parent, tempName);
-            if (!candidate.exists() && dir.renameTo(candidate)) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
     static String escapeSqlLike(String value) {
         if (value == null || value.isEmpty()) return "";
         StringBuilder sb = new StringBuilder(value.length());
@@ -117,28 +95,27 @@ final public class SharedStorageCompat {
 
     /**
      * Best-effort asynchronous MediaStore cleanup after Root deletes the contents
-     * of a FUSE-renamed public directory through {@code /data/media/0}.
+     * of a public directory through {@code /data/media/0} without triggering
+     * blocking FUSE SQLite renames.
      */
-    public static void purgeMediaStoreTreeAsync(Context context, String origCanonical, String stagedCanonical) {
-        if (context == null || Build.VERSION.SDK_INT < 29) return;
+    public static void purgeMediaStoreTreeAsync(Context context, String canonicalPath) {
+        if (context == null || Build.VERSION.SDK_INT < 29 || canonicalPath == null || canonicalPath.isEmpty()) {
+            return;
+        }
         Context appContext = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
             try {
                 String primaryPrefix = Environment.getExternalStorageDirectory().getCanonicalPath() + "/";
+                if (!canonicalPath.startsWith(primaryPrefix) || canonicalPath.length() <= primaryPrefix.length()) {
+                    return;
+                }
                 ContentResolver cr = appContext.getContentResolver();
                 Uri collection = MediaStore.Files.getContentUri("external");
-                for (String target : new String[]{origCanonical, stagedCanonical}) {
-                    if (target == null || target.isEmpty()
-                            || !target.startsWith(primaryPrefix)
-                            || target.length() <= primaryPrefix.length()) {
-                        continue;
-                    }
-                    String escaped = escapeSqlLike(target);
-                    cr.delete(collection,
-                            MediaStore.MediaColumns.DATA + "=? OR "
-                                    + MediaStore.MediaColumns.DATA + " LIKE ? ESCAPE '\\'",
-                            new String[]{target, escaped + "/%"});
-                }
+                String escaped = escapeSqlLike(canonicalPath);
+                cr.delete(collection,
+                        MediaStore.MediaColumns.DATA + "=? OR "
+                                + MediaStore.MediaColumns.DATA + " LIKE ? ESCAPE '\\'",
+                        new String[]{canonicalPath, escaped + "/%"});
             } catch (Exception ignored) {
             }
         });
