@@ -3026,4 +3026,7 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="translation_check_prompt_message">Found %1$d translation(s) with format control character issues (such as %%s, %%1$d, or full-width symbols). Check them now?</string>
     <string name="translation_check_save_warning">Found %1$d translation(s) with format control character issues (such as %%s, %%1$d, or full-width symbols). Review before saving?</string>
     <string name="translation_save_anyway">Save anyway</string>
+    <string name="translation_filter_non_translatable">Filter non-translatable</string>
+    <string name="translation_noise_filter_on">Filtered out %1$d non-translatable string(s)</string>
+    <string name="translation_noise_filter_off">Showing all %1$d strings (filter off)</string>
 </resources>

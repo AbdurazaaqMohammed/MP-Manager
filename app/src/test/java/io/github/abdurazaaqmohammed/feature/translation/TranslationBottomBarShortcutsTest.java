@@ -48,5 +48,6 @@ public class TranslationBottomBarShortcutsTest {
         assertEquals(actions.size(), new java.util.LinkedHashSet<>(actions).size());
         assertTrue(actions.contains(TranslationBottomBarShortcuts.ACTION_MINIMIZE));
         assertTrue(actions.contains(TranslationBottomBarShortcuts.ACTION_JUMP_FIRST_UNTRANSLATED));
+        assertTrue(actions.contains(TranslationBottomBarShortcuts.ACTION_TOGGLE_NOISE_FILTER));
     }
 }

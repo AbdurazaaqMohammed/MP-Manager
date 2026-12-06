@@ -33,6 +33,7 @@ public final class TranslationBottomBarShortcuts {
     public static final String ACTION_CLEAR_FILTER = "clear_filter";
     public static final String ACTION_CLEAR_SELECTION = "clear_selection";
     public static final String ACTION_JUMP_FIRST_UNTRANSLATED = "jump_first_untranslated";
+    public static final String ACTION_TOGGLE_NOISE_FILTER = "toggle_noise_filter";
     public static final String ACTION_CUSTOMIZE = "customize";
     public static final String ACTION_EXIT = "exit";
 
@@ -57,6 +58,7 @@ public final class TranslationBottomBarShortcuts {
             ACTION_CLEAR_FILTER,
             ACTION_CLEAR_SELECTION,
             ACTION_JUMP_FIRST_UNTRANSLATED,
+            ACTION_TOGGLE_NOISE_FILTER,
             ACTION_CUSTOMIZE,
             ACTION_EXIT
     ));

@@ -3255,4 +3255,7 @@ Layout Inspector
     <string name="translation_check_prompt_message">检测到 %1$d 条译文的格式控制符（如 %%s、%%1$d 或中文全角符号）异常，是否立即检查？</string>
     <string name="translation_check_save_warning">有 %1$d 条译文存在格式控制符异常（如 %%s、%%1$d 或中文符号），是否在保存前检查？</string>
     <string name="translation_save_anyway">仍然保存</string>
+    <string name="translation_filter_non_translatable">过滤不可翻译项</string>
+    <string name="translation_noise_filter_on">已过滤 %1$d 条不可翻译字符串</string>
+    <string name="translation_noise_filter_off">已显示全部 %1$d 条字符串（过滤已关闭）</string>
 </resources>
