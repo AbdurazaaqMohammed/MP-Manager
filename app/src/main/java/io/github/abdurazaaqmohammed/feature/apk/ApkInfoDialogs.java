@@ -758,7 +758,9 @@ public class ApkInfoDialogs {
             RefactorOptions options = new RefactorOptions();
             options.inputFile = file;
             String extension = FilenameUtils.getExtension(fileName);
-            options.outputFile = new File(file.getParentFile(), fileName.replace('.' + extension, "_refactored." + extension));
+            options.outputFile = new File(file.getParentFile(), extension.isEmpty()
+                    ? fileName + "_refactored"
+                    : fileName.replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(extension) + "$", "_refactored." + extension));
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
             final String[] publicXmlPath = {null};
@@ -776,7 +778,12 @@ public class ApkInfoDialogs {
                 properties.extensions = new String[]{"xml"};
                 FilePickerDialog fpd = new FilePickerDialog(context, properties);
                 fpd.setTitle(publiXmlText);
-                fpd.setDialogSelectionListener(files -> publicXmlPath[0] = files[0]);
+                fpd.setDialogSelectionListener(files -> {
+                    if (files != null && files.length > 0 && !TextUtils.isEmpty(files[0])) {
+                        publicXmlPath[0] = files[0];
+                        publicXmlInputView.setText(new File(files[0]).getName());
+                    }
+                });
                 fpd.show();
             });
             MaterialSwitch cleanMetaSwitch = new MaterialSwitch(context);
@@ -805,13 +812,18 @@ public class ApkInfoDialogs {
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
+                                if (!options.force && options.outputFile.exists()) {
+                                    throw new IOException("Output already exists: " + options.outputFile.getName());
+                                }
                                 String pXmlFilePath = publicXmlPath[0];
                                 if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
                                 options.newCommandExecutor(logger).runCommand();
                                 logger.close();
                                 pm.dismiss();
-                                Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
-                                context.refreshAllPanes();
+                                AppExecutors.runOnUiIfAlive(context, () -> {
+                                    Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
+                                    context.refreshAllPanes();
+                                });
                             } catch (Exception e) {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
