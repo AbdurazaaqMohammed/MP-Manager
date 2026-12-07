@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
@@ -13,7 +14,6 @@ import android.annotation.SuppressLint;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PermissionInfo;
 import android.content.res.Resources;
 import android.graphics.Color;
 import androidx.preference.PreferenceManager;
@@ -1621,39 +1621,47 @@ public class ApkManifestEditor {
         else doEdit.run();
     }
 
+    private static final class PermEditItem {
+        final String baseName;
+        final boolean origDisabled;
+        final ApkPermissionAnalyzer.Entry entry;
+        boolean wantEnabled;
+
+        PermEditItem(String baseName, boolean origDisabled, ApkPermissionAnalyzer.Entry entry) {
+            this.baseName = baseName;
+            this.origDisabled = origDisabled;
+            this.entry = entry;
+            this.wantEnabled = !origDisabled;
+        }
+    }
+
     public void showPermissionsDialog(File apkFile) {
         ProgressManager pm = new ProgressManager(context, true).show();
         AppExecutors.io().execute(() -> {
-            String[] perms;
+            List<PermEditItem> items;
             try {
                 PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
                         apkFile.getPath(), PackageManager.GET_PERMISSIONS);
-                perms = pi == null ? null : pi.requestedPermissions;
+                String[] perms = pi == null ? null : pi.requestedPermissions;
                 if (perms == null || perms.length == 0) throw new IOException("No permissions found");
+                Set<String> declaredSet = ApkPermissionAnalyzer.collectDeclaredNames(pi);
+                items = new ArrayList<>(perms.length);
+                for (String raw : perms) {
+                    if (raw == null || raw.trim().isEmpty()) continue;
+                    boolean disabled = raw.startsWith(DISABLED_PREFIX);
+                    String base = disabled ? raw.substring(DISABLED_PREFIX.length()) : raw;
+                    ApkPermissionAnalyzer.Entry entry = ApkPermissionAnalyzer.analyzeSingle(context, base, declaredSet);
+                    items.add(new PermEditItem(base, disabled, entry));
+                }
+                if (items.isEmpty()) throw new IOException("No permissions found");
+                java.util.Collections.sort(items, (a, b) -> {
+                    int r = Integer.compare(a.entry.risk.ordinal(), b.entry.risk.ordinal());
+                    return r != 0 ? r : a.baseName.compareToIgnoreCase(b.baseName);
+                });
             } catch (Exception e) {
                 pm.dismiss();
                 new ErrorUtil(context).showError(e);
                 return;
-            }
-            String[] labels = new String[perms.length];
-            String[] baseNames = new String[perms.length];
-            boolean[] keep = new boolean[perms.length];
-            for (int i = 0; i < perms.length; i++) {
-                boolean disabled = perms[i] != null && perms[i].startsWith(DISABLED_PREFIX);
-                String base = disabled ? perms[i].substring(DISABLED_PREFIX.length()) : perms[i];
-                baseNames[i] = base;
-                keep[i] = !disabled;
-                boolean dangerous = false;
-                try {
-                    int level = context.getPackageManager().getPermissionInfo(base, 0).protectionLevel
-                            & PermissionInfo.PROTECTION_MASK_BASE;
-                    dangerous = level == PermissionInfo.PROTECTION_DANGEROUS;
-                } catch (Exception ignored) {
-                }
-                StringBuilder label = new StringBuilder(base);
-                if (disabled) label.append(" (").append(rss.getString(R.string.disabled)).append(')');
-                if (dangerous) label.append(" (dangerous)");
-                labels[i] = label.toString();
             }
             pm.dismiss();
             context.handler.post(() -> {
@@ -1669,50 +1677,61 @@ public class ApkManifestEditor {
                 permDialog.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
                 androidx.recyclerview.widget.RecyclerView permList = permDialog.findViewById(R.id.permList);
                 permList.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(context));
-                boolean[] checkedState = java.util.Arrays.copyOf(keep, keep.length);
                 permList.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
                     @NonNull
                     @Override
                     public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                        View v = LayoutInflater.from(context).inflate(android.R.layout.simple_list_item_multiple_choice, parent, false);
+                        View v = LayoutInflater.from(context).inflate(R.layout.item_apk_permission_check, parent, false);
                         return new androidx.recyclerview.widget.RecyclerView.ViewHolder(v) {};
                     }
 
                     @Override
                     public void onBindViewHolder(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
-                        android.widget.CheckedTextView ctv = (android.widget.CheckedTextView) holder.itemView;
-                        ctv.setText(labels[position]);
-                        ctv.setChecked(checkedState[position]);
-                        ctv.setOnClickListener(v -> {
+                        PermEditItem item = items.get(position);
+                        TextView titleView = holder.itemView.findViewById(R.id.permTitle);
+                        TextView badgeView = holder.itemView.findViewById(R.id.permRiskBadge);
+                        TextView descView = holder.itemView.findViewById(R.id.permDescription);
+                        TextView fullNameView = holder.itemView.findViewById(R.id.permFullName);
+                        MaterialCheckBox checkView = holder.itemView.findViewById(R.id.permCheck);
+
+                        String titleText = item.origDisabled
+                                ? item.entry.title + " (" + rss.getString(R.string.disabled) + ")"
+                                : item.entry.title;
+                        ApkPermissionAnalyzer.applyCardBackground(holder.itemView, item.entry.risk);
+                        titleView.setText(titleText);
+                        ApkPermissionAnalyzer.applyTitleColor(titleView, item.entry.risk);
+                        ApkPermissionAnalyzer.applyBadgeStyle(badgeView, item.entry.risk);
+                        descView.setText(item.entry.description);
+                        fullNameView.setText(item.entry.fullName);
+                        checkView.setChecked(item.wantEnabled);
+
+                        holder.itemView.setOnClickListener(v -> {
                             int pos = holder.getBindingAdapterPosition();
                             if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return;
-                            checkedState[pos] = !checkedState[pos];
-                            ctv.setChecked(checkedState[pos]);
+                            PermEditItem clicked = items.get(pos);
+                            clicked.wantEnabled = !clicked.wantEnabled;
+                            checkView.setChecked(clicked.wantEnabled);
                         });
                     }
 
                     @Override
                     public int getItemCount() {
-                        return labels.length;
+                        return items.size();
                     }
                 });
 
                 AlertDialog dialog = dialogUtil.getDialogBuilder()
-                        .setTitle(rss.getString(R.string.me_perms_n, perms.length))
+                        .setTitle(rss.getString(R.string.me_perms_n, items.size()))
                         .setView(permDialog)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(rss.getString(R.string.apply), (d, which) -> {
                             SignWrapper[] wrapper = new SignWrapper[1];
                             List<String> toDisable = new ArrayList<>();
                             List<String> toEnable = new ArrayList<>();
-                            for (int i = 0; i < perms.length; i++) {
-                                boolean wantEnabled = checkedState[i];
-                                boolean isDisabled = perms[i] != null
-                                        && perms[i].startsWith(DISABLED_PREFIX);
-                                String base = baseNames[i];
-                                if (base == null || base.isEmpty()) continue;
-                                if (!wantEnabled && !isDisabled) toDisable.add(base);
-                                else if (wantEnabled && isDisabled) toEnable.add(base);
+                            for (PermEditItem item : items) {
+                                if (item.baseName.isEmpty()) continue;
+                                if (!item.wantEnabled && !item.origDisabled) toDisable.add(item.baseName);
+                                else if (item.wantEnabled && item.origDisabled) toEnable.add(item.baseName);
                             }
                             if (toDisable.isEmpty() && toEnable.isEmpty()) return;
                             runPermissionOp(apkFile,
@@ -1721,12 +1740,10 @@ public class ApkManifestEditor {
                         })
                         .setNeutralButton(rss.getString(R.string.remove), (d, which) -> {
                             List<String> toRemove = new ArrayList<>();
-                            for (int i = 0; i < perms.length; i++) {
-                                if (checkedState[i]) continue;
-                                String base = baseNames[i];
-                                if (base == null || base.isEmpty()) continue;
-                                toRemove.add(base);
-                                toRemove.add(DISABLED_PREFIX + base);
+                            for (PermEditItem item : items) {
+                                if (item.wantEnabled || item.baseName.isEmpty()) continue;
+                                toRemove.add(item.baseName);
+                                toRemove.add(DISABLED_PREFIX + item.baseName);
                             }
                             if (toRemove.isEmpty()) return;
                             int count = toRemove.size() / 2;
