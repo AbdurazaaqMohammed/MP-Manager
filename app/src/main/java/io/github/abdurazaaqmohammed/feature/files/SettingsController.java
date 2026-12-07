@@ -374,7 +374,7 @@ public class SettingsController {
         compressPathToggle.setChecked(settings.getBoolean("compress_path_display", false));
         compressPathToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             settings.edit().putBoolean("compress_path_display", isChecked).apply();
-            if (activity instanceof MainActivity main) main.refreshFolderPathDisplay();
+            if (host != null) host.refreshFolderPathDisplay();
         });
 
         CompoundButton askBookmarkTabToggle = settingsDialog.findViewById(R.id.askBookmarkTabToggle);
@@ -401,6 +401,36 @@ public class SettingsController {
             settings.edit().putBoolean("sidebar_show_plugins", isChecked).apply();
             refreshSidebar();
         });
+
+        AutoCompleteTextView minimizedMenuTv = settingsDialog.findViewById(R.id.minimizedProcessesMenuTv);
+        if (minimizedMenuTv != null) {
+            String[] menuSides = {
+                    activity.getString(R.string.shortcut_cat_right),
+                    activity.getString(R.string.shortcut_cat_left)
+            };
+            minimizedMenuTv.setAdapter(dropdownAdapter(menuSides));
+            minimizedMenuTv.setText(menuSides[UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0], false);
+            minimizedMenuTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesMenuSide(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
+
+        AutoCompleteTextView minimizedDisplayTv = settingsDialog.findViewById(R.id.minimizedProcessesDisplayTv);
+        if (minimizedDisplayTv != null) {
+            String[] displayModes = {
+                    activity.getString(R.string.minimized_display_grouped),
+                    activity.getString(R.string.minimized_display_individual)
+            };
+            minimizedDisplayTv.setAdapter(dropdownAdapter(displayModes));
+            minimizedDisplayTv.setText(displayModes[UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0], false);
+            minimizedDisplayTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesDisplayMode(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
 
         CompoundButton showRestoreDialogToggle = settingsDialog.findViewById(R.id.showRestoreDialogToggle);
         if (showRestoreDialogToggle != null) {
@@ -1639,7 +1669,36 @@ public class SettingsController {
         grantShizukuBtn.setOnClickListener(v -> requestShizukuPerm(applyModeUi));
 
         View groupDhizuku = root.findViewById(R.id.groupDhizuku);
-        if (groupDhizuku != null) groupDhizuku.setVisibility(View.GONE);
+        TextView dhizukuStatusTv = root.findViewById(R.id.dhizukuStatusTv);
+        MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
+        if (groupDhizuku != null && dhizukuStatusTv != null && grantDhizukuBtn != null) {
+            Runnable renderDhizukuCached = () -> {
+                boolean available = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekAvailable());
+                boolean granted = Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekGranted());
+                groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
+                if (available) {
+                    dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
+                    grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
+                }
+            };
+            Runnable applyDhizukuUi = () -> {
+                renderDhizukuCached.run();
+                final Context appCtx = activity.getApplicationContext();
+                AppExecutors.io().execute(() -> {
+                    boolean available = PrivilegeManager.Dhizuku.isAvailable(appCtx);
+                    boolean granted = available && PrivilegeManager.Dhizuku.isPermissionGranted(appCtx);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        groupDhizuku.setVisibility(available ? View.VISIBLE : View.GONE);
+                        if (available) {
+                            dhizukuStatusTv.setText(granted ? R.string.dhizuku_granted : R.string.dhizuku_pending);
+                            grantDhizukuBtn.setVisibility(granted ? View.GONE : View.VISIBLE);
+                        }
+                    });
+                });
+            };
+            applyDhizukuUi.run();
+            grantDhizukuBtn.setOnClickListener(v -> requestDhizukuPerm(applyDhizukuUi));
+        }
 
         silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
         silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());

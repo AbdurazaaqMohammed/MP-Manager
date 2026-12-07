@@ -65,7 +65,7 @@ public abstract class BaseActivity extends AppCompatActivity {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                v.setPadding(sys.left, sys.top, sys.right, findViewById(R.id.settingsBottomNav) == null ? sys.bottom : 0);
+                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);

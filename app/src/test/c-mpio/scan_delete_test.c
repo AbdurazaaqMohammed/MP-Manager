@@ -120,6 +120,26 @@ int main(int argc, char *argv[]) {
     assert(access(path, F_OK) == 0);
     assert(unlink(path) == 0 && rmdir(external) == 0);
 
-    puts("mpio scan/delete regression passed: 6000+ files, empty directories, >4GiB sparse bytes, symlinks, cancellation, failure propagation, delete-contents, parallel pthreads, NUL path lists");
+    // --list - reads NUL-delimited paths from stdin without closing stdin.
+    assert(mkdir(root, 0700) == 0);
+    assert(snprintf(path, sizeof(path), "%s/stdin-item.txt", root) < (int)sizeof(path));
+    int stdin_fd = open(path, O_CREAT | O_WRONLY | O_EXCL, 0600);
+    assert(stdin_fd >= 0 && close(stdin_fd) == 0);
+    int pipefds[2];
+    assert(pipe(pipefds) == 0);
+    assert(write(pipefds[1], root, strlen(root) + 1) == (ssize_t)(strlen(root) + 1));
+    assert(close(pipefds[1]) == 0);
+    int saved_stdin = dup(STDIN_FILENO);
+    assert(saved_stdin >= 0);
+    assert(dup2(pipefds[0], STDIN_FILENO) == STDIN_FILENO);
+    assert(close(pipefds[0]) == 0);
+    clearerr(stdin);
+    assert(from_path_list("delete", "-") == 0);
+    assert(dup2(saved_stdin, STDIN_FILENO) == STDIN_FILENO);
+    assert(close(saved_stdin) == 0);
+    clearerr(stdin);
+    assert(access(root, F_OK) != 0);
+
+    puts("mpio scan/delete regression passed: 6000+ files, empty directories, >4GiB sparse bytes, symlinks, cancellation, failure propagation, delete-contents, parallel pthreads, NUL path lists, stdin list");
     return 0;
 }

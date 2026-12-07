@@ -421,15 +421,26 @@ public class ApkOverlayTools {
         return e != null && e.getText() != null ? e.getText().toString() : "";
     }
 
+    private boolean isActionOpenUrl(CharSequence text) {
+        if (text == null) return false;
+        String s = text.toString();
+        return s.equals(context.rss.getString(R.string.open_url)) || "Open URL".equals(s);
+    }
+
     private OverlayInjectorUtil.ToastOptions collectToast(OverlayForm f) {
         OverlayInjectorUtil.ToastOptions toast = new OverlayInjectorUtil.ToastOptions();
         toast.message = textOf(f.messageInput);
-        toast.longDuration = f.durationTv.getText() == null || f.durationTv.getText().toString().equals("Long");
-        String gravity = f.gravityTv.getText() == null ? "Default" : f.gravityTv.getText().toString();
-        switch (gravity) {
-            case "Bottom" -> toast.gravity = 80;
-            case "Center" -> toast.gravity = 17;
-            case "Top" -> toast.gravity = 48;
+        String durText = f.durationTv.getText() == null ? "" : f.durationTv.getText().toString();
+        toast.longDuration = durText.isEmpty()
+                || durText.equals(context.rss.getString(R.string.longs))
+                || "Long".equals(durText);
+        String gravity = f.gravityTv.getText() == null ? "" : f.gravityTv.getText().toString();
+        if (gravity.equals(context.rss.getString(R.string.bottom)) || "Bottom".equals(gravity)) {
+            toast.gravity = 80;
+        } else if (gravity.equals(context.rss.getString(R.string.center)) || "Center".equals(gravity)) {
+            toast.gravity = 17;
+        } else if (gravity.equals(context.rss.getString(R.string.top)) || "Top".equals(gravity)) {
+            toast.gravity = 48;
         }
         toast.xOffset = clampOffset(textOf(f.xInput));
         toast.yOffset = clampOffset(textOf(f.yInput));
@@ -603,8 +614,11 @@ public class ApkOverlayTools {
 
     private void applyToast(OverlayForm f, OverlayInjectorUtil.ToastOptions o) {
         setText(f.messageInput, o.message);
-        f.durationTv.setText(o.longDuration ? "Long" : "Short", false);
-        f.gravityTv.setText(o.gravity == 80 ? "Bottom" : o.gravity == 17 ? "Center" : o.gravity == 48 ? "Top" : "Default", false);
+        f.durationTv.setText(context.rss.getString(o.longDuration ? R.string.longs : R.string.shorts), false);
+        f.gravityTv.setText(context.rss.getString(
+                o.gravity == 80 ? R.string.bottom
+                        : o.gravity == 17 ? R.string.center
+                        : o.gravity == 48 ? R.string.top : R.string.def), false);
         setText(f.xInput, String.valueOf(o.xOffset));
         setText(f.yInput, String.valueOf(o.yOffset));
         f.toastHtml.setChecked(o.html);
@@ -683,7 +697,9 @@ public class ApkOverlayTools {
         box.setVisibility(show ? View.VISIBLE : View.GONE);
         if (addBtn != null) addBtn.setVisibility(show ? View.GONE : View.VISIBLE);
         setText(textInput, text);
-        if (actionTv != null) actionTv.setText(url != null && !url.isEmpty() ? "Open URL" : "Dismiss", false);
+        if (actionTv != null) {
+            actionTv.setText(context.rss.getString(url != null && !url.isEmpty() ? R.string.open_url : R.string.dismiss), false);
+        }
         setText(urlInput, url);
     }
 
@@ -2458,7 +2474,7 @@ public class ApkOverlayTools {
 
     private void syncUrlBox(MaterialAutoCompleteTextView actionTv, TextInputEditText urlInput) {
         if (actionTv == null || urlInput == null || !(urlInput.getParent() instanceof View)) return;
-        boolean open = actionTv.getText() != null && actionTv.getText().toString().equals(context.rss.getString(R.string.open_url));
+        boolean open = isActionOpenUrl(actionTv.getText());
         ((View) urlInput.getParent()).setVisibility(open ? View.VISIBLE : View.GONE);
     }
 
@@ -2480,7 +2496,7 @@ public class ApkOverlayTools {
 
     private String actionUrl(MaterialAutoCompleteTextView actionTv, TextInputEditText urlInput, boolean[] badUrl) {
         try {
-            if (actionTv.getText() != null && actionTv.getText().toString().equals(context.rss.getString(R.string.open_url))) {
+            if (isActionOpenUrl(actionTv.getText())) {
                 String url = urlInput.getText() == null ? "" : urlInput.getText().toString().trim();
                 if (url.isEmpty() || url.equals("https://") || url.equals("http://")) {
                     Extensions.showMessage(context, R.string.enter_a_url_or_set_the_button_to_dismiss);
