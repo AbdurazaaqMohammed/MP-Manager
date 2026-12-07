@@ -407,15 +407,18 @@ public class SignatureKeyDialog {
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {
                 @Override
                 public void onKeyGenerated(KeyStoreMakerDialog.KeyParam keyParam) {
-                    String keyPath = keyParam.keyPath;
-                    String jksPath = keyParam.jksPath;
-                    File pk8 = new File(keyPath);
-                    File jks = new File(jksPath);
-                    String path;
-                    if(!pk8.exists()) path = jksPath;
-                    else if(!jks.exists()) path = keyPath;
-                    else if (pk8.lastModified() < jks.lastModified()) path = jksPath;
-                    else path = keyPath;
+                    String path = null;
+                    long newest = -1L;
+                    String[] candidates = {keyParam.bksPath, keyParam.jksPath, keyParam.keyPath};
+                    for (String c : candidates) {
+                        if (c == null) continue;
+                        File f = new File(c);
+                        if (f.exists() && f.lastModified() >= newest) {
+                            newest = f.lastModified();
+                            path = c;
+                        }
+                    }
+                    if (path == null) path = keyParam.jksPath != null ? keyParam.jksPath : keyParam.keyPath;
                     actv.setText(path);
                     prefs.edit().putString("keyPath", path).apply();
                     Extensions.showMessage(activity, activity.getString(R.string.sig_keys_generated, path));
@@ -662,22 +665,6 @@ public class SignatureKeyDialog {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        try {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("PKCS12");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            }
-        } catch (Exception e) {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("JKS");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            } catch (Exception e2) {
-                return false;
-            }
-        }
+        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
     }
 }

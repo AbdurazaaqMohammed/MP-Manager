@@ -233,23 +233,7 @@ public class SignWrapper {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        try {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("PKCS12");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            }
-        } catch (Exception e) {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("JKS");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            } catch (Exception e2) {
-                return false;
-            }
-        }
+        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4) throws Exception {
