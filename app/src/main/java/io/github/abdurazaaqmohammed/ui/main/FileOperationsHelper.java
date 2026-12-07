@@ -4,6 +4,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -503,6 +505,19 @@ public class FileOperationsHelper {
         });
     }
 
+    private static List<String> collectPlanTargets(Map<Object, File> plan, boolean includeSources) {
+        List<String> targets = new ArrayList<>();
+        for (Map.Entry<Object, File> entry : plan.entrySet()) {
+            if (includeSources && entry.getKey() instanceof File src) {
+                targets.add(src.getAbsolutePath());
+            }
+            if (entry.getValue() != null) {
+                targets.add(entry.getValue().getAbsolutePath());
+            }
+        }
+        return targets;
+    }
+
     private boolean moveToDestination(List<Object> items) throws IOException {
         return moveToDestination(items, adapter.pane1 ? context.pane2Folder : context.pane1Folder);
     }
@@ -548,6 +563,11 @@ public class FileOperationsHelper {
         // so plan the destinations up front exactly like copyToRegularFolder does.
         Map<Object, File> plan = planMoves(items, destinationFolder, useElevated);
         if (plan == null) return true;
+        if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
+                collectPlanTargets(plan, true), useElevated)) {
+            return true;
+        }
 
         Set<Object> batchDone = new HashSet<>();
 
@@ -1103,6 +1123,11 @@ public class FileOperationsHelper {
         boolean shellBatch = !useElevated && PrivilegeManager.Files.shellCopyOn(context);
         Map<Object, File> plan = planCopies(items, destinationFolder, useElevated || shellBatch);
         if (plan == null) return true;
+        if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
+                collectPlanTargets(plan, false), useElevated || shellBatch)) {
+            return true;
+        }
 
         int done = 0;
         final MeasureInfo info = measureInfo(items);
