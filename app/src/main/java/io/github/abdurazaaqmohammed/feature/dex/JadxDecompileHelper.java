@@ -134,7 +134,7 @@ public final class JadxDecompileHelper {
                             }
                         }, cancelled);
                     }
-                    if (result.cancelled || result.totalClasses == 0) {
+                    if (result.cancelled || result.totalClasses == 0 || result.exportedCount == 0) {
                         //noinspection ResultOfMethodCallIgnored
                         target.delete();
                     }
