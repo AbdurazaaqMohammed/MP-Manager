@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage and keyboard/accessibility semantics; Phase 3 now adds the form and list scaffolds/references (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.11 for validation; the gallery matrix gate still applies.
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage, keyboard/accessibility semantics and shared themed popup construction; Phase 3 adds the form and list scaffolds/references (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.12 for validation; the gallery matrix gate still applies.
 
 ### First milestone boundary
 
@@ -145,7 +145,7 @@ All new code goes under `app/src/main/java/io/github/abdurazaaqmohammed/ui/commo
 
 ### 5.4 Popups and transient feedback
 
-- `MpPopups` — wraps `PopupMenu` / `ListPopupWindow` with themed background, text and icon tint from `MpThemeColors`, anchored to the triggering view; delegates long-press/overflow behavior to `PopupMenus` so existing hooks keep working. **Not added in this milestone:** the gallery calls `new PopupMenu(...)` plus `PopupMenus.forceShowIcons(...)` directly.
+- **Implemented through the existing helper:** `PopupMenus.show(anchor, populate, onItemClick)` constructs an AppCompat popup using the anchor's applied context plus the existing `AppTheme.PopupOverlay`, tints populated icons through `ThemeRegistry.tintMenuIcons`, and returns the shown popup for dismissal/drag APIs. The gallery consumes it. No separate `MpPopups` or color facade was added; existing toolbar long-press hooks remain in `PopupMenus`. The legacy platform `forceShowIcons` helper now uses the public API on API 29+, retaining reflection below 29. See §8.12.
 - `MpFeedback` — one entry point for `Snackbar` (anchor bottom bar / IME-aware) vs `Toast` (short, context fallback); migrate call sites by wave, starting with shared utilities. **Not added in this milestone:** the gallery uses `Snackbar.make(scaffold.root(), ...)` directly.
 
 ### 5.5 Foundational page structure (composition)
@@ -225,11 +225,12 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 ### Phase 2 — Dialog, popup and feedback foundations
 
 - [x] Gallery dialog samples use `BaseDialog.builder(...)` + `DialogUtil.showHorizontal(...)`; custom input content is created with `builder.getContext()`. Focused test covers themed custom content.
-- [x] Gallery popup uses `PopupMenu` + existing `PopupMenus.forceShowIcons(...)`; gallery feedback uses `Snackbar.make(scaffold.root(), ...)`.
+- [x] Gallery popup uses shared `PopupMenus.show(...)` with the existing popup overlay and icon tint policy (§8.12); gallery feedback uses `Snackbar.make(scaffold.root(), ...)`.
 - [ ] `MpDialogs` / `MpPopups` / `MpFeedback` wrapper APIs **not added** — deliberately deferred until more screens need them.
 - [x] Fix `ThemeDialogs` accent swatch text contrast (F5) and consolidate its raw builders (F7): themed on-surface hex labels, separate outlined swatches, recycled-row reset, `BaseDialog` + `DialogUtil`, and builder-context custom content with an `MpFields` hex field. Focused runtime validation is recorded below.
 - [x] Enforce 48dp minimum dialog action dimensions through `DialogUtil`, including responsive row/stack width calculations; keep existing themed visual insets and callbacks (§8.7).
 - [ ] Broader dialog/popup accessibility and state checks in light/dark/black remain pending.
+- [x] Verify shared popup text/surface contrast, row sizing, unclipped labels, stable selection IDs and selection/Back dismissal on API 36 in light/dark/black at RTL/1.3× fonts (§8.12).
 
 ### Phase 3 — Foundational page scaffolds + early gallery
 
@@ -311,6 +312,9 @@ From repository root in this **Windows PowerShell workspace** use `.\gradlew.bat
 
 # List reference: selection/detail, empty state, recreation and themed layout:
 .\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffoldInstrumentedTest"
+
+# Shared anchored popup: rendered contrast, selection and Back dismissal (API 29+):
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryPopupInstrumentedTest"
 ```
 
 - `--tests` above applies to the **JVM unit-test task only**. `connected*AndroidTest` must be filtered with `-Pandroid.testInstrumentationRunnerArguments.class="fully.qualified.TestClass"`.
@@ -445,6 +449,15 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 - **Settled build:** same isolated APK assembly command above, exit 0, `BUILD SUCCESSFUL in 11s` (`ui-theme-list-alignment-build.log`). Both APK installs succeeded. Direct runner: `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffoldInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (4 tests), 13.404s**, command/wrapper exit 0 (`ui-theme-list-alignment-device.log`). The other 13 passing tests from the initial run remain valid because only list row rendering and the list test changed afterward.
 - Pulled and reviewed six fresh light/dark/black detail/empty compositor captures plus `review.jpg` in `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-list-aligned\`. At API 36 phone portrait, RTL/1.3× fonts, rows fill the viewport, labels and selection strips align, long supporting labels wrap, and empty messages/footer actions remain readable. Black unselected surfaces remain black; the selected/focused row retains its themed highlight. `git diff --check` passed. This increment does not establish older-platform, accent/pack/plugin, landscape/tablet or TalkBack acceptance for the list reference; the broader gallery gate and Wave B remain open. No push.
 
+### 8.12 Shared popup continuation (2026-12-06)
+
+- Bounded Wave A increment: extended `PopupMenus` with one anchored show helper rather than a parallel wrapper. It uses the anchor's applied theme, existing `AppTheme.PopupOverlay`, AppCompat's public icon API and `ThemeRegistry.tintMenuIcons`. The gallery preserves its menu IDs, labels and callbacks. Existing toolbar hooks are unchanged; the platform icon helper uses the public API from API 29 and retains its older-platform fallback.
+- Added `ComponentGalleryPopupInstrumentedTest` (API 29+ window inspection). It opens real icon-bearing menus in light/dark/black with scoped Arabic RTL and 1.3× fonts, checks on-surface text, compositor-sampled contrast (4.5:1), 48dp rows and untruncated labels, then verifies stable-ID selection and Back cancellation. Dismissal assertions wait for window detachment so exit animations do not produce false failures. Theme and review configuration are restored.
+- **Build:** `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0, 15s; `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-popup-build.log`. The initial direct runner passed all eight existing `ComponentGalleryInstrumentedTest` methods; the new method failed because it used the framework title ID instead of AppCompat's. A test-only correction then exposed a dismissal-animation timing assumption (`ui-theme-popup-device.log`, `ui-theme-popup-final-device.log`, wrapper exit 1).
+- **Settled test build:** `.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0, 6s (`ui-theme-popup-settled-build.log`). Both APK installs succeeded. Direct runner: `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryPopupInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (1 test), 8.743s**, command/wrapper exit 0 (`ui-theme-popup-settled-device.log`). The wrapper requires the runner's `OK` marker. The eight earlier gallery passes remain valid because subsequent edits affect only the new test; all nine selected tests have passing evidence across the runs.
+- Tightened the Back assertion by resetting the selection sentinel before reopening, so any callback fails cancellation. Test APK assembly passed again (exit 0, 5s; `ui-theme-popup-cancel-build.log`); the same direct single-class runner passed **OK (1 test), 8.777s**, command/wrapper exit 0 (`ui-theme-popup-cancel-device.log`). Product behavior and screenshot assertions were unchanged.
+- Pulled and reviewed three fresh compositor PNGs and `review.jpg` under `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-popup-settled\`: labels/icons are readable, titles fit, and the black page retains its black background beneath the themed elevated popup. `git diff --check` passed. This establishes the shared helper on API 36 phone portrait; older APIs, accent/pack/plugin palettes, landscape/tablet and TalkBack remain open. No Wave B migration or gallery-gate acceptance is claimed. No push.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -475,4 +488,5 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 | 2026-12-06 | Checkpointed existing work as `53cde49e`; continued Wave A with scaffold label semantics, distinct field IDs and gallery keyboard/accessibility coverage (`790dad9e`) | Isolated lite builds passed; all 11 selected API 36 tests have passing evidence after correcting the virtual-slider-node assertion (§8.9). No push; TalkBack and the broader gallery gate remain open |
 | 2026-12-06 | Continued Phase 3 with `FormPageScaffold`, a debug reference form and shared review configuration; added validation/focus, draft recreation, result-value and gallery launch checks | Isolated lite APK builds and 13 focused API 36 tests passed; capture-only follow-up passed and 12 fresh images reviewed (§8.10). `ListPageScaffold` and the broader gallery gate remain open |
 | 2026-12-06 | Continued Phase 3 with `ListPageScaffold`, debug list/detail reference and shared package-private page frame; selection, empty states and explicit draft restoration | Isolated lite APK builds passed; all 17 selected API 36 tests have passing evidence, including four list tests rerun after row-width/alignment fixes. Six fresh captures reviewed (§8.11). Broader gallery gate remains open |
+| 2026-12-06 | Continued Wave A with shared anchored popup construction through `PopupMenus`, gallery adoption and public platform icon API on API 29+ | Isolated lite APK builds passed; eight existing gallery tests and the new popup matrix test have passing API 36 evidence. Three captures reviewed (§8.12). Broader gallery gate remains open |
 | — | Gallery visual review, remaining waves and final validation | Pending |

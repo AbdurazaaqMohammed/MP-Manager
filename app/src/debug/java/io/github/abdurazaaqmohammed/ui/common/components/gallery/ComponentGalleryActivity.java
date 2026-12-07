@@ -8,7 +8,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -409,12 +408,10 @@ public class ComponentGalleryActivity extends BaseActivity {
     }
 
     private void showPopupSample(@NonNull View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Copy dummy state");
-        popup.getMenu().add(0, 2, 0, "Clear dummy note");
-        PopupMenus.forceShowIcons(popup);
-        popup.setOnMenuItemClickListener(item -> onPopupItem(item));
-        popup.show();
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, "Copy dummy state");
+            menu.add(0, 2, 0, "Clear dummy note");
+        }, this::onPopupItem);
     }
 
     private boolean onPopupItem(@NonNull MenuItem item) {
