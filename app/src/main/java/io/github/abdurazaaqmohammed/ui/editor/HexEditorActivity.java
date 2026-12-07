@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1623,13 +1624,9 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        if (PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.editor_write_system))
-                    .setMessage(getString(R.string.editor_write_system_msg, rootOriginalPath))
-                    .setPositiveButton(android.R.string.ok, (d, w) -> saveChangesRoot(onSaved))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+        boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        if (DeadManWarningDialog.guardSystemWrite(this, rootOriginalPath, needsConfirm,
+                () -> saveChangesRoot(onSaved))) {
             return;
         }
         saveChangesRoot(onSaved);
