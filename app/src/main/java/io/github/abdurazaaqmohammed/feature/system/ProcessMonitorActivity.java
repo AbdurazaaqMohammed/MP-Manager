@@ -370,7 +370,6 @@ public class ProcessMonitorActivity extends BaseActivity {
                 pssKb = ProcessMetricsReader.readProcPssKb(info.pid);
             }
             long vmRssKb = ProcessMetricsReader.readProcVmRssKb(info.pid);
-            if (vmRssKb <= 0L) vmRssKb = pssKb;
 
             out.add(new ProcessMetricsReader.ProcessEntry(
                     info.pid, info.uid, processName, pkg, label,
@@ -441,6 +440,11 @@ public class ProcessMonitorActivity extends BaseActivity {
         });
     }
 
+    @NonNull
+    private static String formatProcessMetric(long kb) {
+        return kb > 0L ? ProcessMetricsReader.formatKb(kb) : "—";
+    }
+
     private int dp(int v) {
         return (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
@@ -501,9 +505,9 @@ public class ProcessMonitorActivity extends BaseActivity {
             h.meta.setText(String.format(Locale.US, "%s • PID %d • UID %d • %s",
                     e.packageName, e.pid, e.uid, kind));
             h.mem.setText(String.format(Locale.US, "PSS: %s  |  VmRSS: %s  |  Java Heap: %s",
-                    ProcessMetricsReader.formatKb(e.pssKb),
-                    ProcessMetricsReader.formatKb(e.vmRssKb),
-                    ProcessMetricsReader.formatKb(e.javaHeapKb)));
+                    formatProcessMetric(e.pssKb),
+                    formatProcessMetric(e.vmRssKb),
+                    formatProcessMetric(e.javaHeapKb)));
             h.stopBtn.setOnClickListener(v -> confirmForceStop(e));
         }
 
