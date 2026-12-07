@@ -44,26 +44,11 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.sun.security.x509.AlgorithmId;
-import android.sun.security.x509.CertificateAlgorithmId;
-import android.sun.security.x509.CertificateExtensions;
-import android.sun.security.x509.CertificateIssuerName;
-import android.sun.security.x509.CertificateSerialNumber;
-import android.sun.security.x509.CertificateSubjectName;
-import android.sun.security.x509.CertificateValidity;
-import android.sun.security.x509.CertificateVersion;
-import android.sun.security.x509.CertificateX509Key;
-import android.sun.security.x509.KeyIdentifier;
-import android.sun.security.x509.PrivateKeyUsageExtension;
-import android.sun.security.x509.SubjectKeyIdentifierExtension;
-import android.sun.security.x509.X500Name;
-import android.sun.security.x509.X509CertImpl;
-import android.sun.security.x509.X509CertInfo;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -77,25 +62,12 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.KeyStore;
-import java.security.PrivateKey;
-import java.security.PublicKey;
-import java.security.SecureRandom;
-import java.security.cert.Certificate;
-import java.security.cert.CertificateEncodingException;
-import java.security.cert.X509Certificate;
-import java.util.Date;
-import java.util.Random;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -131,6 +103,7 @@ public class KeyStoreMakerDialog extends DialogFragment {
     private TextView copyright;
     private CheckBox generatePairKeys;
     private CheckBox generateJKS;
+    private CheckBox generateBKS;
     private EditText directory;
     private EditText key_name;
     private EditText storePass;
@@ -208,6 +181,30 @@ public class KeyStoreMakerDialog extends DialogFragment {
         copyright.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/developer-krushna/JKS-SignKey-Generator"))));
         generatePairKeys = view.findViewById(R.id.checkbox1);
         generateJKS = view.findViewById(R.id.checkbox2);
+        generateBKS = new CheckBox(requireContext());
+        generateBKS.setText(R.string.keystore_generate_bks);
+        generateBKS.setChecked(false);
+        if (generateJKS.getParent() instanceof ViewGroup vg) {
+            int idx = vg.indexOfChild(generateJKS);
+            vg.addView(generateBKS, idx + 1);
+        }
+
+        ChipGroup rsaGroup = new ChipGroup(requireContext());
+        rsaGroup.setSingleSelection(true);
+        Chip rsa2048 = new Chip(requireContext());
+        rsa2048.setText(R.string.keystore_rsa_2048);
+        rsa2048.setCheckable(true);
+        rsa2048.setOnClickListener(v -> keySize.setText("2048"));
+        Chip rsa4096 = new Chip(requireContext());
+        rsa4096.setText(R.string.keystore_rsa_4096);
+        rsa4096.setCheckable(true);
+        rsa4096.setOnClickListener(v -> keySize.setText("4096"));
+        rsaGroup.addView(rsa2048);
+        rsaGroup.addView(rsa4096);
+        if (textinput4 != null && textinput4.getParent() instanceof ViewGroup vg4) {
+            int idx4 = vg4.indexOfChild(textinput4);
+            vg4.addView(rsaGroup, idx4 + 1);
+        }
         directory = view.findViewById(R.id.directory);
         key_name = view.findViewById(R.id.key_name);
         storePass = view.findViewById(R.id.storePass);
@@ -267,10 +264,15 @@ public class KeyStoreMakerDialog extends DialogFragment {
             }
         });
 
-        generateJKS.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            textinput2.setVisibility(isChecked ? View.VISIBLE : View.GONE);
-            textinput3.setVisibility(isChecked ? View.VISIBLE : View.GONE);
-        });
+        CompoundButton.OnCheckedChangeListener storePassToggle = (buttonView, isChecked) -> {
+            boolean showPass = generateJKS.isChecked() || (generateBKS != null && generateBKS.isChecked());
+            textinput2.setVisibility(showPass ? View.VISIBLE : View.GONE);
+            textinput3.setVisibility(showPass ? View.VISIBLE : View.GONE);
+        };
+        generateJKS.setOnCheckedChangeListener(storePassToggle);
+        if (generateBKS != null) {
+            generateBKS.setOnCheckedChangeListener(storePassToggle);
+        }
 
         // Text watchers for error clearing
         addTextWatcher(key_name, textinput_keyName);
@@ -299,13 +301,20 @@ public class KeyStoreMakerDialog extends DialogFragment {
     }
 
     private void generateKeys() {
-        if (generatePairKeys.isChecked() || generateJKS.isChecked()) {
+        boolean wantPk8 = generatePairKeys.isChecked();
+        boolean wantJks = generateJKS.isChecked();
+        boolean wantBks = generateBKS != null && generateBKS.isChecked();
+        if (wantPk8 || wantJks || wantBks) {
             if (key_name.getText().toString().isEmpty()) {
                 textinput_keyName.setError("Error");
                 return;
             }
-            if (keySize.getText().toString().isEmpty()) {
-                textinput4.setError("Error");
+            int parsedSize;
+            try {
+                parsedSize = Integer.parseInt(keySize.getText().toString().trim());
+                BouncyCastleKeystoreGenerator.validateRsaKeySize(parsedSize);
+            } catch (Exception ex) {
+                textinput4.setError(getString(R.string.keystore_invalid_rsa_size));
                 return;
             }
             if (date.getText().toString().isEmpty()) {
@@ -316,7 +325,7 @@ public class KeyStoreMakerDialog extends DialogFragment {
                 textinput6.setError("Error");
                 return;
             }
-            if (generateJKS.isChecked()) {
+            if (wantJks || wantBks) {
                 if (storePass.getText().toString().isEmpty()) {
                     textinput2.setError("Error");
                     return;
@@ -377,6 +386,10 @@ public class KeyStoreMakerDialog extends DialogFragment {
         keyParam.certOrAlias = basePath + ".x509.pem";
         keyParam.alias = key_name.getText().toString();
         keyParam.jksPath = basePath + ".jks";
+        keyParam.bksPath = basePath + ".bks";
+        keyParam.generatePk8 = generatePairKeys.isChecked();
+        keyParam.generateJks = generateJKS.isChecked();
+        keyParam.generateBks = generateBKS != null && generateBKS.isChecked();
         keyParam.storePass = storePass.getText().toString();
         keyParam.keyPass = keyPass.getText().toString();
         keyParam.commonName = commonName.getText().toString();
@@ -392,121 +405,39 @@ public class KeyStoreMakerDialog extends DialogFragment {
     }
 
     private void generateKey(KeyParam keyParam) throws Exception {
-        KeyPairGenerator instance = KeyPairGenerator.getInstance("RSA");
-        instance.initialize(keyParam.keySize, SecureRandom.getInstance("SHA1PRNG"));
-        KeyPair generateKeyPair = instance.generateKeyPair();
-        PublicKey publicKey = generateKeyPair.getPublic();
-        PrivateKey privateKey = generateKeyPair.getPrivate();
-
-        CertificateExtensions certificateExtensions = new CertificateExtensions();
-        certificateExtensions.set("SubjectKeyIdentifier",
-                new SubjectKeyIdentifierExtension(new KeyIdentifier(publicKey).getIdentifier()));
-
-        StringBuilder x500NameBuilder = new StringBuilder("CN=").append(keyParam.commonName);
-        if (keyParam.organizationName != null && !keyParam.organizationName.isEmpty()) {
-            x500NameBuilder.append(", O=").append(keyParam.organizationName);
+        BouncyCastleKeystoreGenerator.GenerationRequest req = new BouncyCastleKeystoreGenerator.GenerationRequest();
+        req.keySize = keyParam.keySize;
+        req.alias = keyParam.alias;
+        req.storePass = keyParam.storePass != null ? keyParam.storePass : "";
+        req.keyPass = keyParam.keyPass != null ? keyParam.keyPass : "";
+        req.validityDays = keyParam.days;
+        req.commonName = keyParam.commonName != null ? keyParam.commonName : "MP Manager";
+        req.organizationUnit = keyParam.organizationUnit;
+        req.organizationName = keyParam.organizationName;
+        req.localityName = keyParam.localityName;
+        req.stateName = keyParam.stateName;
+        req.country = keyParam.country;
+        if (keyParam.generatePk8) {
+            req.pk8File = new File(keyParam.keyPath);
+            req.pemFile = new File(keyParam.certOrAlias);
         }
-        if (keyParam.organizationUnit != null && !keyParam.organizationUnit.isEmpty()) {
-            x500NameBuilder.append(", OU=").append(keyParam.organizationUnit);
+        if (keyParam.generateJks) {
+            req.jksFile = new File(keyParam.jksPath);
         }
-        if (keyParam.localityName != null && !keyParam.localityName.isEmpty()) {
-            x500NameBuilder.append(", L=").append(keyParam.localityName);
+        if (keyParam.generateBks) {
+            req.bksFile = new File(keyParam.bksPath);
         }
-        if (keyParam.stateName != null && !keyParam.stateName.isEmpty()) {
-            x500NameBuilder.append(", ST=").append(keyParam.stateName);
-        }
-        if (keyParam.country != null && !keyParam.country.isEmpty()) {
-            x500NameBuilder.append(", C=").append(keyParam.country);
-        }
-        X500Name x500Name = new X500Name(x500NameBuilder.toString());
-
-        Date date = new Date();
-        long j = (keyParam.days * 24) * 3600000;
-        Date date2 = new Date();
-        date2.setTime(j + date.getTime());
-        certificateExtensions.set("PrivateKeyUsage", new PrivateKeyUsageExtension(date, date2));
-
-        X509Certificate generatedCert = generateCert(privateKey, publicKey, x500Name, date, date2, certificateExtensions);
-
-        if (generatePairKeys.isChecked()) {
-            writeCertificate(privateKey, generatedCert, keyParam);
-        }
-        if (generateJKS.isChecked()) {
-            writeJks(privateKey, generateCert(privateKey, publicKey, x500Name, date, date2, certificateExtensions), keyParam);
-        }
-    }
-
-    private X509Certificate generateCert(PrivateKey privateKey, PublicKey publicKey,
-                                         X500Name x500Name, Date date, Date date2,
-                                         CertificateExtensions certificateExtensions) throws Exception {
-        String str = "SHA512withRSA";
-        try {
-            CertificateValidity certificateValidity = new CertificateValidity(date, date2);
-            X509CertInfo x509CertInfo = new X509CertInfo();
-            x509CertInfo.set("version", new CertificateVersion(2));
-            x509CertInfo.set("serialNumber", new CertificateSerialNumber(new Random().nextInt() & Integer.MAX_VALUE));
-            x509CertInfo.set("algorithmID", new CertificateAlgorithmId(AlgorithmId.get(str)));
-            x509CertInfo.set("subject", new CertificateSubjectName(x500Name));
-            x509CertInfo.set("key", new CertificateX509Key(publicKey));
-            x509CertInfo.set("validity", certificateValidity);
-            x509CertInfo.set("issuer", new CertificateIssuerName(x500Name));
-
-            if (certificateExtensions != null) {
-                x509CertInfo.set("extensions", certificateExtensions);
-            }
-
-            X509CertImpl x509CertImpl = new X509CertImpl(x509CertInfo);
-            x509CertImpl.sign(privateKey, str);
-            return x509CertImpl;
-        } catch (IOException e) {
-            throw new CertificateEncodingException("getSelfCert: " + e.getMessage());
-        }
-    }
-
-    private void writeCertificate(PrivateKey privateKey, X509Certificate x509Certificate,
-                                  KeyParam keyParam) throws Exception {
-        File keyFile = new File(keyParam.keyPath);
-        if (!keyFile.getParentFile().exists()) {
-            keyFile.getParentFile().mkdirs();
-        }
-        try (OutputStream key = FileUtils.getOutputStream(keyFile)) {
-            key.write(privateKey.getEncoded());
-        }
-
-        try (FileOutputStream cery = new FileOutputStream(keyParam.certOrAlias)) {
-            cery.write("-----BEGIN CERTIFICATE-----".getBytes());
-            byte[] encoded = Base64.encode(x509Certificate.getEncoded(), Base64.DEFAULT);
-            cery.write(encoded);
-            cery.write("-----END CERTIFICATE-----".getBytes());
-            cery.flush();
-        }
-    }
-
-    private void writeJks(PrivateKey privateKey, X509Certificate x509Certificate,
-                          KeyParam keyParam) throws Exception {
-        KeyStore keyStore = KeyStore.getInstance("JKS");
-        char[] storePass = keyParam.storePass.toCharArray();
-
-        File file = new File(keyParam.jksPath);
-        if (file.exists()) try (InputStream fis = FileUtils.getInputStream(keyParam.jksPath)) {
-            keyStore.load(fis, storePass);
-        } else {
-            keyStore.load(null, storePass);
-        }
-
-        char[] keyPass = keyParam.keyPass.toCharArray();
-        keyStore.setKeyEntry(keyParam.alias, privateKey, keyPass, new Certificate[]{x509Certificate});
-
-        file.createNewFile();
-        try (OutputStream fos = FileUtils.getOutputStream(file)) {
-            keyStore.store(fos, storePass);
-        }
+        BouncyCastleKeystoreGenerator.generate(req);
     }
 
     public static class KeyParam {
         public String certOrAlias;
         public String alias;
         public String jksPath;
+        public String bksPath;
+        public boolean generatePk8;
+        public boolean generateJks;
+        public boolean generateBks;
         public String commonName;
         public String country;
         public long days;
