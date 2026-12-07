@@ -1623,16 +1623,7 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        if (PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.editor_write_system))
-                    .setMessage(getString(R.string.editor_write_system_msg, rootOriginalPath))
-                    .setPositiveButton(android.R.string.ok, (d, w) -> saveChangesRoot(onSaved))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-            return;
-        }
-        saveChangesRoot(onSaved);
+        SystemWriteGuard.guardSystemWrite(this, rootOriginalPath, () -> saveChangesRoot(onSaved));
     }
 
     private boolean hasUnsavedChanges() {

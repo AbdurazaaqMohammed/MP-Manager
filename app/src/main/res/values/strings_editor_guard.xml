@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_deadman_write_title">Critical System Write Protection</string>
+    <string name="editor_deadman_write_msg">You are about to overwrite a protected target with elevated privileges:\n\n%1$s\n\nRisk: %2$s\n\nImproper modification can cause bootloops or device corruption. Wait 5 seconds before confirming.</string>
+    <string name="editor_deadman_confirm_countdown">Overwrite (%1$ds)</string>
+    <string name="editor_deadman_confirm_ready">Overwrite System File</string>
+    <string name="editor_deadman_reason_root">Filesystem root (/)</string>
+    <string name="editor_deadman_reason_partition">Protected system partition or config</string>
+    <string name="editor_deadman_reason_block">Raw block device</string>
+    <string name="editor_deadman_reason_image">Boot / firmware partition image</string>
+    <string name="editor_deadman_reason_traversal">Path traversal sequence (..)</string>
+</resources>
