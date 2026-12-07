@@ -611,7 +611,7 @@ public class CommandShellActivity extends BaseActivity {
         suggestionAdapter.setItems(Collections.emptyList());
 
         final String nativeCmd = translateToDeviceShell(cmd);
-        ShellSafetyGateDialog.confirmExecution(this, nativeCmd,
+        ShellSafetyGateDialog.confirmExecution(this, nativeCmd, currentDirectoryPath,
                 () -> launchCommandAfterGuard(cmd, nativeCmd));
     }
 

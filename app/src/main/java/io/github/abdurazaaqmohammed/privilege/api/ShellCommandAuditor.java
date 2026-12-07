@@ -160,12 +160,19 @@ public final class ShellCommandAuditor {
 
     @NonNull
     public static AuditResult audit(@Nullable String script) {
+        return audit(script, null);
+    }
+
+    @NonNull
+    public static AuditResult audit(@Nullable String script, @Nullable String initialCwd) {
         if (script == null || script.trim().isEmpty()) {
             return new AuditResult(Collections.emptyList());
         }
         String[] rawLines = script.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
         Evaluator evaluator = new Evaluator(Arrays.asList(rawLines));
-        evaluator.run(script, new Env(null, new HashMap<>()), 1, null, 0);
+        String sanitizedCwd = (initialCwd == null || initialCwd.trim().isEmpty())
+                ? null : normalizePath("/", initialCwd);
+        evaluator.run(script, new Env(sanitizedCwd, new HashMap<>()), 1, null, 0);
         return new AuditResult(evaluator.findings);
     }
 

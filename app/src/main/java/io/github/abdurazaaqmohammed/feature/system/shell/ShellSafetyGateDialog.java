@@ -54,17 +54,29 @@ public final class ShellSafetyGateDialog {
     public static void confirmExecution(@Nullable Activity activity,
                                         @Nullable String commandOrScript,
                                         @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity) || !isGuardActive(activity)) {
-            onProceed.run();
+        confirmExecution(activity, commandOrScript, null, onProceed);
+    }
+
+    public static void confirmExecution(@Nullable Activity activity,
+                                        @Nullable String commandOrScript,
+                                        @Nullable String cwd,
+                                        @NonNull Runnable onProceed) {
+        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
             return;
         }
-        String enriched = enrichWithTargetScriptBody(commandOrScript);
-        ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(enriched);
-        if (!audit.hasHighRiskFindings()) {
-            onProceed.run();
+        if (!isGuardActive(activity)) {
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
-        AppExecutors.runOnUiIfAlive(activity, () -> showCountdownDialog(activity, audit, onProceed));
+        AppExecutors.io().execute(() -> {
+            String enriched = enrichWithTargetScriptBody(commandOrScript);
+            ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(enriched, cwd);
+            if (!audit.hasHighRiskFindings()) {
+                AppExecutors.runOnUiIfAlive(activity, onProceed);
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(activity, () -> showCountdownDialog(activity, audit, onProceed));
+        });
     }
 
     private static boolean isGuardActive(@NonNull Context context) {

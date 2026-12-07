@@ -58,6 +58,8 @@ public class ShellCommandAuditorTest {
 
         assertFalse(ShellCommandAuditor.audit("ls -la /system/bin").hasHighRiskFindings());
         assertFalse(ShellCommandAuditor.audit("cat /system/build.prop").hasHighRiskFindings());
+        assertFalse(ShellCommandAuditor.audit("rm old.apk", "/sdcard").hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("rm old.apk", "/system/app").hasDfrootCritical());
         assertFalse(ShellCommandAuditor.audit("getprop ro.boot.verifiedbootstate").hasHighRiskFindings());
         assertFalse(ShellCommandAuditor.audit("mount").hasHighRiskFindings());
 
