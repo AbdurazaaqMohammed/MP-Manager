@@ -23,12 +23,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -248,7 +248,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         MaterialButton icon = UiButtons.createIcon(this, android.R.drawable.ic_menu_info_details,
                 "Show sample information");
         icon.setTag("gallery_icon");
-        icon.setOnClickListener(v -> showSnackbar("Gallery information"));
+        icon.setOnClickListener(v -> showFeedback("Gallery information"));
         scaffold.addRow("Icon action", "Accessible label without visible button text", icon);
         ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
         iconParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -325,7 +325,7 @@ public class ComponentGalleryActivity extends BaseActivity {
                         case 3 -> showMultiChoiceSample();
                         case 4 -> showProgressSample();
                         case 5 -> showPopupSample(dialogButton);
-                        default -> showSnackbar("Snackbar sample");
+                        default -> showFeedback("Snackbar sample");
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
@@ -336,7 +336,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle("Confirm")
                 .setMessage("Keep the current dummy values?")
-                .setPositiveButton("Keep", (dialog, which) -> showSnackbar("Values kept"))
+                .setPositiveButton("Keep", (dialog, which) -> showFeedback("Values kept"))
                 .setNegativeButton(android.R.string.cancel, null);
         lastDialog = DialogUtil.showHorizontal(builder);
     }
@@ -350,7 +350,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         lastDialog = DialogUtil.showHorizontal(builder
                 .setTitle("Input (themed custom view)")
                 .setView(dialogContent(dialogContext, field))
-                .setPositiveButton("Save", (dialog, which) -> showSnackbar("Note: "
+                .setPositiveButton("Save", (dialog, which) -> showFeedback("Note: "
                         + (field.getEditText() == null ? "" : field.getEditText().getText())))
                 .setNegativeButton(android.R.string.cancel, null));
     }
@@ -416,20 +416,20 @@ public class ComponentGalleryActivity extends BaseActivity {
 
     private boolean onPopupItem(@NonNull MenuItem item) {
         if (item.getItemId() == 1) {
-            showSnackbar("State: " + stateView.getText());
+            showFeedback("State: " + stateView.getText());
             return true;
         }
         appliedMessage = "Nothing applied yet";
         refreshState();
-        showSnackbar("Dummy note cleared");
+        showFeedback("Dummy note cleared");
         return true;
     }
 
-    private void showSnackbar(@NonNull CharSequence message) {
-        // Keep feedback above the sticky actions. BaseActivity already keeps
-        // the content (including this anchor) above system bars and the IME.
-        Snackbar.make(scaffold.root(), message, Snackbar.LENGTH_SHORT)
-                .setAnchorView(scaffold.actions()).show();
+    private void showFeedback(@NonNull CharSequence message) {
+        // The scaffold's sticky bar is the explicit anchor; the helper falls
+        // back to the keyboard check (then a Toast) when it is not shown.
+        // BaseActivity still owns the system-bar/IME insets around both.
+        MpFeedback.show(this, message, scaffold.actions());
     }
 
     private void setSelection(int index) {
