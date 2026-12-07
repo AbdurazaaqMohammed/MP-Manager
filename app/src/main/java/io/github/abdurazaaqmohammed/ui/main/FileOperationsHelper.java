@@ -4,6 +4,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -503,22 +505,53 @@ public class FileOperationsHelper {
         });
     }
 
+    private static List<String> collectPlanTargets(Map<Object, File> plan, boolean includeSources) {
+        List<String> targets = new ArrayList<>();
+        for (Map.Entry<Object, File> entry : plan.entrySet()) {
+            File destination = entry.getValue();
+            if (destination == null) continue;
+            if (entry.getKey() instanceof File source
+                    && io.github.abdurazaaqmohammed.util.io.RenameHelper.sameFile(source, destination)) continue;
+            if (includeSources && entry.getKey() instanceof File src) {
+                targets.add(src.getAbsolutePath());
+            }
+            targets.add(destination.getAbsolutePath());
+        }
+        return targets;
+    }
+
+    private boolean confirmMoveSources(List<Object> items) {
+        List<String> targets = new ArrayList<>();
+        for (Object item : items) {
+            if (item instanceof File source && !(source instanceof SafFile) && !(source instanceof RemoteFile)) {
+                targets.add(source.getAbsolutePath());
+            }
+        }
+        return DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.RENAME_OR_MOVE, targets,
+                PrivilegeManager.Files.fileOpsOn(context));
+    }
+
     private boolean moveToDestination(List<Object> items) throws IOException {
         return moveToDestination(items, adapter.pane1 ? context.pane2Folder : context.pane1Folder);
     }
 
     private boolean moveToDestination(List<Object> items, File destinationFolder) throws IOException {
         if (destinationFolder instanceof RemoteFile remote) {
+            if (!confirmMoveSources(items)) return true;
             context.getNetwork().transferInto(items, remote, true, transferListener());
             return true;
         }
+        if (items.stream().anyMatch(item -> item instanceof SafFile) && !confirmMoveSources(items)) return true;
         if (transferFromSafPane(items, true)) return true;
         RecyclerView.Adapter rvAdapter = ((RecyclerView) context.findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
         if (rvAdapter instanceof FtpFilesArrayAdapter) {
+            if (!confirmMoveSources(items)) return true;
             ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(items);
             return true;
         }
         if (destinationFolder instanceof SafFile) {
+            if (!confirmMoveSources(items)) return true;
             return transferIntoSafPane(items, destinationFolder, true);
         }
         MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) rvAdapter;
@@ -529,6 +562,7 @@ public class FileOperationsHelper {
             return true;
         }
         if (destIsZip) {
+            if (!confirmMoveSources(items)) return true;
             if (!copyToZip(items, destinationFolder, otherPaneAdapter.currentZipPath)) return false;
             for (Object item : items) {
                 if (item instanceof File) ((File) item).delete();
@@ -548,6 +582,11 @@ public class FileOperationsHelper {
         // so plan the destinations up front exactly like copyToRegularFolder does.
         Map<Object, File> plan = planMoves(items, destinationFolder, useElevated);
         if (plan == null) return true;
+        if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
+                collectPlanTargets(plan, true), useElevated)) {
+            return true;
+        }
 
         Set<Object> batchDone = new HashSet<>();
 
@@ -1103,6 +1142,11 @@ public class FileOperationsHelper {
         boolean shellBatch = !useElevated && PrivilegeManager.Files.shellCopyOn(context);
         Map<Object, File> plan = planCopies(items, destinationFolder, useElevated || shellBatch);
         if (plan == null) return true;
+        if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
+                collectPlanTargets(plan, false), useElevated || shellBatch)) {
+            return true;
+        }
 
         int done = 0;
         final MeasureInfo info = measureInfo(items);

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="partition_guard_title">Critical Partition &amp; Mount Guard</string>
+    <string name="partition_guard_critical_banner">CRITICAL: Direct access to raw /dev/block/ partitions or boot/system images can cause irreversible boot failure.</string>
+    <string name="partition_guard_countdown_hint">Wait %1$d seconds while verifying the partition targets before proceeding.</string>
+    <string name="partition_guard_wait">Wait (%1$ds)</string>
+    <string name="partition_guard_flash_proceed">Flash Partition</string>
+    <string name="partition_guard_mount_proceed">Mount Image</string>
+</resources>

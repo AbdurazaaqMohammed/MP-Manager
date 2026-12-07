@@ -1663,9 +1663,10 @@ public class FileOpener {
                 .setNegativeButton(R.string.edit, (dialog, which) ->
                         openTextEditorWithOriginal(readable, original))
                 .setPositiveButton(R.string.command_shell, (dialog, which) -> {
+                    boolean runAsRoot = runAsRootBox != null && runAsRootBox.isChecked();
                     Intent intent = new Intent(context, CommandShellActivity.class);
                     intent.putExtra("script_path", readable.getAbsolutePath());
-                    intent.putExtra("run_as_root", runAsRootBox != null && runAsRootBox.isChecked());
+                    intent.putExtra("run_as_root", runAsRoot);
                     context.startActivity(intent);
                 })
                 .create());
