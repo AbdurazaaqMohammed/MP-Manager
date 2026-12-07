@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_guard_title">High-Risk Shell Command Warning</string>
+    <string name="shell_guard_critical_banner">CRITICAL: This shell command modifies protected system partitions, mount states, or raw block devices and may brick your device.</string>
+    <string name="shell_guard_countdown_hint">Wait %1$d seconds while reviewing the flagged command lines before proceeding.</string>
+    <string name="shell_guard_wait">Wait (%1$ds)</string>
+    <string name="shell_guard_run_anyway">Run Anyway</string>
+</resources>

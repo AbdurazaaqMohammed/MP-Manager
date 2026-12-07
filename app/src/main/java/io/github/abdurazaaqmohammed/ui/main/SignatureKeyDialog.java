@@ -43,9 +43,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import net.lingala.zip4j.ZipFile;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
-import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -186,7 +184,7 @@ public class SignatureKeyDialog {
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
 
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -410,15 +408,22 @@ public class SignatureKeyDialog {
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {
                 @Override
                 public void onKeyGenerated(KeyStoreMakerDialog.KeyParam keyParam) {
-                    String keyPath = keyParam.keyPath;
-                    String jksPath = keyParam.jksPath;
-                    File pk8 = new File(keyPath);
-                    File jks = new File(jksPath);
-                    String path;
-                    if(!pk8.exists()) path = jksPath;
-                    else if(!jks.exists()) path = keyPath;
-                    else if (pk8.lastModified() < jks.lastModified()) path = jksPath;
-                    else path = keyPath;
+                    String path = null;
+                    long newest = -1L;
+                    String[] candidates = {
+                            keyParam.generateBks ? keyParam.bksPath : null,
+                            keyParam.generateJks ? keyParam.jksPath : null,
+                            keyParam.generatePk8 ? keyParam.keyPath : null
+                    };
+                    for (String c : candidates) {
+                        if (c == null) continue;
+                        File f = new File(c);
+                        if (f.exists() && f.lastModified() >= newest) {
+                            newest = f.lastModified();
+                            path = c;
+                        }
+                    }
+                    if (path == null) return;
                     actv.setText(path);
                     prefs.edit().putString("keyPath", path).apply();
                     Extensions.showMessage(activity, activity.getString(R.string.sig_keys_generated, path));
@@ -555,7 +560,7 @@ public class SignatureKeyDialog {
             properties.root = new File(keysDir.getPath());
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -639,7 +644,7 @@ public class SignatureKeyDialog {
         File[] files = dir.listFiles();
         if (files == null) return out;
 
-        List<String> exts = Arrays.asList("jks", "keystore", "p12", "pfx");
+        List<String> exts = Arrays.asList("jks", "bks", "keystore", "p12", "pfx", "pk8", "pem");
         for (File f : files) {
             if (f == null || !f.isFile()) continue;
             String name = f.getName().toLowerCase();
@@ -665,15 +670,6 @@ public class SignatureKeyDialog {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        for (String type : new String[]{"PKCS12", "JKS", "BKS"}) {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance(type);
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            } catch (Exception ignored) {
-            }
-        }
-        return false;
+        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
     }
 }
