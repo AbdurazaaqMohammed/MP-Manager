@@ -28,7 +28,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -38,8 +37,6 @@ import java.util.zip.ZipFile;
 import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
-import jadx.api.impl.NoOpCodeCache;
-import jadx.api.impl.SimpleCodeWriter;
 import jadx.api.plugins.input.data.ILoadResult;
 import jadx.plugins.input.dex.DexInputPlugin;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
@@ -77,7 +74,7 @@ public final class DexBrowserDecompiler {
         Throwable jadxFailure = null;
         try {
             ILoadResult directLoad = new DexInputPlugin().loadDex(dexBytes, entryLabel);
-            JadxArgs args = createAndroidSafeArgs(Collections.emptyList());
+            JadxArgs args = JadxLoader.createAndroidSafeArgs(Collections.emptyList());
             try (JadxDecompiler decompiler = new JadxDecompiler(args)) {
                 decompiler.addCustomLoad(directLoad);
                 decompiler.load();
@@ -115,7 +112,7 @@ public final class DexBrowserDecompiler {
                                                    @NonNull String classDescriptorOrDotName,
                                                    @Nullable Throwable priorFailure) throws IOException {
         Throwable jadxFailure = priorFailure;
-        try (JadxDecompiler decompiler = openDecompiler(inputFile)) {
+        try (JadxDecompiler decompiler = JadxLoader.openDecompiler(Collections.singletonList(inputFile))) {
             JavaClass match = findClass(decompiler, classDescriptorOrDotName);
             if (match != null) {
                 match.decompile();
@@ -139,74 +136,37 @@ public final class DexBrowserDecompiler {
         return "// Class not found: " + classDescriptorOrDotName + "\n";
     }
 
+    public static final int MAX_PREVIEW_CHARS = 64 * 1024;
+
     @NonNull
-    private static JadxDecompiler openDecompiler(@NonNull File inputFile) {
-        List<File> files = Collections.singletonList(inputFile);
-        JadxDecompiler decompiler = new JadxDecompiler(createAndroidSafeArgs(files));
-        try {
-            decompiler.load();
-            if (decompiler.getClasses().isEmpty()
-                    && decompiler.getPluginManager().getInputPlugins().isEmpty()) {
-                ILoadResult direct = loadDirectDex(inputFile);
-                if (direct != null && !direct.isEmpty()) {
-                    closeQuietly(decompiler);
-                    JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                    recovered.addCustomLoad(direct);
-                    recovered.load();
-                    return recovered;
-                }
-            }
-            return decompiler;
-        } catch (RuntimeException | LinkageError e) {
-            closeQuietly(decompiler);
-            ILoadResult direct = loadDirectDex(inputFile);
-            if (direct != null && !direct.isEmpty()) {
-                JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                try {
-                    recovered.addCustomLoad(direct);
-                    recovered.load();
-                    return recovered;
-                } catch (RuntimeException | LinkageError ignored) {
-                    closeQuietly(recovered);
-                }
-            }
-            throw e;
+    public static String truncateForPreview(@Nullable String javaCode, int maxChars) {
+        if (javaCode == null) return "";
+        if (maxChars <= 0 || javaCode.length() <= maxChars) {
+            return javaCode;
         }
+        return javaCode.substring(0, maxChars)
+                + "\n\n// ... Output truncated for UI preview ("
+                + javaCode.length()
+                + " chars total). Use Save or Copy for full source.\n";
     }
 
     @NonNull
-    private static JadxArgs createAndroidSafeArgs(@NonNull List<File> inputFiles) {
-        JadxArgs args = new JadxArgs();
-        args.setInputFiles(inputFiles);
-        args.setSkipResources(true);
-        args.setShowInconsistentCode(true);
-        args.setThreadsCount(1);
-        args.setCodeCache(NoOpCodeCache.INSTANCE);
-        args.setCodeWriterProvider(SimpleCodeWriter::new);
-        return args;
-    }
-
-    @Nullable
-    private static ILoadResult loadDirectDex(@NonNull File inputFile) {
-        try {
-            List<Path> paths = Collections.singletonList(inputFile.toPath());
-            return new DexInputPlugin().loadFiles(paths);
-        } catch (Throwable ignored) {
-            return null;
+    public static File resolveWritableOutputDir(@Nullable File preferredDir, @NonNull File fallbackDir) {
+        if (preferredDir != null && preferredDir.isDirectory() && preferredDir.canWrite()) {
+            return preferredDir;
         }
+        if (!fallbackDir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            fallbackDir.mkdirs();
+        }
+        return fallbackDir;
     }
 
     @Nullable
     private static JavaClass findClass(@NonNull JadxDecompiler decompiler, @NonNull String descriptorOrDotName) {
+        JavaClass match = JadxLoader.findClass(decompiler, descriptorOrDotName);
+        if (match != null) return match;
         String dotName = descriptorToDotName(descriptorOrDotName);
-        if (dotName.isEmpty()) return null;
-        JavaClass direct = decompiler.searchJavaClassOrItsParentByOrigFullName(dotName);
-        if (direct != null) return direct;
-        for (JavaClass cls : decompiler.getClassesWithInners()) {
-            if (dotName.equals(cls.getFullName()) || dotName.equals(cls.getRawName())) {
-                return cls;
-            }
-        }
         int dollar = dotName.indexOf('$');
         if (dollar > 0) {
             return decompiler.searchJavaClassOrItsParentByOrigFullName(dotName.substring(0, dollar));
@@ -378,13 +338,5 @@ public final class DexBrowserDecompiler {
         String lower = name.toLowerCase(Locale.ROOT);
         return lower.endsWith(".apk") || lower.endsWith(".zip") || lower.endsWith(".xapk")
                 || lower.endsWith(".apkm") || lower.endsWith(".jar");
-    }
-
-    private static void closeQuietly(@Nullable JadxDecompiler decompiler) {
-        if (decompiler == null) return;
-        try {
-            decompiler.close();
-        } catch (Throwable ignored) {
-        }
     }
 }

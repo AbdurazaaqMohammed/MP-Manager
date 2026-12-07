@@ -263,7 +263,9 @@ public class DexBrowserActivity extends BaseActivity {
         codeView.setTextSize(12f);
         codeView.setTextIsSelectable(true);
         codeView.setPadding(dp(16), dp(12), dp(16), dp(12));
-        codeView.setText(javaCode);
+        String previewCode = DexBrowserDecompiler.truncateForPreview(
+                javaCode, DexBrowserDecompiler.MAX_PREVIEW_CHARS);
+        codeView.setText(previewCode);
 
         HorizontalScrollView hScroll = new HorizontalScrollView(this);
         hScroll.setFillViewport(true);
@@ -284,13 +286,20 @@ public class DexBrowserActivity extends BaseActivity {
     }
 
     private void saveJavaToFile(String classType, String javaCode) {
-        File parentDir = source != null && source.getParentFile() != null ? source.getParentFile() : getFilesDir();
-        File outFile = DexBrowserDecompiler.buildSafeOutputFile(parentDir, classType);
+        File preferredDir = source != null ? source.getParentFile() : null;
+        File fallbackDir = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS);
+        if (fallbackDir == null || (!fallbackDir.exists() && !fallbackDir.mkdirs()) || !fallbackDir.canWrite()) {
+            fallbackDir = getFilesDir();
+        }
+        File targetDir = DexBrowserDecompiler.resolveWritableOutputDir(preferredDir, fallbackDir);
+        File baseFile = DexBrowserDecompiler.buildSafeOutputFile(targetDir, classType);
+        File outFile = io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedFile(baseFile);
         AppExecutors.io().execute(() -> {
             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                 fos.write(javaCode.getBytes(StandardCharsets.UTF_8));
                 AppExecutors.runOnUiIfAlive(this, () ->
-                        Toast.makeText(this, getString(R.string.java_saved_to, outFile.getName()), Toast.LENGTH_LONG).show());
+                        Toast.makeText(this, getString(R.string.java_saved_to, outFile.getAbsolutePath()), Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
             }

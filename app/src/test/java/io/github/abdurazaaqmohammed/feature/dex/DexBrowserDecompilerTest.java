@@ -88,5 +88,16 @@ public class DexBrowserDecompilerTest {
         assertTrue(fallback.contains("package com.browser;"));
         assertTrue(fallback.contains("public class DemoMain"));
         assertTrue(fallback.contains(".method public static greet()"));
+
+        String oversized = "x".repeat(128);
+        String truncated = DexBrowserDecompiler.truncateForPreview(oversized, 32);
+        assertTrue(truncated.startsWith("x".repeat(32)));
+        assertTrue(truncated.contains("Output truncated for UI preview"));
+
+        File missingDir = new File(outDir, "nonexistent");
+        File fallbackDir = new File(outDir, "writable_fallback");
+        File chosen = DexBrowserDecompiler.resolveWritableOutputDir(missingDir, fallbackDir);
+        assertEquals(fallbackDir, chosen);
+        assertTrue(fallbackDir.isDirectory());
     }
 }
