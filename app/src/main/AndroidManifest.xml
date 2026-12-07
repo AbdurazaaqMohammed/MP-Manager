@@ -619,6 +619,10 @@
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
+                android:name="io.github.abdurazaaqmohammed.feature.system.ProcessMonitorActivity"
+                android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
+            <activity
                 android:name="io.github.abdurazaaqmohammed.ui.viewer.PdfViewerActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
