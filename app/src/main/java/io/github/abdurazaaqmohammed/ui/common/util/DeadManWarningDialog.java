@@ -58,8 +58,10 @@ public final class DeadManWarningDialog {
                                              @NonNull DeadManProtectionManager.OperationType op,
                                              @NonNull List<String> targets,
                                              boolean elevatedMode) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity)
-                || !DeadManProtectionManager.isEnabled(activity)) {
+        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
+            return false;
+        }
+        if (!DeadManProtectionManager.isEnabled(activity)) {
             return true;
         }
         DeadManProtectionManager.RiskReport report =
@@ -114,15 +116,18 @@ public final class DeadManWarningDialog {
                                      boolean elevatedMode,
                                      @NonNull Runnable onProceed,
                                      @Nullable Runnable onCancelled) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity)
-                || !DeadManProtectionManager.isEnabled(activity)) {
-            onProceed.run();
+        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
+            if (onCancelled != null) onCancelled.run();
+            return;
+        }
+        if (!DeadManProtectionManager.isEnabled(activity)) {
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
         DeadManProtectionManager.RiskReport report =
                 DeadManProtectionManager.assessFileOperation(op, targets, elevatedMode);
         if (!report.requiresConfirmation) {
-            onProceed.run();
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
         confirmReport(activity, report, activity.getString(R.string.dead_man_proceed), onProceed, onCancelled);
@@ -187,8 +192,12 @@ public final class DeadManWarningDialog {
                                      @NonNull String proceedLabel,
                                      @NonNull Runnable onProceed,
                                      @Nullable Runnable onCancelled) {
-        AppExecutors.runOnUiIfAlive(activity, () ->
-                showOnUi(activity, report, proceedLabel, onProceed, onCancelled));
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            showOnUi(activity, report, proceedLabel, onProceed, onCancelled);
+        } else {
+            new android.os.Handler(Looper.getMainLooper()).post(() ->
+                    showOnUi(activity, report, proceedLabel, onProceed, onCancelled));
+        }
     }
 
     private static void showOnUi(@NonNull Activity activity,
@@ -196,7 +205,10 @@ public final class DeadManWarningDialog {
                                  @NonNull String proceedLabel,
                                  @NonNull Runnable onProceed,
                                  @Nullable Runnable onCancelled) {
-        if (!AppExecutors.isActivityAlive(activity)) return;
+        if (!AppExecutors.isActivityAlive(activity)) {
+            if (onCancelled != null) onCancelled.run();
+            return;
+        }
 
         DeadManProtectionManager.EnvironmentState env = DeadManProtectionManager.inspectEnvironment();
         boolean dfrootBanner = report.dfrootCritical || env.dfrootAtRisk;
@@ -335,7 +347,12 @@ public final class DeadManWarningDialog {
                 }
             };
             timerHolder[0] = timer;
-            dialog.setOnDismissListener(d -> timer.cancel());
+            dialog.setOnDismissListener(d -> {
+                timer.cancel();
+                if (!decided.getAndSet(true) && onCancelled != null) {
+                    onCancelled.run();
+                }
+            });
             timer.start();
             DialogUtil.keepButtonsHorizontal(dialog);
         });

@@ -305,12 +305,18 @@ public final class DeadManProtectionManager {
     public static boolean isCriticalBlockOrBoot(@Nullable String path) {
         Zone zone = classifyZone(path);
         if (zone == Zone.BLOCK_DEVICE || zone == Zone.BOOT_CRITICAL) return true;
+        if (zone == Zone.USER_STORAGE || zone == Zone.TEMP_HARMLESS) return false;
         return path != null && isCriticalBootImage(path);
     }
 
     public static boolean isCriticalBootImage(@Nullable String path) {
         if (path == null) return false;
         String normalized = normalizePath("/", path);
+        if (isUserStoragePath(normalized)
+                || "/data/local/tmp".equals(normalized)
+                || normalized.startsWith("/data/local/tmp/")) {
+            return false;
+        }
         String name = normalized.substring(normalized.lastIndexOf('/') + 1);
         return BOOT_IMAGE_NAME_PATTERN.matcher(name).matches();
     }

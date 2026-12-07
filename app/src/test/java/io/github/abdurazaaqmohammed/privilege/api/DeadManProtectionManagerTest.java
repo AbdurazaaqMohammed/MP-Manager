@@ -32,9 +32,11 @@ public class DeadManProtectionManagerTest {
                 DeadManProtectionManager.classifyZone("/dev/block/bootdevice/by-name/boot_a"));
         assertTrue(DeadManProtectionManager.isProtectedPath("/dev/block/sda1"));
         assertTrue(DeadManProtectionManager.isCriticalBlockOrBoot("/dev/mmcblk0p1"));
-        assertTrue(DeadManProtectionManager.isCriticalBlockOrBoot("/sdcard/Download/boot_a.img"));
-        assertTrue(DeadManProtectionManager.isCriticalBootImage("/sdcard/init_boot.img"));
-        assertTrue(DeadManProtectionManager.isCriticalBootImage("/sdcard/vbmeta_system.img"));
+        assertTrue(DeadManProtectionManager.isCriticalBootImage("/boot/boot_a.img"));
+        assertTrue(DeadManProtectionManager.isCriticalBootImage("/vendor/etc/init_boot.img"));
+        assertFalse(DeadManProtectionManager.isCriticalBlockOrBoot("/sdcard/Download/boot_a.img"));
+        assertFalse(DeadManProtectionManager.isCriticalBootImage("/sdcard/init_boot.img"));
+        assertFalse(DeadManProtectionManager.isCriticalBootImage("/sdcard/vbmeta_system.img"));
 
         // Path traversal escape out of /sdcard into /system is still treated as protected.
         assertTrue(DeadManProtectionManager.isProtectedPath("/sdcard/Download/../../../system/build.prop"));
