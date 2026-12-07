@@ -141,7 +141,7 @@ public final class ProcessMetricsReader {
     }
 
     public static boolean isSystemUid(int uid) {
-        return uid >= 0 && uid < 10000;
+        return uid >= 0 && uid % 100000 < 10000;
     }
 
     public static long readProcVmRssKb(int pid) {
@@ -212,17 +212,19 @@ public final class ProcessMetricsReader {
 
     @NonNull
     private static String readFileText(@NonNull File file, int maxBytes) {
-        if (!file.isFile() || !file.canRead()) return "";
         StringBuilder sb = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            char[] buf = new char[1024];
-            int total = 0;
-            int n;
-            while (total < maxBytes && (n = reader.read(buf)) != -1) {
-                sb.append(buf, 0, n);
-                total += n;
+        try {
+            if (!file.isFile() || !file.canRead()) return "";
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                char[] buf = new char[1024];
+                int total = 0;
+                int n;
+                while (total < maxBytes && (n = reader.read(buf)) != -1) {
+                    sb.append(buf, 0, n);
+                    total += n;
+                }
             }
-        } catch (IOException ignored) {
+        } catch (IOException | SecurityException ignored) {
         }
         return sb.toString();
     }

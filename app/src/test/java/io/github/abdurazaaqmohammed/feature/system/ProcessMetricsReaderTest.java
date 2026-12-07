@@ -61,4 +61,58 @@ public class ProcessMetricsReaderTest {
         assertEquals(1, sysOnly.size());
         assertEquals(1001, sysOnly.get(0).pid);
     }
+
+    @Test
+    public void fallsBackToFreeBuffersAndCachedWhenAvailableIsMissing() {
+        ProcessMetricsReader.MemSummary summary = ProcessMetricsReader.parseMemInfo(
+                "MemTotal: 8192 kB\nMemFree: 1024 kB\nBuffers: 256 kB\n"
+                        + "Cached: 2048 kB\nSwapCached: 4096 kB\n");
+
+        assertEquals(8192L, summary.totalKb);
+        assertEquals(3328L, summary.availableKb);
+        assertEquals(4864L, summary.usedKb);
+    }
+
+    @Test
+    public void clampsUnavailableAndInconsistentMemorySummaries() {
+        ProcessMetricsReader.MemSummary missing = ProcessMetricsReader.parseMemInfo(null);
+        assertEquals(0L, missing.totalKb);
+        assertEquals(0L, missing.availableKb);
+        assertEquals(0L, missing.usedKb);
+
+        ProcessMetricsReader.MemSummary tooMuchAvailable = ProcessMetricsReader.parseMemInfo(
+                "MemTotal: 1024 kB\nMemAvailable: 2048 kB\n");
+        assertEquals(1024L, tooMuchAvailable.availableKb);
+        assertEquals(0L, tooMuchAvailable.usedKb);
+
+        ProcessMetricsReader.MemSummary negative = new ProcessMetricsReader.MemSummary(-1L, -2L);
+        assertEquals(0L, negative.totalKb);
+        assertEquals(0L, negative.availableKb);
+        assertEquals(0L, negative.usedKb);
+    }
+
+    @Test
+    public void toleratesMissingMalformedAndOverflowingProcessFields() {
+        assertEquals(0L, ProcessMetricsReader.parseVmRssKb(null));
+        assertEquals(0L, ProcessMetricsReader.parseVmRssKb("Name: exited\n"));
+        assertEquals(0L, ProcessMetricsReader.parseVmRssKb("VmRSS: unavailable kB\n"));
+        assertEquals(0L, ProcessMetricsReader.parseSmapsPssKb("Pss:\n"));
+        assertEquals(0L, ProcessMetricsReader.parseSmapsPssKb("Pss: 9223372036854775808 kB\n"));
+        assertEquals(-1, ProcessMetricsReader.parseUid(null));
+        assertEquals(-1, ProcessMetricsReader.parseUid("Uid:\n"));
+        assertEquals(-1, ProcessMetricsReader.parseUid("Uid: invalid\n"));
+        assertEquals(-1, ProcessMetricsReader.parseUid("Uid: 2147483648\n"));
+    }
+
+    @Test
+    public void classifiesSystemUidsWithinEachAndroidUser() {
+        assertTrue(ProcessMetricsReader.isSystemUid(0));
+        assertTrue(ProcessMetricsReader.isSystemUid(9999));
+        assertTrue(ProcessMetricsReader.isSystemUid(101000));
+        assertTrue(ProcessMetricsReader.isSystemUid(109999));
+        assertFalse(ProcessMetricsReader.isSystemUid(-1));
+        assertFalse(ProcessMetricsReader.isSystemUid(10000));
+        assertFalse(ProcessMetricsReader.isSystemUid(110000));
+        assertFalse(ProcessMetricsReader.isSystemUid(199999));
+    }
 }

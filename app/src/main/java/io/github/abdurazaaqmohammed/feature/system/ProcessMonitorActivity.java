@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
 import android.app.ActivityManager;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -42,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -52,7 +54,7 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
  * Live RAM & Process Monitor displaying real-time PSS, VmRSS, and Java Heap usage,
- * User/System/All process filters, Root/Shizuku privilege indicators, and force-stop controls.
+ * User/System/Visible process filters, Root/Shizuku privilege indicators, and force-stop controls.
  */
 public class ProcessMonitorActivity extends BaseActivity {
 
@@ -70,7 +72,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     private ProcessMetricsReader.ProcessFilter currentFilter = ProcessMetricsReader.ProcessFilter.ALL;
     private String currentQuery = "";
     private ProcessAdapter adapter;
-    private boolean refreshing;
+    private final AtomicBoolean refreshing = new AtomicBoolean();
 
     private final Runnable autoRefreshTask = new Runnable() {
         @Override
@@ -184,6 +186,12 @@ public class ProcessMonitorActivity extends BaseActivity {
         });
         content.addView(filterGroup);
 
+        TextView visibilityNotice = new TextView(this);
+        visibilityNotice.setText(R.string.process_visibility_notice);
+        visibilityNotice.setTextSize(12f);
+        visibilityNotice.setAlpha(0.75f);
+        content.addView(visibilityNotice);
+
         TextInputLayout searchLayout = new TextInputLayout(this);
         searchLayout.setHint(getString(R.string.search));
         TextInputEditText searchInput = new TextInputEditText(this);
@@ -241,11 +249,10 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     private void updatePrivilegeBadge() {
-        boolean root = PrivilegeManager.Root.isRootAvailable(this);
-        boolean shizuku = PrivilegeManager.Shizuku.ready();
-        if (root) {
+        PrivilegeManager.Backend backend = PrivilegeManager.active(this);
+        if (backend == PrivilegeManager.Backend.ROOT) {
             permissionChip.setText(R.string.process_priv_root);
-        } else if (shizuku) {
+        } else if (backend == PrivilegeManager.Backend.SHIZUKU) {
             permissionChip.setText(R.string.process_priv_shizuku);
         } else {
             permissionChip.setText(R.string.process_priv_standard);
@@ -253,13 +260,18 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     private void refreshProcesses() {
-        if (refreshing) return;
-        refreshing = true;
+        if (!refreshing.compareAndSet(false, true)) return;
         AppExecutors.io().execute(() -> {
             try {
                 ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
                 ActivityManager.MemoryInfo sysMem = new ActivityManager.MemoryInfo();
-                if (am != null) am.getMemoryInfo(sysMem);
+                if (am != null) {
+                    try {
+                        am.getMemoryInfo(sysMem);
+                    } catch (RuntimeException ignored) {
+                        // Restricted or unavailable services fall back to /proc/meminfo.
+                    }
+                }
                 ProcessMetricsReader.MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
                 long totalKb = sysMem.totalMem > 0 ? sysMem.totalMem / 1024L : procMem.totalKb;
                 long availKb = sysMem.availMem > 0 ? sysMem.availMem / 1024L : procMem.availableKb;
@@ -286,7 +298,7 @@ public class ProcessMonitorActivity extends BaseActivity {
                     applyFilter();
                 });
             } finally {
-                refreshing = false;
+                refreshing.set(false);
             }
         });
     }
@@ -294,19 +306,41 @@ public class ProcessMonitorActivity extends BaseActivity {
     @NonNull
     private List<ProcessMetricsReader.ProcessEntry> collectRunningProcesses(@Nullable ActivityManager am) {
         if (am == null) return Collections.emptyList();
-        List<ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
-        if (procs == null || procs.isEmpty()) return Collections.emptyList();
+        List<ActivityManager.RunningAppProcessInfo> running;
+        try {
+            running = am.getRunningAppProcesses();
+        } catch (RuntimeException ignored) {
+            return Collections.emptyList();
+        }
+        if (running == null || running.isEmpty()) return Collections.emptyList();
+
+        List<ActivityManager.RunningAppProcessInfo> procs = new ArrayList<>(running.size());
+        for (ActivityManager.RunningAppProcessInfo info : running) {
+            if (info != null && info.pid > 0) procs.add(info);
+        }
+        if (procs.isEmpty()) return Collections.emptyList();
 
         int[] pids = new int[procs.size()];
         for (int i = 0; i < procs.size(); i++) pids[i] = procs.get(i).pid;
-        Debug.MemoryInfo[] memInfos = am.getProcessMemoryInfo(pids);
+        Debug.MemoryInfo[] memInfos = null;
+        try {
+            memInfos = am.getProcessMemoryInfo(pids);
+        } catch (RuntimeException ignored) {
+            // A process can exit or its memory details can be restricted between reads.
+        }
 
         PackageManager pm = getPackageManager();
         List<ProcessMetricsReader.ProcessEntry> out = new ArrayList<>(procs.size());
         for (int i = 0; i < procs.size(); i++) {
             ActivityManager.RunningAppProcessInfo info = procs.get(i);
+            String processName = info.processName != null ? info.processName : "";
             String pkg = (info.pkgList != null && info.pkgList.length > 0)
-                    ? info.pkgList[0] : info.processName;
+                    ? info.pkgList[0] : null;
+            if (pkg == null || pkg.isEmpty()) {
+                int separator = processName.indexOf(':');
+                pkg = separator >= 0 ? processName.substring(0, separator) : processName;
+            }
+            if (pkg.isEmpty()) continue;
             String label = pkg;
             boolean isSystem = ProcessMetricsReader.isSystemUid(info.uid);
             try {
@@ -315,7 +349,7 @@ public class ProcessMonitorActivity extends BaseActivity {
                 if (cs != null && cs.length() > 0) label = cs.toString();
                 isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                         || ProcessMetricsReader.isSystemUid(info.uid);
-            } catch (PackageManager.NameNotFoundException ignored) {
+            } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
             }
 
             long pssKb = 0L;
@@ -339,7 +373,7 @@ public class ProcessMonitorActivity extends BaseActivity {
             if (vmRssKb <= 0L) vmRssKb = pssKb;
 
             out.add(new ProcessMetricsReader.ProcessEntry(
-                    info.pid, info.uid, info.processName, pkg, label,
+                    info.pid, info.uid, processName, pkg, label,
                     pssKb, vmRssKb, javaHeapKb, isSystem));
         }
         return out;
@@ -352,8 +386,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     private void confirmForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
-        boolean hasPrivilege = PrivilegeManager.Root.isRootAvailable(this)
-                || PrivilegeManager.Shizuku.ready();
+        boolean hasPrivilege = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
         if (!hasPrivilege) {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(entry.displayName)
@@ -362,7 +395,12 @@ public class ProcessMonitorActivity extends BaseActivity {
                     .setPositiveButton(R.string.process_open_app_info, (d, w) -> {
                         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.parse("package:" + entry.packageName));
-                        startActivity(intent);
+                        try {
+                            startActivity(intent);
+                        } catch (ActivityNotFoundException | SecurityException ignored) {
+                            Toast.makeText(this, R.string.process_app_info_unavailable,
+                                    Toast.LENGTH_SHORT).show();
+                        }
                     })
                     .show();
             return;
@@ -377,12 +415,19 @@ public class ProcessMonitorActivity extends BaseActivity {
 
     private void executeForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
         AppExecutors.io().execute(() -> {
-            String cmd = "am force-stop " + ShellQuote.escapeShellArg(entry.packageName)
-                    + " || kill -9 " + entry.pid;
+            // Android reserves 100000 UIDs per user; only stop this entry's profile.
+            String cmd = "am force-stop --user " + (entry.uid / 100000) + " "
+                    + ShellQuote.escapeShellArg(entry.packageName);
             boolean ok = false;
             try {
-                ShellSession.Result res = PrivilegeManager.shell().exec(cmd);
-                ok = res != null && res.success;
+                PrivilegeManager.Backend backend = PrivilegeManager.active(this);
+                if (backend == PrivilegeManager.Backend.ROOT) {
+                    ShellSession.ShellResult res = PrivilegeManager.Root.execute(this, cmd, 15);
+                    ok = res != null && res.isSuccess();
+                } else if (backend == PrivilegeManager.Backend.SHIZUKU) {
+                    ShellSession.Result res = PrivilegeManager.shell().exec(cmd, 15L);
+                    ok = res != null && res.success;
+                }
             } catch (Exception ignored) {
             }
             boolean stopped = ok;
