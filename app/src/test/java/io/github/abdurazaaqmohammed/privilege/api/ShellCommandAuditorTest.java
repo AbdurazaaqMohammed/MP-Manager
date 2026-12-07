@@ -57,6 +57,26 @@ public class ShellCommandAuditorTest {
     }
 
     @Test
+    public void resolvesOriginalSymlinkOperandBeforeParentTraversal() {
+        String original = "/data/local/tmp/pivot/../dm-0";
+        for (String operand : new String[]{original, "pivot/../dm-0"}) {
+            java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+            ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(
+                    "dd if=/dev/zero of=" + operand, "/data/local/tmp", null, path -> {
+                        org.junit.Assert.assertEquals(original, path);
+                        calls.incrementAndGet();
+                        return "/dev/block/dm-0";
+                    });
+            assertTrue(audit.hasDfrootCritical());
+            org.junit.Assert.assertEquals(1, calls.get());
+        }
+        ShellCommandAuditor.AuditResult lexicalBlock = ShellCommandAuditor.audit(
+                "dd of=/dev/block/pivot/../dm-0", "/sdcard", null, path -> "/system/file");
+        assertTrue(lexicalBlock.hasDfrootCritical());
+        assertTrue(lexicalBlock.getDescriptions().toString().contains("raw block device"));
+    }
+
+    @Test
     public void flagsSystemMountAndRemountCommands() {
         assertTrue(ShellCommandAuditor.audit("mount -o remount,rw /system").hasHighRiskFindings());
         assertTrue(ShellCommandAuditor.audit("mount -o rw,remount /").hasDfrootCritical());

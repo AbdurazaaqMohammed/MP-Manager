@@ -249,15 +249,25 @@ public final class DeadManProtectionManager {
 
     @NonNull
     public static Zone classifyZone(@Nullable String rawPath) {
+        return classifyZone(rawPath, SafetyPathResolver::resolve);
+    }
+
+    @NonNull
+    static Zone classifyZone(@Nullable String rawPath, @NonNull SafetyPathResolver.Resolver pathResolver) {
         if (rawPath == null || rawPath.trim().isEmpty()) return Zone.OTHER;
         Zone lexical = classifyLexicalZone(rawPath);
         try {
-            String resolved = SafetyPathResolver.resolve(normalizePath("/", rawPath));
+            String resolved = pathResolver.resolve(absoluteOperand(rawPath));
             Zone canonical = classifyLexicalZone(resolved);
             return zoneRisk(lexical) >= zoneRisk(canonical) ? lexical : canonical;
         } catch (Exception failure) {
             return zoneRisk(lexical) > 0 ? lexical : Zone.SYSTEM;
         }
+    }
+
+    private static String absoluteOperand(String rawPath) {
+        // Keep '..' until the filesystem resolver has followed any preceding symlinks.
+        return rawPath.startsWith("/") ? rawPath : "/" + rawPath;
     }
 
     private static int zoneRisk(Zone zone) {
@@ -431,7 +441,7 @@ public final class DeadManProtectionManager {
             String normalized = normalizePath("/", target);
             Zone lexical = classifyLexicalZone(target);
             try {
-                String resolved = pathResolver.resolve(normalized);
+                String resolved = pathResolver.resolve(absoluteOperand(target));
                 if (resolved == null) throw new java.io.IOException("Path resolution unavailable");
                 String canonical = normalizePath("/", resolved);
                 if (zoneRisk(classifyLexicalZone(canonical)) > zoneRisk(lexical)) normalized = canonical;
