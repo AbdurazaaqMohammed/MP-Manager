@@ -11,6 +11,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.KeyEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ScrollView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -40,6 +42,58 @@ public class ComponentGalleryLegacyInstrumentedTest {
     private Context context;
     private String savedTheme;
     private ComponentGalleryActivity activity;
+
+    @Test
+    public void legacyAccentFallbackKeepsFieldsAndBlackSurfaceReadable() throws Exception {
+        android.content.SharedPreferences prefs = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(instrumentation.getTargetContext());
+        String accent = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
+        boolean hadCustom = prefs.contains(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY);
+        int custom = prefs.getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
+        try {
+            for (boolean customAccent : new boolean[]{false, true}) {
+                close();
+                prefs.edit().putString(ThemeRegistry.ACCENT_PREF_KEY, customAccent ? "custom" : "preset:Red")
+                        .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0xFF00695C).commit();
+                Configuration review = new Configuration();
+                review.fontScale = 1.3f;
+                review.setLocale(new Locale("ar"));
+                instrumentation.runOnMainSync(() -> {
+                    ComponentGalleryActivity.setReviewConfiguration(review);
+                    ThemeRegistry.setCurrentId(context, customAccent ? BuiltInThemes.BLACK_ID : BuiltInThemes.LIGHT_ID);
+                });
+                activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
+                        new Intent(context, ComponentGalleryActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                awaitFrame();
+                int surface = MaterialColors.getColor(activity,
+                        com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+                TextInputLayout field = (TextInputLayout) activity.findTagged("gallery_name");
+                assertTrue("Accented field value is readable", ColorUtils.calculateContrast(
+                        field.getEditText().getCurrentTextColor(), surface) >= 4.5);
+                if (customAccent) assertEquals("Fallback accent preserves black", Color.BLACK, surface);
+                int primary = MaterialColors.getColor(activity,
+                        com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+                int expectedPrimary = android.os.Build.VERSION.SDK_INT < 30
+                        ? (customAccent ? 0xFF00897B : 0xFFC62828)
+                        : MaterialColors.getColorRoles(activity,
+                                customAccent ? 0xFF00695C : 0xFFC62828).getAccent();
+                assertEquals("User accent reaches the gallery through the platform's palette path",
+                        expectedPrimary, primary);
+                assertEquals("Field inherits the accent", primary, MaterialColors.getColor(
+                        field.getContext(), com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
+                capturePages(customAccent ? "custom_black" : "preset_red");
+                reviewOverlays(customAccent ? "custom_black" : "preset_red");
+            }
+        } finally {
+            close();
+            android.content.SharedPreferences.Editor editor = prefs.edit()
+                    .putString(ThemeRegistry.ACCENT_PREF_KEY, accent);
+            if (hadCustom) editor.putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, custom);
+            else editor.remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY);
+            editor.commit();
+        }
+    }
 
     @Before
     public void setUp() {
@@ -91,6 +145,22 @@ public class ComponentGalleryLegacyInstrumentedTest {
                     com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
             assertTrue("Text remains readable", ColorUtils.calculateContrast(text, surface) >= 4.5);
             if (BuiltInThemes.BLACK_ID.equals(theme)) assertEquals(Color.BLACK, surface);
+            if (android.os.Build.VERSION.SDK_INT <= 27 && BuiltInThemes.LIGHT_ID.equals(theme)) {
+                int navigation = activity.getWindow().getNavigationBarColor();
+                if (android.os.Build.VERSION.SDK_INT < 27) {
+                    assertTrue("Legacy navigation bar keeps white system buttons readable",
+                            ColorUtils.calculateContrast(Color.WHITE, navigation) >= 4.5);
+                    if (android.os.Build.VERSION.SDK_INT >= 26) {
+                        assertEquals("Dark legacy bar must retain white navigation icons", 0,
+                                activity.getWindow().getDecorView().getSystemUiVisibility()
+                                        & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    }
+                } else {
+                    assertEquals("API 27 uses the light surface behind dark navigation icons", surface, navigation);
+                    assertTrue("API 27 enables dark navigation icons", (activity.getWindow().getDecorView()
+                            .getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0);
+                }
+            }
 
             TextInputLayout name = (TextInputLayout) activity.findTagged("gallery_name");
             instrumentation.runOnMainSync(() -> name.getEditText().setText("Legacy draft"));
@@ -114,6 +184,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
             save(theme + "_input", true);
             instrumentation.runOnMainSync(dialog::cancel);
             instrumentation.waitForIdleSync();
+            reviewOverlays(theme);
 
             Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
                     ComponentGalleryActivity.class.getName(), null, false);
@@ -146,12 +217,59 @@ public class ComponentGalleryLegacyInstrumentedTest {
         }
     }
 
+    /** Uses the public accessibility window tree, including below WindowInspector's API 29 floor. */
+    private void reviewOverlays(String theme) throws Exception {
+        String draft = activity.captureState().getString("name");
+        for (int sample : new int[]{0, 2, 3, 4}) {
+            instrumentation.runOnMainSync(() -> activity.findTagged("gallery_dialogs").performClick());
+            awaitFrame();
+            AlertDialog picker = activity.lastDialog();
+            instrumentation.runOnMainSync(() -> picker.getListView().performItemClick(
+                    picker.getListView().getChildAt(sample), sample,
+                    picker.getListView().getAdapter().getItemId(sample)));
+            awaitFrame();
+            AlertDialog overlay = activity.lastDialog();
+            assertTrue("Sample opens: " + sample, overlay.isShowing());
+            save(theme + "_overlay_" + sample, true);
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            instrumentation.waitForIdleSync();
+            assertFalse("Back dismisses dummy sample: " + sample, overlay.isShowing());
+            assertEquals("Overlay cancellation preserves draft", draft,
+                    activity.captureState().getString("name"));
+        }
+        View popup = activity.findTagged("gallery_popup");
+        instrumentation.runOnMainSync(() -> popup.requestRectangleOnScreen(
+                new android.graphics.Rect(0, 0, popup.getWidth(), popup.getHeight()), true));
+        awaitFrame();
+        instrumentation.runOnMainSync(popup::performClick);
+        awaitFrame();
+        instrumentation.getUiAutomation().waitForIdle(200, 5000);
+        AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
+        assertNotNull("Popup accessibility window", root);
+        java.util.List<AccessibilityNodeInfo> items = root.findAccessibilityNodeInfosByText("Copy dummy state");
+        assertFalse("Popup exposes its action on legacy APIs", items.isEmpty());
+        save(theme + "_popup", true);
+        AccessibilityNodeInfo action = items.get(0);
+        while (action != null && !action.isClickable()) action = action.getParent();
+        assertNotNull("Popup action is actionable", action);
+        assertTrue("Accessibility click selects the real popup row",
+                action.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        instrumentation.waitForIdleSync();
+        awaitFrame();
+        assertEquals("Popup selection preserves draft", draft, activity.captureState().getString("name"));
+    }
+
     private void save(String name, boolean window) throws Exception {
         Bitmap bitmap;
         if (window) {
             // Wait for accessibility/window events to settle before asking the
             // compositor for dialog outlines, including on slow legacy images.
-            instrumentation.getUiAutomation().waitForIdle(200, 5000);
+            instrumentation.getUiAutomation().waitForIdle(500, 5000);
+            // Window alpha animations can continue without accessibility events.
+            // Wait for the platform's configured transition duration before capture.
+            float scale = android.provider.Settings.Global.getFloat(context.getContentResolver(),
+                    android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, 1f);
+            android.os.SystemClock.sleep(Math.min(2000, Math.round(400 * scale)));
             bitmap = instrumentation.getUiAutomation().takeScreenshot();
             assertNotNull("Compositor screenshot available", bitmap);
         } else {

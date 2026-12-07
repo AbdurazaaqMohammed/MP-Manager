@@ -121,24 +121,79 @@ public class ComponentGalleryInstrumentedTest {
     }
 
     @Test
-    public void keyboardCanToggleFocusedCheckControls() {
+    public void keyboardCanToggleFocusedCheckControls() throws Exception {
         ComponentGalleryActivity screen = open();
+        awaitKeyboardWindow(screen);
+        // Older Instrumentation does not synchronize input transactions when
+        // startActivitySync returns. Enter keyboard mode before choosing a target.
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);
+        instrumentation.waitForIdleSync();
         MaterialCheckBox check = (MaterialCheckBox) screen.findTagged("gallery_checkbox");
         MaterialSwitch toggle = (MaterialSwitch) screen.findTagged("gallery_switch");
         for (android.widget.CompoundButton control : new android.widget.CompoundButton[]{check, toggle}) {
             boolean before = control.isChecked();
+            int[] spaceActions = {0};
             instrumentation.runOnMainSync(() -> {
+                control.setOnKeyListener((v, keyCode, event) -> {
+                    if (keyCode == KeyEvent.KEYCODE_SPACE) {
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) spaceActions[0] |= 1;
+                        if (event.getAction() == KeyEvent.ACTION_UP) spaceActions[0] |= 2;
+                    }
+                    return false;
+                });
                 control.setFocusableInTouchMode(true);
                 assertTrue("Check control accepts keyboard focus", control.requestFocus());
                 control.requestRectangleOnScreen(new Rect(0, 0, control.getWidth(), control.getHeight()), true);
             });
             instrumentation.waitForIdleSync();
+            awaitKeyboardWindow(screen);
+            awaitKeyboardTarget(control);
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Space is delivered to the selected check control", control.hasFocus()));
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_SPACE);
             instrumentation.waitForIdleSync();
-            assertEquals("Space toggles the focused control", !before, control.isChecked());
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Space down and up reach the focused control", 3, spaceActions[0]);
+                assertEquals("Space toggles the focused control", !before, control.isChecked());
+                control.setOnKeyListener(null);
+            });
         }
         assertNotNull("Icon action has a spoken label",
                 screen.findTagged("gallery_icon").getContentDescription());
+    }
+
+    private void awaitKeyboardTarget(View control) {
+        android.view.inputmethod.InputMethodManager input = (android.view.inputmethod.InputMethodManager)
+                control.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        assertNotNull(input);
+        long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+        boolean[] ready = {false};
+        do {
+            // These calls flush the served-view handoff on the UI thread;
+            // otherwise an old editor can consume only Space-down on API 27.
+            instrumentation.runOnMainSync(() -> ready[0] = input.isActive(control)
+                    && !input.isAcceptingText());
+            if (ready[0]) return;
+            android.os.SystemClock.sleep(20);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        assertTrue("Input method has handed keyboard input to the check control", ready[0]);
+    }
+
+    private void awaitKeyboardWindow(ComponentGalleryActivity screen) throws Exception {
+        java.util.concurrent.CountDownLatch frames = new java.util.concurrent.CountDownLatch(1);
+        instrumentation.runOnMainSync(() -> screen.getWindow().getDecorView()
+                .postOnAnimation(() -> screen.getWindow().getDecorView()
+                        .postOnAnimation(frames::countDown)));
+        assertTrue("Gallery draws before key injection",
+                frames.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+        boolean[] focused = {false};
+        do {
+            instrumentation.runOnMainSync(() -> focused[0] = screen.hasWindowFocus());
+            if (focused[0]) break;
+            android.os.SystemClock.sleep(50);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        assertTrue("Gallery window receives injected keys", focused[0]);
     }
 
     @Test

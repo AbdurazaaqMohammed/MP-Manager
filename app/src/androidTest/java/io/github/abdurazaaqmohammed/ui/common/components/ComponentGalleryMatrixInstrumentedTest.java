@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.common.components;
 
 import static org.junit.Assert.*;
 
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiModeManager;
 import android.content.Context;
@@ -12,20 +13,26 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.ParcelFileDescriptor;
+import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.ListView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.ColorUtils;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
@@ -44,11 +51,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 
@@ -114,7 +124,6 @@ public class ComponentGalleryMatrixInstrumentedTest {
                 BuiltInThemes.BLACK_ID}) {
             String name = theme + "_landscape_rtl_large";
             review(name, theme, true, 1.3f, false, true);
-            reviewRemainingOverlays(name);
         }
     }
 
@@ -159,6 +168,70 @@ public class ComponentGalleryMatrixInstrumentedTest {
         assertAccent(0xFF00695C);
     }
 
+    @Test
+    public void registeredPluginHookReachesGalleryAndDialogInput() throws Exception {
+        String id = "gallery_review_plugin";
+        ThemePlugin previous = ThemeRegistry.get(id);
+        AtomicReference<Activity> appliedTo = new AtomicReference<>();
+        ThemePlugin fixture = new ThemePlugin() {
+            @Override public String id() { return id; }
+            @Override public String displayName() { return "Gallery review plugin"; }
+            @Override public int styleRes() { return R.style.Theme_MyApp_Dark; }
+            @Override public int nightMode() { return AppCompatDelegate.MODE_NIGHT_YES; }
+            @Override public void apply(Activity host) {
+                host.getTheme().applyStyle(R.style.ThemeOverlay_Accent_Blue, true);
+                appliedTo.set(host);
+            }
+        };
+        try {
+            instrumentation.runOnMainSync(() -> ThemeRegistry.register(fixture));
+            assertSame(fixture, ThemeRegistry.get(id));
+            review("plugin_blue_dark_rtl_large", id, true, 1.3f, false);
+            assertSame("Plugin hook runs for the gallery activity", activity, appliedTo.get());
+            instrumentation.runOnMainSync(() -> {
+                int primary = 0xFF1565C0; // Existing ThemeOverlay.Accent.Blue palette.
+                assertEquals("Hook palette reaches the activity", primary,
+                        color(activity, com.google.android.material.R.attr.colorPrimary));
+                assertEquals("Gallery controls inherit the plugin palette", primary,
+                        color(activity.findTagged("gallery_apply").getContext(),
+                                com.google.android.material.R.attr.colorPrimary));
+            });
+
+            openSample(1);
+            AlertDialog input = activity.lastDialog();
+            instrumentation.runOnMainSync(() -> {
+                TextInputLayout field = input.getWindow().getDecorView()
+                        .findViewWithTag("gallery_dialog_field");
+                assertNotNull("Builder-context custom input is present", field);
+                assertNotNull(field.getEditText());
+                assertEquals(TextInputLayout.BOX_BACKGROUND_OUTLINE, field.getBoxBackgroundMode());
+                assertEquals("Custom input inherits the hook palette", 0xFF1565C0,
+                        color(field.getContext(), com.google.android.material.R.attr.colorPrimary));
+                assertEquals("Input editor inherits the hook palette", 0xFF1565C0,
+                        color(field.getEditText().getContext(),
+                                com.google.android.material.R.attr.colorPrimary));
+                TypedValue positiveStyle = new TypedValue();
+                assertTrue(field.getContext().getTheme().resolveAttribute(
+                        androidx.appcompat.R.attr.buttonBarPositiveButtonStyle, positiveStyle, true));
+                assertEquals("Custom content also inherits the builder's dialog overlay",
+                        R.style.Widget_MPManager_Dialog_PositiveButton, positiveStyle.resourceId);
+                assertReadable(field.getEditText().getCurrentTextColor(),
+                        color(field.getContext(), com.google.android.material.R.attr.colorSurface));
+            });
+            instrumentation.runOnMainSync(input::cancel);
+            instrumentation.waitForIdleSync();
+        } finally {
+            try {
+                close();
+            } finally {
+                instrumentation.runOnMainSync(() -> {
+                    ThemeRegistry.unregister(id);
+                    if (previous != null) ThemeRegistry.register(previous);
+                });
+            }
+        }
+    }
+
     private void review(String name, String theme, boolean rtl, float fontScale, boolean systemDark)
             throws Exception {
         review(name, theme, rtl, fontScale, systemDark, false);
@@ -181,13 +254,15 @@ public class ComponentGalleryMatrixInstrumentedTest {
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        if (landscape && activity.getResources().getConfiguration().orientation
-                != Configuration.ORIENTATION_LANDSCAPE) {
+        int orientation = landscape ? Configuration.ORIENTATION_LANDSCAPE
+                : Configuration.ORIENTATION_PORTRAIT;
+        if (activity.getResources().getConfiguration().orientation != orientation) {
             Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
                     ComponentGalleryActivity.class.getName(), null, false);
             try {
                 instrumentation.runOnMainSync(() -> activity.setRequestedOrientation(
-                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+                        landscape ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
                 activity = (ComponentGalleryActivity) monitor.waitForActivityWithTimeout(5000);
                 assertNotNull("Rotation recreates the gallery", activity);
                 instrumentation.waitForIdleSync();
@@ -196,17 +271,17 @@ public class ComponentGalleryMatrixInstrumentedTest {
             }
         }
         awaitFrame();
-        if (landscape) {
-            assertEquals(Configuration.ORIENTATION_LANDSCAPE,
-                    activity.getResources().getConfiguration().orientation);
-            assertTrue("Real landscape window", activity.getWindow().getDecorView().getWidth()
-                    > activity.getWindow().getDecorView().getHeight());
-        }
+        assertEquals("Requested window orientation", orientation,
+                activity.getResources().getConfiguration().orientation);
+        View decor = activity.getWindow().getDecorView();
+        assertTrue("Real " + (landscape ? "landscape" : "portrait") + " window", landscape
+                ? decor.getWidth() > decor.getHeight() : decor.getHeight() > decor.getWidth());
         assertEquals(fontScale, activity.getResources().getConfiguration().fontScale, .01f);
         assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR,
                 activity.getWindow().getDecorView().getLayoutDirection());
-        boolean expectedDark = theme.equals(BuiltInThemes.SYSTEM_DEFAULT_ID) ? systemDark
-                : theme.equals(BuiltInThemes.DARK_ID) || theme.equals(BuiltInThemes.BLACK_ID);
+        int nightMode = ThemeRegistry.modeFor(context, theme);
+        boolean expectedDark = nightMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM ? systemDark
+                : nightMode == AppCompatDelegate.MODE_NIGHT_YES;
         if (ThemePacks.active(context) == null) {
             assertEquals("Activity must use the requested day/night configuration", expectedDark,
                     (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -234,22 +309,22 @@ public class ComponentGalleryMatrixInstrumentedTest {
             }
         });
         capturePages(name);
+        captureFieldStates(name);
         instrumentation.runOnMainSync(activity::showInputSample);
         instrumentation.waitForIdleSync();
-        awaitFrame();
         AlertDialog input = activity.lastDialog();
-        save(input.getWindow().getDecorView(), name + "_input");
+        saveDialog(input, name + "_input");
         instrumentation.runOnMainSync(input::cancel);
         instrumentation.waitForIdleSync();
         instrumentation.runOnMainSync(activity::showProgressSample);
         instrumentation.waitForIdleSync();
-        awaitFrame();
         AlertDialog progress = activity.lastDialog();
-        save(progress.getWindow().getDecorView(), name + "_progress");
-        if (landscape) saveScreen(name + "_progress_window");
+        saveDialog(progress, name + "_progress");
         instrumentation.runOnMainSync(() -> progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
         instrumentation.waitForIdleSync();
         assertFalse("Progress sample can be closed", progress.isShowing());
+        reviewRemainingOverlays(name);
+        reviewPopupPalette(name);
     }
 
     private void assertAccent(int seed) {
@@ -263,14 +338,13 @@ public class ComponentGalleryMatrixInstrumentedTest {
     private void reviewRemainingOverlays(String name) throws Exception {
         openSample(0);
         AlertDialog confirm = activity.lastDialog();
-        save(confirm.getWindow().getDecorView(), name + "_confirm");
-        saveScreen(name + "_confirm_window");
+        saveDialog(confirm, name + "_confirm");
         instrumentation.runOnMainSync(confirm::cancel);
         instrumentation.waitForIdleSync();
 
         openSample(2);
         AlertDialog single = activity.lastDialog();
-        save(single.getWindow().getDecorView(), name + "_single");
+        saveDialog(single, name + "_single");
         instrumentation.runOnMainSync(single::cancel);
         instrumentation.waitForIdleSync();
 
@@ -280,7 +354,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         AlertDialog multi = activity.lastDialog();
         clickChoice(multi, 0);
         clickChoice(multi, 1);
-        save(multi.getWindow().getDecorView(), name + "_multi");
+        saveDialog(multi, name + "_multi");
         instrumentation.runOnMainSync(multi::cancel);
         instrumentation.waitForIdleSync();
         assertEquals("Cancel preserves checkbox", checked, activity.captureState().getBoolean("checked"));
@@ -296,6 +370,47 @@ public class ComponentGalleryMatrixInstrumentedTest {
         assertEquals("Apply commits switch", !switched, activity.captureState().getBoolean("switched"));
     }
 
+    /** Palette boundary only; selection, sizing and Back semantics have a dedicated popup test. */
+    private void reviewPopupPalette(String name) throws Exception {
+        instrumentation.runOnMainSync(() -> activity.findTagged("gallery_popup").performClick());
+        instrumentation.waitForIdleSync();
+        try {
+            ListView list = findPopupList(2);
+            assertNotNull("Gallery popup is displayed", list);
+            awaitFrame(list);
+            settleWindowCapture();
+            Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
+            assertNotNull("Rendered popup is available", screenshot);
+            try {
+                instrumentation.runOnMainSync(() -> {
+                    assertTrue("Popup has rendered rows", list.getChildCount() > 0);
+                    int[] location = new int[2];
+                    list.getLocationOnScreen(location);
+                    for (int i = 0; i < list.getChildCount(); i++) {
+                        View row = list.getChildAt(i);
+                        TextView title = row.findViewById(androidx.appcompat.R.id.title);
+                        assertNotNull("Popup title is present", title);
+                        assertTrue("Popup title is visible", title.isShown());
+                        assertEquals("Popup inherits the applied on-surface palette",
+                                color(activity, com.google.android.material.R.attr.colorOnSurface),
+                                title.getCurrentTextColor());
+                        int x = location[0] + list.getWidth() - 3;
+                        int y = location[1] + row.getTop() + row.getHeight() / 2;
+                        assertTrue("Popup surface is on screen", x >= 0 && y >= 0
+                                && x < screenshot.getWidth() && y < screenshot.getHeight());
+                        assertReadable(title.getCurrentTextColor(), screenshot.getPixel(x, y));
+                    }
+                });
+                save(screenshot, name + "_popup_window");
+            } finally {
+                screenshot.recycle();
+            }
+        } finally {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            instrumentation.waitForIdleSync();
+        }
+    }
+
     /** Enter samples through the visible gallery picker, preserving the real wiring. */
     private void openSample(int position) throws Exception {
         instrumentation.runOnMainSync(() -> activity.findTagged("gallery_dialogs").performClick());
@@ -305,19 +420,82 @@ public class ComponentGalleryMatrixInstrumentedTest {
         assertTrue("Sample opens", activity.lastDialog().isShowing());
     }
 
-    private void clickChoice(AlertDialog dialog, int position) {
+    private void clickChoice(AlertDialog dialog, int position) throws Exception {
+        ListView list = dialog.getListView();
+        assertNotNull(list);
+        instrumentation.runOnMainSync(() -> list.setSelection(position));
+        awaitFrame(list);
         instrumentation.runOnMainSync(() -> {
-            ListView list = dialog.getListView();
-            assertNotNull(list);
-            View row = list.getAdapter().getView(position, null, list);
+            View row = list.getChildAt(position - list.getFirstVisiblePosition());
+            assertNotNull("Choice row is displayed", row);
+            assertTrue("Choice row is visible", row.isShown());
             assertTrue(list.performItemClick(row, position, list.getAdapter().getItemId(position)));
         });
         instrumentation.waitForIdleSync();
     }
 
+    private void captureFieldStates(String name) throws Exception {
+        TextInputLayout field = (TextInputLayout) activity.findTagged("gallery_name");
+        TextInputLayout select = (TextInputLayout) activity.findTagged("gallery_select");
+        MaterialAutoCompleteTextView dropdown = (MaterialAutoCompleteTextView) select.getEditText();
+        ScrollView scroll = findView(activity.getWindow().getDecorView(), ScrollView.class);
+        int scrollBefore = scroll.getScrollY();
+        CharSequence errorBefore = field.getError();
+        View focusBefore = activity.getCurrentFocus();
+        try {
+            instrumentation.runOnMainSync(() -> {
+                activity.findTagged("gallery_apply").performClick();
+                assertNotNull("Required field shows its error", field.getError());
+                assertTrue("Invalid input has focus", field.getEditText().hasFocus());
+                field.getEditText().requestRectangleOnScreen(new Rect(0, 0,
+                        field.getEditText().getWidth(), field.getEditText().getHeight()), true);
+            });
+            awaitFrame();
+            saveScreen(name + "_focused_error_window");
+            instrumentation.runOnMainSync(() -> {
+                MpFields.setError(field, errorBefore);
+                dropdown.requestFocus();
+                dropdown.requestRectangleOnScreen(new Rect(0, 0, dropdown.getWidth(), dropdown.getHeight()), true);
+            });
+            awaitFrame();
+            instrumentation.runOnMainSync(dropdown::showDropDown);
+            instrumentation.waitForIdleSync();
+            ListView list = findPopupList(dropdown.getAdapter().getCount());
+            assertNotNull("Real exposed dropdown is displayed", list);
+            awaitFrame(list);
+            instrumentation.runOnMainSync(() -> {
+                View longOption = list.getChildAt(1 - list.getFirstVisiblePosition());
+                assertNotNull("Long dropdown option is displayed", longOption);
+                assertTrue("Long dropdown option is visible", longOption.isShown());
+            });
+            saveScreen(name + "_dropdown_window");
+        } finally {
+            instrumentation.runOnMainSync(() -> {
+                dropdown.dismissDropDown();
+                MpFields.setError(field, errorBefore);
+                if (focusBefore != null) focusBefore.requestFocus();
+                else if (activity.getCurrentFocus() != null) activity.getCurrentFocus().clearFocus();
+                scroll.scrollTo(0, scrollBefore);
+            });
+            awaitFrame();
+        }
+    }
+
+    private ListView findPopupList(int itemCount) {
+        ListView[] found = new ListView[1];
+        instrumentation.runOnMainSync(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                ListView list = findView(root, ListView.class);
+                if (list != null && list.isShown() && list.getAdapter() != null
+                        && list.getAdapter().getCount() == itemCount) found[0] = list;
+            }
+        });
+        return found[0];
+    }
+
     private void capturePages(String name) throws Exception {
         View decor = activity.getWindow().getDecorView();
-        ScrollView scroll = findScroll(decor);
+        ScrollView scroll = findView(decor, ScrollView.class);
         assertNotNull(scroll);
         int page = 0;
         while (true) {
@@ -331,20 +509,31 @@ public class ComponentGalleryMatrixInstrumentedTest {
     }
 
     private void awaitFrame() throws Exception {
+        awaitFrame(activity.getWindow().getDecorView());
+    }
+
+    private void awaitFrame(View view) throws Exception {
         CountDownLatch drawn = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView().postOnAnimation(drawn::countDown)));
+        instrumentation.runOnMainSync(() -> view.postOnAnimation(() -> view.postOnAnimation(drawn::countDown)));
         assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
         instrumentation.waitForIdleSync();
     }
 
+    private void saveDialog(AlertDialog dialog, String name) throws Exception {
+        assertNotNull("Sample dialog is present", dialog);
+        assertTrue("Sample dialog is showing", dialog.isShowing());
+        assertNotNull(dialog.getWindow());
+        View decor = dialog.getWindow().getDecorView();
+        awaitFrame(decor);
+        save(decor, name);
+        saveScreen(name + "_window");
+    }
+
     private void save(View view, String name) throws Exception {
-        File dir = new File(context.getExternalFilesDir(null), "gallery_matrix");
-        assertTrue(dir.isDirectory() || dir.mkdirs());
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
-        instrumentation.runOnMainSync(() -> view.draw(new Canvas(bitmap)));
-        try (FileOutputStream output = new FileOutputStream(new File(dir, name + ".png"))) {
-            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+        try {
+            instrumentation.runOnMainSync(() -> view.draw(new Canvas(bitmap)));
+            save(bitmap, name);
         } finally {
             bitmap.recycle();
         }
@@ -352,14 +541,29 @@ public class ComponentGalleryMatrixInstrumentedTest {
 
     /** Compositor capture also preserves hardware outline clipping around dialogs. */
     private void saveScreen(String name) throws Exception {
+        settleWindowCapture();
         Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull("Rendered screen is available", bitmap);
+        try {
+            save(bitmap, name);
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private void settleWindowCapture() throws Exception {
+        instrumentation.getUiAutomation().waitForIdle(500, 5000);
+        // Window alpha animations can continue without accessibility events.
+        float scale = android.provider.Settings.Global.getFloat(context.getContentResolver(),
+                android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, 1f);
+        android.os.SystemClock.sleep(Math.min(2000, Math.max(0, Math.round(400 * scale))));
+    }
+
+    private void save(Bitmap bitmap, String name) throws Exception {
         File dir = new File(context.getExternalFilesDir(null), "gallery_matrix");
         assertTrue(dir.isDirectory() || dir.mkdirs());
         try (FileOutputStream output = new FileOutputStream(new File(dir, name + ".png"))) {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
-        } finally {
-            bitmap.recycle();
         }
     }
 
@@ -391,12 +595,12 @@ public class ComponentGalleryMatrixInstrumentedTest {
         assertTrue("Normal text contrast >= 4.5:1", ColorUtils.calculateContrast(foreground, background) >= 4.5);
     }
 
-    private static ScrollView findScroll(View view) {
-        if (view instanceof ScrollView) return (ScrollView) view;
+    private static <T extends View> T findView(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                ScrollView found = findScroll(group.getChildAt(i));
+                T found = findView(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

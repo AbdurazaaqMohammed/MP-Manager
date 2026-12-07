@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage, keyboard/accessibility semantics, shared themed popup construction and `MpFeedback` with simple production-message adoption; Phase 3 adds the form and list scaffolds/references (2026-12-06); whole-app migration pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.14 for validation; the gallery matrix gate still applies.
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage, keyboard/accessibility semantics, shared themed popup construction and `MpFeedback` with simple production-message adoption; Phase 3 adds the form and list scaffolds/references (2026-12-06); the gallery gate is accepted and whole-app migration remains pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.16 for validation; TalkBack speech/gesture review and production screen migration remain separate work.
 
 ### First milestone boundary
 
@@ -247,13 +247,13 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - [x] Anchor gallery feedback above sticky actions and check real IME geometry, action visibility and draft preservation on API 36 phone/tablet-size displays in light/dark/black with RTL/large fonts (§8.8).
 - [x] Preserve control names and field label associations in scaffold rows, give field instances unique IDs, and remove the noninteractive badge's keyboard focus stop (§8.9).
 - [x] Verify API 36 keyboard Tab reachability, checkbox/switch Space activation, dropdown Enter/arrow selection and accessibility-node semantics in light/dark/black with RTL and 1.3× fonts (§8.9); TalkBack acceptance remains pending.
-- [ ] Complete the broader gallery gate: remaining older-API combinations, remaining popup/feedback/choice/focus states and accessibility navigation. API 23 built-in RTL/large-font review is recorded in §8.7 and API 36 tablet-size review in §8.8; production RTL opt-in remains a separate decision (§8.5).
+- [x] Complete the gallery gate across the documented boundaries: API 23/26/27 legacy behavior, API 31 palette/night-mode lifecycle, current API 36 gallery behavior, popup/feedback/choice states and service-connected accessibility navigation. API 23 built-in RTL/large-font review is recorded in §8.7 and API 36 tablet-size review in §8.8; production RTL opt-in and TalkBack speech/gesture review remain separate decisions.
 - [x] Build `FormPageScaffold` and publish its debug reference form, with validation, Save/Cancel results and explicit draft restoration (§8.10).
 - [x] Build `ListPageScaffold` and publish its debug reference screen with selection/detail, empty/content states and explicit item/selection/scroll restoration (§8.11).
 
 ### Phase 4 — Incremental migration waves (gated on gallery review)
 
-- [ ] Gate: do not start Wave B until the gallery review above is accepted.
+- [x] Gate accepted: the shared gallery review above is complete; Wave B may start as a separate migration effort.
 - [ ] Wave A: partial — `UiButtons`, `ProfileHelper`, `ThemeDialogs`, shared popup/feedback helpers and `ArchivePasswordPrompt` adoptions done; remaining common utilities pending. Archive password dialog validation is recorded in §8.15.
 - [ ] Wave B: settings screens.
 - [ ] Wave C: file-management dialogs and color branches (`FileIconSpec` decision included here).
@@ -317,6 +317,15 @@ From repository root in this **Windows PowerShell workspace** use `.\gradlew.bat
 
 # Shared anchored popup: rendered contrast, selection and Back dismissal (API 29+):
 .\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryPopupInstrumentedTest"
+
+# Repeatable direct-device gallery gate with isolated APK validation and fresh evidence:
+.\tools\verify-ui-gallery.ps1 -Serial emulator-5554 -Build `
+    -EvidenceDirectory "$env:LOCALAPPDATA\Temp\opencode\gallery-review-new" `
+    -Classes @('ComponentGalleryLegacyInstrumentedTest', 'ComponentGalleryAccessibilityInstrumentedTest')
+# Choose classes for the device/API boundary; Class#method filters are also accepted.
+# The evidence directory must be new or empty. run.txt records APK hashes and the
+# exact runner command; instrumentation.log records results. capture-manifest.txt
+# identifies fresh gallery images under screens (unrelated pulled files may be old).
 ```
 
 - `--tests` above applies to the **JVM unit-test task only**. `connected*AndroidTest` must be filtered with `-Pandroid.testInstrumentationRunnerArguments.class="fully.qualified.TestClass"`.
@@ -498,6 +507,30 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 - Pulled and reviewed all six fresh initial/retry compositor captures and `review.jpg` under `C:\Users\zaqas\AppData\Local\Temp\opencode\ui-theme-password-screens\`. On API 36 phone portrait with Arabic RTL and 1.3× fonts, field labels, retry hints and actions fit and remain readable across light/dark/black; the black page retains its black background beneath the elevated dialog. Captures contain empty fields only. `git diff --check` passed; the verification emulator was stopped after review. The user's existing `.gitignore` edit is excluded from both commits.
 - Scope limits: this adoption does not accept the gallery gate or begin Wave B. Focused validation covers the prompt on a controlled reference host; older APIs, other palettes, TalkBack and end-to-end archive operations remain outside this slice.
 
+### 8.16 Gallery gate closure (2026-12-07)
+
+The gate is a finite shared-component acceptance slice, not every combination of arbitrary palettes, devices and assistive technologies. Its boundaries are minimum SDK (23), the legacy navigation-bar transition (26/27), palette loaders (30), Android 12+ accent handling (31), and current gallery execution (36). Existing accepted API 23, phone/tablet-size, portrait/landscape, RTL and 1.3× evidence above is reused where product behavior is unchanged.
+
+- Extended the minimum-SDK-safe suite with real confirm/single/multi/progress windows and popup selection through the public accessibility window tree, including below API 29. Added preset/custom-accent readability and black-surface cases, plus actual navigation-bar contrast/appearance checks across API 26/27. These checks do not require generated ColorRoles on the older preset fallback path.
+- Extended the matrix's existing System/built-in/accent/palette/colorless-pack cases with portrait choice overlays, focused validation errors, the displayed long-label dropdown and compositor popup contrast. Choice interactions now use displayed rows. A temporary registered `ThemePlugin` checks its apply hook and inherited activity/control/builder-context input palette; registration and preferences are restored. This portable fixture tests the registry hook, separately from the local-pack loader cases; it does not certify arbitrary third-party themes.
+- Added service-connected accessibility navigation through `UiAutomation`: accessibility focus and focus transfer, editor text actions, check/switch activation, virtual slider adjustment, live-region semantics, staged choice/window focus, Back cancellation and reacquiring gallery focus. UiAutomation service flags and touch exploration are restored. This is Android accessibility navigation acceptance; **TalkBack gesture ergonomics and speech are a separate manual follow-up, not a claim made by these tests**.
+- Device-discovered navigation-bar repair: `ThemeRegistry.applySystemBars` now requests dark navigation icons only when the platform supports the light navigation-bar appearance (API 27+). API 26 retains white icons against its deliberately dark legacy bar. Early legacy compositor captures also caught dialog opening fades; capture fixtures now wait for window animation settling before visual review.
+- Device-discovered API 31 palette repair: three dark pack/custom-accent/plugin checks failed because AppCompat changed the activity's night configuration inside `super.onCreate()` and force-reapplied its base style over the already installed overlays. A temporary lifecycle trace established the exact transition: plugin primary `ff1565c0`, night `16`, became base primary `ff76d1ff`, night `32`, during that call on the same Resources. `BaseActivity.attachBaseContext` now selects the saved local mode before AppCompat wraps the context; the palette lifecycle test host mirrors that order. Existing base-style, plugin, accent and font application remain before `super.onCreate`, and the plugin hook runs once. The proof rerun passed **OK (1 test), 26.271s** with primary `ff1565c0` and night `32` unchanged through creation/start/resume. Temporary diagnostics were removed before the settled build.
+- API 27 keyboard fixture: the older `startActivitySync` does not provide the newer input-transaction synchronization. The core keyboard check now waits for frames/window focus, enters keyboard mode with Tab, and verifies the target still has focus before injecting Space. It retains the real Space key event and checked-state inversion assertions; no product key handler or SDK exclusion was added.
+- Added `tools/verify-ui-gallery.ps1`: validates `.editorregression` application/test package IDs before installation, records device/API/runner command and APK SHA256, rejects nonempty evidence directories and runner failures even when adb returns zero, and pulls captures. `capture-manifest.txt` identifies only cleared gallery outputs from the current invocation; unrelated historical files in the pull are not new evidence. PowerShell 5 native stderr handling uses process exit codes for Gradle warnings and successful adb pull progress. See §8.2 for the repeatable command.
+
+Repeat a boundary run from PowerShell (use an already booted emulator):
+
+```powershell
+.\tools\verify-ui-gallery.ps1 -Serial emulator-5554 -EvidenceDirectory "$env:LOCALAPPDATA\Temp\opencode\gallery-gate-repeat" -Build -Classes @('ComponentGalleryAccessibilityInstrumentedTest','ComponentGalleryMatrixInstrumentedTest','ComponentGalleryPopupInstrumentedTest','ComponentGalleryFeedbackInstrumentedTest')
+```
+
+Successful API 31 execution establishes the preferred runtime-loader path, not deliberate loader-failure injection into the DynamicColors fallback. Physical tablet hardware, production RTL opt-in, arbitrary palettes and whole-app screen state remain outside this shared gallery gate and are reviewed with the relevant migration. No settings-screen migration is included in this closure.
+
+- **Final current-APK boundary runs:** the repeatable runner recorded production APK SHA256 `2129F969E3A5BB319BB5D9D41982D94E286B1BA32AB4B427B061F51B6B352657` and current androidTest APK SHA256 `1FAC92A4D93F6A4B53676662F54AC688D1307258F5B93743B01B25D633CF6BA7` in each fresh evidence directory. API 23 (`gallery-gate-final-api23-retry`) passed **2 tests**; API 26 (`gallery-gate-final-api26`) passed **2 tests**; API 27 (`gallery-gate-final-api27-real`) passed **3 tests**, including the repaired keyboard Space-down/up and checked-state assertions; API 31 (`gallery-gate-final-api31`) passed **10 tests** covering matrix, popup, feedback and accessibility; API 36 (`gallery-gate-final-api36`) passed **18 tests** covering the complete current gallery slice. Each runner returned an `OK (...)` marker and exit 0, and each fresh evidence directory passed the package-isolation, capture-manifest and pull checks.
+- Fresh legacy captures are under `gallery-gate-final-api23-retry\\screens`, `gallery-gate-final-api26\\screens` and `gallery-gate-final-api27-real\\screens`; API 31 popup/matrix/feedback captures are under `gallery-gate-final-api31\\screens`; API 36 core gallery captures are under `gallery-gate-final-api36\\screens`. Representative light/dark/black, accent, overlay and popup captures were reviewed after compositor settling. `git diff --check` passed before closure.
+- The gate is accepted for the documented shared-component boundary. TalkBack gesture ergonomics/speech, production-wide RTL opt-in, physical tablet hardware, arbitrary third-party themes and Wave B screen migration remain separate follow-up work.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -532,4 +565,4 @@ adb pull /sdcard/Android/data/io.github.abdurazaaqmohammed.MPManager.editorregre
 | 2026-12-06 | Continued Wave A with `MpFeedback`, explicit footer/real-IME Snackbar routing, Toast fallback and gallery adoption; repaired duplicate keyboard offset found through screenshot review | Isolated lite APK builds and all nine focused API 36 tests passed; nine fresh captures reviewed (§8.13). Production utility adoption and broader gallery gate remain open |
 | 2026-12-06 | Adopted `MpFeedback` in the activity-monitor simple message utility; extended the existing real-IME fixture to exercise the production resource-message entry point | Isolated lite APK builds and the focused API 36 feedback test passed after resetting LatinIME; three new captures reviewed (§8.14). Broader gallery gate remains open |
 | 2026-12-07 | Continued Wave A with the shared archive password prompt: builder-context outlined password field, app-font preservation and shared responsive dialog actions; fixed masking found by device execution. Separately repaired existing merged resource definitions to unblock builds | Isolated lite APK builds and both focused API 36 tests passed; six fresh captures reviewed (§8.15). Broader gallery gate remains open |
-| — | Gallery visual review, remaining waves and final validation | Pending |
+| 2026-12-07 | Closed the shared gallery gate: refreshed API 23/26/27/31/36 boundary runs with the current isolated APKs, repaired the API 27 keyboard fixture, and recorded settled legacy/palette/accessibility evidence | Current-APK runner results passed: 2 + 2 + 3 + 10 + 18 tests; fresh captures reviewed; gate accepted in §8.16. TalkBack/production RTL/Wave B remain separate follow-up work |
