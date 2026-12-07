@@ -242,3 +242,15 @@
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
 # loading. Its stock loader searches bundled JNI libraries and exits on failure.
 -keep class org.videolan.libvlc.LibVLC { private static boolean sLoaded; }
+
+# JADX decompiler & plugin SPI keep rules (prevent R8 from stripping DexInputPlugin / ServiceLoader)
+-keep class jadx.api.plugins.JadxPlugin { *; }
+-keep class * implements jadx.api.plugins.JadxPlugin { *; }
+-keep class * implements jadx.api.plugins.input.JadxInputPlugin { *; }
+-keep class jadx.plugins.input.** { *; }
+-keepclassmembers class * {
+    @jadx.api.plugins.options.* <methods>;
+}
+-dontwarn jadx.**
+-dontwarn com.android.tools.smali.**
+-dontwarn org.slf4j.**
