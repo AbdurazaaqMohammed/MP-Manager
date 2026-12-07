@@ -101,12 +101,11 @@ public class TerminalRunStateTest {
 
     private static Process startChild(String mode) throws Exception {
         String executable = File.separatorChar == '\\' ? "java.exe" : "java";
-        // Gradle loads tests separately from its worker's java.class.path.
-        String testClasses = new File(TerminalRunStateTest.class.getProtectionDomain()
+        // The child uses only JDK classes; avoid Gradle's potentially oversized worker classpath.
+        String testClasses = new File(Child.class.getProtectionDomain()
                 .getCodeSource().getLocation().toURI()).getPath();
-        String classpath = testClasses + File.pathSeparator + System.getProperty("java.class.path");
         return new ProcessBuilder(new File(System.getProperty("java.home"), "bin/" + executable).getPath(),
-                "-cp", classpath, Child.class.getName(), mode).start();
+                "-cp", testClasses, Child.class.getName(), mode).start();
     }
 
     public static class Child {
