@@ -80,7 +80,12 @@ public final class Aapt2Optimizer {
     /** Writes a new unsigned APK beside the input; the input is never overwritten. */
     public static File optimize(Context context, File input, Options options) throws Exception {
         File binary = Aapt2BinaryManager.binary(context);
-        if (binary == null) throw new IOException("AAPT2 is not installed on this device");
+        if (binary == null) {
+            if (Aapt2BinaryManager.is16KbPageDevice()) {
+                throw new IOException("AAPT2 requires a 16KB-aligned binary on 16KB page-size devices");
+            }
+            throw new IOException("AAPT2 is not installed on this device");
+        }
         return optimize(binary, context.getCacheDir(), input, options,
                 Aapt2BinaryManager.mainOffset(context));
     }

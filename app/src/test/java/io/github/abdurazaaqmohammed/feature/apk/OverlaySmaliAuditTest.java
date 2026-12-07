@@ -208,6 +208,27 @@ public class OverlaySmaliAuditTest {
     }
 
     @Test
+    public void advancedDialogRespectsCancelableAndDontShowAgain() {
+        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        o.advanced = true;
+        o.cancelable = false;
+        o.dontShowAgain = true;
+        o.widgets = new ArrayList<>();
+        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        btn.kind = "button";
+        btn.text = "Close";
+        btn.leftDp = 16;
+        btn.topDp = 16;
+        o.widgets.add(btn);
+        String smali = OverlayInjectorUtil.dialogHelperSmali(
+                CLS, o, URL, URLVIEW, NOSHOW, BLINK, DISMISS, new HashMap<>(), null);
+        auditMethod(smali, "advancedDialogRespectsCancelableAndDontShowAgain");
+        assertTrue(smali, smali.contains("AlertDialog$Builder;->setCancelable(Z)"));
+        assertTrue(smali, smali.contains("AlertDialog$Builder;->setNeutralButton("));
+        assertTrue(smali, smali.contains("Don't show again"));
+    }
+
+    @Test
     public void waveRgbBorder() {
         OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
         o.title = "T";

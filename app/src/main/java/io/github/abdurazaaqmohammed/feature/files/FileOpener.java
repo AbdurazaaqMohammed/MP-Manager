@@ -215,6 +215,9 @@ public class FileOpener {
         }
         if (fileName != null && ApkIconHelper.isApkArchiveName(fileName)) {
             if (apkTools != null) {
+                if (zipFile != null && zipEntryPath != null) {
+                    context.noteArchiveParent(file, zipFile, zipEntryPath);
+                }
                 apkTools.showApkInfoDialog(file, fileName);
                 return;
             }
@@ -531,6 +534,9 @@ public class FileOpener {
                     if (!ArchiveBrowseUtil.isBrowsable(readable)) {
                         Extensions.showMessage(context, R.string.not_an_apk);
                         return;
+                    }
+                    if (zipFile != null && zipEntryPath != null) {
+                        context.noteArchiveParent(readable, zipFile, zipEntryPath);
                     }
                     if (apkTools != null) apkTools.showApkInfoDialog(readable, fileName);
                     else openWithDefaultOrDialog(readable, fileName);

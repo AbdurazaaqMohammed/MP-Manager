@@ -211,7 +211,9 @@ public final class FlutterToolsDialog {
 
             AppExecutors.io().execute(() -> {
                 try {
-                    File outApk = new File(apkFile.getParentFile(), apkFile.getName().replace(".apk", "_ssl_unpinned.apk"));
+                    String outName = apkFile.getName().replaceFirst("(?i)\\.apk$", "_ssl_unpinned.apk");
+                    if (outName.equals(apkFile.getName())) outName = apkFile.getName() + "_ssl_unpinned.apk";
+                    File outApk = new File(apkFile.getParentFile(), outName);
                     int patched = FlutterSslPatcher.patchApk(apkFile, outApk, pm);
                     if (patched > 0) {
                         pm.setText(context.getString(R.string.signing, outApk.getName()));

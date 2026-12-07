@@ -1246,6 +1246,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 // Edge-swipe opens bypass openSidebarDrawer(): ensure data here too.
                 try {
+                    sidebar.updateMinimizedProcessesVisibility();
                     ensureSidebarReady();
                 } catch (Exception ignored) {
                 }
@@ -4638,6 +4639,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Right (more-options) drawer; rows are built by RightMenuController. */
     public void refreshRightMenuDrawer() {
         rightMenu.build();
+    }
+
+    /** Refreshes minimized process entry placement/display across both drawers. */
+    public void refreshMinimizedProcessesUi() {
+        refreshRightMenuDrawer();
+        sidebar.updateMinimizedProcessesVisibility();
     }
 
     private void startBatteryMonitor() {
