@@ -248,6 +248,14 @@ public final class ShellCommandAuditor {
                 || zone == PathZone.BOOT_CRITICAL || zone == PathZone.BLOCK_DEVICE;
     }
 
+    private static int pathRisk(@NonNull String path) {
+        return switch (classifyZone(path)) {
+            case BLOCK_DEVICE, BOOT_CRITICAL -> 3;
+            case ROOT, SYSTEM -> 2;
+            default -> isMainUserFolderRoot(path) || KERNEL_TUNABLE_PATTERN.matcher(path).matches() ? 1 : 0;
+        };
+    }
+
     private static boolean isUserStorage(String normalized) {
         return "/sdcard".equals(normalized) || normalized.startsWith("/sdcard/")
                 || "/storage".equals(normalized) || normalized.startsWith("/storage/")
@@ -890,12 +898,11 @@ public final class ShellCommandAuditor {
             if (abs == null) return null;
             String lexical = normalizePath("/", abs);
             try {
-                String resolved = pathResolver.resolve(lexical);
+                // Resolve symlinks before collapsing '..': pivot/.. may leave the lexical parent.
+                String resolved = pathResolver.resolve(abs);
                 if (resolved == null) return isProtectedPath(lexical) ? lexical : null;
                 String canonical = normalizePath("/", resolved);
-                if (isProtectedPath(lexical) && !isProtectedPath(canonical)) return lexical;
-                if (isMainUserFolderRoot(lexical) && !isProtectedPath(canonical)) return lexical;
-                return canonical;
+                return pathRisk(lexical) >= pathRisk(canonical) ? lexical : canonical;
             } catch (Exception failure) {
                 return isProtectedPath(lexical) ? lexical : null;
             }

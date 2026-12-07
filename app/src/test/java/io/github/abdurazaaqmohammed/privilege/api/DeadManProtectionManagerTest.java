@@ -29,6 +29,27 @@ public class DeadManProtectionManagerTest {
     }
 
     @Test
+    public void resolvesOriginalSymlinkOperandBeforeParentTraversal() {
+        String original = "/data/local/tmp/pivot/../dm-0";
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        SafetyPathResolver.Resolver resolver = path -> {
+            assertEquals(original, path);
+            calls.incrementAndGet();
+            return "/dev/block/dm-0";
+        };
+        assertEquals(DeadManProtectionManager.Zone.BLOCK_DEVICE,
+                DeadManProtectionManager.classifyZone(original, resolver));
+        DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
+                DeadManProtectionManager.OperationType.WRITE_OR_MODIFY, java.util.List.of(original), true, resolver);
+        assertTrue(report.requiresConfirmation);
+        assertTrue(report.dfrootCritical);
+        assertTrue(report.targets.contains("/dev/block/dm-0"));
+        assertEquals(2, calls.get());
+        assertEquals(DeadManProtectionManager.Zone.SYSTEM, DeadManProtectionManager.classifyZone(
+                "/system/pivot/../bin", path -> "/sdcard/safe"));
+    }
+
+    @Test
     public void classifiesProtectedSystemPartitionsBootImagesAndBlockDevices() {
         assertTrue(DeadManProtectionManager.isProtectedPath("/"));
         assertTrue(DeadManProtectionManager.isProtectedPath("/system"));
