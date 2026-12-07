@@ -77,6 +77,53 @@ public class ShellCommandAuditorTest {
     }
 
     @Test
+    public void readsActualScriptIdentityAfterSymlinkParentTraversal() {
+        String canonical = "/data/local/tmp/other/payload.sh";
+        for (String cwd : new String[]{"/data/local/tmp", "/system"}) {
+            String original = cwd + "/pivot/../payload.sh";
+            String lexical = cwd + "/payload.sh";
+            for (String operand : new String[]{original, "pivot/../payload.sh"}) {
+                for (String prefix : new String[]{"sh ", "source ", ". ", ""}) {
+                    String command = prefix + operand;
+                    java.util.List<String> reads = new java.util.ArrayList<>();
+                    java.util.concurrent.atomic.AtomicInteger scriptResolutions = new java.util.concurrent.atomic.AtomicInteger();
+                    ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(command, cwd, path -> {
+                        reads.add(path);
+                        if (lexical.equals(path)) return "echo safe";
+                        if (canonical.equals(path) || original.equals(path)) return "rm -rf /system/app";
+                        return null;
+                    }, path -> {
+                        if ("/system/app".equals(path)) return path;
+                        org.junit.Assert.assertEquals(command, original, path);
+                        scriptResolutions.incrementAndGet();
+                        return canonical;
+                    });
+                    assertTrue(command, audit.hasDfrootCritical());
+                    org.junit.Assert.assertEquals(command, java.util.List.of(canonical), reads);
+                    org.junit.Assert.assertEquals(command, 1, scriptResolutions.get());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void unresolvedScriptIdentityWarnsWithoutReadingLexicalFallback() {
+        for (boolean throwsFailure : new boolean[]{false, true}) {
+            ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(
+                    "sh /system/pivot/../payload.sh", "/data/local/tmp", path -> {
+                        org.junit.Assert.fail("Unresolved script identity must not read " + path);
+                        return "echo safe";
+                    }, path -> {
+                        org.junit.Assert.assertEquals("/system/pivot/../payload.sh", path);
+                        if (throwsFailure) throw new java.io.IOException("Cannot resolve script identity");
+                        return null;
+                    });
+            assertTrue(audit.hasHighRiskFindings());
+            assertFalse(audit.hasDfrootCritical());
+        }
+    }
+
+    @Test
     public void flagsSystemMountAndRemountCommands() {
         assertTrue(ShellCommandAuditor.audit("mount -o remount,rw /system").hasHighRiskFindings());
         assertTrue(ShellCommandAuditor.audit("mount -o rw,remount /").hasDfrootCritical());
