@@ -188,8 +188,16 @@
 -keep class org.lsposed.lspatch.** { *; }
 
 # JADX loads input plugins via META-INF/services/jadx.api.plugins.JadxPlugin.
+-keep class jadx.api.plugins.JadxPlugin { *; }
 -keep class * implements jadx.api.plugins.JadxPlugin { *; }
+-keep class * implements jadx.api.plugins.input.JadxInputPlugin { *; }
 -keep class jadx.plugins.input.** { *; }
+-keepclassmembers class * {
+    @jadx.api.plugins.options.* <methods>;
+}
+-dontwarn jadx.**
+-dontwarn com.android.tools.smali.**
+-dontwarn org.slf4j.**
 
 # 9) Signing with the default debug.keystore (desktop JKS) on SDK 24:
 #    MainActivity registers JavaKeyStoreProvider, whose KeyStore.JKS impl
