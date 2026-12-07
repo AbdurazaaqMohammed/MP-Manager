@@ -88,6 +88,7 @@
            android:theme="@style/Theme.MyApp.System"
            android:name="io.github.ratul.topactivity.App"
            android:icon="@mipmap/ic_launcher"
+            android:supportsRtl="true"
            android:label="MP Manager">
         <activity
             android:theme="@style/Theme.MPManager.Splash"
