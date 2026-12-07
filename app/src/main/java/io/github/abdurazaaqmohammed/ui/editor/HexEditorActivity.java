@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1623,7 +1624,12 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        SystemWriteGuard.guardSystemWrite(this, rootOriginalPath, () -> saveChangesRoot(onSaved));
+        boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        if (DeadManWarningDialog.guardSystemWrite(this, rootOriginalPath, needsConfirm,
+                () -> saveChangesRoot(onSaved))) {
+            return;
+        }
+        saveChangesRoot(onSaved);
     }
 
     private boolean hasUnsavedChanges() {

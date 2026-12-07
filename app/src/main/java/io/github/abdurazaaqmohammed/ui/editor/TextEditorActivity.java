@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.appcompat.app.AlertDialog;
@@ -1242,8 +1243,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         // Root-staged tab: confirm before touching key system paths, then
         // write the staged copy locally and push bytes back via su.
         if (tab.file != null && tab.rootOriginalPath != null) {
-            SystemWriteGuard.guardSystemWrite(this, tab.rootOriginalPath,
-                    () -> saveTabTextRoot(tab, text, onDone));
+            boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(tab.rootOriginalPath);
+            if (DeadManWarningDialog.guardSystemWrite(this, tab.rootOriginalPath, needsConfirm,
+                    () -> saveTabTextRoot(tab, text, onDone))) {
+                return;
+            }
+            saveTabTextRoot(tab, text, onDone);
             return;
         }
         // Plain .xml that looks like Android XML: offer to compile as AXML on save.
