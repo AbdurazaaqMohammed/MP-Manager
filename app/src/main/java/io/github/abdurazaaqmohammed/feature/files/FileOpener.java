@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.feature.system.shell.ShellSafetyGateDialog;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 
@@ -1657,10 +1658,24 @@ public class FileOpener {
                 .setNegativeButton(R.string.edit, (dialog, which) ->
                         openTextEditorWithOriginal(readable, original))
                 .setPositiveButton(R.string.command_shell, (dialog, which) -> {
-                    Intent intent = new Intent(context, CommandShellActivity.class);
-                    intent.putExtra("script_path", readable.getAbsolutePath());
-                    intent.putExtra("run_as_root", runAsRootBox != null && runAsRootBox.isChecked());
-                    context.startActivity(intent);
+                    boolean runAsRoot = runAsRootBox != null && runAsRootBox.isChecked();
+                    Runnable launch = () -> {
+                        Intent intent = new Intent(context, CommandShellActivity.class);
+                        intent.putExtra("script_path", readable.getAbsolutePath());
+                        intent.putExtra("run_as_root", runAsRoot);
+                        context.startActivity(intent);
+                    };
+                    AppExecutors.io().execute(() -> {
+                        String cmdAudit = "sh " + readable.getAbsolutePath();
+                        try {
+                            if (readable.isFile() && readable.length() > 0 && readable.length() <= 262144L) {
+                                cmdAudit = new String(java.nio.file.Files.readAllBytes(readable.toPath()),
+                                        java.nio.charset.StandardCharsets.UTF_8);
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        ShellSafetyGateDialog.confirmExecution(context, cmdAudit, launch);
+                    });
                 })
                 .create());
     }
