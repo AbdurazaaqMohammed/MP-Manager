@@ -642,16 +642,19 @@ public final class PartitionDumperDialog {
                     if (acknowledge) content.addView(checkbox);
                     ScrollView scroll = new ScrollView(activity);
                     scroll.addView(content);
+                    List<String> blockTargets = new ArrayList<>(targets.size());
+                    for (PartitionItem item : targets) {
+                        if (item.blockPath != null) blockTargets.add(item.blockPath);
+                    }
                     MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                             .setTitle(R.string.partition_flash_confirm_title).setView(scroll)
                             .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(R.string.partition_flash_btn, (d, w) -> flash(activity, targets, image, sparse, length, modified));
+                            .setPositiveButton(R.string.partition_flash_btn, (d, w) ->
+                                    flash(activity, targets, image, sparse, length, modified));
                     if (sparse) builder.setNeutralButton(R.string.partition_flash_unsparse_to_file, (d, w) -> unsparse(activity, image));
                     AlertDialog dialog = DialogUtil.showHorizontal(builder);
-                    if (acknowledge) {
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-                        checkbox.setOnCheckedChangeListener((button, checked) -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(checked));
-                    }
+                    PartitionSafetyGuard.attachFlashCountdown(
+                            activity, dialog, blockTargets, image, acknowledge ? checkbox : null);
                 });
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {

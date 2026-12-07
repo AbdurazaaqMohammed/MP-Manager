@@ -95,6 +95,13 @@ public final class SystemImageMountManager {
             return;
         }
 
+        performOpenFilesystemImage(context, imageFile, id, pane1);
+    }
+
+    private static void performOpenFilesystemImage(MainActivity context,
+                                                   File imageFile,
+                                                   SystemImageEngine.ImageIdentity id,
+                                                   boolean pane1) {
         ProgressManager pm = new ProgressManager(context, true);
         pm.setText(context.getString(R.string.mounting_image, imageFile.getName()));
         pm.show();
