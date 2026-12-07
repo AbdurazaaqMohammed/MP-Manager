@@ -81,8 +81,16 @@ public class JadxDecompileHelperTest {
                 () -> false);
         assertFalse(full.cancelled);
         assertEquals(2, full.exportedCount);
+        assertEquals(0, full.failedCount);
         assertTrue(paths.contains("com/sample/Alpha.java"));
         assertTrue(paths.contains("com/sample/Beta.java"));
+
+        File partialDir = tempFolder.newFolder("partial_dir");
+        File nested = new File(partialDir, "com/sample/Partial.java");
+        assertTrue(nested.getParentFile().mkdirs());
+        assertTrue(nested.createNewFile());
+        JadxDecompileHelper.deleteRecursively(partialDir);
+        assertFalse(partialDir.exists());
 
         AtomicInteger counter = new AtomicInteger();
         JadxDecompileHelper.BatchResult cancelled = JadxDecompileHelper.decompileAllTo(

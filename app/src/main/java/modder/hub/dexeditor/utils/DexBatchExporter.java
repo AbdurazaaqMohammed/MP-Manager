@@ -129,10 +129,10 @@ public final class DexBatchExporter {
                     }
                 }, null);
             }
-            if (result.totalClasses == 0) {
+            if (result.totalClasses == 0 || result.exportedCount == 0) {
                 //noinspection ResultOfMethodCallIgnored
                 out.delete();
-                throw new IllegalStateException("No classes decompiled into JAR");
+                throw new IllegalStateException("No classes decompiled into JAR (failed: " + result.failedCount + ")");
             }
             return out;
         } finally {

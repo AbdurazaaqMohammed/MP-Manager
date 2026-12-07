@@ -12,9 +12,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,15 +24,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
-import jadx.api.impl.NoOpCodeCache;
-import jadx.api.impl.SimpleCodeWriter;
-import jadx.api.plugins.input.data.ILoadResult;
-import jadx.plugins.input.dex.DexInputPlugin;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Batch JADX decompilation helpers for DEX/APK export.
@@ -91,11 +84,17 @@ public final class JadxDecompileHelper {
     public static final class BatchResult {
         public final int totalClasses;
         public final int exportedCount;
+        public final int failedCount;
         public final boolean cancelled;
 
         public BatchResult(int totalClasses, int exportedCount, boolean cancelled) {
+            this(totalClasses, exportedCount, 0, cancelled);
+        }
+
+        public BatchResult(int totalClasses, int exportedCount, int failedCount, boolean cancelled) {
             this.totalClasses = totalClasses;
             this.exportedCount = exportedCount;
+            this.failedCount = failedCount;
             this.cancelled = cancelled;
         }
     }
@@ -152,6 +151,9 @@ public final class JadxDecompileHelper {
                             pm.setProgress(completed, total);
                         }
                     }, cancelled);
+                    if (result.cancelled || result.totalClasses == 0 || result.exportedCount == 0) {
+                        deleteRecursively(target);
+                    }
                 }
 
                 if (result.cancelled) {
@@ -177,10 +179,7 @@ public final class JadxDecompileHelper {
                     }
                 });
             } catch (Exception | LinkageError e) {
-                if (asZip && target.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    target.delete();
-                }
+                deleteRecursively(target);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (pm != null) pm.dismiss();
                     new ErrorUtil(activity).showError(e);
@@ -199,93 +198,61 @@ public final class JadxDecompileHelper {
             List<JavaClass> classes = decompiler.getClasses();
             int total = classes.size();
             int exported = 0;
+            int failed = 0;
             for (int i = 0; i < total; i++) {
                 if (cancellation != null && cancellation.isCancelled()) {
-                    return new BatchResult(total, exported, true);
+                    return new BatchResult(total, exported, failed, true);
                 }
                 JavaClass cls = classes.get(i);
                 String name = cls.getFullName();
                 if (name == null || name.isEmpty()) continue;
                 String relPath = sanitizeRelativeSourcePath(name);
                 String code;
+                boolean classFailed = false;
                 try {
                     cls.decompile();
                     code = cls.getCode();
                 } catch (Exception | LinkageError e) {
+                    classFailed = true;
                     code = "// Failed to decompile " + name + ": " + e.getMessage() + "\n";
                 }
-                if (code == null || code.isEmpty()) {
+                if (!classFailed && (code == null || code.isEmpty())) {
+                    classFailed = true;
                     code = "// Empty output for " + name + "\n";
                 }
                 consumer.accept(relPath, code, i + 1, total);
-                exported++;
+                if (classFailed) {
+                    failed++;
+                } else {
+                    exported++;
+                }
                 try {
                     cls.unload();
                 } catch (Exception ignored) {
                 }
             }
-            return new BatchResult(total, exported, false);
+            return new BatchResult(total, exported, failed, false);
         } catch (CancellationException e) {
-            return new BatchResult(0, 0, true);
+            return new BatchResult(0, 0, 0, true);
         }
     }
 
     public static JadxDecompiler openDecompiler(List<File> inputFiles) {
-        JadxArgs args = createAndroidSafeArgs(inputFiles);
-        JadxDecompiler decompiler = new JadxDecompiler(args);
-        try {
-            decompiler.load();
-            if (!inputFiles.isEmpty()
-                    && decompiler.getClasses().isEmpty()
-                    && decompiler.getPluginManager().getInputPlugins().isEmpty()) {
-                ILoadResult directLoad = loadDirectDex(inputFiles);
-                if (directLoad != null && !directLoad.isEmpty()) {
-                    closeQuietly(decompiler);
-                    JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                    recovered.addCustomLoad(directLoad);
-                    recovered.load();
-                    return recovered;
-                }
-            }
-            return decompiler;
-        } catch (RuntimeException | LinkageError loadFailure) {
-            closeQuietly(decompiler);
-            ILoadResult directLoad = loadDirectDex(inputFiles);
-            if (directLoad != null && !directLoad.isEmpty()) {
-                JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                try {
-                    recovered.addCustomLoad(directLoad);
-                    recovered.load();
-                    return recovered;
-                } catch (RuntimeException | LinkageError ignored) {
-                    closeQuietly(recovered);
-                }
-            }
-            throw loadFailure;
-        }
+        return JadxLoader.openDecompiler(inputFiles);
     }
 
-    private static JadxArgs createAndroidSafeArgs(List<File> inputFiles) {
-        JadxArgs args = new JadxArgs();
-        args.setInputFiles(new ArrayList<>(inputFiles));
-        args.setSkipResources(true);
-        args.setShowInconsistentCode(true);
-        args.setThreadsCount(1);
-        args.setCodeCache(NoOpCodeCache.INSTANCE);
-        args.setCodeWriterProvider(SimpleCodeWriter::new);
-        return args;
-    }
-
-    private static ILoadResult loadDirectDex(List<File> inputFiles) {
-        try {
-            List<Path> paths = new ArrayList<>(inputFiles.size());
-            for (File f : inputFiles) {
-                if (f != null && f.exists()) paths.add(f.toPath());
+    public static void deleteRecursively(File target) {
+        if (target == null || !target.exists()) return;
+        if (target.isDirectory()) {
+            File[] children = target.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursively(child);
+                }
             }
-            return paths.isEmpty() ? null : new DexInputPlugin().loadFiles(paths);
-        } catch (Throwable ignored) {
-            return null;
         }
+        //noinspection ResultOfMethodCallIgnored
+        target.delete();
     }
 
     public static String sanitizeRelativeSourcePath(String rawClassName) {
@@ -330,13 +297,5 @@ public final class JadxDecompileHelper {
             throw new IOException("Blocked unsafe output path: " + rawRelativePath);
         }
         return resolved;
-    }
-
-    private static void closeQuietly(JadxDecompiler decompiler) {
-        if (decompiler == null) return;
-        try {
-            decompiler.close();
-        } catch (Throwable ignored) {
-        }
     }
 }
