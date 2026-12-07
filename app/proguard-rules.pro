@@ -241,10 +241,7 @@
 -keep class jadx.api.plugins.JadxPlugin { *; }
 -keep class * implements jadx.api.plugins.JadxPlugin { *; }
 -keep class * implements jadx.api.plugins.input.JadxInputPlugin { *; }
--keep class jadx.plugins.input.dex.** { *; }
--keep class jadx.plugins.input.java.** { *; }
--keep class jadx.api.** { *; }
--keep class jadx.core.** { *; }
+-keep class jadx.plugins.input.** { *; }
 -keepclassmembers class * {
     @jadx.api.plugins.options.* <methods>;
 }

@@ -51,17 +51,12 @@ import com.android.tools.smali.smali2.Smali;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 
-import jadx.api.JadxArgs;
+import io.github.abdurazaaqmohammed.feature.dex.JadxLoader;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
-import jadx.api.impl.NoOpCodeCache;
-import jadx.api.impl.SimpleCodeWriter;
-import jadx.api.plugins.input.data.ILoadResult;
-import jadx.plugins.input.dex.DexInputPlugin;
 
 /*
  * Author @developer-krushna
@@ -143,76 +138,11 @@ public class Smali2Java {
     }
 
     public static JadxDecompiler openDecompiler(List<File> inputFiles) {
-        JadxArgs args = createAndroidSafeArgs(inputFiles);
-        JadxDecompiler decompiler = new JadxDecompiler(args);
-        try {
-            decompiler.load();
-            if (!inputFiles.isEmpty()
-                    && decompiler.getClasses().isEmpty()
-                    && decompiler.getPluginManager().getInputPlugins().isEmpty()) {
-                ILoadResult directLoad = loadDirectDex(inputFiles);
-                if (directLoad != null && !directLoad.isEmpty()) {
-                    closeQuietly(decompiler);
-                    JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                    recovered.addCustomLoad(directLoad);
-                    recovered.load();
-                    return recovered;
-                }
-            }
-            return decompiler;
-        } catch (RuntimeException | LinkageError loadFailure) {
-            closeQuietly(decompiler);
-            ILoadResult directLoad = loadDirectDex(inputFiles);
-            if (directLoad != null && !directLoad.isEmpty()) {
-                JadxDecompiler recovered = new JadxDecompiler(createAndroidSafeArgs(Collections.emptyList()));
-                try {
-                    recovered.addCustomLoad(directLoad);
-                    recovered.load();
-                    return recovered;
-                } catch (RuntimeException | LinkageError ignored) {
-                    closeQuietly(recovered);
-                }
-            }
-            throw loadFailure;
-        }
-    }
-
-    private static JadxArgs createAndroidSafeArgs(List<File> inputFiles) {
-        JadxArgs args = new JadxArgs();
-        args.setInputFiles(inputFiles);
-        args.setSkipResources(true);
-        args.setShowInconsistentCode(true);
-        args.setThreadsCount(1);
-        args.setCodeCache(NoOpCodeCache.INSTANCE);
-        args.setCodeWriterProvider(SimpleCodeWriter::new);
-        return args;
-    }
-
-    private static ILoadResult loadDirectDex(List<File> inputFiles) {
-        try {
-            java.util.ArrayList<Path> paths = new java.util.ArrayList<>(inputFiles.size());
-            for (File f : inputFiles) {
-                if (f != null && f.exists()) paths.add(f.toPath());
-            }
-            return paths.isEmpty() ? null : new DexInputPlugin().loadFiles(paths);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        return JadxLoader.openDecompiler(inputFiles);
     }
 
     private static JavaClass findClass(JadxDecompiler decompiler, String classNameOrDesc) {
-        if (classNameOrDesc == null || classNameOrDesc.trim().isEmpty()) return null;
-        String dotName = toDotName(classNameOrDesc);
-        JavaClass found = decompiler.searchJavaClassOrItsParentByOrigFullName(dotName);
-        if (found != null) return found;
-        for (JavaClass cls : decompiler.getClassesWithInners()) {
-            if (dotName.equals(cls.getFullName())
-                    || dotName.equals(cls.getRawName())
-                    || cls.getRawName().endsWith("." + dotName)) {
-                return cls;
-            }
-        }
-        return null;
+        return JadxLoader.findClass(decompiler, classNameOrDesc);
     }
 
     public static String buildPseudoJavaFallback(ClassDef classDef, Throwable cause) {
@@ -279,17 +209,11 @@ public class Smali2Java {
     }
 
     private static String toDotName(String name) {
-        String s = name == null ? "" : name.trim();
-        if (s.startsWith("L") && s.endsWith(";") && s.length() > 2) {
-            s = s.substring(1, s.length() - 1);
-        }
-        return s.replace('/', '.');
+        return JadxLoader.toDotName(name);
     }
 
     private static String toDescriptor(String name) {
-        String s = name == null ? "" : name.trim();
-        if (s.startsWith("L") && s.endsWith(";")) return s;
-        return "L" + s.replace('.', '/') + ";";
+        return JadxLoader.toDescriptor(name);
     }
 
     private static String formatTypeName(String descriptor) {
@@ -322,13 +246,5 @@ public class Smali2Java {
         StringBuilder sb = new StringBuilder(base);
         for (int i = 0; i < arrayDim; i++) sb.append("[]");
         return sb.toString();
-    }
-
-    private static void closeQuietly(JadxDecompiler decompiler) {
-        if (decompiler == null) return;
-        try {
-            decompiler.close();
-        } catch (Throwable ignored) {
-        }
     }
 }
