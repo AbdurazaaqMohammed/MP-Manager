@@ -1195,9 +1195,23 @@ public final class ShellCommandAuditor {
             return name;
         }
 
+        @Nullable
+        private String resolveScriptPath(String rawPath, Env env) {
+            if (rawPath.isEmpty() || rawPath.startsWith("~") || rawPath.contains(UNK)) return null;
+            String absolute = rawPath.startsWith("/") ? rawPath : (env.cwd != null ? env.cwd + "/" + rawPath : null);
+            if (absolute == null) return null;
+            try {
+                // Read the script's resolved identity independently of mutation-target severity.
+                String resolved = pathResolver.resolve(absolute);
+                return resolved == null || !resolved.startsWith("/") ? null : normalizePath("/", resolved);
+            } catch (Exception failure) {
+                return null;
+            }
+        }
+
         private void auditScript(String rawPath, Env env, int depth) {
             if (scriptReader == null) return;
-            String path = rawPath.contains(UNK) ? null : resolvePath(rawPath, env);
+            String path = resolveScriptPath(rawPath, env);
             if (path == null || ++scriptReads > 16) {
                 add(FindingCategory.POWER_OR_KERNEL, false, "Script could not be fully audited (" + rawPath + ")");
                 return;
