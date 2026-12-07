@@ -53,18 +53,7 @@ public final class SettingsPageScaffold {
     @NonNull
     public static SettingsPageScaffold bind(@NonNull Activity activity, @Nullable CharSequence title) {
         int pad = UiButtons.dp(activity, 16);
-
-        // Leave the root transparent: BaseActivity already applied the themed
-        // window/Activity background (including scoped theme-pack wallpaper) on
-        // android.R.id.content. Painting over it here would hide that behavior.
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-
-        MaterialToolbar toolbar = new MaterialToolbar(activity, null,
-                com.google.android.material.R.attr.toolbarStyle);
-        toolbar.setTitle(title != null ? title : "");
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        PageFrame frame = PageFrame.create(activity, title);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
@@ -73,19 +62,11 @@ public final class SettingsPageScaffold {
         content.setPadding(pad, pad / 2, pad, pad);
         scroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        frame.addBody(scroll);
 
         ResponsiveButtonBar actions = UiButtons.createResponsiveBar(activity, false);
-        root.addView(actions, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        activity.setContentView(root);
-        if (title != null && title.length() > 0) {
-            // Announce the page itself when a screen reader enters the window.
-            ViewCompat.setAccessibilityPaneTitle(root, title);
-        }
-        return new SettingsPageScaffold(activity, root, content, actions, toolbar);
+        frame.finish(actions, title);
+        return new SettingsPageScaffold(activity, frame.root(), content, actions, frame.toolbar());
     }
 
     @NonNull
@@ -110,6 +91,16 @@ public final class SettingsPageScaffold {
 
     /** Foreground appropriate to this page's actual {@code colorSurface}. */
     public int onSurfaceColor() {
+        return resolveOnSurfaceColor(activity);
+    }
+
+    /**
+     * Shared on-surface resolver: reads the theme's applied {@code colorSurface}
+     * (falling back to the existing elevated-surface chain) and lets the theme
+     * registry pick a contrast-safe foreground. Reused by the list scaffold so
+     * rows and empty states do not invent a competing color policy.
+     */
+    static int resolveOnSurfaceColor(@NonNull Activity activity) {
         int surface = MaterialColors.getColor(activity,
                 com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
         if (surface == Color.TRANSPARENT) surface = ThemeRegistry.elevatedSurfaceColor(activity);

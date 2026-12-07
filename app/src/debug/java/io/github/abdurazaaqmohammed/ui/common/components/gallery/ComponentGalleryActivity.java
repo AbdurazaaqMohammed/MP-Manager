@@ -55,6 +55,8 @@ public class ComponentGalleryActivity extends BaseActivity {
     };
     /** Stable ID for instrumentation; the item lives in the toolbar overflow. */
     public static final int MENU_FORM_REFERENCE = 0x4D504631;
+    /** Stable ID for instrumentation; the item lives in the toolbar overflow. */
+    public static final int MENU_LIST_REFERENCE = 0x4D504632;
 
     // Debug-only, activity-scoped display fixture (locale/font scale only).
     public static void setReviewConfiguration(@Nullable Configuration configuration) {
@@ -91,7 +93,7 @@ public class ComponentGalleryActivity extends BaseActivity {
             getWindow().getDecorView().setLayoutDirection(ReviewConfiguration.layoutDirection());
         }
         scaffold = SettingsPageScaffold.bind(this, "Component gallery");
-        installFormReferenceMenu();
+        installReferenceMenu();
 
         addTextSection();
         addSelectionSection();
@@ -108,16 +110,23 @@ public class ComponentGalleryActivity extends BaseActivity {
     }
 
     /**
-     * Reference form is reached from the toolbar so the existing footer action
-     * tags/order stay unchanged for current gallery checks.
+     * Reference pages are reached from the toolbar so the existing footer
+     * action tags/order stay unchanged for current gallery checks.
      */
-    private void installFormReferenceMenu() {
+    private void installReferenceMenu() {
         scaffold.toolbar().getMenu().add(Menu.NONE, MENU_FORM_REFERENCE, Menu.NONE,
                         "Open form reference")
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        scaffold.toolbar().getMenu().add(Menu.NONE, MENU_LIST_REFERENCE, Menu.NONE,
+                        "Open list reference")
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         scaffold.toolbar().setOnMenuItemClickListener(item -> {
             if (item.getItemId() == MENU_FORM_REFERENCE) {
                 openFormReference();
+                return true;
+            }
+            if (item.getItemId() == MENU_LIST_REFERENCE) {
+                openListReference();
                 return true;
             }
             return false;
@@ -127,6 +136,11 @@ public class ComponentGalleryActivity extends BaseActivity {
     /** Public so focused instrumentation can verify the launch wiring. */
     public void openFormReference() {
         startActivity(new Intent(this, FormReferenceActivity.class));
+    }
+
+    /** Public so focused instrumentation can verify the launch wiring. */
+    public void openListReference() {
+        startActivity(new Intent(this, ListReferenceActivity.class));
     }
 
     private void addTextSection() {
