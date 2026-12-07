@@ -35,9 +35,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.ratul.topactivity.extensions.ActivityExtensions;
 
 /** Real keyboard/inset review; run on phone and tablet-sized emulator displays. */
 @SdkSuppress(minSdkVersion = 30)
@@ -122,13 +124,15 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             reviewFeedback(theme + "_ime", true);
             // Same keyboard, but no footer to anchor to: the helper must still
             // choose a Snackbar and keep it clear of the keyboard area.
-            reviewFeedbackWithoutFooter(theme + "_ime_no_footer");
+            reviewFeedbackWithoutFooter(theme + "_ime_no_footer", false);
+            reviewFeedbackWithoutFooter(theme + "_monitor_message_ime", true);
             instrumentation.runOnMainSync(() -> controller().hide(WindowInsetsCompat.Type.ime()));
             await(() -> !imeVisible(), "IME closes");
             // Let the previous transient message finish before triggering the next.
             await(() -> activity.findViewById(com.google.android.material.R.id.snackbar_text) == null,
                     "Previous feedback dismissed");
-            reviewToastFallback();
+            reviewToastFallback(false);
+            reviewToastFallback(true);
             reviewFeedback(theme + "_no_ime", false);
             assertEquals("Feedback draft", activity.captureState().getString("name"));
         }
@@ -325,7 +329,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
      * isolation is established by the empty tree before the click plus a
      * different Snackbar view afterwards.
      */
-    private void reviewFeedbackWithoutFooter(String name) throws Exception {
+    private void reviewFeedbackWithoutFooter(String name, boolean monitorMessage) throws Exception {
         // An awaiting-nonnull check would otherwise accept the previous
         // anchored Snackbar that the earlier sample left on screen.
         await(() -> activity.findViewById(com.google.android.material.R.id.snackbar_text) == null,
@@ -335,7 +339,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             assertNull("No Snackbar remains before the unanchored sample",
                     activity.findViewById(com.google.android.material.R.id.snackbar_text));
             activity.scaffold().actions().setVisibility(View.GONE);
-            activity.findTagged("gallery_icon").performClick();
+            showUnanchoredFeedback(monitorMessage);
         });
         await(() -> activity.findViewById(com.google.android.material.R.id.snackbar_text) != null,
                 "Feedback without a footer still appears above the keyboard");
@@ -347,7 +351,8 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             assertTrue("Keyboard visibility is preserved", imeVisible());
             TextView text = feedbackText();
             assertNotSame("Unanchored feedback is a fresh Snackbar view", previous, text);
-            assertEquals("Gallery information", text.getText().toString());
+            assertEquals(monitorMessage ? activity.getString(R.string.checking_for_update)
+                    : "Gallery information", text.getText().toString());
             Rect message = bounds((View) text.getParent());
             View decor = activity.getWindow().getDecorView();
             WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
@@ -373,8 +378,17 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             assertTrue("Feedback stays inside the visible window", message.top >=
                     insets.getInsets(WindowInsetsCompat.Type.systemBars()).top);
             assertFeedbackTextFits(text);
+            lastFeedbackText = text;
         });
         capture(name);
+    }
+
+    private void showUnanchoredFeedback(boolean monitorMessage) {
+        if (monitorMessage) {
+            ActivityExtensions.showMessage(activity, R.string.checking_for_update);
+        } else {
+            activity.findTagged("gallery_icon").performClick();
+        }
     }
 
     /**
@@ -383,11 +397,11 @@ public class ComponentGalleryFeedbackInstrumentedTest {
      * APIs, so the decisive in-app evidence here is that no Snackbar was
      * added and the draft is untouched; the Toast itself is not asserted.
      */
-    private void reviewToastFallback() throws Exception {
+    private void reviewToastFallback(boolean monitorMessage) throws Exception {
         instrumentation.runOnMainSync(() -> {
             activity.scaffold().actions().setVisibility(View.GONE);
             assertFalse("Keyboard is closed for the Toast fallback", imeVisible());
-            activity.findTagged("gallery_icon").performClick();
+            showUnanchoredFeedback(monitorMessage);
         });
         instrumentation.getUiAutomation().waitForIdle(700, 3000);
         awaitFrame();
