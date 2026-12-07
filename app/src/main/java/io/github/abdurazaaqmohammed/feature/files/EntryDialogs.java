@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -217,18 +219,25 @@ public class EntryDialogs {
                             return;
                         }
                         File dest = new File(ogFolder, s);
-                        if (dest.exists() && !RenameHelper.sameFile(file, dest)) {
-                            RenameHelper.askSwapName(context, dialogUtil, file, dest, s, pane1, null);
-                            return;
-                        }
-                        if (RenameHelper.renameFile(context, file, dest)) {
-                            context.refreshPaneAfterChange(pane1, s);
-                            context.flashPaneItem(pane1, s);
-                        } else {
-                            Extensions.showMessage(context,
-                                    context.rss.getString(R.string.failed_to_renamex, fileName),
-                                    FileUtils.describeWriteProblem(context, dest));
-                        }
+                        Runnable executeRename = () -> {
+                            if (dest.exists() && !RenameHelper.sameFile(file, dest)) {
+                                RenameHelper.askSwapName(context, dialogUtil, file, dest, s, pane1, null);
+                                return;
+                            }
+                            if (RenameHelper.renameFile(context, file, dest)) {
+                                context.refreshPaneAfterChange(pane1, s);
+                                context.flashPaneItem(pane1, s);
+                            } else {
+                                Extensions.showMessage(context,
+                                        context.rss.getString(R.string.failed_to_renamex, fileName),
+                                        FileUtils.describeWriteProblem(context, dest));
+                            }
+                        };
+                        DeadManWarningDialog.confirmFileOp(context,
+                                DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
+                                java.util.Arrays.asList(file.getAbsolutePath(), dest.getAbsolutePath()),
+                                PrivilegeManager.Files.fileOpsOn(context),
+                                executeRename);
                     }
                 });
         AlertDialog ad = renameDialog.create();
@@ -439,31 +448,50 @@ public class EntryDialogs {
                     }
                 });
             };
+            Runnable proceedWithAuth = () -> {
+                if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                    wrapper[0] = sw;
+                    doDelete.run();
+                });
+                else doDelete.run();
+            };
             Runnable checkAndRun = () -> {
+                List<String> targetPaths = new ArrayList<>();
                 boolean inKeyDir = false;
-                if (!isInZip && file != null) {
-                    String path = file.getAbsolutePath();
-                    if (PathGuards.isPathInKeyDirectory(path)) {
-                        inKeyDir = true;
+                if (!isInZip) {
+                    if (multi) {
+                        for (int idx : state.selectedPositions()) {
+                            if (idx >= 0 && idx < values.length && values[idx] instanceof File f) {
+                                String p = f.getAbsolutePath();
+                                targetPaths.add(p);
+                                if (PathGuards.isPathInKeyDirectory(p)) inKeyDir = true;
+                            }
+                        }
+                    } else if (file != null) {
+                        String p = file.getAbsolutePath();
+                        targetPaths.add(p);
+                        if (PathGuards.isPathInKeyDirectory(p)) inKeyDir = true;
+                    }
+                }
+                boolean elevatedDelete = PrivilegeManager.Files.fileOpsOn(context);
+                if (!targetPaths.isEmpty() && DeadManProtectionManager.isEnabled(context)) {
+                    DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
+                            DeadManProtectionManager.OperationType.DELETE, targetPaths, elevatedDelete);
+                    if (report.requiresConfirmation) {
+                        DeadManWarningDialog.confirmReport(context, report,
+                                context.getString(R.string.delete), proceedWithAuth, null);
+                        return;
                     }
                 }
                 if (inKeyDir) {
                     new MaterialAlertDialogBuilder(context)
                             .setTitle(R.string.warning_dangerous_directory)
                             .setMessage(R.string.warn_delete_s)
-                            .setPositiveButton(R.string.delete, (d, w) -> {
-                                if (sign[0]) SignWrapper.requireAuth(context, sw -> {
-                                    wrapper[0] = sw;
-                                    doDelete.run();
-                                }); else doDelete.run();
-                            })
+                            .setPositiveButton(R.string.delete, (d, w) -> proceedWithAuth.run())
                             .setNegativeButton(android.R.string.cancel, null)
                             .show();
                 } else {
-                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
-                        wrapper[0] = sw;
-                        doDelete.run();
-                    }); else doDelete.run();
+                    proceedWithAuth.run();
                 }
             };
             checkAndRun.run();
