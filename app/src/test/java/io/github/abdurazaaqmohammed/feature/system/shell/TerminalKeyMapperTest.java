@@ -39,4 +39,29 @@ public class TerminalKeyMapperTest {
         assertArrayEquals(new String[]{"-c", "id"}, TerminalKeyMapper.buildTermuxArguments(" id "));
         assertArrayEquals(new String[]{"-c", "pwd && ls -la"}, TerminalKeyMapper.buildTermuxArguments(""));
     }
+
+    @Test
+    public void appliesStickyCtrlAndAltToEveryNavigationKey() {
+        TerminalKeyMapper.Key[] keys = {TerminalKeyMapper.Key.UP, TerminalKeyMapper.Key.DOWN,
+                TerminalKeyMapper.Key.RIGHT, TerminalKeyMapper.Key.LEFT,
+                TerminalKeyMapper.Key.HOME, TerminalKeyMapper.Key.END,
+                TerminalKeyMapper.Key.PGUP, TerminalKeyMapper.Key.PGDN};
+        String[] prefixes = {"1;", "1;", "1;", "1;", "1;", "1;", "5;", "6;"};
+        String[] suffixes = {"A", "B", "C", "D", "H", "F", "~", "~"};
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals("\u001B[" + prefixes[i] + "5" + suffixes[i],
+                    TerminalKeyMapper.escapeSequenceFor(keys[i], true, false));
+            assertEquals("\u001B[" + prefixes[i] + "3" + suffixes[i],
+                    TerminalKeyMapper.escapeSequenceFor(keys[i], false, true));
+            assertEquals("\u001B[" + prefixes[i] + "7" + suffixes[i],
+                    TerminalKeyMapper.escapeSequenceFor(keys[i], true, true));
+        }
+        assertEquals("\u001B\t", TerminalKeyMapper.escapeSequenceFor(TerminalKeyMapper.Key.TAB, true, true));
+        assertEquals("\u001B\u001B", TerminalKeyMapper.escapeSequenceFor(TerminalKeyMapper.Key.ESC, false, true));
+        assertEquals("\u001B\u0003", TerminalKeyMapper.applyModifiers('c', true, true));
+        assertEquals("\u0003", TerminalKeyMapper.applyModifiers('c', true, false));
+        assertEquals("\u001Bx", TerminalKeyMapper.applyModifiers('x', false, true));
+        assertEquals("x", TerminalKeyMapper.applyModifiers('x', false, false));
+        assertNull(TerminalKeyMapper.applyModifiers('1', true, true));
+    }
 }

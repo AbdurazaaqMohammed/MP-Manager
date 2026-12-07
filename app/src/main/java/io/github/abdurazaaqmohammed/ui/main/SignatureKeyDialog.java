@@ -43,9 +43,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import net.lingala.zip4j.ZipFile;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
-import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -186,7 +184,7 @@ public class SignatureKeyDialog {
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
 
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -412,7 +410,11 @@ public class SignatureKeyDialog {
                 public void onKeyGenerated(KeyStoreMakerDialog.KeyParam keyParam) {
                     String path = null;
                     long newest = -1L;
-                    String[] candidates = {keyParam.bksPath, keyParam.jksPath, keyParam.keyPath};
+                    String[] candidates = {
+                            keyParam.generateBks ? keyParam.bksPath : null,
+                            keyParam.generateJks ? keyParam.jksPath : null,
+                            keyParam.generatePk8 ? keyParam.keyPath : null
+                    };
                     for (String c : candidates) {
                         if (c == null) continue;
                         File f = new File(c);
@@ -421,7 +423,7 @@ public class SignatureKeyDialog {
                             path = c;
                         }
                     }
-                    if (path == null) path = keyParam.jksPath != null ? keyParam.jksPath : keyParam.keyPath;
+                    if (path == null) return;
                     actv.setText(path);
                     prefs.edit().putString("keyPath", path).apply();
                     Extensions.showMessage(activity, activity.getString(R.string.sig_keys_generated, path));
@@ -558,7 +560,7 @@ public class SignatureKeyDialog {
             properties.root = new File(keysDir.getPath());
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -642,7 +644,7 @@ public class SignatureKeyDialog {
         File[] files = dir.listFiles();
         if (files == null) return out;
 
-        List<String> exts = Arrays.asList("jks", "keystore", "p12", "pfx");
+        List<String> exts = Arrays.asList("jks", "bks", "keystore", "p12", "pfx", "pk8", "pem");
         for (File f : files) {
             if (f == null || !f.isFile()) continue;
             String name = f.getName().toLowerCase();

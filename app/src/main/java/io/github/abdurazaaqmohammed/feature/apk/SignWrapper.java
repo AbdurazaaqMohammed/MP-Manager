@@ -29,7 +29,7 @@ import com.android.apksig.ApkSigner;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
-import org.bouncycastle.jcajce.provider.keystore.pkcs12.PKCS12KeyStoreSpi;
+import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -384,21 +384,11 @@ public class SignWrapper {
     }
 
     private ApkSigner.SignerConfig loadKeyStoreConfig(String type) throws Exception {
-        if (type.equals("PKCS12")) {
-            PKCS12KeyStoreSpi.BCPKCS12KeyStore keyStore = new PKCS12KeyStoreSpi.BCPKCS12KeyStore();
-            try (InputStream in = FileUtils.getInputStream(key)) {
-                keyStore.engineLoad(in, password);
-            }
-            String alias = keyStore.engineAliases().nextElement();
-            KeyStore.PrivateKeyEntry entry = (KeyStore.PrivateKeyEntry) keyStore.engineGetEntry(alias, new KeyStore.PasswordProtection(password));
-            return buildSignerConfig(entry.getPrivateKey(), (X509Certificate) keyStore.engineGetCertificate(alias));
-        }
         try (InputStream in = FileUtils.getInputStream(key)) {
-            KeyStore keyStore = KeyStore.getInstance(type);
+            KeyStore keyStore = BouncyCastleKeystoreGenerator.newKeyStore(type);
             keyStore.load(in, password);
-            String alias = keyStore.aliases().nextElement();
-            KeyStore.PrivateKeyEntry entry = (KeyStore.PrivateKeyEntry) keyStore.getEntry(alias, new KeyStore.PasswordProtection(password));
-            return buildSignerConfig(entry.getPrivateKey(), (X509Certificate) keyStore.getCertificate(alias));
+            KeyStore.PrivateKeyEntry entry = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(keyStore, password);
+            return buildSignerConfig(entry.getPrivateKey(), (X509Certificate) entry.getCertificate());
         }
     }
 

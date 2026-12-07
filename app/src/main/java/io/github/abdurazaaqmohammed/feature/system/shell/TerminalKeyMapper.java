@@ -66,6 +66,32 @@ public final class TerminalKeyMapper {
         }
     }
 
+    /** xterm modifiers: Alt adds 2, Ctrl adds 4 to the default modifier value of 1. */
+    @NonNull
+    public static String escapeSequenceFor(@NonNull Key key, boolean ctrl, boolean alt) {
+        if (!ctrl && !alt) return escapeSequenceFor(key);
+        int modifier = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+        switch (key) {
+            case UP: return "\u001B[1;" + modifier + "A";
+            case DOWN: return "\u001B[1;" + modifier + "B";
+            case RIGHT: return "\u001B[1;" + modifier + "C";
+            case LEFT: return "\u001B[1;" + modifier + "D";
+            case HOME: return "\u001B[1;" + modifier + "H";
+            case END: return "\u001B[1;" + modifier + "F";
+            case PGUP: return "\u001B[5;" + modifier + "~";
+            case PGDN: return "\u001B[6;" + modifier + "~";
+            default:
+                String seq = escapeSequenceFor(key);
+                return alt && !seq.isEmpty() ? applyAlt(seq) : seq;
+        }
+    }
+
+    @Nullable
+    public static String applyModifiers(char ch, boolean ctrl, boolean alt) {
+        String seq = ctrl ? applyCtrl(ch) : String.valueOf(ch);
+        return seq != null && alt ? applyAlt(seq) : seq;
+    }
+
     @Nullable
     public static String applyCtrl(char ch) {
         char upper = Character.toUpperCase(ch);

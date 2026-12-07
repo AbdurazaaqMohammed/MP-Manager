@@ -1,5 +1,7 @@
 package mt.signature.generate;
 
+import android.sun.security.provider.JavaKeyStoreProvider;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -29,6 +31,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
+import java.security.Key;
+import java.security.KeyStoreException;
 import java.security.PrivateKey;
 import java.security.Provider;
 import java.security.SecureRandom;
@@ -37,7 +41,7 @@ import java.security.Signature;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.util.Base64;
+import java.util.Enumeration;
 import java.util.Date;
 
 /**
@@ -47,6 +51,7 @@ import java.util.Date;
 public final class BouncyCastleKeystoreGenerator {
 
     private static final Provider BC_PROVIDER = new BouncyCastleProvider();
+    private static final Provider JKS_PROVIDER = new JavaKeyStoreProvider();
 
     public static final class GenerationRequest {
         public int keySize = 2048;
@@ -73,6 +78,18 @@ public final class BouncyCastleKeystoreGenerator {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(BC_PROVIDER);
         }
+    }
+
+    /** Use the bundled implementations even when Android already has a stripped-down BC provider. */
+    @NonNull
+    public static KeyStore newKeyStore(@NonNull String type) throws KeyStoreException {
+        if ("JKS".equals(type)) {
+            return KeyStore.getInstance(type, JKS_PROVIDER);
+        }
+        if ("BKS".equals(type) || "PKCS12".equals(type)) {
+            return KeyStore.getInstance(type, BC_PROVIDER);
+        }
+        return KeyStore.getInstance(type);
     }
 
     public static int validateRsaKeySize(int requestedBits) {
@@ -156,10 +173,15 @@ public final class BouncyCastleKeystoreGenerator {
         try (OutputStream out = new FileOutputStream(pk8File)) {
             out.write(privateKey.getEncoded());
         }
-        String b64 = Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(cert.getEncoded());
-        String pem = "-----BEGIN CERTIFICATE-----\n" + b64 + "\n-----END CERTIFICATE-----\n";
+        // java.util.Base64 requires API 26; the app supports Android 6 (API 23).
+        String b64 = org.bouncycastle.util.encoders.Base64.toBase64String(cert.getEncoded());
+        StringBuilder pem = new StringBuilder("-----BEGIN CERTIFICATE-----\n");
+        for (int i = 0; i < b64.length(); i += 64) {
+            pem.append(b64, i, Math.min(i + 64, b64.length())).append('\n');
+        }
+        pem.append("-----END CERTIFICATE-----\n");
         try (OutputStream out = new FileOutputStream(pemFile)) {
-            out.write(pem.getBytes(StandardCharsets.US_ASCII));
+            out.write(pem.toString().getBytes(StandardCharsets.US_ASCII));
         }
     }
 
@@ -174,7 +196,7 @@ public final class BouncyCastleKeystoreGenerator {
         ensureParent(outFile);
         KeyStore ks = provider != null
                 ? KeyStore.getInstance(storeType, provider)
-                : KeyStore.getInstance(storeType);
+                : newKeyStore(storeType);
         if (outFile.exists() && outFile.length() > 0) {
             try (InputStream in = new FileInputStream(outFile)) {
                 ks.load(in, storePass);
@@ -189,22 +211,46 @@ public final class BouncyCastleKeystoreGenerator {
     }
 
     public static boolean verifyKeystorePassword(@NonNull File keyFile, @NonNull String password) {
-        ensureProviderRegistered();
-        char[] chars = password.toCharArray();
+        return verifyKeystorePassword(keyFile, password, password);
+    }
+
+    public static boolean verifyKeystorePassword(@NonNull File keyFile,
+                                                  @NonNull String storePassword,
+                                                  @NonNull String keyPassword) {
         String[] types = {"PKCS12", "JKS", "BKS"};
         for (String type : types) {
             try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = "BKS".equals(type)
-                        ? KeyStore.getInstance(type, BC_PROVIDER)
-                        : KeyStore.getInstance(type);
-                ks.load(is, chars);
-                if (ks.aliases().hasMoreElements()) {
-                    return true;
-                }
+                KeyStore ks = newKeyStore(type);
+                ks.load(is, storePassword.toCharArray());
+                readPrivateKeyEntry(ks, keyPassword.toCharArray());
+                return true;
             } catch (Exception ignored) {
             }
         }
         return false;
+    }
+
+    /** A readable store or trusted certificate alone cannot be used to sign an APK. */
+    @NonNull
+    public static KeyStore.PrivateKeyEntry readPrivateKeyEntry(@NonNull KeyStore keyStore,
+                                                               @NonNull char[] keyPassword) throws Exception {
+        Exception lastError = null;
+        Enumeration<String> aliases = keyStore.aliases();
+        while (aliases.hasMoreElements()) {
+            String alias = aliases.nextElement();
+            if (!keyStore.isKeyEntry(alias)) continue;
+            try {
+                Key key = keyStore.getKey(alias, keyPassword);
+                Certificate[] chain = keyStore.getCertificateChain(alias);
+                if (key instanceof PrivateKey && chain != null && chain.length > 0
+                        && chain[0] instanceof X509Certificate) {
+                    return new KeyStore.PrivateKeyEntry((PrivateKey) key, chain);
+                }
+            } catch (Exception e) {
+                lastError = e;
+            }
+        }
+        throw new KeyStoreException("No private signing key could be unlocked", lastError);
     }
 
     @NonNull
