@@ -42,7 +42,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.SafetyPathResolver;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.SafetyConfirmation;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -199,17 +201,12 @@ public final class PartitionSafetyGuard {
                                     @NonNull List<String> blockTargets,
                                     @Nullable File imageFile,
                                     @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
-            return;
-        }
-        if (!isEnabled(activity)) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
-            return;
-        }
-        PartitionRisk risk = assessPartitionFlash(
-                blockTargets, imageFile != null ? imageFile.getAbsolutePath() : null);
-        AppExecutors.runOnUiIfAlive(activity, () ->
-                showCountdownDialog(activity, risk, activity.getString(R.string.partition_guard_flash_proceed), onProceed));
+        SafetyConfirmation.start(activity, onProceed, null, confirmation -> {
+            if (!isEnabled(activity)) confirmation.proceed();
+            else showCountdownDialog(activity, assessPartitionFlash(
+                    blockTargets, imageFile != null ? imageFile.getAbsolutePath() : null),
+                    activity.getString(R.string.partition_guard_flash_proceed), confirmation);
+        });
     }
 
     /**
@@ -222,10 +219,11 @@ public final class PartitionSafetyGuard {
                                             @Nullable File imageFile,
                                             @Nullable CheckBox requiredAckCheckbox) {
         if (activity == null || !AppExecutors.isActivityAlive(activity)) {
+            dialog.dismiss();
             return;
         }
         Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (pos == null) return;
+        if (pos == null) { dialog.dismiss(); return; }
 
         if (!isEnabled(activity)) {
             if (requiredAckCheckbox != null) {
@@ -255,9 +253,16 @@ public final class PartitionSafetyGuard {
                     pos.setEnabled(countdownDone[0] && checked));
         }
 
+        final CountDownTimer[] timerHolder = new CountDownTimer[1];
+        SafetyConfirmation.start(activity, () -> { }, null, confirmation -> {
+            confirmation.bindDialog(dialog, () -> {
+                if (timerHolder[0] != null) timerHolder[0].cancel();
+            });
+        });
         CountDownTimer timer = new CountDownTimer(COUNTDOWN_SECONDS * 1000L, 250L) {
             @Override
             public void onTick(long millisUntilFinished) {
+                if (!AppExecutors.isActivityAlive(activity)) { dialog.dismiss(); return; }
                 if (!dialog.isShowing()) return;
                 int secs = Math.max(1, (int) Math.ceil(millisUntilFinished / 1000.0));
                 pos.setText(activity.getString(R.string.partition_guard_wait, secs));
@@ -267,6 +272,7 @@ public final class PartitionSafetyGuard {
 
             @Override
             public void onFinish() {
+                if (!AppExecutors.isActivityAlive(activity)) { dialog.dismiss(); return; }
                 if (!dialog.isShowing()) return;
                 countdownDone[0] = true;
                 pos.setText(readyLabel);
@@ -274,34 +280,41 @@ public final class PartitionSafetyGuard {
                 pos.setEnabled(requiredAckCheckbox == null || requiredAckCheckbox.isChecked());
             }
         };
-        dialog.setOnDismissListener(d -> timer.cancel());
+        timerHolder[0] = timer;
         timer.start();
     }
 
     public static void confirmMount(@Nullable Activity activity,
                                     @Nullable File imageFile,
                                     @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity) || imageFile == null) {
-            return;
-        }
-        if (!isEnabled(activity)) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
-            return;
-        }
-        PartitionRisk risk = assessImageMount(imageFile.getAbsolutePath());
-        if (!risk.requiresCountdown) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
-            return;
-        }
-        AppExecutors.runOnUiIfAlive(activity, () ->
-                showCountdownDialog(activity, risk, activity.getString(R.string.partition_guard_mount_proceed), onProceed));
+        confirmMount(activity, imageFile, onProceed, null);
+    }
+
+    public static void confirmMount(@Nullable Activity activity,
+                                    @Nullable File imageFile,
+                                    @NonNull Runnable onProceed,
+                                    @Nullable Runnable onCancelled) {
+        SafetyConfirmation.start(activity, onProceed, onCancelled, confirmation -> {
+            if (imageFile == null) { confirmation.cancel(); return; }
+            // Even ro ext filesystems may replay their journal and write to the source.
+            PartitionRisk risk = assessImageMount(imageFile.getAbsolutePath());
+            try {
+                PartitionRisk canonical = assessImageMount(SafetyPathResolver.resolve(imageFile.getAbsolutePath()));
+                if (canonical.requiresCountdown) risk = canonical;
+            } catch (Exception failure) {
+                risk = new PartitionRisk(true, true, "Cannot resolve the actual mount source.",
+                        Collections.singletonList(imageFile.getAbsolutePath()));
+            }
+            if (!isEnabled(activity) || !risk.requiresCountdown) confirmation.proceed();
+            else showCountdownDialog(activity, risk,
+                    activity.getString(R.string.partition_guard_mount_proceed), confirmation);
+        });
     }
 
     private static void showCountdownDialog(@NonNull Activity activity,
                                             @NonNull PartitionRisk risk,
                                             @NonNull String proceedLabel,
-                                            @NonNull Runnable onProceed) {
-        if (!AppExecutors.isActivityAlive(activity)) return;
+                                            @NonNull SafetyConfirmation confirmation) {
 
         int pad = dp(activity, 18);
         LinearLayout root = new LinearLayout(activity);
@@ -379,20 +392,26 @@ public final class PartitionSafetyGuard {
                 .setPositiveButton(activity.getString(R.string.partition_guard_wait, COUNTDOWN_SECONDS),
                         (d, w) -> {
                             if (timerHolder[0] != null) timerHolder[0].cancel();
-                            onProceed.run();
+                            confirmation.proceed();
                         })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
                     if (timerHolder[0] != null) timerHolder[0].cancel();
+                    confirmation.cancel();
                 })
                 .create();
 
         dialog.setOnCancelListener(d -> {
             if (timerHolder[0] != null) timerHolder[0].cancel();
+            confirmation.cancel();
         });
 
-        dialog.setOnShowListener(dlg -> {
+        confirmation.bindDialog(dialog, () -> {
+            if (timerHolder[0] != null) timerHolder[0].cancel();
+        });
+
+        dialog.setOnShowListener(dlg -> confirmation.runOnUi(() -> {
             Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (pos == null) return;
+            if (pos == null) { dialog.dismiss(); return; }
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             pos.setTextColor(MaterialColors.getColor(
@@ -416,10 +435,9 @@ public final class PartitionSafetyGuard {
                 }
             };
             timerHolder[0] = timer;
-            dialog.setOnDismissListener(d -> timer.cancel());
             timer.start();
             DialogUtil.keepButtonsHorizontal(dialog);
-        });
+        }));
         dialog.show();
     }
 

@@ -508,14 +508,28 @@ public class FileOperationsHelper {
     private static List<String> collectPlanTargets(Map<Object, File> plan, boolean includeSources) {
         List<String> targets = new ArrayList<>();
         for (Map.Entry<Object, File> entry : plan.entrySet()) {
+            File destination = entry.getValue();
+            if (destination == null) continue;
+            if (entry.getKey() instanceof File source
+                    && io.github.abdurazaaqmohammed.util.io.RenameHelper.sameFile(source, destination)) continue;
             if (includeSources && entry.getKey() instanceof File src) {
                 targets.add(src.getAbsolutePath());
             }
-            if (entry.getValue() != null) {
-                targets.add(entry.getValue().getAbsolutePath());
-            }
+            targets.add(destination.getAbsolutePath());
         }
         return targets;
+    }
+
+    private boolean confirmMoveSources(List<Object> items) {
+        List<String> targets = new ArrayList<>();
+        for (Object item : items) {
+            if (item instanceof File source && !(source instanceof SafFile) && !(source instanceof RemoteFile)) {
+                targets.add(source.getAbsolutePath());
+            }
+        }
+        return DeadManWarningDialog.awaitConfirmFileOp(context,
+                DeadManProtectionManager.OperationType.RENAME_OR_MOVE, targets,
+                PrivilegeManager.Files.fileOpsOn(context));
     }
 
     private boolean moveToDestination(List<Object> items) throws IOException {
@@ -524,16 +538,20 @@ public class FileOperationsHelper {
 
     private boolean moveToDestination(List<Object> items, File destinationFolder) throws IOException {
         if (destinationFolder instanceof RemoteFile remote) {
+            if (!confirmMoveSources(items)) return true;
             context.getNetwork().transferInto(items, remote, true, transferListener());
             return true;
         }
+        if (items.stream().anyMatch(item -> item instanceof SafFile) && !confirmMoveSources(items)) return true;
         if (transferFromSafPane(items, true)) return true;
         RecyclerView.Adapter rvAdapter = ((RecyclerView) context.findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
         if (rvAdapter instanceof FtpFilesArrayAdapter) {
+            if (!confirmMoveSources(items)) return true;
             ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(items);
             return true;
         }
         if (destinationFolder instanceof SafFile) {
+            if (!confirmMoveSources(items)) return true;
             return transferIntoSafPane(items, destinationFolder, true);
         }
         MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) rvAdapter;
@@ -544,6 +562,7 @@ public class FileOperationsHelper {
             return true;
         }
         if (destIsZip) {
+            if (!confirmMoveSources(items)) return true;
             if (!copyToZip(items, destinationFolder, otherPaneAdapter.currentZipPath)) return false;
             for (Object item : items) {
                 if (item instanceof File) ((File) item).delete();

@@ -1240,14 +1240,22 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             Extensions.showMessage(this, getString(R.string.editor_no_file));
             return;
         }
-        // Root-staged tab: confirm before touching key system paths, then
-        // write the staged copy locally and push bytes back via su.
+        if (guardTabWrite(tab, () -> saveTabTextAuthorized(tab, text, onDone))) return;
+        saveTabTextAuthorized(tab, text, onDone);
+    }
+
+    private boolean guardTabWrite(EditorTab tab, Runnable onProceed) {
+        String target = tab.rootOriginalPath != null ? tab.rootOriginalPath
+                : (tab.file != null ? tab.file.getAbsolutePath() : null);
+        boolean needsConfirm = tab.rootOriginalPath != null
+                && PrivilegeManager.Staging.needsWriteConfirm(tab.rootOriginalPath);
+        return DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm, onProceed);
+    }
+
+    /** One approval covers this save's backup, direct write, and elevated retry to the same target. */
+    private void saveTabTextAuthorized(EditorTab tab, String text, Runnable onDone) {
+        if (!AppExecutors.isActivityAlive(this)) return;
         if (tab.file != null && tab.rootOriginalPath != null) {
-            boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(tab.rootOriginalPath);
-            if (DeadManWarningDialog.guardSystemWrite(this, tab.rootOriginalPath, needsConfirm,
-                    () -> saveTabTextRoot(tab, text, onDone))) {
-                return;
-            }
             saveTabTextRoot(tab, text, onDone);
             return;
         }
@@ -1263,7 +1271,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                             UnifiedEditorFragment f = getFragment();
                             if (f != null) f.setAxml(true);
                         }
-                        saveTabText(tab, text, onDone);
+                        saveTabTextAuthorized(tab, text, onDone);
                     })
                     .setNegativeButton(getString(R.string.save_plain), (d, w) -> writeTabText(tab, text, onDone))
                     .setNeutralButton(android.R.string.cancel, (d, w) -> {
@@ -1307,6 +1315,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void doWriteTabText(EditorTab tab, String text, Runnable onDone) {
+        if (!AppExecutors.isActivityAlive(this)) return;
         TextFileEncoding encoding = tab.textEncoding;
         if (!tab.axml && !tab.abx && !canEncode(encoding, text)) return;
         try {
@@ -1340,7 +1349,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      * @return true when the elevated write succeeded
      */
     private boolean handleSaveFailureElevated(EditorTab tab, String text, Runnable onDone, Exception cause) {
-        if (tab.file == null || !PrivilegeManager.Files.fileOpsOn(this)) return false;
+        if (!AppExecutors.isActivityAlive(this) || tab.file == null || !PrivilegeManager.Files.fileOpsOn(this)) return false;
         try {
             File tmp = new File(getCacheDir(), "editor_save_" + System.currentTimeMillis() + ".tmp");
             try (OutputStream os = FileUtils.getOutputStream(tmp)) {
@@ -2076,6 +2085,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     /** Shallow COW snapshot + streaming encoded output: no full-file String or byte array. */
     private void savePlainDocument(EditorTab tab, Content document, Runnable onDone) {
         if (tab.file == null && tab.fileUri == null) { Extensions.showMessage(this, R.string.editor_no_file); return; }
+        if (guardTabWrite(tab, () -> savePlainDocumentAuthorized(tab, document, onDone))) return;
+        savePlainDocumentAuthorized(tab, document, onDone);
+    }
+
+    private void savePlainDocumentAuthorized(EditorTab tab, Content document, Runnable onDone) {
+        if (!AppExecutors.isActivityAlive(this)) return;
         Content snapshot = document.copyTextShallow();
         TextFileEncoding encoding = tab.textEncoding;
         long version = document.getDocumentVersion();
@@ -2084,6 +2099,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         AppExecutors.io().execute(() -> {
             try {
                 // Validate before a provider or FileOutputStream can truncate the file.
+                if (!AppExecutors.isActivityAlive(this)) return;
                 if (!canEncode(encoding, snapshot)) {
                     AppExecutors.runOnUiIfAlive(this, progress::dismiss);
                     return;

@@ -37,6 +37,10 @@ public final class ShellCommandAuditor {
     private static final String UNK = "\u0000UNK\u0000";
     public static final int COUNTDOWN_SECONDS = 5;
 
+    public interface ScriptReader {
+        @Nullable String read(@NonNull String absolutePath) throws Exception;
+    }
+
     public enum FindingCategory {
         MOUNT_SYSTEM,
         RAW_BLOCK_WRITE,
@@ -165,11 +169,25 @@ public final class ShellCommandAuditor {
 
     @NonNull
     public static AuditResult audit(@Nullable String script, @Nullable String initialCwd) {
+        return audit(script, initialCwd, null);
+    }
+
+    /** The reader only reads script text; auditing never executes shell code. */
+    @NonNull
+    public static AuditResult audit(@Nullable String script, @Nullable String initialCwd,
+                                    @Nullable ScriptReader scriptReader) {
+        return audit(script, initialCwd, scriptReader, SafetyPathResolver::resolve);
+    }
+
+    @NonNull
+    public static AuditResult audit(@Nullable String script, @Nullable String initialCwd,
+                                    @Nullable ScriptReader scriptReader,
+                                    @NonNull SafetyPathResolver.Resolver pathResolver) {
         if (script == null || script.trim().isEmpty()) {
             return new AuditResult(Collections.emptyList());
         }
         String[] rawLines = script.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
-        Evaluator evaluator = new Evaluator(Arrays.asList(rawLines));
+        Evaluator evaluator = new Evaluator(Arrays.asList(rawLines), scriptReader, pathResolver);
         String sanitizedCwd = (initialCwd == null || initialCwd.trim().isEmpty())
                 ? null : normalizePath("/", initialCwd);
         evaluator.run(script, new Env(sanitizedCwd, new HashMap<>()), 1, null, 0);
@@ -705,10 +723,18 @@ public final class ShellCommandAuditor {
 
     private static final class Evaluator {
         private final List<String> lines;
+        private final ScriptReader scriptReader;
+        private final SafetyPathResolver.Resolver pathResolver;
+        private int scriptReads;
+        private int scriptChars;
         final List<Finding> findings = new ArrayList<>();
         private int currentLine = 1;
 
-        Evaluator(List<String> lines) { this.lines = lines; }
+        Evaluator(List<String> lines, @Nullable ScriptReader scriptReader, SafetyPathResolver.Resolver pathResolver) {
+            this.lines = lines;
+            this.scriptReader = scriptReader;
+            this.pathResolver = pathResolver;
+        }
 
         private void add(FindingCategory cat, boolean dfroot, String desc) {
             String snippet = (currentLine >= 1 && currentLine <= lines.size())
@@ -861,7 +887,18 @@ public final class ShellCommandAuditor {
             }
             text = cleaned.toString();
             String abs = text.startsWith("/") ? text : (env.cwd != null ? env.cwd + "/" + text : null);
-            return abs == null ? null : normalizePath("/", abs);
+            if (abs == null) return null;
+            String lexical = normalizePath("/", abs);
+            try {
+                String resolved = pathResolver.resolve(lexical);
+                if (resolved == null) return isProtectedPath(lexical) ? lexical : null;
+                String canonical = normalizePath("/", resolved);
+                if (isProtectedPath(lexical) && !isProtectedPath(canonical)) return lexical;
+                if (isMainUserFolderRoot(lexical) && !isProtectedPath(canonical)) return lexical;
+                return canonical;
+            } catch (Exception failure) {
+                return isProtectedPath(lexical) ? lexical : null;
+            }
         }
 
         private void evaluateDeletion(String arg, boolean recursive, Env env) {
@@ -883,7 +920,7 @@ public final class ShellCommandAuditor {
         private void evaluateMutation(String arg, Env env, FindingCategory cat, String label) {
             String path = resolvePath(arg, env);
             if (path == null) {
-                if (arg.contains(UNK)) add(cat, false, label + " dynamic target (" + arg + ")");
+                add(cat, false, label + " unresolved target (" + arg + ")");
                 return;
             }
             PathZone zone = classifyZone(path);
@@ -980,9 +1017,33 @@ public final class ShellCommandAuditor {
             }
 
             if (SHELLS.contains(name)) {
-                int cIdx = args.indexOf("-c");
-                if (cIdx >= 0 && cIdx + 1 < args.size()) runNested(args.get(cIdx + 1), env, saveLine, depth);
-                else if (args.stream().allMatch(a -> a.startsWith("-"))) checkPipedIntoShell(prevCmds, prevNames, env, depth);
+                boolean stdin = false;
+                for (int k = 0; k < args.size(); k++) {
+                    String arg = args.get(k);
+                    if ("--".equals(arg)) {
+                        if (!stdin && k + 1 < args.size()) auditScript(args.get(k + 1), env.copy(), depth);
+                        return name;
+                    }
+                    if ("-".equals(arg)) { stdin = true; continue; }
+                    if (arg.startsWith("-") || arg.startsWith("+")) {
+                        if (arg.startsWith("-") && !arg.startsWith("--") && arg.indexOf('c') > 0) {
+                            if (k + 1 < args.size()) runNested(args.get(k + 1), env, saveLine, depth);
+                            return name;
+                        }
+                        if (arg.startsWith("-") && !arg.startsWith("--") && arg.indexOf('s') > 0) stdin = true;
+                        if ("-o".equals(arg) || "+o".equals(arg) || "-O".equals(arg) || "+O".equals(arg)) k++;
+                        continue;
+                    }
+                    if (!stdin) auditScript(arg, env.copy(), depth);
+                    else checkPipedIntoShell(prevCmds, prevNames, env, depth);
+                    return name;
+                }
+                checkPipedIntoShell(prevCmds, prevNames, env, depth);
+                return name;
+            }
+
+            if ("source".equals(name) || ".".equals(name)) {
+                if (!args.isEmpty()) auditScript(args.get(0), env, depth);
                 return name;
             }
 
@@ -1120,8 +1181,32 @@ public final class ShellCommandAuditor {
                 return name;
             }
 
+            if (raw.startsWith("./") || raw.startsWith("../") || raw.endsWith(".sh")) {
+                auditScript(raw, env.copy(), depth);
+            }
             if (!literalCmd && name.isEmpty()) add(FindingCategory.POWER_OR_KERNEL, false, "Indirect dynamic command");
             return name;
+        }
+
+        private void auditScript(String rawPath, Env env, int depth) {
+            if (scriptReader == null) return;
+            String path = rawPath.contains(UNK) ? null : resolvePath(rawPath, env);
+            if (path == null || ++scriptReads > 16) {
+                add(FindingCategory.POWER_OR_KERNEL, false, "Script could not be fully audited (" + rawPath + ")");
+                return;
+            }
+            try {
+                String body = scriptReader.read(path);
+                if (body == null || (scriptChars += body.length()) > 262144) {
+                    add(FindingCategory.POWER_OR_KERNEL, false, "Script could not be fully read for audit (" + path + ")");
+                    return;
+                }
+                int savedLine = currentLine;
+                run(body, env, savedLine, savedLine, depth + 1);
+                currentLine = savedLine;
+            } catch (Exception failure) {
+                add(FindingCategory.POWER_OR_KERNEL, false, "Script could not be read for audit (" + path + ")");
+            }
         }
 
         private void auditMount(String name, List<String> args, Env env) {
@@ -1145,6 +1230,7 @@ public final class ShellCommandAuditor {
                 if (optValues.contains(op)) continue;
                 lastOperand = op;
                 String resolved = resolvePath(op, env);
+                if (resolved == null) protectedTarget = true;
                 if (resolved != null && isProtectedPath(resolved)) protectedTarget = true;
             }
             if (isRemountRw || protectedTarget || mountAll) {

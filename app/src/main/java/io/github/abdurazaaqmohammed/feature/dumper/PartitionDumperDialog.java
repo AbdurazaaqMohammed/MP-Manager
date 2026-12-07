@@ -649,8 +649,9 @@ public final class PartitionDumperDialog {
                     MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                             .setTitle(R.string.partition_flash_confirm_title).setView(scroll)
                             .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(R.string.partition_flash_btn, (d, w) ->
-                                    flash(activity, targets, image, sparse, length, modified));
+                            .setPositiveButton(R.string.partition_flash_btn, (d, w) -> {
+                                if (alive(activity)) flash(activity, targets, image, sparse, length, modified);
+                            });
                     if (sparse) builder.setNeutralButton(R.string.partition_flash_unsparse_to_file, (d, w) -> unsparse(activity, image));
                     AlertDialog dialog = DialogUtil.showHorizontal(builder);
                     PartitionSafetyGuard.attachFlashCountdown(
@@ -682,7 +683,8 @@ public final class PartitionDumperDialog {
     }
 
     private static void flash(AppCompatActivity activity, List<PartitionItem> targets, File image,
-                              boolean sparse, long length, long modified) {
+                               boolean sparse, long length, long modified) {
+        if (!alive(activity)) return;
         ProgressManager progress = new ProgressManager(activity, false).show();
         progress.setText(activity.getString(R.string.partition_flash_start));
         AppExecutors.io().execute(() -> {
@@ -692,6 +694,7 @@ public final class PartitionDumperDialog {
                 if (image.length() != length || image.lastModified() != modified)
                     throw new IOException(activity.getString(R.string.partition_image_changed));
                 for (PartitionItem target : targets) {
+                    if (!alive(activity)) return;
                     Process process = root("dd of=" + ShellQuote.escapeShellArg(target.blockPath) + " bs=1048576 conv=fsync");
                     try {
                         StringBuilder errors = new StringBuilder();

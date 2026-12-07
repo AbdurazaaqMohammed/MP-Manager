@@ -10,7 +10,6 @@ package io.github.abdurazaaqmohammed.feature.system.shell;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,7 +23,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -36,7 +34,9 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.ShellCommandAuditor;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.SafetyConfirmation;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -44,9 +44,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * shell commands or scripts flagged by {@link ShellCommandAuditor}.
  */
 public final class ShellSafetyGateDialog {
-
-    private static final String PREF_DEAD_MAN_ENABLED = "dead_man_protection_enabled";
-    private static final String PREF_SCRIPT_AUDIT_ENABLED = "dead_man_script_audit_enabled";
 
     private ShellSafetyGateDialog() {
     }
@@ -61,34 +58,42 @@ public final class ShellSafetyGateDialog {
                                         @Nullable String commandOrScript,
                                         @Nullable String cwd,
                                         @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
-            return;
-        }
-        if (!isGuardActive(activity)) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
-            return;
-        }
-        AppExecutors.io().execute(() -> {
-            String enriched = enrichWithTargetScriptBody(commandOrScript);
-            ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(enriched, cwd);
-            if (!audit.hasHighRiskFindings()) {
-                AppExecutors.runOnUiIfAlive(activity, onProceed);
+        confirmExecution(activity, commandOrScript, cwd, onProceed, null);
+    }
+
+    public static void confirmExecution(@Nullable Activity activity,
+                                        @Nullable String commandOrScript,
+                                        @Nullable String cwd,
+                                        @NonNull Runnable onProceed,
+                                        @Nullable Runnable onCancelled) {
+        SafetyConfirmation.start(activity, onProceed, onCancelled, confirmation -> {
+            if (!isGuardActive(activity)) {
+                confirmation.proceed();
                 return;
             }
-            AppExecutors.runOnUiIfAlive(activity, () -> showCountdownDialog(activity, audit, onProceed));
+            AppExecutors.io().execute(() -> {
+                try {
+                    ShellCommandAuditor.AuditResult audit = ShellCommandAuditor.audit(
+                            commandOrScript, cwd, ShellSafetyGateDialog::readScript);
+                    confirmation.runOnUi(() -> {
+                        if (audit.hasHighRiskFindings()) showCountdownDialog(activity, audit, confirmation);
+                        else confirmation.proceed();
+                    });
+                } catch (RuntimeException failure) {
+                    confirmation.runOnUi(confirmation::cancel);
+                }
+            });
         });
     }
 
     private static boolean isGuardActive(@NonNull Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean(PREF_DEAD_MAN_ENABLED, true)
-                && prefs.getBoolean(PREF_SCRIPT_AUDIT_ENABLED, true);
+        return DeadManProtectionManager.isEnabled(context)
+                && DeadManProtectionManager.isScriptAuditEnabled(context);
     }
 
     private static void showCountdownDialog(@NonNull Activity activity,
                                             @NonNull ShellCommandAuditor.AuditResult audit,
-                                            @NonNull Runnable onProceed) {
-        if (!AppExecutors.isActivityAlive(activity)) return;
+                                            @NonNull SafetyConfirmation confirmation) {
 
         int pad = dp(activity, 18);
         LinearLayout container = new LinearLayout(activity);
@@ -178,20 +183,26 @@ public final class ShellSafetyGateDialog {
                 .setPositiveButton(activity.getString(R.string.shell_guard_wait, ShellCommandAuditor.COUNTDOWN_SECONDS),
                         (d, w) -> {
                             if (timerHolder[0] != null) timerHolder[0].cancel();
-                            onProceed.run();
+                            confirmation.proceed();
                         })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
                     if (timerHolder[0] != null) timerHolder[0].cancel();
+                    confirmation.cancel();
                 })
                 .create();
 
         dialog.setOnCancelListener(d -> {
             if (timerHolder[0] != null) timerHolder[0].cancel();
+            confirmation.cancel();
         });
 
-        dialog.setOnShowListener(dlg -> {
+        confirmation.bindDialog(dialog, () -> {
+            if (timerHolder[0] != null) timerHolder[0].cancel();
+        });
+
+        dialog.setOnShowListener(dlg -> confirmation.runOnUi(() -> {
             Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (pos == null) return;
+            if (pos == null) { dialog.dismiss(); return; }
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             pos.setTextColor(MaterialColors.getColor(
@@ -215,45 +226,27 @@ public final class ShellSafetyGateDialog {
                 }
             };
             timerHolder[0] = timer;
-            dialog.setOnDismissListener(d -> timer.cancel());
             timer.start();
             DialogUtil.keepButtonsHorizontal(dialog);
-        });
+        }));
         dialog.show();
     }
 
     @Nullable
-    private static String enrichWithTargetScriptBody(@Nullable String commandOrScript) {
-        if (commandOrScript == null) return null;
-        String trimmed = commandOrScript.trim();
-        if (trimmed.isEmpty() || trimmed.contains("\n")) return commandOrScript;
-        String[] parts = trimmed.split("\\s+", 2);
-        if (parts.length == 2) {
-            String cmd = parts[0];
-            if ("sh".equals(cmd) || "ash".equals(cmd) || "bash".equals(cmd)
-                    || "mksh".equals(cmd) || "dash".equals(cmd) || ".".equals(cmd)) {
-                String path = unquoteSingleArg(parts[1].trim());
-                if (path != null) {
-                    File f = new File(path);
-                    if (f.isFile() && f.length() > 0 && f.length() <= 262144L) {
-                        try {
-                            return trimmed + "\n" + new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                }
+    private static String readScript(@NonNull String path) throws Exception {
+        File file = new File(path);
+        if (!file.isFile() || file.length() > 262144L) return null;
+        // Bound reads even if the file grows between stat and open.
+        try (java.io.InputStream input = Files.newInputStream(file.toPath())) {
+            java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (output.size() + count > 262144) return null;
+                output.write(buffer, 0, count);
             }
+            return output.toString(StandardCharsets.UTF_8.name());
         }
-        return commandOrScript;
-    }
-
-    @Nullable
-    private static String unquoteSingleArg(@NonNull String raw) {
-        if (raw.length() >= 2 && ((raw.startsWith("'") && raw.endsWith("'"))
-                || (raw.startsWith("\"") && raw.endsWith("\"")))) {
-            return raw.substring(1, raw.length() - 1).replace("'\\''", "'");
-        }
-        return raw.contains(" ") ? null : raw;
     }
 
     private static int dp(@NonNull Context context, int value) {

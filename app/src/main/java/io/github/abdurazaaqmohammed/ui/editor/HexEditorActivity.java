@@ -1625,7 +1625,9 @@ public class HexEditorActivity extends BaseActivity {
             return;
         }
         boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
-        if (DeadManWarningDialog.guardSystemWrite(this, rootOriginalPath, needsConfirm,
+        String target = rootOriginalPath != null ? rootOriginalPath
+                : (file != null ? file.getAbsolutePath() : null);
+        if (DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm,
                 () -> saveChangesRoot(onSaved))) {
             return;
         }
@@ -1637,13 +1639,14 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private void saveChangesRoot(Runnable onSaved) {
-        if (busy) return;
+        if (busy || !AppExecutors.isActivityAlive(this)) return;
         busy = true;
         ProgressManager pm = new ProgressManager(this, false).show();
         pm.setText(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
           boolean localCommitted = false;
           try {
+            if (!AppExecutors.isActivityAlive(this)) return;
             backupForSave();
             if (structural) {
                 rebuildFileFromChunks();

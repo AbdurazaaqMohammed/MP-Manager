@@ -673,6 +673,7 @@ public class EntryDialogs {
                 String srcName = src.getName();
                 String destName = srcName.substring(0, srcName.length() - 4);
                 File dest = new File(parent, destName);
+                boolean replace = false;
                 if (parent instanceof SafFile) {
                     File[] children = parent.listFiles();
                     if (children != null) {
@@ -716,19 +717,26 @@ public class EntryDialogs {
                         String newName = getDuplicateRestoreName(context, destName, parent, useElevated);
                         dest = new File(parent, newName);
                     } else if (action == CopyConflictDialog.ACTION_REPLACE) {
-                        try {
-                            removeTargetForRestoreReplace(context, dest, useElevated);
-                            if (dirHasEntry(context, parent, dest.getName(), useElevated)) {
-                                throw new java.io.IOException("Cannot replace " + dest.getName());
-                            }
-                        } catch (Exception e) {
-                            String detail = e.getMessage() != null ? e.getMessage() : e.toString();
-                            context.handler.post(() -> Extensions.showMessage(context, detail));
-                            continue;
-                        }
+                        replace = true;
                     }
                 }
 
+                if (RenameHelper.sameFile(src, dest)) continue;
+                if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                        DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
+                        List.of(src.getAbsolutePath(), dest.getAbsolutePath()), useElevated)) break;
+                if (replace) {
+                    try {
+                        removeTargetForRestoreReplace(context, dest, useElevated);
+                        if (dirHasEntry(context, parent, dest.getName(), useElevated)) {
+                            throw new java.io.IOException("Cannot replace " + dest.getName());
+                        }
+                    } catch (Exception e) {
+                        String detail = e.getMessage() != null ? e.getMessage() : e.toString();
+                        context.handler.post(() -> Extensions.showMessage(context, detail));
+                        continue;
+                    }
+                }
                 if (RenameHelper.renameFile(context, src, dest)) {
                     anyRenamed = true;
                     lastRestoredName = dest.getName();
@@ -868,6 +876,7 @@ public class EntryDialogs {
                 }
             }
             boolean useElevated = PrivilegeManager.Files.fileOpsOn(context);
+            boolean replace = false;
             if (dirHasEntry(context, parent, dest.getName(), useElevated) && !RenameHelper.sameFile(src, dest)) {
                 CopyConflictDialog.Conflict conflict = new CopyConflictDialog.Conflict(
                         src, src.getName(), src.length(), src.lastModified(),
@@ -879,10 +888,17 @@ public class EntryDialogs {
                 if (action == CopyConflictDialog.ACTION_KEEP_BOTH) {
                     dest = new File(parent, getDuplicateRestoreName(context, dest.getName(), parent, useElevated));
                 } else if (action == CopyConflictDialog.ACTION_REPLACE) {
-                    removeTargetForRestoreReplace(context, dest, useElevated);
-                    if (dirHasEntry(context, parent, dest.getName(), useElevated)) {
-                        throw new java.io.IOException("Cannot replace " + dest.getName());
-                    }
+                    replace = true;
+                }
+            }
+            if (RenameHelper.sameFile(src, dest)) return;
+            if (!DeadManWarningDialog.awaitConfirmFileOp(context,
+                    DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
+                    List.of(src.getAbsolutePath(), dest.getAbsolutePath()), useElevated)) return;
+            if (replace) {
+                removeTargetForRestoreReplace(context, dest, useElevated);
+                if (dirHasEntry(context, parent, dest.getName(), useElevated)) {
+                    throw new java.io.IOException("Cannot replace " + dest.getName());
                 }
             }
             String restoredName = dest.getName();

@@ -611,11 +611,12 @@ public class CommandShellActivity extends BaseActivity {
         suggestionAdapter.setItems(Collections.emptyList());
 
         final String nativeCmd = translateToDeviceShell(cmd);
-        ShellSafetyGateDialog.confirmExecution(this, nativeCmd, currentDirectoryPath,
-                () -> launchCommandAfterGuard(cmd, nativeCmd));
+        final String executionCwd = currentDirectoryPath;
+        ShellSafetyGateDialog.confirmExecution(this, nativeCmd, executionCwd,
+                () -> launchCommandAfterGuard(cmd, nativeCmd, executionCwd));
     }
 
-    private void launchCommandAfterGuard(String cmd, String nativeCmd) {
+    private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
         if (isProcessRunning) {
             return;
         }
@@ -639,7 +640,6 @@ public class CommandShellActivity extends BaseActivity {
         executor.execute(() -> {
             ShellScriptOptionHelper.LaunchPlan plan = ShellScriptOptionHelper.planCommand(nativeCmd);
             configureAutoPromptState(runId, plan);
-            final String execCmd = plan.commandToRun;
 
             boolean rootAvailable = PrivilegeManager.Root.isRootAvailable(this);
             boolean rootMode = PrivilegeManager.Root.isRootMode(this);
@@ -650,6 +650,8 @@ public class CommandShellActivity extends BaseActivity {
                     : (rootMode || rootAvailable);
 
             try {
+                // Fail closed if the audited directory is unavailable in this backend.
+                final String execCmd = ShellExecutionCommand.inDirectory(plan.commandToRun, executionCwd);
                 if (useRoot) {
                     if (!rootAvailable && !rootMode) {
                         appendOutputLine(getString(R.string.sh_root_unavailable));

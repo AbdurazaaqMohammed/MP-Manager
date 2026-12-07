@@ -8,6 +8,55 @@ import org.junit.Test;
 public class ShellCommandAuditorTest {
 
     @Test
+    public void readsFlaggedSourcedAndDirectScriptsRelativeToExecutionCwd() {
+        for (String command : new String[]{"sh -x './clean up.sh' argument", "/system/bin/sh -eu -- './clean up.sh'",
+                "source './clean up.sh'", ". './clean up.sh'", "'./clean up.sh'", "sh -c \"source './clean up.sh'\""}) {
+            ShellCommandAuditor.AuditResult result = ShellCommandAuditor.audit(command, "/system/app", path -> {
+                org.junit.Assert.assertEquals("/system/app/clean up.sh", path);
+                return "rm -rf old-package";
+            });
+            assertTrue(command, result.hasDfrootCritical());
+        }
+        assertFalse(ShellCommandAuditor.audit("sh -x clean.sh", "/sdcard/Download",
+                path -> "rm -rf old-package").hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("cd /system/app && sh -x clean.sh", "/sdcard", path -> {
+            org.junit.Assert.assertEquals("/system/app/clean.sh", path);
+            return "rm old.apk";
+        }).hasDfrootCritical());
+    }
+
+    @Test
+    public void auditsCombinedShellCommandOptions() {
+        assertTrue(ShellCommandAuditor.audit("sh -xc 'rm -rf /system'").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("sh -euc 'dd of=/dev/block/dm-0'").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("sh -o xtrace -ec 'rm -rf /vendor'").hasDfrootCritical());
+        assertFalse(ShellCommandAuditor.audit("sh -xc 'echo hello'").hasHighRiskFindings());
+    }
+
+    @Test
+    public void unreadableDynamicAndRecursiveScriptsWarn() {
+        assertTrue(ShellCommandAuditor.audit("sh -x unreadable.sh", "/sdcard", path -> null).hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("source missing.sh", "/sdcard", path -> {
+            throw new java.io.IOException("Permission denied");
+        }).hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("./large.sh", "/sdcard", path -> " ".repeat(262145)).hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("sh \"$SCRIPT\"", "/sdcard", path -> "echo safe").hasHighRiskFindings());
+        assertTrue(ShellCommandAuditor.audit("source cycle.sh", "/sdcard", path -> "source cycle.sh").hasHighRiskFindings());
+    }
+
+    @Test
+    public void resolvesWriteAliasesWithoutDowngradingLexicalProtection() {
+        assertTrue(ShellCommandAuditor.audit("dd if=/dev/zero of=/data/local/tmp/block-link", "/sdcard", null,
+                path -> path.equals("/data/local/tmp/block-link") ? "/dev/block/dm-0" : path).hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("rm -rf /system/app", "/sdcard", null,
+                path -> "C:/system").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("dd of=/sdcard/unknown", "/sdcard", null,
+                path -> { throw new java.io.IOException("Cannot resolve"); }).hasHighRiskFindings());
+        assertFalse(ShellCommandAuditor.audit("cat /sdcard/unknown", "/sdcard", null,
+                path -> { throw new java.io.IOException("Cannot resolve"); }).hasHighRiskFindings());
+    }
+
+    @Test
     public void flagsSystemMountAndRemountCommands() {
         assertTrue(ShellCommandAuditor.audit("mount -o remount,rw /system").hasHighRiskFindings());
         assertTrue(ShellCommandAuditor.audit("mount -o rw,remount /").hasDfrootCritical());

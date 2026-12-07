@@ -11,6 +11,23 @@ import java.util.Collections;
 
 public class DeadManProtectionManagerTest {
 
+    @org.junit.Test
+    public void aliasesAndNewEntriesUnderAliasedParentsRequireConfirmation() {
+        DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
+                DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
+                java.util.List.of("/data/local/tmp/adb-link/service.d/newscript"), true,
+                path -> path.replace("/data/local/tmp/adb-link", "/data/adb"));
+        assertTrue(report.requiresConfirmation);
+        assertTrue(report.dfrootCritical);
+        assertTrue(report.targets.contains("/data/adb/service.d/newscript"));
+        assertTrue(DeadManProtectionManager.assessFileOperation(
+                DeadManProtectionManager.OperationType.DELETE, java.util.List.of("/system/app"), true,
+                path -> "C:/system").dfrootCritical);
+        assertTrue(DeadManProtectionManager.assessFileOperation(
+                DeadManProtectionManager.OperationType.WRITE_OR_MODIFY, java.util.List.of("/sdcard/unknown"), true,
+                path -> { throw new java.io.IOException("Cannot resolve"); }).requiresConfirmation);
+    }
+
     @Test
     public void classifiesProtectedSystemPartitionsBootImagesAndBlockDevices() {
         assertTrue(DeadManProtectionManager.isProtectedPath("/"));

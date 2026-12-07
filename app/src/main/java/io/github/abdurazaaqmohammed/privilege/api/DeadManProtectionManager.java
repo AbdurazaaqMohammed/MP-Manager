@@ -250,6 +250,27 @@ public final class DeadManProtectionManager {
     @NonNull
     public static Zone classifyZone(@Nullable String rawPath) {
         if (rawPath == null || rawPath.trim().isEmpty()) return Zone.OTHER;
+        Zone lexical = classifyLexicalZone(rawPath);
+        try {
+            String resolved = SafetyPathResolver.resolve(normalizePath("/", rawPath));
+            Zone canonical = classifyLexicalZone(resolved);
+            return zoneRisk(lexical) >= zoneRisk(canonical) ? lexical : canonical;
+        } catch (Exception failure) {
+            return zoneRisk(lexical) > 0 ? lexical : Zone.SYSTEM;
+        }
+    }
+
+    private static int zoneRisk(Zone zone) {
+        return switch (zone) {
+            case BLOCK_DEVICE, BOOT_CRITICAL -> 3;
+            case ROOT, SYSTEM -> 2;
+            default -> 0;
+        };
+    }
+
+    @NonNull
+    private static Zone classifyLexicalZone(@Nullable String rawPath) {
+        if (rawPath == null || rawPath.trim().isEmpty()) return Zone.OTHER;
         String path = normalizePath("/", rawPath);
 
         if (HARMLESS_DEV_PATTERN.matcher(path).matches()) {
@@ -379,8 +400,16 @@ public final class DeadManProtectionManager {
 
     @NonNull
     public static RiskReport assessFileOperation(@NonNull OperationType op,
-                                                 @NonNull List<String> targets,
-                                                 boolean elevatedAccess) {
+                                                  @NonNull List<String> targets,
+                                                  boolean elevatedAccess) {
+        return assessFileOperation(op, targets, elevatedAccess, SafetyPathResolver::resolve);
+    }
+
+    @NonNull
+    public static RiskReport assessFileOperation(@NonNull OperationType op,
+                                                  @NonNull List<String> targets,
+                                                  boolean elevatedAccess,
+                                                  @NonNull SafetyPathResolver.Resolver pathResolver) {
         if (targets.isEmpty() && op != OperationType.REBOOT_CRITICAL) {
             return RiskReport.safe();
         }
@@ -400,7 +429,19 @@ public final class DeadManProtectionManager {
         for (String target : targets) {
             if (target == null || target.trim().isEmpty()) continue;
             String normalized = normalizePath("/", target);
-            Zone zone = classifyZone(target);
+            Zone lexical = classifyLexicalZone(target);
+            try {
+                String resolved = pathResolver.resolve(normalized);
+                if (resolved == null) throw new java.io.IOException("Path resolution unavailable");
+                String canonical = normalizePath("/", resolved);
+                if (zoneRisk(classifyLexicalZone(canonical)) > zoneRisk(lexical)) normalized = canonical;
+            } catch (Exception failure) {
+                flagged.add(normalized);
+                reasons.add("Cannot resolve the actual operation target (" + normalized + ").");
+                if (zoneRisk(lexical) == 0) continue;
+            }
+            Zone zone = classifyLexicalZone(normalized);
+            if (zoneRisk(lexical) > zoneRisk(zone)) zone = lexical;
 
             if (zone == Zone.BLOCK_DEVICE) {
                 flagged.add(normalized);

@@ -34,6 +34,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -84,12 +85,14 @@ public final class DeadManWarningDialog {
                     latch.countDown();
                 });
         try {
-            latch.await();
+            while (!latch.await(250, TimeUnit.MILLISECONDS)) {
+                if (!AppExecutors.isActivityAlive(activity)) return false;
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
         }
-        return confirmed.get();
+        return confirmed.get() && AppExecutors.isActivityAlive(activity);
     }
 
     public static void confirmFileOp(@Nullable Activity activity,
@@ -121,13 +124,13 @@ public final class DeadManWarningDialog {
             return;
         }
         if (!DeadManProtectionManager.isEnabled(activity)) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
+            SafetyConfirmation.start(activity, onProceed, onCancelled, SafetyConfirmation::proceed);
             return;
         }
         DeadManProtectionManager.RiskReport report =
                 DeadManProtectionManager.assessFileOperation(op, targets, elevatedMode);
         if (!report.requiresConfirmation) {
-            AppExecutors.runOnUiIfAlive(activity, onProceed);
+            SafetyConfirmation.start(activity, onProceed, onCancelled, SafetyConfirmation::proceed);
             return;
         }
         confirmReport(activity, report, activity.getString(R.string.dead_man_proceed), onProceed, onCancelled);
@@ -141,7 +144,8 @@ public final class DeadManWarningDialog {
                                            @Nullable String targetPath,
                                            boolean needsStagingConfirm,
                                            @NonNull Runnable onProceed) {
-        if (targetPath == null || !AppExecutors.isActivityAlive(activity)) return false;
+        if (!AppExecutors.isActivityAlive(activity)) return true;
+        if (targetPath == null) return false;
         if (DeadManProtectionManager.isEnabled(activity)) {
             DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
                     DeadManProtectionManager.OperationType.WRITE_OR_MODIFY, targetPath, true);
@@ -160,12 +164,16 @@ public final class DeadManWarningDialog {
             }
         }
         if (needsStagingConfirm) {
-            new MaterialAlertDialogBuilder(activity)
+            SafetyConfirmation.start(activity, onProceed, null, confirmation -> {
+                AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                     .setTitle(activity.getString(R.string.editor_write_system))
                     .setMessage(activity.getString(R.string.editor_write_system_msg, targetPath))
-                    .setPositiveButton(android.R.string.ok, (d, w) -> onProceed.run())
+                    .setPositiveButton(android.R.string.ok, (d, w) -> confirmation.proceed())
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .create();
+                confirmation.bindDialog(dialog, () -> { });
+                dialog.show();
+            });
             return true;
         }
         return false;
@@ -192,23 +200,14 @@ public final class DeadManWarningDialog {
                                      @NonNull String proceedLabel,
                                      @NonNull Runnable onProceed,
                                      @Nullable Runnable onCancelled) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            showOnUi(activity, report, proceedLabel, onProceed, onCancelled);
-        } else {
-            new android.os.Handler(Looper.getMainLooper()).post(() ->
-                    showOnUi(activity, report, proceedLabel, onProceed, onCancelled));
-        }
+        SafetyConfirmation.start(activity, onProceed, onCancelled,
+                confirmation -> showOnUi(activity, report, proceedLabel, confirmation));
     }
 
     private static void showOnUi(@NonNull Activity activity,
                                  @NonNull DeadManProtectionManager.RiskReport report,
                                  @NonNull String proceedLabel,
-                                 @NonNull Runnable onProceed,
-                                 @Nullable Runnable onCancelled) {
-        if (!AppExecutors.isActivityAlive(activity)) {
-            if (onCancelled != null) onCancelled.run();
-            return;
-        }
+                                 @NonNull SafetyConfirmation confirmation) {
 
         DeadManProtectionManager.EnvironmentState env = DeadManProtectionManager.inspectEnvironment();
         boolean dfrootBanner = report.dfrootCritical || env.dfrootAtRisk;
@@ -285,7 +284,6 @@ public final class DeadManWarningDialog {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(container);
 
-        AtomicBoolean decided = new AtomicBoolean(false);
         final CountDownTimer[] timerHolder = new CountDownTimer[1];
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
@@ -295,32 +293,32 @@ public final class DeadManWarningDialog {
                 .setCancelable(true)
                 .setPositiveButton(activity.getString(R.string.dead_man_wait_seconds, report.countdownSeconds),
                         (d, w) -> {
-                            decided.set(true);
                             if (timerHolder[0] != null) timerHolder[0].cancel();
-                            onProceed.run();
+                            confirmation.proceed();
                         })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
-                    decided.set(true);
                     if (timerHolder[0] != null) timerHolder[0].cancel();
-                    if (onCancelled != null) onCancelled.run();
+                    confirmation.cancel();
                 })
                 .setNeutralButton(R.string.dead_man_rules_button, null)
                 .create();
 
         dialog.setOnCancelListener(d -> {
             if (timerHolder[0] != null) timerHolder[0].cancel();
-            if (!decided.getAndSet(true) && onCancelled != null) {
-                onCancelled.run();
-            }
+            confirmation.cancel();
         });
 
-        dialog.setOnShowListener(dlg -> {
+        confirmation.bindDialog(dialog, () -> {
+            if (timerHolder[0] != null) timerHolder[0].cancel();
+        });
+
+        dialog.setOnShowListener(dlg -> confirmation.runOnUi(() -> {
             Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
             if (neutral != null) {
                 neutral.setOnClickListener(v -> DeadManProtectedRulesDialog.show(activity));
             }
             Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (pos == null) return;
+            if (pos == null) { dialog.dismiss(); return; }
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             int errorText = MaterialColors.getColor(
@@ -331,6 +329,7 @@ public final class DeadManWarningDialog {
             CountDownTimer timer = new CountDownTimer(millis, 1000L) {
                 @Override
                 public void onTick(long millisUntilFinished) {
+                    if (!AppExecutors.isActivityAlive(activity)) { confirmation.cancel(); dialog.dismiss(); return; }
                     if (!dialog.isShowing()) return;
                     int secsLeft = Math.max(1, (int) Math.ceil(millisUntilFinished / 1000.0));
                     pos.setText(activity.getString(R.string.dead_man_wait_seconds, secsLeft));
@@ -340,6 +339,7 @@ public final class DeadManWarningDialog {
 
                 @Override
                 public void onFinish() {
+                    if (!AppExecutors.isActivityAlive(activity)) { confirmation.cancel(); dialog.dismiss(); return; }
                     if (!dialog.isShowing()) return;
                     pos.setText(proceedLabel);
                     pos.setAlpha(1.0f);
@@ -347,15 +347,9 @@ public final class DeadManWarningDialog {
                 }
             };
             timerHolder[0] = timer;
-            dialog.setOnDismissListener(d -> {
-                timer.cancel();
-                if (!decided.getAndSet(true) && onCancelled != null) {
-                    onCancelled.run();
-                }
-            });
             timer.start();
             DialogUtil.keepButtonsHorizontal(dialog);
-        });
+        }));
 
         dialog.show();
     }
