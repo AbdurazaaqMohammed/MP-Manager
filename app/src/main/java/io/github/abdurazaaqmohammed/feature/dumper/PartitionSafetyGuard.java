@@ -20,6 +20,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.CountDownTimer;
 import android.util.TypedValue;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -198,8 +199,11 @@ public final class PartitionSafetyGuard {
                                     @NonNull List<String> blockTargets,
                                     @Nullable File imageFile,
                                     @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity) || !isEnabled(activity)) {
-            onProceed.run();
+        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
+            return;
+        }
+        if (!isEnabled(activity)) {
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
         PartitionRisk risk = assessPartitionFlash(
@@ -208,16 +212,85 @@ public final class PartitionSafetyGuard {
                 showCountdownDialog(activity, risk, activity.getString(R.string.partition_guard_flash_proceed), onProceed));
     }
 
+    /**
+     * Attaches the 5-second Dead Man safety countdown directly to an existing flash confirmation
+     * dialog so the user does not face two stacked modal dialogs.
+     */
+    public static void attachFlashCountdown(@Nullable Activity activity,
+                                            @NonNull AlertDialog dialog,
+                                            @NonNull List<String> blockTargets,
+                                            @Nullable File imageFile,
+                                            @Nullable CheckBox requiredAckCheckbox) {
+        if (activity == null || !AppExecutors.isActivityAlive(activity)) {
+            return;
+        }
+        Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (pos == null) return;
+
+        if (!isEnabled(activity)) {
+            if (requiredAckCheckbox != null) {
+                pos.setEnabled(requiredAckCheckbox.isChecked());
+                requiredAckCheckbox.setOnCheckedChangeListener((b, checked) -> pos.setEnabled(checked));
+            }
+            return;
+        }
+
+        PartitionRisk risk = assessPartitionFlash(
+                blockTargets, imageFile != null ? imageFile.getAbsolutePath() : null);
+        if (!risk.requiresCountdown) {
+            if (requiredAckCheckbox != null) {
+                pos.setEnabled(requiredAckCheckbox.isChecked());
+                requiredAckCheckbox.setOnCheckedChangeListener((b, checked) -> pos.setEnabled(checked));
+            }
+            return;
+        }
+
+        CharSequence readyLabel = pos.getText();
+        final boolean[] countdownDone = {false};
+        pos.setEnabled(false);
+        pos.setAlpha(0.55f);
+
+        if (requiredAckCheckbox != null) {
+            requiredAckCheckbox.setOnCheckedChangeListener((b, checked) ->
+                    pos.setEnabled(countdownDone[0] && checked));
+        }
+
+        CountDownTimer timer = new CountDownTimer(COUNTDOWN_SECONDS * 1000L, 250L) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                if (!dialog.isShowing()) return;
+                int secs = Math.max(1, (int) Math.ceil(millisUntilFinished / 1000.0));
+                pos.setText(activity.getString(R.string.partition_guard_wait, secs));
+                pos.setEnabled(false);
+                pos.setAlpha(0.55f);
+            }
+
+            @Override
+            public void onFinish() {
+                if (!dialog.isShowing()) return;
+                countdownDone[0] = true;
+                pos.setText(readyLabel);
+                pos.setAlpha(1.0f);
+                pos.setEnabled(requiredAckCheckbox == null || requiredAckCheckbox.isChecked());
+            }
+        };
+        dialog.setOnDismissListener(d -> timer.cancel());
+        timer.start();
+    }
+
     public static void confirmMount(@Nullable Activity activity,
                                     @Nullable File imageFile,
                                     @NonNull Runnable onProceed) {
-        if (activity == null || !AppExecutors.isActivityAlive(activity) || imageFile == null || !isEnabled(activity)) {
-            onProceed.run();
+        if (activity == null || !AppExecutors.isActivityAlive(activity) || imageFile == null) {
+            return;
+        }
+        if (!isEnabled(activity)) {
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
         PartitionRisk risk = assessImageMount(imageFile.getAbsolutePath());
         if (!risk.requiresCountdown) {
-            onProceed.run();
+            AppExecutors.runOnUiIfAlive(activity, onProceed);
             return;
         }
         AppExecutors.runOnUiIfAlive(activity, () ->

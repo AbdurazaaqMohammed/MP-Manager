@@ -13,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
-import io.github.abdurazaaqmohammed.feature.dumper.PartitionSafetyGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -96,8 +95,7 @@ public final class SystemImageMountManager {
             return;
         }
 
-        PartitionSafetyGuard.confirmMount(context, imageFile,
-                () -> performOpenFilesystemImage(context, imageFile, id, pane1));
+        performOpenFilesystemImage(context, imageFile, id, pane1);
     }
 
     private static void performOpenFilesystemImage(MainActivity context,
