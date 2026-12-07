@@ -170,6 +170,9 @@ public final class JadxDecompileHelper {
                     });
                     return;
                 }
+                if (result.exportedCount == 0) {
+                    throw new IOException("No classes decompiled (failed: " + result.failedCount + ")");
+                }
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (pm != null) pm.dismiss();
@@ -204,31 +207,26 @@ public final class JadxDecompileHelper {
                     return new BatchResult(total, exported, failed, true);
                 }
                 JavaClass cls = classes.get(i);
-                String name = cls.getFullName();
-                if (name == null || name.isEmpty()) continue;
-                String relPath = sanitizeRelativeSourcePath(name);
-                String code;
-                boolean classFailed = false;
                 try {
-                    cls.decompile();
-                    code = cls.getCode();
-                } catch (Exception | LinkageError e) {
-                    classFailed = true;
-                    code = "// Failed to decompile " + name + ": " + e.getMessage() + "\n";
-                }
-                if (!classFailed && (code == null || code.isEmpty())) {
-                    classFailed = true;
-                    code = "// Empty output for " + name + "\n";
-                }
-                consumer.accept(relPath, code, i + 1, total);
-                if (classFailed) {
-                    failed++;
-                } else {
+                    String name = cls.getFullName();
+                    if (name == null || name.isEmpty()) {
+                        failed++;
+                        continue;
+                    }
+                    String code;
+                    try {
+                        code = JadxLoader.decompileSource(cls);
+                    } catch (Exception | LinkageError e) {
+                        failed++;
+                        continue;
+                    }
+                    consumer.accept(sanitizeRelativeSourcePath(name), code, i + 1, total);
                     exported++;
-                }
-                try {
-                    cls.unload();
-                } catch (Exception ignored) {
+                } finally {
+                    try {
+                        cls.unload();
+                    } catch (Exception ignored) {
+                    }
                 }
             }
             return new BatchResult(total, exported, failed, false);

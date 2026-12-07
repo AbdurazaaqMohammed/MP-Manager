@@ -84,15 +84,8 @@ public class Smali2Java {
             Throwable jadxFailure = null;
             try (JadxDecompiler decompiler = openDecompiler(Collections.singletonList(tmp))) {
                 JavaClass match = findClass(decompiler, classDef.getType());
-                if (match == null && !decompiler.getClasses().isEmpty()) {
-                    match = decompiler.getClasses().iterator().next();
-                }
                 if (match != null) {
-                    match.decompile();
-                    String code = match.getCode();
-                    if (code != null && !code.trim().isEmpty()) {
-                        return code;
-                    }
+                    return JadxLoader.decompileSource(match);
                 }
             } catch (Throwable t) {
                 jadxFailure = t;
@@ -112,11 +105,7 @@ public class Smali2Java {
         try (JadxDecompiler decompiler = openDecompiler(Collections.singletonList(dexFile))) {
             JavaClass match = findClass(decompiler, className);
             if (match != null) {
-                match.decompile();
-                String code = match.getCode();
-                if (code != null && !code.trim().isEmpty()) {
-                    return code;
-                }
+                return JadxLoader.decompileSource(match);
             }
         } catch (Throwable t) {
             jadxFailure = t;

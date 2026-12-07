@@ -1,5 +1,6 @@
 package modder.hub.dexeditor.smali;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -46,9 +47,11 @@ public class Smali2JavaTest {
         assertTrue(java35.contains("package com.example;"));
         assertTrue(java35.contains("class Calc"));
         assertTrue(java35.contains("sum("));
+        assertRealSum(java35);
 
         String java39 = Smali2Java.translate(CALC_SMALI, 39);
         assertTrue(java39.contains("class Calc"));
+        assertRealSum(java39);
     }
 
     @Test
@@ -58,6 +61,7 @@ public class Smali2JavaTest {
 
         String direct = Smali2Java.translate(calcDef, 35);
         assertTrue(direct.contains("class Calc"));
+        assertRealSum(direct);
 
         File dexFile = tempFolder.newFile("test.dex");
         DexPool pool = new DexPool(Opcodes.forDexVersion(35));
@@ -68,6 +72,8 @@ public class Smali2JavaTest {
         String picked = Smali2Java.decompileClassFromFile(dexFile, "com.example.Msg");
         assertTrue(picked.contains("class Msg"));
         assertTrue(picked.contains("\"ok\""));
+        assertFalse(picked.contains("Fallback structured view"));
+        assertTrue(picked.contains("return \"ok\";"));
 
         String missing = Smali2Java.decompileClassFromFile(dexFile, "com.example.DoesNotExist");
         assertTrue(missing.startsWith("// Class not found:"));
@@ -84,5 +90,12 @@ public class Smali2JavaTest {
         assertTrue(fallback.contains("public static int sum(int arg0, int arg1)"));
         assertTrue(fallback.contains("Simulated ART ServiceLoader failure"));
         assertTrue(fallback.contains(".method public static sum(II)I"));
+    }
+
+    private static void assertRealSum(String source) {
+        assertFalse("Expected real JADX output, got a structured fallback", source.contains("Fallback structured view"));
+        assertFalse(source.contains(".method public static sum(II)I"));
+        assertTrue("JADX must reconstruct the addition in the method body",
+                source.matches("(?s).*return [^;\\n]+ \\+ [^;\\n]+;.*"));
     }
 }

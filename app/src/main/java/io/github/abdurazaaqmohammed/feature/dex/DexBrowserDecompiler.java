@@ -80,11 +80,7 @@ public final class DexBrowserDecompiler {
                 decompiler.load();
                 JavaClass match = findClass(decompiler, classDescriptorOrDotName);
                 if (match != null) {
-                    match.decompile();
-                    String code = match.getCode();
-                    if (code != null && !code.trim().isEmpty()) {
-                        return code;
-                    }
+                    return JadxLoader.decompileSource(match);
                 }
             }
         } catch (Throwable t) {
@@ -115,11 +111,7 @@ public final class DexBrowserDecompiler {
         try (JadxDecompiler decompiler = JadxLoader.openDecompiler(Collections.singletonList(inputFile))) {
             JavaClass match = findClass(decompiler, classDescriptorOrDotName);
             if (match != null) {
-                match.decompile();
-                String code = match.getCode();
-                if (code != null && !code.trim().isEmpty()) {
-                    return code;
-                }
+                return JadxLoader.decompileSource(match);
             }
         } catch (Throwable t) {
             if (jadxFailure == null) jadxFailure = t;
@@ -164,14 +156,7 @@ public final class DexBrowserDecompiler {
 
     @Nullable
     private static JavaClass findClass(@NonNull JadxDecompiler decompiler, @NonNull String descriptorOrDotName) {
-        JavaClass match = JadxLoader.findClass(decompiler, descriptorOrDotName);
-        if (match != null) return match;
-        String dotName = descriptorToDotName(descriptorOrDotName);
-        int dollar = dotName.indexOf('$');
-        if (dollar > 0) {
-            return decompiler.searchJavaClassOrItsParentByOrigFullName(dotName.substring(0, dollar));
-        }
-        return null;
+        return JadxLoader.findClass(decompiler, descriptorOrDotName);
     }
 
     @NonNull

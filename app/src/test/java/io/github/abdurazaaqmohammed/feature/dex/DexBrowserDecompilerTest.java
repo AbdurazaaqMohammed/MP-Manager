@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.dex;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -59,6 +60,8 @@ public class DexBrowserDecompilerTest {
         String singleJava = DexBrowserDecompiler.decompileDexEntryClass(dex1, null, "Lcom/browser/DemoMain;");
         assertTrue(singleJava.contains("class DemoMain"));
         assertTrue(singleJava.contains("\"dex1\""));
+        assertFalse(singleJava.contains("Fallback structured view"));
+        assertTrue(singleJava.contains("return \"dex1\";"));
 
         File apk = tempFolder.newFile("multi.apk");
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(apk))) {
@@ -74,6 +77,26 @@ public class DexBrowserDecompilerTest {
                 apk, "classes2.dex", "Lcom/browser/SecondFeature;");
         assertTrue(apkSecondClass.contains("class SecondFeature"));
         assertTrue(apkSecondClass.contains("42"));
+        assertFalse(apkSecondClass.contains("Fallback structured view"));
+        assertTrue(apkSecondClass.contains("return 42;"));
+    }
+
+    @Test
+    public void missingInnerClassDoesNotDecompileOuterClass() throws Exception {
+        File dex = tempFolder.newFile("outer.dex");
+        DexPool pool = new DexPool(Opcodes.forDexVersion(35));
+        pool.internClass(Smali.assemble(SMALI_MAIN, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35));
+        pool.writeTo(new FileDataStore(dex));
+
+        String missing = DexBrowserDecompiler.decompileDexEntryClass(
+                dex, null, "Lcom/browser/DemoMain$Missing;");
+        assertTrue(missing.startsWith("// Class not found:"));
+        assertFalse(missing.contains("class DemoMain"));
+
+        String missingFromBytes = DexBrowserDecompiler.decompileDexBytesClass(
+                Files.readAllBytes(dex.toPath()), "classes.dex", "Lcom/browser/DemoMain$Missing;");
+        assertTrue(missingFromBytes.startsWith("// Class not found:"));
+        assertFalse(missingFromBytes.contains("class DemoMain"));
     }
 
     @Test

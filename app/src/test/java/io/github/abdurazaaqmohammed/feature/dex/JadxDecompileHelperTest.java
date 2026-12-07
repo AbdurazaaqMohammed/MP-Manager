@@ -16,6 +16,8 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -50,6 +52,14 @@ public class JadxDecompileHelperTest {
             + "    return v0\n"
             + ".end method\n";
 
+    private static final String BROKEN_SMALI =
+            ".class public Lcom/sample/Broken;\n"
+            + ".super Ljava/lang/Object;\n"
+            + ".method public static broken()I\n"
+            + "    .registers 1\n"
+            + "    return v7\n"
+            + ".end method\n";
+
     @Test
     public void sanitizeRelativeSourcePathPreventsZipSlip() throws Exception {
         assertEquals("com/sample/Alpha.java",
@@ -77,7 +87,11 @@ public class JadxDecompileHelperTest {
         List<String> paths = new ArrayList<>();
         JadxDecompileHelper.BatchResult full = JadxDecompileHelper.decompileAllTo(
                 Collections.singletonList(dex),
-                (rel, code, done, total) -> paths.add(rel),
+                (rel, code, done, total) -> {
+                    assertFalse(code.contains("Fallback structured view"));
+                    assertTrue(code.contains("return 1;") || code.contains("return 2;"));
+                    paths.add(rel);
+                },
                 () -> false);
         assertFalse(full.cancelled);
         assertEquals(2, full.exportedCount);
@@ -102,6 +116,59 @@ public class JadxDecompileHelperTest {
     }
 
     @Test
+    public void failedClassesAreCountedWithoutExportingErrorStubs() throws Exception {
+        File dex = tempFolder.newFile("broken.dex");
+        DexPool pool = new DexPool(Opcodes.forDexVersion(35));
+        // Keep a healthy class after Broken so earlier failures cannot poison it.
+        pool.internClass(Smali.assemble(SMALI_ONE.replace("Alpha", "Zeta"), SharedSmaliUtils.ASSEMBLE_OPTIONS, 35));
+        pool.internClass(Smali.assemble(BROKEN_SMALI, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35));
+        pool.writeTo(new FileDataStore(dex));
+
+        Map<String, String> exported = new LinkedHashMap<>();
+        JadxDecompileHelper.BatchResult result = JadxDecompileHelper.decompileAllTo(
+                Collections.singletonList(dex),
+                (rel, code, done, total) -> exported.put(rel, code), () -> false);
+
+        assertEquals(2, result.totalClasses);
+        assertEquals(exported.toString(), 1, result.exportedCount);
+        assertEquals(1, result.failedCount);
+        assertFalse(result.cancelled);
+        assertEquals(Collections.singleton("com/sample/Zeta.java"), exported.keySet());
+        assertTrue(exported.get("com/sample/Zeta.java").contains("return 1;"));
+    }
+
+    @Test
+    public void allFailedClassesProduceNoJavaEntries() throws Exception {
+        File dex = tempFolder.newFile("all_broken.dex");
+        DexPool pool = new DexPool(Opcodes.forDexVersion(35));
+        pool.internClass(Smali.assemble(BROKEN_SMALI, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35));
+        pool.writeTo(new FileDataStore(dex));
+
+        AtomicInteger exported = new AtomicInteger();
+        JadxDecompileHelper.BatchResult result = JadxDecompileHelper.decompileAllTo(
+                Collections.singletonList(dex),
+                (rel, code, done, total) -> exported.incrementAndGet(), () -> false);
+
+        assertEquals(1, result.totalClasses);
+        assertEquals(0, result.exportedCount);
+        assertEquals(1, result.failedCount);
+        assertEquals(0, exported.get());
+    }
+
+    @Test
+    public void consumerWriteFailuresPropagate() throws Exception {
+        File dex = tempFolder.newFile("write_failure.dex");
+        DexPool pool = new DexPool(Opcodes.forDexVersion(35));
+        pool.internClass(Smali.assemble(SMALI_ONE, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35));
+        pool.writeTo(new FileDataStore(dex));
+
+        IOException failure = org.junit.Assert.assertThrows(IOException.class,
+                () -> JadxDecompileHelper.decompileAllTo(Collections.singletonList(dex),
+                        (rel, code, done, total) -> { throw new IOException("Disk full"); }, null));
+        assertEquals("Disk full", failure.getMessage());
+    }
+
+    @Test
     public void dexBatchExporterProducesValidSourcesJar() throws Exception {
         ClassDef defA = Smali.assemble(SMALI_ONE, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35);
         ClassDef defB = Smali.assemble(SMALI_TWO, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35);
@@ -117,6 +184,35 @@ public class JadxDecompileHelperTest {
             assertNotNull(zf.getEntry("META-INF/MANIFEST.MF"));
             assertNotNull(zf.getEntry("com/sample/Alpha.java"));
             assertNotNull(zf.getEntry("com/sample/Beta.java"));
+            String alpha = new String(zf.getInputStream(zf.getEntry("com/sample/Alpha.java")).readAllBytes(),
+                    StandardCharsets.UTF_8);
+            String beta = new String(zf.getInputStream(zf.getEntry("com/sample/Beta.java")).readAllBytes(),
+                    StandardCharsets.UTF_8);
+            assertTrue(alpha.contains("return 1;"));
+            assertTrue(beta.contains("return 2;"));
         }
+    }
+
+    @Test
+    public void dexBatchExporterOmitsFailedClassesAndDeletesAllFailedJar() throws Exception {
+        ClassDef good = Smali.assemble(SMALI_ONE, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35);
+        ClassDef broken = Smali.assemble(BROKEN_SMALI, SharedSmaliUtils.ASSEMBLE_OPTIONS, 35);
+        Map<String, ClassDef> defs = new LinkedHashMap<>();
+        defs.put(good.getType(), good);
+        defs.put(broken.getType(), broken);
+        File cacheDir = tempFolder.newFolder("failed_cache");
+        File outDir = tempFolder.newFolder("failed_out");
+
+        File jar = DexBatchExporter.exportJar(defs, 35, cacheDir, outDir, "partial");
+        try (ZipFile zf = new ZipFile(jar)) {
+            assertNotNull(zf.getEntry("com/sample/Alpha.java"));
+            org.junit.Assert.assertNull(zf.getEntry("com/sample/Broken.java"));
+        }
+
+        org.junit.Assert.assertThrows(IllegalStateException.class,
+                () -> DexBatchExporter.exportJar(Collections.singletonMap(broken.getType(), broken),
+                        35, cacheDir, outDir, "all_failed"));
+        assertFalse(new File(outDir, "all_failed-sources.jar").exists());
+        assertEquals(0, cacheDir.list().length);
     }
 }

@@ -1,10 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.dex;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
@@ -12,6 +15,10 @@ import jadx.api.JavaClass;
 import jadx.api.impl.NoOpCodeCache;
 import jadx.api.impl.SimpleCodeWriter;
 import jadx.api.plugins.input.data.ILoadResult;
+import jadx.core.dex.attributes.AType;
+import jadx.core.dex.attributes.IAttributeNode;
+import jadx.core.dex.nodes.ClassNode;
+import jadx.core.dex.nodes.MethodNode;
 import jadx.plugins.input.dex.DexInputPlugin;
 
 /**
@@ -93,18 +100,47 @@ public final class JadxLoader {
             return null;
         }
         String dotName = toDotName(classNameOrDesc);
-        JavaClass found = decompiler.searchJavaClassOrItsParentByOrigFullName(dotName);
-        if (found != null) {
-            return found;
+        // Prefer the exact DEX name, including '$' for inner classes. JADX's parent
+        // lookup can substitute an outer class when an inner class is not generated.
+        for (JavaClass cls : decompiler.getClassesWithInners()) {
+            if (dotName.equals(cls.getRawName())) {
+                return cls;
+            }
         }
         for (JavaClass cls : decompiler.getClassesWithInners()) {
-            if (dotName.equals(cls.getFullName())
-                    || dotName.equals(cls.getRawName())
-                    || cls.getRawName().endsWith("." + dotName)) {
+            if (dotName.equals(cls.getFullName())) {
                 return cls;
             }
         }
         return null;
+    }
+
+    public static String decompileSource(JavaClass cls) throws IOException {
+        String code = cls.getCode();
+        // JADX can return an error stub instead of throwing for a failed method.
+        if (code == null || code.trim().isEmpty()
+                || hasErrors(cls.getClassNode(), new HashSet<>())) {
+            throw new IOException("JADX failed to decompile " + cls.getRawName());
+        }
+        return code;
+    }
+
+    private static boolean hasErrors(ClassNode cls, Set<ClassNode> visited) {
+        if (!visited.add(cls)) return false;
+        // Code generation unloads per-node error attributes; the root's error
+        // registry retains the failed nodes until the decompiler is closed.
+        Set<IAttributeNode> errors = cls.root().getErrorsCounter().getErrorNodes();
+        if (errors.contains(cls) || cls.contains(AType.JADX_ERROR)) return true;
+        for (MethodNode method : cls.getMethods()) {
+            if (errors.contains(method) || method.contains(AType.JADX_ERROR)) return true;
+        }
+        for (ClassNode inner : cls.getInnerClasses()) {
+            if (hasErrors(inner, visited)) return true;
+        }
+        for (ClassNode inlined : cls.getInlinedClasses()) {
+            if (hasErrors(inlined, visited)) return true;
+        }
+        return false;
     }
 
     public static String toDotName(String name) {
