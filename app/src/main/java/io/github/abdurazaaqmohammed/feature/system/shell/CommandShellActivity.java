@@ -609,13 +609,22 @@ public class CommandShellActivity extends BaseActivity {
         }
         commandsRv.setVisibility(View.GONE);
         suggestionAdapter.setItems(Collections.emptyList());
+
+        final String nativeCmd = translateToDeviceShell(cmd);
+        ShellSafetyGateDialog.confirmExecution(this, nativeCmd, currentDirectoryPath,
+                () -> launchCommandAfterGuard(cmd, nativeCmd));
+    }
+
+    private void launchCommandAfterGuard(String cmd, String nativeCmd) {
+        if (isProcessRunning) {
+            return;
+        }
         if (!historyList.contains(cmd)) {
             historyList.add(cmd);
             saveHistory();
         }
         updateQuickButtonsState();
 
-        final String nativeCmd = translateToDeviceShell(cmd);
         appendOutputLine("$ " + cmd);
         if (!nativeCmd.equals(cmd)) {
             appendOutputLine("[Auto-translated] > " + nativeCmd);
