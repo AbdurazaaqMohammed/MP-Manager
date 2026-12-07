@@ -640,13 +640,23 @@ public class CommandShellActivity extends BaseActivity {
         }
         commandsRv.setVisibility(View.GONE);
         suggestionAdapter.setItems(Collections.emptyList());
+
+        final String nativeCmd = translateToDeviceShell(cmd);
+        final String executionCwd = currentDirectoryPath;
+        ShellSafetyGateDialog.confirmExecution(this, nativeCmd, executionCwd,
+                () -> launchCommandAfterGuard(cmd, nativeCmd, executionCwd));
+    }
+
+    private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
+        if (isProcessRunning) {
+            return;
+        }
         if (!historyList.contains(cmd)) {
             historyList.add(cmd);
             saveHistory();
         }
         updateQuickButtonsState();
 
-        final String nativeCmd = translateToDeviceShell(cmd);
         appendOutputLine("$ " + cmd);
         if (!nativeCmd.equals(cmd)) {
             appendOutputLine("[Auto-translated] > " + nativeCmd);
@@ -668,7 +678,8 @@ public class CommandShellActivity extends BaseActivity {
                 if (!runState.shouldRun(runId)) return;
                 ShellScriptOptionHelper.LaunchPlan plan = ShellScriptOptionHelper.planCommand(nativeCmd);
                 configureAutoPromptState(runId, plan);
-                final String execCmd = plan.commandToRun;
+                // Fail closed if the audited directory is unavailable in this backend.
+                final String execCmd = ShellExecutionCommand.inDirectory(plan.commandToRun, executionCwd);
 
                 boolean rootAvailable = PrivilegeManager.Root.isRootAvailable(this);
                 boolean rootMode = PrivilegeManager.Root.isRootMode(this);

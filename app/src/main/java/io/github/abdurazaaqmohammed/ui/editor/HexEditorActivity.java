@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1624,13 +1625,11 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        if (PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.editor_write_system))
-                    .setMessage(getString(R.string.editor_write_system_msg, rootOriginalPath))
-                    .setPositiveButton(android.R.string.ok, (d, w) -> saveChangesRoot(onSaved))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+        boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        String target = rootOriginalPath != null ? rootOriginalPath
+                : (file != null ? file.getAbsolutePath() : null);
+        if (DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm,
+                () -> saveChangesRoot(onSaved))) {
             return;
         }
         saveChangesRoot(onSaved);
@@ -1641,13 +1640,14 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private void saveChangesRoot(Runnable onSaved) {
-        if (busy) return;
+        if (busy || !AppExecutors.isActivityAlive(this)) return;
         busy = true;
         ProgressManager pm = new ProgressManager(this, false).show();
         pm.setText(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
           boolean localCommitted = false;
           try {
+            if (!AppExecutors.isActivityAlive(this)) return;
             backupForSave();
             if (structural) {
                 rebuildFileFromChunks();
