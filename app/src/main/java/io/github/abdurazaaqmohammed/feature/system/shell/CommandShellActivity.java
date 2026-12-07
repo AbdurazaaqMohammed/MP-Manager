@@ -127,6 +127,13 @@ public class CommandShellActivity extends BaseActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService stdinExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private TextView exitBadgeView;
+    private MaterialButton ctrlKeyBtn;
+    private MaterialButton altKeyBtn;
+    private boolean ctrlSticky;
+    private boolean altSticky;
+    private float terminalFontSp = TerminalKeyMapper.DEFAULT_FONT_SP;
+    private int historyBrowseIdx = -1;
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
     private volatile boolean isProcessRunning = false;
@@ -176,6 +183,7 @@ public class CommandShellActivity extends BaseActivity {
         loadBookmarksAndHistory();
 
         initViews();
+        setupExtendedTerminalToolbar();
         setupTabs();
         setupShellActions();
         setupFilesTab();
@@ -355,6 +363,22 @@ public class CommandShellActivity extends BaseActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 String cmd = s != null ? s.toString() : "";
+                if ((ctrlSticky || altSticky) && cmd.length() == 1) {
+                    char ch = cmd.charAt(0);
+                    String seq = ctrlSticky ? TerminalKeyMapper.applyCtrl(ch) : TerminalKeyMapper.applyAlt(String.valueOf(ch));
+                    ctrlSticky = false;
+                    altSticky = false;
+                    refreshModifierButtons();
+                    commandEdit.setText("");
+                    if (seq != null) {
+                        if ("\u0003".equals(seq) && isProcessRunning) {
+                            stopActiveProcess();
+                        } else {
+                            sendRawSequence(seq);
+                        }
+                    }
+                    return;
+                }
                 if (cmd.contains("\n") || cmd.contains("\r")) {
                     String clean = cmd.replace("\r", "").replace("\n", "").trim();
                     if (isProcessRunning) {
@@ -697,8 +721,10 @@ public class CommandShellActivity extends BaseActivity {
                 for (String e : errs) appendOutputLine("[stderr] " + e);
             }
             appendOutputLine("[Shizuku completed with exit code " + result.exitCode + "]");
+            updateExitBadge(result.exitCode);
         } else {
             appendOutputLine("[Shizuku returned null result]");
+            updateExitBadge(-1);
         }
     }
 
@@ -724,6 +750,7 @@ public class CommandShellActivity extends BaseActivity {
 
         if (!userStopped) {
             appendOutputLine("[" + label + " completed with exit code " + code + "]");
+            updateExitBadge(code);
         }
     }
 
@@ -1676,6 +1703,219 @@ public class CommandShellActivity extends BaseActivity {
                 }
             }
             return results;
+        }
+    }
+
+    private void setupExtendedTerminalToolbar() {
+        exitBadgeView = findViewById(R.id.shell_exit_badge);
+        terminalFontSp = TerminalKeyMapper.clampFontSizeSp(
+                prefs.getFloat("terminal_font_sp", TerminalKeyMapper.DEFAULT_FONT_SP));
+        if (terminalOutputTv != null) {
+            terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
+        }
+
+        View fontDown = findViewById(R.id.shell_font_down);
+        if (fontDown != null) {
+            fontDown.setOnClickListener(v -> adjustTerminalFont(-1f));
+        }
+        View fontUp = findViewById(R.id.shell_font_up);
+        if (fontUp != null) {
+            fontUp.setOnClickListener(v -> adjustTerminalFont(1f));
+        }
+        View tmpBtn = findViewById(R.id.shell_btn_tmp);
+        if (tmpBtn != null) {
+            tmpBtn.setOnClickListener(v -> {
+                currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
+                if (isProcessRunning) {
+                    sendInteractiveInput("cd " + TerminalKeyMapper.LOCAL_TMP_DIR);
+                } else {
+                    commandEdit.setText("cd " + TerminalKeyMapper.LOCAL_TMP_DIR + " && ls -la");
+                    commandEdit.setSelection(commandEdit.getText().length());
+                }
+            });
+        }
+        View termuxBtn = findViewById(R.id.shell_btn_termux);
+        if (termuxBtn != null) {
+            termuxBtn.setOnClickListener(v -> openTermuxWithCommand());
+        }
+
+        android.widget.LinearLayout keyStrip = findViewById(R.id.shell_extended_keys);
+        if (keyStrip == null) return;
+        Object[][] keySpecs = {
+                {"Esc", TerminalKeyMapper.Key.ESC},
+                {"Tab", TerminalKeyMapper.Key.TAB},
+                {"Ctrl", TerminalKeyMapper.Key.CTRL},
+                {"Alt", TerminalKeyMapper.Key.ALT},
+                {"↑", TerminalKeyMapper.Key.UP},
+                {"↓", TerminalKeyMapper.Key.DOWN},
+                {"←", TerminalKeyMapper.Key.LEFT},
+                {"→", TerminalKeyMapper.Key.RIGHT},
+                {"PgUp", TerminalKeyMapper.Key.PGUP},
+                {"PgDn", TerminalKeyMapper.Key.PGDN},
+                {"Home", TerminalKeyMapper.Key.HOME},
+                {"End", TerminalKeyMapper.Key.END}
+        };
+        for (Object[] spec : keySpecs) {
+            String label = (String) spec[0];
+            TerminalKeyMapper.Key key = (TerminalKeyMapper.Key) spec[1];
+            MaterialButton btn = new MaterialButton(this, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            btn.setText(label);
+            btn.setTextSize(11f);
+            btn.setAllCaps(false);
+            btn.setMinWidth(0);
+            btn.setMinimumWidth(0);
+            int padH = (int) android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_DIP, 10, getResources().getDisplayMetrics());
+            btn.setPadding(padH, 0, padH, 0);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (int) android.util.TypedValue.applyDimension(
+                            android.util.TypedValue.COMPLEX_UNIT_DIP, 34, getResources().getDisplayMetrics()));
+            lp.setMarginEnd((int) android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics()));
+            btn.setLayoutParams(lp);
+            if (key == TerminalKeyMapper.Key.CTRL) ctrlKeyBtn = btn;
+            if (key == TerminalKeyMapper.Key.ALT) altKeyBtn = btn;
+            btn.setOnClickListener(v -> handleExtendedKey(key));
+            keyStrip.addView(btn);
+        }
+        refreshModifierButtons();
+    }
+
+    private void adjustTerminalFont(float deltaSp) {
+        terminalFontSp = TerminalKeyMapper.clampFontSizeSp(terminalFontSp + deltaSp);
+        prefs.edit().putFloat("terminal_font_sp", terminalFontSp).apply();
+        if (terminalOutputTv != null) {
+            terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
+        }
+    }
+
+    private void refreshModifierButtons() {
+        int activeBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, 0xFF335588);
+        int normalBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, 0x00000000);
+        if (ctrlKeyBtn != null) {
+            ctrlKeyBtn.setBackgroundColor(ctrlSticky ? activeBg : normalBg);
+        }
+        if (altKeyBtn != null) {
+            altKeyBtn.setBackgroundColor(altSticky ? activeBg : normalBg);
+        }
+    }
+
+    private void handleExtendedKey(TerminalKeyMapper.Key key) {
+        if (key == TerminalKeyMapper.Key.CTRL) {
+            ctrlSticky = !ctrlSticky;
+            refreshModifierButtons();
+            return;
+        }
+        if (key == TerminalKeyMapper.Key.ALT) {
+            altSticky = !altSticky;
+            refreshModifierButtons();
+            return;
+        }
+        if (isProcessRunning) {
+            sendRawSequence(TerminalKeyMapper.escapeSequenceFor(key));
+            return;
+        }
+        Editable editable = commandEdit.getText();
+        int pos = Math.max(0, commandEdit.getSelectionStart());
+        switch (key) {
+            case ESC:
+                ctrlSticky = false;
+                altSticky = false;
+                refreshModifierButtons();
+                break;
+            case TAB:
+                if (editable != null) editable.insert(pos, "\t");
+                break;
+            case UP:
+                if (!historyList.isEmpty()) {
+                    if (historyBrowseIdx < historyList.size() - 1) historyBrowseIdx++;
+                    String h = historyList.get(historyBrowseIdx);
+                    commandEdit.setText(h);
+                    commandEdit.setSelection(h.length());
+                }
+                break;
+            case DOWN:
+                if (historyBrowseIdx > 0) {
+                    historyBrowseIdx--;
+                    String h = historyList.get(historyBrowseIdx);
+                    commandEdit.setText(h);
+                    commandEdit.setSelection(h.length());
+                } else {
+                    historyBrowseIdx = -1;
+                    commandEdit.setText("");
+                }
+                break;
+            case LEFT:
+                if (pos > 0) commandEdit.setSelection(pos - 1);
+                break;
+            case RIGHT:
+                if (editable != null && pos < editable.length()) commandEdit.setSelection(pos + 1);
+                break;
+            case HOME:
+                commandEdit.setSelection(0);
+                break;
+            case END:
+                if (editable != null) commandEdit.setSelection(editable.length());
+                break;
+            case PGUP:
+                if (outputVerticalScroll != null) outputVerticalScroll.pageScroll(View.FOCUS_UP);
+                break;
+            case PGDN:
+                if (outputVerticalScroll != null) outputVerticalScroll.pageScroll(View.FOCUS_DOWN);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void sendRawSequence(String seq) {
+        if (seq == null || seq.isEmpty()) return;
+        OutputStream stdin = activeStdin;
+        if (stdin == null) return;
+        stdinExecutor.execute(() -> {
+            try {
+                stdin.write(seq.getBytes(StandardCharsets.UTF_8));
+                stdin.flush();
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void updateExitBadge(int code) {
+        mainHandler.post(() -> {
+            if (exitBadgeView == null) return;
+            exitBadgeView.setText(TerminalKeyMapper.formatExitBadge(code));
+            int color = code == 0
+                    ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32)
+                    : MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, 0xFFD32F2F);
+            exitBadgeView.setTextColor(color);
+        });
+    }
+
+    private void openTermuxWithCommand() {
+        try {
+            getPackageManager().getPackageInfo(TerminalKeyMapper.TERMUX_PACKAGE, 0);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, R.string.shell_termux_not_installed, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String cmd = getEnteredCommand();
+        Intent intent = new Intent(TerminalKeyMapper.TERMUX_RUN_COMMAND_ACTION);
+        intent.setClassName(TerminalKeyMapper.TERMUX_PACKAGE, TerminalKeyMapper.TERMUX_RUN_COMMAND_SERVICE);
+        intent.putExtra("com.termux.RUN_COMMAND_PATH", TerminalKeyMapper.TERMUX_BASH_PATH);
+        intent.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", TerminalKeyMapper.buildTermuxArguments(cmd));
+        intent.putExtra("com.termux.RUN_COMMAND_WORKDIR",
+                currentDirectoryPath != null ? currentDirectoryPath : TerminalKeyMapper.LOCAL_TMP_DIR);
+        intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
+        try {
+            startService(intent);
+            android.widget.Toast.makeText(this, R.string.shell_termux_dispatched, android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Exception ex) {
+            android.widget.Toast.makeText(this,
+                    getString(R.string.shell_termux_error, ex.getMessage()),
+                    android.widget.Toast.LENGTH_LONG).show();
         }
     }
 }
