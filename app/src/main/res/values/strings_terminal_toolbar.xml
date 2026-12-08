@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_exit_running">RUNNING</string>
+    <string name="shell_exit_stopping">STOPPING</string>
+    <string name="shell_exit_ready">EXIT —</string>
+    <string name="shell_font_smaller">A-</string>
+    <string name="shell_font_larger">A+</string>
+    <string name="shell_local_tmp">/tmp</string>
+    <string name="shell_termux">Termux</string>
+    <string name="shell_termux_not_installed">Termux is not installed</string>
+    <string name="shell_termux_dispatched">Sent command to Termux</string>
+    <string name="shell_termux_error">Failed to invoke Termux: %1$s</string>
+</resources>

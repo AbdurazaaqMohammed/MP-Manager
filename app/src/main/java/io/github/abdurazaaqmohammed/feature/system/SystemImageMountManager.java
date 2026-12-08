@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.feature.dumper.PartitionSafetyGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -88,13 +89,21 @@ public final class SystemImageMountManager {
      * Mounts and navigates into a system image or partition in the given pane.
      */
     public static void openFilesystemImage(MainActivity context, File imageFile, boolean pane1) {
-        if (imageFile == null) return;
+        if (imageFile == null || !AppExecutors.isActivityAlive(context)) return;
         SystemImageEngine.ImageIdentity id = SystemImageEngine.identifyImage(imageFile);
         if (id == null || !id.isFilesystem) {
             Extensions.showMessage(context, R.string.mount_invalid_filesystem);
             return;
         }
 
+        PartitionSafetyGuard.confirmMount(context, imageFile,
+                () -> performOpenFilesystemImage(context, imageFile, id, pane1), null);
+    }
+
+    private static void performOpenFilesystemImage(MainActivity context,
+                                                   File imageFile,
+                                                   SystemImageEngine.ImageIdentity id,
+                                                   boolean pane1) {
         ProgressManager pm = new ProgressManager(context, true);
         pm.setText(context.getString(R.string.mounting_image, imageFile.getName()));
         pm.show();

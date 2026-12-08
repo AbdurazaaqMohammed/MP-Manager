@@ -6,13 +6,14 @@ import com.android.tools.smali.dexlib2.writer.builder.DexBuilder;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.smali2.Smali;
-import com.google.common.collect.ImmutableList;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,9 +22,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import jadx.api.JadxArgs;
-import jadx.api.JadxDecompiler;
-import jadx.api.JavaClass;
+import io.github.abdurazaaqmohammed.feature.dex.JadxDecompileHelper;
 import modder.hub.dexeditor.model.TreeNode;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 
@@ -113,42 +112,29 @@ public final class DexBatchExporter {
             builder.setIgnoreMethodAndFieldError(true);
             for (ClassDef def : defs.values()) builder.internClassDef(def);
             builder.writeTo(new FileDataStore(tmpDex));
-            JadxArgs args = new JadxArgs();
-            args.setSkipResources(true);
-            args.setShowInconsistentCode(true);
-            args.setInputFiles(ImmutableList.of(tmpDex));
-            JadxDecompiler decompiler = new JadxDecompiler(args);
-            try {
-                decompiler.load();
-                File out = unusedFile(destDir, baseName + "-sources.jar");
-                try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
-                    ZipEntry man = new ZipEntry("META-INF/MANIFEST.MF");
-                    zos.putNextEntry(man);
-                    zos.write("Manifest-Version: 1.0\nCreated-By: MP Manager\n".getBytes(StandardCharsets.UTF_8));
-                    zos.closeEntry();
-                    for (JavaClass cls : decompiler.getClasses()) {
-                        String name = cls.getFullName();
-                        if (name == null || name.isEmpty()) continue;
-                        try {
-                            cls.decompile();
-                        } catch (Exception decompileError) {
-                            continue;
-                        }
-                        String code = cls.getCode();
-                        if (code == null) continue;
-                        ZipEntry ze = new ZipEntry(name.replace('.', '/') + ".java");
+            File out = unusedFile(destDir, baseName + "-sources.jar");
+            Set<String> seenEntries = new HashSet<>();
+            JadxDecompileHelper.BatchResult result;
+            try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
+                ZipEntry man = new ZipEntry("META-INF/MANIFEST.MF");
+                zos.putNextEntry(man);
+                zos.write("Manifest-Version: 1.0\nCreated-By: MP Manager\n".getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+                result = JadxDecompileHelper.decompileAllTo(Collections.singletonList(tmpDex), (entryName, code, completed, total) -> {
+                    if (seenEntries.add(entryName)) {
+                        ZipEntry ze = new ZipEntry(entryName);
                         zos.putNextEntry(ze);
                         zos.write(code.getBytes(StandardCharsets.UTF_8));
                         zos.closeEntry();
                     }
-                }
-                return out;
-            } finally {
-                try {
-                    decompiler.close();
-                } catch (Exception ignored) {
-                }
+                }, null);
             }
+            if (result.totalClasses == 0 || result.exportedCount == 0) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                throw new IllegalStateException("No classes decompiled into JAR (failed: " + result.failedCount + ")");
+            }
+            return out;
         } finally {
             try {
                 tmpDex.delete();

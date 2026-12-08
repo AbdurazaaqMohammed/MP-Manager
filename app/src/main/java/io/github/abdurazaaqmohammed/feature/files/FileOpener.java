@@ -215,6 +215,9 @@ public class FileOpener {
         }
         if (fileName != null && ApkIconHelper.isApkArchiveName(fileName)) {
             if (apkTools != null) {
+                if (zipFile != null && zipEntryPath != null) {
+                    context.noteArchiveParent(file, zipFile, zipEntryPath);
+                }
                 apkTools.showApkInfoDialog(file, fileName);
                 return;
             }
@@ -531,6 +534,9 @@ public class FileOpener {
                     if (!ArchiveBrowseUtil.isBrowsable(readable)) {
                         Extensions.showMessage(context, R.string.not_an_apk);
                         return;
+                    }
+                    if (zipFile != null && zipEntryPath != null) {
+                        context.noteArchiveParent(readable, zipFile, zipEntryPath);
                     }
                     if (apkTools != null) apkTools.showApkInfoDialog(readable, fileName);
                     else openWithDefaultOrDialog(readable, fileName);
@@ -1657,9 +1663,10 @@ public class FileOpener {
                 .setNegativeButton(R.string.edit, (dialog, which) ->
                         openTextEditorWithOriginal(readable, original))
                 .setPositiveButton(R.string.command_shell, (dialog, which) -> {
+                    boolean runAsRoot = runAsRootBox != null && runAsRootBox.isChecked();
                     Intent intent = new Intent(context, CommandShellActivity.class);
                     intent.putExtra("script_path", readable.getAbsolutePath());
-                    intent.putExtra("run_as_root", runAsRootBox != null && runAsRootBox.isChecked());
+                    intent.putExtra("run_as_root", runAsRoot);
                     context.startActivity(intent);
                 })
                 .create());
