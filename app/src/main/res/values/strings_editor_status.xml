@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="editor_status_jump_title">Jump to Line</string>
-    <string name="editor_status_jump_hint">Line or Line:Column (e.g. 120 or 120:5)</string>
-    <string name="editor_status_jump_invalid">Enter a valid line number</string>
-    <string name="editor_status_charset_title">File Encoding</string>
-    <string name="editor_status_charset_reload">Reload</string>
-    <string name="editor_status_charset_convert">Convert</string>
-    <string name="editor_status_eol_switched">Line endings switched to %1$s</string>
+    <string name="editor_status_cursor_description">Cursor position</string>
+    <string name="editor_status_eol_description">Line endings</string>
+    <string name="editor_status_charset_description">File encoding</string>
 </resources>
