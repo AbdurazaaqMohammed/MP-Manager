@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -15,6 +16,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.content.res.AppCompatResources;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -31,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -73,6 +76,10 @@ public final class SplitDialog {
 
     interface SplitConfirmedListener {
         void onConfirmed(long partSizeBytes, String namingStyle, boolean deleteOriginal);
+    }
+
+    interface MergeConfirmedListener {
+        void onConfirmed(List<File> parts, File outputFile, boolean deleteParts);
     }
 
     public static void showSplit(MainActivity context, File file) {
@@ -334,19 +341,53 @@ public final class SplitDialog {
 
     public static void showMerge(MainActivity context, List<File> selectedParts) {
         if (selectedParts == null || selectedParts.size() < 2) {
-            new MaterialAlertDialogBuilder(context)
+            DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(R.string.merge_split_files)
                     .setMessage(R.string.split_missing_parts)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
+                    .setPositiveButton(android.R.string.ok, null));
             return;
         }
 
         List<File> parts = SplitArchiveUtil.sortParts(selectedParts);
-        long totalSize = 0;
-        for (File p : parts) totalSize += p.length();
+        long[] partLengths = new long[parts.size()];
+        for (int i = 0; i < parts.size(); i++) partLengths[i] = parts.get(i).length();
 
         String suggestedOutput = SplitArchiveUtil.getMergedFileName(parts.get(0));
+
+        showMerge(context, parts, partLengths, suggestedOutput, (toMerge, outFile, del) -> {
+            ProgressManager pm = new ProgressManager(context, true).show();
+            pm.setText(context.getString(R.string.merge_in_progress));
+
+            AppExecutors.io().execute(() -> {
+                try {
+                    SplitArchiveUtil.mergeParts(toMerge, outFile, pm != null ? pm.listener() : null);
+                    if (del) {
+                        for (File p : toMerge) {
+                            if (p.exists() && !p.equals(outFile)) p.delete();
+                        }
+                    }
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        pm.dismiss();
+                        Extensions.showMessage(context, context.getString(R.string.merge_success, outFile.getName()));
+                        context.reloadCurrentFolder();
+                    });
+                } catch (Exception e) {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        pm.dismiss();
+                        Extensions.showMessage(context, "Merge failed: " + e.getMessage());
+                    });
+                }
+            });
+        });
+    }
+
+    /** Builds the form from ordered parts and their lengths; the caller owns the operation. */
+    static AlertDialog showMerge(Activity activity, List<File> parts, long[] partLengths,
+                                 String suggestedOutput, MergeConfirmedListener onConfirmed) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
+        long totalSize = 0;
+        for (long length : partLengths) totalSize += length;
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -356,6 +397,7 @@ public final class SplitDialog {
         TextView partsInfo = new TextView(context);
         partsInfo.setText(context.getString(R.string.merge_split_files) + ": " + parts.size() + " (" + FileSize.getHumanReadableFileSize(totalSize) + ")");
         partsInfo.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(partsInfo);
         root.addView(partsInfo);
 
         // List of checkboxes for each detected split part (all checked by default)
@@ -364,33 +406,37 @@ public final class SplitDialog {
         partsListLayout.setPadding(0, Extensions.dp2px(context, 8), 0, Extensions.dp2px(context, 8));
 
         List<MaterialCheckBox> partCheckBoxes = new ArrayList<>();
-        for (File p : parts) {
-            MaterialCheckBox cb = new MaterialCheckBox(context);
-            cb.setText(p.getName() + " (" + FileSize.getHumanReadableFileSize(p.length()) + ")");
-            cb.setChecked(true);
+        for (int i = 0; i < parts.size(); i++) {
+            MaterialCheckBox cb = MpFields.checkBox(context, parts.get(i).getName()
+                    + " (" + FileSize.getHumanReadableFileSize(partLengths[i]) + ")", true, null);
             partCheckBoxes.add(cb);
             partsListLayout.addView(cb);
         }
         root.addView(partsListLayout);
 
-        TextView nameLabel = new TextView(context);
-        nameLabel.setText(R.string.output_filename);
-        root.addView(nameLabel);
-
-        EditText outputNameInput = new EditText(context);
+        TextInputLayout outputNameField = MpFields.outlinedText(context,
+                context.getString(R.string.output_filename), null, false);
+        EditText outputNameInput = outputNameField.getEditText();
         outputNameInput.setText(suggestedOutput);
-        root.addView(outputNameInput);
+        root.addView(outputNameField);
 
-        MaterialCheckBox deleteParts = new MaterialCheckBox(context);
-        deleteParts.setText(R.string.delete_parts_after_merge);
+        MaterialCheckBox deleteParts = MpFields.checkBox(context,
+                context.getString(R.string.delete_parts_after_merge), false, null);
         root.addView(deleteParts);
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(root);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+        Drawable mergeIcon = AppCompatResources.getDrawable(context, R.drawable.baseline_compress_24);
+        if (mergeIcon != null) {
+            mergeIcon = mergeIcon.mutate();
+            mergeIcon.setTint(ThemeRegistry.onSurfaceColor(context,
+                    ThemeRegistry.elevatedSurfaceColor(context)));
+        }
+
+        return DialogUtil.showHorizontal(builder
                 .setTitle(R.string.merge_split_files)
-                .setIcon(R.drawable.baseline_compress_24)
+                .setIcon(mergeIcon)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.merge_split_files, (dialogInterface, which) -> {
@@ -401,7 +447,7 @@ public final class SplitDialog {
                         }
                     }
                     if (toMerge.isEmpty()) {
-                        Extensions.showMessage(context, "No parts selected");
+                        Extensions.showMessage(activity, "No parts selected");
                         return;
                     }
 
@@ -410,32 +456,8 @@ public final class SplitDialog {
                     File outFile = new File(parts.get(0).getParentFile(), outName);
                     boolean del = deleteParts.isChecked();
 
-                    ProgressManager pm = new ProgressManager(context, true).show();
-                    pm.setText(context.getString(R.string.merge_in_progress));
-
-                    AppExecutors.io().execute(() -> {
-                        try {
-                            SplitArchiveUtil.mergeParts(toMerge, outFile, pm != null ? pm.listener() : null);
-                            if (del) {
-                                for (File p : toMerge) {
-                                    if (p.exists() && !p.equals(outFile)) p.delete();
-                                }
-                            }
-                            AppExecutors.runOnUiIfAlive(context, () -> {
-                                pm.dismiss();
-                                Extensions.showMessage(context, context.getString(R.string.merge_success, outFile.getName()));
-                                context.reloadCurrentFolder();
-                            });
-                        } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(context, () -> {
-                                pm.dismiss();
-                                Extensions.showMessage(context, "Merge failed: " + e.getMessage());
-                            });
-                        }
-                    });
-                })
-                .create();
-        new DialogUtil(context).styleAlertDialog(dialog);
+                    onConfirmed.onConfirmed(toMerge, outFile, del);
+                }));
     }
 
     private static int findDefaultPreset(long fileLen) {
