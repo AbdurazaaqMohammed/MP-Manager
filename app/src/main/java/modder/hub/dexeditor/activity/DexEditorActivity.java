@@ -965,6 +965,9 @@ public class DexEditorActivity extends BaseActivity {
             MenuItem jumpToLine = menu.findItem(R.id.jumpToLine);
             if (jumpToLine != null) jumpToLine.setVisible(!isGraph);
 
+            MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
+            if (cleanControlFlow != null) cleanControlFlow.setVisible(isSmali);
+
             // Same options the regular text editor offers, available for smali
             // and plain text tabs alike (graph tabs have no text cursor).
             int[] commonItems = {R.id.search, R.id.syntax, R.id.previous_position,
@@ -986,6 +989,9 @@ public class DexEditorActivity extends BaseActivity {
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             handleUndoRedo();
+        } else {
+            MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
+            if (cleanControlFlow != null) cleanControlFlow.setVisible(false);
         }
         return super.onPrepareOptionsMenu(menu);
     }

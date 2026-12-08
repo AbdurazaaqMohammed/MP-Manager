@@ -35,4 +35,25 @@ public class DexControlFlowCleanerTest {
         assertTrue(cleaned.contains("return-void"));
     }
 
+    @Test
+    public void preservesWideGotoVariantsWhenCollapsingTrampolines() {
+        String obfuscated = ".class public Lcom/test/Obf;\n"
+                + ".super Ljava/lang/Object;\n"
+                + ".method public static run()V\n"
+                + "    .registers 1\n"
+                + "    goto/16 :trampoline\n"
+                + "    :trampoline\n"
+                + "    goto/32 :real\n"
+                + "    :real\n"
+                + "    return-void\n"
+                + ".end method\n";
+
+        String cleaned = DexControlFlowCleaner.cleanSmaliControlFlow(obfuscated);
+
+        // Collapsing must not downgrade the width: the farther target may
+        // overflow the 8-bit goto form.
+        assertTrue(cleaned.contains("goto/16 :real"));
+        assertFalse(cleaned.contains("goto :real"));
+    }
+
 }

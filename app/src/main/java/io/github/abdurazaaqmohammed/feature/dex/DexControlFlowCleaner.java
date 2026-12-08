@@ -16,8 +16,9 @@ import java.util.regex.Pattern;
 /** Smali control-flow de-obfuscation pass used by the editor. */
 public final class DexControlFlowCleaner {
 
+    // Group 1 is the optional width variant (/16, /32), group 2 the label.
     private static final Pattern GOTO_LINE_PATTERN =
-            Pattern.compile("^goto(?:/16|/32)?\\s+(:[A-Za-z0-9_$-]+)\\s*$");
+            Pattern.compile("^goto(/16|/32)?\\s+(:[A-Za-z0-9_$-]+)\\s*$");
     private static final Pattern LABEL_LINE_PATTERN =
             Pattern.compile("^(:[A-Za-z0-9_$-]+)\\s*$");
 
@@ -90,8 +91,8 @@ public final class DexControlFlowCleaner {
                     String next = body.get(j).trim();
                     if (next.isEmpty() || next.startsWith("#")) continue;
                     Matcher gm = GOTO_LINE_PATTERN.matcher(next);
-                    if (gm.matches() && !label.equals(gm.group(1))) {
-                        trampolineTargets.put(label, gm.group(1));
+                    if (gm.matches() && !label.equals(gm.group(2))) {
+                        trampolineTargets.put(label, gm.group(2));
                     }
                     break;
                 }
@@ -104,14 +105,17 @@ public final class DexControlFlowCleaner {
             String trimmed = line.trim();
             Matcher gm = GOTO_LINE_PATTERN.matcher(trimmed);
             if (gm.matches()) {
-                String target = gm.group(1);
+                String target = gm.group(2);
                 Set<String> seen = new LinkedHashSet<>();
                 while (trampolineTargets.containsKey(target) && seen.add(target)) {
                     target = trampolineTargets.get(target);
                 }
                 int indentEnd = line.indexOf(trimmed);
                 String indent = indentEnd > 0 ? line.substring(0, indentEnd) : "";
-                rewritten.add(indent + "goto " + target);
+                // Keep the original width: collapsing a trampoline can move
+                // the target further away, which may overflow 8-bit goto.
+                String variant = gm.group(1) != null ? gm.group(1) : "";
+                rewritten.add(indent + "goto" + variant + " " + target);
             } else {
                 rewritten.add(line);
             }
@@ -144,7 +148,7 @@ public final class DexControlFlowCleaner {
             Matcher gm = GOTO_LINE_PATTERN.matcher(trimmed);
             if (gm.matches()) {
                 String nextLabel = findNextLabel(rewritten, i + 1);
-                if (gm.group(1).equals(nextLabel)) {
+                if (gm.group(2).equals(nextLabel)) {
                     unreachable = false;
                     continue;
                 }
