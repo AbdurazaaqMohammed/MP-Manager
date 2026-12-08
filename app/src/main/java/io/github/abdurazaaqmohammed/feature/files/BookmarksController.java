@@ -533,12 +533,13 @@ public class BookmarksController {
     private void showEditBookmarkDialog(BookmarkListController controller, int position) {
         File file = SafFs.wrap(controller.items.get(position));
         String initialDisplayPath = SafFile.displayPathOf(file);
-        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_bookmark, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View view = BaseDialog.inflate(builder.getContext(), R.layout.dialog_edit_bookmark);
         TextInputEditText nameInput = view.findViewById(R.id.bookmarkNameInput);
         TextInputEditText pathInput = view.findViewById(R.id.bookmarkPathInput);
         nameInput.setText(controller.labelOf(file));
         pathInput.setText(initialDisplayPath);
-        new MaterialAlertDialogBuilder(activity)
+        builder
                 .setTitle(activity.rss.getString(R.string.edit_bookmark))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -561,7 +562,8 @@ public class BookmarksController {
                     persistBookmarkOrder(controller);
                     controller.adapter.notifyDataSetChanged();
                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
-                }).show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
     private void showMoveBookmarkDialog(BookmarkListController controller, int position) {
