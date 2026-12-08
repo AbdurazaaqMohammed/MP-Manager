@@ -9,31 +9,6 @@ import static org.junit.Assert.assertNull;
 public class EditorStatusHelperTest {
 
     @Test
-    public void detectsAndConvertsLineEndings() {
-        assertEquals(EditorStatusHelper.LineEnding.LF,
-                EditorStatusHelper.detectLineEnding("a\nb\nc"));
-        assertEquals(EditorStatusHelper.LineEnding.CRLF,
-                EditorStatusHelper.detectLineEnding("a\r\nb\r\nc"));
-        assertEquals(EditorStatusHelper.LineEnding.CRLF,
-                EditorStatusHelper.detectLineEnding("a\r\nb\r\nc\nd"));
-        assertEquals(EditorStatusHelper.LineEnding.LF,
-                EditorStatusHelper.detectLineEnding(null));
-
-        assertEquals("a\r\nb\r\nc",
-                EditorStatusHelper.convertLineEndings("a\nb\nc", EditorStatusHelper.LineEnding.CRLF));
-        assertEquals("a\nb\nc",
-                EditorStatusHelper.convertLineEndings("a\r\nb\rc", EditorStatusHelper.LineEnding.LF));
-    }
-
-    @Test
-    public void detectionIsBoundedForLargeSingleLineDocuments() {
-        StringBuilder huge = new StringBuilder(EditorStatusHelper.LINE_ENDING_SAMPLE_LIMIT + 1024);
-        for (int i = 0; i < EditorStatusHelper.LINE_ENDING_SAMPLE_LIMIT + 1024; i++) huge.append('a');
-        assertEquals(EditorStatusHelper.LineEnding.LF,
-                EditorStatusHelper.detectLineEnding(huge));
-    }
-
-    @Test
     public void parsesJumpTargets() {
         assertArrayEquals(new int[]{0, 0}, EditorStatusHelper.parseJumpTarget("1", 50));
         assertArrayEquals(new int[]{49, 0}, EditorStatusHelper.parseJumpTarget("999", 50));
@@ -43,5 +18,6 @@ public class EditorStatusHelperTest {
         assertNull(EditorStatusHelper.parseJumpTarget("0", 50));
         assertNull(EditorStatusHelper.parseJumpTarget("1:0", 50));
         assertEquals("Ln 15, Col 8", EditorStatusHelper.formatCursorLabel(14, 7));
+        assertEquals("Ln 1, Col 1", EditorStatusHelper.formatCursorLabel(-5, -5));
     }
 }

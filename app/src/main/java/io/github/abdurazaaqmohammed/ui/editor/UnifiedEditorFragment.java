@@ -666,7 +666,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 positionManager.savePosition(className, position, editor.getCursor().getLeftColumn());
             }
             isReload = false;
-            updateInteractiveStatusStrip(true);
+            updateInteractiveStatusStrip();
             if (callback != null) {
                 callback.onContentModified(className);
                 callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
@@ -705,9 +705,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private TextView statusCursorBtn;
     private TextView statusEolBtn;
     private TextView statusCharsetBtn;
-    /** Cached so cursor movement never scans the document for a line ending. */
-    private EditorStatusHelper.LineEnding cachedLineEnding = EditorStatusHelper.LineEnding.LF;
-    private boolean lineEndingDirty = true;
 
     private void setupInteractiveStatusStrip(@NonNull View root) {
         statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
@@ -731,31 +728,27 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 return true;
             });
         }
-        updateInteractiveStatusStrip(true);
+        updateInteractiveStatusStrip();
+    }
+
+    private static String eolLabel(@NonNull LineSeparator separator) {
+        return separator == LineSeparator.CRLF ? "CRLF"
+                : separator == LineSeparator.CR ? "CR" : "LF";
     }
 
     private void updateInteractiveStatusStrip() {
-        updateInteractiveStatusStrip(false);
-    }
-
-    /**
-     * @param refreshLineEnding recompute the cached line ending after a content
-     *                          replacement; cursor-only updates keep the cache
-     */
-    private void updateInteractiveStatusStrip(boolean refreshLineEnding) {
         if (editor == null) return;
-        if (refreshLineEnding) lineEndingDirty = true;
         if (statusCursorBtn != null) {
             int line = editor.getCursor().getLeftLine();
             int col = editor.getCursor().getLeftColumn();
             statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(line, col));
         }
         if (statusEolBtn != null) {
-            if (lineEndingDirty) {
-                cachedLineEnding = EditorStatusHelper.detectLineEnding(editor.getText());
-                lineEndingDirty = false;
-            }
-            statusEolBtn.setText(cachedLineEnding.label);
+            // O(1): Sora tracks the separator used when the file was loaded
+            // (and updated by setLineSeparator), so cursor movement on this
+            // path never scans the document.
+            LineSeparator separator = editor.getText().getLineSeparator();
+            statusEolBtn.setText(eolLabel(separator != null ? separator : LineSeparator.LF));
         }
         if (statusCharsetBtn != null) {
             Activity activity = getActivity();
@@ -773,34 +766,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void toggleLineEndings() {
         if (editor == null || !isAdded()) return;
-        String text = editor.getText().toString();
-        EditorStatusHelper.LineEnding current = lineEndingDirty
-                ? EditorStatusHelper.detectLineEnding(text)
-                : cachedLineEnding;
-        EditorStatusHelper.LineEnding target = current == EditorStatusHelper.LineEnding.CRLF
-                ? EditorStatusHelper.LineEnding.LF
-                : EditorStatusHelper.LineEnding.CRLF;
-        String converted = EditorStatusHelper.convertLineEndings(text, target);
-        if (converted.equals(text)) return;
-        int line = editor.getCursor().getLeftLine();
-        int col = editor.getCursor().getLeftColumn();
-        Content content = editor.getText();
-        int lastLine = content.getLineCount() - 1;
-        int lastCol = content.getColumnCount(lastLine);
-        // One batch edit keeps the whole conversion as a single undo step.
-        content.beginBatchEdit();
-        try {
-            content.replace(0, 0, lastLine, lastCol, converted);
-        } finally {
-            content.endBatchEdit();
-        }
-        int safeLine = Math.max(0, Math.min(line, editor.getLineCount() - 1));
-        int safeCol = Math.max(0, Math.min(col, editor.getText().getColumnCount(safeLine)));
-        editor.setSelection(safeLine, safeCol);
-        cachedLineEnding = target;
-        lineEndingDirty = false;
+        // Same mechanism as the existing linebreak menu (showLinebreakDialog):
+        // Sora joins lines with its configured separator when the text is
+        // saved, so switching it changes saved line endings without touching
+        // the buffer — undo history and cursor position are preserved, and
+        // no rescan or whole-document rewrite is needed.
+        LineSeparator target = editor.getText().getLineSeparator() == LineSeparator.CRLF
+                ? LineSeparator.LF : LineSeparator.CRLF;
+        editor.setLineSeparator(target);
         updateInteractiveStatusStrip();
-        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, target.label));
+        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
     }
 
     private void loadSmaliInBackground() {
@@ -1316,7 +1291,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // The vendored Sora overload's boolean means reuse Content, not copy.
                 editor.setText(text, text instanceof Content, null);
                 applyWordWrapPreference();
-                updateInteractiveStatusStrip(true);
+                updateInteractiveStatusStrip();
             } finally {
                 isInitializing = false;
             }

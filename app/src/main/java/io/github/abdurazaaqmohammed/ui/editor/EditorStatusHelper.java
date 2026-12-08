@@ -4,58 +4,20 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Pure-Java helpers behind the editor status strip: line-ending detection/conversion,
- * cursor label formatting, and Jump-to-Line parsing.
+ * Pure-Java helpers behind the editor status strip: cursor label formatting and
+ * Jump-to-Line parsing.
  *
- * <p>Detection deliberately inspects only a bounded prefix. The fragment caches the
- * result and refreshes it on content changes, never on cursor movement, so moving the
- * caret cannot trigger a full-file scan.</p>
+ * <p>Line-ending and encoding state are deliberately not re-derived here. The
+ * fragment reads them from the editor itself ({@code Content.getLineSeparator()}
+ * and the tab's {@code TextFileEncoding}), both O(1), so cursor movement never
+ * scans the document. Switching the line ending reuses Sora's
+ * {@code setLineSeparator} — the same mechanism as the existing linebreak
+ * menu — instead of rewriting the whole buffer, which preserves undo history
+ * and the cursor position and is what the save path actually writes.</p>
  */
 public final class EditorStatusHelper {
 
-    /** Maximum characters inspected by {@link #detectLineEnding(CharSequence)}. */
-    static final int LINE_ENDING_SAMPLE_LIMIT = 64 * 1024;
-    /** Stop after this many line breaks; mixed files use the majority seen so far. */
-    private static final int LINE_ENDING_SAMPLE_LINES = 16;
-
-    public enum LineEnding {
-        LF("\n", "LF"),
-        CRLF("\r\n", "CRLF");
-
-        public final String separator;
-        public final String label;
-
-        LineEnding(String separator, String label) {
-            this.separator = separator;
-            this.label = label;
-        }
-    }
-
     private EditorStatusHelper() {
-    }
-
-    @NonNull
-    public static LineEnding detectLineEnding(@Nullable CharSequence text) {
-        if (text == null || text.length() == 0) {
-            return LineEnding.LF;
-        }
-        int limit = Math.min(text.length(), LINE_ENDING_SAMPLE_LIMIT);
-        int lf = 0;
-        int crlf = 0;
-        for (int i = 0; i < limit; i++) {
-            if (text.charAt(i) != '\n') continue;
-            if (i > 0 && text.charAt(i - 1) == '\r') crlf++;
-            else lf++;
-            if (lf + crlf >= LINE_ENDING_SAMPLE_LINES) break;
-        }
-        return crlf > lf ? LineEnding.CRLF : LineEnding.LF;
-    }
-
-    @NonNull
-    public static String convertLineEndings(@Nullable String text, @NonNull LineEnding target) {
-        if (text == null) return "";
-        String normalized = text.replace("\r\n", "\n").replace('\r', '\n');
-        return target == LineEnding.CRLF ? normalized.replace("\n", "\r\n") : normalized;
     }
 
     @NonNull
