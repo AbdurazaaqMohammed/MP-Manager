@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Locale;
 
 /**
  * Pure-Java SFNT (TTF / OTF) header and {@code head} / {@code hhea} metrics reader.
@@ -91,26 +90,5 @@ public final class FontMetricsHelper {
         } catch (IOException ignored) {
             return null;
         }
-    }
-
-    @NonNull
-    public static String formatPaintAndSfntMetrics(@Nullable SfntInfo sfnt,
-                                                   float sizeSp,
-                                                   float top,
-                                                   float ascent,
-                                                   float descent,
-                                                   float bottom,
-                                                   float leading) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.format(Locale.US,
-                "Preview %.0fsp | top: %.1f  ascent: %.1f  descent: %.1f  bottom: %.1f  leading: %.1f",
-                sizeSp, top, ascent, descent, bottom, leading));
-        if (sfnt != null) {
-            sb.append(String.format(Locale.US,
-                    "\n%s · %d tables · %d UPM · hhea(%d / %d / gap %d)",
-                    sfnt.format, sfnt.tableCount, sfnt.unitsPerEm,
-                    sfnt.hheaAscent, sfnt.hheaDescent, sfnt.hheaLineGap));
-        }
-        return sb.toString();
     }
 }

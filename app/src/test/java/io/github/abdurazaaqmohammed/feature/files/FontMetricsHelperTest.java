@@ -12,7 +12,6 @@ import java.nio.ByteOrder;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 public class FontMetricsHelperTest {
 
@@ -64,10 +63,6 @@ public class FontMetricsHelperTest {
         assertEquals(800, info.hheaAscent);
         assertEquals(-200, info.hheaDescent);
         assertEquals(50, info.hheaLineGap);
-
-        String formatted = FontMetricsHelper.formatPaintAndSfntMetrics(info, 20f, -22f, -18f, 5f, 7f, 1f);
-        assertTrue(formatted.contains("1000 UPM"));
-        assertTrue(formatted.contains("ascent: -18.0"));
     }
 
     @Test
