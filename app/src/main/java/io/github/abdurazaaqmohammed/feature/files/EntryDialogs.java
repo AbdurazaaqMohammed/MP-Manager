@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -14,11 +15,13 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import android.text.InputType;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.os.Build;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
@@ -138,8 +141,21 @@ public class EntryDialogs {
             return;
         }
         MaterialAlertDialogBuilder renameDialog = dialogUtil.getDialogBuilder();
-        View rnm = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText renameInput = rnm.findViewById(R.id.m_et_edittext);
+        Context dialogContext = renameDialog.getContext();
+        com.google.android.material.textfield.TextInputLayout rnm =
+                MpFields.outlinedText(dialogContext, context.getString(R.string.enter_name), null, false);
+        rnm.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText renameInput = rnm.getEditText();
+        if (renameInput == null) return;
+        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
+        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        renameInput.setLayoutParams(inputLayoutParams);
         renameInput.setText(fileName);
         boolean renameIsFile = isInZip ? (entry != null && !entry.isDirectory()) : (file != null && file.isFile());
         renameInput.setOnLongClickListener(v -> {
@@ -153,12 +169,12 @@ public class EntryDialogs {
         final boolean zipIsApk = zipFile != null && ApkIconHelper.isApkArchiveName(zipFile.getName());
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
-        LinearLayout container = new LinearLayout(context);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.addView(rnm, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (zipIsApk) {
-            View signRow = LayoutInflater.from(context).inflate(R.layout.dialog_sign_option, container, false);
+            View signRow = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_sign_option, container, false);
             MaterialCheckBox autosign = signRow.findViewById(R.id.autosign);
             autosign.setChecked(sign[0]);
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> {
