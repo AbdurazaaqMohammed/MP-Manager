@@ -6,6 +6,10 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -1087,28 +1091,34 @@ public class FileSearchController {
             return;
         }
         File startDir = targetFile;
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * activity.getResources().getDisplayMetrics().density + 0.5f);
+        int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout box = UiFields.box(activity, "Text to find");
-        EditText queryInput = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout box = MpFields.outlinedText(dialogContext, "Text to find", null, false);
+        EditText queryInput = box.getEditText();
+        if (queryInput != null) {
+            queryInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            AppFont.applyTo(queryInput);
+        }
         root.addView(box);
-        CheckBox cbSubfolders = new CheckBox(activity);
-        cbSubfolders.setText(activity.getString(R.string.search_subfolders));
-        cbSubfolders.setChecked(true);
+        MaterialCheckBox cbSubfolders = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.search_subfolders), true, null);
         root.addView(cbSubfolders);
-        CheckBox cbCase = new CheckBox(activity);
-        cbCase.setText(activity.getString(R.string.match_case));
-        CheckBox cbRegex = new CheckBox(activity);
-        cbRegex.setText(activity.getString(R.string.regex));
+        MaterialCheckBox cbCase = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
+        MaterialCheckBox cbRegex = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.regex), false, null);
         root.addView(cbCase);
         root.addView(cbRegex);
-        TextView scope = new TextView(activity);
+        TextView scope = new TextView(dialogContext);
         scope.setText(startDir.getPath());
         scope.setTextSize(12);
+        AppFont.applyTo(scope);
         root.addView(scope);
-        AlertDialog findDialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog findDialog = builder
                 .setTitle(activity.getString(R.string.find_in_files))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1122,6 +1132,7 @@ public class FileSearchController {
                 }).create();
         KeyboardUtil.focusOnShow(findDialog, queryInput, false);
         findDialog.show();
+        DialogUtil.keepButtonsHorizontal(findDialog);
     }
 
     private void runFindInFiles(File startDir, String query, boolean subfolders, boolean matchCase, boolean regex) {

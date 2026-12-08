@@ -259,12 +259,13 @@ public class BookmarksController {
         targets.add(activity.rss.getString(R.string.bookmarks));
         targets.addAll(bookmarkGroups);
         int[] selected = {0};
-        new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        builder
                 .setTitle(activity.rss.getString(R.string.bookmarks))
                 .setSingleChoiceItems(targets.toArray(new String[0]), 0, (d, w) -> selected[0] = w)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> addBookmarkToTab(selected[0], file))
-                .show();
+                .setPositiveButton(android.R.string.ok, (d, w) -> addBookmarkToTab(selected[0], file));
+        DialogUtil.showHorizontal(builder);
     }
 
     private void refreshGroupList(String group) {
@@ -605,18 +606,20 @@ public class BookmarksController {
     }
 
     private void confirmDeleteBookmark(BookmarkListController controller, int position) {
-        new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        builder
                 .setMessage(activity.rss.getString(R.string.confirm_delete_bookmark, controller.items.get(position)))
                 .setTitle(R.string.warning)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(activity.rss.getString(R.string.delete), (dialog, which) -> {
                     File removed = controller.items.remove(position);
-                     bookmarkLabels.remove(removed.getPath());
-                     store.saveLabels(bookmarkLabels);
-                     persistBookmarkOrder(controller);
-                     controller.adapter.notifyDataSetChanged();
-                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
-                 }).show();
+                    bookmarkLabels.remove(removed.getPath());
+                    store.saveLabels(bookmarkLabels);
+                    persistBookmarkOrder(controller);
+                    controller.adapter.notifyDataSetChanged();
+                    activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
     private void enterBookmarkBatchMode(BookmarkListController controller) {
@@ -662,7 +665,8 @@ public class BookmarksController {
         List<Integer> positions = new ArrayList<>(batchSelected);
         Collections.sort(positions);
         int[] selected = {0};
-        new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        builder
                 .setTitle(copy ? activity.rss.getString(android.R.string.copy) : activity.rss.getString(R.string.move))
                 .setSingleChoiceItems(targets.toArray(new String[0]), 0, (d, w) -> selected[0] = w)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -678,7 +682,8 @@ public class BookmarksController {
                     }
                     source.adapter.notifyDataSetChanged();
                     exitBookmarkBatchMode();
-                }).show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
     private void showCurrentTabReorderDialog() {
