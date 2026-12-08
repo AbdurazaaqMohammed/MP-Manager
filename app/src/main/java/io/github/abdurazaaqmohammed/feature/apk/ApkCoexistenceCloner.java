@@ -79,6 +79,7 @@ public final class ApkCoexistenceCloner {
                 ResXmlElement child = rootIt.next();
                 String tag = child.getName();
                 if ("permission".equals(tag) || "uses-permission".equals(tag)
+                        || "uses-permission-sdk-23".equals(tag)
                         || "permission-tree".equals(tag) || "permission-group".equals(tag)) {
                     ResXmlAttribute nameAttr = child.searchAttributeByResourceId(AndroidManifestBlock.ID_name);
                     if (nameAttr != null) {

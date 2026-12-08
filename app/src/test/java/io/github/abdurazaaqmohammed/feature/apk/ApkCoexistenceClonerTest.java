@@ -26,6 +26,10 @@ public class ApkCoexistenceClonerTest {
         perm.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
                 .setValueAsString("com.orig.app.permission.INTERNAL");
 
+        ResXmlElement usesPerm23 = root.newElement("uses-permission-sdk-23");
+        usesPerm23.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString("com.orig.app.permission.INTERNAL");
+
         ResXmlElement app = manifest.getOrCreateApplicationElement();
         ResXmlElement activity = app.newElement("activity");
         activity.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
@@ -52,7 +56,9 @@ public class ApkCoexistenceClonerTest {
         assertTrue(report.validStructure);
         assertEquals("com.orig.app.clone", manifest.getPackageName());
         assertEquals(1, report.updatedAuthorities);
-        assertEquals(1, report.updatedPermissions);
+        assertEquals(2, report.updatedPermissions);
+        assertEquals("com.orig.app.clone.permission.INTERNAL",
+                usesPerm23.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
         assertEquals(4, report.expandedComponents);
 
         ResXmlAttribute authAttr = provider.searchAttributeByResourceId(AndroidManifestBlock.ID_authorities);
