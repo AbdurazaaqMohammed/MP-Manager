@@ -124,12 +124,7 @@ public class RenameUtil {
             root.addView(signRow);
         }
 
-        final MaterialCheckBox naturalSortCheck = new MaterialCheckBox(context);
-        naturalSortCheck.setText(R.string.batch_rename_natural_sort);
-        naturalSortCheck.setChecked(false);
-        if (view instanceof ViewGroup && ((ViewGroup) view).getChildAt(0) instanceof ViewGroup) {
-            ((ViewGroup) ((ViewGroup) view).getChildAt(0)).addView(naturalSortCheck);
-        }
+        MaterialCheckBox naturalSortCheck = view.findViewById(R.id.natural_sort_checkbox);
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context).setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
                 .setView(view)

@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy;
-import io.github.abdurazaaqmohammed.feature.files.RecentFileHighlighter;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 
 
@@ -833,18 +832,6 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 holder.fileNameView.setTextColor(diffColor);
             } else if (context.isGreen(pane1, fileName)) {
                 holder.fileNameView.setTextColor(GREEN_NAME);
-            } else if (position > 0 && !isInZip && file != null) {
-                RecentFileHighlighter.RecencyTier tier = RecentFileHighlighter.classify(
-                        file.lastModified(), System.currentTimeMillis());
-                if (tier == RecentFileHighlighter.RecencyTier.JUST_NOW) {
-                    holder.fileNameView.setTextColor(MaterialColors.getColor(
-                            convertView, androidx.appcompat.R.attr.colorPrimary, holder.defaultNameColor));
-                } else if (tier == RecentFileHighlighter.RecencyTier.RECENT_24H) {
-                    holder.fileNameView.setTextColor(MaterialColors.getColor(
-                            convertView, com.google.android.material.R.attr.colorTertiary, holder.defaultNameColor));
-                } else {
-                    holder.fileNameView.setTextColor(holder.defaultNameColor);
-                }
             } else {
                 holder.fileNameView.setTextColor(holder.defaultNameColor);
             }
