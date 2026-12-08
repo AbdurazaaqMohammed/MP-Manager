@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
 
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -18,6 +19,7 @@ import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -122,8 +124,19 @@ public class RightMenuController {
                     }
                     break;
                 case RightMenuOrder.MINIMIZED_PROCESSES:
-                    if (!MinimizedEditors.isEmpty()) {
-                        addRightDrawerItem(container, R.drawable.ic_arrow_up_mt, activity.getString(R.string.minimized_processes), v -> executeAction(id));
+                    if (!UiPrefs.isMinimizedProcessesInLeftMenu(activity)) {
+                        List<MinimizedEditors.Item> minimized = MinimizedEditors.getItems();
+                        if (!minimized.isEmpty()) {
+                            if (!UiPrefs.isMinimizedProcessesIndividual(activity)) {
+                                addRightDrawerItem(container, R.drawable.ic_arrow_up_mt,
+                                        activity.getString(R.string.minimized_processes) + " (" + minimized.size() + ")",
+                                        v -> executeAction(id));
+                            } else {
+                                for (MinimizedEditors.Item minItem : minimized) {
+                                    addRightDrawerMinimizedItem(container, minItem);
+                                }
+                            }
+                        }
                     }
                     break;
                 case RightMenuOrder.SHOW_SYSTEM_HIDDEN:
@@ -407,6 +420,66 @@ public class RightMenuController {
                 return true;
             });
         }
+
+        container.addView(itemLayout);
+    }
+
+    private void addRightDrawerMinimizedItem(LinearLayout container, MinimizedEditors.Item item) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        LinearLayout itemLayout = new LinearLayout(activity);
+        itemLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (48 * density)));
+        itemLayout.setOrientation(LinearLayout.HORIZONTAL);
+        itemLayout.setGravity(Gravity.CENTER_VERTICAL);
+        itemLayout.setPadding((int) (14 * density), 0, (int) (4 * density), 0);
+
+        TypedValue outValue = new TypedValue();
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
+        if (outValue.resourceId != 0) itemLayout.setBackgroundResource(outValue.resourceId);
+
+        TypedValue colorOnSurface = new TypedValue();
+        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, colorOnSurface, true);
+        TypedValue colorOnSurfaceVariant = new TypedValue();
+        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, colorOnSurfaceVariant, true);
+
+        ImageView icon = new ImageView(activity);
+        int iconSize = (int) (20 * density);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.setMarginEnd((int) (10 * density));
+        icon.setLayoutParams(iconLp);
+        icon.setImageResource(R.drawable.ic_arrow_up_mt);
+        icon.setColorFilter(colorOnSurface.data);
+        itemLayout.addView(icon);
+
+        TextView text = new TextView(activity);
+        text.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        text.setText(item.title);
+        text.setMaxLines(1);
+        text.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setTextColor(colorOnSurface.data);
+        itemLayout.addView(text);
+
+        ImageButton closeBtn = new ImageButton(activity);
+        int btnSize = (int) (36 * density);
+        closeBtn.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
+        closeBtn.setImageResource(R.drawable.close_24px);
+        closeBtn.setImageTintList(ColorStateList.valueOf(colorOnSurfaceVariant.data));
+        closeBtn.setContentDescription(activity.getString(R.string.close));
+        TypedValue borderlessBg = new TypedValue();
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessBg, true);
+        if (borderlessBg.resourceId != 0) closeBtn.setBackgroundResource(borderlessBg.resourceId);
+        closeBtn.setOnClickListener(v -> {
+            MinimizedEditors.closeItem(item);
+            activity.refreshMinimizedProcessesUi();
+        });
+        itemLayout.addView(closeBtn);
+
+        itemLayout.setOnClickListener(v ->
+                activity.runFromDrawer(GravityCompat.END, () -> {
+                    MinimizedEditors.restore(activity, item);
+                    activity.refreshMinimizedProcessesUi();
+                }));
 
         container.addView(itemLayout);
     }

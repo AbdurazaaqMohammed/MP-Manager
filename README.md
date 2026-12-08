@@ -19,12 +19,14 @@ MP Manager can browse and manage local, root and network storage in two panes an
 | Area | Highlights | Docs |
 |---|---|---|
 | File Manager | Dual pane navigation, advanced search (including inside archives), archives browsed as folders (ZIP, RAR, zst, backups), recycle bin, checksums, root / Shizuku / Dhizuku access | [File Manager](https://abdurazaaqmohammed.github.io/mpmanager/file-manager.html) |
-| Network | FTP server and client with FTPS, WebDAV and SMB clients, server discovery, encrypted saved profiles | [Network](https://abdurazaaqmohammed.github.io/mpmanager/network.html) |
-| Media | Audio and video player with background mini player, image editor, EXIF editing, Free Style collage studio | [Media](https://abdurazaaqmohammed.github.io/mpmanager/media.html) |
-| APK Tools | Install and sign APKs, decompile and build, dex and ARSC editors, manifest quick edit, LSPatch integrated mode, IL2CPP dumper, Jiagu unpacker, native library patcher | [APK Tools](https://abdurazaaqmohammed.github.io/mpmanager/apk-tools.html) |
-| Editors | Text editor with syntax highlighting and AXML decoding, hex editor, compare text, archives, resources and dex files | [Editors](https://abdurazaaqmohammed.github.io/mpmanager/editors.html) |
-| Tools | Command Shell, Smart App Ops, SetEdit, SQLite viewer and editor, partition dumper, boot image tools, ARM64 disassembler, Logcat reader, OCR, plugins and tool packs | [Tools](https://abdurazaaqmohammed.github.io/mpmanager/tools.html) |
+| Network | FTP and SFTP servers, FTP and SFTP clients, FTPS, WebDAV and SMB clients, server discovery, encrypted saved profiles | [Network](https://abdurazaaqmohammed.github.io/mpmanager/network.html) |
+| Media | Audio and video player with background mini player, image editor, EXIF editing, PDF viewer, SVG rendering and native Lottie preview | [Media](https://abdurazaaqmohammed.github.io/mpmanager/media.html) |
+| APK Tools | Install and sign APKs, decompile and build, privacy audit and sanitization, APK protection detection, JADX decompilation, multi-DEX browsing, dex and ARSC editors, manifest quick edit, AAPT2 optimization, LSPatch integrated mode, IL2CPP dumper, Jiagu unpacker, native library patcher | [APK Tools](https://abdurazaaqmohammed.github.io/mpmanager/apk-tools.html) |
+| Editors | Text editor with syntax highlighting and AXML decoding, custom syntax import and export, JSON translation mode, structured code formatter, hex editor, compare text, archives, resources and dex files | [Editors](https://abdurazaaqmohammed.github.io/mpmanager/editors.html) |
+| Tools | Command Shell, Smart App Ops, SetEdit, SQLite viewer and editor, partition dumper, boot image tools, ARM64 disassembler, File Crypto and Decryption, Web Preview Studio, Logcat reader, OCR, Tasks panel, theme editor, plugins and tool packs | [Tools](https://abdurazaaqmohammed.github.io/mpmanager/tools.html) |
 | AI and MCP | Built-in MCP server: let AI tools drive the app's file, ZIP and APK engines with a strict access policy | [AI and MCP](https://abdurazaaqmohammed.github.io/mpmanager/ai-mcp.html) |
+
+See [CHANGELOG.md](CHANGELOG.md) for changes planned after release 1.1.2.
 
 ## Download
 
@@ -36,7 +38,7 @@ Pull requests are welcome. To extend MP Manager, start with the [third-party plu
 
 ## Translations
 
-The app is translated to Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, Thai, Turkish and Vietnamese. New translations are welcome via pull request.
+The app supports English and 16 translated languages: Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, Thai, Turkish, Vietnamese, German, French, Hindi, Italian, Japanese, Korean and Portuguese. New translations are welcome via pull request.
 
 ## Why is AI used to develop MP Manager?
 

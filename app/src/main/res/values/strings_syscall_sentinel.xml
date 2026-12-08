@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="syscall_sentinel_title">Syscall Sentinel Guard</string>
-    <string name="syscall_sentinel_title_critical">Critical Syscall Sentinel Alert</string>
-    <string name="syscall_sentinel_intro">Potentially dangerous kernel/system operations were detected in this script:</string>
-    <string name="syscall_sentinel_wait">Wait (%1$ds)</string>
-    <string name="syscall_sentinel_allow">Allow Execution</string>
-</resources>

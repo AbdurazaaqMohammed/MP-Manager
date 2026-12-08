@@ -53,6 +53,8 @@ public final class ToolRegistry {
                     R.drawable.ic_shield_24, R.string.cat_device, "tools", false, false),
             new Definition("set_edit", R.string.set_edit, R.string.set_edit_subtitle,
                     R.drawable.baseline_settings_24, R.string.cat_device, "tools", false, false),
+            new Definition("process_monitor", R.string.process_monitor_title, R.string.process_monitor_subtitle,
+                    R.drawable.ic_inspect, R.string.cat_device, "tools", false, false),
             new Definition("command_shell", R.string.command_shell, R.string.command_shell_subtitle,
                     R.drawable.terminal_24px, R.string.cat_device, "tools", true, false),
             new Definition("logcat", R.string.sidebar_logcat, R.string.logcat_subtitle,

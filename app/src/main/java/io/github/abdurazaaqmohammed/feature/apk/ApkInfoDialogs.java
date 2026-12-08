@@ -37,6 +37,7 @@ import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -51,6 +52,7 @@ import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.RadioButton;
@@ -86,6 +88,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -112,6 +116,7 @@ import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -629,9 +634,6 @@ public class ApkInfoDialogs {
             CheckBox deepOptimize = ll.findViewById(R.id.deep_optimize);
             deepOptimize.setChecked(deepOpt[0] = settings.getBoolean("deep_optimize", false));
             deepOptimize.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_optimize", deepOpt[0] = isChecked).apply());
-            MaterialCheckBox phaseB = ll.findViewById(R.id.deep_optimize_phase_b);
-            phaseB.setChecked(settings.getBoolean("deep_opt_phase_b", false));
-            phaseB.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_phase_b", isChecked).apply());
             MaterialCheckBox preserveDebug = ll.findViewById(R.id.deep_optimize_preserve_debug);
             preserveDebug.setChecked(settings.getBoolean("deep_opt_preserve_debug", true));
             preserveDebug.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_preserve_debug", isChecked).apply());
@@ -664,10 +666,8 @@ public class ApkInfoDialogs {
             safeMode.setChecked(settings.getBoolean("deep_opt_safe_mode", true));
             safeMode.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_safe_mode", isChecked).apply());
             ll.findViewById(R.id.choose_files_delete).setOnClickListener(v8 -> {
-                Set<String> filesToDelete = settings.getStringSet("filesToDelete", null);
-                String[] filesFiDelete = (filesToDelete == null) ? new String[]{"assets/audience_network.dex", "androidsupportmultidexversion.txt", "DebugProbesKt.bin", "stamp-cert-sha256", "user-messaging-platform.properties", "transport-runtime.properties", "transport-backend-cct.properties", "transport-api.properties", "protolite-well-known-types.properties", "play-services-tasks.properties", "play-services-stats.properties", "play-services-measurement-sdk-api.properties", "play-services-measurement-sdk.properties", "play-services-measurement-impl.properties", "play-services-measurement-base.properties", "play-services-measurement-api.properties", "play-services-measurement.properties", "play-services-cloud-messaging.properties", "play-services-basement.properties", "play-services-base.properties", "play-services-appset.properties", "play-services-ads-lite.properties", "play-services-ads-identifier.properties", "play-services-ads-base.properties", "play-services-ads.properties", "firebase-abt.properties", "firebase-analytics-ktx.properties", "firebase-analytics.properties", "firebase-annotations.properties", "firebase-common-ktx.properties", "firebase-common.properties", "firebase-components.properties", "firebase-config-ktx.properties", "firebase-config.properties", "firebase-crashlytics-ktx.properties", "firebase-crashlytics.properties", "firebase-datatransport.properties", "firebase-encoders-json.properties", "firebase-encoders-proto.properties", "firebase-encoders.properties", "firebase-iid-interop.properties", "firebase-installations-interop.properties", "firebase-installations.properties", "firebase-measurement-connector.properties", "firebase-messaging-ktx.properties", "firebase-messaging.properties", "firebase-perf-ktx.properties", "firebase-perf.properties"}
-                        : filesToDelete.toArray(new String[0]);
-                List<String> filesFiDel = new ArrayList<>(Arrays.asList(filesFiDelete));
+                List<String> filesFiDel = new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings));
+                java.util.Collections.sort(filesFiDel);
                 ListView listView = new ListView(context);
                 ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_bottom_bar_config, filesFiDel) {
                     @NonNull
@@ -688,19 +688,27 @@ public class ApkInfoDialogs {
                     }
                 };
                 listView.setAdapter(adapter);
-                dialogUtil.getDialogBuilder()
+                AlertDialog listDialog = dialogUtil.getDialogBuilder()
                         .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                        .setNeutralButton(context.rss.getString(R.string.add), (dialog9, which6) -> {
-                            EditText et = new EditText(context);
-                            dialogUtil.getDialogBuilder().setView(UiFields.wrap(context, et, null, 16)).setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                                    .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> {
-                                        filesFiDel.add(et.getText().toString());
-                                        adapter.notifyDataSetChanged();
-                                    }).show();
-                        })
-                        .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
+                        .setNeutralButton(context.rss.getString(R.string.add), null)
+                        .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next),
+                                (dialog8, which5) -> settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
                         .setView(listView)
-                        .show();
+                        .create();
+                listDialog.setOnShowListener(d -> listDialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).setOnClickListener(vAdd -> {
+                    EditText et = new EditText(context);
+                    dialogUtil.getDialogBuilder()
+                            .setView(UiFields.wrap(context, et, null, 16))
+                            .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
+                            .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> {
+                                String entry = et.getText() == null ? "" : et.getText().toString().trim();
+                                if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
+                                    filesFiDel.add(entry);
+                                    adapter.notifyDataSetChanged();
+                                }
+                            }).show();
+                }));
+                listDialog.show();
             });
             dialogUtil.getDialogBuilder().setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
@@ -715,7 +723,7 @@ public class ApkInfoDialogs {
                                     if (deepOpt[0]) {
                                         logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
                                         opt = ApkDeepOptimizer.optimize(context, file,
-                                                delFiles[0] ? settings.getStringSet("filesToDelete", null) : null,
+                                                delFiles[0] ? ApkOptimizer.resolveFilesToDelete(settings) : null,
                                                 settings, logger);
                                     } else {
                                         opt = ApkOptimizer.optimize(context, file, delFiles[0], settings, logger);
@@ -758,7 +766,9 @@ public class ApkInfoDialogs {
             RefactorOptions options = new RefactorOptions();
             options.inputFile = file;
             String extension = FilenameUtils.getExtension(fileName);
-            options.outputFile = new File(file.getParentFile(), fileName.replace('.' + extension, "_refactored." + extension));
+            options.outputFile = new File(file.getParentFile(), extension.isEmpty()
+                    ? fileName + "_refactored"
+                    : fileName.replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(extension) + "$", "_refactored." + extension));
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
             final String[] publicXmlPath = {null};
@@ -776,7 +786,12 @@ public class ApkInfoDialogs {
                 properties.extensions = new String[]{"xml"};
                 FilePickerDialog fpd = new FilePickerDialog(context, properties);
                 fpd.setTitle(publiXmlText);
-                fpd.setDialogSelectionListener(files -> publicXmlPath[0] = files[0]);
+                fpd.setDialogSelectionListener(files -> {
+                    if (files != null && files.length > 0 && !TextUtils.isEmpty(files[0])) {
+                        publicXmlPath[0] = files[0];
+                        publicXmlInputView.setText(new File(files[0]).getName());
+                    }
+                });
                 fpd.show();
             });
             MaterialSwitch cleanMetaSwitch = new MaterialSwitch(context);
@@ -805,13 +820,18 @@ public class ApkInfoDialogs {
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
+                                if (!options.force && options.outputFile.exists()) {
+                                    throw new IOException("Output already exists: " + options.outputFile.getName());
+                                }
                                 String pXmlFilePath = publicXmlPath[0];
                                 if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
                                 options.newCommandExecutor(logger).runCommand();
                                 logger.close();
                                 pm.dismiss();
-                                Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
-                                context.refreshAllPanes();
+                                AppExecutors.runOnUiIfAlive(context, () -> {
+                                    Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
+                                    context.refreshAllPanes();
+                                });
                             } catch (Exception e) {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
@@ -881,6 +901,10 @@ public class ApkInfoDialogs {
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
+                                if (!options.force && options.outputFile != null && options.outputFile.exists()) {
+                                    throw new IOException("Output file already exists: " + options.outputFile.getName());
+                                }
+                                options.validateValues();
                                 options.newCommandExecutor(logger).runCommand();
                                 logger.close();
                                 pm.dismiss();
@@ -893,8 +917,8 @@ public class ApkInfoDialogs {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> {
                                     try { dialog2.dismiss(); } catch (Exception ignored) {}
+                                    new ErrorUtil(context).showError(e);
                                 });
-                                new ErrorUtil(context).showError(e);
                                 logger.close();
                             }
                         });
@@ -926,13 +950,19 @@ public class ApkInfoDialogs {
                                 apkCloner.setPath(filePath, pkgNameFromApk, pkgNameInput);
                                 try {
                                     apkCloner.processApk();
-                                    File cloned = new File(filePath.replace(".apk", "_clone.apk"));
+                                    File cloned = new File(apkCloner.getOutApk());
                                     if (sign[0]) {
                                         wrapper[0].signApk(cloned);
                                     }
                                     pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, context::refreshAllPanes);
-                                } catch (Exception e) { pm.dismiss(); new ErrorUtil(context).showError(e); }
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(R.string.saved) + " " + cloned.getName());
+                                        context.refreshAllPanes();
+                                    });
+                                } catch (Exception e) {
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                }
                             });
                         };
                         if (sign[0]) SignWrapper.requireAuth(context, sw -> {
@@ -1280,7 +1310,7 @@ public class ApkInfoDialogs {
 
                     AppExecutors.io().execute(() -> {
                         try {
-                            int fwVer = settings.getInt("fwVer", 35);
+                            int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
                             int loadDexValue = settings.getInt("loadDex", 3);
                             int decodeTypesValue = settings.getInt("decodeTypes", 0);
                             int dexLibValue = settings.getInt("dexLib", 0);
@@ -1293,14 +1323,25 @@ public class ApkInfoDialogs {
                             boolean vrdValue = settings.getBoolean("vrd", true);
                             DecompileOptions decompileOptions = new DecompileOptions();
                             decompileOptions.inputFile = file;
-                            File outputFile = new File(file.getPath().replaceFirst('.' + FilenameUtils.getExtension(fileName) + "$", ""));
-                            outputFile.mkdir();
+                            String decExt = FilenameUtils.getExtension(fileName);
+                            File outputFile = new File(decExt.isEmpty()
+                                    ? file.getPath() + "_decompiled"
+                                    : file.getPath().replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(decExt) + "$", ""));
+                            if (!forceDeleteOutputPath && outputFile.exists()) {
+                                String[] existing = outputFile.list();
+                                if (!outputFile.isDirectory() || (existing != null && existing.length > 0)) {
+                                    throw new IOException("Output directory already exists: " + outputFile.getName());
+                                }
+                            }
                             decompileOptions.outputFile = outputFile;
                             decompileOptions.frameworkVersion = fwVer;
                             decompileOptions.loadDex = loadDexValue;
                             decompileOptions.type = decodeTypesValue == 0 ? "xml"
                                     : decodeTypesValue == 1 ? "json"
                                     : decodeTypesValue == 2 ? "raw" : "sig";
+                            if (decodeTypesValue == 3) {
+                                decompileOptions.signaturesDirectory = outputFile;
+                            }
                             decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
                             decompileOptions.dex = keepDex;
                             decompileOptions.dexMarkers = dexMarkersValue;
@@ -1321,7 +1362,7 @@ public class ApkInfoDialogs {
                             });
                         } catch (Exception e) {
                             pm.dismiss();
-                            new ErrorUtil(context).showError(e);
+                            AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
                             logger.close();
                         }
                     });
@@ -1365,40 +1406,6 @@ public class ApkInfoDialogs {
         TextView apkTargetSdk = display.findViewById(R.id.apkTargetSdk);
         TextView apkMinSdk = display.findViewById(R.id.apkMinSdk);
         TextView apkInstalled = display.findViewById(R.id.apkInstalled);
-        TextView apkPermissions = display.findViewById(R.id.apkPermissions);
-        LinearLayout permissionsHeader = display.findViewById(R.id.permissionsHeader);
-        ImageView permissionsChevron = display.findViewById(R.id.apkPermissionsChevron);
-        final boolean[] permissionsLoaded = {false};
-        final boolean[] permissionsLoading = {false};
-        permissionsHeader.setOnClickListener(v -> {
-            if (apkPermissions.getVisibility() == View.VISIBLE) {
-                apkPermissions.setVisibility(View.GONE);
-                permissionsChevron.animate().rotation(0f).start();
-                return;
-            }
-            apkPermissions.setVisibility(View.VISIBLE);
-            permissionsChevron.animate().rotation(180f).start();
-            if (permissionsLoaded[0] || permissionsLoading[0]) return;
-            permissionsLoading[0] = true;
-            apkPermissions.setText(R.string.loading);
-            AppExecutors.io().execute(() -> {
-                CharSequence perms = "";
-                try {
-                    PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(filePath, PackageManager.GET_PERMISSIONS);
-                    if (pi != null && pi.applicationInfo != null) {
-                        pi.applicationInfo.sourceDir = filePath;
-                        pi.applicationInfo.publicSourceDir = filePath;
-                        perms = ApkInfoUtil.getPermissions(pi);
-                    }
-                } catch (Exception ignored) { }
-                CharSequence finalPerms = perms;
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    permissionsLoaded[0] = true;
-                    permissionsLoading[0] = false;
-                    apkPermissions.setText(TextUtils.isEmpty(finalPerms) ? context.getString(R.string.permissions_none) : finalPerms);
-                });
-            });
-        });
         apkIcon.setImageDrawable(FileIconLoader.getCachedApkIcon());
         apkTitle.setText(R.string.loading);
         apkVersionName.setText(R.string.loading);
@@ -1412,6 +1419,7 @@ public class ApkInfoDialogs {
                 .setView(display);
 
         AlertDialog ad = adBuilder.create();
+        setupPermissionsSection(display, ad, filePath);
 
         MaterialButton moreBtn = display.findViewById(R.id.apkDialogMore);
         MaterialButton installBtn = display.findViewById(R.id.apkDialogInstall);
@@ -1696,7 +1704,6 @@ public class ApkInfoDialogs {
         apkTargetSdk.setOnLongClickListener(lcl);
         apkMinSdk.setOnLongClickListener(lcl);
         apkInstalled.setOnLongClickListener(lcl);
-        apkPermissions.setOnLongClickListener(lcl);
         loader.start();
     }
 
@@ -1837,6 +1844,193 @@ public class ApkInfoDialogs {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
             }
+        });
+    }
+
+    private void setupPermissionsSection(View display, AlertDialog ad, String filePath) {
+        LinearLayout header = display.findViewById(R.id.permissionsHeader);
+        TextView summaryView = display.findViewById(R.id.apkPermissionsSummary);
+        ImageView chevron = display.findViewById(R.id.apkPermissionsChevron);
+        LinearLayout container = display.findViewById(R.id.apkPermissionsContainer);
+        TextView statusView = display.findViewById(R.id.apkPermissionsStatus);
+        LinearLayout controls = display.findViewById(R.id.apkPermissionsControls);
+        EditText searchEdit = display.findViewById(R.id.apkPermissionsSearch);
+        ChipGroup filterGroup = display.findViewById(R.id.apkPermissionsFilterGroup);
+        Chip chipAll = display.findViewById(R.id.chipPermAll);
+        Chip chipHigh = display.findViewById(R.id.chipPermHigh);
+        Chip chipMedium = display.findViewById(R.id.chipPermMedium);
+        Chip chipNormal = display.findViewById(R.id.chipPermNormal);
+        LinearLayout listContainer = display.findViewById(R.id.apkPermissionsList);
+
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalyzer.Risk.HIGH);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalyzer.Risk.MEDIUM);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalyzer.Risk.NORMAL);
+
+        int onSurface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorOnSurface, 0xFFE6E1E5);
+        int surface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorSurface, 0xFF121212);
+        boolean lightSurface = MaterialColors.isColorLight(surface);
+        GradientDrawable searchBg = new GradientDrawable();
+        searchBg.setShape(GradientDrawable.RECTANGLE);
+        searchBg.setCornerRadius(dp(10));
+        searchBg.setColor((onSurface & 0x00FFFFFF) | ((lightSurface ? 0x08 : 0x10) << 24));
+        searchBg.setStroke(Math.max(1, dp(1)), (onSurface & 0x00FFFFFF) | (0x33 << 24));
+        searchEdit.setBackground(searchBg);
+
+        final List<ApkPermissionAnalyzer.Entry> allEntries = new ArrayList<>();
+        final boolean[] loaded = {false};
+        final boolean[] loading = {false};
+        final ApkPermissionAnalyzer.Risk[] activeRisk = {null};
+        final String[] queryHolder = {""};
+        final LayoutInflater inflater = LayoutInflater.from(context);
+
+        Runnable renderList = () -> {
+            listContainer.removeAllViews();
+            String q = queryHolder[0].toLowerCase(Locale.ROOT);
+            int shown = 0;
+            for (ApkPermissionAnalyzer.Entry entry : allEntries) {
+                if (activeRisk[0] != null && entry.risk != activeRisk[0]) continue;
+                if (!entry.matchesQuery(q)) continue;
+                View card = inflater.inflate(R.layout.item_apk_permission, listContainer, false);
+                ApkPermissionAnalyzer.applyCardBackground(card, entry.risk);
+                TextView titleView = card.findViewById(R.id.permTitle);
+                TextView badgeView = card.findViewById(R.id.permRiskBadge);
+                TextView descView = card.findViewById(R.id.permDescription);
+                TextView fullNameView = card.findViewById(R.id.permFullName);
+                TextView metaView = card.findViewById(R.id.permMeta);
+
+                titleView.setText(entry.title);
+                ApkPermissionAnalyzer.applyTitleColor(titleView, entry.risk);
+                ApkPermissionAnalyzer.applyBadgeStyle(badgeView, entry.risk);
+                descView.setText(entry.description);
+                fullNameView.setText(entry.fullName);
+                metaView.setText(context.getString(R.string.perm_meta_format, entry.protectionSummary));
+
+                final boolean[] expanded = {false};
+                card.setOnClickListener(cv -> {
+                    expanded[0] = !expanded[0];
+                    descView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 2);
+                    descView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.END);
+                    fullNameView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 1);
+                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.MIDDLE);
+                    metaView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
+                });
+                card.setOnLongClickListener(cv -> {
+                    CopyUtil.copyToClipboard(ad, entry.fullName);
+                    return true;
+                });
+                listContainer.addView(card);
+                shown++;
+            }
+            if (shown == 0) {
+                statusView.setText(R.string.perm_no_matches);
+                statusView.setVisibility(View.VISIBLE);
+            } else {
+                statusView.setVisibility(View.GONE);
+            }
+        };
+
+        filterGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            int checkedId = checkedIds.isEmpty() ? R.id.chipPermAll : checkedIds.get(0);
+            if (checkedId == R.id.chipPermHigh) {
+                activeRisk[0] = ApkPermissionAnalyzer.Risk.HIGH;
+            } else if (checkedId == R.id.chipPermMedium) {
+                activeRisk[0] = ApkPermissionAnalyzer.Risk.MEDIUM;
+            } else if (checkedId == R.id.chipPermNormal) {
+                activeRisk[0] = ApkPermissionAnalyzer.Risk.NORMAL;
+            } else {
+                activeRisk[0] = null;
+            }
+            if (loaded[0] && !allEntries.isEmpty()) renderList.run();
+        });
+
+        searchEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                queryHolder[0] = s == null ? "" : s.toString().trim();
+                if (loaded[0] && !allEntries.isEmpty()) renderList.run();
+            }
+        });
+
+        header.setOnLongClickListener(v -> {
+            if (!loaded[0] || allEntries.isEmpty()) return false;
+            CopyUtil.copyToClipboard(ad, ApkPermissionAnalyzer.formatPlainSummary(allEntries));
+            return true;
+        });
+
+        header.setOnClickListener(v -> {
+            if (container.getVisibility() == View.VISIBLE) {
+                container.setVisibility(View.GONE);
+                chevron.animate().rotation(0f).start();
+                return;
+            }
+            container.setVisibility(View.VISIBLE);
+            chevron.animate().rotation(180f).start();
+            if (loaded[0] || loading[0]) return;
+            loading[0] = true;
+            statusView.setText(R.string.loading);
+            statusView.setVisibility(View.VISIBLE);
+            controls.setVisibility(View.GONE);
+
+            AppExecutors.io().execute(() -> {
+                List<ApkPermissionAnalyzer.Entry> analyzed = new ArrayList<>();
+                try {
+                    PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
+                            filePath, PackageManager.GET_PERMISSIONS);
+                    if (pi != null) {
+                        if (pi.applicationInfo != null) {
+                            pi.applicationInfo.sourceDir = filePath;
+                            pi.applicationInfo.publicSourceDir = filePath;
+                        }
+                        analyzed = ApkPermissionAnalyzer.analyze(context, pi);
+                    }
+                } catch (Exception ignored) { }
+
+                List<ApkPermissionAnalyzer.Entry> finalEntries = analyzed;
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (!ad.isShowing()) return;
+                    loaded[0] = true;
+                    loading[0] = false;
+                    allEntries.clear();
+                    allEntries.addAll(finalEntries);
+
+                    if (allEntries.isEmpty()) {
+                        summaryView.setText("0");
+                        summaryView.setVisibility(View.VISIBLE);
+                        controls.setVisibility(View.GONE);
+                        statusView.setText(R.string.permissions_none);
+                        statusView.setVisibility(View.VISIBLE);
+                        return;
+                    }
+
+                    int[] counts = ApkPermissionAnalyzer.countByRisk(allEntries);
+                    summaryView.setText(counts[0] > 0
+                            ? context.getString(R.string.perm_summary_with_high, allEntries.size(), counts[0])
+                            : String.valueOf(allEntries.size()));
+                    summaryView.setVisibility(View.VISIBLE);
+
+                    chipAll.setText(context.getString(R.string.perm_filter_all, allEntries.size()));
+                    chipHigh.setText(context.getString(R.string.perm_filter_high, counts[0]));
+                    chipHigh.setVisibility(counts[0] > 0 ? View.VISIBLE : View.GONE);
+                    chipMedium.setText(context.getString(R.string.perm_filter_medium, counts[1]));
+                    chipMedium.setVisibility(counts[1] > 0 ? View.VISIBLE : View.GONE);
+                    chipNormal.setText(context.getString(R.string.perm_filter_normal, counts[2]));
+                    chipNormal.setVisibility(counts[2] > 0 ? View.VISIBLE : View.GONE);
+                    boolean showSearch = allEntries.size() >= 6;
+                    searchEdit.setVisibility(showSearch ? View.VISIBLE : View.GONE);
+                    if (showSearch && ad.getWindow() != null) {
+                        ad.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+                    }
+                    controls.setVisibility(View.VISIBLE);
+                    renderList.run();
+                });
+            });
         });
     }
 

@@ -91,7 +91,7 @@ public class XposedPatcherDialogs {
         this.pane1 = pane1;
     }
 
-    private static class Options {
+    private static class PatchOptions {
         final List<String> modules = new ArrayList<>();
         int sigBypassLevel = 2;
         boolean debuggable = false;
@@ -112,7 +112,7 @@ public class XposedPatcherDialogs {
 
     public void showDialog(File file, String fileName) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        Options options = new Options();
+        PatchOptions options = new PatchOptions();
         options.sigBypassLevel = settings.getInt(PREF_SIGBYPASS, 2);
         options.debuggable = settings.getBoolean(PREF_DEBUGGABLE, false);
         options.injectDex = settings.getBoolean(PREF_INJECT_DEX, false);
@@ -282,7 +282,7 @@ public class XposedPatcherDialogs {
         int versionCodeValue = 1;
         String labelOverride = "";
 
-        static Profile of(Options o) {
+        static Profile of(PatchOptions o) {
             Profile p = new Profile();
             p.modules = new ArrayList<>(o.modules);
             p.sigBypassLevel = o.sigBypassLevel;
@@ -301,7 +301,7 @@ public class XposedPatcherDialogs {
             return p;
         }
 
-        void into(Options o) {
+        void into(PatchOptions o) {
             o.modules.clear();
             o.modules.addAll(modules);
             o.sigBypassLevel = sigBypassLevel;
@@ -343,7 +343,7 @@ public class XposedPatcherDialogs {
      * Lists saved profiles (tap = load, long-press = delete) and lets the user
      * save the current options - modules and everything else - under a name.
      */
-    private void showProfilesDialog(SharedPreferences settings, Options options, View dialogView) {
+    private void showProfilesDialog(SharedPreferences settings, PatchOptions options, View dialogView) {
         Map<String, Profile> profiles = loadProfiles(settings);
         List<String> names = new ArrayList<>(profiles.keySet());
 
@@ -394,7 +394,7 @@ public class XposedPatcherDialogs {
                 .show();
     }
 
-    private void promptSaveProfile(SharedPreferences settings, Options options,
+    private void promptSaveProfile(SharedPreferences settings, PatchOptions options,
                                    Map<String, Profile> profiles) {
         EditText nameInput = new EditText(context);
         nameInput.setSingleLine(true);
@@ -420,7 +420,7 @@ public class XposedPatcherDialogs {
      * listeners write the loaded values into {@code options} as they fire, so
      * {@code options} ends up mirroring the profile.
      */
-    private void applyLoadedProfile(View dialogView, Options options) {
+    private void applyLoadedProfile(View dialogView, PatchOptions options) {
         bindSwitchSilently(dialogView, R.id.npatch_debuggable, options.debuggable);
         bindSwitchSilently(dialogView, R.id.npatch_injectdex, options.injectDex);
         bindSwitchSilently(dialogView, R.id.npatch_cleartext, options.usesCleartextTraffic);
@@ -436,7 +436,7 @@ public class XposedPatcherDialogs {
         updateBypassLabel(dialogView, options);
     }
 
-    private void updateBypassLabel(View dialogView, Options options) {
+    private void updateBypassLabel(View dialogView, PatchOptions options) {
         MaterialButton bypassBtn = dialogView.findViewById(R.id.npatch_sigbypass);
         String[] names = bypassNames();
         bypassBtn.setText(names[Math.min(options.sigBypassLevel, names.length - 1)]);
@@ -498,7 +498,7 @@ public class XposedPatcherDialogs {
         protected abstract void onChanged(CharSequence s);
     }
 
-    private void startPatch(File file, Options options) {
+    private void startPatch(File file, PatchOptions options) {
         ProgressManager pm = new ProgressManager(context, true).show();
         LsBridgeLogger logger = new LsBridgeLogger(pm);
         final File[] resultHolder = new File[1];
@@ -568,7 +568,7 @@ public class XposedPatcherDialogs {
      * BKS on others; if that type cannot hold the key, the BKS format is
      * produced instead.
      */
-    private void exportUserKeys(SignWrapper sw, Options options) throws Exception {
+    private void exportUserKeys(SignWrapper sw, PatchOptions options) throws Exception {
         String defaultType = KeyStore.getDefaultType();
         File keystore = new File(context.getCacheDir(), "xposed-user-key."
                 + defaultType.toLowerCase(Locale.ROOT));
@@ -587,11 +587,19 @@ public class XposedPatcherDialogs {
         Throwable c = t.getCause();
         int depth = 0;
         while (c != null && depth < 5) {
-            sb.append("\\n  caused by: ").append(c);
+            sb.append("\n  caused by: ").append(c);
             c = c.getCause();
             depth++;
         }
         return sb.toString();
+    }
+
+    private static boolean is16KbPageDevice() {
+        try {
+            return android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE) > 4096L;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -600,7 +608,7 @@ public class XposedPatcherDialogs {
      * PatchException with an actionable message. Its built-in keystore
      * signature is likewise replaced right after by the caller's Auto Sign key.
      */
-    private File runLSPatch(File srcApk, Options options, Logger logger) throws Exception {
+    private File runLSPatch(File srcApk, PatchOptions options, Logger logger) throws Exception {
         File outputDir = outputDir(srcApk);
         final String baseName = baseName(srcApk);
         List<String> args = new ArrayList<>();
@@ -624,7 +632,7 @@ public class XposedPatcherDialogs {
             args.add(module);
         }
         if (options.usesCleartextTraffic) args.add("--cleartext");
-        if (options.extractNativeLibs) args.add("--extract-libs");
+        if (options.extractNativeLibs || is16KbPageDevice()) args.add("--extract-libs");
         if (options.documentsProvider) args.add("--documents-provider");
         if (options.fakeSignature) args.add("--fake-signature");
         if (!TextUtils.isEmpty(options.gmsReplacement.trim())) {
