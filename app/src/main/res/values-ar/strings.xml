@@ -2957,17 +2957,6 @@
     <string name="translation_noise_filter_off">عرض كل %1$d نص (التصفية متوقفة)</string>
     <string name="sig_aligned_resign_required">تمت محاذاة APK؛ يلزم إعادة التوقيع للتحقق من V2/V3</string>
     <string name="frida_prop_key">المفتاح</string>
-    <string name="search_settings">ابحث في الإعدادات…</string>
-    <string name="settings_no_results">لا توجد إعدادات مطابقة</string>
-    <string name="settings_section_general_appearance">عام والمظهر</string>
-    <string name="settings_section_interface_bars">الواجهة والأشرطة والقوائم</string>
-    <string name="settings_section_files_folders">الملفات والمجلدات</string>
-    <string name="settings_section_behavior_haptics">السلوك والاهتزاز</string>
-    <string name="settings_section_apk_signing">APK والتوقيع والتثبيت</string>
-    <string name="settings_section_root">الروت والصلاحيات المرتفعة</string>
-    <string name="settings_section_backup_about">النسخ الاحتياطي والصيانة وحول</string>
-    <string name="settings_card_file_menu_sidebar">قائمة الملفات والشريط الجانبي</string>
-    <string name="settings_card_apk_install">ملفات APK والتثبيت</string>
     <string name="minimized_processes_menu_side">قائمة العمليات المصغّرة</string>
     <string name="minimized_processes_display_mode">عرض العمليات المصغّرة</string>
     <string name="minimized_display_grouped">مجمّعة (كارت واحد + نافذة منبثقة)</string>

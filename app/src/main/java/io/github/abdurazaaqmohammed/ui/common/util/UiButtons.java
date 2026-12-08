@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -23,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.List;
@@ -96,6 +96,10 @@ public final class UiButtons {
                 break;
         }
         MaterialButton button = (MaterialButton) LayoutInflater.from(context).inflate(layoutRes, null, false);
+        // Preserve the themed visual insets while giving standard actions a
+        // full touch target. Explicit compact-pill callers can still opt out.
+        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
         button.setText(text);
         if (iconRes != 0) {
             button.setIconResource(iconRes);
@@ -115,6 +119,10 @@ public final class UiButtons {
                                             CharSequence contentDesc) {
         MaterialButton button = (MaterialButton) LayoutInflater.from(context)
                 .inflate(R.layout.view_button_icon_tonal, null, false);
+        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
+        button.setMinWidth(Math.max(button.getMinWidth(), dp(context, 48)));
+        button.setMinimumWidth(Math.max(button.getMinimumWidth(), dp(context, 48)));
         button.setIconResource(iconRes);
         button.setContentDescription(contentDesc);
         return button;
@@ -234,7 +242,7 @@ public final class UiButtons {
             @Override
             public View getView(int position, View convertView, @NonNull ViewGroup parent) {
                 View row = convertView != null ? convertView : inflater.inflate(R.layout.aapt2_dropdown_item, parent, false);
-                CheckBox check = row.findViewById(R.id.aapt2_dropdown_check);
+                MaterialCheckBox check = row.findViewById(R.id.aapt2_dropdown_check);
                 TextView label = row.findViewById(R.id.aapt2_dropdown_label);
                 label.setText(getItem(position));
                 check.setChecked(selectedItems[position]);

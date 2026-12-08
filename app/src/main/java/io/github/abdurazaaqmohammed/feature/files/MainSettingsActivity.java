@@ -1,53 +1,56 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Intent;
-import android.graphics.Rect;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextUtils;
-import android.text.TextWatcher;
-import android.view.MotionEvent;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.TextView;
+import android.widget.FrameLayout;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.view.ViewCompat;
-import androidx.core.widget.NestedScrollView;
+import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.MPManager.R;
 
 public class MainSettingsActivity extends BaseActivity {
 
+    /** One layout per bottom-navigation tab, in menu order. */
+    private static final int[] PAGE_LAYOUTS = {
+            R.layout.settings_page_files,
+            R.layout.settings_page_root,
+            R.layout.settings_page_general,
+            R.layout.settings_page_behavior,
+            R.layout.settings_page_other,
+    };
+
+    /** Tab index shown on open (General, the middle tab). */
+    private static final int DEFAULT_TAB = 2;
+
     private SettingsController controller;
-    private SettingsController.ViewFinder viewFinder;
-    private SettingsSearchController searchController;
-    private NestedScrollView settingsScrollView;
-    private MaterialCardView settingsSearchCard;
-    private EditText settingsSearchInput;
-    private ImageButton settingsSearchClear;
-    private int touchSlop;
-    private boolean searchPillDown;
-    private float searchDownX;
-    private float searchDownY;
-    private final Rect tmpHitRect = new Rect();
+    private ViewPager2 pager;
+    private BottomNavigationView nav;
+    private MultiRootView viewFinder;
+    private final List<View> pages = new ArrayList<>();
+    private final View[] inflatedPages = new View[PAGE_LAYOUTS.length];
+    private final boolean[] pageAttached = new boolean[PAGE_LAYOUTS.length];
+    private boolean syncingFromPager;
 
     private Consumer<ActivityResult> pendingExternalSetting;
     private final ActivityResultLauncher<Intent> externalSettingLauncher =
@@ -70,202 +73,100 @@ public class MainSettingsActivity extends BaseActivity {
         MaterialToolbar toolbar = findViewById(R.id.settingsToolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        applyThemeSectionLabels();
+        pager = findViewById(R.id.settingsPager);
+        for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
+            FrameLayout placeholder = new FrameLayout(this);
+            placeholder.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            pages.add(placeholder);
+        }
+        pager.setAdapter(new PagesAdapter());
+        // Each page is one statically wired container, so no page may ever be
+        // recycled and rebound: keep every container attached while inflating
+        // page XML lazily (visible tab immediately, remaining tabs staggered).
+        pager.setOffscreenPageLimit(PAGE_LAYOUTS.length - 1);
+
+        nav = findViewById(R.id.settingsBottomNav);
+        String[] themeTabKeys = {"tab.files", "tab.root", "tab.general", "tab.behavior", "tab.other"};
+        for (int i = 0; i < themeTabKeys.length; i++) {
+            var item = nav.getMenu().getItem(i);
+            item.setTitle(ThemeRegistry.packLabel(this, themeTabKeys[i], item.getTitle()));
+        }
+        nav.setOnItemSelectedListener(item -> {
+            if (syncingFromPager) return true;
+            for (int i = 0; i < nav.getMenu().size(); i++) {
+                if (nav.getMenu().getItem(i).getItemId() == item.getItemId()) {
+                    ensurePageAttached(i);
+                    pager.setCurrentItem(i, true);
+                    break;
+                }
+            }
+            return true;
+        });
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                if (position < 0 || position >= nav.getMenu().size()) return;
+                ensurePageAttached(position);
+                syncingFromPager = true;
+                nav.getMenu().getItem(position).setChecked(true);
+                syncingFromPager = false;
+            }
+        });
 
         MainActivity host = resolveHost();
-        ViewGroup sectionsContainer = findViewById(R.id.settingsSectionsContainer);
-        viewFinder = new SingleRootView(sectionsContainer);
+        viewFinder = new MultiRootView(pages);
         controller = new SettingsController(this, host, this::launchExternalSetting);
-        controller.attach(viewFinder);
 
-        setupFloatingSearch(sectionsContainer);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        // "_v2": the tab order changed once, so old saved indices are stale.
+        int last = prefs.getInt("main_settings_tab_v2", DEFAULT_TAB);
+        int initialTab = Math.max(0, Math.min(last, PAGE_LAYOUTS.length - 1));
+        syncingFromPager = true;
+        nav.getMenu().getItem(initialTab).setChecked(true);
+        syncingFromPager = false;
+        pager.setCurrentItem(initialTab, false);
+
+        ensurePageAttached(initialTab);
+        scheduleRemainingPages(initialTab);
     }
 
-    private void applyThemeSectionLabels() {
-        applyPackLabel(R.id.sectionHeaderGeneral, "tab.general");
-        applyPackLabel(R.id.sectionHeaderFiles, "tab.files");
-        applyPackLabel(R.id.sectionHeaderRoot, "tab.root");
-        applyPackLabel(R.id.sectionHeaderBehavior, "tab.behavior");
-        applyPackLabel(R.id.sectionHeaderOther, "tab.other");
-    }
-
-    private void applyPackLabel(int headerId, String themeKey) {
-        TextView tv = findViewById(headerId);
-        if (tv != null) {
-            tv.setText(ThemeRegistry.packLabel(this, themeKey, tv.getText()));
+    private void ensurePageAttached(int index) {
+        if (index < 0 || index >= PAGE_LAYOUTS.length) return;
+        View inflated = inflatedPages[index];
+        if (inflated == null) {
+            FrameLayout container = (FrameLayout) pages.get(index);
+            inflated = getLayoutInflater().inflate(PAGE_LAYOUTS[index], container, false);
+            container.addView(inflated);
+            inflatedPages[index] = inflated;
+        }
+        if (!pageAttached[index] && controller != null) {
+            pageAttached[index] = true;
+            controller.attachPage(index, new SingleRootView(inflated));
         }
     }
 
-    private void setupFloatingSearch(ViewGroup sectionsContainer) {
-        NestedScrollView scrollView = findViewById(R.id.settingsScrollView);
-        MaterialCardView searchCard = findViewById(R.id.settingsSearchCard);
-        EditText searchInput = findViewById(R.id.settingsSearchInput);
-        TextView searchCount = findViewById(R.id.settingsSearchCount);
-        ImageButton searchClear = findViewById(R.id.settingsSearchClear);
-        View emptyView = findViewById(R.id.settingsSearchEmpty);
-
-        settingsScrollView = scrollView;
-        settingsSearchCard = searchCard;
-        settingsSearchInput = searchInput;
-        settingsSearchClear = searchClear;
-        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
-
-        searchController = new SettingsSearchController(sectionsContainer, emptyView, searchCount, scrollView);
-
-        float density = getResources().getDisplayMetrics().density;
-        int topGap = Math.round(16 * density);
-        searchCard.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            int desiredTop = v.getHeight() + topGap;
-            if (desiredTop > topGap && scrollView.getPaddingTop() != desiredTop) {
-                scrollView.setPadding(scrollView.getPaddingLeft(), desiredTop,
-                        scrollView.getPaddingRight(), scrollView.getPaddingBottom());
-            }
-        });
-
-        float restElevation = 2f * density;
-        float scrolledElevation = 6f * density;
-        scrollView.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)
-                (v, scrollX, scrollY, oldScrollX, oldScrollY) ->
-                        searchCard.setCardElevation(scrollY > 0 ? scrolledElevation : restElevation));
-
-        final float[] touchDownY = {0f};
-        scrollView.setOnTouchListener((v, event) -> {
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                touchDownY[0] = event.getY();
-            } else if (action == MotionEvent.ACTION_MOVE && searchInput.hasFocus()
-                    && Math.abs(event.getY() - touchDownY[0]) > touchSlop) {
-                searchInput.clearFocus();
-                hideKeyboard(searchInput);
-            }
-            return false;
-        });
-
-        searchCard.setOnClickListener(v -> {
-            searchInput.requestFocus();
-            showKeyboard(searchInput);
-        });
-
-        OnBackPressedCallback clearSearchBack = new OnBackPressedCallback(false) {
+    private void scheduleRemainingPages(int initialTab) {
+        final int[] order = new int[PAGE_LAYOUTS.length - 1];
+        int k = 0;
+        for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
+            if (i != initialTab) order[k++] = i;
+        }
+        final int[] step = {0};
+        Runnable next = new Runnable() {
             @Override
-            public void handleOnBackPressed() {
-                searchInput.setText("");
-                searchInput.clearFocus();
-                hideKeyboard(searchInput);
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                while (step[0] < order.length && pageAttached[order[step[0]]]) {
+                    step[0]++;
+                }
+                if (step[0] < order.length) {
+                    ensurePageAttached(order[step[0]++]);
+                    if (pager != null && step[0] < order.length) pager.post(this);
+                }
             }
         };
-        getOnBackPressedDispatcher().addCallback(this, clearSearchBack);
-
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                String query = s == null ? "" : s.toString();
-                boolean hasQuery = !TextUtils.isEmpty(query.trim());
-                searchClear.setVisibility(TextUtils.isEmpty(query) ? View.GONE : View.VISIBLE);
-                clearSearchBack.setEnabled(hasQuery);
-                searchController.filter(query);
-            }
-        });
-
-        searchClear.setOnClickListener(v -> {
-            searchInput.setText("");
-            searchInput.requestFocus();
-        });
-
-        searchInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
-                v.clearFocus();
-                hideKeyboard(v);
-                return true;
-            }
-            return false;
-        });
-
-        View pluginsHost = findViewById(R.id.settingsRoot);
-        if (pluginsHost instanceof ViewGroup hostGroup) {
-            hostGroup.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
-                @Override
-                public void onChildViewAdded(View parent, View child) {
-                    searchController.reapply();
-                }
-
-                @Override
-                public void onChildViewRemoved(View parent, View child) {
-                    searchController.reapply();
-                }
-            });
-        }
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (settingsSearchCard != null && settingsScrollView != null && settingsSearchInput != null) {
-            int action = ev.getActionMasked();
-            int rawX = Math.round(ev.getRawX());
-            int rawY = Math.round(ev.getRawY());
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (isPointInsideView(settingsSearchCard, rawX, rawY)) {
-                    searchPillDown = true;
-                    searchDownX = ev.getRawX();
-                    searchDownY = ev.getRawY();
-                    // Halt any running fling so tapping the floating search bar works immediately.
-                    settingsScrollView.fling(0);
-                    ViewCompat.stopNestedScroll(settingsScrollView, ViewCompat.TYPE_NON_TOUCH);
-                } else {
-                    searchPillDown = false;
-                }
-            } else if (action == MotionEvent.ACTION_MOVE && searchPillDown) {
-                if (Math.hypot(ev.getRawX() - searchDownX, ev.getRawY() - searchDownY) > touchSlop) {
-                    searchPillDown = false;
-                }
-            } else if (action == MotionEvent.ACTION_UP && searchPillDown) {
-                searchPillDown = false;
-                boolean onClear = isPointInsideView(settingsSearchClear, rawX, rawY);
-                boolean handled = super.dispatchTouchEvent(ev);
-                if (!onClear) {
-                    if (!settingsSearchInput.hasFocus()) {
-                        settingsSearchInput.requestFocus();
-                    }
-                    settingsSearchInput.post(() -> showKeyboard(settingsSearchInput));
-                } else if (settingsSearchInput.length() > 0) {
-                    settingsSearchInput.setText("");
-                }
-                return handled;
-            } else if (action == MotionEvent.ACTION_CANCEL) {
-                searchPillDown = false;
-            }
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
-    private boolean isPointInsideView(@Nullable View view, int rawX, int rawY) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return false;
-        int[] loc = new int[2];
-        view.getLocationOnScreen(loc);
-        tmpHitRect.set(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
-        return tmpHitRect.contains(rawX, rawY);
-    }
-
-    private void showKeyboard(View v) {
-        InputMethodManager imm = getSystemService(InputMethodManager.class);
-        if (imm != null) {
-            imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
-        }
-    }
-
-    private void hideKeyboard(View v) {
-        InputMethodManager imm = getSystemService(InputMethodManager.class);
-        if (imm != null) {
-            imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-        }
+        if (pager != null) pager.post(next);
     }
 
     private static final class SingleRootView implements SettingsController.ViewFinder {
@@ -279,6 +180,57 @@ public class MainSettingsActivity extends BaseActivity {
         @Override
         public <T extends View> T findViewById(int id) {
             return root.findViewById(id);
+        }
+    }
+
+    /**
+         * Looks views up across every page, since the sections live inside the
+         * ViewPager2 instead of one inflated layout.
+         */
+        private record MultiRootView(List<View> pages) implements SettingsController.ViewFinder {
+
+        @Nullable
+            @Override
+            public <T extends View> T findViewById(int id) {
+                for (View page : pages) {
+                    T v = page.findViewById(id);
+                    if (v != null) return v;
+                }
+                return null;
+            }
+        }
+
+    private final class PagesAdapter extends RecyclerView.Adapter<PagesAdapter.PageHolder> {
+
+        /**
+         * The static page for each position. onCreateViewHolder receives a
+         * view type, not a position — without this override every holder
+         * would be handed page 0's already-attached view.
+         */
+        @Override
+        public int getItemViewType(int position) {
+            return position;
+        }
+
+        @NonNull
+        @Override
+        public PageHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new PageHolder(pages.get(viewType));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PageHolder holder, int position) {
+        }
+
+        @Override
+        public int getItemCount() {
+            return pages.size();
+        }
+
+        static final class PageHolder extends RecyclerView.ViewHolder {
+            PageHolder(@NonNull View itemView) {
+                super(itemView);
+            }
         }
     }
 
@@ -301,6 +253,10 @@ public class MainSettingsActivity extends BaseActivity {
         super.onPause();
         if (controller != null && viewFinder != null) {
             controller.persist(viewFinder);
+        }
+        if (pager != null) {
+            PreferenceManager.getDefaultSharedPreferences(this)
+                    .edit().putInt("main_settings_tab_v2", pager.getCurrentItem()).apply();
         }
     }
 }

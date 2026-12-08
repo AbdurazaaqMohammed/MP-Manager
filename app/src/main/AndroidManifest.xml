@@ -88,6 +88,7 @@
            android:theme="@style/Theme.MyApp.System"
            android:name="io.github.ratul.topactivity.App"
            android:icon="@mipmap/ic_launcher"
+            android:supportsRtl="true"
            android:label="MP Manager">
         <activity
             android:theme="@style/Theme.MPManager.Splash"
@@ -367,7 +368,6 @@
             android:name="io.github.abdurazaaqmohammed.feature.files.MainSettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:windowSoftInputMode="stateAlwaysHidden|adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
             android:name="io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity"
