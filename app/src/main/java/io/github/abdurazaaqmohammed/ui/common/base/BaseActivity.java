@@ -36,6 +36,20 @@ public abstract class BaseActivity extends AppCompatActivity {
     private MinimizedEditors.ParkedState pendingParkedState;
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        // Choose night mode before AppCompat wraps the context. A later
+        // onCreate configuration change would reapply the base style over
+        // the plugin and accent overlays installed before super.onCreate.
+        try {
+            getDelegate().setLocalNightMode(
+                    ThemeRegistry.modeFor(base, ThemeRegistry.appliedBaseId(base)));
+        } catch (Exception ignored) {
+            // Keep applySaved's defensive handling of external theme plugins.
+        }
+        super.attachBaseContext(base);
+    }
+
+    @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         // Theme must be set before super.onCreate so inflation uses it.
         ThemeRegistry.applySaved(this);

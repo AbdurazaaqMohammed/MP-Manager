@@ -20,6 +20,7 @@ import android.system.OsConstants;
 
 import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -573,71 +574,90 @@ public final class NativeRootManager {
 
     // ---- List writing helpers ----------------------------------------------
 
-    private static File writePaths(Context context, List<String> paths) throws IOException {
-        File list = File.createTempFile("mpio-paths-", ".list", context.getCacheDir());
-        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
-            for (String path : paths) {
-                if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) throw new IOException("Invalid native path");
-                output.write(path.getBytes(StandardCharsets.UTF_8));
-                output.write(0);
+    private static byte[] encodePaths(List<String> paths) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(paths.size() * 48);
+        for (String path : paths) {
+            if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) throw new IOException("Invalid native path");
+            out.write(path.getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+        }
+        return out.toByteArray();
+    }
+
+    private static byte[] encodeCopyList(List<CopyOp> ops) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(ops.size() * 96);
+        int count = 0;
+        for (CopyOp op : ops) {
+            if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
+                    || op.dest.isEmpty() || op.src.equals(op.dest)
+                    || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
+                continue;
             }
+            out.write(op.src.getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            out.write(op.dest.getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            count++;
+        }
+        return count == 0 ? null : out.toByteArray();
+    }
+
+    private static byte[] encodeMoveList(List<CopyOp> ops) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(ops.size() * 112);
+        int count = 0;
+        for (CopyOp op : ops) {
+            if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
+                    || op.dest.isEmpty() || op.src.equals(op.dest)
+                    || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
+                continue;
+            }
+            if (PathGuards.isPathBlocked(op.src)) {
+                throw new IOException("Blocked: refusing to move protected path: " + op.src);
+            }
+            out.write(op.src.getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            out.write(op.dest.getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            out.write(Integer.toString(Math.max(1, op.files)).getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            out.write(Long.toString(Math.max(0L, op.bytes)).getBytes(StandardCharsets.UTF_8));
+            out.write(0);
+            count++;
+        }
+        return count == 0 ? null : out.toByteArray();
+    }
+
+    private static File writeListTemp(Context context, String prefix, byte[] payload) throws IOException {
+        if (payload == null) return null;
+        File list = File.createTempFile(prefix, ".list", context.getCacheDir());
+        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
+            output.write(payload);
             return list;
         } catch (IOException error) { list.delete(); throw error; }
+    }
+
+    private static void feedStdinAsync(Process process, byte[] payload) {
+        Thread writer = new Thread(() -> {
+            try (OutputStream os = process.getOutputStream()) {
+                if (payload != null && payload.length > 0) os.write(payload);
+                os.flush();
+            } catch (Throwable ignored) {
+            }
+        }, "mpio-stdin");
+        writer.setDaemon(true);
+        writer.start();
+    }
+
+    private static File writePaths(Context context, List<String> paths) throws IOException {
+        return writeListTemp(context, "mpio-paths-", encodePaths(paths));
     }
 
     private static File writeCopyList(Context context, List<CopyOp> ops) throws IOException {
-        File list = File.createTempFile("mpio-copy-", ".list", context.getCacheDir());
-        int count = 0;
-        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
-            for (CopyOp op : ops) {
-                if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
-                        || op.dest.isEmpty() || op.src.equals(op.dest)
-                        || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
-                    continue;
-                }
-                output.write(op.src.getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                output.write(op.dest.getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                count++;
-            }
-            if (count == 0) {
-                list.delete();
-                return null;
-            }
-            return list;
-        } catch (IOException error) { list.delete(); throw error; }
+        return writeListTemp(context, "mpio-copy-", encodeCopyList(ops));
     }
 
     private static File writeMoveList(Context context, List<CopyOp> ops) throws IOException {
-        File list = File.createTempFile("mpio-move-", ".list", context.getCacheDir());
-        int count = 0;
-        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(list))) {
-            for (CopyOp op : ops) {
-                if (op == null || op.src == null || op.dest == null || op.src.isEmpty()
-                        || op.dest.isEmpty() || op.src.equals(op.dest)
-                        || op.src.indexOf('\0') >= 0 || op.dest.indexOf('\0') >= 0) {
-                    continue;
-                }
-                if (PathGuards.isPathBlocked(op.src)) {
-                    throw new IOException("Blocked: refusing to move protected path: " + op.src);
-                }
-                output.write(op.src.getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                output.write(op.dest.getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                output.write(Integer.toString(Math.max(1, op.files)).getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                output.write(Long.toString(Math.max(0L, op.bytes)).getBytes(StandardCharsets.UTF_8));
-                output.write(0);
-                count++;
-            }
-            if (count == 0) {
-                list.delete();
-                return null;
-            }
-            return list;
-        } catch (IOException error) { list.delete(); throw error; }
+        return writeListTemp(context, "mpio-move-", encodeMoveList(ops));
     }
 
     private static NativeScanResult scanStats(Context context, List<String> paths, TransferControl control, long timeoutMs) {
@@ -799,18 +819,15 @@ public final class NativeRootManager {
         if (ops == null || ops.isEmpty()) return true;
         if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
         if (control != null) control.checkpoint();
-        File list = writeCopyList(context, ops);
-        if (list == null) return true;
-        try {
-            String mpio = getMpioPath(context);
-            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
-                    + " copy --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
-            Process process = ShizukuShell.startInteractiveProcess(shellCmd);
-            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
-                    control, NativeRootManager::shizukuSignal);
-        } finally {
-            list.delete();
-        }
+        byte[] payload = encodeCopyList(ops);
+        if (payload == null) return true;
+        String mpio = getMpioPath(context);
+        String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                + " copy --list - 2>&1";
+        Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+        feedStdinAsync(process, payload);
+        return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                control, NativeRootManager::shizukuSignal);
     }
 
     public static boolean shizukuMoveBatch(Context context, List<CopyOp> ops,
@@ -818,18 +835,15 @@ public final class NativeRootManager {
         if (ops == null || ops.isEmpty()) return true;
         if (!ShizukuShell.isGranted()) throw new IOException("Shizuku not granted");
         if (control != null) control.checkpoint();
-        File list = writeMoveList(context, ops);
-        if (list == null) return true;
-        try {
-            String mpio = getMpioPath(context);
-            String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
-                    + " move --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
-            Process process = ShizukuShell.startInteractiveProcess(shellCmd);
-            return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
-                    control, NativeRootManager::shizukuSignal);
-        } finally {
-            list.delete();
-        }
+        byte[] payload = encodeMoveList(ops);
+        if (payload == null) return true;
+        String mpio = getMpioPath(context);
+        String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(mpio)
+                + " move --list - 2>&1";
+        Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+        feedStdinAsync(process, payload);
+        return NativeCopyProcess.run(process, callback == null ? null : callback::onProgress,
+                control, NativeRootManager::shizukuSignal);
     }
 
     public static boolean delete(Context context, String path,
@@ -1039,23 +1053,27 @@ public final class NativeRootManager {
         for (String path : paths) {
             if (PathGuards.isPathBlocked(path)) throw new NativeDeleteException("Blocked: refusing to delete " + path);
         }
-        File list = writePaths(context, paths);
+        byte[] payload = encodePaths(paths);
         final long[] nativeDone = {0L};
         try {
             String shellCmd = "echo MPIO_PID $$; exec " + ShellQuote.escapeShellArg(getMpioPath(context))
-                    + " delete --list " + ShellQuote.escapeShellArg(list.getPath()) + " 2>&1";
+                    + " delete --list - 2>&1";
             Process process = ShizukuShell.startInteractiveProcess(shellCmd);
+            feedStdinAsync(process, payload);
             return NativeCopyProcess.runDelete(process, (files, bytes, item) -> {
                 nativeDone[0] = files;
                 if (callback != null) callback.onProgress(files, bytes, item);
             }, control, NativeRootManager::shizukuSignal);
+        } catch (NativeDeleteException failed) {
+            if (nativeDone[0] == 0L && failed.getMessage() != null && !failed.getMessage().contains("DELETE_ERROR")) {
+                throw new IOException(failed.getMessage(), failed);
+            }
+            throw failed;
         } catch (IOException unavailable) {
-            if (nativeDone[0] > 0L && !(unavailable instanceof NativeDeleteException)) {
+            if (nativeDone[0] > 0L) {
                 throw new NativeDeleteException("Cannot continue deletion after " + nativeDone[0] + " entries", unavailable);
             }
             throw unavailable;
-        } finally {
-            list.delete();
         }
     }
 }

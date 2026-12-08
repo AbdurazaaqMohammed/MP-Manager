@@ -307,39 +307,51 @@ public final class FridaModuleDialog {
         rows.setOrientation(LinearLayout.VERTICAL);
         root.addView(rows);
 
-        Runnable[] rebuild = new Runnable[1];
-        List<String[]> pairs = new ArrayList<>();
+        final List<String[]> pairs = new ArrayList<>();
         for (String k : keys) pairs.add(new String[]{k, values.optString(k)});
+        final List<TextInputEditText[]> liveInputs = new ArrayList<>();
+        Runnable flushInputs = () -> {
+            for (int i = 0; i < liveInputs.size() && i < pairs.size(); i++) {
+                TextInputEditText[] kv = liveInputs.get(i);
+                if (kv[0] != null && kv[0].getText() != null) {
+                    pairs.get(i)[0] = kv[0].getText().toString();
+                }
+                if (kv[1] != null && kv[1].getText() != null) {
+                    pairs.get(i)[1] = kv[1].getText().toString();
+                }
+            }
+        };
+        Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
             rows.removeAllViews();
+            liveInputs.clear();
             for (int i = 0; i < pairs.size(); i++) {
                 final int index = i;
                 LinearLayout row = new LinearLayout(context);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                TextView label = new TextView(context);
-                label.setText(pairs.get(i)[0]);
-                label.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-                label.setLayoutParams(new LinearLayout.LayoutParams(0,
+                TextInputEditText keyInput = new TextInputEditText(context);
+                keyInput.setText(pairs.get(i)[0]);
+                keyInput.setHint(context.getString(R.string.frida_prop_key));
+                keyInput.setTextSize(13f);
+                keyInput.setSingleLine(true);
+                keyInput.setLayoutParams(new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(label);
+                row.addView(keyInput);
                 TextInputEditText valueInput = new TextInputEditText(context);
                 valueInput.setText(pairs.get(i)[1]);
+                valueInput.setHint(context.getString(R.string.value));
                 valueInput.setTextSize(13f);
                 valueInput.setSingleLine(true);
                 valueInput.setLayoutParams(new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                valueInput.setOnFocusChangeListener((v, hasFocus) -> {
-                    if (!hasFocus && valueInput.getText() != null) {
-                        pairs.get(index)[1] = valueInput.getText().toString();
-                    }
-                });
                 row.addView(valueInput);
+                liveInputs.add(new TextInputEditText[]{keyInput, valueInput});
                 TextView remove = new TextView(context);
                 remove.setText("✕");
                 remove.setPadding(pad / 2, 0, 0, 0);
                 remove.setOnClickListener(v -> {
-                    valueInput.clearFocus();
+                    flushInputs.run();
                     pairs.remove(index);
                     rebuild[0].run();
                 });
@@ -354,8 +366,13 @@ public final class FridaModuleDialog {
         add.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
         add.setPadding(0, Extensions.dp2px(context, 12), 0, 0);
         add.setOnClickListener(v -> {
+            flushInputs.run();
             pairs.add(new String[]{"", ""});
             rebuild[0].run();
+            if (!liveInputs.isEmpty()) {
+                TextInputEditText lastKey = liveInputs.get(liveInputs.size() - 1)[0];
+                if (lastKey != null) lastKey.requestFocus();
+            }
         });
         root.addView(add);
 
@@ -366,6 +383,7 @@ public final class FridaModuleDialog {
                 .setView(scroller)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    flushInputs.run();
                     JSONObject updated = new JSONObject();
                     for (String[] pair : pairs) {
                         String key = pair[0] == null ? "" : pair[0].trim();

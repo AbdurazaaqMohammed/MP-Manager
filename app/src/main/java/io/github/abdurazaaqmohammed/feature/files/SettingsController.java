@@ -2,6 +2,9 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
@@ -401,6 +404,36 @@ public class SettingsController {
             settings.edit().putBoolean("sidebar_show_plugins", isChecked).apply();
             refreshSidebar();
         });
+
+        AutoCompleteTextView minimizedMenuTv = settingsDialog.findViewById(R.id.minimizedProcessesMenuTv);
+        if (minimizedMenuTv != null) {
+            String[] menuSides = {
+                    activity.getString(R.string.shortcut_cat_right),
+                    activity.getString(R.string.shortcut_cat_left)
+            };
+            minimizedMenuTv.setAdapter(dropdownAdapter(menuSides));
+            minimizedMenuTv.setText(menuSides[UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0], false);
+            minimizedMenuTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesMenuSide(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
+
+        AutoCompleteTextView minimizedDisplayTv = settingsDialog.findViewById(R.id.minimizedProcessesDisplayTv);
+        if (minimizedDisplayTv != null) {
+            String[] displayModes = {
+                    activity.getString(R.string.minimized_display_grouped),
+                    activity.getString(R.string.minimized_display_individual)
+            };
+            minimizedDisplayTv.setAdapter(dropdownAdapter(displayModes));
+            minimizedDisplayTv.setText(displayModes[UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0], false);
+            minimizedDisplayTv.setOnItemClickListener((p, v, pos, id) -> {
+                UiPrefs.setMinimizedProcessesDisplayMode(activity,
+                        pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
+                if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
 
         CompoundButton showRestoreDialogToggle = settingsDialog.findViewById(R.id.showRestoreDialogToggle);
         if (showRestoreDialogToggle != null) {
@@ -1722,6 +1755,83 @@ public class SettingsController {
         rootExtractorToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_extractor", checked).apply());
 
         rebootMenuBtn.setOnClickListener(v -> showRebootDialog());
+
+        setupDeadManProtectionCard(root);
+    }
+
+    private void setupDeadManProtectionCard(ViewFinder root) {
+        TextView statusTv = root.findViewById(R.id.deadManStatusTv);
+        MaterialSwitch guardToggle = root.findViewById(R.id.deadManProtectionToggle);
+        MaterialSwitch scriptAuditToggle = root.findViewById(R.id.deadManScriptAuditToggle);
+        MaterialButton rulesBtn = root.findViewById(R.id.deadManRulesBtn);
+        if (guardToggle == null) return;
+
+        Runnable refreshStatus = () -> {
+            boolean enabled = DeadManProtectionManager.isEnabled(activity);
+            DeadManProtectionManager.EnvironmentState env = DeadManProtectionManager.inspectEnvironment();
+            if (scriptAuditToggle != null) {
+                scriptAuditToggle.setEnabled(enabled);
+            }
+            if (statusTv != null) {
+                int msgRes = !enabled
+                        ? R.string.dead_man_status_disabled
+                        : (env.dfrootAtRisk ? R.string.dead_man_status_enabled_dfroot : R.string.dead_man_status_enabled);
+                statusTv.setText(msgRes);
+                int attr = (!enabled || env.dfrootAtRisk)
+                        ? com.google.android.material.R.attr.colorError
+                        : com.google.android.material.R.attr.colorPrimary;
+                int fallback = (!enabled || env.dfrootAtRisk) ? 0xFFFF5252 : 0xFF4CAF50;
+                statusTv.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                        statusTv, attr, fallback));
+            }
+        };
+
+        final boolean[] suppressGuardChange = {false};
+        guardToggle.setChecked(DeadManProtectionManager.isEnabled(activity));
+        guardToggle.setOnCheckedChangeListener((btn, checked) -> {
+            if (suppressGuardChange[0]) return;
+            if (checked) {
+                DeadManProtectionManager.setEnabled(activity, true);
+                refreshStatus.run();
+            } else {
+                DeadManWarningDialog.confirmDisableProtection(activity,
+                        () -> {
+                            DeadManProtectionManager.setEnabled(activity, false);
+                            refreshStatus.run();
+                        },
+                        () -> {
+                            suppressGuardChange[0] = true;
+                            guardToggle.setChecked(true);
+                            suppressGuardChange[0] = false;
+                            refreshStatus.run();
+                        });
+            }
+        });
+
+        if (scriptAuditToggle != null) {
+            final boolean[] suppressAuditChange = {false};
+            scriptAuditToggle.setChecked(DeadManProtectionManager.isScriptAuditEnabled(activity));
+            scriptAuditToggle.setOnCheckedChangeListener((btn, checked) -> {
+                if (suppressAuditChange[0]) return;
+                if (checked) {
+                    DeadManProtectionManager.setScriptAuditEnabled(activity, true);
+                } else {
+                    DeadManWarningDialog.confirmDisableProtection(activity,
+                            () -> DeadManProtectionManager.setScriptAuditEnabled(activity, false),
+                            () -> {
+                                suppressAuditChange[0] = true;
+                                scriptAuditToggle.setChecked(true);
+                                suppressAuditChange[0] = false;
+                            });
+                }
+            });
+        }
+
+        if (rulesBtn != null) {
+            rulesBtn.setOnClickListener(v -> DeadManProtectedRulesDialog.show(activity));
+        }
+
+        refreshStatus.run();
     }
 
     private void setupInstallInfoSetting(ViewFinder root) {
@@ -1876,24 +1986,33 @@ public class SettingsController {
                         case 3: message = activity.getString(R.string.power_off_the_device); break;
                         default: return;
                     }
-                    new MaterialAlertDialogBuilder(activity)
-                            .setTitle(options[which])
-                            .setMessage(message)
-                            .setPositiveButton(activity.getString(R.string.confirm), (d2, w2) -> {
-                                try {
-                                    switch (which) {
-                                        case 0: PrivilegeManager.Root.reboot(activity, null); break;
-                                        case 1: PrivilegeManager.Root.reboot(activity, "recovery"); break;
-                                        case 2: PrivilegeManager.Root.reboot(activity, "bootloader"); break;
-                                        case 3: PrivilegeManager.Root.reboot(activity, "-p"); break;
-                                    }
-                                    Extensions.showMessage(activity, "Rebooting...");
-                                } catch (Exception e) {
-                                    Extensions.showMessage(activity, "Reboot failed: " + e.getMessage());
-                                }
-                            })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                    Runnable doReboot = () -> {
+                        try {
+                            switch (which) {
+                                case 0: PrivilegeManager.Root.reboot(activity, null); break;
+                                case 1: PrivilegeManager.Root.reboot(activity, "recovery"); break;
+                                case 2: PrivilegeManager.Root.reboot(activity, "bootloader"); break;
+                                case 3: PrivilegeManager.Root.reboot(activity, "-p"); break;
+                            }
+                            Extensions.showMessage(activity, "Rebooting...");
+                        } catch (Exception e) {
+                            Extensions.showMessage(activity, "Reboot failed: " + e.getMessage());
+                        }
+                    };
+                    if (DeadManProtectionManager.isEnabled(activity)) {
+                        DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
+                                DeadManProtectionManager.OperationType.REBOOT_CRITICAL,
+                                java.util.Collections.singletonList("/"), true);
+                        DeadManWarningDialog.confirmReport(activity, report,
+                                activity.getString(R.string.confirm), doReboot, null);
+                    } else {
+                        new MaterialAlertDialogBuilder(activity)
+                                .setTitle(options[which])
+                                .setMessage(message)
+                                .setPositiveButton(activity.getString(R.string.confirm), (d2, w2) -> doReboot.run())
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show();
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

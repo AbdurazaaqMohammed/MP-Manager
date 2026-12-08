@@ -150,7 +150,7 @@ public class SmaliDecompiler implements DexDecoder {
         options.sequentialLabels = true;
         //options.skipDuplicateLineNumbers = true;
         options.debugInfo = !decompileOptions.noDexDebug;
-        //options.dumpMarkers = decompileOptions.dexMarkers;
+        options.codeOffsets = decompileOptions.dexMarkers;
         //options.setCommentProvider(getComment());
         DexBackedDexFile dexFile = getInputDexFile(inputSource, options);
         Baksmali.disassembleDexFile(dexFile, dir, Runtime.getRuntime().availableProcessors(), options);

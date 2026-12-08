@@ -58,6 +58,13 @@ public final class FlutterSslPatcher {
             new byte[]{(byte) 0x2D, (byte) 0xE9, (byte) 0xF8, (byte) 0x4F, (byte) 0x86, (byte) 0xB0}
     };
 
+    // Pattern table for x86_64 session_verify_cert_chain (applied only on unique match)
+    private static final byte[][] PATTERNS_X86_64 = {
+            new byte[]{0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, (byte) 0x83, (byte) 0xEC},
+            new byte[]{0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x53, 0x48, (byte) 0x83, (byte) 0xEC},
+            new byte[]{0x55, 0x48, (byte) 0x89, (byte) 0xE5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54}
+    };
+
     public record PatchResult(boolean success, long offset, String architecture, String message) {}
 
     private FlutterSslPatcher() {
@@ -67,6 +74,10 @@ public final class FlutterSslPatcher {
      * Patches a standalone libflutter.so file. Creates a .bak backup before modifying.
      */
     public static PatchResult patchLibrary(File libFile) throws IOException {
+        return patchLibrary(libFile, true);
+    }
+
+    private static PatchResult patchLibrary(File libFile, boolean createBackup) throws IOException {
         if (libFile == null || !libFile.isFile()) {
             return new PatchResult(false, -1, "Unknown", "File not found");
         }
@@ -95,7 +106,7 @@ public final class FlutterSslPatcher {
             patchOpcodes = PATCH_ARM_THUMB;
             archName = "armeabi-v7a";
         } else if (machine == 62) { // EM_X86_64
-            targetPatterns = PATTERNS_ARM64; // fallback scanner
+            targetPatterns = PATTERNS_X86_64;
             patchOpcodes = PATCH_X86_64;
             archName = "x86_64";
         } else {
@@ -104,28 +115,43 @@ public final class FlutterSslPatcher {
 
         byte[] fileBytes = readFully(libFile);
 
-        // Check if already patched
-        for (long off : findSequence(fileBytes, patchOpcodes)) {
-            return new PatchResult(true, off, archName, "Already patched at 0x" + Long.toHexString(off));
-        }
-
         long patchOffset = -1;
+        int ambiguousCount = 0;
         for (byte[] pattern : targetPatterns) {
             List<Long> matches = findSequence(fileBytes, pattern);
-            if (!matches.isEmpty()) {
+            if (matches.size() == 1) {
                 patchOffset = matches.get(0);
                 break;
+            } else if (matches.size() > 1 && ambiguousCount == 0) {
+                ambiguousCount = matches.size();
             }
         }
 
         if (patchOffset == -1) {
-            return new PatchResult(false, -1, archName, "Verification signature not found in binary");
+            if (ambiguousCount == 0) {
+                for (byte[] pattern : targetPatterns) {
+                    if (pattern.length <= patchOpcodes.length || pattern.length < 12) continue;
+                    byte[] patchedSig = new byte[pattern.length];
+                    System.arraycopy(patchOpcodes, 0, patchedSig, 0, patchOpcodes.length);
+                    System.arraycopy(pattern, patchOpcodes.length, patchedSig, patchOpcodes.length,
+                            pattern.length - patchOpcodes.length);
+                    List<Long> patchedMatches = findSequence(fileBytes, patchedSig);
+                    if (patchedMatches.size() == 1) {
+                        long off = patchedMatches.get(0);
+                        return new PatchResult(true, off, archName, "Already patched at 0x" + Long.toHexString(off));
+                    }
+                }
+                return new PatchResult(false, -1, archName, "Verification signature not found in binary");
+            }
+            return new PatchResult(false, -1, archName,
+                    "Ambiguous signature (" + ambiguousCount + " matches); aborted to avoid corrupting binary");
         }
 
-        // Backup
-        File bak = new File(libFile.getParentFile(), libFile.getName() + ".bak");
-        if (!bak.exists()) {
-            FileUtils.copyFile(libFile, bak);
+        if (createBackup) {
+            File bak = new File(libFile.getParentFile(), libFile.getName() + ".bak");
+            if (!bak.exists()) {
+                FileUtils.copyFile(libFile, bak);
+            }
         }
 
         try (RandomAccessFile raf = new RandomAccessFile(libFile, "rw")) {
@@ -141,7 +167,11 @@ public final class FlutterSslPatcher {
      */
     public static int patchApk(File apkFile, File outputApk, ProgressManager pm) throws Exception {
         if (apkFile == null || !apkFile.isFile()) throw new IOException("Invalid APK file");
-        if (outputApk == null) outputApk = new File(apkFile.getParentFile(), apkFile.getName().replace(".apk", "_unpinned.apk"));
+        if (outputApk == null) {
+            String outName = apkFile.getName().replaceFirst("(?i)\\.apk$", "_unpinned.apk");
+            if (outName.equals(apkFile.getName())) outName = apkFile.getName() + "_unpinned.apk";
+            outputApk = new File(apkFile.getParentFile(), outName);
+        }
 
         int patchedCount = 0;
         File tempDir = new File(apkFile.getParentFile(), ".flutter_patch_tmp_" + System.currentTimeMillis());
@@ -160,7 +190,7 @@ public final class FlutterSslPatcher {
 
             for (String entryPath : toPatch) {
                 if (pm != null) pm.setText("Patching " + entryPath + "…");
-                File extractedLib = new File(tempDir, new File(entryPath).getName());
+                File extractedLib = new File(tempDir, entryPath.replace('/', '_'));
                 try (InputStream is = ZipCompat.openEntry(apkFile, entryPath);
                      OutputStream os = new FileOutputStream(extractedLib)) {
                     byte[] buf = new byte[64 * 1024];
@@ -168,8 +198,8 @@ public final class FlutterSslPatcher {
                     while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
                 }
 
-                PatchResult res = patchLibrary(extractedLib);
-                if (res.success) {
+                PatchResult res = patchLibrary(extractedLib, false);
+                if (res.success && !res.message.startsWith("Already patched")) {
                     replacements.put(entryPath, extractedLib);
                     patchedCount++;
                 }
