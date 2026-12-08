@@ -24,6 +24,7 @@ public class BatchPrivilegeFileOpsTest {
         String ln = BatchPrivilegeFileOps.buildSymlinkCommand("/data/local/tmp/a b", "/data/local/tmp/link");
         assertTrue(ln.startsWith("ln -s "));
         assertTrue(ln.contains("a b"));
+        assertTrue(BatchPrivilegeFileOps.buildSymlinkCommand("a", "b", true).startsWith("ln -snf "));
 
         String chmod = BatchPrivilegeFileOps.buildBatchChmodCommand(
                 "0755", Arrays.asList("/data/local/tmp/1.sh", "/data/local/tmp/my script.sh"), true);

@@ -30,12 +30,19 @@ public final class BatchPrivilegeFileOps {
 
     @NonNull
     public static String buildSymlinkCommand(@NonNull String targetPath, @NonNull String linkPath) {
+        return buildSymlinkCommand(targetPath, linkPath, false);
+    }
+
+    @NonNull
+    public static String buildSymlinkCommand(@NonNull String targetPath, @NonNull String linkPath,
+                                             boolean overwrite) {
         String t = targetPath.trim();
         String l = linkPath.trim();
         if (t.isEmpty() || l.isEmpty()) {
             throw new IllegalArgumentException("Both target and link path are required");
         }
-        return "ln -s " + ShellQuote.escapeShellArg(t) + " " + ShellQuote.escapeShellArg(l);
+        return "ln " + (overwrite ? "-snf " : "-s ")
+                + ShellQuote.escapeShellArg(t) + " " + ShellQuote.escapeShellArg(l);
     }
 
     @NonNull

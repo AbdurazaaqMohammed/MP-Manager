@@ -19,49 +19,11 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Material 3 dialogs for symlink creation and batch chmod/chown in Root/Shizuku-accessible dirs.
+ * Material 3 dialog for batch chmod/chown in Root/Shizuku-accessible directories.
  */
-public final class BatchSymlinkChmodDialog {
+public final class BatchPermissionsDialog {
 
-    private BatchSymlinkChmodDialog() {
-    }
-
-    public static void showCreateSymlinkDialog(@NonNull Activity activity,
-                                               @NonNull String currentDir,
-                                               @NonNull Runnable onSuccess) {
-        if (!hasElevatedChannel(activity)) {
-            Toast.makeText(activity, R.string.tool_requires_root, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        EditText targetInput = new EditText(activity);
-        targetInput.setSingleLine(true);
-        targetInput.setHint("/system/bin/toybox");
-        box.addView(UiFields.wrap(activity, targetInput, activity.getString(R.string.batch_symlink_target), 12));
-
-        EditText linkInput = new EditText(activity);
-        linkInput.setSingleLine(true);
-        linkInput.setText(currentDir.endsWith("/") ? currentDir + "symlink" : currentDir + "/symlink");
-        box.addView(UiFields.wrap(activity, linkInput, activity.getString(R.string.batch_symlink_link), 12));
-
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.batch_symlink_title)
-                .setView(box)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String cmd;
-                    try {
-                        cmd = BatchPrivilegeFileOps.buildSymlinkCommand(
-                                targetInput.getText().toString(), linkInput.getText().toString());
-                    } catch (IllegalArgumentException ex) {
-                        Toast.makeText(activity, ex.getMessage(), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    runElevatedCommand(activity, cmd, onSuccess);
-                })
-                .show();
+    private BatchPermissionsDialog() {
     }
 
     public static void showBatchChmodChownDialog(@NonNull Activity activity,
