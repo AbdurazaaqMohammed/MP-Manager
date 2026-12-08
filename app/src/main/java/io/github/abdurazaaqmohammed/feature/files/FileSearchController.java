@@ -873,68 +873,73 @@ public class FileSearchController {
         List<ZipEntryInfo> allResults = new ArrayList<>(results);
         List<ZipEntryInfo> filteredResults = new ArrayList<>(results);
 
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout header = new LinearLayout(activity);
+        LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(16);
         header.setPadding(pad, pad, pad, dp(8));
 
-        TextView titleText = new TextView(activity);
+        TextView titleText = new TextView(dialogContext);
         titleText.setText("search results (" + filteredResults.size() + ")");
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
         MaterialButton filterBtn = UiButtons.createIcon(
-                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
+                dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
         header.addView(filterBtn);
         root.addView(header);
 
-        EditText searchInput = new EditText(activity);
-        searchInput.setHint(activity.getString(R.string.filter));
-        searchInput.setSingleLine(true);
-        searchInput.setCompoundDrawablesWithIntrinsicBounds(R.drawable.baseline_search_24, 0, 0, 0);
-        searchInput.setCompoundDrawablePadding(dp(8));
-        searchInput.setPadding(pad, dp(8), pad, dp(8));
-        searchInput.setVisibility(View.GONE);
-        root.addView(searchInput);
+        TextInputLayout filterField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.filter), null, false);
+        EditText searchInput = filterField.getEditText();
+        if (searchInput != null) {
+            searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            AppFont.applyTo(searchInput);
+        }
+        filterField.setVisibility(View.GONE);
+        root.addView(filterField);
 
         filterBtn.setOnClickListener(v -> {
-            if (searchInput.getVisibility() == View.VISIBLE) {
-                searchInput.setVisibility(View.GONE);
-                searchInput.setText("");
+            if (filterField.getVisibility() == View.VISIBLE) {
+                filterField.setVisibility(View.GONE);
+                if (searchInput != null) searchInput.setText("");
             } else {
-                searchInput.setVisibility(View.VISIBLE);
-                searchInput.requestFocus();
+                filterField.setVisibility(View.VISIBLE);
+                if (searchInput != null) searchInput.requestFocus();
             }
         });
 
-        RecyclerView list = new RecyclerView(activity);
-        list.setLayoutManager(new LinearLayoutManager(activity));
+        RecyclerView list = new RecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, true);
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, true);
 
-        MaterialButton clearBtn = UiButtons.create(activity, R.string.clear, 0, UiButtons.Variant.TEXT);
+        MaterialButton clearBtn = UiButtons.create(dialogContext, R.string.clear, 0, UiButtons.Variant.TEXT);
         UiButtons.configureCompactPill(clearBtn);
         UiButtons.applyErrorStyle(clearBtn, false);
         bottomBar.addView(clearBtn);
 
-        MaterialButton closeBtn = UiButtons.create(activity, R.string.close, 0, UiButtons.Variant.TONAL);
+        MaterialButton closeBtn = UiButtons.create(dialogContext, R.string.close, 0, UiButtons.Variant.TONAL);
         UiButtons.configureCompactPill(closeBtn);
         bottomBar.addView(closeBtn);
 
         root.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setView(root)
                 .create();
 
@@ -966,36 +971,39 @@ public class FileSearchController {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(activity);
+                LinearLayout row = new LinearLayout(dialogContext);
                 row.setLayoutParams(new RecyclerView.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(16), dp(8), dp(16), dp(8));
 
-                ImageView icon = new ImageView(activity);
+                ImageView icon = new ImageView(dialogContext);
                 LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(28), dp(28));
                 icon.setLayoutParams(iconLp);
                 icon.setImageResource(R.drawable.baseline_search_24);
                 row.addView(icon);
 
-                LinearLayout textCol = new LinearLayout(activity);
+                LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 textLp.setMarginStart(dp(12));
                 textCol.setLayoutParams(textLp);
 
-                TextView title = new TextView(activity);
+                TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 textCol.addView(title);
 
-                TextView sub = new TextView(activity);
+                TextView sub = new TextView(dialogContext);
                 sub.setTextSize(12);
-                sub.setTextColor(Color.GRAY);
+                sub.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+                AppFont.applyTo(sub);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.START);
                 textCol.addView(sub);
@@ -1017,7 +1025,7 @@ public class FileSearchController {
                 sub.setText(entry.getFullPath());
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.forPath(entry.getName(), entry.isDirectory(), activity.theme).drawable(activity));
+                        FileIconSpec.forPath(entry.getName(), entry.isDirectory(), activity.theme).drawable(dialogContext));
 
                 row.setOnClickListener(v -> {
                     if (list.getLayoutManager() != null) {
@@ -1044,7 +1052,7 @@ public class FileSearchController {
         };
         list.setAdapter(adapter);
 
-        searchInput.addTextChangedListener(new TextWatcher() {
+        if (searchInput != null) searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
@@ -1402,68 +1410,73 @@ public class FileSearchController {
         List<XmlFileGroup> allGroups = new ArrayList<>(groupsMap.values());
         List<XmlFileGroup> filteredGroups = new ArrayList<>(allGroups);
 
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout header = new LinearLayout(activity);
+        LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(16);
         header.setPadding(pad, pad, pad, dp(8));
 
-        TextView titleText = new TextView(activity);
+        TextView titleText = new TextView(dialogContext);
         titleText.setText("search results (" + filteredGroups.size() + ")");
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
         MaterialButton filterBtn = UiButtons.createIcon(
-                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
+                dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
         header.addView(filterBtn);
         root.addView(header);
 
-        EditText searchInput = new EditText(activity);
-        searchInput.setHint(activity.getString(R.string.filter));
-        searchInput.setSingleLine(true);
-        searchInput.setCompoundDrawablesWithIntrinsicBounds(R.drawable.baseline_search_24, 0, 0, 0);
-        searchInput.setCompoundDrawablePadding(dp(8));
-        searchInput.setPadding(pad, dp(8), pad, dp(8));
-        searchInput.setVisibility(View.GONE);
-        root.addView(searchInput);
+        TextInputLayout filterField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.filter), null, false);
+        EditText searchInput = filterField.getEditText();
+        if (searchInput != null) {
+            searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            AppFont.applyTo(searchInput);
+        }
+        filterField.setVisibility(View.GONE);
+        root.addView(filterField);
 
         filterBtn.setOnClickListener(v -> {
-            if (searchInput.getVisibility() == View.VISIBLE) {
-                searchInput.setVisibility(View.GONE);
-                searchInput.setText("");
+            if (filterField.getVisibility() == View.VISIBLE) {
+                filterField.setVisibility(View.GONE);
+                if (searchInput != null) searchInput.setText("");
             } else {
-                searchInput.setVisibility(View.VISIBLE);
-                searchInput.requestFocus();
+                filterField.setVisibility(View.VISIBLE);
+                if (searchInput != null) searchInput.requestFocus();
             }
         });
 
-        RecyclerView list = new RecyclerView(activity);
-        list.setLayoutManager(new LinearLayoutManager(activity));
+        RecyclerView list = new RecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, true);
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, true);
 
-        MaterialButton clearBtn = UiButtons.create(activity, R.string.clear, 0, UiButtons.Variant.TEXT);
+        MaterialButton clearBtn = UiButtons.create(dialogContext, R.string.clear, 0, UiButtons.Variant.TEXT);
         UiButtons.configureCompactPill(clearBtn);
         UiButtons.applyErrorStyle(clearBtn, false);
         bottomBar.addView(clearBtn);
 
-        MaterialButton closeBtn = UiButtons.create(activity, R.string.close, 0, UiButtons.Variant.TONAL);
+        MaterialButton closeBtn = UiButtons.create(dialogContext, R.string.close, 0, UiButtons.Variant.TONAL);
         UiButtons.configureCompactPill(closeBtn);
         bottomBar.addView(closeBtn);
 
         root.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setView(root)
                 .create();
 
@@ -1491,7 +1504,7 @@ public class FileSearchController {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(activity);
+                LinearLayout row = new LinearLayout(dialogContext);
                 row.setLayoutParams(new RecyclerView.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1499,7 +1512,7 @@ public class FileSearchController {
                 int pad = (int) (12 * activity.getResources().getDisplayMetrics().density + 0.5f);
                 row.setPadding(pad, dp(8), pad, dp(8));
 
-                ImageView icon = new ImageView(activity);
+                ImageView icon = new ImageView(dialogContext);
                 int iconSize = (int) (24 * activity.getResources().getDisplayMetrics().density + 0.5f);
                 LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
                 iconParams.rightMargin = (int) (12 * activity.getResources().getDisplayMetrics().density + 0.5f);
@@ -1508,20 +1521,23 @@ public class FileSearchController {
                 icon.setColorFilter(0xFF3860AF);
                 row.addView(icon);
 
-                LinearLayout textCol = new LinearLayout(activity);
+                LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 textCol.setLayoutParams(colParams);
 
-                TextView title = new TextView(activity);
+                TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
 
-                TextView sub = new TextView(activity);
+                TextView sub = new TextView(dialogContext);
                 sub.setTextSize(12);
-                sub.setTextColor(0xFF888888);
+                sub.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+                AppFont.applyTo(sub);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.START);
 
@@ -1559,7 +1575,7 @@ public class FileSearchController {
         };
         list.setAdapter(adapter);
 
-        searchInput.addTextChangedListener(new TextWatcher() {
+        if (searchInput != null) searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
