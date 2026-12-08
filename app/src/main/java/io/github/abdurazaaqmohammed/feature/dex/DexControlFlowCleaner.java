@@ -3,50 +3,21 @@ package io.github.abdurazaaqmohammed.feature.dex;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.tools.smali.dexlib2.DexFileFactory;
-import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
-import com.android.tools.smali.dexlib2.iface.ClassDef;
-import com.android.tools.smali.dexlib2.iface.Method;
-import com.android.tools.smali.dexlib2.iface.MethodImplementation;
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Smali control-flow de-obfuscation pass and multi-DEX global search with automatic
- * class-descriptor deduplication.
- */
+/** Smali control-flow de-obfuscation pass used by the editor. */
 public final class DexControlFlowCleaner {
 
     private static final Pattern GOTO_LINE_PATTERN =
             Pattern.compile("^goto(?:/16|/32)?\\s+(:[A-Za-z0-9_$-]+)\\s*$");
     private static final Pattern LABEL_LINE_PATTERN =
             Pattern.compile("^(:[A-Za-z0-9_$-]+)\\s*$");
-
-    public static final class SearchHit {
-        @NonNull public final String dexName;
-        @NonNull public final String classDescriptor;
-        @NonNull public final String matchDetail;
-
-        public SearchHit(@NonNull String dexName,
-                         @NonNull String classDescriptor,
-                         @NonNull String matchDetail) {
-            this.dexName = dexName;
-            this.classDescriptor = classDescriptor;
-            this.matchDetail = matchDetail;
-        }
-    }
 
     private DexControlFlowCleaner() {
     }
@@ -207,55 +178,4 @@ public final class DexControlFlowCleaner {
                 || trimmed.startsWith("throw ");
     }
 
-    /**
-     * Searches across multiple DEX files and automatically deduplicates matching class descriptors,
-     * preserving the first DEX file in which each matching class appears.
-     */
-    @NonNull
-    public static List<SearchHit> searchMultiDexDeduplicated(@NonNull List<File> dexFiles,
-                                                             @NonNull String query) throws IOException {
-        List<SearchHit> hits = new ArrayList<>();
-        String q = query.trim().toLowerCase(Locale.ROOT);
-        if (q.isEmpty()) return hits;
-
-        Set<String> seenClasses = new LinkedHashSet<>();
-        for (File dexFile : dexFiles) {
-            if (dexFile == null || !dexFile.isFile()) continue;
-            DexBackedDexFile dex = DexFileFactory.loadDexFile(dexFile, null);
-            for (ClassDef def : dex.getClasses()) {
-                String type = def.getType();
-                if (seenClasses.contains(type)) continue;
-                String match = findMatchInClass(def, q);
-                if (match != null) {
-                    seenClasses.add(type);
-                    hits.add(new SearchHit(dexFile.getName(), type, match));
-                }
-            }
-        }
-        return hits;
-    }
-
-    @Nullable
-    private static String findMatchInClass(@NonNull ClassDef def, @NonNull String lowerQuery) {
-        if (def.getType().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
-            return "class " + def.getType();
-        }
-        for (Method m : def.getMethods()) {
-            if (m.getName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
-                return "method " + m.getName();
-            }
-            MethodImplementation impl = m.getImplementation();
-            if (impl != null) {
-                for (Instruction insn : impl.getInstructions()) {
-                    if (insn instanceof ReferenceInstruction ref) {
-                        String refStr = String.valueOf(ref.getReference());
-                        if (refStr.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
-                            return m.getName() + ": " + refStr;
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
 }
