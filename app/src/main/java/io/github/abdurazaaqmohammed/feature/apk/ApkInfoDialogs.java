@@ -763,15 +763,29 @@ public class ApkInfoDialogs {
             boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
             boolean cleanMeta = settings.getBoolean("cleanMeta", true);
             boolean fixTypes = settings.getBoolean("fixTypes", true);
-            RefactorOptions options = new RefactorOptions();
-            options.inputFile = file;
             String extension = FilenameUtils.getExtension(fileName);
-            options.outputFile = new File(file.getParentFile(), extension.isEmpty()
+            File outputFile = new File(file.getParentFile(), extension.isEmpty()
                     ? fileName + "_refactored"
                     : fileName.replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(extension) + "$", "_refactored." + extension));
+
+            final String[] publicXmlPath = {null};
+            final String[] mappingPath = {null};
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
-            final String[] publicXmlPath = {null};
+
+            RadioGroup modeGroup = new RadioGroup(context);
+            modeGroup.setOrientation(RadioGroup.VERTICAL);
+            RadioButton repairMode = new RadioButton(context);
+            repairMode.setText(R.string.refactor_mode_repair);
+            repairMode.setChecked(true);
+            RadioButton obfuscateMode = new RadioButton(context);
+            obfuscateMode.setText(R.string.refactor_mode_obfuscate);
+            RadioButton restoreMode = new RadioButton(context);
+            restoreMode.setText(R.string.refactor_mode_restore);
+            modeGroup.addView(repairMode);
+            modeGroup.addView(obfuscateMode);
+            modeGroup.addView(restoreMode);
+
             MaterialButton publicXmlInputView = new MaterialButton(
                     context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String publiXmlText = context.rss.getString(R.string.public_xml);
@@ -794,6 +808,36 @@ public class ApkInfoDialogs {
                 });
                 fpd.show();
             });
+
+            TextInputLayout prefixLayout = new TextInputLayout(context);
+            prefixLayout.setHint(context.getString(R.string.resguard_prefix_hint));
+            TextInputEditText prefixInput = new TextInputEditText(context);
+            prefixInput.setText(settings.getString("resguardPrefix", "r"));
+            prefixLayout.addView(prefixInput);
+
+            MaterialButton mappingInputView = new MaterialButton(
+                    context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            String mappingPickText = context.getString(R.string.resguard_mapping_pick);
+            mappingInputView.setText(mappingPickText);
+            mappingInputView.setOnClickListener(v5 -> {
+                FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
+                properties.selection_mode = FilePickerDialog.SINGLE_MODE;
+                properties.selection_type = FilePickerDialog.FILE_SELECT;
+                properties.root = new File(Environment.getExternalStorageDirectory().getPath());
+                properties.offset = new File(Environment.getExternalStorageDirectory().getPath());
+                properties.preferenceKey = "resguard_mapping";
+                properties.extensions = new String[]{"txt"};
+                FilePickerDialog fpd = new FilePickerDialog(context, properties);
+                fpd.setTitle(mappingPickText);
+                fpd.setDialogSelectionListener(files -> {
+                    if (files != null && files.length > 0 && !TextUtils.isEmpty(files[0])) {
+                        mappingPath[0] = files[0];
+                        mappingInputView.setText(new File(files[0]).getName());
+                    }
+                });
+                fpd.show();
+            });
+
             MaterialSwitch cleanMetaSwitch = new MaterialSwitch(context);
             cleanMetaSwitch.setText(context.rss.getString(R.string.clean_meta));
             cleanMetaSwitch.setChecked(cleanMeta);
@@ -806,32 +850,87 @@ public class ApkInfoDialogs {
             forceSwitch.setText(context.rss.getString(R.string.force_delete_output_path));
             forceSwitch.setChecked(forceDeleteOutputPath);
             forceSwitch.setOnCheckedChangeListener((buttonView, isChecked2) -> settings.edit().putBoolean("flagForce", isChecked2).apply());
+
+            Runnable updateModeVisibility = () -> {
+                boolean repair = repairMode.isChecked();
+                publicXmlInputView.setVisibility(repair ? View.VISIBLE : View.GONE);
+                fixTypesSwitch.setVisibility(repair ? View.VISIBLE : View.GONE);
+                prefixLayout.setVisibility(obfuscateMode.isChecked() ? View.VISIBLE : View.GONE);
+                mappingInputView.setVisibility(restoreMode.isChecked() ? View.VISIBLE : View.GONE);
+            };
+            modeGroup.setOnCheckedChangeListener((group, checkedId) -> updateModeVisibility.run());
+            updateModeVisibility.run();
+
+            layout.addView(modeGroup);
             layout.addView(publicXmlInputView);
+            layout.addView(prefixLayout);
+            layout.addView(mappingInputView);
             layout.addView(cleanMetaSwitch);
             layout.addView(fixTypesSwitch);
             layout.addView(forceSwitch);
+
             dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder().setView(layout)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.refactor, (dialog2, which3) -> {
-                        options.cleanMeta = settings.getBoolean("cleanMeta", true);
-                        options.fixTypeNames = settings.getBoolean("fixTypes", true);
-                        options.force = settings.getBoolean("flagForce", false);
+                        final boolean obfuscate = obfuscateMode.isChecked();
+                        final boolean restore = restoreMode.isChecked();
+                        final String prefix = prefixInput.getText() != null
+                                ? prefixInput.getText().toString() : "r";
+                        final String chosenMapping = mappingPath[0];
+                        final boolean clean = settings.getBoolean("cleanMeta", true);
+                        final boolean force = settings.getBoolean("flagForce", false);
+                        settings.edit().putString("resguardPrefix", prefix).apply();
+                        if (restore && TextUtils.isEmpty(chosenMapping)) {
+                            Extensions.showMessage(context, R.string.resguard_mapping_missing);
+                            return;
+                        }
                         ProgressManager pm = new ProgressManager(context, true).show();
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
-                                if (!options.force && options.outputFile.exists()) {
-                                    throw new IOException("Output already exists: " + options.outputFile.getName());
+                                if (obfuscate) {
+                                    ResGuardObfuscator.ObfuscationReport report = obfuscateResourceNames(
+                                            file, outputFile, prefix, clean, force, logger);
+                                    File mappingFile = mappingFileFor(outputFile);
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(
+                                                R.string.resguard_obfuscated, fileName,
+                                                report.renamedEntries, report.renamedPaths,
+                                                mappingFile.getName()));
+                                        context.refreshAllPanes();
+                                    });
+                                } else if (restore) {
+                                    int restored = restoreResourceNames(file, outputFile,
+                                            new File(chosenMapping), clean, force, logger);
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(
+                                                R.string.resguard_restored, fileName, restored));
+                                        context.refreshAllPanes();
+                                    });
+                                } else {
+                                    RefactorOptions options = new RefactorOptions();
+                                    options.inputFile = file;
+                                    options.outputFile = outputFile;
+                                    options.cleanMeta = clean;
+                                    options.fixTypeNames = settings.getBoolean("fixTypes", true);
+                                    options.force = force;
+                                    if (!options.force && options.outputFile.exists()) {
+                                        throw new IOException("Output already exists: " + options.outputFile.getName());
+                                    }
+                                    String pXmlFilePath = publicXmlPath[0];
+                                    if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
+                                    options.newCommandExecutor(logger).runCommand();
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
+                                        context.refreshAllPanes();
+                                    });
                                 }
-                                String pXmlFilePath = publicXmlPath[0];
-                                if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
-                                options.newCommandExecutor(logger).runCommand();
-                                logger.close();
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
-                                    context.refreshAllPanes();
-                                });
                             } catch (Exception e) {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
@@ -2033,5 +2132,88 @@ public class ApkInfoDialogs {
             });
         });
     }
+
+    private static File mappingFileFor(@NonNull File output) {
+        File parent = output.getParentFile();
+        return parent != null
+                ? new File(parent, output.getName() + ".mapping.txt")
+                : new File(output.getAbsolutePath() + ".mapping.txt");
+    }
+
+    private static ResGuardObfuscator.ObfuscationReport obfuscateResourceNames(
+            @NonNull File input, @NonNull File output, @Nullable String prefix,
+            boolean cleanMeta, boolean force, @NonNull APKLogger logger) throws IOException {
+        prepareResGuardOutput(output, force);
+        ResGuardObfuscator.Options resOptions = new ResGuardObfuscator.Options();
+        if (prefix != null && !prefix.trim().isEmpty()) resOptions.resRootPrefix = prefix.trim();
+        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            if (!module.hasTableBlock()) {
+                throw new IOException("APK has no resources.arsc: " + input.getName());
+            }
+            logger.logMessage("Obfuscating resource names ...");
+            ResGuardObfuscator.ObfuscationReport report =
+                    ResGuardObfuscator.obfuscate(module, resOptions);
+            writeResGuardApk(module, output, cleanMeta, logger);
+            File mapping = mappingFileFor(output);
+            try (FileOutputStream out = new FileOutputStream(mapping)) {
+                out.write(report.mappingText.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            logger.logMessage("Mapping saved to: " + mapping);
+            return report;
+        }
+    }
+
+    private static int restoreResourceNames(@NonNull File input, @NonNull File output,
+                                            @NonNull File mapping, boolean cleanMeta,
+                                            boolean force, @NonNull APKLogger logger) throws IOException {
+        if (!mapping.isFile()) throw new IOException("Mapping file not found: " + mapping);
+        prepareResGuardOutput(output, force);
+        String mappingText;
+        try (InputStream in = new FileInputStream(mapping);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            mappingText = new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            if (!module.hasTableBlock()) {
+                throw new IOException("APK has no resources.arsc: " + input.getName());
+            }
+            logger.logMessage("Restoring resource names from " + mapping.getName() + " ...");
+            int restored = ResGuardObfuscator.deobfuscate(module, mappingText);
+            writeResGuardApk(module, output, cleanMeta, logger);
+            return restored;
+        }
+    }
+
+    private static void prepareResGuardOutput(@NonNull File output, boolean force) throws IOException {
+        if (output.exists()) {
+            if (!force) throw new IOException("Output already exists: " + output.getName());
+            if (!output.delete()) throw new IOException("Failed to delete: " + output.getName());
+        }
+        File parent = output.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Failed to create output directory: " + parent);
+        }
+    }
+
+    private static void writeResGuardApk(@NonNull com.reandroid.apk.ApkModule module,
+                                         @NonNull File output, boolean cleanMeta,
+                                         @NonNull APKLogger logger) throws IOException {
+        if (cleanMeta) {
+            com.reandroid.archive.ZipEntryMap archive = module.getZipEntryMap();
+            archive.removeIf(java.util.regex.Pattern.compile(
+                    "(?i)^META-INF/(MANIFEST\\.MF|.*\\.(SF|RSA|DSA|EC))$"));
+            archive.remove("stamp-cert-sha256");
+            module.setApkSignatureBlock(null);
+        }
+        String message = module.refreshTable();
+        if (message != null) logger.logMessage(message);
+        logger.logMessage("Writing APK ...");
+        module.writeApk(output);
+        logger.logMessage("Saved to: " + output);
+    }
+
 
 }

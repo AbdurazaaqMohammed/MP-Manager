@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,7 +89,7 @@ public final class ResGuardObfuscator {
                 if (typeName == null || typeName.isEmpty()) continue;
                 String shortType = encodeShortName(typeIndex++);
                 int entryCounter = 0;
-                Set<Integer> renamedIdsInType = new LinkedHashSet<>();
+                Map<Integer, String> shortNamesById = new LinkedHashMap<>();
 
                 Iterator<TypeBlock> blocks = spec.getTypeBlocks();
                 while (blocks.hasNext()) {
@@ -107,8 +106,12 @@ public final class ResGuardObfuscator {
                         if (origName == null || options.keepEntryNames.contains(origName)) continue;
 
                         int resId = e.getResourceId();
-                        String shortEntryName = options.customEntryPrefix + encodeShortName(entryCounter++);
-                        if (renamedIdsInType.add(resId)) {
+                        String shortEntryName = shortNamesById.get(resId);
+                        if (shortEntryName == null) {
+                            // Every configuration of one resource shares the same
+                            // short name; only the qualifier directory changes.
+                            shortEntryName = options.customEntryPrefix + encodeShortName(entryCounter++);
+                            shortNamesById.put(resId, shortEntryName);
                             resEntry.setName(shortEntryName);
                             renamedEntries++;
                             mapping.append("ENTRY 0x")
