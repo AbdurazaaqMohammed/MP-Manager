@@ -988,6 +988,8 @@ public class DexEditorActivity extends BaseActivity {
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             handleUndoRedo();
+        } else if (resolveResItem != null) {
+            resolveResItem.setVisible(false);
         }
         return super.onPrepareOptionsMenu(menu);
     }
