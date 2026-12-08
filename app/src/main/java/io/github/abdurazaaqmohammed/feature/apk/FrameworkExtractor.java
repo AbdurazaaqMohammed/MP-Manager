@@ -35,11 +35,11 @@ public final class FrameworkExtractor {
         if (!frameworks.exists() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new IOException("Cannot create frameworks directory: " + frameworks);
         }
-        File out = new File(frameworks, "android_" + apiLevel + ".apk");
+        int clamped = Math.max(MIN_API, Math.min(MAX_API, apiLevel));
+        File out = new File(frameworks, "android_" + clamped + ".apk");
         if (out.isFile() && out.length() > 0) {
             return out;
         }
-        int clamped = Math.max(MIN_API, Math.min(MAX_API, apiLevel));
         int rawResId = RESOURCE_IDS[clamped - MIN_API];
         File tmp = new File(frameworks, out.getName() + ".tmp");
         try (InputStream in = context.getResources().openRawResource(rawResId)) {

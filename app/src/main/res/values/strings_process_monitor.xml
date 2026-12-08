@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="process_monitor_title">RAM &amp; Process Monitor</string>
+    <string name="process_monitor_subtitle">PSS, VmRSS, Java Heap, and force-stop controls for processes Android exposes</string>
+    <string name="process_ram_summary">RAM: %1$s / %2$s (%3$d%%)</string>
+    <string name="process_heap_summary">App Java Heap: %1$s / %2$s  •  Processes: %3$d</string>
+    <string name="process_monitor_auto_refresh">Auto-refresh</string>
+    <string name="process_refresh">Refresh</string>
+    <string name="process_filter_all">Visible</string>
+    <string name="process_filter_user">User</string>
+    <string name="process_filter_system">System</string>
+    <string name="process_visibility_notice">Android may limit which processes appear. Root or Shizuku enables force-stop controls but does not expand this list.</string>
+    <string name="process_priv_root">Root Ready</string>
+    <string name="process_priv_shizuku">Shizuku Ready</string>
+    <string name="process_priv_standard">Standard Mode</string>
+    <string name="process_force_stop_btn">Force Stop</string>
+    <string name="process_force_stop_title">Force stop %1$s?</string>
+    <string name="process_force_stop_confirm">Stop package %1$s (PID %2$d) using elevated privileges?</string>
+    <string name="process_force_stop_unprivileged_msg">Root or Shizuku is required for direct force-stop. Open Android App Info to stop it manually?</string>
+    <string name="process_open_app_info">App Info</string>
+    <string name="process_app_info_unavailable">App Info is unavailable on this device.</string>
+    <string name="process_stopped_ok">Stopped %1$s</string>
+    <string name="process_stopped_fail">Failed to stop %1$s</string>
+</resources>

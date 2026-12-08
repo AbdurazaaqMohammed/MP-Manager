@@ -128,12 +128,20 @@ public class ApkSignatureTools {
                             ProgressManager pm2 = new ProgressManager(context, true).show();
                             AppExecutors.io().execute(() -> {
                                 try {
-                                    ApkZipAlignUtil.ensureInstallable(apk);
+                                    boolean hadSig = SignatureStripUtil.hasSignature(apk);
+                                    boolean changed = ApkZipAlignUtil.ensureInstallable(apk);
                                     pm2.dismiss();
-                                    context.handler.post(() -> showSignatureHealthDialog(apk));
+                                    context.handler.post(() -> {
+                                        if (changed && hadSig) {
+                                            Extensions.showMessage(context, context.rss.getString(R.string.sig_aligned_resign_required));
+                                            SignatureKeyDialog.show(context, apk, false);
+                                        } else {
+                                            showSignatureHealthDialog(apk);
+                                        }
+                                    });
                                 } catch (Exception e) {
                                     pm2.dismiss();
-                                    new ErrorUtil(context).showError(e);
+                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
                                 }
                             });
                         })
@@ -155,9 +163,13 @@ public class ApkSignatureTools {
         }
         String v1;
         String v2;
+        String v3;
+        String v4;
         if (verifyError != null) {
             v1 = "error: " + verifyError;
             v2 = "error: " + verifyError;
+            v3 = "error: " + verifyError;
+            v4 = "error: " + verifyError;
         } else {
             try {
                 v1 = result.isVerifiedUsingV1Scheme() ? "verified" : "missing or invalid";
@@ -169,9 +181,22 @@ public class ApkSignatureTools {
             } catch (Exception e) {
                 v2 = "error: " + e.getMessage();
             }
+            try {
+                boolean v3Ok = result.isVerifiedUsingV3Scheme() || result.isVerifiedUsingV31Scheme();
+                v3 = v3Ok ? "verified" : "missing or invalid";
+            } catch (Exception e) {
+                v3 = "error: " + e.getMessage();
+            }
+            try {
+                v4 = result.isVerifiedUsingV4Scheme() ? "verified" : "not present";
+            } catch (Exception e) {
+                v4 = "error: " + e.getMessage();
+            }
         }
         sb.append("V1 (JAR): ").append(v1).append('\n');
         sb.append("V2 (APK Signature Scheme v2): ").append(v2).append('\n');
+        sb.append("V3 / V3.1 (APK Signature Scheme v3): ").append(v3).append('\n');
+        sb.append("V4 (Streaming): ").append(v4).append('\n');
         String sha256 = "none";
         try {
             List<X509Certificate> certs = CertUtil.getCertificatesUnverified(apk);

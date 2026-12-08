@@ -45,30 +45,35 @@ public class Protector extends CommandExecutor<ProtectorOptions> {
     @Override
     public void runCommand() throws IOException {
         ProtectorOptions options = getOptions();
-        delete(options.outputFile);
-        ApkModule module = ApkModule.loadApkFile(this, options.inputFile);
-        module.setLoadDefaultFramework(false);
-        String protect = Util.isProtected(module);
-        if(protect != null){
-            logMessage(options.inputFile.getAbsolutePath());
-            logMessage(protect);
-            return;
+        if (!options.force && options.outputFile != null && options.outputFile.exists()) {
+            throw new IOException("Output file already exists: " + options.outputFile.getName());
         }
-        setApkModule(module);
-        new ManifestConfuser(this).confuse();
-        new DirectoryConfuser(this).confuse();
-        new FileNameConfuser(this).confuse();
-        new TableConfuser(this).confuse();
-        new DexConfuser(this).confuse();
-        module.getTableBlock().refresh();
-        logMessage("Writing apk ...");
-        if (options.confuse_zip) {
-            logMessage("Confusing zip structure ...");
-            new ProtectedFileWriter(module, options.outputFile).write();
-        } else {
-            module.writeApk(options.outputFile);
+        try (ApkModule module = ApkModule.loadApkFile(this, options.inputFile)) {
+            module.setLoadDefaultFramework(false);
+            String protect = Util.isProtected(module);
+            if (protect != null) {
+                logMessage(options.inputFile.getAbsolutePath());
+                logMessage(protect);
+                throw new IOException("APK is already protected: " + protect);
+            }
+            delete(options.outputFile);
+            setApkModule(module);
+            new ManifestConfuser(this).confuse();
+            new DirectoryConfuser(this).confuse();
+            new FileNameConfuser(this).confuse();
+            new TableConfuser(this).confuse();
+            new DexConfuser(this).confuse();
+            if (module.hasTableBlock()) {
+                module.getTableBlock().refresh();
+            }
+            logMessage("Writing apk ...");
+            if (options.confuse_zip) {
+                logMessage("Confusing zip structure ...");
+                new ProtectedFileWriter(module, options.outputFile).write();
+            } else {
+                module.writeApk(options.outputFile);
+            }
+            logMessage("Saved to: " + options.outputFile);
         }
-        module.close();
-        logMessage("Saved to: " + options.outputFile);
     }
 }

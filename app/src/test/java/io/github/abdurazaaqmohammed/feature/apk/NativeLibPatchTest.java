@@ -139,6 +139,23 @@ public class NativeLibPatchTest {
     }
 
     @Test
+    public void patchesArm32Thumb2OddOffsets() throws IOException {
+        byte[] so = elf(false, 40, 0x1000, 0x80, 0x100);
+        Map<String, String> raw = new LinkedHashMap<>();
+        raw.put("boolean_true", "0x1001");   // odd vaddr -> Thumb bit 0 cleared -> vaddr 0x1000 (offset 0x80)
+        raw.put("integer16_max", "0x1011");  // offset 0x90
+        raw.put("integer32_max", "0x1021");  // offset 0xA0
+        raw.put("long_zero", "0x1031");      // offset 0xB0
+        raw.put("void_nop", "0x1041");       // offset 0xC0
+        NativeLibPatcher.patch(so, "lib/armeabi-v7a/libthumb.so", NativeLibPatcher.parseOffsets(raw));
+        assertBytesAt(so, 0x80, "01207047");
+        assertBytesAt(so, 0x90, "47F6FF707047");
+        assertBytesAt(so, 0xA0, "4FF6FF70C7F6FF707047");
+        assertBytesAt(so, 0xB0, "002000217047");
+        assertBytesAt(so, 0xC0, "7047");
+    }
+
+    @Test
     public void rejectsUnsupportedArchAndOutOfRangeOffsets() {
         byte[] x86 = elf(true, 62, 0x1000, 0x1000, 0x100);
         Map<String, String> raw = new LinkedHashMap<>();
@@ -151,6 +168,13 @@ public class NativeLibPatchTest {
         big.put("void_nop", "0x1FF0");
         assertThrows(IOException.class, () ->
                 NativeLibPatcher.patch(so, "lib/arm64-v8a/libtest.so", NativeLibPatcher.parseOffsets(big)));
+
+        // Patch starts inside PT_LOAD but spills past p_filesz even when the backing byte[] is larger
+        byte[] padded = java.util.Arrays.copyOf(elf(true, 183, 0x1000, 0x80, 0x20), 0x200);
+        Map<String, String> spill = new LinkedHashMap<>();
+        spill.put("boolean_true", "0x101C"); // 4 bytes left in segment vs 8-byte ARM64 stub
+        assertThrows(IOException.class, () ->
+                NativeLibPatcher.patch(padded, "lib/arm64-v8a/libspill.so", NativeLibPatcher.parseOffsets(spill)));
     }
 
     @Test

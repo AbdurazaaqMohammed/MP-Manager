@@ -1,14 +1,18 @@
 package io.github.abdurazaaqmohammed.ui.common;
 
 import android.app.Activity;
+import android.content.Context;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.method.PasswordTransformationMethod;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.IOException;
@@ -16,6 +20,10 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -50,24 +58,32 @@ public final class ArchivePasswordPrompt {
                 return;
             }
             try {
-                TextInputEditText input = new TextInputEditText(activity);
+                MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+                Context dialogContext = builder.getContext();
+                TextInputLayout field = MpFields.outlinedText(dialogContext,
+                        dialogContext.getString(R.string.password),
+                        wrongRetry ? dialogContext.getString(R.string.wrong_unzip_password) : null, false);
+                TextInputEditText input = (TextInputEditText) field.getEditText();
                 input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
                 input.setSingleLine(true);
-                if (wrongRetry) input.setHint(R.string.wrong_unzip_password);
+                // Password input type resets the typeface; restore the user's selected app font.
+                AppFont.applyTo(input);
+                // setSingleLine installs its own transformation, so restore password masking last.
+                input.setTransformationMethod(PasswordTransformationMethod.getInstance());
 
-                int padH = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-                FrameLayout container = new FrameLayout(activity);
+                int padH = Math.round(20 * dialogContext.getResources().getDisplayMetrics().density);
+                FrameLayout container = new FrameLayout(dialogContext);
                 container.setPadding(padH, padH / 2, padH, 0);
-                container.addView(input);
+                container.addView(field, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                new MaterialAlertDialogBuilder(activity)
+                DialogUtil.showHorizontal(builder
                         .setTitle(R.string.password)
                         .setView(container)
                         .setPositiveButton(android.R.string.ok, (d, w) -> result[0] = passwordOf(input))
                         .setNegativeButton(android.R.string.cancel, (d, w) -> result[0] = null)
                         .setOnCancelListener(d -> result[0] = null)
-                        .setOnDismissListener(d -> latch.countDown())
-                        .show();
+                        .setOnDismissListener(d -> latch.countDown()));
             } catch (Exception e) {
                 result[0] = null;
                 latch.countDown();
