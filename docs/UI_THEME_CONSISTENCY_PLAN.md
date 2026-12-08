@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, portrait/landscape and tablet-size gallery review, minimum-SDK compatibility, IME/feedback coverage, keyboard/accessibility semantics, shared themed popup construction and `MpFeedback` with simple production-message adoption; Phase 3 adds the form and list scaffolds/references (2026-12-06); the gallery gate is accepted and whole-app migration remains pending**. The continuations add readable accent-history swatches, shared dialog construction, missing reference samples and repeatable gallery matrix coverage, and repair issues found through device execution. No settings/schema/theme-policy changes were made. See §8.4–8.16 for validation; TalkBack speech/gesture review and production screen migration remain separate work.
+**Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B has started with the EditorSettingsActivity chrome and outlined-search migration (2026-12-08); remaining settings screens and preference-row migrations remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. No preference keys, stored setting values, or theme policy were changed by the Wave B slice. See §8.4–8.17 for validation; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
 ### First milestone boundary
 
@@ -255,7 +255,7 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 
 - [x] Gate accepted: the shared gallery review above is complete; Wave B may start as a separate migration effort.
 - [ ] Wave A: partial — `UiButtons`, `ProfileHelper`, `ThemeDialogs`, shared popup/feedback helpers and `ArchivePasswordPrompt` adoptions done; remaining common utilities pending. Archive password dialog validation is recorded in §8.15.
-- [ ] Wave B: settings screens.
+- [ ] Wave B: partial — `EditorSettingsActivity` uses the shared page chrome and outlined search; its existing preference fragment/XML/storage remain intact. Other settings screens and preference-row migrations remain pending (§8.17).
 - [ ] Wave C: file-management dialogs and color branches (`FileIconSpec` decision included here).
 - [ ] Wave D: tools.
 - [ ] Wave E: dex/editor chrome (state-sensitive; requires restoration checks).
@@ -531,6 +531,17 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - Fresh legacy captures are under `gallery-gate-final-api23-retry\\screens`, `gallery-gate-final-api26\\screens` and `gallery-gate-final-api27-real\\screens`; API 31 popup/matrix/feedback captures are under `gallery-gate-final-api31\\screens`; API 36 core gallery captures are under `gallery-gate-final-api36\\screens`. Representative light/dark/black, accent, overlay and popup captures were reviewed after compositor settling. `git diff --check` passed before closure.
 - The gate is accepted for the documented shared-component boundary. TalkBack gesture ergonomics/speech, production-wide RTL opt-in, physical tablet hardware, arbitrary third-party themes and Wave B screen migration remain separate follow-up work.
 
+### 8.17 First Wave B settings migration (2026-12-08)
+
+- Migrated the first-party `EditorSettingsActivity` chrome to `SettingsPageScaffold` and its search control to `MpFields.outlinedText`. The caller-managed body keeps the `PreferenceFragmentCompat` RecyclerView as the sole scrolling viewport; the search header uses 16dp horizontal/8dp vertical gutters and the unused scaffold footer is `GONE`. The shared toolbar provides a theme-tinted, accessible up action.
+- Preserved `SettingsFragment`, `editor_preferences.xml`, the `editor_prefs` store and all existing keys, preference dependencies, search filtering, Gemini behavior and routes to floating-menu/symbol settings. The generated fragment-container ID and active search query survive recreation; the query is reapplied once the preference manager is initialized. Preference rows are not yet migrated to the new component factories.
+- Added `EditorSettingsThemeInstrumentedTest` for rendered light/dark/black chrome, outlined search filtering, non-nested list scrolling, stable fragment/query recreation, existing preference storage/dependency semantics and up navigation. Captures are written to the isolated app's external files under `editor_settings/`.
+- Device execution initially exposed query restoration firing before the preference fragment initialized its manager. Filtering now safely defers until preferences exist and then reapplies the stored query. This is a lifecycle ordering fix; preference data and behavior are unchanged.
+- **Focused compile:** `.\gradlew.bat :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0; settled log `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-b-editor-search-compile.log`.
+- **Isolated APK assembly:** `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 8s`); log `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-b-editor-search-apks.log`.
+- **API 36 device run:** installed both isolated lite APKs successfully; `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.ui.editor.EditorSettingsThemeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner` reported **OK (2 tests)**, exit 0; log `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-b-editor-search-device.log`. Pulled and reviewed the three fresh theme captures in `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-b-editor-screens-final\editor_settings\`; field/toolbar and preference text remain legible in all three, and black retains its black surface. `git diff --check` passed.
+- This is a bounded first step, not completion of Wave B: no bulk preference migration, `MainSettingsActivity`, upstream-derived Dex settings, activity-monitor settings, setting-key changes or broader palette/RTL/TalkBack acceptance are claimed.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -540,7 +551,7 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **State-sensitive editors:** activities overriding `onThemeChanged()` need restoration checks before restyling their chrome.
 - **Programmatic text needs the app font explicitly:** `AppFont` installs an inflater `Factory2` (lines 132-172), so Java-created `TextView`s bypass it. New controls call `AppFont.applyTo(TextView)`, which reuses `AppFont.typeface(context)` and preserves bold/italic; no separate font policy was introduced.
 - **Not all literals are defects:** monochrome drawables intentionally use `@android:color/white` so tint works in every theme (`TextActionWindowThemeTest.java:71-97`); semantic error/warning colors may be literal by design. Triage individually and validate appearance behaviorally, not with implementation-mirroring assertions.
-- **Scope discipline:** no settings/schema/migration changes, no mass rename, no brand-color replacement.
+- **Scope discipline:** no persisted-settings schema migration, no mass rename, no brand-color replacement.
 
 ---
 
@@ -566,3 +577,4 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 | 2026-12-06 | Adopted `MpFeedback` in the activity-monitor simple message utility; extended the existing real-IME fixture to exercise the production resource-message entry point | Isolated lite APK builds and the focused API 36 feedback test passed after resetting LatinIME; three new captures reviewed (§8.14). Broader gallery gate remains open |
 | 2026-12-07 | Continued Wave A with the shared archive password prompt: builder-context outlined password field, app-font preservation and shared responsive dialog actions; fixed masking found by device execution. Separately repaired existing merged resource definitions to unblock builds | Isolated lite APK builds and both focused API 36 tests passed; six fresh captures reviewed (§8.15). Broader gallery gate remains open |
 | 2026-12-07 | Closed the shared gallery gate: refreshed API 23/26/27/31/36 boundary runs with the current isolated APKs, repaired the API 27 keyboard fixture, and recorded settled legacy/palette/accessibility evidence | Current-APK runner results passed: 2 + 2 + 3 + 10 + 18 tests; fresh captures reviewed; gate accepted in §8.16. TalkBack/production RTL/Wave B remain separate follow-up work |
+| 2026-12-08 | Started Wave B with `EditorSettingsActivity` shared chrome and `MpFields` outlined search; preserved preference fragment/storage and added recreation/filtering/theme coverage | Isolated lite compile and APK assembly passed; both focused API 36 tests passed; light/dark/black captures reviewed (§8.17). Other settings screens and preference-row migration remain pending |
