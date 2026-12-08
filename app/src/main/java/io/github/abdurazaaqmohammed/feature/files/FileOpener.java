@@ -1152,9 +1152,31 @@ public class FileOpener {
                 });
 
                 TextView meta = new TextView(context);
-                meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length()));
-                meta.setTextSize(13);
+                FontMetricsHelper.SfntInfo sfnt = FontMetricsHelper.readSfntInfo(readable);
+                android.graphics.Paint.FontMetrics fm = sample.getPaint().getFontMetrics();
+                meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length())
+                        + "\n" + FontMetricsHelper.formatPaintAndSfntMetrics(
+                                sfnt, 20f, fm.top, fm.ascent, fm.descent, fm.bottom, fm.leading));
+                meta.setTextSize(12);
                 root.addView(meta);
+
+                android.widget.SeekBar sizeSeek = new android.widget.SeekBar(context);
+                sizeSeek.setMax(36);
+                sizeSeek.setProgress(10); // 10 + 10 = 20sp
+                sizeSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                        float sp = 10f + progress;
+                        sample.setTextSize(sp);
+                        android.graphics.Paint.FontMetrics cur = sample.getPaint().getFontMetrics();
+                        meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length())
+                                + "\n" + FontMetricsHelper.formatPaintAndSfntMetrics(
+                                        sfnt, sp, cur.top, cur.ascent, cur.descent, cur.bottom, cur.leading));
+                    }
+                    @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+                    @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+                });
+                root.addView(sizeSeek);
 
                 ScrollView scroll = new ScrollView(context);
                 scroll.addView(root);
