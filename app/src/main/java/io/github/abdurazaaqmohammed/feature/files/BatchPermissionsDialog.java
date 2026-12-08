@@ -44,7 +44,7 @@ public final class BatchPermissionsDialog {
 
         EditText ownerInput = new EditText(activity);
         ownerInput.setSingleLine(true);
-        ownerInput.setHint("0:0 or root:shell");
+        ownerInput.setHint(R.string.batch_chown_owner_hint);
         box.addView(UiFields.wrap(activity, ownerInput, activity.getString(R.string.batch_chown_owner), 12));
 
         CheckBox recursiveBox = new CheckBox(activity);
