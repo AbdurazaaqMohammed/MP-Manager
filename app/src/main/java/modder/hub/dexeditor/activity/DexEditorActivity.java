@@ -939,11 +939,7 @@ public class DexEditorActivity extends BaseActivity {
         if (toggleMode != null) {
             toggleMode.setTitle(isJavaMode ? R.string.switch_to_smali_mode : R.string.switch_to_java_mode);
         }
-        MenuItem resolveResItem = menu.findItem(0x7F009901);
-        if (resolveResItem == null) {
-            resolveResItem = menu.add(Menu.NONE, 0x7F009901, 900, R.string.dex_resolve_res_ids);
-            resolveResItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        }
+        MenuItem resolveResItem = menu.findItem(R.id.resolve_resource_ids);
         if (viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size()) {
             EditorTab tab = tabs.get(currentTabIndex);
             boolean isSmali = tab.type == 0;
@@ -969,7 +965,7 @@ public class DexEditorActivity extends BaseActivity {
 
             MenuItem jumpToLine = menu.findItem(R.id.jumpToLine);
             if (jumpToLine != null) jumpToLine.setVisible(!isGraph);
-            resolveResItem.setVisible(isSmali);
+            if (resolveResItem != null) resolveResItem.setVisible(isSmali);
 
             // Same options the regular text editor offers, available for smali
             // and plain text tabs alike (graph tabs have no text cursor).
@@ -1005,7 +1001,7 @@ public class DexEditorActivity extends BaseActivity {
 
         int id = item.getItemId();
 
-        if (id == 0x7F009901) {
+        if (id == R.id.resolve_resource_ids) {
             resolveResourceIdsInCurrentSmali();
             return true;
         }
@@ -4296,17 +4292,32 @@ public class DexEditorActivity extends BaseActivity {
                 java.util.Map<Integer, String> resMap =
                         io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
                                 .loadResourceMapFromFile(apkOrArsc);
-                String annotated = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
-                        .annotateSmaliResourceIds(originalSmali, resMap);
+                io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver.AnnotationResult result =
+                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                                .annotateSmaliResourceIdsWithReport(originalSmali, resMap);
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                    if (annotated.equals(originalSmali)) {
-                        Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
-                    } else if (frag.getEditor() != null) {
-                        frag.getEditor().setText(annotated);
-                        int count = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
-                                .extractUniqueResourceIds(originalSmali).size();
-                        Extensions.showMessage(this, getString(R.string.dex_resolve_res_applied, count));
+                    // The editor is editable while the table loads; never replace
+                    // newer content with the snapshot that was sent to the worker.
+                    if (frag != getCurrentFragment() || frag.getEditor() == null
+                            || !frag.getEditor().getText().toString().equals(originalSmali)) {
+                        Extensions.showMessage(this, R.string.dex_resolve_res_stale);
+                        return;
                     }
+                    if (result.resolvedIds == 0 || result.text.equals(originalSmali)) {
+                        Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
+                        return;
+                    }
+                    io.github.rosemoe.sora.text.Content content = frag.getEditor().getText();
+                    int lastLine = content.getLineCount() - 1;
+                    int lastColumn = content.getColumnCount(lastLine);
+                    content.beginBatchEdit();
+                    try {
+                        content.replace(0, 0, lastLine, lastColumn, result.text);
+                    } finally {
+                        content.endBatchEdit();
+                    }
+                    Extensions.showMessage(this, getString(R.string.dex_resolve_res_applied,
+                            result.resolvedIds));
                 });
             } catch (Exception e) {
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,

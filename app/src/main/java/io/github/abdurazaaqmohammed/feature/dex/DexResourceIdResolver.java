@@ -33,15 +33,74 @@ public final class DexResourceIdResolver {
 
     private static final Pattern HEX_RES_ID_PATTERN =
             Pattern.compile("\\b0x(7[0-9a-fA-F]{7})\\b");
+    private static final int RESOURCE_CACHE_SIZE = 4;
+    private static final Map<String, CachedResourceMap> RESOURCE_CACHE =
+            new LinkedHashMap<String, CachedResourceMap>(RESOURCE_CACHE_SIZE, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, CachedResourceMap> eldest) {
+                    return size() > RESOURCE_CACHE_SIZE;
+                }
+            };
+
+    private static final class CachedResourceMap {
+        final long lastModified;
+        final long length;
+        @NonNull final Map<Integer, String> entries;
+
+        CachedResourceMap(long lastModified, long length, @NonNull Map<Integer, String> entries) {
+            this.lastModified = lastModified;
+            this.length = length;
+            this.entries = entries;
+        }
+    }
+
+    public static final class AnnotationResult {
+        @NonNull public final String text;
+        public final int resolvedIds;
+
+        AnnotationResult(@NonNull String text, int resolvedIds) {
+            this.text = text;
+            this.resolvedIds = resolvedIds;
+        }
+    }
 
     private DexResourceIdResolver() {
     }
 
+    /**
+     * Parses an APK/arsc once per file version. The parsed table is kept in a
+     * small LRU so repeated resolve actions do not re-read a multi-MB resources.arsc.
+     */
     @NonNull
     public static Map<Integer, String> loadResourceMapFromFile(@Nullable File apkOrArsc) throws IOException {
         if (apkOrArsc == null || !apkOrArsc.isFile()) {
             return new LinkedHashMap<>();
         }
+        String path = apkOrArsc.getAbsolutePath();
+        long lastModified = apkOrArsc.lastModified();
+        long length = apkOrArsc.length();
+        synchronized (RESOURCE_CACHE) {
+            CachedResourceMap cached = RESOURCE_CACHE.get(path);
+            if (cached != null && cached.lastModified == lastModified && cached.length == length) {
+                return cached.entries;
+            }
+        }
+        Map<Integer, String> loaded = loadResourceMapUncached(apkOrArsc);
+        synchronized (RESOURCE_CACHE) {
+            RESOURCE_CACHE.put(path, new CachedResourceMap(lastModified, length, loaded));
+        }
+        return loaded;
+    }
+
+    /** Drops cached tables, e.g. after an APK was rebuilt in place. */
+    public static void clearResourceCache() {
+        synchronized (RESOURCE_CACHE) {
+            RESOURCE_CACHE.clear();
+        }
+    }
+
+    @NonNull
+    private static Map<Integer, String> loadResourceMapUncached(@NonNull File apkOrArsc) throws IOException {
         String lower = apkOrArsc.getName().toLowerCase(Locale.ROOT);
         if (lower.endsWith(".arsc")) {
             try (InputStream is = new FileInputStream(apkOrArsc)) {
@@ -109,38 +168,51 @@ public final class DexResourceIdResolver {
     @NonNull
     public static String annotateSmaliResourceIds(@Nullable String smaliText,
                                                   @Nullable Map<Integer, String> resourceMap) {
+        return annotateSmaliResourceIdsWithReport(smaliText, resourceMap).text;
+    }
+
+    /** Annotates resolved IDs and reports only IDs that actually matched the table. */
+    @NonNull
+    public static AnnotationResult annotateSmaliResourceIdsWithReport(
+            @Nullable String smaliText, @Nullable Map<Integer, String> resourceMap) {
         if (smaliText == null || smaliText.isEmpty() || resourceMap == null || resourceMap.isEmpty()) {
-            return smaliText == null ? "" : smaliText;
+            return new AnnotationResult(smaliText == null ? "" : smaliText, 0);
         }
         String[] lines = smaliText.split("\n", -1);
         StringBuilder out = new StringBuilder(smaliText.length() + 256);
+        Set<Integer> resolvedIds = new LinkedHashSet<>();
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             if (i > 0) out.append('\n');
-            if (line.contains("# @")) {
+            String lineEnding = line.endsWith("\r") ? "\r" : "";
+            String content = lineEnding.isEmpty() ? line : line.substring(0, line.length() - 1);
+            if (content.contains("# @")) {
                 out.append(line);
                 continue;
             }
-            Matcher m = HEX_RES_ID_PATTERN.matcher(line);
+            Matcher m = HEX_RES_ID_PATTERN.matcher(content);
             String resolved = null;
+            int resolvedId = 0;
             while (m.find()) {
                 try {
                     int id = (int) Long.parseLong(m.group(1), 16);
                     String name = resourceMap.get(id);
                     if (name != null) {
                         resolved = name;
+                        resolvedId = id;
                         break;
                     }
                 } catch (NumberFormatException ignored) {
                 }
             }
             if (resolved != null) {
-                out.append(line).append(" # ").append(resolved);
+                out.append(content).append(" # ").append(resolved).append(lineEnding);
+                resolvedIds.add(resolvedId);
             } else {
                 out.append(line);
             }
         }
-        return out.toString();
+        return new AnnotationResult(out.toString(), resolvedIds.size());
     }
 
     @Nullable

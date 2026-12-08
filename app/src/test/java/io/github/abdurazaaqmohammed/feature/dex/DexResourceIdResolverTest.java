@@ -34,5 +34,25 @@ public class DexResourceIdResolverTest {
 
         // Second pass must remain identical (idempotent)
         assertEquals(annotated, DexResourceIdResolver.annotateSmaliResourceIds(annotated, map));
+
+        DexResourceIdResolver.AnnotationResult report =
+                DexResourceIdResolver.annotateSmaliResourceIdsWithReport(smali, map);
+        assertEquals(2, report.resolvedIds);
+
+        Map<Integer, String> partial = new LinkedHashMap<>();
+        partial.put(0x7f0e0001, "@string/app_name");
+        assertEquals(1, DexResourceIdResolver.annotateSmaliResourceIdsWithReport(smali, partial).resolvedIds);
+        assertEquals(0, DexResourceIdResolver.annotateSmaliResourceIdsWithReport(smali,
+                new LinkedHashMap<>()).resolvedIds);
+    }
+
+    @Test
+    public void preservesCrlfWhenAppendingAnnotations() {
+        String smali = "const v0, 0x7f0e0001\r\nreturn-void\r\n";
+        Map<Integer, String> map = new LinkedHashMap<>();
+        map.put(0x7f0e0001, "@string/app_name");
+        String annotated = DexResourceIdResolver.annotateSmaliResourceIds(smali, map);
+        assertTrue(annotated.contains("const v0, 0x7f0e0001 # @string/app_name\r\n"));
+        assertTrue(annotated.endsWith("return-void\r\n"));
     }
 }
