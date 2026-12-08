@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -8,11 +9,8 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -21,15 +19,20 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.divider.MaterialDivider;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
@@ -48,12 +51,11 @@ public class CommandHelper {
         ProfileManager chPm = new ProfileManager(context);
         List<Profile> profiles = chPm.getProfiles();
         if (profiles.isEmpty()) {
-            new MaterialAlertDialogBuilder(context)
+            DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(R.string.no_profiles)
                     .setMessage(R.string.no_profiles_msg)
                     .setPositiveButton(R.string.settings, (d, w) -> new CommandHelperSettingsDialog().show(context.getSupportFragmentManager(), "CommandHelperSettings"))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
             return;
         }
         if (filePaths.size() > 1) showMultiFileCommandDialog(profiles, filePaths, chPm);
@@ -61,112 +63,134 @@ public class CommandHelper {
     }
 
     private void showMultiFileCommandDialog(List<Profile> profiles, ArrayList<String> filePaths, ProfileManager chPm) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
         builder.setTitle(R.string.multiple_files);
-        LinearLayout layout = new LinearLayout(context);
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         layout.setPadding(pad, pad, pad, pad);
-        MaterialCheckBox sameProfileCb = new MaterialCheckBox(context);
-        sameProfileCb.setText(R.string.use_same_profile);
-        sameProfileCb.setChecked(true);
+        MaterialCheckBox sameProfileCb = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.use_same_profile), true, null);
         layout.addView(sameProfileCb);
         builder.setView(layout);
         builder.setPositiveButton(android.R.string.copy, (d, w) -> buildAndShowCommandDialog(profiles, filePaths, sameProfileCb.isChecked(), chPm));
         builder.setNegativeButton(android.R.string.cancel, null);
-        builder.show();
+        DialogUtil.showHorizontal(builder);
+    }
+
+    private static class ProfileSelection {
+        TextInputLayout field;
+        int index;
+
+        ProfileSelection(int index) {
+            this.index = index;
+        }
     }
 
     private static class CmdViewHolder {
         LinearLayout card;
         TextView fileLabel;
-        Spinner spinner;
+        ProfileSelection selection;
         TextView cmdText;
         MaterialButton copyBtn;
         MaterialButton termuxBtn;
         String filePath;
-        boolean hasSpinner;
     }
 
     private void buildAndShowCommandDialog(List<Profile> profiles, ArrayList<String> filePaths, boolean sameProfile, ProfileManager chPm) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         boolean autoCopy = prefs.getBoolean("auto_copy", false);
-        int lastProfileIdx = Math.min(prefs.getInt("last_profile_idx", 0), profiles.size() - 1);
-        if (lastProfileIdx < 0) lastProfileIdx = 0;
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+        int lastProfileIdx = safeProfileIndex(prefs.getInt("last_profile_idx", 0), profiles.size());
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
         builder.setTitle(R.string.command_helper);
-        LinearLayout root = new LinearLayout(context);
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int p = dp(16);
         root.setPadding(p, p, p, p);
         boolean multipleFiles = filePaths.size() > 1;
         ArrayList<Profile> mutableProfiles = new ArrayList<>(profiles);
-        final Spinner[] sharedSpinnerRef = new Spinner[1];
-        if (sameProfile && multipleFiles) {
-            sharedSpinnerRef[0] = createProfileSpinner(mutableProfiles);
-            sharedSpinnerRef[0].setSelection(lastProfileIdx);
-            root.addView(sharedSpinnerRef[0]);
-            root.addView(spacer(dp(8)));
-        }
+        ProfileSelection sharedSelection = sameProfile && multipleFiles
+                ? new ProfileSelection(lastProfileIdx) : null;
         List<CmdViewHolder> holders = new ArrayList<>();
+        Runnable updateCommands = () -> {
+            for (CmdViewHolder holder : holders) {
+                int index = sharedSelection != null ? sharedSelection.index : holder.selection.index;
+                boolean hasProfile = index >= 0 && index < mutableProfiles.size();
+                holder.cmdText.setText(hasProfile
+                        ? mutableProfiles.get(index).getGeneratedCommand(holder.filePath) : "");
+                holder.copyBtn.setEnabled(hasProfile);
+                holder.termuxBtn.setEnabled(hasProfile);
+            }
+        };
+        MpFields.ValueListener<Integer> onSelected = index -> {
+            updateCommands.run();
+            prefs.edit().putInt("last_profile_idx", index).apply();
+        };
+        if (sharedSelection != null) {
+            root.addView(createProfileSelect(dialogContext, mutableProfiles, sharedSelection, onSelected));
+            root.addView(spacer(dialogContext, dp(8)));
+        }
         for (int i = 0; i < filePaths.size(); i++) {
             String fp = filePaths.get(i);
             CmdViewHolder h = new CmdViewHolder();
             h.filePath = fp;
-            h.card = new LinearLayout(context);
+            h.card = new LinearLayout(dialogContext);
             h.card.setOrientation(LinearLayout.VERTICAL);
             h.card.setPadding(0, dp(4), 0, dp(4));
             if (multipleFiles) {
-                h.fileLabel = new TextView(context);
+                h.fileLabel = new TextView(dialogContext);
                 h.fileLabel.setText((i + 1) + ". " + new File(fp).getName());
-                h.fileLabel.setTextAppearance(context, android.R.style.TextAppearance_Small);
+                h.fileLabel.setTextAppearance(dialogContext, android.R.style.TextAppearance_Small);
+                AppFont.applyTo(h.fileLabel);
                 h.card.addView(h.fileLabel);
             }
-            boolean showIndividualSpinner = !sameProfile || !multipleFiles;
-            if (showIndividualSpinner) {
-                h.spinner = createProfileSpinner(mutableProfiles);
-                h.spinner.setSelection(lastProfileIdx);
-                h.hasSpinner = true;
-                h.card.addView(h.spinner);
+            if (sharedSelection == null) {
+                h.selection = new ProfileSelection(lastProfileIdx);
+                h.card.addView(createProfileSelect(dialogContext, mutableProfiles, h.selection, onSelected));
             }
-            h.cmdText = new TextView(context);
-            h.cmdText.setTextAppearance(context, android.R.style.TextAppearance_Medium);
+            h.cmdText = new TextView(dialogContext);
+            h.cmdText.setTextAppearance(dialogContext, android.R.style.TextAppearance_Medium);
+            // Command previews retain their deliberate monospace presentation.
             h.cmdText.setTypeface(Typeface.MONOSPACE);
             h.cmdText.setPadding(0, dp(4), 0, dp(4));
             h.cmdText.setTextIsSelectable(true);
             h.card.addView(h.cmdText);
-            ResponsiveButtonBar btnRow = new ResponsiveButtonBar(context);
+            ResponsiveButtonBar btnRow = new ResponsiveButtonBar(dialogContext);
             btnRow.setGapsDp(8, 6);
             btnRow.setPadding(0, UiButtons.dp(context, 4), 0, 0);
 
             h.copyBtn = UiButtons.create(
-                    context,
-                    multipleFiles ? (context.rss.getString(android.R.string.copy) + " #" + (i + 1)) : context.rss.getString(android.R.string.copy),
+                    dialogContext,
+                    multipleFiles ? (dialogContext.getString(android.R.string.copy) + " #" + (i + 1)) : dialogContext.getString(android.R.string.copy),
                     R.drawable.ic_copy,
                     UiButtons.Variant.OUTLINED);
             btnRow.addView(h.copyBtn);
 
             h.termuxBtn = UiButtons.create(
-                    context,
-                    context.rss.getString(R.string.termux),
+                    dialogContext,
+                    dialogContext.getString(R.string.termux),
                     R.drawable.terminal_24px,
                     UiButtons.Variant.TONAL);
             btnRow.addView(h.termuxBtn);
             h.card.addView(btnRow, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             root.addView(h.card);
-            if (i < filePaths.size() - 1) root.addView(divider());
+            if (i < filePaths.size() - 1) root.addView(divider(dialogContext));
             holders.add(h);
         }
+        final MaterialButton copyAllBtn;
+        final MaterialButton termuxAllBtn;
         if (multipleFiles) {
-            root.addView(spacer(dp(8)));
-            ResponsiveButtonBar multiBtnRow = new ResponsiveButtonBar(context);
+            root.addView(spacer(dialogContext, dp(8)));
+            ResponsiveButtonBar multiBtnRow = new ResponsiveButtonBar(dialogContext);
             multiBtnRow.setGapsDp(8, 6);
-            MaterialButton copyAllBtn = UiButtons.create(
-                    context, context.rss.getString(R.string.copy_all), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
+            copyAllBtn = UiButtons.create(
+                    dialogContext, R.string.copy_all, R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
             multiBtnRow.addView(copyAllBtn);
-            MaterialButton termuxAllBtn = UiButtons.create(
-                    context, context.rss.getString(R.string.run_all_in_termux), R.drawable.terminal_24px, UiButtons.Variant.TONAL);
+            termuxAllBtn = UiButtons.create(
+                    dialogContext, R.string.run_all_in_termux, R.drawable.terminal_24px, UiButtons.Variant.TONAL);
             multiBtnRow.addView(termuxAllBtn);
             root.addView(multiBtnRow, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -184,41 +208,38 @@ public class CommandHelper {
                     if (!cmd.isEmpty()) runInTermux(cmd);
                 }
             });
+        } else {
+            copyAllBtn = null;
+            termuxAllBtn = null;
         }
-        root.addView(spacer(dp(8)));
+        root.addView(spacer(dialogContext, dp(8)));
         MaterialButton manageBtn = UiButtons.create(
-                context, R.string.manage_profiles, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
-        manageBtn.setText(R.string.manage_profiles);
+                dialogContext, R.string.manage_profiles, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
         root.addView(manageBtn);
-        ScrollView scroll = new ScrollView(context);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(root);
         builder.setView(scroll);
         builder.setNegativeButton(R.string.close, null);
-        AlertDialog mainDialog = builder.create();
-        mainDialog.show();
+        AlertDialog mainDialog = DialogUtil.showHorizontal(builder);
 
         Runnable refreshCallback = () -> {
+            if (!mainDialog.isShowing()) return;
             List<Profile> freshProfiles = chPm.getProfiles();
             mutableProfiles.clear();
             mutableProfiles.addAll(freshProfiles);
             for (CmdViewHolder h : holders) {
-                if (h.hasSpinner && h.spinner != null) {
-                    ArrayAdapter<String> ad = (ArrayAdapter<String>) h.spinner.getAdapter();
-                    ad.clear();
-                    for (Profile pr : freshProfiles) ad.add(pr.name);
-                    ad.notifyDataSetChanged();
-                    int sel = h.spinner.getSelectedItemPosition();
-                    if (sel >= freshProfiles.size()) h.spinner.setSelection(Math.max(0, freshProfiles.size() - 1));
+                if (h.selection != null) {
+                    refreshProfileSelect(dialogContext, mutableProfiles, h.selection, onSelected);
                 }
             }
-            if (sharedSpinnerRef[0] != null) {
-                ArrayAdapter<String> ad = (ArrayAdapter<String>) sharedSpinnerRef[0].getAdapter();
-                ad.clear();
-                for (Profile pr : freshProfiles) ad.add(pr.name);
-                ad.notifyDataSetChanged();
-                int sel = sharedSpinnerRef[0].getSelectedItemPosition();
-                if (sel >= freshProfiles.size()) sharedSpinnerRef[0].setSelection(Math.max(0, freshProfiles.size() - 1));
+            if (sharedSelection != null) {
+                refreshProfileSelect(dialogContext, mutableProfiles, sharedSelection, onSelected);
             }
+            updateCommands.run();
+            if (copyAllBtn != null) copyAllBtn.setEnabled(!mutableProfiles.isEmpty());
+            if (termuxAllBtn != null) termuxAllBtn.setEnabled(!mutableProfiles.isEmpty());
+            prefs.edit().putInt("last_profile_idx", Math.max(0,
+                    safeProfileIndex(prefs.getInt("last_profile_idx", 0), mutableProfiles.size()))).apply();
         };
 
         manageBtn.setOnClickListener(v -> {
@@ -227,60 +248,64 @@ public class CommandHelper {
             settingsDialog.show(context.getSupportFragmentManager(), "CommandHelperSettings");
         });
 
-        for (int i = 0; i < holders.size(); i++) {
-            CmdViewHolder h = holders.get(i);
-            Profile initProfile = mutableProfiles.get(Math.min(lastProfileIdx, mutableProfiles.size() - 1));
-            h.cmdText.setText(initProfile.getGeneratedCommand(h.filePath));
-            if (h.hasSpinner) {
-                h.spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                        Profile p = mutableProfiles.get(position);
-                        h.cmdText.setText(p.getGeneratedCommand(h.filePath));
-                        prefs.edit().putInt("last_profile_idx", position).apply();
-                    }
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {}
-                });
-            }
+        for (CmdViewHolder h : holders) {
             h.copyBtn.setOnClickListener(v -> CopyUtil.copyToClipboard(context, h.cmdText.getText()));
             h.termuxBtn.setOnClickListener(v -> {
                 String cmd = h.cmdText.getText().toString();
                 if (!cmd.isEmpty()) runInTermux(cmd);
             });
         }
-        if (sharedSpinnerRef[0] != null) {
-            sharedSpinnerRef[0].setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    Profile p = mutableProfiles.get(position);
-                    for (CmdViewHolder hldr : holders) hldr.cmdText.setText(p.getGeneratedCommand(hldr.filePath));
-                    prefs.edit().putInt("last_profile_idx", position).apply();
-                }
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {}
-            });
-        }
+        updateCommands.run();
+        // Spinner previously persisted this through its initial selection callback.
+        prefs.edit().putInt("last_profile_idx", Math.max(0, lastProfileIdx)).apply();
         if (autoCopy && !holders.isEmpty()) {
-            CopyUtil.copyToClipboard(context, mutableProfiles.get(Math.min(lastProfileIdx, mutableProfiles.size() - 1)).getGeneratedCommand(holders.get(0).filePath));
+            CopyUtil.copyToClipboard(context, holders.get(0).cmdText.getText());
         }
     }
 
-    private Spinner createProfileSpinner(List<Profile> profiles) {
-        Spinner spinner = new Spinner(context);
-        ArrayList<String> names = new ArrayList<>();
-        for (int i = 0; i < profiles.size(); i++) names.add(profiles.get(i).name);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, names);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        return spinner;
+    private TextInputLayout createProfileSelect(Context dialogContext, List<Profile> profiles,
+                                                ProfileSelection selection,
+                                                MpFields.ValueListener<Integer> onSelected) {
+        selection.index = safeProfileIndex(selection.index, profiles.size());
+        String[] names = new String[profiles.size()];
+        for (int i = 0; i < profiles.size(); i++) names[i] = profiles.get(i).name;
+        selection.field = MpFields.exposedSelect(dialogContext,
+                dialogContext.getString(R.string.select_profile), names, selection.index, index -> {
+                    if (index < 0 || index >= profiles.size()) return;
+                    selection.index = index;
+                    onSelected.onChanged(index);
+                });
+        selection.field.setEnabled(!profiles.isEmpty());
+        if (profiles.isEmpty()) {
+            ((MaterialAutoCompleteTextView) selection.field.getEditText())
+                    .setText(dialogContext.getString(R.string.no_profiles), false);
+        }
+        return selection.field;
+    }
+
+    private void refreshProfileSelect(Context dialogContext, List<Profile> profiles,
+                                      ProfileSelection selection,
+                                      MpFields.ValueListener<Integer> onSelected) {
+        TextInputLayout previous = selection.field;
+        ((MaterialAutoCompleteTextView) previous.getEditText()).dismissDropDown();
+        ViewGroup parent = (ViewGroup) previous.getParent();
+        int position = parent.indexOfChild(previous);
+        ViewGroup.LayoutParams params = previous.getLayoutParams();
+        parent.removeView(previous);
+        // MpFields owns a non-filtering, fixed-entry adapter; replace the field
+        // so reopening the menu exposes the complete refreshed profile list.
+        parent.addView(createProfileSelect(dialogContext, profiles, selection, onSelected), position, params);
+    }
+
+    private static int safeProfileIndex(int index, int size) {
+        return size == 0 ? -1 : Math.max(0, Math.min(index, size - 1));
     }
 
     private void runInTermux(String command) {
         try {
             context.getPackageManager().getPackageInfo("com.termux", PackageManager.GET_ACTIVITIES);
         } catch (PackageManager.NameNotFoundException e) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(context)
+            DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(R.string.command_helper)
                     .setMessage(R.string.termux_no)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -297,7 +322,7 @@ public class CommandHelper {
         try {
             context.startService(intent);
         } catch (SecurityException e) {
-            new MaterialAlertDialogBuilder(context).setMessage(R.string.termux_perm).setTitle(context.rss.getString(R.string.permissions)).setPositiveButton(android.R.string.ok, (dialog, which) -> context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName())))).setNegativeButton(android.R.string.cancel, null).show();
+            DialogUtil.showHorizontal(BaseDialog.builder(context).setMessage(R.string.termux_perm).setTitle(context.rss.getString(R.string.permissions)).setPositiveButton(android.R.string.ok, (dialog, which) -> context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName())))).setNegativeButton(android.R.string.cancel, null));
         } catch (IllegalStateException ise) {
             // This can happen if Termux is force stopped even if you granted draw over other apps permission
             context.startActivity(new Intent().setClassName("com.termux", "com.termux.app.TermuxActivity"));
@@ -305,18 +330,17 @@ public class CommandHelper {
         }
     }
 
-    private View spacer(int height) {
-        View v = new View(context);
+    private View spacer(Context dialogContext, int height) {
+        View v = new View(dialogContext);
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
         return v;
     }
 
-    private View divider() {
-        View v = new View(context);
-        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        v.setBackgroundColor(0x1A000000);
-        v.setMinimumHeight(1);
-        return v;
+    private View divider(Context dialogContext) {
+        MaterialDivider divider = new MaterialDivider(dialogContext);
+        divider.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return divider;
     }
 
     private int dp(int dp) {
