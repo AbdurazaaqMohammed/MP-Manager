@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.dex;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -10,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -24,15 +26,19 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 /**
  * Searchable multi-dex class browser with on-demand method and field detail inspection.
@@ -202,12 +208,101 @@ public class DexBrowserActivity extends BaseActivity {
                 AlertDialog detailDialog = new MaterialAlertDialogBuilder(this)
                         .setTitle(info.type)
                         .setView(scroll)
-                        .setPositiveButton(R.string.close, null)
+                        .setPositiveButton(R.string.decompile_to_java_jadx, (d, w) -> decompileClassToJava(info.type, detail.dex))
+                        .setNegativeButton(R.string.close, null)
                         .setNeutralButton(R.string.dex_browser_copy_name, (d, w) -> copy(info.type))
                         .create();
                 detailDialog.show();
                 DialogUtil.keepButtonsHorizontal(detailDialog);
             });
+        });
+    }
+
+    private void decompileClassToJava(String classType, String dexEntryName) {
+        if (source == null || classType == null || classType.isEmpty()) return;
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        ProgressBar loadingBar = new ProgressBar(this);
+        loadingBar.setIndeterminate(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(20), dp(24), dp(8));
+        box.addView(loadingBar);
+
+        AlertDialog progressDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.decompiling)
+                .setMessage(DexBrowserDecompiler.descriptorToDotName(classType))
+                .setView(box)
+                .setCancelable(true)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> cancelled.set(true))
+                .create();
+        progressDialog.setOnCancelListener(d -> cancelled.set(true));
+        progressDialog.show();
+
+        AppExecutors.io().execute(() -> {
+            try {
+                String javaCode = DexBrowserDecompiler.decompileDexEntryClass(source, dexEntryName, classType);
+                if (cancelled.get()) return;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (progressDialog.isShowing()) progressDialog.dismiss();
+                    showDecompiledJavaDialog(classType, javaCode);
+                });
+            } catch (Exception | LinkageError e) {
+                if (cancelled.get()) return;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (progressDialog.isShowing()) progressDialog.dismiss();
+                    new ErrorUtil(this).showError(e);
+                });
+            }
+        });
+    }
+
+    private void showDecompiledJavaDialog(String classType, String javaCode) {
+        String dotName = DexBrowserDecompiler.descriptorToDotName(classType);
+        TextView codeView = new TextView(this);
+        codeView.setTypeface(Typeface.MONOSPACE);
+        codeView.setTextSize(12f);
+        codeView.setTextIsSelectable(true);
+        codeView.setPadding(dp(16), dp(12), dp(16), dp(12));
+        String previewCode = DexBrowserDecompiler.truncateForPreview(
+                javaCode, DexBrowserDecompiler.MAX_PREVIEW_CHARS);
+        codeView.setText(previewCode);
+
+        HorizontalScrollView hScroll = new HorizontalScrollView(this);
+        hScroll.setFillViewport(true);
+        hScroll.addView(codeView);
+
+        ScrollView vScroll = new ScrollView(this);
+        vScroll.addView(hScroll);
+
+        AlertDialog viewerDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(dotName)
+                .setView(vScroll)
+                .setPositiveButton(R.string.close, null)
+                .setNegativeButton(R.string.save, (d, w) -> saveJavaToFile(classType, javaCode))
+                .setNeutralButton(android.R.string.copy, (d, w) -> copy(javaCode))
+                .create();
+        viewerDialog.show();
+        DialogUtil.keepButtonsHorizontal(viewerDialog);
+    }
+
+    private void saveJavaToFile(String classType, String javaCode) {
+        File preferredDir = source != null ? source.getParentFile() : null;
+        File fallbackDir = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS);
+        if (fallbackDir == null || (!fallbackDir.exists() && !fallbackDir.mkdirs()) || !fallbackDir.canWrite()) {
+            fallbackDir = getFilesDir();
+        }
+        File targetDir = DexBrowserDecompiler.resolveWritableOutputDir(preferredDir, fallbackDir);
+        File baseFile = DexBrowserDecompiler.buildSafeOutputFile(targetDir, classType);
+        File outFile = io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedFile(baseFile);
+        AppExecutors.io().execute(() -> {
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write(javaCode.getBytes(StandardCharsets.UTF_8));
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        Toast.makeText(this, getString(R.string.java_saved_to, outFile.getAbsolutePath()), Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+            }
         });
     }
 

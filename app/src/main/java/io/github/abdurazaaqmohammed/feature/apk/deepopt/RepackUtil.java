@@ -10,6 +10,7 @@ import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -64,7 +65,12 @@ public final class RepackUtil {
                 || name.endsWith(".dex") || name.equals("AndroidManifest.xml")
                 || name.equals("resources.arsc")) return false;
         for (String fd : filesToDelete) {
-            if (name.endsWith(fd) || name.matches(fd)) return true;
+            if (fd == null || fd.isEmpty()) continue;
+            if (name.endsWith(fd)) return true;
+            try {
+                if (name.matches(fd)) return true;
+            } catch (PatternSyntaxException ignored) {
+            }
         }
         return false;
     }

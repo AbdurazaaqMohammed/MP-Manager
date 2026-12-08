@@ -100,6 +100,7 @@
 -keep class io.github.abdurazaaqmohammed.util.io.RecycleBin$Meta { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$ToastOptions { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$DialogOptions { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$AdvWidget { *; }
 -keep class io.github.abdurazaaqmohammed.data.prefs.** { *; }
 -keep class modder.hub.dexeditor.utils.EditorPositionManager$Position { *; }
 
@@ -184,6 +185,19 @@
 -keep class com.beust.jcommander.** { *; }
 -keep class com.android.tools.smali.util.jcommander.** { *; }
 -keep class org.lsposed.patch.** { *; }
+-keep class org.lsposed.lspatch.** { *; }
+
+# JADX loads input plugins via META-INF/services/jadx.api.plugins.JadxPlugin.
+-keep class jadx.api.plugins.JadxPlugin { *; }
+-keep class * implements jadx.api.plugins.JadxPlugin { *; }
+-keep class * implements jadx.api.plugins.input.JadxInputPlugin { *; }
+-keep class jadx.plugins.input.** { *; }
+-keepclassmembers class * {
+    @jadx.api.plugins.options.* <methods>;
+}
+-dontwarn jadx.**
+-dontwarn com.android.tools.smali.**
+-dontwarn org.slf4j.**
 
 # 9) Signing with the default debug.keystore (desktop JKS) on SDK 24:
 #    MainActivity registers JavaKeyStoreProvider, whose KeyStore.JKS impl

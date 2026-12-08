@@ -34,6 +34,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.InputStream;
@@ -44,6 +45,8 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.SettingsController;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
@@ -522,27 +525,29 @@ public final class ThemeEditorDialog {
         /** Full color editor: wheel + hex + reset to default. */
         private void showColorEditor(String token, View chipSwatch, TextView chipCaption) {
             Integer initial = draft.colors.get(token);
-            int pad = dp(activity, 16);
-            LinearLayout root = new LinearLayout(activity);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            Context dialogContext = builder.getContext();
+            int pad = dp(dialogContext, 16);
+            LinearLayout root = new LinearLayout(dialogContext);
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(pad, pad / 2, pad, 0);
 
-            ColorWheelView wheel = new ColorWheelView(activity);
+            ColorWheelView wheel = new ColorWheelView(dialogContext);
             root.addView(wheel, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 280)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(dialogContext, 280)));
 
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            View swatch = new View(activity);
+            View swatch = new View(dialogContext);
             LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(
-                    dp(activity, 48), dp(activity, 48));
-            swatchParams.rightMargin = pad / 2;
+                    dp(dialogContext, 48), dp(dialogContext, 48));
+            swatchParams.setMarginEnd(pad / 2);
             row.addView(swatch, swatchParams);
-            final EditText hexInput = new EditText(activity);
-            hexInput.setSingleLine(true);
-            hexInput.setHint("#AARRGGBB");
-            row.addView(hexInput, new LinearLayout.LayoutParams(
+            TextInputLayout hexField = MpFields.outlinedText(
+                    dialogContext, "#AARRGGBB", null, false);
+            final EditText hexInput = hexField.getEditText();
+            row.addView(hexField, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             root.addView(row);
 
@@ -585,8 +590,7 @@ public final class ThemeEditorDialog {
             wheel.setColor(initial == null ? 0xFF6750A4 : initial);
             sync.run();
 
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(colorLabel(activity, token))
+            builder.setTitle(colorLabel(activity, token))
                     .setView(root)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         draft.colors.put(token, chosen[0]);

@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.ftp;
 import io.github.abdurazaaqmohammed.ui.main.ProfileAdapter;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -73,7 +72,8 @@ public class ProfileHelper {
                 if (convertView == null)
                     convertView = LayoutInflater.from(context).inflate(R.layout.dropdownitem, parent, false);
                 TextView view = (TextView) convertView;
-                view.setTextColor(context.theme == R.style.Theme_MyApp_Light ? Color.BLACK : Color.WHITE);
+                // The dropdown item layout already resolves ?attr/colorOnSurface
+                // from the applied Activity theme (including packs and accents).
                 view.setText(values[position]);
                 view.setOnClickListener(v -> {
                     profileSpinner.dismissDropDown();
