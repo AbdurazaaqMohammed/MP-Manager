@@ -47,6 +47,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.reflect.TypeToken;
 
 import android.net.Uri;
@@ -59,6 +60,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
@@ -1024,20 +1026,21 @@ public class SidebarController {
     }
 
     private void showEditPinLabelDialog(String pinId, String currentLabel) {
-        EditText input = new EditText(activity);
+        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+        TextInputLayout labelField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.name), null, false);
+        EditText input = labelField.getEditText();
+        if (input == null) return;
         input.setSingleLine(true);
         if (currentLabel != null) {
             input.setText(currentLabel);
             input.setSelection(currentLabel.length());
         }
-        int pad = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-        FrameLayout container = new FrameLayout(activity);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(input);
 
-        activity.dialogUtil.getDialogBuilder()
+        builder
                 .setTitle(R.string.edit)
-                .setView(container)
+                .setView(labelField)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
                     SidebarPins.setCustomLabel(activity, pinId, next);
