@@ -5,8 +5,11 @@ import androidx.annotation.Nullable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -19,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
+import java.util.zip.DeflaterOutputStream;
 
 /**
  * Zero-recompression incremental ZIP / APK archive updater.
@@ -89,21 +93,52 @@ public final class IncrementalZipUpdater {
 
     private static final class PendingWrite {
         @NonNull final String name;
-        @NonNull final byte[] rawPayload;
+        @Nullable final byte[] data;
+        @Nullable final File sourceFile;
+        /** Temporary pre-compressed copy; deleted after commit/failure. */
+        @Nullable final File compressedTemp;
         final int method;
         final long crc32;
         final long uncompressedSize;
+        final long compressedSize;
 
         PendingWrite(@NonNull String name,
-                     @NonNull byte[] rawPayload,
+                     @Nullable byte[] data,
+                     @Nullable File sourceFile,
+                     @Nullable File compressedTemp,
                      int method,
                      long crc32,
-                     long uncompressedSize) {
+                     long uncompressedSize,
+                     long compressedSize) {
             this.name = name;
-            this.rawPayload = rawPayload;
+            this.data = data;
+            this.sourceFile = sourceFile;
+            this.compressedTemp = compressedTemp;
             this.method = method;
             this.crc32 = crc32;
             this.uncompressedSize = uncompressedSize;
+            this.compressedSize = compressedSize;
+        }
+
+        void writePayload(@NonNull OutputStream out) throws IOException {
+            if (data != null) {
+                out.write(data);
+                return;
+            }
+            File payload = compressedTemp != null ? compressedTemp : sourceFile;
+            if (payload == null) throw new IOException("No payload for " + name);
+            try (InputStream in = new FileInputStream(payload)) {
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            }
+        }
+
+        void deleteTemp() {
+            if (compressedTemp != null) {
+                //noinspection ResultOfMethodCallIgnored
+                compressedTemp.delete();
+            }
         }
     }
 
@@ -155,8 +190,87 @@ public final class IncrementalZipUpdater {
             method = 0;
         }
         replacements.put(entryName, new PendingWrite(
-                entryName, payload, method, crc.getValue(), uncompressedData.length));
+                entryName, payload, null, null, method, crc.getValue(),
+                uncompressedData.length, payload.length));
         return this;
+    }
+
+    /**
+     * File-backed variant that avoids materializing large entries (dex, resources,
+     * native libraries) in memory. Compressed payloads are prepared in a temporary
+     * file so the local header can carry exact sizes and CRC.
+     */
+    public IncrementalZipUpdater addOrReplace(@NonNull String entryName,
+                                              @NonNull File uncompressedFile,
+                                              boolean compress) throws IOException {
+        if (!uncompressedFile.isFile()) {
+            throw new IOException("Entry source is not a file: " + uncompressedFile);
+        }
+        long size = uncompressedFile.length();
+        if (size > 0xFFFFFFFFL) {
+            throw new IOException("ZIP64 entry is not supported: " + entryName);
+        }
+        deleted.remove(entryName);
+        CRC32 crc = new CRC32();
+        File temp = null;
+        int method = 0;
+        long compressedSize = size;
+        try {
+            if (compress && size > 0) {
+                temp = File.createTempFile("inc_entry_", ".tmp",
+                        sourceZip.getParentFile() != null ? sourceZip.getParentFile() : null);
+                Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true);
+                try (InputStream in = new FileInputStream(uncompressedFile);
+                     OutputStream out = new DeflaterOutputStream(new FileOutputStream(temp), deflater)) {
+                    byte[] buffer = new byte[65536];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        crc.update(buffer, 0, read);
+                        out.write(buffer, 0, read);
+                    }
+                } finally {
+                    deflater.end();
+                }
+                compressedSize = temp.length();
+                if (compressedSize >= size) {
+                    //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
+                    temp = null;
+                    compressedSize = size;
+                } else {
+                    method = 8;
+                }
+            }
+            if (temp == null) {
+                try (InputStream in = new FileInputStream(uncompressedFile)) {
+                    byte[] buffer = new byte[65536];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) crc.update(buffer, 0, read);
+                }
+            }
+            replacements.put(entryName, new PendingWrite(
+                    entryName, null, uncompressedFile, temp, method, crc.getValue(),
+                    size, compressedSize));
+            return this;
+        } catch (IOException | RuntimeException failure) {
+            if (temp != null) {
+                //noinspection ResultOfMethodCallIgnored
+                temp.delete();
+            }
+            throw failure;
+        }
+    }
+
+    /** True when every entry can be copied with classic (non-ZIP64) 32-bit fields. */
+    public boolean isSupported() {
+        if (sourceZip.length() > 0xFFFFFFFFL || existing.size() > 0xFFFE) return false;
+        for (ZipEntryRecord rec : existing.values()) {
+            if ((rec.flags & 0x0001) != 0) return false; // encrypted entry
+            if (rec.method != 0 && rec.method != 8) return false;
+            if (rec.compressedSize == 0xFFFFFFFFL || rec.uncompressedSize == 0xFFFFFFFFL
+                    || rec.localHeaderOffset == 0xFFFFFFFFL) return false;
+        }
+        return true;
     }
 
     /**
@@ -216,16 +330,16 @@ public final class IncrementalZipUpdater {
                 int flags = 0x0800; // UTF-8
                 byte[] lfh = buildLocalFileHeader(
                         20, flags, pw.method, 0, 0x5421,
-                        pw.crc32, pw.rawPayload.length, pw.uncompressedSize, nameBytes, new byte[0]);
+                        pw.crc32, pw.compressedSize, pw.uncompressedSize, nameBytes, new byte[0]);
                 long newLocalOffset = cursor;
                 fos.write(lfh);
                 cursor += lfh.length;
-                fos.write(pw.rawPayload);
-                cursor += pw.rawPayload.length;
+                pw.writePayload(fos);
+                cursor += pw.compressedSize;
 
                 finalDirectory.add(new ZipEntryRecord(
                         pw.name, 20, 20, flags, pw.method, 0, 0x5421, pw.crc32,
-                        pw.rawPayload.length, pw.uncompressedSize, 0, 0L,
+                        pw.compressedSize, pw.uncompressedSize, 0, 0L,
                         newLocalOffset, newLocalOffset + lfh.length, new byte[0], new byte[0]));
             }
 
@@ -248,6 +362,7 @@ public final class IncrementalZipUpdater {
                 throw new IOException("Failed to rename temp ZIP to: " + targetZip);
             }
         }
+        for (PendingWrite pw : replacements.values()) pw.deleteTemp();
     }
 
     @NonNull

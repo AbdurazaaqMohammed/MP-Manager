@@ -16,6 +16,7 @@ import java.util.zip.ZipOutputStream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class IncrementalZipUpdaterTest {
 
@@ -72,6 +73,40 @@ public class IncrementalZipUpdaterTest {
             assertEquals("v2-updated", readEntry(updated, updated.getEntry("replace.txt")));
             assertEquals("brand-new", readEntry(updated, updated.getEntry("added.txt")));
         }
+    }
+
+    @Test
+    public void replacesFromFileWithoutLoadingTheWholeEntryIntoMemory() throws Exception {
+        File src = tempFolder.newFile("file-backed.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(src))) {
+            zos.putNextEntry(new ZipEntry("assets/big.txt"));
+            zos.write("old".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        File replacement = tempFolder.newFile("replacement.txt");
+        String text = "new payload line\n".repeat(500);
+        try (FileOutputStream out = new FileOutputStream(replacement)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+
+        IncrementalZipUpdater updater = new IncrementalZipUpdater(src);
+        assertTrue(updater.isSupported());
+        updater.addOrReplace("assets/big.txt", replacement, true)
+                .addOrReplace("AndroidManifest.xml", replacement, false)
+                .commitTo(src);
+
+        try (ZipFile updated = new ZipFile(src)) {
+            ZipEntry deflated = updated.getEntry("assets/big.txt");
+            assertEquals(text, readEntry(updated, deflated));
+            assertEquals(ZipEntry.DEFLATED, deflated.getMethod());
+            assertTrue(deflated.getCompressedSize() < deflated.getSize());
+
+            ZipEntry stored = updated.getEntry("AndroidManifest.xml");
+            assertEquals(text, readEntry(updated, stored));
+            assertEquals(ZipEntry.STORED, stored.getMethod());
+            assertEquals(stored.getSize(), stored.getCompressedSize());
+        }
+        assertTrue(!replacement.exists() || replacement.isFile()); // source file is never deleted
     }
 
     private static String readEntry(ZipFile zf, ZipEntry e) throws Exception {

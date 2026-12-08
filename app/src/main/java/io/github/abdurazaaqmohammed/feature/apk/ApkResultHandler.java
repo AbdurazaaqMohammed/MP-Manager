@@ -36,6 +36,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -201,12 +202,14 @@ public class ApkResultHandler {
                                             for (File dexFile : dexFiles) {
                                                 addedNames.add(dexFile.getName());
                                             }
-                                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                                                Map<String, File> additions = new LinkedHashMap<>();
-                                                for (File dexFile : dexFiles) additions.put(dexFile.getName(), dexFile);
-                                                updateArchiveLegacy(zipFile, additions);
-                                            } else {
-                                                zf.addFiles(Arrays.asList(dexFiles));
+                                            Map<String, File> additions = new LinkedHashMap<>();
+                                            for (File dexFile : dexFiles) additions.put(dexFile.getName(), dexFile);
+                                            if (!tryIncrementalArchiveUpdate(zipFile, zf, additions)) {
+                                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                                                    updateArchiveLegacy(zipFile, additions);
+                                                } else {
+                                                    zf.addFiles(Arrays.asList(dexFiles));
+                                                }
                                             }
                                         } else {
                                             File replacement = new File(path);
@@ -218,32 +221,34 @@ public class ApkResultHandler {
                                             }
                                             if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(zipFile);
                                             addedNames.add(modifiedFileName);
-                                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                                                String target = entryName != null ? entryName : modifiedFileName;
-                                                Map<String, File> additions = new LinkedHashMap<>();
-                                                additions.put(target, new File(path));
-                                                updateArchiveLegacy(zipFile, additions);
-                                            } else {
-                                                ZipParameters zp = new ZipParameters();
-                                                FileHeader origHeader = zf.getFileHeader(targetEntry);
-                                                boolean store;
-                                                if (origHeader != null) {
-                                                    store = origHeader.getCompressionMethod() == CompressionMethod.STORE;
+                                            String target = entryName != null ? entryName : modifiedFileName;
+                                            Map<String, File> additions = new LinkedHashMap<>();
+                                            additions.put(target, new File(path));
+                                            if (!tryIncrementalArchiveUpdate(zipFile, zf, additions)) {
+                                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                                                    updateArchiveLegacy(zipFile, additions);
                                                 } else {
-                                                    store = modifiedFileName.equals("AndroidManifest.xml") || modifiedFileName.equals("resources.arsc");
+                                                    ZipParameters zp = new ZipParameters();
+                                                    FileHeader origHeader = zf.getFileHeader(targetEntry);
+                                                    boolean store;
+                                                    if (origHeader != null) {
+                                                        store = origHeader.getCompressionMethod() == CompressionMethod.STORE;
+                                                    } else {
+                                                        store = modifiedFileName.equals("AndroidManifest.xml") || modifiedFileName.equals("resources.arsc");
+                                                    }
+                                                    zp.setCompressionMethod(store ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
+                                                    if (!store) {
+                                                        zp.setCompressionLevel(CompressionLevel.ULTRA);
+                                                    }
+                                                    if (cachedPassword != null && cachedPassword.length > 0
+                                                            && ((origHeader != null && origHeader.isEncrypted()) || zf.isEncrypted())) {
+                                                        zp.setEncryptFiles(true);
+                                                        EncryptionMethod em = origHeader != null ? origHeader.getEncryptionMethod() : EncryptionMethod.AES;
+                                                        zp.setEncryptionMethod(em != null && em != EncryptionMethod.NONE ? em : EncryptionMethod.AES);
+                                                    }
+                                                    if (entryName != null) zp.setFileNameInZip(entryName);
+                                                    zf.addFile(path, zp);
                                                 }
-                                                zp.setCompressionMethod(store ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
-                                                if (!store) {
-                                                    zp.setCompressionLevel(CompressionLevel.ULTRA);
-                                                }
-                                                if (cachedPassword != null && cachedPassword.length > 0
-                                                        && ((origHeader != null && origHeader.isEncrypted()) || zf.isEncrypted())) {
-                                                    zp.setEncryptFiles(true);
-                                                    EncryptionMethod em = origHeader != null ? origHeader.getEncryptionMethod() : EncryptionMethod.AES;
-                                                    zp.setEncryptionMethod(em != null && em != EncryptionMethod.NONE ? em : EncryptionMethod.AES);
-                                                }
-                                                if (entryName != null) zp.setFileNameInZip(entryName);
-                                                zf.addFile(path, zp);
                                             }
                                         }
                                     } catch (Exception e) {
@@ -365,6 +370,29 @@ public class ApkResultHandler {
                 })
                 .setNegativeButton(activity.getString(android.R.string.cancel), null)
                 .show();
+    }
+
+    /**
+     * Updates an unencrypted classic ZIP/APK in place while copying untouched entries
+     * verbatim, avoiding a full decompress/recompress cycle. Returns false when the
+     * archive needs zip4j/legacy handling (encryption, ZIP64, or unsupported method).
+     */
+    private static boolean tryIncrementalArchiveUpdate(File zipFile, ZipFile zf,
+                                                       Map<String, File> additions) throws IOException {
+        if (zf.isEncrypted()) return false;
+        IncrementalZipUpdater updater = new IncrementalZipUpdater(zipFile);
+        if (!updater.isSupported()) return false;
+        for (Map.Entry<String, File> addition : additions.entrySet()) {
+            String name = addition.getKey();
+            IncrementalZipUpdater.ZipEntryRecord existing =
+                    updater.getExistingEntries().get(name);
+            boolean store = existing != null
+                    ? existing.method == 0
+                    : name.equals("AndroidManifest.xml") || name.equals("resources.arsc");
+            updater.addOrReplace(name, addition.getValue(), !store);
+        }
+        updater.commitTo(zipFile);
+        return true;
     }
 
     /**
