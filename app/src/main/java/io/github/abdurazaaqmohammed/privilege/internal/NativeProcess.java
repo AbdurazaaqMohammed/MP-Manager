@@ -7,8 +7,16 @@ final class NativeProcess {
     private NativeProcess() {}
 
     static boolean isAlive(Process process) {
-        try { process.exitValue(); return false; }
-        catch (IllegalThreadStateException running) { return true; }
+        if (process == null) return false;
+        try {
+            process.exitValue();
+            return false;
+        } catch (IllegalArgumentException running) {
+            // Includes IllegalThreadStateException and Binder-flattened ShizukuRemoteProcess "process hasn't exited".
+            return true;
+        } catch (RuntimeException binderDead) {
+            return false;
+        }
     }
 
     private static final java.lang.reflect.Method DESTROY_FORCIBLY;

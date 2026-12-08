@@ -73,9 +73,7 @@ import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import com.reandroid.apk.ApkModule;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import jadx.api.JadxArgs;
-import jadx.api.JadxDecompiler;
-import jadx.api.JavaClass;
+import modder.hub.dexeditor.smali.Smali2Java;
 
 /**
  * MCP APK tools — the app's specialty. Wraps the same engines the GUI uses:
@@ -658,31 +656,15 @@ public final class McpApkTools {
             throw new McpJson.McpToolException("Class not found in APK: " + className);
         }
         try {
-            JadxArgs jadxArgs = new JadxArgs();
-            jadxArgs.setInputFile(dexFile);
-            jadxArgs.setSkipResources(true);
-            jadxArgs.setThreadsCount(1); // single thread keeps peak memory low
-            JadxDecompiler decompiler = new JadxDecompiler(jadxArgs);
-            try {
-                decompiler.load();
-                for (JavaClass cls : decompiler.getClasses()) {
-                    // getFullName() may diverge from the dex name for synthetic
-                    // lambda classes; the raw name keeps the original form.
-                    if (cls.getFullName().equals(className)
-                            || className.equals(cls.getRawName())
-                            || cls.getRawName().endsWith("." + className)) {
-                        String code = cls.getCode();
-                        JsonObject result = new JsonObject();
-                        result.addProperty("session", session.id);
-                        result.addProperty("class", cls.getFullName());
-                        result.addProperty("code", code == null ? "" : code);
-                        return result;
-                    }
-                }
+            String code = Smali2Java.decompileClassFromFile(dexFile, className);
+            if (code.startsWith("// Class not found:")) {
                 throw new McpJson.McpToolException("Class not found in dex: " + className);
-            } finally {
-                decompiler.close();
             }
+            JsonObject result = new JsonObject();
+            result.addProperty("session", session.id);
+            result.addProperty("class", className);
+            result.addProperty("code", code);
+            return result;
         } catch (McpJson.McpToolException e) {
             throw e;
         } catch (Throwable e) {

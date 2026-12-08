@@ -71,6 +71,31 @@ public final class NativeLibPatcher {
         }
     }
 
+    /** Thumb / Thumb-2 little-endian stubs used when target address has Thumb bit 0 set. */
+    private static String valueForThumb(String type) {
+        switch (type) {
+            case "boolean_true":
+                return "01207047";             // movs r0, #1; bx lr
+            case "boolean_false":
+            case "integer_zero":
+            case "float_zero":
+                return "00207047";             // movs r0, #0; bx lr
+            case "long_zero":
+            case "double_zero":
+                return "002000217047";         // movs r0, #0; movs r1, #0; bx lr
+            case "integer16_max":
+                return "47F6FF707047";         // movw r0, #0x7FFF; bx lr
+            case "integer32_max":
+                return "4FF6FF70C7F6FF707047"; // movw r0, #0xFFFF; movt r0, #0x7FFF; bx lr
+            case "long_64":
+                return "6FF000004FF6FF71C7F6FF717047"; // mvn r0, #0; movw r1, #0xFFFF; movt r1, #0x7FFF; bx lr
+            case "void_nop":
+                return "7047";                 // bx lr
+            default:
+                return null;
+        }
+    }
+
     /**
      * Returns "arm64-v8a" or "armeabi-v7a" for supported libraries, a short
      * unsupported marker ("x86", "x86_64", ...) for others, or null for files
@@ -180,13 +205,15 @@ public final class NativeLibPatcher {
                                 boolean arm64) throws IOException {
         List<long[]> loads = loadSegments(so);
         for (Map.Entry<String, List<Long>> e : offsetsByType.entrySet()) {
-            String hex = valueFor(e.getKey(), arm64);
-            if (hex == null) throw new IOException("Unknown patch type " + e.getKey());
-            byte[] stub = hexToBytes(hex);
-            for (long vaddr : e.getValue()) {
-                long fileOffset = vaddrToFileOffset(loads, vaddr);
+            for (long rawVaddr : e.getValue()) {
+                boolean isThumb = !arm64 && (rawVaddr & 1L) != 0L;
+                long vaddr = isThumb ? (rawVaddr & ~1L) : rawVaddr;
+                String hex = isThumb ? valueForThumb(e.getKey()) : valueFor(e.getKey(), arm64);
+                if (hex == null) throw new IOException("Unknown patch type " + e.getKey());
+                byte[] stub = hexToBytes(hex);
+                long fileOffset = vaddrToFileOffset(loads, vaddr, stub.length);
                 if (fileOffset < 0 || fileOffset + stub.length > so.length) {
-                    throw new IOException("Offset 0x" + Long.toHexString(vaddr)
+                    throw new IOException("Offset 0x" + Long.toHexString(rawVaddr)
                             + " (" + e.getKey() + ") is outside of " + entryName);
                 }
                 System.arraycopy(stub, 0, so, (int) fileOffset, stub.length);
@@ -220,9 +247,12 @@ public final class NativeLibPatcher {
     }
 
     /** r2 semantics: the offset is a virtual address, translated via PT_LOAD. */
-    private static long vaddrToFileOffset(List<long[]> loads, long vaddr) {
+    private static long vaddrToFileOffset(List<long[]> loads, long vaddr, int length) {
         for (long[] seg : loads) {
             if (vaddr >= seg[0] && vaddr < seg[0] + seg[2]) {
+                if (vaddr + length > seg[0] + seg[2]) {
+                    return -1L;
+                }
                 return vaddr - seg[0] + seg[1];
             }
         }

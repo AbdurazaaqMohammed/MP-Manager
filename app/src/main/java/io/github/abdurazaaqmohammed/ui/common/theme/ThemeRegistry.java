@@ -989,7 +989,7 @@ public final class ThemeRegistry {
             WindowInsetsControllerCompat controller =
                     WindowCompat.getInsetsController(window, window.getDecorView());
             controller.setAppearanceLightStatusBars(lightBars);
-            controller.setAppearanceLightNavigationBars(lightBars);
+            controller.setAppearanceLightNavigationBars(lightBars && lightNavSupported);
         } catch (Exception ignored) {
         }
     }
