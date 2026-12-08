@@ -185,14 +185,24 @@ public final class ApkCoexistenceCloner {
     }
 
     private static int expandRelativeNameIfNeeded(@NonNull ResXmlElement element, @NonNull String oldPkg) {
+        int expanded = 0;
         ResXmlAttribute nameAttr = element.searchAttributeByResourceId(AndroidManifestBlock.ID_name);
-        if (nameAttr == null) return 0;
-        String name = nameAttr.getValueAsString();
-        if (name != null && name.startsWith(".")) {
-            nameAttr.setValueAsString(oldPkg + name);
-            return 1;
+        if (nameAttr != null) {
+            String name = nameAttr.getValueAsString();
+            if (name != null && name.startsWith(".")) {
+                nameAttr.setValueAsString(oldPkg + name);
+                expanded++;
+            }
         }
-        return 0;
+        ResXmlAttribute targetAttr = element.searchAttributeByName("targetActivity");
+        if (targetAttr != null) {
+            String target = targetAttr.getValueAsString();
+            if (target != null && target.startsWith(".")) {
+                targetAttr.setValueAsString(oldPkg + target);
+                expanded++;
+            }
+        }
+        return expanded;
     }
 
     public static boolean isValidPackageName(@Nullable String pkg) {

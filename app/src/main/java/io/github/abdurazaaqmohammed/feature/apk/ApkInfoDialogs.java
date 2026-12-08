@@ -937,6 +937,11 @@ public class ApkInfoDialogs {
             dialogUtil.getDialogBuilder().setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                     .setPositiveButton(context.rss.getString(R.string.clone), (dialog6, which2) -> {
+                        String pkgNameInput = pkgNameView.getText().toString().trim();
+                        if (!ApkCoexistenceCloner.isValidPackageName(pkgNameInput)) {
+                            Extensions.showMessage(context, R.string.invalid_pkg_name);
+                            return;
+                        }
                         SignWrapper[] wrapper = new SignWrapper[1];
                         Runnable doClone = () -> {
                             ProgressManager pm = new ProgressManager(context, false).show();
@@ -946,7 +951,6 @@ public class ApkInfoDialogs {
                                     @Override public void onMessage(String msg) { logger.logMessage(msg); }
                                     @Override public void onProgress(int progress, int total) { pm.setProgress(progress, total); }
                                 });
-                                String pkgNameInput = pkgNameView.getText().toString();
                                 apkCloner.setPath(filePath, pkgNameFromApk, pkgNameInput);
                                 try {
                                     apkCloner.processApk();

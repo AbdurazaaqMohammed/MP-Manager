@@ -31,6 +31,12 @@ public class ApkCoexistenceClonerTest {
         activity.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
                 .setValueAsString(".MainActivity");
 
+        ResXmlElement alias = app.newElement("activity-alias");
+        alias.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString(".Alias");
+        alias.getOrCreateAndroidAttribute("targetActivity", 0x01010202)
+                .setValueAsString(".MainActivity");
+
         ResXmlElement provider = app.newElement("provider");
         provider.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
                 .setValueAsString(".FileProvider");
@@ -47,7 +53,7 @@ public class ApkCoexistenceClonerTest {
         assertEquals("com.orig.app.clone", manifest.getPackageName());
         assertEquals(1, report.updatedAuthorities);
         assertEquals(1, report.updatedPermissions);
-        assertEquals(2, report.expandedComponents);
+        assertEquals(4, report.expandedComponents);
 
         ResXmlAttribute authAttr = provider.searchAttributeByResourceId(AndroidManifestBlock.ID_authorities);
         assertEquals("com.orig.app.clone.fileprovider;com.orig.app.clone.clone.other.authority",
@@ -56,5 +62,7 @@ public class ApkCoexistenceClonerTest {
                 activity.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
         assertEquals("com.orig.app.clone.permission.INTERNAL",
                 perm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
+        assertEquals("com.orig.app.MainActivity",
+                alias.searchAttributeByResourceId(0x01010202).getValueAsString());
     }
 }
