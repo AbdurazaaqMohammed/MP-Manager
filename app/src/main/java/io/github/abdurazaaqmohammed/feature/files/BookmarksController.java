@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -31,6 +32,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -38,7 +40,9 @@ import io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -359,11 +363,14 @@ public class BookmarksController {
     }
 
     private void showAddGroupDialog() {
-        EditText input = new EditText(activity);
-        input.setHint(activity.rss.getString(R.string.group_name));
-        new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextInputLayout inputField = MpFields.outlinedText(
+                dialogContext, activity.rss.getString(R.string.group_name), null, false);
+        EditText input = inputField.getEditText();
+        builder
             .setTitle(activity.rss.getString(R.string.add_group))
-            .setView(UiFields.wrap(activity, input, null, 16))
+            .setView(inputField)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                 CharSequence nameCs = input.getText();
@@ -385,13 +392,16 @@ public class BookmarksController {
                     int tab = bookmarkGroups.size() + 1;
                     if (bookmarksTabs.getTabAt(tab) != null) bookmarksTabs.getTabAt(tab).select();
                 });
-            }).show();
+            });
+        DialogUtil.showHorizontal(builder);
     }
 
     private void showAdjustHeightDialog() {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
         int currentPct = settings.getInt("bookmarks_bar_pct", 35);
-        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_adjust_height, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_adjust_height);
         TextInputEditText input = view.findViewById(R.id.heightInput);
         SeekBar seekBar = view.findViewById(R.id.heightSeekBar);
         input.setText(String.valueOf(currentPct));
@@ -437,7 +447,7 @@ public class BookmarksController {
             }
         });
 
-        AlertDialog heightDialog = new MaterialAlertDialogBuilder(activity)
+        builder
                 .setTitle(activity.getString(R.string.adjust_height))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -448,10 +458,10 @@ public class BookmarksController {
                         applyBookmarksBarHeight(pct);
                     } catch (NumberFormatException ignored) {
                     }
-                }).create();
+                });
         // Cancel restores the saved height after any live preview
-        heightDialog.setOnDismissListener(d -> applyBookmarksBarHeight(settings.getInt("bookmarks_bar_pct", 35)));
-        heightDialog.show();
+        builder.setOnDismissListener(d -> applyBookmarksBarHeight(settings.getInt("bookmarks_bar_pct", 35)));
+        DialogUtil.showHorizontal(builder);
     }
 
     private boolean handleBookmarkListClick(BookmarkListController controller, int position) {
