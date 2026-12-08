@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1311,20 +1312,20 @@ public class HexEditorActivity extends BaseActivity {
         inspectorBigEndian = inspectorPanel.findViewById(R.id.inspectorBigEndian);
         inspectorBigEndian.setOnCheckedChangeListener((b, checked) -> updateInspector());
 
-        String[] labels = {"Signed Byte", "Unsigned Byte", "Signed Short", "Unsigned Short",
-                "Signed Int", "Unsigned Int", "Signed Long", "Unsigned Long", "Float", "Double"};
+        String[] labels = {"Int8 (Signed)", "UInt8 (Unsigned)", "Int16", "UInt16", "Int16 LE",
+                "Int32", "UInt32", "Int32 LE", "Int64", "UInt64", "Float32", "Double", "Binary (8-bit)", "ASCII"};
         inspectorValues = new TextView[labels.length];
         for (int i = 0; i < labels.length; i++) {
             TextView label = new TextView(this);
             label.setText(labels[i]);
             label.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.WHITE));
-            label.setTextSize(18);
-            label.setPadding(0, dp(10), 0, dp(2));
+            label.setTextSize(16);
+            label.setPadding(0, dp(8), 0, dp(2));
             rows.addView(label);
 
             TextView value = new TextView(this);
             value.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-            value.setTextSize(15);
+            value.setTextSize(14);
             value.setTextIsSelectable(true);
             value.setPadding(0, 0, 0, dp(4));
             rows.addView(value);
@@ -1342,21 +1343,22 @@ public class HexEditorActivity extends BaseActivity {
         int[] b = new int[8];
         for (int i = 0; i < 8; i++) b[i] = readByte(cursorPos + i);
 
-        StringBuilder raw = new StringBuilder();
-        for (int i = 0; i < 8; i++) raw.append(String.format(Locale.US, "%02X ", b[i]));
-        inspectorRawHex.setText(raw.toString().trim());
-
-        long u16 = unsigned(b, 0, 2, be), u32 = unsigned(b, 0, 4, be), u64 = unsigned(b, 0, 8, be);
-        setInspectorValue(0, b[0] >= 0 ? String.valueOf((byte) b[0]) : null);
-        setInspectorValue(1, b[0] >= 0 ? String.valueOf(b[0] & 0xFF) : null);
-        setInspectorValue(2, b[1] >= 0 ? String.valueOf((short) u16) : null);
-        setInspectorValue(3, b[1] >= 0 ? Long.toUnsignedString(u16) : null);
-        setInspectorValue(4, b[3] >= 0 ? String.valueOf((int) u32) : null);
-        setInspectorValue(5, b[3] >= 0 ? Long.toUnsignedString(u32) : null);
-        setInspectorValue(6, b[7] >= 0 ? String.valueOf(u64) : null);
-        setInspectorValue(7, b[7] >= 0 ? Long.toUnsignedString(u64) : null);
-        setInspectorValue(8, b[3] >= 0 ? String.valueOf(Float.intBitsToFloat((int) u32)) : null);
-        setInspectorValue(9, b[7] >= 0 ? String.valueOf(Double.longBitsToDouble(u64)) : null);
+        HexDataDecoder.DecodedValues d = HexDataDecoder.decode(cursorPos, b, be);
+        inspectorRawHex.setText(d.offsetHexAndDec);
+        setInspectorValue(0, d.int8);
+        setInspectorValue(1, d.uint8);
+        setInspectorValue(2, d.int16);
+        setInspectorValue(3, d.uint16);
+        setInspectorValue(4, d.int16Le);
+        setInspectorValue(5, d.int32);
+        setInspectorValue(6, d.uint32);
+        setInspectorValue(7, d.int32Le);
+        setInspectorValue(8, d.int64);
+        setInspectorValue(9, d.uint64);
+        setInspectorValue(10, d.float32);
+        setInspectorValue(11, d.float64);
+        setInspectorValue(12, d.binary8);
+        setInspectorValue(13, d.ascii);
     }
 
     private void setInspectorValue(int index, String value) {
@@ -1623,13 +1625,11 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        if (PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.editor_write_system))
-                    .setMessage(getString(R.string.editor_write_system_msg, rootOriginalPath))
-                    .setPositiveButton(android.R.string.ok, (d, w) -> saveChangesRoot(onSaved))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+        boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        String target = rootOriginalPath != null ? rootOriginalPath
+                : (file != null ? file.getAbsolutePath() : null);
+        if (DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm,
+                () -> saveChangesRoot(onSaved))) {
             return;
         }
         saveChangesRoot(onSaved);
@@ -1640,13 +1640,14 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private void saveChangesRoot(Runnable onSaved) {
-        if (busy) return;
+        if (busy || !AppExecutors.isActivityAlive(this)) return;
         busy = true;
         ProgressManager pm = new ProgressManager(this, false).show();
         pm.setText(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
           boolean localCommitted = false;
           try {
+            if (!AppExecutors.isActivityAlive(this)) return;
             backupForSave();
             if (structural) {
                 rebuildFileFromChunks();

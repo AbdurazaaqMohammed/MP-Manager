@@ -84,25 +84,30 @@ public class NativeCopyProcessTest {
                 new Result("CANCELLED done_items=100\n", 1), null, null, null));
     }
 
-    private static final class Running extends Result {
+    private static class Running extends Result {
         final PipedInputStream stream = new PipedInputStream();
         final PipedOutputStream writer;
         final CountDownLatch stopped = new CountDownLatch(1);
+        final int exitCode;
         Running() throws Exception {
-            super("", 1);
+            this("MPIO_PID 1234\nPROGRESS 0 100 copy.bin\n", 1);
+        }
+        Running(String initialOutput, int exitCode) throws Exception {
+            super("", exitCode);
+            this.exitCode = exitCode;
             writer = new PipedOutputStream(stream);
-            writer.write("MPIO_PID 1234\nPROGRESS 0 100 copy.bin\n".getBytes(StandardCharsets.UTF_8));
+            writer.write(initialOutput.getBytes(StandardCharsets.UTF_8));
             writer.flush();
         }
         @Override public InputStream getInputStream() { return stream; }
         @Override public boolean isAlive() { return stopped.getCount() > 0; }
         @Override public int exitValue() {
             if (stopped.getCount() > 0) throw new IllegalThreadStateException();
-            return 1;
+            return exitCode;
         }
         @Override public int waitFor() throws InterruptedException {
             assertTrue("native process stopped", stopped.await(5, TimeUnit.SECONDS));
-            return 1;
+            return exitCode;
         }
         void stop(String result) throws Exception {
             writer.write(result.getBytes(StandardCharsets.UTF_8));
@@ -141,5 +146,39 @@ public class NativeCopyProcessTest {
         assertEquals(2, signals.size());
         assertTrue(signals.get(0).contains("kill -STOP 1234"));
         assertTrue(signals.get(1).contains("kill -CONT 1234"));
+    }
+
+    @Test(timeout = 10000) public void shizukuBinderIllegalArgumentExceptionDoesNotCrashWatcher() throws Exception {
+        Running process = new Running("MPIO_PID 4321\nDEL_PROGRESS 1 item\n", 0) {
+            @Override public int exitValue() {
+                if (stopped.getCount() > 0) throw new IllegalArgumentException("process hasn't exited");
+                return 0;
+            }
+        };
+        assertTrue(NativeProcess.isAlive(process));
+        assertFalse(NativeProcess.isAlive(null));
+        List<Throwable> uncaught = new ArrayList<>();
+        Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            synchronized (uncaught) { uncaught.add(e); }
+        });
+        try {
+            TransferControl control = new TransferControl();
+            Thread finishThread = new Thread(() -> {
+                try {
+                    Thread.sleep(150);
+                    process.stop("DELETE_DONE done_items=2 ms=5\n");
+                } catch (Exception ignored) {}
+            });
+            finishThread.start();
+            assertTrue(NativeCopyProcess.runDelete(process, null, control, null));
+            finishThread.join(2000);
+            assertFalse(NativeProcess.isAlive(process));
+            synchronized (uncaught) {
+                assertTrue("Unexpected watcher crash: " + uncaught, uncaught.isEmpty());
+            }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(prev);
+        }
     }
 }

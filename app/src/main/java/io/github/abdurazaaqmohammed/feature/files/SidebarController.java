@@ -7,10 +7,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -49,7 +51,9 @@ import com.google.gson.reflect.TypeToken;
 
 import android.net.Uri;
 
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -289,7 +293,161 @@ public class SidebarController {
             });
         }
         updateSettingsFooterVisibility(false);
+        updateMinimizedProcessesVisibility();
         registerStorageRefreshReceiver();
+    }
+
+    /**
+     * Renders or hides the Left-drawer Minimized Processes card depending on
+     * {@link UiPrefs#isMinimizedProcessesInLeftMenu} and display mode (grouped card + popup
+     * vs individual process rows).
+     */
+    public void updateMinimizedProcessesVisibility() {
+        View card = activity.findViewById(R.id.sidebarMinimizedCard);
+        LinearLayout container = activity.findViewById(R.id.sidebarMinimizedContainer);
+        if (card == null || container == null) return;
+
+        List<MinimizedEditors.Item> items = MinimizedEditors.getItems();
+        if (!UiPrefs.isMinimizedProcessesInLeftMenu(activity) || items.isEmpty()) {
+            container.removeAllViews();
+            card.setVisibility(View.GONE);
+            return;
+        }
+
+        card.setVisibility(View.VISIBLE);
+        container.removeAllViews();
+
+        float density = activity.getResources().getDisplayMetrics().density;
+        int pad12 = (int) (12 * density);
+        int colorPrimary = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorPrimary, Color.BLUE);
+        int colorOnSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int colorOnSurfaceVariant = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+
+        TypedValue ripple = new TypedValue();
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        TypedValue borderlessRipple = new TypedValue();
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessRipple, true);
+
+        if (!UiPrefs.isMinimizedProcessesIndividual(activity)) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight((int) (48 * density));
+            row.setPadding(pad12, pad12, pad12, pad12);
+            if (ripple.resourceId != 0) row.setBackgroundResource(ripple.resourceId);
+
+            ImageView icon = new ImageView(activity);
+            int iconSize = (int) (24 * density);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+            iconLp.setMarginEnd((int) (16 * density));
+            icon.setLayoutParams(iconLp);
+            icon.setImageResource(R.drawable.ic_arrow_up_mt);
+            icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
+            row.addView(icon);
+
+            TextView title = new TextView(activity);
+            title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            title.setText(R.string.minimized_processes);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTextColor(colorOnSurface);
+            row.addView(title);
+
+            TextView countTv = new TextView(activity);
+            countTv.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            countTv.setText(String.valueOf(items.size()));
+            countTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            countTv.setTypeface(null, Typeface.BOLD);
+            countTv.setTextColor(colorOnSurfaceVariant);
+            countTv.setPadding((int) (8 * density), 0, (int) (4 * density), 0);
+            row.addView(countTv);
+
+            row.setOnClickListener(v ->
+                    activity.runFromDrawer(GravityCompat.START, () -> MinimizedEditors.showListDialog(activity)));
+            container.addView(row);
+            return;
+        }
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(pad12, (int) (10 * density), pad12, (int) (4 * density));
+
+        TextView headerTitle = new TextView(activity);
+        headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerTitle.setText(R.string.minimized_processes);
+        headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        headerTitle.setTypeface(null, Typeface.BOLD);
+        headerTitle.setTextColor(colorPrimary);
+        header.addView(headerTitle);
+
+        TextView closeAllTv = new TextView(activity);
+        closeAllTv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        closeAllTv.setText(R.string.minimized_close_all);
+        closeAllTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        closeAllTv.setTextColor(colorOnSurfaceVariant);
+        closeAllTv.setPadding((int) (6 * density), (int) (2 * density), (int) (4 * density), (int) (2 * density));
+        if (ripple.resourceId != 0) closeAllTv.setBackgroundResource(ripple.resourceId);
+        closeAllTv.setOnClickListener(v -> {
+            MinimizedEditors.closeAll();
+            updateMinimizedProcessesVisibility();
+        });
+        header.addView(closeAllTv);
+        container.addView(header);
+
+        for (MinimizedEditors.Item item : items) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight((int) (44 * density));
+            row.setPadding(pad12, (int) (4 * density), (int) (4 * density), (int) (4 * density));
+            if (ripple.resourceId != 0) row.setBackgroundResource(ripple.resourceId);
+
+            ImageView icon = new ImageView(activity);
+            int iconSize = (int) (20 * density);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+            iconLp.setMarginEnd((int) (12 * density));
+            icon.setLayoutParams(iconLp);
+            icon.setImageResource(R.drawable.ic_arrow_up_mt);
+            icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
+            row.addView(icon);
+
+            TextView title = new TextView(activity);
+            title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            title.setText(item.title);
+            title.setMaxLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            title.setTextColor(colorOnSurface);
+            row.addView(title);
+
+            ImageButton closeBtn = new ImageButton(activity);
+            int btnSize = (int) (36 * density);
+            closeBtn.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
+            closeBtn.setImageResource(R.drawable.close_24px);
+            closeBtn.setImageTintList(ColorStateList.valueOf(colorOnSurfaceVariant));
+            closeBtn.setContentDescription(activity.getString(R.string.close));
+            if (borderlessRipple.resourceId != 0) closeBtn.setBackgroundResource(borderlessRipple.resourceId);
+            closeBtn.setOnClickListener(v -> {
+                MinimizedEditors.closeItem(item);
+                updateMinimizedProcessesVisibility();
+            });
+            row.addView(closeBtn);
+
+            row.setOnClickListener(v ->
+                    activity.runFromDrawer(GravityCompat.START, () -> {
+                        MinimizedEditors.restore(activity, item);
+                        activity.refreshMinimizedProcessesUi();
+                    }));
+            container.addView(row);
+        }
     }
 
     private void updateSettingsFooterVisibility(boolean organizeMode) {
@@ -573,6 +731,7 @@ public class SidebarController {
                 data.storage, data.bookmarks, data.groups, data.labels,
                 data.showPlugins);
         sidebarAdapter.setPinned(data.pinned);
+        updateMinimizedProcessesVisibility();
     }
 
     /** Raw sidebar inputs; safe on any thread, never touches views. */

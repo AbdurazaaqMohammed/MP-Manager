@@ -3,22 +3,25 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 import android.R;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
@@ -47,7 +50,7 @@ public final class ThemeDialogs {
             }
         }
         final int[] selected = {checked};
-        BaseDialog.builder(context)
+        DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle("Theme")
                 .setSingleChoiceItems(names, checked, (d, which) -> selected[0] = which)
                 .setPositiveButton(R.string.ok, (d, which) -> {
@@ -55,8 +58,7 @@ public final class ThemeDialogs {
                     ThemeRegistry.setCurrentId(context, themes.get(selected[0]).id());
                     ThemeRegistry.reload(context);
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null));
     }
 
     /** Accent color dialog: follow material color, the last 5 colors the
@@ -90,10 +92,35 @@ public final class ThemeDialogs {
         }
         final List<Integer> historyFinal = history;
         final int[] selected = {checked};
-        MaterialAlertDialogBuilder builder =
-                new MaterialAlertDialogBuilder(context)
-                        .setTitle("Accent color")
-                        .setSingleChoiceItems(names, checked, (d, which) -> selected[0] = which)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        ArrayAdapter<String> choices = new ArrayAdapter<String>(builder.getContext(),
+                com.google.android.material.R.layout.mtrl_alert_select_dialog_singlechoice,
+                R.id.text1, names) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView row = (TextView) super.getView(position, convertView, parent);
+                Context themedContext = row.getContext();
+                row.setTextColor(MaterialColors.getColor(themedContext,
+                        com.google.android.material.R.attr.colorOnSurface, 0));
+                AppFont.applyTo(row);
+                GradientDrawable swatch = null;
+                if (position > 0 && position <= historyFinal.size()) {
+                    swatch = new GradientDrawable();
+                    swatch.setShape(GradientDrawable.OVAL);
+                    swatch.setColor(historyFinal.get(position - 1));
+                    swatch.setStroke(UiButtons.dp(themedContext, 1), MaterialColors.getColor(
+                            themedContext, com.google.android.material.R.attr.colorOutline, 0));
+                    int size = UiButtons.dp(themedContext, 24);
+                    swatch.setBounds(0, 0, size, size);
+                }
+                // Always bind all drawables: recycled non-history rows have no swatch.
+                row.setCompoundDrawablesRelative(null, null, swatch, null);
+                row.setCompoundDrawablePadding(UiButtons.dp(themedContext, 12));
+                return row;
+            }
+        };
+        builder.setTitle("Accent color")
+                        .setSingleChoiceItems(choices, checked, (d, which) -> selected[0] = which)
                         .setPositiveButton(R.string.ok, (d, which) -> {
                             if (selected[0] == 0) {
                                 applyAccentMode(context, null); // follow material color
@@ -114,47 +141,7 @@ public final class ThemeDialogs {
                             }
                         })
                         .setNegativeButton(R.string.cancel, null);
-        // Color the radio labels with their swatches.
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        ListView list = dialog.getListView();
-        if (list != null) {
-            list.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
-                @Override
-                public void onChildViewAdded(View parent, View child) {
-                    tintRow(child, historyFinal, names.length);
-                }
-
-                @Override
-                public void onChildViewRemoved(View parent, View child) {
-                }
-            });
-            // Rows already present at show-time.
-            for (int i = 0; i < list.getChildCount(); i++) {
-                tintRow(list.getChildAt(i), historyFinal, names.length);
-            }
-        }
-    }
-
-    private static void tintRow(View child, List<Integer> history, int count) {
-        // Single-choice rows in this dialog are usually a CheckedTextView or a
-        // container with the label nested deeper; handle both shapes.
-        if (child instanceof TextView) {
-            TextView text = (TextView) child;
-            String value = String.valueOf(text.getText());
-            for (int h = 0; h < history.size(); h++) {
-                if (String.format("#%06X", history.get(h) & 0xFFFFFF).equals(value)) {
-                    text.setTextColor(history.get(h));
-                    break;
-                }
-            }
-            return;
-        }
-        if (!(child instanceof ViewGroup)) return;
-        ViewGroup group = (ViewGroup) child;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            tintRow(group.getChildAt(i), history, count);
-        }
+        DialogUtil.showHorizontal(builder);
     }
 
     private static void applyAccentMode(Context context, String mode) {
@@ -177,29 +164,30 @@ public final class ThemeDialogs {
             return;
         }
 
-        LinearLayout root = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * context.getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad / 2, pad, 0);
 
         ColorWheelView wheel =
-                new ColorWheelView(context);
+                new ColorWheelView(dialogContext);
         root.addView(wheel, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (300 * context.getResources().getDisplayMetrics().density)));
 
-        LinearLayout previewRow = new LinearLayout(context);
+        LinearLayout previewRow = new LinearLayout(dialogContext);
         previewRow.setOrientation(LinearLayout.HORIZONTAL);
         previewRow.setGravity(Gravity.CENTER_VERTICAL);
-        View previewSwatch = new View(context);
+        View previewSwatch = new View(dialogContext);
         LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(
                 (int) (48 * context.getResources().getDisplayMetrics().density),
                 (int) (48 * context.getResources().getDisplayMetrics().density));
-        swatchParams.rightMargin = pad / 2;
+        swatchParams.setMarginEnd(pad / 2);
         previewRow.addView(previewSwatch, swatchParams);
-        final EditText hexInput = new EditText(context);
-        hexInput.setHint("#RRGGBB");
-        hexInput.setSingleLine(true);
-        previewRow.addView(hexInput, new LinearLayout.LayoutParams(
+        TextInputLayout hexField = MpFields.outlinedText(dialogContext, "#RRGGBB", null, false);
+        final EditText hexInput = hexField.getEditText();
+        previewRow.addView(hexField, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(previewRow);
 
@@ -240,7 +228,7 @@ public final class ThemeDialogs {
         });
         wheel.setColor(initial);
 
-        new MaterialAlertDialogBuilder(context)
+        DialogUtil.showHorizontal(builder
                 .setTitle("Custom color")
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {
@@ -256,7 +244,6 @@ public final class ThemeDialogs {
                     }
                     ThemeRegistry.reload(context);
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null));
     }
 }

@@ -88,6 +88,7 @@
            android:theme="@style/Theme.MyApp.System"
            android:name="io.github.ratul.topactivity.App"
            android:icon="@mipmap/ic_launcher"
+            android:supportsRtl="true"
            android:label="MP Manager">
         <activity
             android:theme="@style/Theme.MPManager.Splash"
@@ -616,6 +617,10 @@
               </activity>
             <activity
                 android:name="io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity"
+                android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
+            <activity
+                android:name="io.github.abdurazaaqmohammed.feature.system.ProcessMonitorActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity

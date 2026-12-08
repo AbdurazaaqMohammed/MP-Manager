@@ -173,6 +173,38 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/show_plugin_groups_sidebar" />
 
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/minimized_processes_menu_side"
+                    android:tag="setting_item">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/minimizedProcessesMenuTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/minimized_processes_display_mode"
+                    android:tag="setting_item">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/minimizedProcessesDisplayTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/showRestoreDialogToggle"
                     android:layout_width="match_parent"

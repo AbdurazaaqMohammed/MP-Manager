@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
@@ -13,7 +14,6 @@ import android.annotation.SuppressLint;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PermissionInfo;
 import android.content.res.Resources;
 import android.graphics.Color;
 import androidx.preference.PreferenceManager;
@@ -77,6 +77,7 @@ import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 public class ApkManifestEditor {
 
@@ -123,10 +124,20 @@ public class ApkManifestEditor {
         return !"=\"".equals(e.getMiddleTag()) && tag != null && tag.contains("=\"");
     }
 
+    private static final Pattern BARE_AMP = Pattern.compile("&(?!(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-fA-F]+);)");
+
+    private static String escapeXmlAttr(String value) {
+        if (value == null || value.isEmpty()) return "";
+        return BARE_AMP.matcher(value).replaceAll("&amp;")
+                .replace("\"", "&quot;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
     private static String inlineAttrValue(String line, String name) {
         if (line == null) return null;
-        Matcher m = Pattern.compile(Pattern.quote(name) + "=\"([^\"]*)\"").matcher(line);
+        Matcher m = Pattern.compile("(?:^|\\s)" + Pattern.quote(name) + "=\"([^\"]*)\"").matcher(line);
         return m.find() ? m.group(1) : null;
     }
 
@@ -143,11 +154,114 @@ public class ApkManifestEditor {
     private static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
         String tag = e.getTag();
         if (tag == null) return;
-        Matcher m = Pattern.compile("(" + Pattern.quote(attrName) + "=\")[^\"]*(\")").matcher(tag);
+        Matcher m = Pattern.compile("(^|\\s)" + Pattern.quote(attrName) + "=\"[^\"]*\"").matcher(tag);
         if (m.find()) {
-            e.setTag(tag.substring(0, m.start()) + attrName + "=\"" + newValue + '"'
+            e.setTag(tag.substring(0, m.start()) + m.group(1) + attrName + "=\"" + escapeXmlAttr(newValue) + '"'
                     + tag.substring(m.end()));
         }
+    }
+
+    /** Inserts or updates {@code name="..."} inside an inlined element line. */
+    private static void upsertInlineAttr(XMLEntry e, String attrName, String newValue) {
+        String tag = e.getTag();
+        if (tag == null) return;
+        String safeValue = escapeXmlAttr(newValue);
+        Matcher m = Pattern.compile("(^|\\s)" + Pattern.quote(attrName) + "=\"[^\"]*\"").matcher(tag);
+        if (m.find()) {
+            e.setTag(tag.substring(0, m.start()) + m.group(1) + attrName + "=\"" + safeValue + '"'
+                    + tag.substring(m.end()));
+            return;
+        }
+        int selfClose = tag.lastIndexOf("/>");
+        if (selfClose >= 0) {
+            e.setTag(tag.substring(0, selfClose) + ' ' + attrName + "=\"" + safeValue + '"' + tag.substring(selfClose));
+            return;
+        }
+        int close = tag.lastIndexOf('>');
+        if (close >= 0) {
+            e.setTag(tag.substring(0, close) + ' ' + attrName + "=\"" + safeValue + '"' + tag.substring(close));
+        } else {
+            e.setTag(tag + ' ' + attrName + "=\"" + safeValue + '"');
+        }
+    }
+
+    private static int findApplicationStart(List<XMLEntry> entries) {
+        if (entries == null) return -1;
+        for (int i = 0; i < entries.size(); i++) {
+            XMLEntry e = entries.get(i);
+            if ("=\"".equals(e.getMiddleTag()) || e.getTag() == null) continue;
+            String t = e.getTag().trim();
+            if ("<application".equals(t) || "<application>".equals(t)
+                    || "<application/>".equals(t) || t.startsWith("<application ")) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isSingleLineTag(XMLEntry e) {
+        String raw = e.getTag();
+        if (raw == null || "=\"".equals(e.getMiddleTag())) return false;
+        String t = raw.trim();
+        return isInlinedElement(e) || t.endsWith("/>") || (t.startsWith("<application ") && t.endsWith(">"));
+    }
+
+    private static String readApplicationAttr(List<XMLEntry> entries, String attrName) {
+        int appIdx = findApplicationStart(entries);
+        if (appIdx < 0) return null;
+        XMLEntry appRow = entries.get(appIdx);
+        if (isSingleLineTag(appRow)) {
+            return inlineAttrValue(appRow.getTag(), attrName);
+        }
+        for (int i = appIdx + 1; i < entries.size(); i++) {
+            XMLEntry e = entries.get(i);
+            if (!"=\"".equals(e.getMiddleTag())) break;
+            if (attrName.equals(e.getTag().trim())) return e.getValue();
+        }
+        return null;
+    }
+
+    private static boolean upsertApplicationAttr(List<XMLEntry> entries, String attrName, String newValue) {
+        int appIdx = findApplicationStart(entries);
+        if (appIdx < 0) return false;
+        XMLEntry appRow = entries.get(appIdx);
+        if (isSingleLineTag(appRow)) {
+            upsertInlineAttr(appRow, attrName, newValue);
+            return true;
+        }
+        int lastAttrIdx = appIdx;
+        String attrIndent = "        ";
+        for (int i = appIdx + 1; i < entries.size(); i++) {
+            XMLEntry e = entries.get(i);
+            if (!"=\"".equals(e.getMiddleTag())) break;
+            lastAttrIdx = i;
+            String rawTag = e.getTag();
+            int trimStart = 0;
+            while (trimStart < rawTag.length() && Character.isWhitespace(rawTag.charAt(trimStart))) trimStart++;
+            if (trimStart > 0) attrIndent = rawTag.substring(0, trimStart);
+            if (attrName.equals(rawTag.trim())) {
+                e.setValue(newValue);
+                return true;
+            }
+        }
+        String suffix = "\"";
+        if (lastAttrIdx == appIdx) {
+            String raw = appRow.getTag();
+            int gt = raw.lastIndexOf('>');
+            if (gt >= 0) {
+                appRow.setTag(raw.substring(0, gt));
+                suffix = "\">";
+            }
+        } else {
+            XMLEntry lastAttr = entries.get(lastAttrIdx);
+            String end = lastAttr.getEndTag();
+            if (end != null && end.endsWith(">")) {
+                lastAttr.setEndTag(end.substring(0, end.length() - 1));
+                suffix = "\">";
+            }
+        }
+        entries.add(lastAttrIdx + 1, new XMLEntry(attrIndent + attrName, "=\"", newValue, suffix));
+        return true;
     }
 
     /** Deletes {@code name="..."} (with its leading space) from an inlined element line. */
@@ -309,49 +423,47 @@ public class ApkManifestEditor {
 
         String minSdkVersion = "", targetSdkVersion = "", verCode = "", verName = "", appName = "", pkgName = "";
         boolean foundMinSdk = false;
-        boolean foundLabel = false;
         for (XMLEntry e : entries) {
             String tag = e.getTag();
             String trimmed = tag.trim();
             if ("package".equals(trimmed)) {
                 if (pkgNameInput != null) pkgNameInput.setText(pkgName = e.getValue());
                 else pkgName = e.getValue();
-            }
-            else if (tag.contains("android:installLocation")) installLoc = attrValue(e, "android:installLocation");
-            else if (!foundLabel && tag.contains("android:label")) {
-                foundLabel = true;
-                String labelValue = attrValue(e, "android:label");
-                appNameInput.setText(appName = labelValue != null ? labelValue : "");
-            }
-            else if (tag.contains("android:versionCode")) {
+            } else if (tag.contains("android:installLocation")) {
+                installLoc = attrValue(e, "android:installLocation");
+            } else if (tag.contains("android:versionCode")) {
                 String verCodeValue = attrValue(e, "android:versionCode");
                 verCodeInput.setText(verCode = verCodeValue != null ? verCodeValue : "");
-            }
-            else if (tag.contains("android:versionName")) {
+            } else if (tag.contains("android:versionName")) {
                 String verNameValue = attrValue(e, "android:versionName");
                 verNameInput.setText(verName = verNameValue != null ? verNameValue : "");
+            } else {
+                if (!foundMinSdk && tag.contains("android:minSdkVersion")) {
+                    foundMinSdk = true; // Avoid getting wrong minsdk from other property
+                    String minSdkValue = attrValue(e, "android:minSdkVersion");
+                    minSdkVersion = minSdkValue != null ? minSdkValue : "";
+                    try {
+                        int minSdkVer = Integer.parseInt(minSdkVersion);
+                        if (minSdkVer >= 1 && minSdkVer <= versions.length)
+                            minSdk.setText(rss.getString(R.string.android_ver_text, versions[minSdkVer-1], minSdkVer));
+                        else minSdk.setText(minSdkVersion);
+                    } catch (Exception ignored) { minSdk.setText(minSdkVersion); }
+                }
+                if (tag.contains("android:targetSdkVersion")) {
+                    String targetSdkValue = attrValue(e, "android:targetSdkVersion");
+                    targetSdkVersion = targetSdkValue != null ? targetSdkValue : "";
+                    try {
+                        int targetSdkVer = Integer.parseInt(targetSdkVersion);
+                        if (targetSdkVer >= 1 && targetSdkVer <= versions.length)
+                            targetSdk.setText(rss.getString(R.string.android_ver_text, versions[targetSdkVer-1], targetSdkVer));
+                        else targetSdk.setText(targetSdkVersion);
+                    } catch (Exception ignored) { targetSdk.setText(targetSdkVersion); }
+                }
             }
-            else if (!foundMinSdk && tag.contains("android:minSdkVersion")) {
-                foundMinSdk = true; // Avoid getting wrong minsdk from other property
-                String minSdkValue = attrValue(e, "android:minSdkVersion");
-                minSdkVersion = minSdkValue != null ? minSdkValue : "";
-                try {
-                    int minSdkVer = Integer.parseInt(minSdkVersion);
-                    if (minSdkVer >= 1 && minSdkVer <= versions.length)
-                        minSdk.setText(rss.getString(R.string.android_ver_text, versions[minSdkVer-1], minSdkVer));
-                    else minSdk.setText(minSdkVersion);
-                } catch (Exception ignored) { minSdk.setText(minSdkVersion); }
-            }
-            else if (tag.contains("android:targetSdkVersion")) {
-                String targetSdkValue = attrValue(e, "android:targetSdkVersion");
-                targetSdkVersion = targetSdkValue != null ? targetSdkValue : "";
-                try {
-                    int targetSdkVer = Integer.parseInt(targetSdkVersion);
-                    if (targetSdkVer >= 1 && targetSdkVer <= versions.length)
-                        targetSdk.setText(rss.getString(R.string.android_ver_text, versions[targetSdkVer-1], targetSdkVer));
-                    else targetSdk.setText(targetSdkVersion);
-                } catch (Exception ignored) { targetSdk.setText(targetSdkVersion); }
-            }
+        }
+        String appLabelValue = readApplicationAttr(entries, "android:label");
+        if (appLabelValue != null) {
+            appNameInput.setText(appName = appLabelValue);
         }
         // Fallback: package name via PackageManager if manifest decode missed it.
         if ((pkgName == null || pkgName.isEmpty()) && pkgNameInput != null) {
@@ -493,10 +605,21 @@ public class ApkManifestEditor {
                                     try {
                                         boolean foundMinSdk2 = false;
                                         boolean foundInstallLocation = false;
-                                        int entryToRemove = 0;
+                                        int entryToRemove = -1;
+                                        int manifestStart = -1;
+                                        int lastManifestAttr = -1;
                                         for (int i = 0, entriesSize = entries.size(); i < entriesSize; i++) {
                                             XMLEntry e = entries.get(i);
                                             String tag = e.getTag();
+                                            String trimmed = tag != null ? tag.trim() : "";
+                                            if (manifestStart < 0 && ("<manifest".equals(trimmed)
+                                                    || "<manifest>".equals(trimmed) || trimmed.startsWith("<manifest "))) {
+                                                manifestStart = i;
+                                                lastManifestAttr = i;
+                                            } else if (manifestStart >= 0 && lastManifestAttr == i - 1
+                                                    && "=\"".equals(e.getMiddleTag())) {
+                                                lastManifestAttr = i;
+                                            }
                                             if (isInlinedElement(e)) {
                                                 // One line can carry several edited
                                                 // attributes (<uses-sdk
@@ -511,37 +634,65 @@ public class ApkManifestEditor {
                                                 }
                                                 if (targetSdkVersionChanged && tag.contains("android:targetSdkVersion")) {
                                                     setInlineAttr(e, "android:targetSdkVersion", targetSdkVersionSelected[0]);
-                                                    tag = e.getTag();
-                                                }
-                                                if (appNameChanged && tag.contains("android:label")) {
-                                                    setInlineAttr(e, "android:label", appNameSelected);
                                                 }
                                                 continue;
                                             }
-                                            if (pkgNameChanged && tag.trim().equals("package"))
+                                            if (pkgNameChanged && trimmed.equals("package"))
                                                 e.setValue(pkgNameSelected);
-                                            else if (appNameChanged && tag.contains("android:label"))
-                                                e.setValue(appNameSelected);
-                                            else if (verCodeChanged && tag.contains("android:versionCode"))
+                                            else if (verCodeChanged && trimmed.equals("android:versionCode"))
                                                 e.setValue(verCodeSelected);
-                                            else if (verNameChanged && tag.contains("android:versionName"))
+                                            else if (verNameChanged && trimmed.equals("android:versionName"))
                                                 e.setValue(verNameSelected);
-                                            else if (!foundMinSdk2 && minSdkVersionChanged && tag.contains("android:minSdkVersion")) {
+                                            else if (!foundMinSdk2 && minSdkVersionChanged && trimmed.equals("android:minSdkVersion")) {
                                                 foundMinSdk2 = true;
                                                 e.setValue(minSdkVersionSelected[0]);
-                                            } else if (targetSdkVersionChanged && tag.contains("android:targetSdkVersion"))
+                                            } else if (targetSdkVersionChanged && trimmed.equals("android:targetSdkVersion"))
                                                 e.setValue(targetSdkVersionSelected[0]);
-                                            else if (installLocationChanged && tag.contains("android:installLocation")) {
+                                            else if (installLocationChanged && trimmed.equals("android:installLocation")) {
                                                 foundInstallLocation = true;
                                                 // Dropdown index 3 = "Default" => remove the attribute.
                                                 if (installLocationSelected[0].isEmpty() || "3".equals(installLocationSelected[0])) entryToRemove = i;
                                                 else e.setValue(installLocationSelected[0]);
                                             }
                                         }
-                                        if(installLocationChanged) {
-                                            if(foundInstallLocation) {
-                                                if (entryToRemove != 0) entries.remove(entryToRemove);
-                                            } else if (!"3".equals(installLocationSelected[0])) entries.add(4, new XMLEntry("android:installLocation", "=\"", installLocationSelected[0], "\""));
+                                        if (appNameChanged) {
+                                            upsertApplicationAttr(entries, "android:label", appNameSelected);
+                                        }
+                                        if (installLocationChanged) {
+                                            if (foundInstallLocation) {
+                                                if (entryToRemove >= 0) {
+                                                    XMLEntry removed = entries.remove(entryToRemove);
+                                                    String end = removed.getEndTag();
+                                                    if (end != null && end.endsWith(">") && entryToRemove > 0) {
+                                                        XMLEntry prev = entries.get(entryToRemove - 1);
+                                                        if ("=\"".equals(prev.getMiddleTag())) {
+                                                            prev.setEndTag((prev.getEndTag() != null ? prev.getEndTag() : "\"") + ">");
+                                                        } else if (prev.getTag() != null && !prev.getTag().endsWith(">")) {
+                                                            prev.setTag(prev.getTag() + ">");
+                                                        }
+                                                    }
+                                                }
+                                            } else if (!"3".equals(installLocationSelected[0]) && manifestStart >= 0) {
+                                                int insertAt = lastManifestAttr + 1;
+                                                String suffix = "\"";
+                                                if (lastManifestAttr == manifestStart) {
+                                                    XMLEntry mRow = entries.get(manifestStart);
+                                                    String raw = mRow.getTag();
+                                                    int gt = raw.lastIndexOf('>');
+                                                    if (gt >= 0) {
+                                                        mRow.setTag(raw.substring(0, gt));
+                                                        suffix = "\">";
+                                                    }
+                                                } else {
+                                                    XMLEntry lastAttr = entries.get(lastManifestAttr);
+                                                    String end = lastAttr.getEndTag();
+                                                    if (end != null && end.endsWith(">")) {
+                                                        lastAttr.setEndTag(end.substring(0, end.length() - 1));
+                                                        suffix = "\">";
+                                                    }
+                                                }
+                                                entries.add(insertAt, new XMLEntry("    android:installLocation", "=\"", installLocationSelected[0], suffix));
+                                            }
                                         }
 
                                         backupApk(apkFile);
@@ -580,42 +731,70 @@ public class ApkManifestEditor {
         fpd.setTitle(context.rss.getString(R.string.select_icon));
         ProgressManager pm = new ProgressManager(context, true);
 
-        fpd.setDialogSelectionListener(files -> AppExecutors.io().execute(() -> {
-            IconTargets targets = resolveIconTargets(apkFile);
+        fpd.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
+            String selectedIconPath = files[0];
+            boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+            SignWrapper[] wrapper = new SignWrapper[1];
+            Runnable runIcon = () -> {
+                pm.show().setText(context.rss.getString(R.string.loading));
+                AppExecutors.io().execute(() -> {
+                    IconTargets targets = resolveIconTargets(apkFile);
 
-            byte[] iconBytes;
-            try (InputStream is = FileUtils.getInputStream(files[0])) {
-                iconBytes = readAllBytes(is);
-            } catch (Exception e) {
-                pm.dismiss();
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
-                return;
-            }
+                    byte[] iconBytes;
+                    try (InputStream is = FileUtils.getInputStream(selectedIconPath)) {
+                        iconBytes = readAllBytes(is);
+                    } catch (Exception e) {
+                        pm.dismiss();
+                        context.handler.post(() -> new ErrorUtil(context).showError(e));
+                        return;
+                    }
 
-            if (targets.isEmpty()) {
-                pm.dismiss();
-                context.handler.post(() -> Extensions.showMessage(context, R.string.icon_not_found));
-                return;
-            }
+                    if (targets.isEmpty()) {
+                        pm.dismiss();
+                        context.handler.post(() -> Extensions.showMessage(context, R.string.icon_not_found));
+                        return;
+                    }
 
-            pm.show().setText(context.rss.getString(R.string.adding, files[0]));
-            try {
-                backupApk(apkFile);
-                writeLauncherIcon(apkFile, iconBytes, targets);
-                String failure = null;
-                int problem = verifyLauncherIcon(apkFile, iconBytes, targets);
-                if (problem != 0) failure = rss.getString(problem);
-                pm.dismiss();
-                if (failure != null) {
-                    Extensions.showMessage(context, failure);
-                } else {
-                    Extensions.showMessage(context, R.string.icon_changed);
-                }
-            } catch (Exception e) {
-                pm.dismiss();
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    pm.setText(context.rss.getString(R.string.adding, selectedIconPath));
+                    try {
+                        backupApk(apkFile);
+                        writeLauncherIcon(apkFile, iconBytes, targets);
+                        ApkZipAlignUtil.ensureInstallable(apkFile);
+                        String failure = null;
+                        int problem = verifyLauncherIcon(apkFile, iconBytes, targets);
+                        if (problem != 0) failure = rss.getString(problem);
+                        if (failure == null && doSign && wrapper[0] != null) {
+                            wrapper[0].signApk(apkFile);
+                        }
+                        pm.dismiss();
+                        String msg = failure;
+                        context.handler.post(() -> {
+                            if (msg != null) {
+                                Extensions.showMessage(context, msg);
+                            } else {
+                                Extensions.showMessage(context, R.string.icon_changed);
+                                try {
+                                    context.refreshAllPanes();
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        });
+                    } catch (Exception e) {
+                        pm.dismiss();
+                        context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    }
+                });
+            };
+            if (doSign) {
+                SignWrapper.requireAuth(context, sw -> {
+                    wrapper[0] = sw;
+                    runIcon.run();
+                });
+            } else {
+                runIcon.run();
             }
-        }));
+        });
         fpd.show();
     }
 
@@ -808,7 +987,14 @@ public class ApkManifestEditor {
                     }
                     continue;
                 }
-                if (t.equals("<application")) {
+                if (isSingleLineTag(e) && t.startsWith("<application")) {
+                    String iconRef = inlineAttrValue(raw, "android:icon");
+                    if (iconRef != null) refs.add(iconRef);
+                    String roundRef = inlineAttrValue(raw, "android:roundIcon");
+                    if (roundRef != null) refs.add(roundRef);
+                    break;
+                }
+                if (t.equals("<application") || t.equals("<application>")) {
                     inApplication = true;
                     pastAppAttributes = false;
                 } else if (t.equals("</application>")) {
@@ -974,20 +1160,29 @@ public class ApkManifestEditor {
     public void editAllManifestEntries(File apkFile) {
         AppExecutors.io().execute(() -> {
             try {
-                List<XMLEntry> entries = decodeManifest(apkFile);
+                ManifestData data = decodeManifestWithRes(apkFile);
+                List<XMLEntry> entries = data != null ? data.entries : null;
+                List<ResEntry> resEntries = data != null ? data.res : null;
+                if (entries == null) entries = decodeManifest(apkFile);
                 if (entries == null) {
-                    Extensions.showMessage(context, R.string.could_not_decode_am);
+                    context.handler.post(() -> Extensions.showMessage(context, R.string.could_not_decode_am));
                     return;
                 }
-                context.handler.post(() -> showManifestTreeDialog(apkFile, entries));
+                List<XMLEntry> finalEntries = entries;
+                context.handler.post(() -> showManifestTreeDialog(apkFile, finalEntries, resEntries));
             } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
+                context.handler.post(() -> new ErrorUtil(context).showError(e));
             }
         });
     }
 
+    private static boolean isToggleableEntry(XMLEntry entry) {
+        if ("=\"".equals(entry.getMiddleTag())) return true;
+        return isInlinedElement(entry) && inlineAttrValue(entry.getTag(), "android:name") != null;
+    }
+
     @SuppressLint("SetTextI18n")
-    private void showManifestTreeDialog(File apkFile, List<XMLEntry> entries) {
+    private void showManifestTreeDialog(File apkFile, List<XMLEntry> entries, List<ResEntry> resEntries) {
         ListView listView = new ListView(context);
         listView.setDividerHeight(1);
 
@@ -1041,15 +1236,20 @@ public class ApkManifestEditor {
                 String text = entry.getText();
                 label.setText(text);
 
-                boolean isDisabled = isDisabledEntry(entry);
+                boolean toggleable = isToggleableEntry(entry);
+                boolean isDisabled = toggleable && isDisabledEntry(entry);
                 disableChk.setOnCheckedChangeListener(null);
+                disableChk.setVisibility(toggleable ? View.VISIBLE : View.INVISIBLE);
+                disableChk.setEnabled(toggleable);
                 disableChk.setChecked(isDisabled);
-                disableChk.setOnCheckedChangeListener((btn, checked) -> {
-                    toggleDisabled(entry, checked);
-                    label.setText(entry.getText());
-                });
+                if (toggleable) {
+                    disableChk.setOnCheckedChangeListener((btn, checked) -> {
+                        toggleDisabled(entry, checked);
+                        label.setText(entry.getText());
+                    });
+                }
 
-                editBtn.setOnClickListener(v -> showEntryEditDialog(apkFile, entries, entry));
+                editBtn.setOnClickListener(v -> showEntryEditDialog(apkFile, entries, entry, this::notifyDataSetChanged));
 
                 return convertView;
             }
@@ -1061,24 +1261,47 @@ public class ApkManifestEditor {
                 .setTitle(rss.getString(R.string.me_edit_entries))
                 .setView(listView)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) ->
-                        new RunUtil(context.handler, context, rss.getString(R.string.me_manifest_saved))
-                                .runInBackground(() -> {
-                                    try {
-                                        writeManifestEntries(apkFile, entries);
-                                        return true;
-                                    } catch (Exception e) {
-                                        new ErrorUtil(context).showError(e);
-                                        return false;
-                                    }
-                                }))
+                .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
+                    boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+                    SignWrapper[] wrapper = new SignWrapper[1];
+                    Runnable saveTask = () -> new RunUtil(context.handler, context, rss.getString(R.string.me_manifest_saved))
+                            .runInBackground(() -> {
+                                try {
+                                    backupApk(apkFile);
+                                    writeManifestEntries(apkFile, entries, resEntries);
+                                    if (doSign && wrapper[0] != null) wrapper[0].signApk(apkFile);
+                                    context.handler.post(() -> {
+                                        try { context.refreshAllPanes(); } catch (Exception ignored) {}
+                                    });
+                                    return true;
+                                } catch (Exception e) {
+                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                    return false;
+                                }
+                            });
+                    if (doSign) {
+                        SignWrapper.requireAuth(context, sw -> {
+                            wrapper[0] = sw;
+                            saveTask.run();
+                        });
+                    } else {
+                        saveTask.run();
+                    }
+                })
                 .create();
         dialogUtil.styleAlertDialog(d);
     }
 
     private boolean isDisabledEntry(XMLEntry entry) {
-        return entry.getMiddleTag().contains("_disabled")
-                || entry.getTag().contains("_disabled");
+        if ("=\"".equals(entry.getMiddleTag())) {
+            String val = entry.getValue();
+            return val != null && val.startsWith(DISABLED_PREFIX);
+        }
+        if (isInlinedElement(entry)) {
+            String name = inlineAttrValue(entry.getTag(), "android:name");
+            return name != null && name.startsWith(DISABLED_PREFIX);
+        }
+        return false;
     }
 
     private void toggleDisabled(XMLEntry entry, boolean disable) {
@@ -1104,12 +1327,14 @@ public class ApkManifestEditor {
     @SuppressLint("SetTextI18n")
     private void showEntryEditDialog(File apkFile,
                                      List<XMLEntry> entries,
-                                     XMLEntry entry) {
+                                     XMLEntry entry,
+                                     Runnable onEdited) {
 
         boolean inline = isInlinedElement(entry);
         // Inlined lines are edited as raw text: their value slot is empty.
         String current = inline ? entry.getTag() : entry.getValue();
-        String rawValue = current.replace("__DISABLED__", "");
+        String rawValue = current != null ? current.replace(DISABLED_PREFIX, "") : "";
+        boolean wasDisabled = isDisabledEntry(entry);
 
         EditText input = new EditText(context);
         input.setText(rawValue);
@@ -1121,7 +1346,6 @@ public class ApkManifestEditor {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                     String newVal = input.getText().toString();
-                    boolean wasDisabled = current.startsWith(DISABLED_PREFIX);
                     if (inline) {
                         entry.setTag(newVal);
                         // A stripped disabled marker only had somewhere to live
@@ -1133,8 +1357,9 @@ public class ApkManifestEditor {
                             }
                         }
                     } else {
-                        entry.setValue(wasDisabled ? DISABLED_PREFIX + newVal : newVal);
+                        entry.setValue(wasDisabled && !newVal.startsWith(DISABLED_PREFIX) ? DISABLED_PREFIX + newVal : newVal);
                     }
+                    if (onEdited != null) onEdited.run();
                 })
                 .create();
         dialogUtil.styleAlertDialog(d);
@@ -1155,32 +1380,59 @@ public class ApkManifestEditor {
     public String readManifestAttrValue(File apkFile, String attrName) {
         List<XMLEntry> entries = decodeManifest(apkFile);
         if (entries == null) return "";
+        String v = readApplicationAttr(entries, attrName);
+        if (v != null) return v;
         for (XMLEntry e : entries) {
-            if (e.getTag().contains(attrName)) {
-                String v = attrValue(e, attrName);
-                return v != null ? v : "";
+            if ("=\"".equals(e.getMiddleTag()) && attrName.equals(e.getTag().trim())) {
+                return e.getValue() != null ? e.getValue() : "";
+            }
+            if (isInlinedElement(e)) {
+                String iv = inlineAttrValue(e.getTag(), attrName);
+                if (iv != null) return iv;
             }
         }
         return "";
     }
 
     public void writeManifestAttrValue(File apkFile, String attrName, String newValue) throws Exception {
-        List<XMLEntry> entries = decodeManifest(apkFile);
+        ManifestData data = decodeManifestWithRes(apkFile);
+        List<XMLEntry> entries = data != null ? data.entries : decodeManifest(apkFile);
+        List<ResEntry> res = data != null ? data.res : null;
         if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
 
         boolean found = false;
-        for (XMLEntry e : entries) {
-            if (e.getTag().contains(attrName.split(":")[1])) {
-                if (isInlinedElement(e)) setInlineAttr(e, attrName, newValue);
-                else e.setValue(newValue);
-                found = true;
+        if (readApplicationAttr(entries, attrName) != null) {
+            found = upsertApplicationAttr(entries, attrName, newValue);
+        }
+        if (!found) {
+            for (XMLEntry e : entries) {
+                if ("=\"".equals(e.getMiddleTag()) && attrName.equals(e.getTag().trim())) {
+                    e.setValue(newValue);
+                    found = true;
+                } else if (isInlinedElement(e) && inlineAttrValue(e.getTag(), attrName) != null) {
+                    setInlineAttr(e, attrName, newValue);
+                    found = true;
+                }
             }
+        }
+        boolean nonApplicationAttr = "package".equals(attrName)
+                || "android:versionCode".equals(attrName)
+                || "android:versionName".equals(attrName)
+                || "android:installLocation".equals(attrName)
+                || "android:minSdkVersion".equals(attrName)
+                || "android:targetSdkVersion".equals(attrName)
+                || "android:maxSdkVersion".equals(attrName)
+                || "android:compileSdkVersion".equals(attrName)
+                || "android:compileSdkVersionCodename".equals(attrName)
+                || "android:sharedUserId".equals(attrName);
+        if (!found && !nonApplicationAttr) {
+            found = upsertApplicationAttr(entries, attrName, newValue);
         }
         if (!found) {
             throw new IOException(rss.getString(R.string.me_attr_missing, attrName));
         }
         backupApk(apkFile);
-        writeManifestEntries(apkFile, entries);
+        writeManifestEntries(apkFile, entries, res);
     }
 
     public void removeManifestAttr(File apkFile, String attrName) throws Exception {
@@ -1369,39 +1621,47 @@ public class ApkManifestEditor {
         else doEdit.run();
     }
 
+    private static final class PermEditItem {
+        final String baseName;
+        final boolean origDisabled;
+        final ApkPermissionAnalyzer.Entry entry;
+        boolean wantEnabled;
+
+        PermEditItem(String baseName, boolean origDisabled, ApkPermissionAnalyzer.Entry entry) {
+            this.baseName = baseName;
+            this.origDisabled = origDisabled;
+            this.entry = entry;
+            this.wantEnabled = !origDisabled;
+        }
+    }
+
     public void showPermissionsDialog(File apkFile) {
         ProgressManager pm = new ProgressManager(context, true).show();
         AppExecutors.io().execute(() -> {
-            String[] perms;
+            List<PermEditItem> items;
             try {
                 PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
                         apkFile.getPath(), PackageManager.GET_PERMISSIONS);
-                perms = pi == null ? null : pi.requestedPermissions;
+                String[] perms = pi == null ? null : pi.requestedPermissions;
                 if (perms == null || perms.length == 0) throw new IOException("No permissions found");
+                Set<String> declaredSet = ApkPermissionAnalyzer.collectDeclaredNames(pi);
+                items = new ArrayList<>(perms.length);
+                for (String raw : perms) {
+                    if (raw == null || raw.trim().isEmpty()) continue;
+                    boolean disabled = raw.startsWith(DISABLED_PREFIX);
+                    String base = disabled ? raw.substring(DISABLED_PREFIX.length()) : raw;
+                    ApkPermissionAnalyzer.Entry entry = ApkPermissionAnalyzer.analyzeSingle(context, base, declaredSet);
+                    items.add(new PermEditItem(base, disabled, entry));
+                }
+                if (items.isEmpty()) throw new IOException("No permissions found");
+                java.util.Collections.sort(items, (a, b) -> {
+                    int r = Integer.compare(a.entry.risk.ordinal(), b.entry.risk.ordinal());
+                    return r != 0 ? r : a.baseName.compareToIgnoreCase(b.baseName);
+                });
             } catch (Exception e) {
                 pm.dismiss();
                 new ErrorUtil(context).showError(e);
                 return;
-            }
-            String[] labels = new String[perms.length];
-            String[] baseNames = new String[perms.length];
-            boolean[] keep = new boolean[perms.length];
-            for (int i = 0; i < perms.length; i++) {
-                boolean disabled = perms[i] != null && perms[i].startsWith(DISABLED_PREFIX);
-                String base = disabled ? perms[i].substring(DISABLED_PREFIX.length()) : perms[i];
-                baseNames[i] = base;
-                keep[i] = !disabled;
-                boolean dangerous = false;
-                try {
-                    int level = context.getPackageManager().getPermissionInfo(base, 0).protectionLevel
-                            & PermissionInfo.PROTECTION_MASK_BASE;
-                    dangerous = level == PermissionInfo.PROTECTION_DANGEROUS;
-                } catch (Exception ignored) {
-                }
-                StringBuilder label = new StringBuilder(base);
-                if (disabled) label.append(" (").append(rss.getString(R.string.disabled)).append(')');
-                if (dangerous) label.append(" (dangerous)");
-                labels[i] = label.toString();
             }
             pm.dismiss();
             context.handler.post(() -> {
@@ -1417,50 +1677,61 @@ public class ApkManifestEditor {
                 permDialog.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
                 androidx.recyclerview.widget.RecyclerView permList = permDialog.findViewById(R.id.permList);
                 permList.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(context));
-                boolean[] checkedState = java.util.Arrays.copyOf(keep, keep.length);
                 permList.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
                     @NonNull
                     @Override
                     public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                        View v = LayoutInflater.from(context).inflate(android.R.layout.simple_list_item_multiple_choice, parent, false);
+                        View v = LayoutInflater.from(context).inflate(R.layout.item_apk_permission_check, parent, false);
                         return new androidx.recyclerview.widget.RecyclerView.ViewHolder(v) {};
                     }
 
                     @Override
                     public void onBindViewHolder(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
-                        android.widget.CheckedTextView ctv = (android.widget.CheckedTextView) holder.itemView;
-                        ctv.setText(labels[position]);
-                        ctv.setChecked(checkedState[position]);
-                        ctv.setOnClickListener(v -> {
+                        PermEditItem item = items.get(position);
+                        TextView titleView = holder.itemView.findViewById(R.id.permTitle);
+                        TextView badgeView = holder.itemView.findViewById(R.id.permRiskBadge);
+                        TextView descView = holder.itemView.findViewById(R.id.permDescription);
+                        TextView fullNameView = holder.itemView.findViewById(R.id.permFullName);
+                        MaterialCheckBox checkView = holder.itemView.findViewById(R.id.permCheck);
+
+                        String titleText = item.origDisabled
+                                ? item.entry.title + " (" + rss.getString(R.string.disabled) + ")"
+                                : item.entry.title;
+                        ApkPermissionAnalyzer.applyCardBackground(holder.itemView, item.entry.risk);
+                        titleView.setText(titleText);
+                        ApkPermissionAnalyzer.applyTitleColor(titleView, item.entry.risk);
+                        ApkPermissionAnalyzer.applyBadgeStyle(badgeView, item.entry.risk);
+                        descView.setText(item.entry.description);
+                        fullNameView.setText(item.entry.fullName);
+                        checkView.setChecked(item.wantEnabled);
+
+                        holder.itemView.setOnClickListener(v -> {
                             int pos = holder.getBindingAdapterPosition();
                             if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return;
-                            checkedState[pos] = !checkedState[pos];
-                            ctv.setChecked(checkedState[pos]);
+                            PermEditItem clicked = items.get(pos);
+                            clicked.wantEnabled = !clicked.wantEnabled;
+                            checkView.setChecked(clicked.wantEnabled);
                         });
                     }
 
                     @Override
                     public int getItemCount() {
-                        return labels.length;
+                        return items.size();
                     }
                 });
 
                 AlertDialog dialog = dialogUtil.getDialogBuilder()
-                        .setTitle(rss.getString(R.string.me_perms_n, perms.length))
+                        .setTitle(rss.getString(R.string.me_perms_n, items.size()))
                         .setView(permDialog)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(rss.getString(R.string.apply), (d, which) -> {
                             SignWrapper[] wrapper = new SignWrapper[1];
                             List<String> toDisable = new ArrayList<>();
                             List<String> toEnable = new ArrayList<>();
-                            for (int i = 0; i < perms.length; i++) {
-                                boolean wantEnabled = checkedState[i];
-                                boolean isDisabled = perms[i] != null
-                                        && perms[i].startsWith(DISABLED_PREFIX);
-                                String base = baseNames[i];
-                                if (base == null || base.isEmpty()) continue;
-                                if (!wantEnabled && !isDisabled) toDisable.add(base);
-                                else if (wantEnabled && isDisabled) toEnable.add(base);
+                            for (PermEditItem item : items) {
+                                if (item.baseName.isEmpty()) continue;
+                                if (!item.wantEnabled && !item.origDisabled) toDisable.add(item.baseName);
+                                else if (item.wantEnabled && item.origDisabled) toEnable.add(item.baseName);
                             }
                             if (toDisable.isEmpty() && toEnable.isEmpty()) return;
                             runPermissionOp(apkFile,
@@ -1469,12 +1740,10 @@ public class ApkManifestEditor {
                         })
                         .setNeutralButton(rss.getString(R.string.remove), (d, which) -> {
                             List<String> toRemove = new ArrayList<>();
-                            for (int i = 0; i < perms.length; i++) {
-                                if (checkedState[i]) continue;
-                                String base = baseNames[i];
-                                if (base == null || base.isEmpty()) continue;
-                                toRemove.add(base);
-                                toRemove.add(DISABLED_PREFIX + base);
+                            for (PermEditItem item : items) {
+                                if (item.wantEnabled || item.baseName.isEmpty()) continue;
+                                toRemove.add(item.baseName);
+                                toRemove.add(DISABLED_PREFIX + item.baseName);
                             }
                             if (toRemove.isEmpty()) return;
                             int count = toRemove.size() / 2;
@@ -1502,23 +1771,18 @@ public class ApkManifestEditor {
         ProgressManager pm = new ProgressManager(context, true).show();
         AppExecutors.io().execute(() -> {
             boolean[] current = new boolean[attrs.length];
+            ManifestData loadedData = decodeManifestWithRes(apkFile);
+            List<XMLEntry> loadedEntries = loadedData != null ? loadedData.entries : decodeManifest(apkFile);
             try {
-                List<XMLEntry> entries = decodeManifest(apkFile);
-                if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
+                if (loadedEntries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
                 for (int i = 0; i < attrs.length; i++) {
-                    String key = attrs[i].split(":")[1];
-                    for (XMLEntry e : entries) {
-                        if (e.getTag().contains(key)) {
-                            // attrValue also reads the tag text of inlined
-                            // element lines, where getValue() is empty.
-                            current[i] = "true".equalsIgnoreCase(attrValue(e, attrs[i]));
-                            break;
-                        }
-                    }
+                    String val = readApplicationAttr(loadedEntries, attrs[i]);
+                    // allowBackup defaults to true on Android when omitted from <application>.
+                    current[i] = val != null ? "true".equalsIgnoreCase(val) : (i == 1);
                 }
             } catch (Exception e) {
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
+                context.handler.post(() -> new ErrorUtil(context).showError(e));
                 return;
             }
             pm.dismiss();
@@ -1551,16 +1815,23 @@ public class ApkManifestEditor {
                                 ProgressManager pm2 = new ProgressManager(context, true).show();
                                 AppExecutors.io().execute(() -> {
                                     try {
+                                        ManifestData latest = decodeManifestWithRes(apkFile);
+                                        List<XMLEntry> entries = latest != null ? latest.entries : decodeManifest(apkFile);
+                                        List<ResEntry> res = latest != null ? latest.res : null;
+                                        if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
                                         int changed = 0;
                                         for (int i = 0; i < attrs.length; i++) {
                                             if (boxes[i].isChecked() == current[i]) continue;
-                                            try {
-                                                writeManifestAttrValue(apkFile, attrs[i], Boolean.toString(boxes[i].isChecked()));
-                                                changed++;
-                                            } catch (Exception ignored) {
+                                            if (!upsertApplicationAttr(entries, attrs[i], Boolean.toString(boxes[i].isChecked()))) {
+                                                throw new IOException(rss.getString(R.string.me_attr_missing, attrs[i]));
                                             }
+                                            changed++;
                                         }
-                                        if (changed > 0 && sign[0]) wrapper[0].signApk(apkFile);
+                                        if (changed > 0) {
+                                            backupApk(apkFile);
+                                            writeManifestEntries(apkFile, entries, res);
+                                            if (sign[0]) wrapper[0].signApk(apkFile);
+                                        }
                                         pm2.dismiss();
                                         int done = changed;
                                         context.handler.post(() -> {
@@ -1572,7 +1843,7 @@ public class ApkManifestEditor {
                                         });
                                     } catch (Exception e) {
                                         pm2.dismiss();
-                                        new ErrorUtil(context).showError(e);
+                                        context.handler.post(() -> new ErrorUtil(context).showError(e));
                                     }
                                 });
                             };
