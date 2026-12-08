@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
@@ -1029,9 +1030,10 @@ public class EntryDialogs {
         }
         File parentFile2 = file.getParentFile();
         String parentFileName = parentFile2.getName();
-        MaterialAlertDialogBuilder compressDialog = dialogUtil.getDialogBuilder();
+        MaterialAlertDialogBuilder compressDialog = BaseDialog.builder(context);
+        Context dialogContext = compressDialog.getContext();
         compressDialog.setTitle(context.rss.getString(R.string.compress));
-        View compressView = LayoutInflater.from(context).inflate(R.layout.compress_dialog, null);
+        View compressView = BaseDialog.inflate(dialogContext, R.layout.compress_dialog);
 
         TextInputEditText filenameEditText = compressView.findViewById(R.id.filename_compress_edittext);
         filenameEditText.setText((multi ? parentFileName : FilenameUtils.removeExtension(fileName)) + ".zip");
@@ -1040,7 +1042,7 @@ public class EntryDialogs {
         String[] archiveFormats = ArchiveUtil.getSupportedCreateExts();
         AutoCompleteTextView archiveFormatInput = compressView.findViewById(R.id.compress_format);
         archiveFormatInput.setText(archiveFormats[0]);
-        archiveFormatInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, archiveFormats));
+        archiveFormatInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, archiveFormats));
         // Keep the filename extension in sync with the picked format, so
         // "name.zip" + switching to .7z does not produce "name.zip.7z".
         archiveFormatInput.setOnItemClickListener((parent2, view2, position2, id2) -> {
@@ -1060,7 +1062,7 @@ public class EntryDialogs {
         compressLevelInput.setText(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
         List<String> compressionLevels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-        compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLevels));
+        compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLevels));
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
         compressDialog.setView(compressView);
         compressDialog.setNegativeButton(context.rss.getString(android.R.string.cancel), null);
@@ -1077,19 +1079,20 @@ public class EntryDialogs {
             if (outputZip.exists()) {
                 File existing = outputZip;
                 String existingFormat = format;
-                dialogUtil.getDialogBuilder()
+                MaterialAlertDialogBuilder outputExistsDialog = BaseDialog.builder(context);
+                outputExistsDialog
                         .setTitle(context.rss.getString(R.string.output_exists_title))
                         .setMessage(context.rss.getString(R.string.output_exists_msg, existing.getName()))
                         .setPositiveButton(context.rss.getString(R.string.create_new_file), (d, w) -> runCompress(FileUtils.getUnusedFile(existing), existingFormat, file, fileName, multi, compressView, pm))
                         .setNeutralButton(context.rss.getString(R.string.add_to_existing), (d, w) -> runCompress(existing, existingFormat, file, fileName, multi, compressView, pm))
-                        .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                        .show();
+                        .setNegativeButton(context.rss.getString(android.R.string.cancel), null);
+                DialogUtil.showHorizontal(outputExistsDialog);
                 return;
             }
             runCompress(outputZip, format, file, fileName, multi, compressView, pm);
         });
         pm.setText(context.rss.getString(R.string.compressing));
-        context.handler.post(compressDialog::show);
+        context.handler.post(() -> DialogUtil.showHorizontal(compressDialog));
     }
 
     /** Formats that compress exactly one stream (no container), so they only
