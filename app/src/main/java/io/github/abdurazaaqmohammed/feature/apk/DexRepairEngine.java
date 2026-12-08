@@ -47,22 +47,27 @@ public final class DexRepairEngine {
             // If magic is present, ensure fileSize, signature, and checksum are consistent
             ByteBuffer buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
             int recordedSize = buf.getInt(32);
-            boolean sizeCorrupt = recordedSize <= 0 || recordedSize > fileLen;
+            boolean sizeCorrupt = recordedSize < HEADER_SIZE || recordedSize > fileLen;
             if (sizeCorrupt) {
                 buf.putInt(32, (int) fileLen);
                 updateChecksums(raf, fileLen, header);
                 return true;
             }
 
+            // The checksum and signature cover exactly file_size bytes. A file
+            // may legitimately carry trailing bytes outside the DEX payload;
+            // hashing the physical length would corrupt an otherwise valid dex.
+            long dexLength = recordedSize;
+
             byte[] existingSig = Arrays.copyOfRange(header, 12, 32);
-            byte[] expectedSig = computeSha1(raf, fileLen, header);
+            byte[] expectedSig = computeSha1(raf, dexLength, header);
             boolean sigCorrupt = !Arrays.equals(existingSig, expectedSig);
             if (sigCorrupt) {
                 System.arraycopy(expectedSig, 0, header, 12, 20);
             }
 
             int existingChecksum = buf.getInt(8);
-            int expectedChecksum = computeAdler32(raf, fileLen, header);
+            int expectedChecksum = computeAdler32(raf, dexLength, header);
             boolean checksumCorrupt = existingChecksum != expectedChecksum;
             if (sigCorrupt || checksumCorrupt) {
                 buf.putInt(8, expectedChecksum);

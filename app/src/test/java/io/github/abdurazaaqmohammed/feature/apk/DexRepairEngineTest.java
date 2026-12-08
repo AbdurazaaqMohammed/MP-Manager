@@ -122,6 +122,58 @@ public class DexRepairEngineTest {
         assertFalse(DexRepairEngine.repairHeader(dex));
     }
 
+    @Test
+    public void ignoresTrailingBytesOutsideTheDeclaredDexSize() throws Exception {
+        File dex = buildValidMinimalDex("trailing.dex");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(dex, true)) {
+            out.write(new byte[]{0x01, 0x02, 0x03, 0x04});
+        }
+        byte[] withTrailing = Files.readAllBytes(dex.toPath());
+
+        assertFalse(DexRepairEngine.repairHeader(dex));
+        assertArrayEquals(withTrailing, Files.readAllBytes(dex.toPath()));
+    }
+
+    @Test
+    public void repairsChecksumsOverDeclaredSizeWhenTrailingBytesExist() throws Exception {
+        File dex = buildValidMinimalDex("bad_sig_trailing.dex");
+        byte[] expected = Files.readAllBytes(dex.toPath());
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(dex, true)) {
+            out.write(new byte[]{0x7f, 0x7f});
+        }
+        try (RandomAccessFile raf = new RandomAccessFile(dex, "rw")) {
+            raf.seek(12);
+            raf.write(new byte[20]);
+        }
+
+        assertTrue(DexRepairEngine.repairHeader(dex));
+        byte[] repaired = Files.readAllBytes(dex.toPath());
+        assertArrayEquals(expected, java.util.Arrays.copyOf(repaired, expected.length));
+        assertEquals(0x7f, repaired[expected.length] & 0xff);
+        assertEquals(0x7f, repaired[expected.length + 1] & 0xff);
+        assertFalse(DexRepairEngine.repairHeader(dex));
+    }
+
+    @Test
+    public void repairsFileSizeSmallerThanTheDexHeader() throws Exception {
+        File dex = buildValidMinimalDex("small_size.dex");
+        try (RandomAccessFile raf = new RandomAccessFile(dex, "rw")) {
+            raf.seek(32);
+            raf.writeInt(0x20);
+        }
+
+        assertTrue(DexRepairEngine.repairHeader(dex));
+        assertEquals(dex.length(), readInt(dex, 32));
+        assertFalse(DexRepairEngine.repairHeader(dex));
+    }
+
+    private static int readInt(File file, int offset) throws Exception {
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            raf.seek(offset);
+            return Integer.reverseBytes(raf.readInt());
+        }
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void throwsForTooSmallOrMissingDexFile() throws Exception {
         File tiny = tempFolder.newFile("tiny.dex");
