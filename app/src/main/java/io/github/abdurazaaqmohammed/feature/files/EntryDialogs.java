@@ -835,12 +835,25 @@ public class EntryDialogs {
         if (parent == null) return;
 
         MaterialAlertDialogBuilder restoreDialog = dialogUtil.getDialogBuilder();
-        View view = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText input = view.findViewById(R.id.m_et_edittext);
+        Context dialogContext = restoreDialog.getContext();
+        com.google.android.material.textfield.TextInputLayout nameField = MpFields.outlinedText(
+                dialogContext, context.getString(R.string.enter_name), null, false);
+        nameField.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText input = nameField.getEditText();
+        if (input == null) return;
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) input.getLayoutParams();
+        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        input.setLayoutParams(inputLayoutParams);
         input.setText(defaultRestoreName(backupName));
         restoreDialog
                 .setTitle(context.rss.getString(R.string.restore_backup))
-                .setView(view)
+                .setView(nameField)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(context.rss.getString(R.string.restore), null);
         AlertDialog ad = restoreDialog.create();

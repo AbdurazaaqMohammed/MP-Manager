@@ -256,7 +256,7 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - [x] Gate accepted: the shared gallery review above is complete; Wave B may start as a separate migration effort.
 - [ ] Wave A: partial — `UiButtons`, `ProfileHelper`, `ThemeDialogs`, shared popup/feedback helpers and `ArchivePasswordPrompt` adoptions done; remaining common utilities pending. Archive password dialog validation is recorded in §8.15.
 - [ ] Wave B: partial — `EditorSettingsActivity` uses the shared page chrome and outlined search; `MainSettingsActivity` adopts the shared chrome around its existing pager and bottom navigation; Dex `SettingsActivity` adopts shared chrome and retains its restored preference fragment. Existing preference storage and page controllers remain intact. Activity-monitor settings are blocked by the existing integration defects in §8.20; preference-row migrations remain pending (§8.17–8.19).
-- [ ] Wave C: partial — the split-file form in `SplitDialog` adopts shared outlined fields, exposed dropdowns and builder-context dialog content (§8.21); the merge form adopts the same dialog foundation, an outlined filename field and shared checkboxes (§8.22). `CommandHelper` adopts shared profile dropdowns/dialog controls and profile-management presentation (§8.23–8.24). The single-item rename form in `EntryDialogs` now uses the shared outlined field with dialog theme context (§8.25). Other file-management dialogs and color branches (`FileIconSpec` decision included here) remain pending.
+- [ ] Wave C: partial — the split-file form in `SplitDialog` adopts shared outlined fields, exposed dropdowns and builder-context dialog content (§8.21); the merge form adopts the same dialog foundation, an outlined filename field and shared checkboxes (§8.22). `CommandHelper` adopts shared profile dropdowns/dialog controls and profile-management presentation (§8.23–8.24). The single-item rename and backup restore name forms in `EntryDialogs` use the shared outlined field with dialog theme context (§8.25–8.26). Other file-management dialogs and color branches (`FileIconSpec` decision included here) remain pending.
 - [ ] Wave D: tools.
 - [ ] Wave E: dex/editor chrome (state-sensitive; requires restoration checks).
 - [ ] Wave F: web preview and remaining first-party screens.
@@ -643,6 +643,11 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - `git diff --check` passed. No rename-specific instrumentation harness currently exists, so this slice has compile and diff validation only; runtime behavior and theme captures remain pending.
 - Scope limits: no file/archive operations were run; light/dark/black runtime appearance, older APIs, RTL/large fonts and accessibility remain unverified for this dialog. Wave C remains partial.
 
+### 8.26 Backup restore name shared field continuation (2026-12-08)
+
+- Migrated the single-backup restore name prompt in `EntryDialogs` from `enter_name.xml` inflation to `MpFields.outlinedText`, using the builder's themed context. Preserved its clear-text end icon, text input type, disabled autofill, 5dp editor margin, prefilled `.bak`-stripped name, focus/base-name selection, validation and asynchronous conflict-checked restore flow.
+- No restore operation or file I/O was run. `:app:compileLiteDebugJavaWithJavac -PeditorRegressionBuild --console=plain` passed (exit 0, `BUILD SUCCESSFUL in 9s`); `git diff --check` passed. Runtime theme captures and accessibility remain unverified.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -687,3 +692,4 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 | 2026-12-08 | Continued Wave C with CommandHelper shared profile dropdowns/dialog controls and coherent profile-manager refresh | Isolated lite APK assembly passed; all five selected API 36 tests have valid passing evidence after correcting test cleanup/action queries; 21 light/dark/black captures reviewed (§8.23). Profile-manager presentation and other file dialogs remain pending |
 | 2026-12-08 | Continued Wave C with shared controls for command-profile manager, add/edit, placeholder help and delete confirmation | Isolated lite APK assembly passed; combined manager and preview classes passed all eight API 36 tests; 12 light/dark/black captures reviewed (§8.24). Other file dialogs and broader theme/form-factor acceptance remain pending |
 | 2026-12-08 | Continued Wave C with shared outlined field adoption in the single-item rename dialog | Focused lite Java compile and `git diff --check` passed (§8.25); rename-specific runtime coverage remains pending |
+| 2026-12-08 | Continued Wave C with shared outlined field adoption in the single-backup restore name dialog | Focused lite Java compile and `git diff --check` passed (§8.26); runtime theme/accessibility review remains pending |
