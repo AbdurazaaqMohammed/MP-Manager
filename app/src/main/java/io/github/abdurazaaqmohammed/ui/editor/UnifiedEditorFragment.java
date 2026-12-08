@@ -747,7 +747,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // O(1): Sora tracks the separator used when the file was loaded
             // (and updated by setLineSeparator), so cursor movement on this
             // path never scans the document.
-            LineSeparator separator = editor.getText().getLineSeparator();
+            LineSeparator separator = editor.getLineSeparator();
             statusEolBtn.setText(eolLabel(separator != null ? separator : LineSeparator.LF));
         }
         if (statusCharsetBtn != null) {
@@ -771,7 +771,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         // saved, so switching it changes saved line endings without touching
         // the buffer — undo history and cursor position are preserved, and
         // no rescan or whole-document rewrite is needed.
-        LineSeparator target = editor.getText().getLineSeparator() == LineSeparator.CRLF
+        LineSeparator target = editor.getLineSeparator() == LineSeparator.CRLF
                 ? LineSeparator.LF : LineSeparator.CRLF;
         editor.setLineSeparator(target);
         updateInteractiveStatusStrip();

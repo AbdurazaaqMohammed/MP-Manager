@@ -8,7 +8,7 @@ import androidx.annotation.Nullable;
  * Jump-to-Line parsing.
  *
  * <p>Line-ending and encoding state are deliberately not re-derived here. The
- * fragment reads them from the editor itself ({@code Content.getLineSeparator()}
+ * fragment reads them from the editor itself ({@code CodeEditor.getLineSeparator()}
  * and the tab's {@code TextFileEncoding}), both O(1), so cursor movement never
  * scans the document. Switching the line ending reuses Sora's
  * {@code setLineSeparator} — the same mechanism as the existing linebreak
