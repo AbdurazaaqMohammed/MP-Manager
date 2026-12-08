@@ -574,7 +574,8 @@ public class BookmarksController {
         }
         List<Integer> indices = bookmarkTargetIndices(controller);
         int[] selected = {0};
-        new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        builder
                 .setTitle(activity.rss.getString(R.string.move))
                 .setSingleChoiceItems(targets.toArray(new String[0]), 0, (d, w) -> selected[0] = w)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -583,7 +584,8 @@ public class BookmarksController {
                     addBookmarkToTab(indices.get(selected[0]), file);
                     persistBookmarkOrder(controller);
                     controller.adapter.notifyDataSetChanged();
-                }).show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
     private List<String> bookmarkTargetTabs(BookmarkListController source) {
