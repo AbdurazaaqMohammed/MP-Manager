@@ -25,7 +25,6 @@ import android.os.Build;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -329,7 +328,8 @@ public class EntryDialogs {
         File zipFile = isInZip ? entry.getZipFile() : null;
         TextView customMsgView = null;
         String binMode = RecycleBin.mode(context);
-        final CheckBox recycleCb;
+        final MaterialCheckBox recycleCb;
+        Context dialogContext = deleteDialog.getContext();
         boolean targetInsideBinCalc = false;
         if (!isInZip) {
             File curDir = pane1 ? context.pane1Folder : context.pane2Folder;
@@ -349,23 +349,22 @@ public class EntryDialogs {
         final boolean isTargetInsideBin = targetInsideBinCalc;
         if (isInZip && zipFile.getName().endsWith(".apk")) {
             recycleCb = null;
-            LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.item_modified_dialog, null);
+            LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             customMsgView = ll.findViewById(R.id.modifiedText);
             customMsgView.setText(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
-            CheckBox autosign = ll.findViewById(R.id.autosign);
+            MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             deleteDialog.setView(ll);
         } else if (!isInZip && !isTargetInsideBin && RecycleBin.MODE_ASK.equals(binMode)) {
-            recycleCb = new CheckBox(context);
-            recycleCb.setText(R.string.recycle_bin);
-            recycleCb.setChecked(RecycleBin.lastChoiceEnabled(context));
-            LinearLayout ll = new LinearLayout(context);
+            recycleCb = MpFields.checkBox(dialogContext, context.getString(R.string.recycle_bin),
+                    RecycleBin.lastChoiceEnabled(context), null);
+            LinearLayout ll = new LinearLayout(dialogContext);
             ll.setOrientation(LinearLayout.VERTICAL);
-            int pad = (int) (20 * context.getResources().getDisplayMetrics().density + 0.5f);
+            int pad = (int) (20 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
             ll.setPadding(pad, pad / 2, pad, 0);
-            TextView msg = customMsgView = new TextView(context);
+            TextView msg = customMsgView = new TextView(dialogContext);
             msg.setText(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
             ll.addView(msg);
             ll.addView(recycleCb);
@@ -626,10 +625,11 @@ public class EntryDialogs {
 
         MaterialAlertDialogBuilder moveDialog = dialogUtil.getDialogBuilder();
         if (isApk) {
-            LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.item_modified_dialog, null);
+            Context dialogContext = moveDialog.getContext();
+            LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             TextView customMsgView = ll.findViewById(R.id.modifiedText);
             customMsgView.setText(context.rss.getString(R.string.confirm_move_f, filesToDisplay));
-            CheckBox autosign = ll.findViewById(R.id.autosign);
+            MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
