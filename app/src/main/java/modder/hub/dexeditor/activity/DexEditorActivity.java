@@ -4257,11 +4257,6 @@ public class DexEditorActivity extends BaseActivity {
         UnifiedEditorFragment frag = getCurrentFragment();
         if (frag == null || frag.getEditor() == null) return;
         String currentText = frag.getEditor().getText().toString();
-        if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
-                .extractUniqueResourceIds(currentText).isEmpty()) {
-            Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
-            return;
-        }
         java.util.List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
         String explicitApk = getIntent().getStringExtra("apkPath");
         java.io.File candidate = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
@@ -4291,6 +4286,13 @@ public class DexEditorActivity extends BaseActivity {
                                                  String originalSmali) {
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
             try {
+                // Extraction scans the whole snapshot; keep it off the UI thread.
+                if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                        .extractUniqueResourceIds(originalSmali).isEmpty()) {
+                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
+                            () -> Extensions.showMessage(this, R.string.dex_resolve_res_none_found));
+                    return;
+                }
                 java.util.Map<Integer, String> resMap =
                         io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
                                 .loadResourceMapFromFile(apkOrArsc);
