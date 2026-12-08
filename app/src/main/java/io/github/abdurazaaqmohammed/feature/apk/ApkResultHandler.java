@@ -380,19 +380,27 @@ public class ApkResultHandler {
     private static boolean tryIncrementalArchiveUpdate(File zipFile, ZipFile zf,
                                                        Map<String, File> additions) throws IOException {
         if (zf.isEncrypted()) return false;
-        IncrementalZipUpdater updater = new IncrementalZipUpdater(zipFile);
-        if (!updater.isSupported()) return false;
-        for (Map.Entry<String, File> addition : additions.entrySet()) {
-            String name = addition.getKey();
-            IncrementalZipUpdater.ZipEntryRecord existing =
-                    updater.getExistingEntries().get(name);
-            boolean store = existing != null
-                    ? existing.method == 0
-                    : name.equals("AndroidManifest.xml") || name.equals("resources.arsc");
-            updater.addOrReplace(name, addition.getValue(), !store);
+        try {
+            IncrementalZipUpdater updater = new IncrementalZipUpdater(zipFile);
+            if (!updater.isSupported()) return false;
+            for (Map.Entry<String, File> addition : additions.entrySet()) {
+                String name = addition.getKey();
+                IncrementalZipUpdater.ZipEntryRecord existing =
+                        updater.getExistingEntries().get(name);
+                boolean store = existing != null
+                        ? existing.method == 0
+                        : name.equals("AndroidManifest.xml") || name.equals("resources.arsc");
+                updater.addOrReplace(name, addition.getValue(), !store);
+            }
+            updater.commitTo(zipFile);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            // The incremental writer leaves the original archive in place on failure;
+            // let zip4j or the legacy writer take over. If the archive itself is gone
+            // there is nothing the fallback could repair, so report the failure.
+            if (!zipFile.exists()) throw e;
+            return false;
         }
-        updater.commitTo(zipFile);
-        return true;
     }
 
     /**

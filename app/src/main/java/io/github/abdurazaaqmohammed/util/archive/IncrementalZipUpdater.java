@@ -284,6 +284,7 @@ public final class IncrementalZipUpdater {
                 : targetZip;
 
         List<ZipEntryRecord> finalDirectory = new ArrayList<>();
+        boolean committed = false;
         try (RandomAccessFile srcRaf = sourceZip.exists() ? new RandomAccessFile(sourceZip, "r") : null;
              FileOutputStream fos = new FileOutputStream(tempOut)) {
             long cursor = 0L;
@@ -354,15 +355,46 @@ public final class IncrementalZipUpdater {
             fos.write(eocd);
         }
 
-        if (!tempOut.equals(targetZip)) {
-            if (targetZip.exists() && !targetZip.delete()) {
-                throw new IOException("Failed to replace target ZIP: " + targetZip);
-            }
-            if (!tempOut.renameTo(targetZip)) {
-                throw new IOException("Failed to rename temp ZIP to: " + targetZip);
+        try {
+            if (!tempOut.equals(targetZip)) replaceTarget(tempOut, targetZip);
+            committed = true;
+        } finally {
+            for (PendingWrite pw : replacements.values()) pw.deleteTemp();
+            if (!committed && !tempOut.equals(targetZip)) {
+                // Never leave a half-written archive behind; the source archive is
+                // still intact and the caller can fall back to another writer.
+                //noinspection ResultOfMethodCallIgnored
+                tempOut.delete();
             }
         }
-        for (PendingWrite pw : replacements.values()) pw.deleteTemp();
+    }
+
+    /**
+     * Replaces {@code target} with {@code newFile} without deleting the only copy first: the
+     * existing archive is moved aside, the replacement is renamed into place, and the backup is
+     * restored if the second rename fails.
+     */
+    private static void replaceTarget(@NonNull File newFile, @NonNull File target) throws IOException {
+        if (!newFile.exists()) throw new IOException("Updated ZIP was not written: " + newFile);
+        if (!target.exists()) {
+            if (!newFile.renameTo(target)) {
+                throw new IOException("Failed to rename temp ZIP to: " + target);
+            }
+            return;
+        }
+        File backup = File.createTempFile(target.getName() + "_", ".bak", target.getParentFile());
+        //noinspection ResultOfMethodCallIgnored
+        backup.delete();
+        if (!target.renameTo(backup)) {
+            throw new IOException("Failed to move aside existing ZIP: " + target);
+        }
+        if (!newFile.renameTo(target)) {
+            //noinspection ResultOfMethodCallIgnored
+            backup.renameTo(target);
+            throw new IOException("Failed to rename temp ZIP to: " + target);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        backup.delete();
     }
 
     @NonNull
