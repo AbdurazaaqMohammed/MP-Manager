@@ -616,6 +616,13 @@ public class CommandShellActivity extends BaseActivity {
         updateQuickButtonsState();
 
         final String nativeCmd = translateToDeviceShell(cmd);
+        SyscallSentinel.guardExecution(this, nativeCmd, () -> launchCommandAfterSentinel(cmd, nativeCmd));
+    }
+
+    private void launchCommandAfterSentinel(String cmd, String nativeCmd) {
+        if (isProcessRunning) {
+            return;
+        }
         appendOutputLine("$ " + cmd);
         if (!nativeCmd.equals(cmd)) {
             appendOutputLine("[Auto-translated] > " + nativeCmd);
@@ -703,7 +710,9 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void executeStandardProcess(String cmd) throws Exception {
-        ProcessBuilder pb = new ProcessBuilder("sh", "-c", cmd);
+        String effectiveCmd = SyscallSentinel.isEnabled(this)
+                ? SyscallSentinel.wrapSandboxedCommand(cmd) : cmd;
+        ProcessBuilder pb = new ProcessBuilder("sh", "-c", effectiveCmd);
         pb.environment().put("MP_SHELL_INTERACTIVE", "1");
         runStreamingProcess(pb.start(), "Process");
     }
