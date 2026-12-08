@@ -23,20 +23,29 @@ import android.content.Intent;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Pair;
 
+import io.github.abdurazaaqmohammed.feature.system.DumpsysActivityParser;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.repository.ServiceState;
 import io.github.ratul.topactivity.utils.DatabaseUtil;
 
 public class PackageMonitoringService extends Service {
 
+    private static final long DUMPSYS_RETRY_INTERVAL_MS = 2000L;
+
     private final IBinder binder = new LocalBinder();
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private HandlerThread workerThread;
+    private Handler workerHandler;
     private UsageStatsManager usageStats;
-    private long scanSpeed = mapPreferenceToScanSpeed("2");
+    private volatile long scanSpeed = mapPreferenceToScanSpeed("2");
+    private long lastDumpsysAttemptMs;
 
     private final Runnable observerTask = new Runnable() {
         @Override
@@ -44,8 +53,7 @@ public class PackageMonitoringService extends Service {
             ServiceState serviceState = DataRepository.getInstance().getAppState();
 
             if (!serviceState.isRunning()) {
-                handler.removeCallbacks(this);
-                stopSelf();
+                mainHandler.post(PackageMonitoringService.this::stopSelf);
                 return;
             }
 
@@ -54,9 +62,9 @@ public class PackageMonitoringService extends Service {
             String pkg = foreground.first;
             String cls = foreground.second;
             if (pkg != null && !pkg.isEmpty() && cls != null && !cls.isEmpty()) {
-                DataRepository.getInstance().updateData(pkg, cls);
+                mainHandler.post(() -> DataRepository.getInstance().updateData(pkg, cls));
             }
-            handler.postDelayed(this, scanSpeed);
+            workerHandler.postDelayed(this, scanSpeed);
         }
     };
 
@@ -77,19 +85,28 @@ public class PackageMonitoringService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             usageStats = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);
         }
+        workerThread = new HandlerThread("package-monitor");
+        workerThread.start();
+        workerHandler = new Handler(workerThread.getLooper());
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         scanSpeed = mapPreferenceToScanSpeed(DatabaseUtil.getScanSpeed());
-        handler.removeCallbacks(observerTask);
-        handler.post(observerTask);
+        workerHandler.removeCallbacks(observerTask);
+        workerHandler.post(observerTask);
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
-        handler.removeCallbacks(observerTask);
+        if (workerHandler != null) {
+            workerHandler.removeCallbacksAndMessages(null);
+        }
+        if (workerThread != null) {
+            workerThread.quitSafely();
+        }
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
 
@@ -103,8 +120,18 @@ public class PackageMonitoringService extends Service {
     }
 
     private Pair<String, String> getForegroundApp() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (usageStats == null) return new Pair<>(null, null);
+        Pair<String, String> fromUsageStats = queryUsageStats();
+        if (fromUsageStats.first != null && !fromUsageStats.first.isEmpty()) {
+            return fromUsageStats;
+        }
+        return queryDumpsys();
+    }
+
+    private Pair<String, String> queryUsageStats() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || usageStats == null) {
+            return new Pair<>(null, null);
+        }
+        try {
             long currentTime = System.currentTimeMillis();
             UsageEvents usageEvents = usageStats.queryEvents(currentTime - 5000, currentTime);
             if (usageEvents == null) return new Pair<>(null, null);
@@ -122,9 +149,41 @@ public class PackageMonitoringService extends Service {
                     latestClass = event.getClassName();
                 }
             }
-
             return new Pair<>(latestPackage, latestClass);
+        } catch (SecurityException | IllegalStateException ignored) {
+            return new Pair<>(null, null);
         }
-        return new Pair<>(null, null);
+    }
+
+    /**
+     * Root/Shizuku fallback for devices where UsageStats is unavailable or has
+     * no recent event. Runs on the worker thread and is throttled so the shell
+     * is not spawned on every scan.
+     */
+    private Pair<String, String> queryDumpsys() {
+        long now = System.currentTimeMillis();
+        if (now - lastDumpsysAttemptMs < DUMPSYS_RETRY_INTERVAL_MS) {
+            return new Pair<>(null, null);
+        }
+        lastDumpsysAttemptMs = now;
+        try {
+            ShellSession shell = PrivilegeManager.shell();
+            if (!shell.isGranted()) return new Pair<>(null, null);
+
+            DumpsysActivityParser.Component component = parseShellOutput(
+                    shell.exec("dumpsys activity activities", 3));
+            if (component == null) {
+                component = parseShellOutput(shell.exec("dumpsys window windows", 3));
+            }
+            if (component == null) return new Pair<>(null, null);
+            return new Pair<>(component.packageName, component.activityName);
+        } catch (Throwable ignored) {
+            return new Pair<>(null, null);
+        }
+    }
+
+    private static DumpsysActivityParser.Component parseShellOutput(ShellSession.Result result) {
+        if (result == null || !result.success || result.stdout == null) return null;
+        return DumpsysActivityParser.parse(result.stdout);
     }
 }
