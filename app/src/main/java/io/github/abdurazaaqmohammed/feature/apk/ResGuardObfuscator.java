@@ -95,8 +95,11 @@ public final class ResGuardObfuscator {
                 while (blocks.hasNext()) {
                     TypeBlock tb = blocks.next();
                     String qualifiers = tb.getQualifiers();
+                    // ResConfig.getQualifiers() already includes the leading dash
+                    // (e.g. "-hdpi"); appending another produced invalid "a--hdpi" paths.
                     String typeDir = (qualifiers == null || qualifiers.isEmpty())
-                            ? shortType : (shortType + "-" + qualifiers);
+                            ? shortType
+                            : shortType + (qualifiers.startsWith("-") ? qualifiers : "-" + qualifiers);
 
                     for (Entry e : tb.listEntries(true)) {
                         if (e == null || e.isNull()) continue;
