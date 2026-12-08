@@ -1,0 +1,86 @@
+package io.github.abdurazaaqmohammed.util.archive;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+public class IncrementalZipUpdaterTest {
+
+    @Rule
+    public TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @Test
+    public void addsDeletesRenamesAndReplacesWithoutRecompressingUntouchedEntries() throws Exception {
+        File src = tempFolder.newFile("sample.zip");
+        byte[] untouchedData = ("Untouched payload line\n".repeat(40)).getBytes(StandardCharsets.UTF_8);
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(src))) {
+            zos.putNextEntry(new ZipEntry("keep.txt"));
+            zos.write(untouchedData);
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("remove.txt"));
+            zos.write("to-delete".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("old_name.txt"));
+            zos.write("renamed-body".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("replace.txt"));
+            zos.write("v1".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+
+        long originalKeepCompressedSize;
+        long originalKeepCrc;
+        try (ZipFile zf = new ZipFile(src)) {
+            ZipEntry e = zf.getEntry("keep.txt");
+            originalKeepCompressedSize = e.getCompressedSize();
+            originalKeepCrc = e.getCrc();
+        }
+
+        new IncrementalZipUpdater(src)
+                .delete("remove.txt")
+                .rename("old_name.txt", "new_name.txt")
+                .addOrReplace("replace.txt", "v2-updated".getBytes(StandardCharsets.UTF_8), true)
+                .addOrReplace("added.txt", "brand-new".getBytes(StandardCharsets.UTF_8), true)
+                .commitTo(src);
+
+        try (ZipFile updated = new ZipFile(src)) {
+            ZipEntry kept = updated.getEntry("keep.txt");
+            assertNotNull(kept);
+            assertEquals(originalKeepCompressedSize, kept.getCompressedSize());
+            assertEquals(originalKeepCrc, kept.getCrc());
+            assertEquals(new String(untouchedData, StandardCharsets.UTF_8), readEntry(updated, kept));
+
+            assertNull(updated.getEntry("remove.txt"));
+            assertNull(updated.getEntry("old_name.txt"));
+            assertEquals("renamed-body", readEntry(updated, updated.getEntry("new_name.txt")));
+            assertEquals("v2-updated", readEntry(updated, updated.getEntry("replace.txt")));
+            assertEquals("brand-new", readEntry(updated, updated.getEntry("added.txt")));
+        }
+    }
+
+    private static String readEntry(ZipFile zf, ZipEntry e) throws Exception {
+        try (InputStream is = zf.getInputStream(e);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) != -1) out.write(buf, 0, n);
+            return out.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+}

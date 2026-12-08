@@ -1,0 +1,415 @@
+package io.github.abdurazaaqmohammed.util.archive;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
+
+/**
+ * Zero-recompression incremental ZIP / APK archive updater.
+ *
+ * <p>Supports adding, deleting, renaming, and replacing entries while copying untouched
+ * compressed payloads verbatim (preserving original compression without decompressing and
+ * recompressing the rest of the archive) and rebuilding only the modified entries and the
+ * Central Directory.</p>
+ */
+public final class IncrementalZipUpdater {
+
+    private static final int LFH_SIG = 0x04034B50;
+    private static final int CDH_SIG = 0x02014B50;
+    private static final int EOCD_SIG = 0x06054B50;
+
+    public static final class ZipEntryRecord {
+        @NonNull public String name;
+        public final int versionMadeBy;
+        public final int versionNeeded;
+        public final int flags;
+        public final int method;
+        public final int modTime;
+        public final int modDate;
+        public final long crc32;
+        public final long compressedSize;
+        public final long uncompressedSize;
+        public final int internalAttrs;
+        public final long externalAttrs;
+        public final long localHeaderOffset;
+        public final long dataOffset;
+        @NonNull public final byte[] extra;
+        @NonNull public final byte[] comment;
+
+        ZipEntryRecord(@NonNull String name,
+                       int versionMadeBy,
+                       int versionNeeded,
+                       int flags,
+                       int method,
+                       int modTime,
+                       int modDate,
+                       long crc32,
+                       long compressedSize,
+                       long uncompressedSize,
+                       int internalAttrs,
+                       long externalAttrs,
+                       long localHeaderOffset,
+                       long dataOffset,
+                       @NonNull byte[] extra,
+                       @NonNull byte[] comment) {
+            this.name = name;
+            this.versionMadeBy = versionMadeBy;
+            this.versionNeeded = versionNeeded;
+            this.flags = flags;
+            this.method = method;
+            this.modTime = modTime;
+            this.modDate = modDate;
+            this.crc32 = crc32;
+            this.compressedSize = compressedSize;
+            this.uncompressedSize = uncompressedSize;
+            this.internalAttrs = internalAttrs;
+            this.externalAttrs = externalAttrs;
+            this.localHeaderOffset = localHeaderOffset;
+            this.dataOffset = dataOffset;
+            this.extra = extra;
+            this.comment = comment;
+        }
+    }
+
+    private static final class PendingWrite {
+        @NonNull final String name;
+        @NonNull final byte[] rawPayload;
+        final int method;
+        final long crc32;
+        final long uncompressedSize;
+
+        PendingWrite(@NonNull String name,
+                     @NonNull byte[] rawPayload,
+                     int method,
+                     long crc32,
+                     long uncompressedSize) {
+            this.name = name;
+            this.rawPayload = rawPayload;
+            this.method = method;
+            this.crc32 = crc32;
+            this.uncompressedSize = uncompressedSize;
+        }
+    }
+
+    private final File sourceZip;
+    private final Map<String, ZipEntryRecord> existing = new LinkedHashMap<>();
+    private final Set<String> deleted = new LinkedHashSet<>();
+    private final Map<String, String> renames = new LinkedHashMap<>();
+    private final Map<String, PendingWrite> replacements = new LinkedHashMap<>();
+
+    public IncrementalZipUpdater(@NonNull File sourceZip) throws IOException {
+        this.sourceZip = sourceZip;
+        if (sourceZip.exists() && sourceZip.length() > 0) {
+            readCentralDirectory();
+        }
+    }
+
+    public IncrementalZipUpdater delete(@NonNull String entryName) {
+        deleted.add(entryName);
+        replacements.remove(entryName);
+        return this;
+    }
+
+    public IncrementalZipUpdater rename(@NonNull String oldName, @NonNull String newName) {
+        if (!oldName.equals(newName)) {
+            renames.put(oldName, newName);
+        }
+        return this;
+    }
+
+    public IncrementalZipUpdater addOrReplace(@NonNull String entryName,
+                                              @NonNull byte[] uncompressedData,
+                                              boolean compress) {
+        deleted.remove(entryName);
+        CRC32 crc = new CRC32();
+        crc.update(uncompressedData);
+        byte[] payload;
+        int method;
+        if (compress && uncompressedData.length > 0) {
+            byte[] deflated = deflateRaw(uncompressedData);
+            if (deflated.length < uncompressedData.length) {
+                payload = deflated;
+                method = 8;
+            } else {
+                payload = uncompressedData;
+                method = 0;
+            }
+        } else {
+            payload = uncompressedData;
+            method = 0;
+        }
+        replacements.put(entryName, new PendingWrite(
+                entryName, payload, method, crc.getValue(), uncompressedData.length));
+        return this;
+    }
+
+    /**
+     * Writes the incrementally updated ZIP/APK to {@code targetZip} (can be a different file or
+     * atomically swapped into {@code sourceZip}), copying untouched compressed payloads verbatim
+     * without decompressing or recompressing them.
+     */
+    public void commitTo(@NonNull File targetZip) throws IOException {
+        File tempOut = targetZip.equals(sourceZip)
+                ? File.createTempFile("inc_zip_", ".tmp", targetZip.getParentFile())
+                : targetZip;
+
+        List<ZipEntryRecord> finalDirectory = new ArrayList<>();
+        try (RandomAccessFile srcRaf = sourceZip.exists() ? new RandomAccessFile(sourceZip, "r") : null;
+             FileOutputStream fos = new FileOutputStream(tempOut)) {
+            long cursor = 0L;
+            byte[] copyBuf = new byte[65536];
+
+            for (ZipEntryRecord rec : existing.values()) {
+                if (deleted.contains(rec.name)) continue;
+                String effectiveName = renames.getOrDefault(rec.name, rec.name);
+                if (replacements.containsKey(effectiveName) || replacements.containsKey(rec.name)) {
+                    continue;
+                }
+                if (srcRaf == null) continue;
+
+                byte[] nameBytes = effectiveName.getBytes(StandardCharsets.UTF_8);
+                int cleanFlags = rec.flags & ~0x0008; // strip data descriptor bit since LFH has exact sizes
+                byte[] lfh = buildLocalFileHeader(
+                        rec.versionNeeded, cleanFlags, rec.method, rec.modTime, rec.modDate,
+                        rec.crc32, rec.compressedSize, rec.uncompressedSize, nameBytes, rec.extra);
+                long newLocalOffset = cursor;
+                fos.write(lfh);
+                cursor += lfh.length;
+
+                srcRaf.seek(rec.dataOffset);
+                long remaining = rec.compressedSize;
+                while (remaining > 0) {
+                    int toRead = (int) Math.min(copyBuf.length, remaining);
+                    int n = srcRaf.read(copyBuf, 0, toRead);
+                    if (n < 0) throw new IOException("Unexpected EOF copying ZIP entry: " + rec.name);
+                    fos.write(copyBuf, 0, n);
+                    cursor += n;
+                    remaining -= n;
+                }
+
+                finalDirectory.add(new ZipEntryRecord(
+                        effectiveName, rec.versionMadeBy, rec.versionNeeded, cleanFlags,
+                        rec.method, rec.modTime, rec.modDate, rec.crc32,
+                        rec.compressedSize, rec.uncompressedSize, rec.internalAttrs,
+                        rec.externalAttrs, newLocalOffset, newLocalOffset + lfh.length,
+                        rec.extra, rec.comment));
+            }
+
+            for (PendingWrite pw : replacements.values()) {
+                byte[] nameBytes = pw.name.getBytes(StandardCharsets.UTF_8);
+                int flags = 0x0800; // UTF-8
+                byte[] lfh = buildLocalFileHeader(
+                        20, flags, pw.method, 0, 0x5421,
+                        pw.crc32, pw.rawPayload.length, pw.uncompressedSize, nameBytes, new byte[0]);
+                long newLocalOffset = cursor;
+                fos.write(lfh);
+                cursor += lfh.length;
+                fos.write(pw.rawPayload);
+                cursor += pw.rawPayload.length;
+
+                finalDirectory.add(new ZipEntryRecord(
+                        pw.name, 20, 20, flags, pw.method, 0, 0x5421, pw.crc32,
+                        pw.rawPayload.length, pw.uncompressedSize, 0, 0L,
+                        newLocalOffset, newLocalOffset + lfh.length, new byte[0], new byte[0]));
+            }
+
+            long cdOffset = cursor;
+            long cdSize = 0L;
+            for (ZipEntryRecord rec : finalDirectory) {
+                byte[] cdh = buildCentralDirHeader(rec);
+                fos.write(cdh);
+                cdSize += cdh.length;
+            }
+            byte[] eocd = buildEocd(finalDirectory.size(), cdSize, cdOffset);
+            fos.write(eocd);
+        }
+
+        if (!tempOut.equals(targetZip)) {
+            if (targetZip.exists() && !targetZip.delete()) {
+                throw new IOException("Failed to replace target ZIP: " + targetZip);
+            }
+            if (!tempOut.renameTo(targetZip)) {
+                throw new IOException("Failed to rename temp ZIP to: " + targetZip);
+            }
+        }
+    }
+
+    @NonNull
+    public Map<String, ZipEntryRecord> getExistingEntries() {
+        return existing;
+    }
+
+    private void readCentralDirectory() throws IOException {
+        try (RandomAccessFile raf = new RandomAccessFile(sourceZip, "r")) {
+            long fileLen = raf.length();
+            if (fileLen < 22) throw new IOException("Not a valid ZIP file");
+
+            long searchStart = Math.max(0L, fileLen - 65557L);
+            int bufLen = (int) (fileLen - searchStart);
+            byte[] tail = new byte[bufLen];
+            raf.seek(searchStart);
+            raf.readFully(tail);
+
+            int eocdPos = -1;
+            for (int i = bufLen - 22; i >= 0; i--) {
+                if ((tail[i] & 0xFF) == 0x50
+                        && (tail[i + 1] & 0xFF) == 0x4B
+                        && (tail[i + 2] & 0xFF) == 0x05
+                        && (tail[i + 3] & 0xFF) == 0x06) {
+                    eocdPos = i;
+                    break;
+                }
+            }
+            if (eocdPos < 0) throw new IOException("EOCD record not found");
+
+            ByteBuffer eocdBuf = ByteBuffer.wrap(tail, eocdPos, 22).slice().order(ByteOrder.LITTLE_ENDIAN);
+            eocdBuf.position(10);
+            int totalEntries = eocdBuf.getShort() & 0xFFFF;
+            long cdSize = eocdBuf.getInt() & 0xFFFFFFFFL;
+            long cdOffset = eocdBuf.getInt() & 0xFFFFFFFFL;
+
+            byte[] cdBytes = new byte[(int) cdSize];
+            raf.seek(cdOffset);
+            raf.readFully(cdBytes);
+
+            ByteBuffer cd = ByteBuffer.wrap(cdBytes).order(ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < totalEntries && cd.remaining() >= 46; i++) {
+                int sig = cd.getInt();
+                if (sig != CDH_SIG) break;
+                int vMade = cd.getShort() & 0xFFFF;
+                int vNeed = cd.getShort() & 0xFFFF;
+                int flags = cd.getShort() & 0xFFFF;
+                int method = cd.getShort() & 0xFFFF;
+                int modTime = cd.getShort() & 0xFFFF;
+                int modDate = cd.getShort() & 0xFFFF;
+                long crc = cd.getInt() & 0xFFFFFFFFL;
+                long compSize = cd.getInt() & 0xFFFFFFFFL;
+                long uncompSize = cd.getInt() & 0xFFFFFFFFL;
+                int nameLen = cd.getShort() & 0xFFFF;
+                int extraLen = cd.getShort() & 0xFFFF;
+                int commentLen = cd.getShort() & 0xFFFF;
+                cd.getShort(); // diskStart
+                int intAttrs = cd.getShort() & 0xFFFF;
+                long extAttrs = cd.getInt() & 0xFFFFFFFFL;
+                long lfhOffset = cd.getInt() & 0xFFFFFFFFL;
+
+                byte[] nameBytes = new byte[nameLen];
+                cd.get(nameBytes);
+                byte[] extraBytes = new byte[extraLen];
+                cd.get(extraBytes);
+                byte[] commentBytes = new byte[commentLen];
+                cd.get(commentBytes);
+
+                raf.seek(lfhOffset + 26);
+                byte[] lfhLens = new byte[4];
+                raf.readFully(lfhLens);
+                ByteBuffer lb = ByteBuffer.wrap(lfhLens).order(ByteOrder.LITTLE_ENDIAN);
+                int lfhNameLen = lb.getShort() & 0xFFFF;
+                int lfhExtraLen = lb.getShort() & 0xFFFF;
+                long dataOffset = lfhOffset + 30L + lfhNameLen + lfhExtraLen;
+
+                String name = new String(nameBytes, StandardCharsets.UTF_8);
+                existing.put(name, new ZipEntryRecord(
+                        name, vMade, vNeed, flags, method, modTime, modDate,
+                        crc, compSize, uncompSize, intAttrs, extAttrs,
+                        lfhOffset, dataOffset, extraBytes, commentBytes));
+            }
+        }
+    }
+
+    @NonNull
+    private static byte[] deflateRaw(@NonNull byte[] input) {
+        Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true);
+        deflater.setInput(input);
+        deflater.finish();
+        ByteArrayOutputStream out = new ByteArrayOutputStream(input.length);
+        byte[] buf = new byte[8192];
+        while (!deflater.finished()) {
+            int n = deflater.deflate(buf);
+            if (n > 0) out.write(buf, 0, n);
+        }
+        deflater.end();
+        return out.toByteArray();
+    }
+
+    @NonNull
+    private static byte[] buildLocalFileHeader(int versionNeeded, int flags, int method,
+                                               int modTime, int modDate, long crc32,
+                                               long compSize, long uncompSize,
+                                               @NonNull byte[] nameBytes, @NonNull byte[] extra) {
+        ByteBuffer bb = ByteBuffer.allocate(30 + nameBytes.length + extra.length)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(LFH_SIG);
+        bb.putShort((short) versionNeeded);
+        bb.putShort((short) flags);
+        bb.putShort((short) method);
+        bb.putShort((short) modTime);
+        bb.putShort((short) modDate);
+        bb.putInt((int) crc32);
+        bb.putInt((int) compSize);
+        bb.putInt((int) uncompSize);
+        bb.putShort((short) nameBytes.length);
+        bb.putShort((short) extra.length);
+        bb.put(nameBytes);
+        bb.put(extra);
+        return bb.array();
+    }
+
+    @NonNull
+    private static byte[] buildCentralDirHeader(@NonNull ZipEntryRecord r) {
+        byte[] nameBytes = r.name.getBytes(StandardCharsets.UTF_8);
+        ByteBuffer bb = ByteBuffer.allocate(46 + nameBytes.length + r.extra.length + r.comment.length)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(CDH_SIG);
+        bb.putShort((short) r.versionMadeBy);
+        bb.putShort((short) r.versionNeeded);
+        bb.putShort((short) r.flags);
+        bb.putShort((short) r.method);
+        bb.putShort((short) r.modTime);
+        bb.putShort((short) r.modDate);
+        bb.putInt((int) r.crc32);
+        bb.putInt((int) r.compressedSize);
+        bb.putInt((int) r.uncompressedSize);
+        bb.putShort((short) nameBytes.length);
+        bb.putShort((short) r.extra.length);
+        bb.putShort((short) r.comment.length);
+        bb.putShort((short) 0);
+        bb.putShort((short) r.internalAttrs);
+        bb.putInt((int) r.externalAttrs);
+        bb.putInt((int) r.localHeaderOffset);
+        bb.put(nameBytes);
+        bb.put(r.extra);
+        bb.put(r.comment);
+        return bb.array();
+    }
+
+    @NonNull
+    private static byte[] buildEocd(int entryCount, long cdSize, long cdOffset) {
+        ByteBuffer bb = ByteBuffer.allocate(22).order(ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(EOCD_SIG);
+        bb.putShort((short) 0);
+        bb.putShort((short) 0);
+        bb.putShort((short) entryCount);
+        bb.putShort((short) entryCount);
+        bb.putInt((int) cdSize);
+        bb.putInt((int) cdOffset);
+        bb.putShort((short) 0);
+        return bb.array();
+    }
+}
