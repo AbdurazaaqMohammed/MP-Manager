@@ -22,7 +22,7 @@ public class BatchPrivilegeFileOpsTest {
         assertFalse(BatchPrivilegeFileOps.isValidOwnerSpec("root;id"));
 
         String ln = BatchPrivilegeFileOps.buildSymlinkCommand("/data/local/tmp/a b", "/data/local/tmp/link");
-        assertTrue(ln.startsWith("ln -s "));
+        assertTrue(ln.startsWith("ln -sn "));
         assertTrue(ln.contains("a b"));
         assertTrue(BatchPrivilegeFileOps.buildSymlinkCommand("a", "b", true).startsWith("ln -snf "));
 

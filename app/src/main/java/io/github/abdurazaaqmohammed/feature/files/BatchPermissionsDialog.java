@@ -74,6 +74,8 @@ public final class BatchPermissionsDialog {
                     }
                     if (combined.length() > 0) {
                         runElevatedCommand(activity, combined.toString(), onSuccess);
+                    } else {
+                        Toast.makeText(activity, R.string.batch_ops_nothing, Toast.LENGTH_SHORT).show();
                     }
                 })
                 .show();

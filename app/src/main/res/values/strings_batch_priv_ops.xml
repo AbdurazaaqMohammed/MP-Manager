@@ -8,4 +8,5 @@
     <string name="batch_ops_success">Operation completed</string>
     <string name="batch_ops_failed">Operation failed: %1$s</string>
     <string name="batch_permissions">Batch permissions</string>
+    <string name="batch_ops_nothing">Enter an octal mode or an owner to apply</string>
 </resources>

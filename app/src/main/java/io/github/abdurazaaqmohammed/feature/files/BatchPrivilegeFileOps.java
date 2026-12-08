@@ -41,7 +41,10 @@ public final class BatchPrivilegeFileOps {
         if (t.isEmpty() || l.isEmpty()) {
             throw new IllegalArgumentException("Both target and link path are required");
         }
-        return "ln " + (overwrite ? "-snf " : "-s ")
+        // Keep -n (no-dereference) exactly like FilePropertiesDialog's symlink
+        // fallback: without it, linking onto an existing symlink-to-directory
+        // would create the new link inside the target directory instead.
+        return "ln " + (overwrite ? "-snf " : "-sn ")
                 + ShellQuote.escapeShellArg(t) + " " + ShellQuote.escapeShellArg(l);
     }
 
