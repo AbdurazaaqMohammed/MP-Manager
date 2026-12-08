@@ -128,7 +128,8 @@ public class IncrementalZipUpdaterTest {
     @Test
     public void preservesLocalHeaderExtraWhenCopyingUntouchedEntries() throws Exception {
         File src = tempFolder.newFile("extra.zip");
-        byte[] localExtra = new byte[]{0x55, 0x54, 5, 0, 1, 2, 3, 4, 5}; // UT field
+        // Generic extra field (0x1234): java.util.zip strips UT (0x5455) on write.
+        byte[] localExtra = new byte[]{0x34, 0x12, 5, 0, 1, 2, 3, 4, 5};
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(src))) {
             ZipEntry kept = new ZipEntry("keep.txt");
             kept.setExtra(localExtra);
