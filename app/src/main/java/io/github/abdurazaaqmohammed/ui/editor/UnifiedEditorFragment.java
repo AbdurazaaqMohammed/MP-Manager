@@ -774,7 +774,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void toggleLineEndings() {
         if (editor == null || !isAdded()) return;
         String text = editor.getText().toString();
-        EditorStatusHelper.LineEnding current = EditorStatusHelper.detectLineEnding(text);
+        EditorStatusHelper.LineEnding current = lineEndingDirty
+                ? EditorStatusHelper.detectLineEnding(text)
+                : cachedLineEnding;
         EditorStatusHelper.LineEnding target = current == EditorStatusHelper.LineEnding.CRLF
                 ? EditorStatusHelper.LineEnding.LF
                 : EditorStatusHelper.LineEnding.CRLF;
