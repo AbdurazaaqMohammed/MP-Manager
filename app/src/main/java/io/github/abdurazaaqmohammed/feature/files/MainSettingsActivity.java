@@ -3,10 +3,10 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -19,12 +19,14 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -68,12 +70,33 @@ public class MainSettingsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.dialog_settings);
 
-        MaterialToolbar toolbar = findViewById(R.id.settingsToolbar);
+        // Each tab owns its ScrollView; the scaffold supplies only the chrome.
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        pager = new ViewPager2(this);
+        pager.setId(R.id.settingsPager);
+        body.addView(pager, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        nav = new BottomNavigationView(this);
+        nav.setId(R.id.settingsBottomNav);
+        nav.setLabelVisibilityMode(NavigationBarView.LABEL_VISIBILITY_LABELED);
+        nav.inflateMenu(R.menu.settings_bottom_nav);
+        body.addView(nav, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        SettingsPageScaffold scaffold = SettingsPageScaffold.bind(
+                this, getString(R.string.settings), body);
+        scaffold.root().setId(R.id.settingsActivityRoot);
+        scaffold.actions().setVisibility(View.GONE);
+        MaterialToolbar toolbar = scaffold.toolbar();
+        toolbar.setId(R.id.settingsToolbar);
+        toolbar.setNavigationIcon(R.drawable.ic_left_arrow_mt);
+        toolbar.setNavigationIconTint(scaffold.onSurfaceColor());
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        pager = findViewById(R.id.settingsPager);
         for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
             FrameLayout placeholder = new FrameLayout(this);
             placeholder.setLayoutParams(new ViewGroup.LayoutParams(
@@ -86,7 +109,6 @@ public class MainSettingsActivity extends BaseActivity {
         // page XML lazily (visible tab immediately, remaining tabs staggered).
         pager.setOffscreenPageLimit(PAGE_LAYOUTS.length - 1);
 
-        nav = findViewById(R.id.settingsBottomNav);
         String[] themeTabKeys = {"tab.files", "tab.root", "tab.general", "tab.behavior", "tab.other"};
         for (int i = 0; i < themeTabKeys.length; i++) {
             var item = nav.getMenu().getItem(i);
