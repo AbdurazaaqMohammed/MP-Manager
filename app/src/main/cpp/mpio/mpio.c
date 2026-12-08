@@ -12,6 +12,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/vfs.h>
 #include <sys/sendfile.h>
 #include <sys/xattr.h>
 #include <sys/syscall.h>
@@ -42,6 +43,10 @@
 #define SYNC_FILE_RANGE_WAIT_AFTER 4
 #endif
 
+#ifndef FUSE_SUPER_MAGIC
+#define FUSE_SUPER_MAGIC 0x65735546ULL
+#endif
+
 _Static_assert(sizeof(off_t) >= 8, "mpio requires 64-bit file offsets");
 
 static volatile sig_atomic_t g_cancelled = 0;
@@ -56,6 +61,11 @@ static uint64_t current_time_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000ULL);
+}
+
+static bool fd_is_fuse(int fd) {
+    struct statfs sfs;
+    return fstatfs(fd, &sfs) == 0 && (uint64_t)sfs.f_type == (uint64_t)FUSE_SUPER_MAGIC;
 }
 
 static int mpio_sync_file_range(int fd, off_t offset, off_t nbytes, unsigned int flags) {
@@ -292,7 +302,13 @@ static int wait_sync_range_interruptible(int fd, off_t offset, off_t nbytes, uns
 }
 
 static int copy_single_file(const char *src, const char *dst, struct stat *st, CopyContext *ctx) {
+    uint64_t total_size = 0;
+    struct stat dst_st = {0};
+    dst_st.st_size = -1;
+    const char *fail_step = "open_src";
+
     if (g_cancelled) {
+        fail_step = "cancelled";
         errno = ECANCELED;
         return -1;
     }
@@ -304,44 +320,61 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
     uint64_t reported = 0;
     uint64_t wb_off = 0;
     uint64_t synced_off = 0;
-    struct stat dst_st;
 
     // Use the opened source, not potentially stale path attributes.
-    if (fstat(sfd, st) != 0) goto fail;
+    if (fstat(sfd, st) != 0) {
+        fail_step = "fstat_src";
+        goto fail;
+    }
     if (!S_ISREG(st->st_mode) || st->st_size < 0) {
+        fail_step = "invalid_src";
         errno = EINVAL;
         goto fail;
     }
 
-    uint64_t total_size = (uint64_t)st->st_size;
+    total_size = (uint64_t)st->st_size;
     bool large_file = (total_size >= SYNC_WINDOW_SIZE);
     mode_t mode = st->st_mode & 07777;
     // Do not truncate until we know this is a different regular file. A
     // hardlink or storage alias of the source must never destroy the source.
     dfd = open(dst, O_WRONLY | O_CREAT | O_CLOEXEC, mode | 0644);
-    if (dfd < 0) goto fail;
-    if (fstat(dfd, &dst_st) != 0) goto fail;
+    if (dfd < 0) {
+        fail_step = "open_dst";
+        goto fail;
+    }
+    if (fstat(dfd, &dst_st) != 0) {
+        fail_step = "fstat_dst_open";
+        goto fail;
+    }
     if (!S_ISREG(dst_st.st_mode)
             || (st->st_dev == dst_st.st_dev && st->st_ino == dst_st.st_ino)) {
+        fail_step = "same_inode_or_nonreg";
         errno = EINVAL;
         goto fail;
     }
-    if (ftruncate(dfd, 0) != 0) goto fail;
+    if (ftruncate(dfd, 0) != 0) {
+        fail_step = "ftruncate";
+        goto fail;
+    }
     dst_modified = true;
 
+    bool is_fuse = fd_is_fuse(sfd) || fd_is_fuse(dfd);
     (void)posix_fadvise(sfd, 0, 0, POSIX_FADV_SEQUENTIAL);
 
     const char *bname = strrchr(dst, '/');
     bname = bname ? bname + 1 : dst;
 
 #if !defined(read) && !defined(write)
-    bool try_cfr = (total_size > 0);
-    bool try_sendfile = (total_size > 0);
+    // Bypass copy_file_range/sendfile on FUSE (Android 15 FUSE passthrough on Linux 6.6
+    // can return EIO or stale backing inode attributes on zero-copy transfers).
+    bool try_cfr = (total_size > 0) && !is_fuse;
+    bool try_sendfile = (total_size > 0) && !is_fuse;
 #endif
     bool sfr_ok = true;
 
     while (copied < total_size) {
         if (g_cancelled) {
+            fail_step = "cancelled";
             errno = ECANCELED;
             goto fail;
         }
@@ -358,9 +391,16 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
             if (c < 0) {
                 if (errno == EINTR) continue;
                 if (errno == ENOSYS || errno == EXDEV || errno == EINVAL
-                        || errno == EOPNOTSUPP || errno == EPERM) {
+                        || errno == EOPNOTSUPP || errno == EPERM
+                        || errno == EIO || errno == EACCES || errno == EBADF) {
                     try_cfr = false;
+                    if (lseek(sfd, (off_t)copied, SEEK_SET) == (off_t)-1
+                            || lseek(dfd, (off_t)copied, SEEK_SET) == (off_t)-1) {
+                        fail_step = "lseek_after_cfr";
+                        goto fail;
+                    }
                 } else {
+                    fail_step = "copy_file_range";
                     goto fail;
                 }
             } else {
@@ -376,9 +416,16 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
             if (sf < 0) {
                 if (errno == EINTR) continue;
                 if (errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP
-                        || errno == ESPIPE || errno == EPERM) {
+                        || errno == ESPIPE || errno == EPERM
+                        || errno == EIO || errno == EACCES || errno == EBADF) {
                     try_sendfile = false;
+                    if (lseek(sfd, (off_t)copied, SEEK_SET) == (off_t)-1
+                            || lseek(dfd, (off_t)copied, SEEK_SET) == (off_t)-1) {
+                        fail_step = "lseek_after_sendfile";
+                        goto fail;
+                    }
                 } else {
+                    fail_step = "sendfile";
                     goto fail;
                 }
             } else {
@@ -390,6 +437,7 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
             ssize_t n = read(sfd, g_io_buffer, chunk < sizeof(g_io_buffer) ? chunk : sizeof(g_io_buffer));
             if (n < 0) {
                 if (errno == EINTR) continue;
+                fail_step = "read";
                 goto fail;
             }
             if (n == 0) {
@@ -399,15 +447,18 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
             ssize_t written = 0;
             while (written < n) {
                 if (g_cancelled) {
+                    fail_step = "cancelled";
                     errno = ECANCELED;
                     goto fail;
                 }
                 ssize_t w = write(dfd, g_io_buffer + written, (size_t)(n - written));
                 if (w < 0) {
                     if (errno == EINTR) continue;
+                    fail_step = "write";
                     goto fail;
                 }
                 if (w == 0) {
+                    fail_step = "zero_write";
                     errno = EIO;
                     goto fail;
                 }
@@ -433,6 +484,7 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
                             if (errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP) {
                                 sfr_ok = false;
                             } else {
+                                fail_step = "sync_range";
                                 goto fail;
                             }
                         } else {
@@ -444,11 +496,15 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
                 } else if (errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP) {
                     sfr_ok = false;
                 } else if (errno != EINTR) {
+                    fail_step = "sync_range";
                     goto fail;
                 }
             }
             if (!sfr_ok) {
-                if (flush_fd_interruptible(dfd, false) != 0) goto fail;
+                if (flush_fd_interruptible(dfd, false) != 0) {
+                    fail_step = "fdatasync_window";
+                    goto fail;
+                }
                 (void)posix_fadvise(dfd, (off_t)synced_off,
                                     (off_t)(copied - synced_off), POSIX_FADV_DONTNEED);
                 synced_off = copied;
@@ -467,23 +523,59 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
 
     // Drain any remaining source read check when total_size == 0 or source grew/shrank.
     struct stat final_src;
-    if (fstat(sfd, &final_src) != 0 || fstat(dfd, &dst_st) != 0) goto fail;
-    if (copied != total_size || final_src.st_size != st->st_size
-            || final_src.st_mtim.tv_sec != st->st_mtim.tv_sec
-            || final_src.st_mtim.tv_nsec != st->st_mtim.tv_nsec
-            || final_src.st_ctim.tv_sec != st->st_ctim.tv_sec
-            || final_src.st_ctim.tv_nsec != st->st_ctim.tv_nsec
-            || dst_st.st_size != st->st_size) {
+    if (fstat(sfd, &final_src) != 0 || fstat(dfd, &dst_st) != 0) {
+        fail_step = "fstat_final";
+        goto fail;
+    }
+    if (copied != total_size) {
+        fail_step = "verify_copied";
         errno = EIO;
         goto fail;
     }
+    if (final_src.st_size != st->st_size
+            || final_src.st_mtim.tv_sec != st->st_mtim.tv_sec
+            || final_src.st_mtim.tv_nsec != st->st_mtim.tv_nsec) {
+        fail_step = "verify_src_modified";
+        errno = EIO;
+        goto fail;
+    }
+    if (dst_st.st_size != st->st_size) {
+        // On Android 15 / Linux 6.6 FUSE passthrough, fstat() after ftruncate+write
+        // can return a stale cached i_size until fdatasync refreshes the inode.
+        if (flush_fd_interruptible(dfd, false) != 0) {
+            fail_step = "fdatasync_verify";
+            goto fail;
+        }
+        if (fstat(dfd, &dst_st) != 0) {
+            fail_step = "fstat_dst_retry";
+            goto fail;
+        }
+        if (dst_st.st_size != st->st_size) {
+            fail_step = "verify_dst_size";
+            errno = EIO;
+            goto fail;
+        }
+    }
 
-    if (apply_times_fd(dfd, dst, st) != 0) goto fail;
+    if (apply_times_fd(dfd, dst, st) != 0) {
+        fail_step = "futimens";
+        goto fail;
+    }
 
     if (ctx->is_shared_storage && geteuid() == 0) {
-        if (fchown(dfd, ctx->dst_uid, ctx->dst_gid) != 0 || fchmod(dfd, 0660) != 0) goto fail;
-    } else {
-        if (fchmod(dfd, mode) != 0) goto fail;
+        if (fchown(dfd, ctx->dst_uid, ctx->dst_gid) != 0 || fchmod(dfd, 0660) != 0) {
+            fail_step = "fchown_fchmod_shared";
+            goto fail;
+        }
+    } else if (!is_fuse) {
+        if (fchmod(dfd, mode) != 0) {
+            fail_step = "fchmod";
+            goto fail;
+        }
+    } else if (fchmod(dfd, mode) != 0 && errno != EPERM && errno != EACCES
+            && errno != EOPNOTSUPP && errno != ENOSYS && errno != EINVAL) {
+        fail_step = "fchmod_fuse";
+        goto fail;
     }
 
     if (geteuid() == 0 && !ctx->is_shared_storage) {
@@ -503,7 +595,10 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
         }
     }
     if (need_fsync) {
-        if (flush_fd_interruptible(dfd, true) != 0) goto fail;
+        if (flush_fd_interruptible(dfd, true) != 0) {
+            fail_step = "fsync";
+            goto fail;
+        }
         ctx->unsynced_small_bytes = 0;
         ctx->unsynced_small_files = 0;
     }
@@ -512,15 +607,22 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
     }
 
     if (g_cancelled) {
+        fail_step = "cancelled";
         errno = ECANCELED;
         goto fail;
     }
     int close_result = close(dfd);
     dfd = -1; // Linux closes the fd even when close reports an error; never retry.
-    if (close_result != 0) goto fail;
+    if (close_result != 0) {
+        fail_step = "close_dst";
+        goto fail;
+    }
     close_result = close(sfd);
     sfd = -1;
-    if (close_result != 0) goto fail;
+    if (close_result != 0) {
+        fail_step = "close_src";
+        goto fail;
+    }
 
     // Re-apply timestamps only unnecessary on Linux since fchmod/fsync kept futimens,
     // and now report final committed bytes so 100% coincides with durable completion.
@@ -536,7 +638,8 @@ fail: {
         if (sfd >= 0) close(sfd);
         if (dfd >= 0) close(dfd);
         if (dst_modified) unlink(dst);
-        fprintf(stderr, "Copy failed from %s to %s: %s\n", src, dst, strerror(saved_errno));
+        fprintf(stderr, "Copy failed from %s to %s [%s copied=%" PRIu64 "/%" PRIu64 " dst_size=%" PRId64 "]: %s\n",
+                src, dst, fail_step, copied, total_size, (int64_t)dst_st.st_size, strerror(saved_errno));
         errno = saved_errno;
         return -1;
     }
@@ -1350,12 +1453,13 @@ static int read_file_nul_tokens(FILE *list, char ***out_tokens, size_t *out_coun
 }
 
 static int do_copy_list(const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **tokens = NULL;
     size_t count = 0;
     int read_rc = read_file_nul_tokens(list, &tokens, &count);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     if (read_rc != 0 || count == 0 || (count % 2) != 0) {
         for (size_t i = 0; i < count; i++) free(tokens[i]);
         free(tokens);
@@ -1406,12 +1510,13 @@ static int do_copy_list(const char *list_path) {
 static uint64_t parse_u64_default(const char *s, uint64_t def_val);
 
 static int do_move_list(const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **tokens = NULL;
     size_t count = 0;
     int read_rc = read_file_nul_tokens(list, &tokens, &count);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     if (read_rc != 0 || count == 0 || (count % 4) != 0) {
         for (size_t i = 0; i < count; i++) free(tokens[i]);
         free(tokens);
@@ -3429,7 +3534,8 @@ static int do_serve(void) {
 // A NUL-delimited list avoids Android's per-argument limit for large selections
 // and preserves spaces, quotes and newlines without invoking a shell per file.
 static int from_path_list(const char *command, const char *list_path) {
-    FILE *list = fopen(list_path, "rb");
+    bool use_stdin = (strcmp(list_path, "-") == 0);
+    FILE *list = use_stdin ? stdin : fopen(list_path, "rb");
     if (!list) return 1;
     char **paths = NULL, *line = NULL;
     size_t capacity = 0, count = 0;
@@ -3457,7 +3563,7 @@ done:
     free(line);
     for (size_t i = 0; i < count; i++) free(paths[i]);
     free(paths);
-    fclose(list);
+    if (!use_stdin) fclose(list);
     return result;
 }
 
