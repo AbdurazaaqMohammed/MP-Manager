@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
+import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -43,6 +44,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -63,7 +65,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 
-/** Real sort controls and preference results on the existing cache directory; no file operations. */
+/** Real sort/hidden-file dialogs and preference results on the cache directory; no file operations. */
 @SdkSuppress(minSdkVersion = 30)
 public class SortDialogThemeInstrumentedTest {
     private static final int[] SORT_LABELS = {R.string.name, R.string.size, R.string.sort_date, R.string.type};
@@ -203,6 +205,38 @@ public class SortDialogThemeInstrumentedTest {
         }
     }
 
+    @Test public void hiddenFileRowsUseThemeAndUnhideImmediatelyBeforeDoneReloads() throws Exception {
+        String firstPath = hostPath + "/hidden item one";
+        String secondPath = hostPath + "/a longer hidden item path for row wrapping";
+        for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            seed(false);
+            assertTrue(defaults().edit().putStringSet("manually_hidden_files",
+                    new HashSet<>(java.util.Arrays.asList(firstPath, secondPath))).commit());
+            openHost(theme);
+
+            showHiddenFiles();
+            assertHiddenRows(Set.of(firstPath, secondPath));
+            String clickedPath = clickFirstHiddenRow();
+            await(() -> hiddenList().getCount() == 1
+                            && !defaults().getStringSet("manually_hidden_files", new HashSet<>()).contains(clickedPath),
+                    "Unhide takes effect immediately and removes the row");
+            assertEquals("Immediate unhide remains persisted after Back", 1,
+                    defaults().getStringSet("manually_hidden_files", new HashSet<>()).size());
+            cancel(true);
+
+            showHiddenFiles();
+            String remainingPath = clickedPath.equals(firstPath) ? secondPath : firstPath;
+            assertHiddenRows(Set.of(remainingPath));
+            RecyclerView.Adapter<?> beforeDone = currentAdapter();
+            View closing = dialogRoot;
+            click(dialogRoot.findViewById(android.R.id.button1));
+            await(() -> !closing.isAttachedToWindow() && activity.getCurrentPane().getAdapter() != beforeDone,
+                    "Done dismisses the editor and reloads the current folder");
+            assertEquals(Set.of(remainingPath), defaults().getStringSet("manually_hidden_files", new HashSet<>()));
+            closeHost();
+        }
+    }
+
     private void seed(boolean folderOverride) {
         SharedPreferences.Editor editor = defaults().edit().putInt("sort_by", 1).putBoolean("sort_reverse", true)
                 .remove("sort_by_" + hostPath).remove("sort_reverse_" + hostPath);
@@ -249,6 +283,51 @@ public class SortDialogThemeInstrumentedTest {
             assertEquals("Ascending means the switch is checked", !reverse, directionSwitch().isChecked());
             assertFalse("Dialog content can scroll in constrained windows", all(dialogRoot, ScrollView.class).isEmpty());
         });
+    }
+
+    private void showHiddenFiles() throws Exception {
+        Field controllerField = MainActivity.class.getDeclaredField("sortFilter");
+        controllerField.setAccessible(true);
+        SortFilterController controller = (SortFilterController) controllerField.get(activity);
+        instrumentation.runOnMainSync(controller::showEditHiddenFilesDialog);
+        await(() -> (dialogRoot = findHiddenDialog()) != null, "Hidden-files dialog appears");
+        settle();
+    }
+
+    private void assertHiddenRows(Set<String> expectedPaths) {
+        ListView list = hiddenList();
+        assertEquals(expectedPaths.size(), list.getCount());
+        int surface = MaterialColors.getColor(dialogRoot, com.google.android.material.R.attr.colorSurface);
+        Set<String> displayedPaths = new HashSet<>();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            assertTrue("Hidden paths use readable Material text rows", child instanceof TextView);
+            TextView row = (TextView) child;
+            displayedPaths.add(row.getText().toString());
+            assertEquals(MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface),
+                    row.getCurrentTextColor());
+            assertTrue("Hidden path text contrasts with the themed surface",
+                    ColorUtils.calculateContrast(row.getCurrentTextColor(), surface) >= 4.5);
+            assertTrue("Hidden path rows retain the custom app font", AppFont.typeface(row.getContext()).equals(row.getTypeface()));
+            assertTrue("Hidden path rows have at least a 48dp touch target", row.getHeight() >= dp(48));
+            assertFullyVisible(row);
+        }
+        assertEquals(expectedPaths, displayedPaths);
+    }
+
+    private String clickFirstHiddenRow() throws Exception {
+        AtomicReference<String> clickedPath = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            ListView list = hiddenList();
+            clickedPath.set(String.valueOf(list.getAdapter().getItem(0)));
+            list.performItemClick(list.getChildAt(0), 0, list.getAdapter().getItemId(0));
+        });
+        settle();
+        return clickedPath.get();
+    }
+
+    private ListView hiddenList() {
+        return all(dialogRoot, ListView.class).get(0);
     }
 
     private void choose(int index) throws Exception {
@@ -391,6 +470,15 @@ public class SortDialogThemeInstrumentedTest {
         for (View root : WindowInspector.getGlobalWindowViews()) {
             if (root != activity.getWindow().getDecorView() && root.isShown() && root.isAttachedToWindow()
                     && root.findViewById(android.R.id.button1) != null && !all(root, SortDirectionToggle.class).isEmpty())
+                return root;
+        }
+        return null;
+    }
+
+    private View findHiddenDialog() {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (root != activity.getWindow().getDecorView() && root.isShown() && root.isAttachedToWindow()
+                    && root.findViewById(android.R.id.button1) != null && !all(root, ListView.class).isEmpty())
                 return root;
         }
         return null;

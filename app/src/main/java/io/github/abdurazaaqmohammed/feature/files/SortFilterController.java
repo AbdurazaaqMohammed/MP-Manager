@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +16,6 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -300,15 +300,28 @@ public class SortFilterController {
     public void showEditHiddenFilesDialog() {
         List<String> hiddenList = new ArrayList<>(prefs.manuallyHidden());
 
-        ListView listView = new ListView(activity);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1, hiddenList);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
+        ListView listView = new ListView(context);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, 0, hiddenList) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView row = convertView instanceof TextView ? (TextView) convertView : new TextView(context);
+                row.setText(getItem(position));
+                row.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+                row.setTextColor(MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface));
+                row.setMaxLines(2);
+                row.setEllipsize(TextUtils.TruncateAt.END);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                int horizontalPadding = UiButtons.dp(context, 16);
+                int verticalPadding = UiButtons.dp(context, 8);
+                row.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
+                row.setMinimumHeight(UiButtons.dp(context, 48));
+                AppFont.applyTo(row);
+                return row;
+            }
+        };
         listView.setAdapter(adapter);
-
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
-                .setTitle(R.string.edit_hidden_files)
-                .setView(listView)
-                .setPositiveButton(R.string.done, (d, w) -> activity.reloadCurrentFolder())
-                .create();
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
             String path = hiddenList.get(position);
@@ -318,7 +331,10 @@ public class SortFilterController {
             Extensions.showMessage(activity, activity.getString(R.string.unhidden, path));
         });
 
-        dialog.show();
+        DialogUtil.showHorizontal(builder
+                .setTitle(R.string.edit_hidden_files)
+                .setView(listView)
+                .setPositiveButton(R.string.done, (d, w) -> activity.reloadCurrentFolder()));
     }
 
     public void sortFiles(File[] files, String folderPath) {
