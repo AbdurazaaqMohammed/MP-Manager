@@ -7,6 +7,7 @@ import com.reandroid.archive.InputSource;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Iterator;
@@ -134,12 +135,27 @@ public final class ApkProtectionDetector {
         } catch (Throwable ignored) {}
     }
 
-    private static void checkEntryPath(String path, Set<String> detected) {
+    /**
+     * Pure-Java helper to detect protections from a collection of archive entry paths
+     * without requiring ZIP I/O (useful for already-indexed archives and unit tests).
+     */
+    public static Result detectFromEntryPaths(Collection<String> entryPaths) {
+        Set<String> detected = new LinkedHashSet<>();
+        if (entryPaths != null) {
+            for (String path : entryPaths) {
+                checkEntryPath(path, detected);
+            }
+        }
+        return new Result(new ArrayList<>(detected));
+    }
+
+    static void checkEntryPath(String path, Set<String> detected) {
         if (path == null) return;
         String lower = path.toLowerCase(Locale.ROOT);
 
         // 1. Google Play Integrity / PairIP Protection (Google加固)
-        if (lower.contains("libpairipcore.so") || lower.contains("libpairip.so") || lower.contains("assets/pairip")) {
+        if (lower.contains("libpairipcore.so") || lower.contains("libpairip.so")
+                || lower.contains("libpairipx.so") || lower.contains("assets/pairip")) {
             detected.add("Google加固 (PairIP)");
         }
 
@@ -156,14 +172,17 @@ public final class ApkProtectionDetector {
         }
 
         // 4. Tencent Legu / Tencent Shell (腾讯乐固)
-        if (lower.contains("libshella") || lower.contains("libshell-") || lower.contains("libtxcore.so")
-                || lower.contains("libtup.so") || lower.contains("assets/0oo00oo") || lower.contains("assets/o0oooo00")) {
+        if (lower.contains("libshella") || lower.contains("libshell-") || lower.contains("libshellx-")
+                || lower.contains("libtxcore.so") || lower.contains("libtup.so")
+                || lower.contains("assets/0oo00oo") || lower.contains("assets/o0oooo00")
+                || lower.contains("assets/mix.dex") || lower.contains("assets/mixz.dex")) {
             detected.add("Tencent Legu");
         }
 
         // 5. Bangcle / SecNeo (梆梆安全)
         if (lower.contains("libsecexe.so") || lower.contains("libsecmain.so") || lower.contains("libsecshell")
-                || lower.contains("libdexhelper") || lower.contains("assets/secdata0.jar")) {
+                || lower.contains("libsecpreload.so") || lower.contains("libdexhelper")
+                || lower.contains("assets/secdata0.jar") || lower.contains("assets/dex_cache")) {
             detected.add("Bangcle / SecNeo");
         }
 
@@ -225,13 +244,50 @@ public final class ApkProtectionDetector {
 
         // 17. Ijiami (爱加密)
         if (lower.contains("libexec.so") || lower.contains("libexecmain.so") || lower.contains("libijm_rom.so")
-                || lower.contains("assets/ijm_lib")) {
+                || lower.contains("libijmdataencryption.so")
+                || lower.contains("assets/ijm_lib") || lower.contains("assets/ijiami.dat")
+                || lower.contains("assets/ijiami.ajm")) {
             detected.add("Ijiami");
         }
 
         // 18. SafeDK (AppLovin Quality Shield)
         if (lower.contains("libsafedk.so")) {
             detected.add("SafeDK (AppLovin)");
+        }
+
+        // 19. DexProtector (Licel)
+        if (lower.contains("assets/dp.arm") || lower.contains("assets/dp.x86") || lower.contains("assets/dp.mp3")) {
+            detected.add("DexProtector");
+        }
+
+        // 20. Promon SHIELD
+        if (lower.contains("libshield.so") || lower.contains("assets/shield_config")) {
+            detected.add("Promon SHIELD");
+        }
+
+        // 21. AppSealing
+        if (lower.contains("libcovault-appsec.so") || lower.contains("assets/appsealing")) {
+            detected.add("AppSealing");
+        }
+
+        // 22. LIAPP (Lockin)
+        if (lower.contains("libliapp.so") || lower.contains("assets/liapp")) {
+            detected.add("LIAPP");
+        }
+
+        // 23. AppGuard (NHN)
+        if (lower.contains("libappguard.so") || lower.contains("assets/appguard")) {
+            detected.add("AppGuard");
+        }
+
+        // 24. KiwiSec (几维安全)
+        if (lower.contains("libkwscmm.so") || lower.contains("libkws.so") || lower.contains("assets/kiwi")) {
+            detected.add("KiwiSec");
+        }
+
+        // 25. APKProtect
+        if (lower.contains("libapkprotect2.so") || lower.contains("libapkprotect.so")) {
+            detected.add("APKProtect");
         }
     }
 }
