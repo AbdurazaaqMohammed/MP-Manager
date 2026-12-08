@@ -79,6 +79,7 @@ public final class ToolLauncher {
             case "frida_console" -> FridaConsoleActivity.class;
             case "command_shell" -> CommandShellActivity.class;
             case "app_ops" -> AppOpsActivity.class;
+            case "process_monitor" -> ProcessMonitorActivity.class;
             case "set_edit" -> SetEditActivity.class;
             case "web_preview_studio" -> WebPreviewStudioActivity.class;
             case "web_live_reload" -> LiveReloadActivity.class;

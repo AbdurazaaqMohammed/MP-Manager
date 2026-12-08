@@ -55,3 +55,9 @@ src.zip
 
 # Local emulator screenshots and UI dumps produced by theme verification.
 /outputs/
+
+# BEGIN oh-my-opencode-slim worktrees
+.slim/worktrees/
+.slim/worktrees.json
+# END oh-my-opencode-slim worktrees
+.slim/deepwork/
