@@ -39,13 +39,14 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.reflect.TypeToken;
@@ -56,6 +57,9 @@ import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
@@ -1769,13 +1773,18 @@ public class SidebarController {
     }
 
     private void showRenameBinnedItemDialog(RecycleBin.Entry entry, Runnable onUpdated) {
-        EditText input = new EditText(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextInputLayout nameField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.name), null, false);
+        EditText input = nameField.getEditText();
+        if (input == null) return;
         input.setText(entry.displayName());
         input.setSingleLine(true);
         input.setSelection(0, entry.displayName().lastIndexOf('.') > 0 ? entry.displayName().lastIndexOf('.') : entry.displayName().length());
-        new MaterialAlertDialogBuilder(activity)
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.rename)
-                .setView(input)
+                .setView(nameField)
                 .setPositiveButton(R.string.rename, (d, w) -> {
                     String newName = input.getText().toString().trim();
                     if (!newName.isEmpty() && !newName.equals(entry.displayName())) {
@@ -1787,20 +1796,22 @@ public class SidebarController {
                         }
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     public void showRecycleBinOptionsDialog() {
-        LinearLayout layout = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
+        int pad = UiButtons.dp(dialogContext, 16);
         layout.setPadding(pad, pad, pad, pad);
 
-        TextView modeLabel = new TextView(activity);
+        TextView modeLabel = new TextView(dialogContext);
         modeLabel.setText(activity.getString(R.string.recycle_bin));
         modeLabel.setTypeface(null, Typeface.BOLD);
-        modeLabel.setPadding(0, 0, 0, (int) (4 * activity.getResources().getDisplayMetrics().density));
+        AppFont.applyTo(modeLabel);
+        modeLabel.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 4));
         layout.addView(modeLabel);
 
         String[] modeChoices = {RecycleBin.MODE_ASK, RecycleBin.MODE_ALWAYS, RecycleBin.MODE_NEVER};
@@ -1813,11 +1824,14 @@ public class SidebarController {
         int checkedModeIdx = RecycleBin.MODE_ALWAYS.equals(currentMode) ? 1
                 : RecycleBin.MODE_NEVER.equals(currentMode) ? 2 : 0;
 
-        RadioGroup modeGroup = new RadioGroup(activity);
+        RadioGroup modeGroup = new RadioGroup(dialogContext);
         for (int i = 0; i < modeChoices.length; i++) {
-            RadioButton rb = new RadioButton(activity);
+            MaterialRadioButton rb = new MaterialRadioButton(dialogContext);
             rb.setText(modeLabels[i]);
             rb.setId(100 + i);
+            rb.setMinimumHeight(UiButtons.dp(dialogContext, 48));
+            rb.setUseMaterialThemeColors(true);
+            AppFont.applyTo(rb);
             if (i == checkedModeIdx) rb.setChecked(true);
             modeGroup.addView(rb);
         }
@@ -1829,10 +1843,11 @@ public class SidebarController {
         });
         layout.addView(modeGroup);
 
-        TextView retentionLabel = new TextView(activity);
+        TextView retentionLabel = new TextView(dialogContext);
         retentionLabel.setText(activity.getString(R.string.recycle_bin_retention));
         retentionLabel.setTypeface(null, Typeface.BOLD);
-        retentionLabel.setPadding(0, (int) (12 * activity.getResources().getDisplayMetrics().density), 0, (int) (4 * activity.getResources().getDisplayMetrics().density));
+        AppFont.applyTo(retentionLabel);
+        retentionLabel.setPadding(0, UiButtons.dp(dialogContext, 12), 0, UiButtons.dp(dialogContext, 4));
         layout.addView(retentionLabel);
 
         int[] dayOptions = {1, 7, 30, 0};
@@ -1851,11 +1866,14 @@ public class SidebarController {
             }
         }
 
-        RadioGroup retentionGroup = new RadioGroup(activity);
+        RadioGroup retentionGroup = new RadioGroup(dialogContext);
         for (int i = 0; i < dayOptions.length; i++) {
-            RadioButton rb = new RadioButton(activity);
+            MaterialRadioButton rb = new MaterialRadioButton(dialogContext);
             rb.setText(dayLabels[i]);
             rb.setId(200 + i);
+            rb.setMinimumHeight(UiButtons.dp(dialogContext, 48));
+            rb.setUseMaterialThemeColors(true);
+            AppFont.applyTo(rb);
             if (i == checkedDaysIdx) rb.setChecked(true);
             retentionGroup.addView(rb);
         }
@@ -1868,7 +1886,7 @@ public class SidebarController {
         layout.addView(retentionGroup);
 
         MaterialButton purgeBtn = UiButtons.create(
-                activity, R.string.recycle_bin_purge_expired, R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+                dialogContext, R.string.recycle_bin_purge_expired, R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
         UiButtons.applyErrorStyle(purgeBtn, false);
         purgeBtn.setOnClickListener(v -> {
             int purged = RecycleBin.purgeExpired(activity);
@@ -1876,13 +1894,14 @@ public class SidebarController {
         });
         LinearLayout.LayoutParams purgeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        purgeLp.topMargin = UiButtons.dp(activity, 8);
+        purgeLp.topMargin = UiButtons.dp(dialogContext, 8);
         layout.addView(purgeBtn, purgeLp);
 
-        new MaterialAlertDialogBuilder(activity)
+        ScrollView scroll = new ScrollView(dialogContext);
+        scroll.addView(layout);
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.recycle_bin_options)
-                .setView(layout)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null));
     }
 }

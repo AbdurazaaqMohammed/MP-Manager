@@ -2,6 +2,8 @@
 
 **Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B includes EditorSettingsActivity chrome/outlined search, MainSettingsActivity shared chrome and Dex SettingsActivity shared chrome/restored-fragment reuse; activity-monitor integration is blocked; Wave C includes SplitDialog's split/merge controls, CommandHelper's profile dropdowns/dialog controls and profile manager/add/edit/help/delete controls, EntryDialogs rename/restore/compress fields and themed delete/move checkbox content, BookmarksController add-group/height/edit/move/delete and add/batch copy-move target dialogs, FileSearchController find-in-files controls and regular/ZIP/content search-results filters, SidebarController pin-label dialog, CopyConflictDialog shared controls, sort and hidden-files dialog controls, multi-rename dialog context/actions, and ChecksumDialogs' outlined hash-verification field (2026-12-08); remaining settings screens, preference rows and file dialogs remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. Preference keys, storage formats and theme policy remain intact; CommandHelper also refreshes previews and clamps indices after profile management. See §8.4–8.42 for validation and scope; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
+Latest Wave C continuation: recycle-bin rename and options dialog controls in `SidebarController` (§8.43). Remaining migrations and runtime review stay open.
+
 ### First milestone boundary
 
 - **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
@@ -772,6 +774,14 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 15s`). Gradle deprecation warnings and javac deprecated-API notes were emitted. `git diff --check` passed (exit 0).
 - Scope limits: no device clipboard/verification flow, theme palette, RTL/large-font, tablet or TalkBack review was performed. Wave C remains partial.
 
+### 8.43 Recycle-bin rename and options shared controls (2026-12-08)
+
+- Migrated `SidebarController.showRenameBinnedItemDialog` and `showRecycleBinOptionsDialog` to builder-context content, shared outlined rename input, Material radio controls, app fonts and responsive shared dialog actions. Options now scroll so the seven 48dp radio rows and purge action can fit smaller windows.
+- Compatibility boundaries: retain rename prefill/base-name selection, trimmed nonempty/changed-name validation, rename feedback/update callbacks, mode values and retention-day indices, immediate preference writes on selection, and the explicit purge action. No recycle-bin storage or file-operation implementation changes are included.
+- Reviewed the settled source diff: changes are restricted to these two methods and necessary imports; persistence and operation callbacks remain unchanged. No focused instrumentation fixture for these dialogs exists, and no new test was added for this presentation slice.
+- **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 15s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-recycle-dialogs\compile.log`. Existing javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed.
+- Scope limits: no device rename/options/purge flow or screenshot review was performed. Runtime themes, other palettes, older APIs, RTL/large fonts, tablets and accessibility remain unverified for these dialogs; Wave C remains partial.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -832,3 +842,4 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 | 2026-12-08 | Continued Wave C with the regular search-results dialog's builder-context outlined filter field, retaining filtering, footer actions and result state behavior | Focused lite Java/instrumentation compile passed; device/theme/accessibility review remains pending (§8.40) |
 | 2026-12-08 | Continued Wave C with builder-context outlined filters in ZIP and content search-results dialogs; applied app font and themed subtitle roles while retaining search result behavior | Focused lite Java/instrumentation compile and `git diff --check` passed; runtime/theme/accessibility review remains pending (§8.41) |
 | 2026-12-08 | Continued Wave C with the checksum dialog's builder-context outlined hash-verification field, preserving paste, digest-map comparison and existing actions | Focused lite app/instrumentation Java compile and `git diff --check` passed; device/theme/accessibility review remains pending (§8.42) |
+| 2026-12-08 | Continued Wave C with recycle-bin rename and options dialog shared themed controls and responsive actions | Validation and scope limits recorded in §8.43; Wave C remains partial |
