@@ -91,6 +91,26 @@ public class ApkZipAlignTest {
         assertLocalNamesMatchCentralDirectory(apk);
     }
 
+    @Test
+    public void storedNativeLibGets16KbAligned() throws Exception {
+        Map<String, byte[]> payloads = new LinkedHashMap<>();
+        payloads.put("lib/arm64-v8a/libtest.so", bytes(4096, 6));
+        payloads.put("AndroidManifest.xml", bytes(100, 1));
+        payloads.put("resources.arsc", bytes(1000, 2));
+        File apk = writeTestApk(payloads, false);
+
+        String before = ApkZipAlignUtil.installIssue(apk);
+        assertNotNull("expected alignment complaint for .so, got null", before);
+        assertTrue("expected 16384-byte alignment complaint, got: " + before, before.contains("16384"));
+
+        assertTrue(ApkZipAlignUtil.ensureInstallable(apk));
+        assertNull(ApkZipAlignUtil.installIssue(apk));
+        assertFalse(ApkZipAlignUtil.ensureInstallable(apk));
+        assertPayloads(apk, payloads);
+        assertMethod(apk, "lib/arm64-v8a/libtest.so", ZipEntry.STORED);
+        assertLocalNamesMatchCentralDirectory(apk);
+    }
+
     // ---------- helpers ----------
 
     private static byte[] bytes(int len, int seed) {
@@ -113,6 +133,7 @@ public class ApkZipAlignTest {
                 ZipEntry ze = new ZipEntry(name);
                 boolean store = name.equals("AndroidManifest.xml")
                         || name.equals("res/drawable/icon.png")
+                        || name.endsWith(".so")
                         || (name.equals("resources.arsc") && !deflateArsc);
                 if (store) {
                     ze.setMethod(ZipEntry.STORED);

@@ -43,9 +43,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import net.lingala.zip4j.ZipFile;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
-import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -148,6 +146,8 @@ public class SignatureKeyDialog {
         actv.setOnItemClickListener((p, v, pos, id) -> userPickedKey[0] = true);
 
         btnResetKey.setOnClickListener(v -> {
+            userPickedKey[0] = true;
+            userEditedPass[0] = true;
             prefs.edit().remove("keyPath").remove("keyPass").remove("useBiometrics").putBoolean("save_password", false).apply();
             pickedPath[0] = debugKeyPathHolder[0];
             if (debugKeyPathHolder[0] != null) actv.setText(debugKeyPathHolder[0], false);
@@ -184,7 +184,7 @@ public class SignatureKeyDialog {
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
 
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -291,7 +291,7 @@ public class SignatureKeyDialog {
                     boolean v4 = view4.isChecked();
                     boolean zipalign = cbZipalign.isChecked();
                     String signedByS = signedBy.getText().toString();
-                    prefs.edit().putBoolean("v1", v1).putBoolean("v2", v2).putBoolean("v3", v3).putBoolean("v4", v4).putBoolean("zipalign", zipalign).putString("signedBy", signedByS).apply();
+                    prefs.edit().putString("keyPath", selectedPath).putBoolean("v1", v1).putBoolean("v2", v2).putBoolean("v3", v3).putBoolean("v4", v4).putBoolean("zipalign", zipalign).putString("signedBy", signedByS).apply();
 
                     if(file != null) {
                         ProgressManager pm = new ProgressManager(activity, true).show();
@@ -302,6 +302,7 @@ public class SignatureKeyDialog {
                                 public void onAuthenticationError(int errorCode,
                                                                   @NonNull CharSequence errString) {
                                     super.onAuthenticationError(errorCode, errString);
+                                    pm.dismiss();
                                     Extensions.showMessage(activity, activity.getString(R.string.sig_auth_error, errString));
                                 }
 
@@ -317,7 +318,7 @@ public class SignatureKeyDialog {
                                                     storedPass, v1, v2, v3, v4, signedByS, zipalign);
                                             File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                                             String sigFileName = file.getName();
-                                            File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
+                                            File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
                                             if (isSplitApk) try (ArchiveFile archiveFile = new ArchiveFile(file)) {
                                                 for (InputSource inputSource : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
                                                     pm.setText(activity.getString(R.string.signing_, inputSource.getAlias()));
@@ -367,7 +368,7 @@ public class SignatureKeyDialog {
                                         resolvedPassword, v1, v2, v3, v4, signedByS, zipalign);
                                 File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                                 String sigFileName = file.getName();
-                                File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
+                                File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
                                 if (isSplitApk) try (ArchiveFile archiveFile = new ArchiveFile(file)) {
                                     for (InputSource inputSource : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
                                         pm.setText(activity.getString(R.string.signing_, inputSource.getAlias()));
@@ -407,15 +408,22 @@ public class SignatureKeyDialog {
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {
                 @Override
                 public void onKeyGenerated(KeyStoreMakerDialog.KeyParam keyParam) {
-                    String keyPath = keyParam.keyPath;
-                    String jksPath = keyParam.jksPath;
-                    File pk8 = new File(keyPath);
-                    File jks = new File(jksPath);
-                    String path;
-                    if(!pk8.exists()) path = jksPath;
-                    else if(!jks.exists()) path = keyPath;
-                    else if (pk8.lastModified() < jks.lastModified()) path = jksPath;
-                    else path = keyPath;
+                    String path = null;
+                    long newest = -1L;
+                    String[] candidates = {
+                            keyParam.generateBks ? keyParam.bksPath : null,
+                            keyParam.generateJks ? keyParam.jksPath : null,
+                            keyParam.generatePk8 ? keyParam.keyPath : null
+                    };
+                    for (String c : candidates) {
+                        if (c == null) continue;
+                        File f = new File(c);
+                        if (f.exists() && f.lastModified() >= newest) {
+                            newest = f.lastModified();
+                            path = c;
+                        }
+                    }
+                    if (path == null) return;
                     actv.setText(path);
                     prefs.edit().putString("keyPath", path).apply();
                     Extensions.showMessage(activity, activity.getString(R.string.sig_keys_generated, path));
@@ -552,7 +560,7 @@ public class SignatureKeyDialog {
             properties.root = new File(keysDir.getPath());
             properties.offset = new File(keysDir.getPath());
             properties.preferenceKey = "signature";
-            properties.extensions = new String[]{"jks", "keystore", "p12", "pfx", "pk8", "pem"};
+            properties.extensions = new String[]{"jks", "bks", "keystore", "p12", "pfx", "pk8", "pem"};
 
             FilePickerDialog fpd = new FilePickerDialog(activity, properties);
             fpd.setDialogSelectionListener(files -> {
@@ -636,7 +644,7 @@ public class SignatureKeyDialog {
         File[] files = dir.listFiles();
         if (files == null) return out;
 
-        List<String> exts = Arrays.asList("jks", "keystore", "p12", "pfx");
+        List<String> exts = Arrays.asList("jks", "bks", "keystore", "p12", "pfx", "pk8", "pem");
         for (File f : files) {
             if (f == null || !f.isFile()) continue;
             String name = f.getName().toLowerCase();
@@ -662,22 +670,6 @@ public class SignatureKeyDialog {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        try {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("PKCS12");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            }
-        } catch (Exception e) {
-            try (InputStream is = new FileInputStream(keyFile)) {
-                KeyStore ks = KeyStore.getInstance("JKS");
-                ks.load(is, password.toCharArray());
-                ks.aliases().nextElement();
-                return true;
-            } catch (Exception e2) {
-                return false;
-            }
-        }
+        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
     }
 }

@@ -326,18 +326,15 @@ public class RenameUtil {
      */
     private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath,
                                          boolean pane1, boolean sign) {
-        if (!sign) {
-            executeRenameZip(context, plans, currentZipPath, pane1, (Runnable) null);
-            return;
-        }
         final File zipFile = ((ZipEntryInfo) plans.get(0).item).getZipFile();
-        if (zipFile == null || !ApkIconHelper.isApkArchiveName(zipFile.getName())) {
-            executeRenameZip(context, plans, currentZipPath, pane1, (Runnable) null);
+        final Runnable afterRename = () -> context.offerOuterUpdate(zipFile, pane1);
+        if (!sign || zipFile == null || !ApkIconHelper.isApkArchiveName(zipFile.getName())) {
+            executeRenameZip(context, plans, currentZipPath, pane1, afterRename);
             return;
         }
         SignWrapper.requireAuth(context, sw ->
                 executeRenameZip(context, plans, currentZipPath, pane1, () ->
-                        signArchiveAfterEdit(context, zipFile, sw, currentZipPath, pane1, null)));
+                        signArchiveAfterEdit(context, zipFile, sw, currentZipPath, pane1, afterRename)));
     }
 
     /**

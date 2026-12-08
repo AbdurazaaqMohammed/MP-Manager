@@ -30,9 +30,8 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.snackbar.Snackbar;
-
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.ratul.topactivity.App;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.utils.DatabaseUtil;
@@ -85,6 +84,6 @@ public final class ActivityExtensions {
     }
 
     public static void showMessage(AppCompatActivity activity, @StringRes int message) {
-        Snackbar.make(activity.getWindow().getDecorView().getRootView(), message, Snackbar.LENGTH_SHORT).show();
+        MpFeedback.show(activity, activity.getText(message), null);
     }
 }
