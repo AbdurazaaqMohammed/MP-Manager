@@ -81,15 +81,15 @@ public final class ApkProtectionDetector {
 
     public static Result detect(ApkModule module) {
         if (module == null) return new Result(Collections.emptyList());
-        Set<String> detected = new LinkedHashSet<>();
+        List<String> paths = new ArrayList<>();
         try {
             Iterator<InputSource> it = module.getZipEntryMap().iterator();
             while (it.hasNext()) {
                 InputSource is = it.next();
-                if (is != null) checkEntryPath(is.getName(), detected);
+                if (is != null) paths.add(is.getName());
             }
         } catch (Throwable ignored) {}
-        return new Result(new ArrayList<>(detected));
+        return detectFromEntryPaths(paths);
     }
 
     public static Result detect(ApkBundle bundle) {
