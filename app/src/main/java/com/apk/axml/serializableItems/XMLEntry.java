@@ -87,6 +87,10 @@ public class XMLEntry implements Serializable {
         return mEndTag;
     }
 
+    public void setEndTag(String endTag) {
+        mEndTag = endTag;
+    }
+
     public void setValue(String value) {
         mValue = value;
     }

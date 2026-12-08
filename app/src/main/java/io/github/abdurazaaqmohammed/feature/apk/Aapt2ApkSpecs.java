@@ -198,7 +198,7 @@ final class Aapt2ApkSpecs {
         final Set<String> abis;
 
         Specs(Collection<String> densities, Collection<String> languages, Collection<String> abis) {
-            this.densities = sorted(densities);
+            this.densities = Collections.unmodifiableSet(new LinkedHashSet<>(densities));
             this.languages = sorted(languages);
             this.abis = sorted(abis);
         }

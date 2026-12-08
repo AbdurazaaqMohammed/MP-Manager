@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dead_man_protection_title">DFRoot / Dead Man Protection</string>
+    <string name="dead_man_protection_desc">Intercepts high-risk shell commands, mount remounts, raw writes to /dev/block/, and destructive modifications on system partitions with a 5-second safety countdown.</string>
+    <string name="dead_man_protection_toggle">Enable Dead Man system guard</string>
+    <string name="dead_man_script_audit_toggle">Audit shell commands and scripts</string>
+    <string name="dead_man_rules_button">Protected Rules</string>
+    <string name="dead_man_rules_title">Protected Partitions &amp; Command Rules</string>
+    <string name="dead_man_rules_heading">Guarded Partitions, Paths &amp; Shell Patterns</string>
+    <string name="dead_man_title">Dead Man Safety Warning</string>
+    <string name="dead_man_title_critical">DFRoot Critical System Guard</string>
+    <string name="dead_man_critical_banner">CRITICAL: Modifying protected system partitions or raw block devices can brick your device (DFRoot / DirtyFlag guard).</string>
+    <string name="dead_man_countdown_hint">Wait %1$d seconds to review the target paths and risks before confirming.</string>
+    <string name="dead_man_wait_seconds">Wait (%1$ds)</string>
+    <string name="dead_man_proceed">Proceed Anyway</string>
+    <string name="dead_man_disable_warning_summary">Disabling Dead Man / DFRoot protection removes pre-execution safety countdowns.</string>
+    <string name="dead_man_disable_warning_reason">High-risk mount remounts, /dev/block/ writes, and destructive system commands will run without a 5-second safety gate.</string>
+    <string name="dead_man_disable_confirm">Disable Guard</string>
+    <string name="dead_man_status_enabled_dfroot">Active — DFRoot warning: locked/verified boot with root detected</string>
+    <string name="dead_man_status_enabled">Active — system partitions and shell scripts are protected</string>
+    <string name="dead_man_status_disabled">Disabled — critical operations will not show countdown warnings</string>
+</resources>

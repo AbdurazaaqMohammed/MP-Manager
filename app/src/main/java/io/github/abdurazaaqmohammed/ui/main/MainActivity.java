@@ -1246,6 +1246,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 // Edge-swipe opens bypass openSidebarDrawer(): ensure data here too.
                 try {
+                    sidebar.updateMinimizedProcessesVisibility();
                     ensureSidebarReady();
                 } catch (Exception ignored) {
                 }
@@ -1465,14 +1466,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             if (SafFs.isSaf(ogFolder)) {
                                 success = SafFs.createDirectory((SafFile) ogFolder, name);
                             } else {
-                                File newDir = new File(ogFolder, name);
-                                success = newDir.mkdir() || mkdirViaRoot(ogFolder, name);
-                                if (!success) {
-                                    Extensions.showMessage(MainActivity.this,
-                                            rss.getString(R.string.failed_to_create_folder, name),
-                                            FileUtils.describeWriteProblem(this, newDir));
-                                    return;
-                                }
+                                createLocalEntry(ogFolder, name, true, isPane1);
+                                return;
                             }
                             if (success) {
                                 highlightAndFocusItem(isPane1, name);
@@ -1492,20 +1487,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             if (SafFs.isSaf(ogFolder)) {
                                 success = SafFs.createFile((SafFile) ogFolder, name, null);
                             } else {
-                                File newFile = new File(ogFolder, name);
-                                success = false;
-                                try {
-                                    success = FileUtils.createNewFile(newFile);
-                                } catch (IOException ignored) {}
-                                if (!success) {
-                                    success = touchViaRoot(ogFolder, name);
-                                }
-                                if (!success) {
-                                    Extensions.showMessage(MainActivity.this,
-                                            rss.getString(R.string.failed_to_create_file, name),
-                                            FileUtils.describeWriteProblem(this, newFile));
-                                    return;
-                                }
+                                createLocalEntry(ogFolder, name, false, isPane1);
+                                return;
                             }
                             if (success) {
                                 highlightAndFocusItem(isPane1, name);
@@ -3171,6 +3154,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    private void createLocalEntry(File parent, String name, boolean directory, boolean pane1) {
+        File target = new File(parent, name);
+        io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog.confirmFileOp(this,
+                io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
+                target.getAbsolutePath(), PrivilegeManager.Files.fileOpsOn(this), () -> {
+                    boolean success = false;
+                    if (directory) success = target.mkdir() || mkdirViaRoot(parent, name);
+                    else {
+                        try { success = FileUtils.createNewFile(target); } catch (IOException ignored) { }
+                        if (!success) success = touchViaRoot(parent, name);
+                    }
+                    if (success) highlightAndFocusItem(pane1, name);
+                    else Extensions.showMessage(this,
+                            rss.getString(directory ? R.string.failed_to_create_folder : R.string.failed_to_create_file, name),
+                            FileUtils.describeWriteProblem(this, target));
+                });
+    }
+
     private boolean mkdirViaRoot(File parent, String name) {
         try {
             if (name == null || name.isEmpty() || name.contains("/") || name.contains("\0")) return false;
@@ -4638,6 +4639,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Right (more-options) drawer; rows are built by RightMenuController. */
     public void refreshRightMenuDrawer() {
         rightMenu.build();
+    }
+
+    /** Refreshes minimized process entry placement/display across both drawers. */
+    public void refreshMinimizedProcessesUi() {
+        refreshRightMenuDrawer();
+        sidebar.updateMinimizedProcessesVisibility();
     }
 
     private void startBatteryMonitor() {

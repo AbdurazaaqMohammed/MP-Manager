@@ -42,30 +42,33 @@ final class NativeCopyProcess {
         AtomicLong pid = new AtomicLong(-1L);
         AtomicBoolean finished = new AtomicBoolean();
         Thread watcher = control == null ? null : new Thread(() -> {
-            boolean paused = false;
-            boolean cancellationSent = false;
-            while (!finished.get() && NativeProcess.isAlive(process)) {
-                long nativePid = pid.get();
-                if (nativePid > 0) {
-                    if (control.isCancelled() && !cancellationSent) {
-                        // Killing only the su client leaves the root copy running.
-                        signal(signals, "kill -CONT " + nativePid + " 2>/dev/null; kill -TERM "
-                                + nativePid + " 2>/dev/null");
-                        cancellationSent = true;
-                    } else if (!cancellationSent && control.isPaused() != paused) {
-                        paused = control.isPaused();
-                        signal(signals, "kill -" + (paused ? "STOP " : "CONT ")
-                                + nativePid + " 2>/dev/null");
+            try {
+                boolean paused = false;
+                boolean cancellationSent = false;
+                while (!finished.get() && NativeProcess.isAlive(process)) {
+                    long nativePid = pid.get();
+                    if (nativePid > 0) {
+                        if (control.isCancelled() && !cancellationSent) {
+                            // Killing only the su client leaves the root copy running.
+                            signal(signals, "kill -CONT " + nativePid + " 2>/dev/null; kill -TERM "
+                                    + nativePid + " 2>/dev/null");
+                            cancellationSent = true;
+                        } else if (!cancellationSent && control.isPaused() != paused) {
+                            paused = control.isPaused();
+                            signal(signals, "kill -" + (paused ? "STOP " : "CONT ")
+                                    + nativePid + " 2>/dev/null");
+                        }
+                    } else if (control.isCancelled()) {
+                        // No root pid yet: su may still be waiting for permission.
+                        process.destroy();
                     }
-                } else if (control.isCancelled()) {
-                    // No root pid yet: su may still be waiting for permission.
-                    process.destroy();
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
                 }
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    return;
-                }
+            } catch (Throwable ignored) {
             }
         }, "mpio-copy-control");
         if (watcher != null) {

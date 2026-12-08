@@ -97,6 +97,10 @@ public class DialogUtil {
             for (int id : buttonIds) {
                 Button btn = dialog.getButton(id);
                 if (btn != null && btn.getVisibility() == View.VISIBLE) {
+                    // Dialog styles may use a smaller visual button; retain its
+                    // insets while providing the standard minimum touch target.
+                    btn.setMinHeight(Math.max(btn.getMinHeight(), dp(context, 48)));
+                    btn.setMinimumHeight(Math.max(btn.getMinimumHeight(), dp(context, 48)));
                     visibleButtons.add(btn);
                 }
             }
@@ -107,7 +111,7 @@ public class DialogUtil {
             int sideMargin = count >= 3 ? dp(context, 2) : dp(context, 4);
             int marginGap = sideMargin * 2;
             int totalNeeded = 0;
-            int minBtnW = dp(context, 36);
+            int minBtnW = dp(context, 48);
             for (int i = 0; i < count; i++) {
                 Button btn = visibleButtons.get(i);
                 CharSequence txt = btn.getText();
@@ -140,8 +144,8 @@ public class DialogUtil {
                     btn.setMaxLines(1);
                     btn.setEllipsize(TextUtils.TruncateAt.END);
                     btn.setPadding(sidePad, btn.getPaddingTop(), sidePad, btn.getPaddingBottom());
-                    btn.setMinWidth(0);
-                    btn.setMinimumWidth(0);
+                    btn.setMinWidth(minBtnW);
+                    btn.setMinimumWidth(minBtnW);
                     ViewGroup.LayoutParams lp = btn.getLayoutParams();
                     if (lp instanceof LinearLayout.LayoutParams llp) {
                         llp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -160,8 +164,8 @@ public class DialogUtil {
                     btn.setMaxLines(2);
                     btn.setEllipsize(TextUtils.TruncateAt.END);
                     btn.setPadding(dp(context, 14), btn.getPaddingTop(), dp(context, 14), btn.getPaddingBottom());
-                    btn.setMinWidth(0);
-                    btn.setMinimumWidth(0);
+                    btn.setMinWidth(minBtnW);
+                    btn.setMinimumWidth(minBtnW);
                     ViewGroup.LayoutParams lp = btn.getLayoutParams();
                     if (lp instanceof LinearLayout.LayoutParams llp) {
                         llp.width = ViewGroup.LayoutParams.WRAP_CONTENT;

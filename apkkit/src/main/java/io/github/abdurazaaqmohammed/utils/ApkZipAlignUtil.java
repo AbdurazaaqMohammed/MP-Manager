@@ -54,11 +54,11 @@ public final class ApkZipAlignUtil {
     private static int alignFor(String name, int method) {
         if (name.equals("resources.arsc")) return ALIGN_RES_ARSC;
         // Xposed-patcher engines embed their native libs under assets/ and mmap
-        // them straight out of the APK (base.apk!/...), which needs 4096-aligned
-        // stored entries — same requirement as lib/*.so.
-        if (method == 0 && name.startsWith("lib/") && name.endsWith(".so")) return 4096;
-        if (method == 0 && name.startsWith("assets/") && name.endsWith(".so")) return 4096;
-        if (method == 0 && name.startsWith("assets/") && name.endsWith("/origin.apk")) return 4096;
+        // them straight out of the APK (base.apk!/...), which needs 16384-aligned
+        // stored entries on Android 15+ 16KB-page devices (also satisfies 4KB devices).
+        if (method == 0 && name.startsWith("lib/") && name.endsWith(".so")) return 16384;
+        if (method == 0 && name.startsWith("assets/") && name.endsWith(".so")) return 16384;
+        if (method == 0 && name.startsWith("assets/") && name.endsWith("/origin.apk")) return 16384;
         return 0;
     }
 
