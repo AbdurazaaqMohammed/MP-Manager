@@ -54,6 +54,20 @@ public final class AppFont {
         sLoadedPath = null;
     }
 
+    /**
+     * Applies the active app font to a TextView created in Java (the inflater
+     * Factory2 only covers inflated views). Existing bold/italic styles are
+     * preserved, matching the factory path.
+     */
+    public static void applyTo(TextView view) {
+        if (view == null) return;
+        Typeface font = typeface(view.getContext());
+        if (font == null) return;
+        Typeface old = view.getTypeface();
+        int style = old != null ? old.getStyle() : Typeface.NORMAL;
+        view.setTypeface(Typeface.create(font, style));
+    }
+
     /** Active font, or null when the system default should be used. */
     public static Typeface typeface(Context context) {
         String path = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_KEY, "");

@@ -489,7 +489,7 @@ public final class MinimizedEditors {
 
     private static void refreshMainDrawer(Activity activity) {
         if (activity instanceof MainActivity main) {
-            main.refreshRightMenuDrawer();
+            main.refreshMinimizedProcessesUi();
         }
     }
 

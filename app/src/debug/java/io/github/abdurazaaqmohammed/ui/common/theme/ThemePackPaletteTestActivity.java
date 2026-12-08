@@ -18,6 +18,17 @@ import androidx.appcompat.app.AppCompatActivity;
 public class ThemePackPaletteTestActivity extends AppCompatActivity {
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        try {
+            getDelegate().setLocalNightMode(
+                    ThemeRegistry.modeFor(base, ThemeRegistry.appliedBaseId(base)));
+        } catch (Exception ignored) {
+            // Match BaseActivity's defensive external-plugin handling.
+        }
+        super.attachBaseContext(base);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Theme must be set before super.onCreate so inflation uses it.
         ThemeRegistry.applySaved(this);

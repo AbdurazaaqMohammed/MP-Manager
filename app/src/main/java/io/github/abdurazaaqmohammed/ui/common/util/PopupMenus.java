@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
+import android.os.Build;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
@@ -12,6 +14,7 @@ import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.view.menu.ActionMenuItemView;
 import androidx.appcompat.view.menu.MenuPopupHelper;
 import androidx.appcompat.widget.ActionMenuView;
@@ -19,8 +22,10 @@ import androidx.appcompat.widget.Toolbar;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
  * PopupMenu and Toolbar overflow helpers. Extracted from MainActivity.forceShowIcons.
@@ -30,7 +35,32 @@ public final class PopupMenus {
     private PopupMenus() {
     }
 
+    /**
+     * Shows an anchored menu using the anchor's applied theme and the shared popup overlay.
+     * Populate the menu before showing so icons can use the existing on-surface tint policy.
+     * The returned popup retains normal dismissal and drag-to-open APIs; toolbar hooks are separate.
+     */
+    @NonNull
+    public static androidx.appcompat.widget.PopupMenu show(
+            @NonNull View anchor, @NonNull Consumer<Menu> populate,
+            @NonNull androidx.appcompat.widget.PopupMenu.OnMenuItemClickListener onItemClick) {
+        ContextThemeWrapper context = new ContextThemeWrapper(anchor.getContext(),
+                R.style.AppTheme_PopupOverlay);
+        androidx.appcompat.widget.PopupMenu popup =
+                new androidx.appcompat.widget.PopupMenu(context, anchor);
+        populate.accept(popup.getMenu());
+        ThemeRegistry.tintMenuIcons(context, popup.getMenu());
+        popup.setForceShowIcon(true);
+        popup.setOnMenuItemClickListener(onItemClick);
+        popup.show();
+        return popup;
+    }
+
     public static void forceShowIcons(PopupMenu popupMenu) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            popupMenu.setForceShowIcon(true);
+            return;
+        }
         try {
             Field field = popupMenu.getClass().getDeclaredField("mPopup");
             field.setAccessible(true);

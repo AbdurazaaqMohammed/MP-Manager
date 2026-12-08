@@ -4,6 +4,8 @@ import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -558,19 +560,22 @@ public class FilePropertiesDialog {
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                             if (checkedItem[0] >= 0 && checkedItem[0] < ownerList.size()) {
                                 String selectedOwner = ownerList.get(checkedItem[0]);
-                                AppExecutors.io().execute(() -> {
-                                    try {
-                                        PrivilegeManager.Root.executeFs(context,
-                                                "chown " + selectedOwner + " " + ShellQuote.escapeShellArg(file.getAbsolutePath()), 30);
-                                        PrivilegeManager.Root.invalidateListCache(context);
-                                        context.handler.post(() -> {
-                                            if (ownerView != null) ownerView.setText(selectedOwner);
-                                            Extensions.showMessage(context, R.string.owner_updated);
-                                        });
-                                    } catch (Exception e) {
-                                        context.handler.post(() -> new ErrorUtil(context).showError(e));
-                                    }
-                                });
+                                DeadManWarningDialog.confirmFileOp(context,
+                                        DeadManProtectionManager.OperationType.PERMISSIONS_OR_OWNER,
+                                        file.getAbsolutePath(), true,
+                                        () -> AppExecutors.io().execute(() -> {
+                                            try {
+                                                PrivilegeManager.Root.executeFs(context,
+                                                        "chown " + selectedOwner + " " + ShellQuote.escapeShellArg(file.getAbsolutePath()), 30);
+                                                PrivilegeManager.Root.invalidateListCache(context);
+                                                context.handler.post(() -> {
+                                                    if (ownerView != null) ownerView.setText(selectedOwner);
+                                                    Extensions.showMessage(context, R.string.owner_updated);
+                                                });
+                                            } catch (Exception e) {
+                                                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                            }
+                                        }));
                             }
                         })
                         .create();
@@ -600,20 +605,23 @@ public class FilePropertiesDialog {
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     if (!editor.isReady()) return;
                     String permsStr = String.valueOf(editor.getNumericValue());
-                    AppExecutors.io().execute(() -> {
-                        try {
-                            PrivilegeManager.Root.chmodFs(context, file.getAbsolutePath(), permsStr);
-                            PrivilegeManager.Root.invalidateListCache(context);
-                            String updatedSymbolic = PermissionsEditorHelper.numericToSymbolic(permsStr);
-                            final String newDisplay = updatedSymbolic + " (" + permsStr + ")";
-                            context.handler.post(() -> {
-                                if (permView != null) permView.setText(newDisplay);
-                                Extensions.showMessage(context, R.string.permissions_updated);
-                            });
-                        } catch (Exception e) {
-                            context.handler.post(() -> new ErrorUtil(context).showError(e));
-                        }
-                    });
+                    DeadManWarningDialog.confirmFileOp(context,
+                            DeadManProtectionManager.OperationType.PERMISSIONS_OR_OWNER,
+                            file.getAbsolutePath(), true,
+                            () -> AppExecutors.io().execute(() -> {
+                                try {
+                                    PrivilegeManager.Root.chmodFs(context, file.getAbsolutePath(), permsStr);
+                                    PrivilegeManager.Root.invalidateListCache(context);
+                                    String updatedSymbolic = PermissionsEditorHelper.numericToSymbolic(permsStr);
+                                    final String newDisplay = updatedSymbolic + " (" + permsStr + ")";
+                                    context.handler.post(() -> {
+                                        if (permView != null) permView.setText(newDisplay);
+                                        Extensions.showMessage(context, R.string.permissions_updated);
+                                    });
+                                } catch (Exception e) {
+                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                }
+                            }));
                 })
                 .create();
         dialogUtil.styleAlertDialog(permDialog);
