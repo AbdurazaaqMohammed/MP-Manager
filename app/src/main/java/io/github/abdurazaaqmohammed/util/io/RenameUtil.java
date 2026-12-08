@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.files.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 
@@ -123,6 +124,13 @@ public class RenameUtil {
             root.addView(signRow);
         }
 
+        final MaterialCheckBox naturalSortCheck = new MaterialCheckBox(context);
+        naturalSortCheck.setText(R.string.batch_rename_natural_sort);
+        naturalSortCheck.setChecked(false);
+        if (view instanceof ViewGroup && ((ViewGroup) view).getChildAt(0) instanceof ViewGroup) {
+            ((ViewGroup) ((ViewGroup) view).getChildAt(0)).addView(naturalSortCheck);
+        }
+
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context).setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -130,12 +138,20 @@ public class RenameUtil {
                 .setPositiveButton(R.string.rename, null);
         AlertDialog dialog = builder.show();
 
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> showRenamePreview(context, items,
-                patternInput.getText().toString(), findInput.getText().toString(),
-                replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> executeRename(context, buildRenamePlan(items,
-                patternInput.getText().toString(), findInput.getText().toString(),
-                replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            List<Object> ordered = naturalSortCheck.isChecked()
+                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
+            showRenamePreview(context, ordered,
+                    patternInput.getText().toString(), findInput.getText().toString(),
+                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]);
+        });
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            List<Object> ordered = naturalSortCheck.isChecked()
+                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
+            executeRename(context, buildRenamePlan(ordered,
+                    patternInput.getText().toString(), findInput.getText().toString(),
+                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]);
+        });
     }
 
     private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign) {
