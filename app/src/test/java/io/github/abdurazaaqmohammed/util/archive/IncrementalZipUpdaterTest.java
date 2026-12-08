@@ -13,6 +13,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -107,6 +108,50 @@ public class IncrementalZipUpdaterTest {
             assertEquals(stored.getSize(), stored.getCompressedSize());
         }
         assertTrue(!replacement.exists() || replacement.isFile()); // source file is never deleted
+    }
+
+    @Test
+    public void detectsZip64ExtraFields() {
+        // ZIP64 extended information (0x0001), 16 bytes of placeholder data.
+        byte[] zip64 = new byte[20];
+        zip64[0] = 0x01;
+        zip64[2] = 16;
+        assertTrue(IncrementalZipUpdater.containsZip64Extra(zip64));
+
+        // UT extended timestamp (0x5455) only.
+        byte[] ut = new byte[]{0x55, 0x54, 5, 0, 1, 2, 3, 4, 5};
+        assertTrue(!IncrementalZipUpdater.containsZip64Extra(ut));
+        assertTrue(!IncrementalZipUpdater.containsZip64Extra(new byte[0]));
+        assertTrue(!IncrementalZipUpdater.containsZip64Extra(new byte[]{0x01, 0x00}));
+    }
+
+    @Test
+    public void preservesLocalHeaderExtraWhenCopyingUntouchedEntries() throws Exception {
+        File src = tempFolder.newFile("extra.zip");
+        byte[] localExtra = new byte[]{0x55, 0x54, 5, 0, 1, 2, 3, 4, 5}; // UT field
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(src))) {
+            ZipEntry kept = new ZipEntry("keep.txt");
+            kept.setExtra(localExtra);
+            zos.putNextEntry(kept);
+            zos.write("keep-me".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("change.txt"));
+            zos.write("v1".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+
+        new IncrementalZipUpdater(src)
+                .addOrReplace("change.txt", "v2".getBytes(StandardCharsets.UTF_8), true)
+                .commitTo(src);
+
+        IncrementalZipUpdater.ZipEntryRecord kept =
+                new IncrementalZipUpdater(src).getExistingEntries().get("keep.txt");
+        assertNotNull(kept);
+        assertArrayEquals(localExtra, kept.localExtra);
+        try (ZipFile updated = new ZipFile(src)) {
+            assertEquals("keep-me", readEntry(updated, updated.getEntry("keep.txt")));
+            assertEquals("v2", readEntry(updated, updated.getEntry("change.txt")));
+        }
     }
 
     private static String readEntry(ZipFile zf, ZipEntry e) throws Exception {

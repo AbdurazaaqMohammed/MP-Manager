@@ -53,7 +53,14 @@ public final class IncrementalZipUpdater {
         public final long externalAttrs;
         public final long localHeaderOffset;
         public final long dataOffset;
+        /** Central-directory extra field. */
         @NonNull public final byte[] extra;
+        /**
+         * Local-header extra field of the source entry. Kept separately because
+         * writers (zipalign) store alignment padding only here; rebuilding the
+         * local header from the central-directory extra would drop it.
+         */
+        @NonNull public final byte[] localExtra;
         @NonNull public final byte[] comment;
 
         ZipEntryRecord(@NonNull String name,
@@ -71,6 +78,7 @@ public final class IncrementalZipUpdater {
                        long localHeaderOffset,
                        long dataOffset,
                        @NonNull byte[] extra,
+                       @NonNull byte[] localExtra,
                        @NonNull byte[] comment) {
             this.name = name;
             this.versionMadeBy = versionMadeBy;
@@ -87,6 +95,7 @@ public final class IncrementalZipUpdater {
             this.localHeaderOffset = localHeaderOffset;
             this.dataOffset = dataOffset;
             this.extra = extra;
+            this.localExtra = localExtra;
             this.comment = comment;
         }
     }
@@ -269,8 +278,25 @@ public final class IncrementalZipUpdater {
             if (rec.method != 0 && rec.method != 8) return false;
             if (rec.compressedSize == 0xFFFFFFFFL || rec.uncompressedSize == 0xFFFFFFFFL
                     || rec.localHeaderOffset == 0xFFFFFFFFL) return false;
+            // A ZIP64 central extra also carries the local-header offset. That
+            // offset changes when the archive is rebuilt, and readers prefer
+            // the extra over the 32-bit field, so copying it verbatim would
+            // corrupt the entry. Let the caller fall back to a full rewrite.
+            if (containsZip64Extra(rec.extra)) return false;
         }
         return true;
+    }
+
+    /** True when an extra-field block contains a ZIP64 extended-information field (0x0001). */
+    static boolean containsZip64Extra(@NonNull byte[] extra) {
+        int offset = 0;
+        while (offset + 4 <= extra.length) {
+            int id = (extra[offset] & 0xFF) | ((extra[offset + 1] & 0xFF) << 8);
+            int size = (extra[offset + 2] & 0xFF) | ((extra[offset + 3] & 0xFF) << 8);
+            if (id == 0x0001) return true;
+            offset += 4 + size;
+        }
+        return false;
     }
 
     /**
@@ -302,7 +328,7 @@ public final class IncrementalZipUpdater {
                 int cleanFlags = rec.flags & ~0x0008; // strip data descriptor bit since LFH has exact sizes
                 byte[] lfh = buildLocalFileHeader(
                         rec.versionNeeded, cleanFlags, rec.method, rec.modTime, rec.modDate,
-                        rec.crc32, rec.compressedSize, rec.uncompressedSize, nameBytes, rec.extra);
+                        rec.crc32, rec.compressedSize, rec.uncompressedSize, nameBytes, rec.localExtra);
                 long newLocalOffset = cursor;
                 fos.write(lfh);
                 cursor += lfh.length;
@@ -323,7 +349,7 @@ public final class IncrementalZipUpdater {
                         rec.method, rec.modTime, rec.modDate, rec.crc32,
                         rec.compressedSize, rec.uncompressedSize, rec.internalAttrs,
                         rec.externalAttrs, newLocalOffset, newLocalOffset + lfh.length,
-                        rec.extra, rec.comment));
+                        rec.extra, rec.localExtra, rec.comment));
             }
 
             for (PendingWrite pw : replacements.values()) {
@@ -341,7 +367,7 @@ public final class IncrementalZipUpdater {
                 finalDirectory.add(new ZipEntryRecord(
                         pw.name, 20, 20, flags, pw.method, 0, 0x5421, pw.crc32,
                         pw.compressedSize, pw.uncompressedSize, 0, 0L,
-                        newLocalOffset, newLocalOffset + lfh.length, new byte[0], new byte[0]));
+                        newLocalOffset, newLocalOffset + lfh.length, new byte[0], new byte[0], new byte[0]));
             }
 
             long cdOffset = cursor;
@@ -471,11 +497,15 @@ public final class IncrementalZipUpdater {
                 int lfhExtraLen = lb.getShort() & 0xFFFF;
                 long dataOffset = lfhOffset + 30L + lfhNameLen + lfhExtraLen;
 
+                byte[] localExtraBytes = new byte[lfhExtraLen];
+                raf.seek(lfhOffset + 30L + lfhNameLen);
+                raf.readFully(localExtraBytes);
+
                 String name = new String(nameBytes, StandardCharsets.UTF_8);
                 existing.put(name, new ZipEntryRecord(
                         name, vMade, vNeed, flags, method, modTime, modDate,
                         crc, compSize, uncompSize, intAttrs, extAttrs,
-                        lfhOffset, dataOffset, extraBytes, commentBytes));
+                        lfhOffset, dataOffset, extraBytes, localExtraBytes, commentBytes));
             }
         }
     }
