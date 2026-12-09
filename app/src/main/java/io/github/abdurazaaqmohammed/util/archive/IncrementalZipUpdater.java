@@ -363,9 +363,7 @@ public final class IncrementalZipUpdater {
             }
             finalCount++;
         }
-        if (finalCount > 0xFFFF) {
-            throw new IOException("Too many ZIP entries for classic EOCD: " + finalCount);
-        }
+        validateClassicEntryCount(finalCount);
         for (ZipEntryRecord rec : existing.values()) {
             if (!deleted.contains(rec.name)
                     && renames.getOrDefault(rec.name, rec.name)
@@ -377,6 +375,18 @@ public final class IncrementalZipUpdater {
             if (pw.name.getBytes(StandardCharsets.UTF_8).length > 0xFFFF) {
                 throw new IOException("ZIP entry name too long: " + pw.name);
             }
+        }
+    }
+
+    /**
+     * Rejects entry counts that a classic EOCD cannot express. 0xFFFF is the
+     * ZIP64 sentinel in the EOCD entry-count fields, so 0xFFFE is the largest
+     * classic count — matching the {@code existing.size() > 0xFFFE} guard in
+     * {@link #isSupported()}.
+     */
+    static void validateClassicEntryCount(int finalCount) throws IOException {
+        if (finalCount >= 0xFFFF) {
+            throw new IOException("Too many ZIP entries for classic EOCD: " + finalCount);
         }
     }
 

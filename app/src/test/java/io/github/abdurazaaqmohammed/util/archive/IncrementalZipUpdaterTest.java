@@ -136,6 +136,52 @@ public class IncrementalZipUpdaterTest {
     }
 
     @Test
+    public void classicEocdEntryCountRejectsZip64Sentinel() throws Exception {
+        // 0xFFFE is the largest count a classic EOCD can express.
+        IncrementalZipUpdater.validateClassicEntryCount(0);
+        IncrementalZipUpdater.validateClassicEntryCount(0xFFFE);
+
+        // Exactly 0xFFFF would be written into the EOCD count fields, where
+        // readers treat it as the ZIP64 sentinel and look for a ZIP64 end
+        // record this writer never emits. It must be rejected, not only >.
+        try {
+            IncrementalZipUpdater.validateClassicEntryCount(0xFFFF);
+            fail("0xFFFF is the ZIP64 sentinel, not a valid classic entry count");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("65535"));
+        }
+        try {
+            IncrementalZipUpdater.validateClassicEntryCount(0x10000);
+            fail("counts above 0xFFFF must also be rejected");
+        } catch (IOException expected) {
+            // expected
+        }
+    }
+
+    @Test
+    public void commitRejectsExactly65535EntriesWithoutWritingOutput() throws Exception {
+        File src = tempFolder.newFile("empty.zip");
+        File target = new File(tempFolder.getRoot(), "too-many.zip");
+        assertFalse(target.exists());
+
+        // 65535 in-memory replacements against an empty source: no large
+        // fixture file is needed, and rejection must happen before any
+        // output is created so the caller can fall back untouched.
+        IncrementalZipUpdater updater = new IncrementalZipUpdater(src);
+        for (int i = 0; i < 0xFFFF; i++) {
+            updater.addOrReplace("e" + i + ".txt", new byte[0], false);
+        }
+        try {
+            updater.commitTo(target);
+            fail("commitTo must reject the exact ZIP64 sentinel count 65535");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("65535"));
+        }
+        assertFalse("no output may be written when the count is rejected", target.exists());
+        assertEquals(0L, src.length());
+    }
+
+    @Test
     public void preservesLocalHeaderExtraWhenCopyingUntouchedEntries() throws Exception {
         File src = tempFolder.newFile("extra.zip");
         // Generic extra field (0x1234): java.util.zip strips UT (0x5455) on write.
