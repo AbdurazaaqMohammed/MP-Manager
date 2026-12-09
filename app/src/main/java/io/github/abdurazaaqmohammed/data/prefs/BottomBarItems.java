@@ -84,6 +84,7 @@ public final class BottomBarItems {
             "properties",
             "bookmark",
             "pin_folder",
+            "batch_chmod",
             "check",
             "cmd",
             "hide",

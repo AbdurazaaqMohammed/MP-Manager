@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_chmod_chown_title">Batch Permissions (%1$d items)</string>
+    <string name="batch_chmod_mode">Octal mode (optional, e.g. 0755)</string>
+    <string name="batch_chown_owner">Owner[:Group] (optional, e.g. 0:0)</string>
+    <string name="batch_chown_owner_hint">0:0 or root:shell</string>
+    <string name="batch_ops_recursive">Apply recursively (-R)</string>
+    <string name="batch_ops_success">Operation completed</string>
+    <string name="batch_ops_failed">Operation failed: %1$s</string>
+    <string name="batch_permissions">Batch permissions</string>
+    <string name="batch_ops_nothing">Enter an octal mode or an owner to apply</string>
+</resources>
