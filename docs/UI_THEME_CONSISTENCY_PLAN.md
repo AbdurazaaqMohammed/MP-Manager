@@ -2,7 +2,7 @@
 
 **Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B includes EditorSettingsActivity chrome/outlined search, MainSettingsActivity shared chrome and Dex SettingsActivity shared chrome/restored-fragment reuse; activity-monitor integration is blocked; Wave C includes SplitDialog's split/merge controls, CommandHelper's profile dropdowns/dialog controls and profile manager/add/edit/help/delete controls, EntryDialogs rename/restore/compress fields and themed delete/move checkbox content, BookmarksController add-group/height/edit/move/delete and add/batch copy-move target dialogs, FileSearchController find-in-files controls and regular/ZIP/content search-results filters, SidebarController pin-label dialog, CopyConflictDialog shared controls, sort and hidden-files dialog controls, multi-rename dialog context/actions, and ChecksumDialogs' outlined hash-verification field (2026-12-08); remaining settings screens, preference rows and file dialogs remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. Preference keys, storage formats and theme policy remain intact; CommandHelper also refreshes previews and clamps indices after profile management. See §8.4–8.42 for validation and scope; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
-Latest Wave C continuation: the file-properties symlink create/edit dialogs adopt shared outlined fields and builder-context content (§8.47), following the date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
+Latest Wave C continuation: the file-properties owner chooser and MIME details dialogs adopt shared dialog construction and themed MIME content (§8.48), following the symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
 
 ### First milestone boundary
 
@@ -811,6 +811,13 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 11s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-symlink-dialogs-compile.log`. Javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0).
 - Scope limits: no focused symlink-dialog instrumentation fixture was found, and no test was added for this presentation slice. Existing path-guard unit tests cover filesystem eligibility, which this change does not touch. Runtime appearance, focus/IME, creation/editing flows, older APIs, other palettes, RTL/large fonts and accessibility review remain pending; Wave C remains partial.
 
+### 8.48 File-properties owner and MIME dialogs shared theme (2026-12-08)
+
+- Scope: `FilePropertiesDialog.showOwnerDialog` and `showMimeDialog` adopt shared dialog construction; MIME custom content uses the dialog builder context. Owner discovery, staged selection, guarded ownership changes and asynchronous MIME detection retain their existing contracts.
+- Reviewed the settled source diff: owner discovery/selection, confirmation and root-operation callbacks, clipboard behavior and asynchronous MIME updates remain unchanged. Removed the owner's redundant direct `show()` call because `DialogUtil.styleAlertDialog` already shows the dialog. A MIME-only row overload applies `AppFont` and `colorOnSurfaceVariant`/`colorOnSurface`; existing property-row helpers remain unchanged. No preference, ID or storage contracts changed.
+- **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 10s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-properties-owner-mime-compile.log`. Existing javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0). No tests were added or executed; existing file-permission rendering coverage exercises file-list rows rather than these dialogs.
+- Scope limits: device rendering, owner-change and MIME-detail interactions, light/dark/black palettes, older APIs, RTL/large fonts and accessibility review remain pending; Wave C remains partial.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -828,6 +835,7 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-08 | Continued Wave C with the file-properties owner chooser and MIME details dialogs | Scope and validation recorded in §8.48; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with the file-properties symlink create/edit dialogs' shared outlined fields and builder-context content | Focused app/instrumentation compile and `git diff --check` passed; device appearance and symlink-operation flows remain pending (§8.47) |
 | 2026-12-08 | Continued Wave C with the file-properties last-modified and date-taken editors' shared outlined fields and dialog-context content/pickers | Focused app/instrumentation compile and `git diff --check` passed; device date-editing and theme review remain pending (§8.46) |
 | 2026-12-06 | Static UI/theme audit of app module + pertinent modules, existing theme docs/tests, and foundation inventory | Completed; findings in sections 2-4 |
