@@ -2,7 +2,7 @@
 
 Persistent recovery reference for every active ticket. Update this file at the end of every work session and after every shipped stage.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-09 (T1–T3 and T5 shipped; T6 core stages shipped, PR #165)
 Current branch: `feat/re-elf-inspector` (branched from `main` @ `39ae6012`)
 Repo root: `C:\Users\WALTON\Documents\Default Project\repo`
 Upstream: https://github.com/AbdurazaaqMohammed/MP-Manager
@@ -16,10 +16,10 @@ Fork remote: `fork`
 |---|------|--------|-------------|
 | T1 | Hex Diff feature | DONE — shipped, device-verified | `feat/hex-diff` / PR #164 |
 | T2 | AXML editor / compare | DONE — shipped | PR #163 |
-| T3 | Database viewer/editor | DONE — shipped | PR #162 |
+| T3 | Database viewer/editor | DONE — shipped; runtime SQLCipher provisioning in head `14d8750a` | PR #162 |
 | T4 | MT Manager parity work (ongoing) | PAUSED — resume after T6 | per-feature branches |
-| T5 | FocusCode residual hardening | PENDING — after T6 | `C:\Users\WALTON\FocusCode-src` |
-| T6 | **Native Reverse Engineering module** | ACTIVE — top priority | `feat/re-elf-inspector` |
+| T5 | FocusCode residual hardening | DONE — audit rounds 1+2 applied and tested | `C:\Users\WALTON\FocusCode-src` |
+| T6 | **Native Reverse Engineering module** | CORE SHIPPED — stages 1–6 landed | `feat/re-elf-inspector` / PR #165 |
 
 Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has priority. Never touch the files/PRs of T1–T3 while working T6.
 
@@ -43,13 +43,44 @@ Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has prior
 - Known limitation: AXML result UI is VIP-gated on MT side; only observable through MCP tools. Not a blocker unless AXML work resumes.
 
 ### T3 — Database viewer (PR #162)
-- Commit `9dcc94f9`. MERGEABLE / CLEAN. Kept intact.
+- Original commit `9dcc94f9`; runtime SQLCipher work committed as `14d8750a` on `feat/sqlite-editor`, pushed to `fork`; PR #162 now points to it.
+- `libsqlcipher.so` removed from the APK via Gradle `jniLibs.excludes`; Java SQLCipher API stays bundled.
+- `SqlCipherLibraries` provisions the per-ABI library on first encrypted-database open:
+  - pinned HTTPS Maven Central AAR, SHA-256 on the AAR and each `.so`, ELF magic check, host allow-list;
+  - atomic install into app-private `files/runtime-libs/sqlcipher/4.21.0/<abi>/`, `chmod 0444`, `System.load(path)`;
+  - plain databases never trigger the downloader;
+  - progress dialog plus dependency-specific retry/cancel errors in `SqliteViewerActivity`; no silent failure.
+- APK `assembleFullDebug` (full): 93.98 MB → 88.01 MB. Verified `libsqlcipher.so` absent from the APK.
+- Behavioral doc: `docs/database-runtime-dependencies.md` (URLs, hashes, failure modes, cache layout).
+- Tests: database instrumentation package 0 failures in the normal run (2 guarded failure-path tests skipped); corrupt-AAR and offline-first-use tests pass when run individually; encrypted-DB UI smoke passed with `SQLCipher 4.21.0 loaded from .../files/runtime-libs/sqlcipher/4.21.0/x86_64/libsqlcipher.so`.
+- `:app:assembleFullDebug` green; JVM suite green apart from the pre-existing Windows-only symlink failure in `SftpServerIntegrationTest`, 3 skipped (baseline in §4).
+- PR #162 has no CI checks reported.
+
+### T5 — FocusCode residual hardening (DONE)
+- Rounds 1 and 2 applied per `C:\Users\WALTON\FocusCode-src\AUDIT-REPORT.md`; the final follow-up section is the last record.
+- Round 2 fixed the false `Public address: CHANGED` report: immutable `$initialIp` baseline, `Test-AddressChanged`/`Get-AddressChangeVerdict` (missing side = `unknown`, never a change), four independent stage lines (WARP, internet, public address, free usage), route-consistent `$finalIp` (direct-fallback trace no longer overwrites it), reconciliation guard (`network` outranks `limited` when connectivity is unverified).
+- `wv()` now returns `void 0` on timeout instead of the unchanged last address; `gv()` rejects `ip === previous`.
+- Verification: PS parser pass; `ps_tests.ps1` 31 checks; `summary_sim.ps1` 15/15; `js_wv_test.mjs` 4/4; `verify_patches.py` static anchors clean; asar repacked with identical file list and installed.
+- Caveats: no live end-to-end reset was run; the installed bundle loads only after FocusCode restarts. Original bundle preserved at `app.asar.orig`.
 
 ### T6 — Completed so far
 - Branch `feat/re-elf-inspector` created from `main` @ `39ae6012`.
 - Full codebase audit (see §4).
-- Initial OSS research pass (see `docs/reverse-engineering/RESEARCH_MATRIX.md`).
-- This memory file.
+- OSS research pass (see `docs/reverse-engineering/RESEARCH_MATRIX.md`).
+- Stage 1: ELF core extension (`feature/re/elf/`) — relocations, PLT/GOT, versions, JNI detection, demangling.
+- Stage 2: `NativeAnalyzer` function/block/xref analysis; Capstone 5.0.9 bridge (`c39ba13c`) with ARM/Thumb, AArch64, x86/x86-64, pure-Java fallback.
+- Stage 3: background analysis with progress/cancel, bounded sweeps, report model.
+- Stage 4: `NativeReActivity` nine-tab UI, function inspector dialog (`66c9eb81`), structural pseudocode, file hashes/entropy, go-to address, hex view.
+- Stage 5: pseudocode labeled disassembly-derived, never decompiler output.
+- Stage 6: `ARCHITECTURE.md`, `FEATURE_MATRIX.md`, `LICENSING.md`, `THIRD_PARTY_NOTICES`, Capstone license asset and pin (`37be8551`).
+- Device verification on `emulator-5554`: Capstone 5.0 decoder, 2,341 functions / 145,478 instructions on `libc.so`; function dialog, pseudocode and hex view work; RE unit tests 22/22 pass.
+- PR #165 updated, head `37be8551`.
+
+### T6 — Optional polish (not blocking merge)
+- ELF tab is list-based; no collapsible tree.
+- No landscape-specific pane layout.
+- No per-tab filter chips.
+- CFG rendering and real decompilation remain deliberately out of scope (`FEATURE_MATRIX.md`).
 
 ---
 
@@ -58,18 +89,12 @@ Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has prior
 ### T4 — MT Manager parity (paused)
 - Resume per-feature after T6 stages land. Priorities and remaining parity items are tracked per feature branch as they were; do not re-derive without checking existing branches/PRs.
 
-### T5 — FocusCode residual hardening (pending)
-File: `C:\Users\WALTON\FocusCode-src\AUDIT-REPORT.md` (findings + root causes).
-Remaining fixes:
-1. Always write the failure marker (no silent success path).
-2. Remove no-probe `success=true` paths.
-3. Stop using stale `$lastTraced` as final IP.
-4. Final WARP status verification.
-Then: run tests, update report.
-Reset source template: `C:\Users\WALTON\FocusCode-src\reset.ps1.template.txt`.
+### T5 — FocusCode residual hardening
+DONE. See §2; only the manual live reset smoke remains optional on the operator side after a FocusCode restart.
 
-### T6 — Native Reverse Engineering (active, top priority)
-See §5 for the full phase plan and §6 for the current stage.
+### T6 — Native Reverse Engineering (core shipped)
+Stages 1–6 are on `feat/re-elf-inspector` / PR #165. See §5 for the phase plan, §6 for stage detail and the optional polish list.
+Remaining work is enhancement-only unless device testing finds a regression.
 
 ---
 
@@ -193,40 +218,41 @@ Planned stages (each independently testable, build after each):
    - Tests: 26/26 pass in `feature.re.elf.*` (real ARM64/ARM/x86/x86_64 `.so` fixtures from `jniLibs`, version-table byte fixtures).
    - `:app:assembleFullDebug` green. `ElfParser` untouched; MCP tools unaffected.
 
-2. **Stage 2 — Disassembler/analysis core:** PARTIAL (2026-12-09)
+2. **Stage 2 — Disassembler/analysis core:** DONE (2026-12-09)
    - `feature/re/disasm/NativeAnalyzer`: symbol-driven function seeds + direct-call targets, basic blocks, branch/call/data xrefs, progress + cancel, hard caps (32 MB exec, 2M instructions, 50k functions).
    - Tests: `feature.re.disasm.*` green (synthetic A64 branch encodings + real arm64 `.so`).
-   - Uses the pure-Java `InstructionDecoder` for now; reusing the full `ArmDisasmDecoder`/`Arm32DisasmDecoder` and Capstone swap are next.
-   - TODO: function detail UI, xref navigation, decompiler-stance labeling.
+   - Capstone 5.0.9 bridge (`c39ba13c`): `libmp_capstone_jni.so` for ARM/Thumb, AArch64, x86/x86-64; pure-Java `InstructionDecoder` retained as fallback. Decoder provenance shown in the Overview tab.
+   - Function detail UI, xref navigation and pseudocode labeling landed with Stage 4; no TODO left here.
 
-3. **Stage 3 — Analysis pipeline:**
+3. **Stage 3 — Analysis pipeline:** DONE (2026-12-09)
    - Background `ExecutorService`/handler with progress + cancel; streaming reads (`RandomAccessFile`/mapped buffers with windows), size caps and bounded loops.
-   - Analysis report model (counts, arch, deps, suspicious flags, JNI functions, etc.).
+   - Analysis report model (counts, arch, deps, JNI functions, hashes/entropy) plus text export and clipboard copy.
 
-4. **Stage 4 — UI:** PARTIAL (2026-12-09) — first working screen shipped
+4. **Stage 4 — UI:** DONE (2026-12-09)
    - `feature/re/ui/NativeReActivity`: dedicated Native RE screen with nine tabs (Overview, ELF, Functions, Symbols, Imports, Exports, Strings, Xrefs, Report).
    - Background analysis on `AppExecutors.io()` with progress bar, cancel on destroy, SAF `ACTION_OPEN_DOCUMENT` picker, imports copied to app cache for `RandomAccessFile`.
    - Report generation plus `ACTION_CREATE_DOCUMENT` export and clipboard copy.
    - "Open in disassembler" and per-function jump into the existing `Arm64DisassemblerActivity`.
+   - `FunctionDetailDialog` (`66c9eb81`): disassembly, structural pseudocode, hex view at address; menu adds Go to address and hex view.
    - `NativeReRowAdapter`: shared row model (title/subtitle/tag/mono/copy).
    - Entry points wired: `ToolRegistry` id `native_re`, `ToolLauncher`, `OpenWithOrder.BUILTIN_NATIVE_RE`, `FileOpener` dispatch (ELF-gated), manifest activity declaration.
-   - Device smoke test on emulator `emulator-5554` (API 35 x86_64) with real arm64 `libmp_zstd.so`: Overview (1348 functions, 69,063 instructions, 14,427 xrefs, 7 JNI symbols), Functions, ELF (sections/versions), Strings (1126), Xrefs, Report tabs all render; process survives; no FATAL.
-   - TODO: ELF Inspector still list-based (no tree/collapsible panels), no memory/address navigation bar, no landscape-specific pane layout, no decompiler-stance label in UI copy, no filter chips per tab.
+   - Device verification on `emulator-5554` (API 35 x86_64): `libc.so` → Capstone 5.0 decoder, 2,341 functions / 145,478 instructions; function dialog, pseudocode and hex view work; no FATAL.
+   - Optional polish only: list-based ELF tab, no landscape pane layout, no per-tab filter chips.
 
-5. **Stage 5 — Decompiler stance:**
+5. **Stage 5 — Decompiler stance:** DONE (2026-12-09)
    - No real decompiler engine is embeddable on Android today (Ghidra is Java desktop, Rizin has no production decompiler for ARM in-process, Androguard is DEX-only/Python).
-   - Ship "Pseudocode" view only where it is honestly derivable (e.g. instruction-level annotation, CFG summary), clearly labeled as disassembly-derived, never as decompilation. Document the limitation in the research matrix.
+   - Pseudocode view is structural, instruction-derived, and explicitly labeled disassembly-derived, never decompilation. Limitation documented in `RESEARCH_MATRIX.md` and `FEATURE_MATRIX.md`.
 
-6. **Stage 6 — docs + licensing:**
-   - `docs/reverse-engineering/ARCHITECTURE.md`, `FEATURE_MATRIX.md` (parity mapping), `LICENSING.md`, `THIRD_PARTY_NOTICES` updates, SBOM entry per dependency.
-   - Update this memory file.
+6. **Stage 6 — docs + licensing:** DONE (2026-12-09, `37be8551`)
+   - `docs/reverse-engineering/ARCHITECTURE.md`, `FEATURE_MATRIX.md` (parity mapping), `LICENSING.md`, `THIRD_PARTY_NOTICES` update, Capstone 5.0.9 pin and license asset in APK assets.
 
-**Open technical risks**
-- Capstone NDK cross-build not attempted yet; toolchain is NDK 29 (installed).
-- Rizin/radare2 embeddability on Android: heavy C deps + LGPL-3.0 obligations; treat as candidate for CLI-equivalent analysis only if Capstone path proves insufficient.
-- x86/x86-64 disassembly needs Capstone (pure-Java decoder is ARM-only).
-- Decompilation: no viable native Android engine; do not overpromise.
-- Large `.so` files (100+ MB): must stream, cap analysis, and keep UI responsive.
+**Open technical risks / limits**
+- Capstone NDK cross-build completed (NDK 29); trimmed to ARM, AArch64 and x86 to keep APK size sane.
+- Rizin/radare2 embeddability on Android: heavy C deps + LGPL-3.0 obligations; only revisit if Capstone plus the Java analyzer proves insufficient.
+- x86/x86-64 listing requires Capstone; Java fallback remains ARM-only and is clearly labeled.
+- Decompilation: no viable native Android engine; the UI stays honest about pseudocode.
+- Large `.so` files: code sweeps are capped (32 MB executable, 2M instructions, 50k functions); cap state is surfaced in the Overview.
+- Indirect branch targets are not invented; only direct calls/jumps become xrefs.
 
 ---
 
@@ -234,7 +260,7 @@ Planned stages (each independently testable, build after each):
 
 | Project | License | Android feasibility | Role |
 |---|---|---|---|
-| Capstone 6.0.0-Alpha11 (2026-09-21) | BSD-3 | Yes — Android in CI, NDK build | Primary disassembler (ARM/ARM64/x86/x86-64) via JNI |
+| Capstone 5.0.9 (pinned; 6.0.0-Alpha11 evaluated and rejected) | BSD-3 | Yes — NDK cross-build done for 4 ABIs | Primary disassembler (ARM/Thumb, ARM64, x86, x86-64) via JNI |
 | Rizin | LGPL-3.0 | Yes — documented meson cross-build | Analysis engine candidate; LGPL obligations |
 | radare2 | LGPL-3.0 (plugins vary) | Yes — documented Android build | Analysis engine candidate; LGPL obligations |
 | Ghidra | Apache-2.0 | No practical in-app embed (Java desktop; Termux experiments only) | Reference for feature model; decompiler not embeddable |
