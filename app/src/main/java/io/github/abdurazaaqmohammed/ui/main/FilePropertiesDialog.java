@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -71,7 +72,6 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -662,8 +662,12 @@ public class FilePropertiesDialog {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         String initialText = sdf.format(new Date(currentMtime));
 
-        TextInputLayout box = UiFields.box(context, null);
-        EditText input = UiFields.field(box, InputType.TYPE_CLASS_DATETIME);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout box = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.modified), null, false);
+        EditText input = box.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_DATETIME);
         input.setText(initialText);
         input.setSingleLine(true);
         box.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
@@ -681,7 +685,7 @@ public class FilePropertiesDialog {
             int hour = cal.get(Calendar.HOUR_OF_DAY);
             int minute = cal.get(Calendar.MINUTE);
 
-            new DatePickerDialog(context, (datePicker, y, m, d) -> new TimePickerDialog(context, (timePicker, h, min) -> {
+            new DatePickerDialog(dialogContext, (datePicker, y, m, d) -> new TimePickerDialog(dialogContext, (timePicker, h, min) -> {
                 Calendar res = Calendar.getInstance();
                 res.set(y, m, d, h, min, 0);
                 input.setText(sdf.format(new Date(res.getTimeInMillis())));
@@ -689,12 +693,12 @@ public class FilePropertiesDialog {
         });
 
         int pad = dp(16);
-        LinearLayout container = new LinearLayout(context);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, dp(8), pad, dp(8));
         container.addView(box);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setTitle(context.getString(R.string.mtime_edit_title))
                 .setView(container)
                 .setNeutralButton(R.string.current_time, (d, w) -> {
@@ -801,8 +805,12 @@ public class FilePropertiesDialog {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         String initialText = sdf.format(new Date(current));
 
-        TextInputLayout box = UiFields.box(context, null);
-        EditText input = UiFields.field(box, InputType.TYPE_CLASS_DATETIME);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout box = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.date_taken), null, false);
+        EditText input = box.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_DATETIME);
         input.setText(initialText);
         input.setSingleLine(true);
         box.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
@@ -821,7 +829,7 @@ public class FilePropertiesDialog {
             int hour = cal.get(Calendar.HOUR_OF_DAY);
             int minute = cal.get(Calendar.MINUTE);
 
-            new DatePickerDialog(context, (datePicker, y, m, d) -> new TimePickerDialog(context, (timePicker, h, min) -> {
+            new DatePickerDialog(dialogContext, (datePicker, y, m, d) -> new TimePickerDialog(dialogContext, (timePicker, h, min) -> {
                 Calendar res = Calendar.getInstance();
                 res.set(y, m, d, h, min, 0);
                 input.setText(sdf.format(new Date(res.getTimeInMillis())));
@@ -829,12 +837,12 @@ public class FilePropertiesDialog {
         });
 
         int pad = dp(16);
-        LinearLayout container = new LinearLayout(context);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, dp(8), pad, dp(8));
         container.addView(box);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setTitle(context.getString(R.string.date_taken))
                 .setView(container)
                 .setNeutralButton(R.string.current_time, (d, w) -> {
