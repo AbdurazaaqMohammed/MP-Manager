@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import android.graphics.Color;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -8,28 +8,31 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.TextInputLayout;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 public class PermissionsEditorHelper {
 
-    private final MainActivity context;
+    private final Context context;
 
-    private CheckBox ownerRead, ownerWrite, ownerExec;
-    private CheckBox groupRead, groupWrite, groupExec;
-    private CheckBox otherRead, otherWrite, otherExec;
-    private CheckBox setUid, setGid, sticky;
+    private MaterialCheckBox ownerRead, ownerWrite, ownerExec;
+    private MaterialCheckBox groupRead, groupWrite, groupExec;
+    private MaterialCheckBox otherRead, otherWrite, otherExec;
+    private MaterialCheckBox setUid, setGid, sticky;
     private TextView symbolicPreview;
     private EditText numericInput;
 
-    public PermissionsEditorHelper(MainActivity context) {
+    public PermissionsEditorHelper(Context context) {
         this.context = context;
     }
 
@@ -39,6 +42,9 @@ public class PermissionsEditorHelper {
         root.setPadding(dp(16), dp(8), dp(16), dp(4));
 
         int[] permBits = parseNumericPerms(currentPerms);
+        int onSurface = ThemeRegistry.onSurfaceColor(context, ThemeRegistry.elevatedSurfaceColor(context));
+        int onSurfaceVariant = MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface);
 
         LinearLayout colHeaderRow = new LinearLayout(context);
         colHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -55,8 +61,8 @@ public class PermissionsEditorHelper {
             tv.setText(h);
             tv.setTextSize(12);
             tv.setGravity(Gravity.CENTER);
-            tv.setTypeface(Typeface.MONOSPACE);
-            tv.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+            AppFont.applyTo(tv);
+            tv.setTextColor(onSurfaceVariant);
             tv.setLayoutParams(new LinearLayout.LayoutParams(dp(54), ViewGroup.LayoutParams.WRAP_CONTENT));
             colHeaderRow.addView(tv);
         }
@@ -85,36 +91,35 @@ public class PermissionsEditorHelper {
         TextView specialLabel = new TextView(context);
         specialLabel.setText("---- " + context.getString(R.string.special_permissions) + " ----");
         specialLabel.setTextSize(12);
-        specialLabel.setTypeface(Typeface.MONOSPACE);
-        specialLabel.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(specialLabel);
+        specialLabel.setTextColor(onSurfaceVariant);
         specialHeader.addView(specialLabel);
         root.addView(specialHeader);
 
-        setUid = new CheckBox(context);
-        setUid.setText(context.getString(R.string.set_uid));
+        setUid = MpFields.checkBox(context, context.getString(R.string.set_uid),
+                (permBits[3] & 4) != 0, null);
         setUid.setTextSize(12);
-        setUid.setChecked((permBits[3] & 4) != 0);
         setUid.setPadding(dp(4), 0, dp(12), 0);
 
-        setGid = new CheckBox(context);
-        setGid.setText(context.getString(R.string.set_gid));
+        setGid = MpFields.checkBox(context, context.getString(R.string.set_gid),
+                (permBits[3] & 2) != 0, null);
         setGid.setTextSize(12);
-        setGid.setChecked((permBits[3] & 2) != 0);
         setGid.setPadding(dp(4), 0, dp(12), 0);
 
-        sticky = new CheckBox(context);
-        sticky.setText(context.getString(R.string.sticky));
+        sticky = MpFields.checkBox(context, context.getString(R.string.sticky),
+                (permBits[3] & 1) != 0, null);
         sticky.setTextSize(12);
-        sticky.setChecked((permBits[3] & 1) != 0);
         sticky.setPadding(dp(4), 0, dp(4), 0);
 
         LinearLayout specialRow = new LinearLayout(context);
-        specialRow.setOrientation(LinearLayout.HORIZONTAL);
-        specialRow.setGravity(Gravity.CENTER);
+        specialRow.setOrientation(LinearLayout.VERTICAL);
         specialRow.setPadding(0, dp(2), 0, dp(10));
-        specialRow.addView(setUid);
-        specialRow.addView(setGid);
-        specialRow.addView(sticky);
+        specialRow.addView(setUid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        specialRow.addView(setGid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        specialRow.addView(sticky, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(specialRow);
 
         LinearLayout previewRow = new LinearLayout(context);
@@ -126,24 +131,18 @@ public class PermissionsEditorHelper {
         symbolicPreview.setText(getSymbolicString());
         symbolicPreview.setTypeface(Typeface.MONOSPACE);
         symbolicPreview.setTextSize(15);
-        symbolicPreview.setTextColor(MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE));
+        symbolicPreview.setTextColor(onSurface);
         previewRow.addView(symbolicPreview);
+        root.addView(previewRow);
 
-        TextView openParen = new TextView(context);
-        openParen.setText(" (");
-        openParen.setTypeface(Typeface.MONOSPACE);
-        openParen.setTextSize(15);
-        openParen.setTextColor(MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE));
-        previewRow.addView(openParen);
-
-        numericInput = new EditText(context);
+        TextInputLayout numericField = MpFields.outlinedText(context,
+                context.getString(R.string.permissions), null, false);
+        numericInput = numericField.getEditText();
         numericInput.setTextSize(15);
         numericInput.setTypeface(Typeface.MONOSPACE);
-        numericInput.setTextColor(MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE));
         numericInput.setText(String.valueOf(permBits[4]));
         numericInput.setSelectAllOnFocus(true);
         numericInput.setGravity(Gravity.CENTER);
-        numericInput.setBackground(null);
         numericInput.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(4), octalOnly() });
         numericInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -160,22 +159,14 @@ public class PermissionsEditorHelper {
                 }
             }
         });
-        previewRow.addView(numericInput);
-
-        TextView closeParen = new TextView(context);
-        closeParen.setText(")");
-        closeParen.setTypeface(Typeface.MONOSPACE);
-        closeParen.setTextSize(15);
-        closeParen.setTextColor(MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE));
-        previewRow.addView(closeParen);
-
-        root.addView(previewRow);
+        root.addView(numericField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View.OnClickListener permListener = v -> {
             symbolicPreview.setText(getSymbolicString());
             numericInput.setText(String.valueOf(getNumericValue()));
         };
-        for (CheckBox cb : new CheckBox[]{ownerRead, ownerWrite, ownerExec, groupRead, groupWrite, groupExec,
+        for (MaterialCheckBox cb : new MaterialCheckBox[]{ownerRead, ownerWrite, ownerExec, groupRead, groupWrite, groupExec,
                 otherRead, otherWrite, otherExec, setUid, setGid, sticky}) {
             cb.setOnClickListener(permListener);
         }
@@ -279,20 +270,18 @@ public class PermissionsEditorHelper {
         sticky.setChecked((bits[3] & 1) != 0);
     }
 
-    private CheckBox createPermCheckbox(int checkedBit) {
-        CheckBox cb = new CheckBox(context);
-        cb.setChecked(checkedBit != 0);
+    private MaterialCheckBox createPermCheckbox(int checkedBit) {
+        MaterialCheckBox cb = MpFields.checkBox(context, null, checkedBit != 0, null);
         cb.setMinWidth(0);
         cb.setMinimumWidth(0);
-        cb.setMinHeight(0);
-        cb.setMinimumHeight(0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(54), ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.CENTER;
         cb.setLayoutParams(lp);
         return cb;
     }
 
-    private LinearLayout createPermRow(String label, CheckBox read, CheckBox write, CheckBox exec) {
+    private LinearLayout createPermRow(String label, MaterialCheckBox read, MaterialCheckBox write,
+                                       MaterialCheckBox exec) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -301,10 +290,15 @@ public class PermissionsEditorHelper {
         TextView labelView = new TextView(context);
         labelView.setText(label);
         labelView.setTextSize(13);
-        labelView.setTypeface(Typeface.MONOSPACE);
-        labelView.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(labelView);
+        labelView.setTextColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, labelView.getCurrentTextColor()));
         labelView.setPadding(dp(8), 0, dp(4), 0);
         labelView.setLayoutParams(new LinearLayout.LayoutParams(dp(70), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        read.setContentDescription(label + " Read");
+        write.setContentDescription(label + " Write");
+        exec.setContentDescription(label + " Exec");
 
         row.addView(labelView);
         row.addView(read);
