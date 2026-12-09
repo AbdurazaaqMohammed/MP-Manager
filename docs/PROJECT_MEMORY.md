@@ -74,7 +74,7 @@ Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has prior
 - Stage 5: pseudocode labeled disassembly-derived, never decompiler output.
 - Stage 6: `ARCHITECTURE.md`, `FEATURE_MATRIX.md`, `LICENSING.md`, `THIRD_PARTY_NOTICES`, Capstone license asset and pin (`37be8551`).
 - Device verification on `emulator-5554`: Capstone 5.0 decoder, 2,341 functions / 145,478 instructions on `libc.so`; function dialog, pseudocode and hex view work; RE unit tests 22/22 pass.
-- PR #165 updated, head `37be8551`.
+- PR #165 open on `feat/re-elf-inspector`, containing stages 1–6 plus this memory update.
 
 ### T6 — Optional polish (not blocking merge)
 - ELF tab is list-based; no collapsible tree.
