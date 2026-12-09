@@ -39,7 +39,7 @@ public final class DataRepository {
     }
 
     private final ArrayDeque<HistoryItem> historyDeque = new ArrayDeque<>(HISTORY_LIMIT);
-    private ServiceState appState = new ServiceState();
+    private volatile ServiceState appState = new ServiceState();
     private final List<StateListener> listeners = new CopyOnWriteArrayList<>();
 
     private DataRepository() {

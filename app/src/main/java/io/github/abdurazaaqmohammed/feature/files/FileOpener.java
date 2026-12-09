@@ -1141,70 +1141,108 @@ public class FileOpener {
 
     private void showFontPreview(File file, String fileName) {
         withReadableCopy(file, readable -> {
-            try {
+            // Typeface parsing and SFNT table reads touch the whole font file; keep
+            // both off the main thread and only build the dialog on the UI thread.
+            AppExecutors.io().execute(() -> {
                 Typeface tf;
                 try {
                     tf = Typeface.createFromFile(readable);
                 } catch (RuntimeException e) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    AppExecutors.runOnUiIfAlive(context,
+                            () -> Extensions.showMessage(context, R.string.cannot_open_item));
                     return;
                 }
                 if (tf == null) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    AppExecutors.runOnUiIfAlive(context,
+                            () -> Extensions.showMessage(context, R.string.cannot_open_item));
                     return;
                 }
-                MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
-                Context dialogContext = builder.getContext();
-                int onSurface = ThemeRegistry.onSurfaceColor(dialogContext,
-                        ThemeRegistry.elevatedSurfaceColor(dialogContext));
-                LinearLayout root = new LinearLayout(dialogContext);
-                root.setOrientation(LinearLayout.VERTICAL);
-                int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
-                root.setPadding(pad, pad, pad, pad);
-
-                TextInputLayout customField = MpFields.outlinedText(dialogContext,
-                        "Type custom text here...", null, true);
-                EditText customInput = customField.getEditText();
-                customInput.setMinLines(1);
-                customInput.setTextSize(16);
-                root.addView(customField);
-
-                TextView sample = new TextView(dialogContext);
-                sample.setText("The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?@#$%^&*()");
-                sample.setTypeface(tf);
-                sample.setTextColor(onSurface);
-                sample.setTextSize(20);
-                sample.setPadding(0, pad / 2, 0, pad / 2);
-                root.addView(sample);
-
-                customInput.addTextChangedListener(new TextWatcher() {
-                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        sample.setText(s.length() > 0 ? s : "The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?@#$%^&*()");
-                    }
-                    @Override public void afterTextChanged(Editable s) {}
-                });
-
-                TextView meta = new TextView(dialogContext);
-                meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length()));
-                meta.setTextColor(MaterialColors.getColor(dialogContext,
-                        com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
-                meta.setTextSize(13);
-                AppFont.applyTo(meta);
-                root.addView(meta);
-
-                ScrollView scroll = new ScrollView(dialogContext);
-                scroll.addView(root);
-
-                dialogUtil.styleAlertDialog(builder
-                        .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
-                        .setView(scroll)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .create());
-            } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
-            }
+                FontMetricsHelper.SfntInfo sfnt = FontMetricsHelper.readSfntInfo(readable);
+                AppExecutors.runOnUiIfAlive(context,
+                        () -> showFontPreviewDialog(readable, fileName, tf, sfnt));
+            });
         });
+    }
+
+    private void showFontPreviewDialog(File readable, String fileName, Typeface tf,
+                                       FontMetricsHelper.SfntInfo sfnt) {
+        try {
+            MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+            Context dialogContext = builder.getContext();
+            int onSurface = ThemeRegistry.onSurfaceColor(dialogContext,
+                    ThemeRegistry.elevatedSurfaceColor(dialogContext));
+            LinearLayout root = new LinearLayout(dialogContext);
+            root.setOrientation(LinearLayout.VERTICAL);
+            int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+            root.setPadding(pad, pad, pad, pad);
+
+            TextInputLayout customField = MpFields.outlinedText(dialogContext,
+                    dialogContext.getString(R.string.font_preview_custom_hint), null, true);
+            EditText customInput = customField.getEditText();
+            customInput.setMinLines(1);
+            customInput.setTextSize(16);
+            root.addView(customField);
+
+            TextView sample = new TextView(dialogContext);
+            sample.setText(R.string.font_preview_sample);
+            sample.setTypeface(tf);
+            sample.setTextColor(onSurface);
+            sample.setTextSize(20);
+            sample.setPadding(0, pad / 2, 0, pad / 2);
+            root.addView(sample);
+
+            customInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    sample.setText(s.length() > 0 ? s : dialogContext.getString(R.string.font_preview_sample));
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+
+            TextView meta = new TextView(dialogContext);
+            meta.setText(buildFontMetaText(fileName, readable, sfnt, 20f, sample.getPaint().getFontMetrics()));
+            meta.setTextColor(MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
+            meta.setTextSize(13);
+            AppFont.applyTo(meta);
+            root.addView(meta);
+
+            // Shared Material slider for preview size: 10sp..46sp, starting at 20sp.
+            root.addView(MpFields.integerSlider(dialogContext, 10, 46, 20, value -> {
+                float sp = value;
+                sample.setTextSize(sp);
+                meta.setText(buildFontMetaText(fileName, readable, sfnt, sp,
+                        sample.getPaint().getFontMetrics()));
+            }));
+
+            ScrollView scroll = new ScrollView(dialogContext);
+            scroll.addView(root);
+
+            dialogUtil.styleAlertDialog(builder
+                    .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
+                    .setView(scroll)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .create());
+        } catch (Exception e) {
+            new ErrorUtil(context).showError(e);
+        }
+    }
+
+    private String buildFontMetaText(String fileName, File readable,
+                                     FontMetricsHelper.SfntInfo sfnt, float sp,
+                                     android.graphics.Paint.FontMetrics fm) {
+        StringBuilder text = new StringBuilder(fileName)
+                .append(" · ")
+                .append(Formatter.formatFileSize(context, readable.length()))
+                .append('\n')
+                .append(context.getString(R.string.font_metrics_paint,
+                        sp, fm.top, fm.ascent, fm.descent, fm.bottom, fm.leading));
+        if (sfnt != null) {
+            text.append('\n').append(context.getString(R.string.font_metrics_sfnt,
+                    sfnt.format, sfnt.tableCount, sfnt.unitsPerEm,
+                    sfnt.hheaAscent, sfnt.hheaDescent, sfnt.hheaLineGap));
+        }
+        return text.toString();
     }
 
     private void showPdfViewer(File file, String fileName) {
