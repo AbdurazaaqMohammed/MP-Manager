@@ -143,6 +143,7 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -2892,6 +2893,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
                     Extensions.showMessage(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")");
+                    ensurePaneNotBlank(pane1);
                 });
                 return;
             }
@@ -2915,6 +2917,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
                     Extensions.showMessage(this, R.string.out_of_memory_operation);
+                    ensurePaneNotBlank(pane1);
                 });
                 return;
             } catch (Exception e) {
@@ -2924,6 +2927,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (zipPm[0] != null) zipPm[0].dismiss();
                 });
                 if (TransferCancelledException.isCancellation(e)) {
+                    handler.post(() -> ensurePaneNotBlank(pane1));
                     return;
                 }
                 if (zipFile != null && !zipFile.exists()) {
@@ -2939,6 +2943,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         if (!isFinishing() && !isDestroyed()) new ErrorUtil(this).showError(e);
                     } catch (Exception ignored) {
                     }
+                    ensurePaneNotBlank(pane1);
                 });
                 return;
             }
@@ -4368,6 +4373,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         try {
             updates.register();
+        } catch (Exception ignored) {
+        }
+        try {
+            refreshSidebarAsync(getSidebarSectionOrder());
+        } catch (Exception ignored) {
+        }
+        // Returning from editors/viewers (started with startActivity, not for result)
+        // leaves listings stale — re-list the visible panes off the main thread,
+        // preserving scroll position.
+        try {
+            refreshAllPanes();
+        } catch (Exception ignored) {
+        }
+        // Handled AFTER refreshAllPanes: that refresh re-lists any existing
+        // pane folder and bumps paneLoadGen1, which would silently cancel a
+        // locate or shared-archive load started before it on warm launches.
+        try {
             // Shared-entry "Archive viewer": browse the archive itself in pane 1
             // instead of locating its parent folder. locatePath was set alongside
             // it only to put startup into locate mode (pane 1 left for here).
@@ -4381,13 +4403,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     getIntent().removeExtra("locatePath");
                 } catch (Exception ignored) {
                 }
-                File archive = new File(openArchive);
-                if (archive.isFile()) {
-                    loadZipFolderInPane(archive, "", true, false);
-                    Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName()));
-                } else {
-                    Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
-                }
+                openSharedArchiveInPane1(openArchive);
             }
             String locate = getIntent() == null || getIntent().hasExtra(BookmarkShortcuts.EXTRA_PATH)
                     ? null : getIntent().getStringExtra("locatePath");
@@ -4410,19 +4426,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         handler.postDelayed(() -> highlightAndFocusItem(true, itemName), 350);
                     }
                     Extensions.showMessage(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))));
+                } else {
+                    Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                    ensurePaneNotBlank(true);
                 }
             }
-        } catch (Exception ignored) {
-        }
-        try {
-            refreshSidebarAsync(getSidebarSectionOrder());
-        } catch (Exception ignored) {
-        }
-        // Returning from editors/viewers (started with startActivity, not for result)
-        // leaves listings stale — re-list the visible panes off the main thread,
-        // preserving scroll position.
-        try {
-            refreshAllPanes();
         } catch (Exception ignored) {
         }
         try {
@@ -4472,6 +4480,64 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
         }
         FirstRunSetupHelper.maybeRun(this);
+    }
+
+    private static boolean isDirectlyReadableFile(File f) {
+        if (f == null) return false;
+        try {
+            if (!f.isFile()) return false;
+            try (InputStream in = new FileInputStream(f)) {
+                return true;
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void ensurePaneNotBlank(boolean pane1) {
+        try {
+            RecyclerView rv = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            if (rv != null && rv.getAdapter() == null) {
+                File fallback = pane1 ? homeDir1 : homeDir2;
+                if (fallback == null) fallback = Environment.getExternalStorageDirectory();
+                loadFolderInPaneAsync(fallback, pane1, false);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void openSharedArchiveInPane1(String openArchive) {
+        File archive = new File(openArchive);
+        if (isDirectlyReadableFile(archive)) {
+            loadZipFolderInPane(archive, "", true, false,
+                    () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+            return;
+        }
+        if (PrivilegeManager.Files.fileOpsOn(this)) {
+            AppExecutors.io().execute(() -> {
+                File staged = null;
+                try {
+                    if (PrivilegeManager.Files.elevatedExists(this, openArchive)) {
+                        staged = PrivilegeManager.Files.stageForRead(this, openArchive);
+                    }
+                } catch (Exception ignored) {
+                }
+                final File ready = staged;
+                handler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (ready != null && isDirectlyReadableFile(ready)) {
+                        loadZipFolderInPane(ready, "", true, false,
+                                () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+                    } else {
+                        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                        ensurePaneNotBlank(true);
+                    }
+                });
+            });
+            return;
+        }
+        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+        ensurePaneNotBlank(true);
     }
 
     private void openBookmarkShortcut() {

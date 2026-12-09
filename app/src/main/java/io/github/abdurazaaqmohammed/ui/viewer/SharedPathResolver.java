@@ -24,11 +24,14 @@ import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
@@ -149,9 +152,11 @@ public final class SharedPathResolver {
             if ("file".equalsIgnoreCase(uri.getScheme())) {
                 String p = uri.getPath();
                 log("step1 file:// path=" + p);
-                if (p != null && !p.isEmpty() && accept(ctx, p, r)) {
-                    r.potential = false;
-                    return r;
+                if (p != null && !p.isEmpty()) {
+                    if (accept(ctx, p, r) || (r.inaccessible && r.path != null)) {
+                        r.potential = false;
+                        return r;
+                    }
                 }
             }
         } catch (Exception ignored) {
@@ -162,9 +167,11 @@ public final class SharedPathResolver {
             if (DocumentsContract.isDocumentUri(ctx, uri)) {
                 String p = resolveDocument(ctx, uri, r);
                 log("step2 document uri -> " + p);
-                if (p != null && accept(ctx, p, r)) {
-                    r.potential = false;
-                    return r;
+                if (p != null) {
+                    if (accept(ctx, p, r) || (r.inaccessible && r.path != null)) {
+                        r.potential = false;
+                        return r;
+                    }
                 }
             }
         } catch (Exception ignored) {
@@ -176,9 +183,11 @@ public final class SharedPathResolver {
         // e.g. /data/data/<pkg>/files instead of falling through to guessing.
         try {
             String p = resolveFileProviderFromManifest(ctx, uri, sourcePackage);
-            if (p != null && accept(ctx, p, r)) {
-                r.potential = false;
-                return r;
+            if (p != null) {
+                if (accept(ctx, p, r) || (r.inaccessible && r.path != null)) {
+                    r.potential = false;
+                    return r;
+                }
             }
         } catch (Exception ignored) {
         }
@@ -981,54 +990,99 @@ public final class SharedPathResolver {
 
     /**
      * Records the path and classifies protected trees: anything the app uid
-     * cannot stat under /data (or similar) is only locatable with an elevated
-     * backend — otherwise it is reported as inaccessible instead of pretending
-     * a disk walk could find it.
+     * cannot actually read/open under /data or another app's Android/data|obb
+     * is only locatable with an elevated backend — otherwise it is reported as
+     * inaccessible instead of pretending a local FUSE check could read it.
      */
     private static boolean accept(Context ctx, String path, Result r) {
         if (path == null || path.isEmpty()) return false;
+        boolean protectedPath = isProtected(ctx, path);
         try {
-            if (new File(path).exists()) {
-                r.path = path;
-                r.needsElevated = isProtected(path);
-                r.inaccessible = false;
-                return true;
+            File f = new File(path);
+            if (isDirectlyAccessible(f)) {
+                boolean parentBlocked = protectedPath && f.getParentFile() != null
+                        && f.getParentFile().list() == null;
+                if (!parentBlocked) {
+                    r.path = path;
+                    r.needsElevated = false;
+                    r.inaccessible = false;
+                    return true;
+                }
             }
         } catch (Exception ignored) {
         }
+        boolean elevated = false;
         try {
-            if (PrivilegeManager.Files.exists(ctx, path)) {
-                r.path = path;
-                r.needsElevated = true;
-                r.inaccessible = false;
-                return true;
-            }
+            elevated = PrivilegeManager.Files.fileOpsOn(ctx);
         } catch (Exception ignored) {
         }
-        if (isProtected(path)) {
-            boolean elevated;
+        if (elevated) {
             try {
-                elevated = PrivilegeManager.Files.fileOpsOn(ctx);
-            } catch (Exception e) {
-                elevated = false;
+                if (PrivilegeManager.Files.elevatedExists(ctx, path)) {
+                    r.path = path;
+                    r.needsElevated = true;
+                    r.inaccessible = false;
+                    return true;
+                }
+            } catch (Exception ignored) {
             }
-            if (!elevated) {
-                // Remember the path so the UI can explain *why* locate is off,
-                // but don't treat it as resolved.
-                if (r.path == null) r.path = path;
-                r.needsElevated = true;
-                r.inaccessible = true;
-            }
+        }
+        if (protectedPath && !elevated) {
+            // Remember the path so the UI can explain *why* locate is off,
+            // but don't treat it as resolved.
+            if (r.path == null) r.path = path;
+            r.needsElevated = true;
+            r.inaccessible = true;
         }
         return false;
     }
 
-    private static boolean isProtected(String path) {
-        return path.startsWith("/data/")
+    private static boolean isDirectlyAccessible(File f) {
+        if (f == null) return false;
+        try {
+            if (!f.exists()) return false;
+            if (f.isDirectory()) {
+                return f.list() != null;
+            }
+            if (f.isFile()) {
+                try (InputStream in = new FileInputStream(f)) {
+                    return true;
+                }
+            }
+            return f.canRead();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isProtected(Context ctx, String path) {
+        if (path == null || path.isEmpty()) return false;
+        if (path.startsWith("/data/")
                 || path.equals("/data")
                 || path.startsWith("/config/")
                 || path.startsWith("/sys/")
-                || path.startsWith("/proc/");
+                || path.startsWith("/proc/")) {
+            return true;
+        }
+        String normalized = path;
+        while (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        String lower = normalized.toLowerCase(Locale.ROOT);
+        return isProtectedScopedSegment(ctx, normalized, lower, "/android/data")
+                || isProtectedScopedSegment(ctx, normalized, lower, "/android/obb");
+    }
+
+    private static boolean isProtectedScopedSegment(Context ctx, String path, String lower, String marker) {
+        if (lower.endsWith(marker)) return true;
+        int idx = lower.indexOf(marker + "/");
+        if (idx < 0) return false;
+        int pkgStart = idx + marker.length() + 1;
+        int nextSlash = path.indexOf('/', pkgStart);
+        String pkg = nextSlash >= 0 ? path.substring(pkgStart, nextSlash) : path.substring(pkgStart);
+        if (pkg.isEmpty()) return true;
+        String ownPkg = ctx != null ? ctx.getPackageName() : null;
+        return ownPkg == null || ownPkg.isEmpty() || !ownPkg.equals(pkg);
     }
 
     private static boolean isCancelled(Cancel cancel) {
