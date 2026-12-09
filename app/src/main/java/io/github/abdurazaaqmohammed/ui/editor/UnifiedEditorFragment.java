@@ -1804,6 +1804,39 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         transformCurrentDocument(false);
     }
 
+    /** Runs the Smali control-flow cleanup pass as one undoable batch edit. */
+    public void cleanControlFlow() {
+        if (editor == null || !isSmali || !isAdded()) return;
+        String original = editor.getText().toString();
+        Activity activity = getActivity();
+        AppExecutors.io().execute(() -> {
+            String cleaned = io.github.abdurazaaqmohammed.feature.dex.DexControlFlowCleaner
+                    .cleanSmaliControlFlow(original);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (!isAdded() || editor == null
+                        || !editor.isAttachedToWindow()
+                        || !editor.getText().toString().equals(original)) {
+                    Extensions.showMessage(activity, R.string.clean_control_flow_stale);
+                    return;
+                }
+                if (cleaned.equals(original)) {
+                    Extensions.showMessage(activity, R.string.clean_control_flow_none);
+                    return;
+                }
+                Content content = editor.getText();
+                int lastLine = content.getLineCount() - 1;
+                int lastColumn = content.getColumnCount(lastLine);
+                content.beginBatchEdit();
+                try {
+                    content.replace(0, 0, lastLine, lastColumn, cleaned);
+                } finally {
+                    content.endBatchEdit();
+                }
+                Extensions.showMessage(activity, R.string.clean_control_flow_applied);
+            });
+        });
+    }
+
     public void compressCurrentDocument() {
         transformCurrentDocument(true);
     }
