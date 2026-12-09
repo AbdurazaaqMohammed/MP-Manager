@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clean_control_flow">Clean control flow</string>
+    <string name="clean_control_flow_applied">Control-flow cleanup applied</string>
+    <string name="clean_control_flow_none">No removable nops, goto trampolines, or dead instructions found</string>
+    <string name="clean_control_flow_stale">The tab changed while cleaning; try again</string>
+</resources>
