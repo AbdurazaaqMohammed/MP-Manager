@@ -28,9 +28,20 @@ public class ResourceTableParser {
     public static final int UTF8_FLAG = 1 << 8;
 
     private final byte[] data;
+    /**
+     * Lazy mode is for callers that only need resource names, such as the
+     * binary XML diff. It skips the global value pool entirely and decodes
+     * type/key strings on demand instead of materialising every pool string.
+     */
+    private final boolean lazy;
 
     public ResourceTableParser(InputStream resStream) throws IOException {
+        this(resStream, false);
+    }
+
+    public ResourceTableParser(InputStream resStream, boolean lazy) throws IOException {
         this.data = Utils.toByteArray(resStream);
+        this.lazy = lazy;
     }
 
     public List<ResEntry> parse() {
@@ -52,7 +63,15 @@ public class ResourceTableParser {
             ChunkHeader hdr = ChunkHeader.peek(le);
             try {
                 if (hdr.type == RES_STRING_POOL_TYPE) {
-                    globalPool = StringPool.read(le);
+                    if (lazy) {
+                        // Attribute references keep their @type/name spelling;
+                        // resolving the values would parse tens of thousands of
+                        // strings the caller never reads.
+                        ChunkHeader.skip(le);
+                        globalPool = null;
+                    } else {
+                        globalPool = StringPool.read(le);
+                    }
                 } else if (hdr.type == RES_TABLE_PACKAGE_TYPE) {
                     parsePackage(le, out, globalPool);
                 } else {
@@ -88,14 +107,14 @@ public class ResourceTableParser {
             int p = pkgStart + typeStringsOffset;
             if (p >= pkgStart && p < pkgEnd) {
                 le.seek(p);
-                typePool = StringPool.read(le);
+                typePool = lazy ? StringPool.readLazy(le) : StringPool.read(le);
             }
         }
         if (keyStringsOffset != 0) {
             int p = pkgStart + keyStringsOffset;
             if (p >= pkgStart && p < pkgEnd) {
                 le.seek(p);
-                keyPool = StringPool.read(le);
+                keyPool = lazy ? StringPool.readLazy(le) : StringPool.read(le);
             }
         }
 
@@ -175,8 +194,8 @@ public class ResourceTableParser {
         int[] entryOffsets = new int[entryCount];
         for (int i = 0; i < entryCount; i++) entryOffsets[i] = le.s32();
 
-        String typeName = (typePool != null && (typeId - 1) >= 0 && (typeId - 1) < typePool.strings.size())
-                ? typePool.strings.get(typeId - 1)
+        String typeName = (typePool != null && (typeId - 1) >= 0 && (typeId - 1) < typePool.size())
+                ? typePool.get(typeId - 1)
                 : String.format(Locale.getDefault(), "type%d", typeId);
 
         final int MIN_ENTRY_HEADER = 8;
@@ -203,10 +222,6 @@ public class ResourceTableParser {
 
             if (entrySize < MIN_ENTRY_HEADER || entryPos + entrySize > typeChunkEnd) { le.seek(savePos); continue; }
 
-            String name = (keyPool != null && keyIndex >= 0 && keyIndex < keyPool.strings.size())
-                    ? keyPool.strings.get(keyIndex)
-                    : "entry" + entryIndex;
-
             int resId = ((packageId & 0xFF) << 24) | ((typeId & 0xFF) << 16) | (entryIndex & 0xFFFF);
 
             String value = null;
@@ -219,8 +234,8 @@ public class ResourceTableParser {
                     le.skip(1); // res0
                     int valueType = le.u8();
                     int valueData = le.u32();
-                    if (valueType == 3 && globalPool != null && valueData >= 0 && valueData < globalPool.strings.size()) {
-                        value = globalPool.strings.get(valueData);
+                    if (valueType == 3 && globalPool != null && valueData >= 0 && valueData < globalPool.size()) {
+                        value = globalPool.get(valueData);
                     }
                 }
             } else {
@@ -229,7 +244,14 @@ public class ResourceTableParser {
                 // So just leave value = null and continue.
             }
 
-            out.add(new ResEntry(resId, "@" + typeName + "/" + name, value));
+            if (lazy) {
+                out.add(new LazyResEntry(resId, typeName, keyPool, keyIndex, entryIndex, value));
+            } else {
+                String name = (keyPool != null && keyIndex >= 0 && keyIndex < keyPool.size())
+                        ? keyPool.get(keyIndex)
+                        : "entry" + entryIndex;
+                out.add(new ResEntry(resId, "@" + typeName + "/" + name, value));
+            }
 
             le.seek(savePos);
         }
@@ -276,10 +298,59 @@ public class ResourceTableParser {
     }
 
     private static final class StringPool {
-        final List<String> strings;
+        private final List<String> strings;
+        private final int[] offsets;
+        private final int base;
+        private final int end;
+        private final boolean utf8;
+        private final byte[] data;
+        private final String[] lazyCache;
+
         private StringPool(List<String> strings) {
-            this.strings=strings;
+            this.strings = strings;
+            this.offsets = null;
+            this.base = 0;
+            this.end = 0;
+            this.utf8 = false;
+            this.data = null;
+            this.lazyCache = null;
         }
+
+        private StringPool(byte[] data, int[] offsets, int base, int end, boolean utf8) {
+            this.strings = null;
+            this.offsets = offsets;
+            this.base = base;
+            this.end = end;
+            this.utf8 = utf8;
+            this.data = data;
+            this.lazyCache = new String[offsets.length];
+        }
+
+        int size() {
+            return strings != null ? strings.size() : offsets.length;
+        }
+
+        String get(int index) {
+            if (strings != null) {
+                return index >= 0 && index < strings.size() ? strings.get(index) : "";
+            }
+            if (index < 0 || index >= offsets.length) return "";
+            String cached = lazyCache[index];
+            if (cached != null) return cached;
+            int off = base + offsets[index];
+            if (off < base || off >= end) return "";
+            LE le = new LE(data);
+            le.seek(off);
+            String value;
+            try {
+                value = utf8 ? readUtf8(le) : readUtf16(le);
+            } catch (IllegalStateException e) {
+                value = "";
+            }
+            lazyCache[index] = value;
+            return value;
+        }
+
         static StringPool read(LE le) {
             ChunkHeader hdr = ChunkHeader.read(le);
             if (hdr.type != RES_STRING_POOL_TYPE) throw new IllegalStateException("Expected STRING_POOL");
@@ -308,6 +379,22 @@ public class ResourceTableParser {
             le.seek(hdr.start + hdr.size);
             return new StringPool(out);
         }
+
+        static StringPool readLazy(LE le) {
+            ChunkHeader hdr = ChunkHeader.read(le);
+            if (hdr.type != RES_STRING_POOL_TYPE) throw new IllegalStateException("Expected STRING_POOL");
+            int stringCount = le.u32(), styleCount = le.u32(), flags = le.u32();
+            int stringsStart = le.u32(); le.u32(); // stylesStart (unused)
+            boolean utf8 = (flags & UTF8_FLAG) != 0;
+
+            int[] stringOffsets = new int[stringCount];
+            for (int i = 0; i < stringCount; i++) stringOffsets[i] = le.u32();
+            for (int i = 0; i < styleCount; i++) le.u32();
+
+            le.seek(hdr.start + hdr.size);
+            return new StringPool(le.a, stringOffsets, hdr.start + stringsStart,
+                    hdr.start + hdr.size, utf8);
+        }
         private static String readUtf8(LE le) {
             int _utf16len = readLength8Safe(le); // length in utf16 chars (not always used)
             int utf8len = readLength8Safe(le);
@@ -333,6 +420,41 @@ public class ResourceTableParser {
             if ((a & 0x8000) == 0) return a;
             int b = le.u16();
             return ((a & 0x7FFF) << 16) | b;
+        }
+    }
+
+    /**
+     * Resource entry whose display name (and therefore the key string lookup)
+     * is deferred until a decoder actually asks for it. A manifest references
+     * a small fraction of a package's resources, so walking a whole ARSC only
+     * decodes the handful of key names that end up in the output.
+     */
+    private static final class LazyResEntry extends ResEntry {
+        private final String typeName;
+        private final StringPool keyPool;
+        private final int keyIndex;
+        private final int entryIndex;
+        private String resolvedName;
+
+        LazyResEntry(int resourceId, String typeName, StringPool keyPool, int keyIndex,
+                     int entryIndex, String value) {
+            super(resourceId, null, value);
+            this.typeName = typeName;
+            this.keyPool = keyPool;
+            this.keyIndex = keyIndex;
+            this.entryIndex = entryIndex;
+        }
+
+        @Override
+        public String getName() {
+            String result = resolvedName;
+            if (result == null) {
+                String key = keyPool != null ? keyPool.get(keyIndex) : "";
+                if (key.isEmpty()) key = "entry" + entryIndex;
+                result = "@" + typeName + "/" + key;
+                resolvedName = result;
+            }
+            return result;
         }
     }
 
