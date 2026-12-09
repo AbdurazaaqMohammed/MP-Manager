@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -14,15 +16,16 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import android.text.InputType;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.os.Build;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -138,8 +141,21 @@ public class EntryDialogs {
             return;
         }
         MaterialAlertDialogBuilder renameDialog = dialogUtil.getDialogBuilder();
-        View rnm = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText renameInput = rnm.findViewById(R.id.m_et_edittext);
+        Context dialogContext = renameDialog.getContext();
+        com.google.android.material.textfield.TextInputLayout rnm =
+                MpFields.outlinedText(dialogContext, context.getString(R.string.enter_name), null, false);
+        rnm.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText renameInput = rnm.getEditText();
+        if (renameInput == null) return;
+        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
+        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        renameInput.setLayoutParams(inputLayoutParams);
         renameInput.setText(fileName);
         boolean renameIsFile = isInZip ? (entry != null && !entry.isDirectory()) : (file != null && file.isFile());
         renameInput.setOnLongClickListener(v -> {
@@ -153,12 +169,12 @@ public class EntryDialogs {
         final boolean zipIsApk = zipFile != null && ApkIconHelper.isApkArchiveName(zipFile.getName());
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
-        LinearLayout container = new LinearLayout(context);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.addView(rnm, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (zipIsApk) {
-            View signRow = LayoutInflater.from(context).inflate(R.layout.dialog_sign_option, container, false);
+            View signRow = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_sign_option, container, false);
             MaterialCheckBox autosign = signRow.findViewById(R.id.autosign);
             autosign.setChecked(sign[0]);
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -313,7 +329,8 @@ public class EntryDialogs {
         File zipFile = isInZip ? entry.getZipFile() : null;
         TextView customMsgView = null;
         String binMode = RecycleBin.mode(context);
-        final CheckBox recycleCb;
+        final MaterialCheckBox recycleCb;
+        Context dialogContext = deleteDialog.getContext();
         boolean targetInsideBinCalc = false;
         if (!isInZip) {
             File curDir = pane1 ? context.pane1Folder : context.pane2Folder;
@@ -333,23 +350,22 @@ public class EntryDialogs {
         final boolean isTargetInsideBin = targetInsideBinCalc;
         if (isInZip && zipFile.getName().endsWith(".apk")) {
             recycleCb = null;
-            LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.item_modified_dialog, null);
+            LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             customMsgView = ll.findViewById(R.id.modifiedText);
             customMsgView.setText(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
-            CheckBox autosign = ll.findViewById(R.id.autosign);
+            MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             deleteDialog.setView(ll);
         } else if (!isInZip && !isTargetInsideBin && RecycleBin.MODE_ASK.equals(binMode)) {
-            recycleCb = new CheckBox(context);
-            recycleCb.setText(R.string.recycle_bin);
-            recycleCb.setChecked(RecycleBin.lastChoiceEnabled(context));
-            LinearLayout ll = new LinearLayout(context);
+            recycleCb = MpFields.checkBox(dialogContext, context.getString(R.string.recycle_bin),
+                    RecycleBin.lastChoiceEnabled(context), null);
+            LinearLayout ll = new LinearLayout(dialogContext);
             ll.setOrientation(LinearLayout.VERTICAL);
-            int pad = (int) (20 * context.getResources().getDisplayMetrics().density + 0.5f);
+            int pad = (int) (20 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
             ll.setPadding(pad, pad / 2, pad, 0);
-            TextView msg = customMsgView = new TextView(context);
+            TextView msg = customMsgView = new TextView(dialogContext);
             msg.setText(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
             ll.addView(msg);
             ll.addView(recycleCb);
@@ -610,10 +626,11 @@ public class EntryDialogs {
 
         MaterialAlertDialogBuilder moveDialog = dialogUtil.getDialogBuilder();
         if (isApk) {
-            LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.item_modified_dialog, null);
+            Context dialogContext = moveDialog.getContext();
+            LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             TextView customMsgView = ll.findViewById(R.id.modifiedText);
             customMsgView.setText(context.rss.getString(R.string.confirm_move_f, filesToDisplay));
-            CheckBox autosign = ll.findViewById(R.id.autosign);
+            MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
@@ -819,12 +836,25 @@ public class EntryDialogs {
         if (parent == null) return;
 
         MaterialAlertDialogBuilder restoreDialog = dialogUtil.getDialogBuilder();
-        View view = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText input = view.findViewById(R.id.m_et_edittext);
+        Context dialogContext = restoreDialog.getContext();
+        com.google.android.material.textfield.TextInputLayout nameField = MpFields.outlinedText(
+                dialogContext, context.getString(R.string.enter_name), null, false);
+        nameField.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText input = nameField.getEditText();
+        if (input == null) return;
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) input.getLayoutParams();
+        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        input.setLayoutParams(inputLayoutParams);
         input.setText(defaultRestoreName(backupName));
         restoreDialog
                 .setTitle(context.rss.getString(R.string.restore_backup))
-                .setView(view)
+                .setView(nameField)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(context.rss.getString(R.string.restore), null);
         AlertDialog ad = restoreDialog.create();
@@ -1000,9 +1030,10 @@ public class EntryDialogs {
         }
         File parentFile2 = file.getParentFile();
         String parentFileName = parentFile2.getName();
-        MaterialAlertDialogBuilder compressDialog = dialogUtil.getDialogBuilder();
+        MaterialAlertDialogBuilder compressDialog = BaseDialog.builder(context);
+        Context dialogContext = compressDialog.getContext();
         compressDialog.setTitle(context.rss.getString(R.string.compress));
-        View compressView = LayoutInflater.from(context).inflate(R.layout.compress_dialog, null);
+        View compressView = BaseDialog.inflate(dialogContext, R.layout.compress_dialog);
 
         TextInputEditText filenameEditText = compressView.findViewById(R.id.filename_compress_edittext);
         filenameEditText.setText((multi ? parentFileName : FilenameUtils.removeExtension(fileName)) + ".zip");
@@ -1011,7 +1042,7 @@ public class EntryDialogs {
         String[] archiveFormats = ArchiveUtil.getSupportedCreateExts();
         AutoCompleteTextView archiveFormatInput = compressView.findViewById(R.id.compress_format);
         archiveFormatInput.setText(archiveFormats[0]);
-        archiveFormatInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, archiveFormats));
+        archiveFormatInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, archiveFormats));
         // Keep the filename extension in sync with the picked format, so
         // "name.zip" + switching to .7z does not produce "name.zip.7z".
         archiveFormatInput.setOnItemClickListener((parent2, view2, position2, id2) -> {
@@ -1031,7 +1062,7 @@ public class EntryDialogs {
         compressLevelInput.setText(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
         List<String> compressionLevels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-        compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLevels));
+        compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLevels));
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
         compressDialog.setView(compressView);
         compressDialog.setNegativeButton(context.rss.getString(android.R.string.cancel), null);
@@ -1048,19 +1079,20 @@ public class EntryDialogs {
             if (outputZip.exists()) {
                 File existing = outputZip;
                 String existingFormat = format;
-                dialogUtil.getDialogBuilder()
+                MaterialAlertDialogBuilder outputExistsDialog = BaseDialog.builder(context);
+                outputExistsDialog
                         .setTitle(context.rss.getString(R.string.output_exists_title))
                         .setMessage(context.rss.getString(R.string.output_exists_msg, existing.getName()))
                         .setPositiveButton(context.rss.getString(R.string.create_new_file), (d, w) -> runCompress(FileUtils.getUnusedFile(existing), existingFormat, file, fileName, multi, compressView, pm))
                         .setNeutralButton(context.rss.getString(R.string.add_to_existing), (d, w) -> runCompress(existing, existingFormat, file, fileName, multi, compressView, pm))
-                        .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                        .show();
+                        .setNegativeButton(context.rss.getString(android.R.string.cancel), null);
+                DialogUtil.showHorizontal(outputExistsDialog);
                 return;
             }
             runCompress(outputZip, format, file, fileName, multi, compressView, pm);
         });
         pm.setText(context.rss.getString(R.string.compressing));
-        context.handler.post(compressDialog::show);
+        context.handler.post(() -> DialogUtil.showHorizontal(compressDialog));
     }
 
     /** Formats that compress exactly one stream (no container), so they only
