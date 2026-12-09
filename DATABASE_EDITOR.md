@@ -82,9 +82,12 @@ CSV/JSON/SQL export, transactional CSV import, and restore points:
   or byte cap.
 - Table tools add a full `PRAGMA integrity_check` plus `PRAGMA
   foreign_key_check` and a restore-point picker.
-- The Schema action opens a tabbed object browser (Tables / Views / Indexes /
-  Triggers) with per-field details and the `CREATE` statement, matching the
-  table workspace's tab pattern instead of one long mixed list.
+- The Schema action opens a full-screen browser (Tables / Views / Indexes /
+  Triggers) with a search box, live field and record counts, and one tap to
+  open a table or view in the editor. Index rows show uniqueness, origin
+  (manual / UNIQUE constraint / PRIMARY KEY constraint), partial-index state,
+  indexed fields with collation and DESC order; triggers show their table and
+  `CREATE` statement. Every object detail sheet can copy its SQL.
 - On narrow screens (under 400 dp) the table picker moves to its own row and
   Save collapses to its icon, so the toolbar and pager stay reachable at
   360×640 dp.

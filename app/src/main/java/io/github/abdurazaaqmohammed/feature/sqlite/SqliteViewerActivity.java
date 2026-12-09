@@ -166,6 +166,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private Runnable pendingSearch;
 
     private ActivityResultLauncher<Intent> consoleLauncher;
+    private ActivityResultLauncher<Intent> schemaLauncher;
     private ActivityResultLauncher<String> exportLauncher;
     private ActivityResultLauncher<String[]> importLauncher;
 
@@ -187,6 +188,8 @@ public class SqliteViewerActivity extends BaseActivity {
 
         consoleLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), this::onConsoleResult);
+        schemaLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), this::onSchemaResult);
         exportLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument("*/*"), this::onExportUri);
         importLauncher = registerForActivityResult(
@@ -2127,141 +2130,45 @@ public class SqliteViewerActivity extends BaseActivity {
     // ----------------------------------------------------------------- schema
 
     private void showSchema() {
+        if (busy || workingFile == null) return;
+        Intent intent = new Intent(this, SqliteSchemaActivity.class)
+                .putExtra(SqliteSchemaActivity.EXTRA_DB_PATH, workingFile.getAbsolutePath())
+                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, safeName())
+                .putExtra(SqliteSchemaActivity.EXTRA_PASSPHRASE, passphrase);
+        schemaLauncher.launch(intent);
+    }
+
+    private void onSchemaResult(ActivityResult result) {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+        String name = result.getData().getStringExtra(SqliteSchemaActivity.EXTRA_OPEN_OBJECT);
+        if (TextUtils.isEmpty(name)) return;
+        openNamedTable(name);
+    }
+
+    private void openNamedTable(String name) {
         SqliteEditor active = editor;
-        if (active == null) return;
+        if (active == null || busy) return;
         setBusy(true);
         dbExecutor.execute(() -> {
+            TableInfo selected = null;
+            String failure = null;
             try {
-                List<SqliteEditor.SchemaObject> objects = active.loadSchemaObjects();
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    setBusy(false);
-                    presentSchema(objects);
-                });
+                selected = active.loadTable(name);
             } catch (Exception e) {
-                String message = messageOf(e);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    setBusy(false);
-                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, message));
-                });
+                failure = messageOf(e);
             }
+            final TableInfo loaded = selected;
+            final String error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (loaded == null) {
+                    Extensions.showMessage(this, getString(R.string.sqlite_query_error,
+                            error == null ? name : error));
+                    return;
+                }
+                selectTable(loaded);
+            });
         });
-    }
-
-    private void presentSchema(List<SqliteEditor.SchemaObject> objects) {
-        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
-        int accent = color(com.google.android.material.R.attr.colorPrimary, 0xFF90CAF9);
-
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-
-        TabLayout tabs = new TabLayout(this);
-        tabs.setTabMode(TabLayout.MODE_FIXED);
-        tabs.setTabGravity(TabLayout.GRAVITY_FILL);
-        wrapper.addView(tabs, matchWrap());
-
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(20), dp(8), dp(20), dp(8));
-        scroll.addView(list, matchWrap());
-        wrapper.addView(scroll, new LinearLayout.LayoutParams(match(), dp(360)));
-
-        final String[] types = {"table", "view", "index", "trigger"};
-        final int[] labels = {R.string.sqlite_schema_tables, R.string.sqlite_schema_views,
-                R.string.sqlite_schema_indexes, R.string.sqlite_schema_triggers};
-        for (int i = 0; i < types.length; i++) {
-            tabs.addTab(tabs.newTab().setText(labels[i]));
-        }
-
-        final Runnable[] render = new Runnable[1];
-        render[0] = () -> {
-            list.removeAllViews();
-            int position = tabs.getSelectedTabPosition();
-            if (position < 0 || position >= types.length) return;
-            String type = types[position];
-            int shown = 0;
-            for (SqliteEditor.SchemaObject object : objects) {
-                if (!type.equals(object.type)) continue;
-                addSchemaObject(list, object, textColor, accent);
-                shown++;
-            }
-            if (shown == 0) {
-                TextView empty = new TextView(this);
-                empty.setText(getString(R.string.sqlite_schema_group_empty,
-                        getString(labels[position]).toLowerCase(Locale.ROOT)));
-                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                empty.setAlpha(0.7f);
-                empty.setPadding(0, dp(16), 0, dp(16));
-                list.addView(empty);
-            }
-        };
-        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                render[0].run();
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-            }
-        });
-        render[0].run();
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.sqlite_schema_title)
-                .setView(wrapper)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    private void addSchemaObject(LinearLayout list, SqliteEditor.SchemaObject object,
-                                 int textColor, int accent) {
-        TextView heading = new TextView(this);
-        heading.setText(object.name + "  ·  " + object.type.toUpperCase(Locale.ROOT));
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        heading.setTextColor(accent);
-        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(match(), wrap());
-        headingLp.topMargin = dp(12);
-        list.addView(heading, headingLp);
-
-        StringBuilder columns = new StringBuilder();
-        for (SqliteEditor.Column column : object.columns) {
-            if (columns.length() > 0) columns.append('\n');
-            columns.append(column.name).append("  ").append(column.typeLabel());
-            if (column.primaryKey > 0) columns.append("  PK");
-            if (column.notNull) columns.append("  NOT NULL");
-        }
-        if (columns.length() > 0) {
-            TextView columnView = new TextView(this);
-            columnView.setText(columns);
-            columnView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-            columnView.setTextColor(textColor);
-            columnView.setAlpha(0.82f);
-            columnView.setTypeface(Typeface.MONOSPACE);
-            list.addView(columnView, matchWrap());
-        }
-
-        if (!TextUtils.isEmpty(object.sql)) {
-            TextView sql = new TextView(this);
-            sql.setText(object.sql);
-            sql.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            sql.setTextColor(textColor);
-            sql.setAlpha(0.62f);
-            sql.setTypeface(Typeface.MONOSPACE);
-            LinearLayout.LayoutParams sqlLp = new LinearLayout.LayoutParams(match(), wrap());
-            sqlLp.topMargin = dp(4);
-            list.addView(sql, sqlLp);
-        }
-        View divider = new View(this);
-        divider.setBackgroundColor(ColorUtils.setAlphaComponent(Color.GRAY, 40));
-        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(match(), dp(1));
-        dividerLp.topMargin = dp(10);
-        list.addView(divider, dividerLp);
     }
 
     // ------------------------------------------------------------ SQL console

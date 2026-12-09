@@ -484,6 +484,109 @@ public final class SqliteEditor implements Closeable {
         }
     }
 
+    /** One column of an index, including expressions and sort direction. */
+    public static final class IndexColumn {
+        public final String name;
+        public final String collation;
+        public final boolean descending;
+
+        IndexColumn(String name, String collation, boolean descending) {
+            this.name = name;
+            this.collation = collation;
+            this.descending = descending;
+        }
+    }
+
+    /** Everything the schema browser shows for an index. */
+    public static final class IndexInfo {
+        public final String name;
+        public final String table;
+        public final String sql;
+        public final boolean unique;
+        public final boolean partial;
+        public final String origin;
+        public final List<IndexColumn> columns;
+
+        IndexInfo(String name, String table, String sql, boolean unique, boolean partial,
+                  String origin, List<IndexColumn> columns) {
+            this.name = name;
+            this.table = table;
+            this.sql = sql;
+            this.unique = unique;
+            this.partial = partial;
+            this.origin = origin;
+            this.columns = Collections.unmodifiableList(columns);
+        }
+    }
+
+    /** Reads an index definition by name. Returns {@code null} when it is gone. */
+    public IndexInfo loadIndexInfo(String indexName) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        String table = null;
+        String sql = null;
+        try (Cursor c = db.rawQuery(
+                "SELECT tbl_name, sql FROM sqlite_master WHERE type = 'index' AND name = ? LIMIT 1",
+                new String[]{indexName})) {
+            if (!c.moveToFirst()) return null;
+            table = c.getString(0);
+            sql = c.isNull(1) ? null : c.getString(1);
+        }
+        boolean unique = false;
+        boolean partial = false;
+        String origin = "";
+        try (Cursor c = db.rawQuery(
+                "PRAGMA index_list(" + SqliteSqlUtils.quoteIdentifier(table) + ")", null)) {
+            int nameIdx = c.getColumnIndex("name");
+            int uniqueIdx = c.getColumnIndex("unique");
+            int originIdx = c.getColumnIndex("origin");
+            int partialIdx = c.getColumnIndex("partial");
+            while (nameIdx >= 0 && c.moveToNext()) {
+                if (!indexName.equals(c.getString(nameIdx))) continue;
+                if (uniqueIdx >= 0) unique = c.getInt(uniqueIdx) != 0;
+                if (originIdx >= 0) origin = c.getString(originIdx);
+                if (partialIdx >= 0) partial = c.getInt(partialIdx) != 0;
+                break;
+            }
+        } catch (Exception ignored) {
+        }
+        List<IndexColumn> columns = new ArrayList<>();
+        try (Cursor c = db.rawQuery(
+                "PRAGMA index_xinfo(" + SqliteSqlUtils.quoteIdentifier(indexName) + ")", null)) {
+            int nameIdx = c.getColumnIndex("name");
+            int descIdx = c.getColumnIndex("desc");
+            int collIdx = c.getColumnIndex("coll");
+            int keyIdx = c.getColumnIndex("key");
+            while (nameIdx >= 0 && c.moveToNext()) {
+                if (keyIdx >= 0 && c.getInt(keyIdx) == 0) continue;
+                String columnName = c.isNull(nameIdx) ? null : c.getString(nameIdx);
+                boolean descending = descIdx >= 0 && c.getInt(descIdx) != 0;
+                String collation = collIdx < 0 || c.isNull(collIdx) ? null : c.getString(collIdx);
+                if (columnName == null) columnName = "(expression)";
+                columns.add(new IndexColumn(columnName, collation, descending));
+            }
+        } catch (Exception ignored) {
+            try (Cursor c = db.rawQuery(
+                    "PRAGMA index_info(" + SqliteSqlUtils.quoteIdentifier(indexName) + ")", null)) {
+                int nameIdx = c.getColumnIndex("name");
+                while (nameIdx >= 0 && c.moveToNext()) {
+                    String columnName = c.isNull(nameIdx) ? "(expression)" : c.getString(nameIdx);
+                    columns.add(new IndexColumn(columnName, null, false));
+                }
+            } catch (Exception alsoIgnored) {
+            }
+        }
+        return new IndexInfo(indexName, table, sql, unique, partial, origin, columns);
+    }
+
+    /** Row count for any table or view. Used by the schema browser. */
+    public long countRows(String objectName) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        try (Cursor c = db.rawQuery(
+                "SELECT count(*) FROM " + SqliteSqlUtils.quoteIdentifier(objectName), null)) {
+            return c.moveToFirst() ? c.getLong(0) : 0L;
+        }
+    }
+
     public List<SchemaObject> loadSchemaObjects() {
         List<SchemaObject> result = new ArrayList<>();
         if (db == null) return result;

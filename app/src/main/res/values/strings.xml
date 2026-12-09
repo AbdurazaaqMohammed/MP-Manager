@@ -2684,6 +2684,26 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="sqlite_schema_indexes">Indexes</string>
     <string name="sqlite_schema_triggers">Triggers</string>
     <string name="sqlite_schema_group_empty">No %1$s in this database</string>
+    <string name="sqlite_schema_loading">Reading schema\u2026</string>
+    <string name="sqlite_details">Details</string>
+    <string name="sqlite_object_type">Type</string>
+    <string name="sqlite_object_table">Table</string>
+    <string name="sqlite_object_no_sql">No separate create statement.</string>
+    <string name="sqlite_index_unique">Uniqueness</string>
+    <string name="sqlite_index_unique_yes">Unique</string>
+    <string name="sqlite_index_unique_no">Non-unique</string>
+    <string name="sqlite_index_origin">Origin</string>
+    <string name="sqlite_index_origin_create">Created manually</string>
+    <string name="sqlite_index_origin_unique">UNIQUE constraint</string>
+    <string name="sqlite_index_origin_pk">PRIMARY KEY constraint</string>
+    <string name="sqlite_index_columns">Indexed fields</string>
+    <string name="sqlite_fields">Fields</string>
+    <string name="sqlite_schema_search">Search objects</string>
+    <string name="sqlite_index_partial">Partial index</string>
+    <plurals name="sqlite_record_count">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
     <string name="sqlite_query_title">SQL console</string>
     <string name="sqlite_query_hint">SELECT * FROM table_name LIMIT 100;</string>
     <string name="sqlite_run">Run</string>
