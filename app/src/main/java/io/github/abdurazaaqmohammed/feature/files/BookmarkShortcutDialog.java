@@ -23,7 +23,6 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -34,8 +33,10 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 
 import java.io.File;
 import java.io.InputStream;
@@ -50,7 +51,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -83,7 +87,7 @@ public final class BookmarkShortcutDialog {
     }
 
     public void show() {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
         LinearLayout content = column(dialogContext);
         TextInputLayout nameBox = MpFields.outlinedText(dialogContext,
@@ -94,19 +98,30 @@ public final class BookmarkShortcutDialog {
         content.addView(nameBox);
 
         RadioGroup modes = new RadioGroup(dialogContext);
-        RadioButton launcher = new RadioButton(dialogContext);
+        MaterialRadioButton launcher = new MaterialRadioButton(dialogContext);
         launcher.setId(View.generateViewId());
         launcher.setText(R.string.shortcut_mode_launcher);
-        RadioButton icon = new RadioButton(dialogContext);
+        launcher.setMinimumHeight(dp(dialogContext, 48));
+        launcher.setUseMaterialThemeColors(true);
+        AppFont.applyTo(launcher);
+        MaterialRadioButton icon = new MaterialRadioButton(dialogContext);
         icon.setId(View.generateViewId());
         icon.setText(R.string.shortcut_mode_app_icon);
         icon.setEnabled(Build.VERSION.SDK_INT >= 25);
-        modes.addView(launcher);
-        modes.addView(icon);
+        icon.setMinimumHeight(dp(dialogContext, 48));
+        icon.setUseMaterialThemeColors(true);
+        AppFont.applyTo(icon);
+        modes.addView(launcher, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        modes.addView(icon, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         modes.check(launcher.getId());
         content.addView(modes);
         TextView explanation = new TextView(dialogContext);
         explanation.setText(R.string.shortcut_launcher_description);
+        explanation.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        explanation.setTextColor(MaterialColors.getColor(explanation, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(explanation);
         content.addView(explanation);
         modes.setOnCheckedChangeListener((group, checked) -> {
             explanation.setText(checked == launcher.getId() ? R.string.shortcut_launcher_description : R.string.shortcut_app_icon_description);
@@ -129,9 +144,8 @@ public final class BookmarkShortcutDialog {
             tintImage = image != null;
             updatePreview();
         }));
-        backgroundToggle = new MaterialSwitch(dialogContext);
-        backgroundToggle.setText(R.string.shortcut_background_enabled);
-        backgroundToggle.setChecked(true);
+        backgroundToggle = MpFields.switchControl(dialogContext,
+                dialogContext.getString(R.string.shortcut_background_enabled), true, null);
         content.addView(backgroundToggle);
         backgroundToggle.setOnCheckedChangeListener((button, checked) -> {
             if (!settingDefaults) { backgroundEdited = true; iconEdited = true; }
@@ -156,6 +170,7 @@ public final class BookmarkShortcutDialog {
             images.shutdownNow();
         });
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
             if (title.isEmpty()) { nameBox.setError(activity.getString(R.string.shortcut_name_required)); return; }
@@ -227,7 +242,7 @@ public final class BookmarkShortcutDialog {
 
     private void chooseIcon() {
         List<FileIconSpec> icons = FileIconSpec.all();
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
         RecyclerView grid = new RecyclerView(dialogContext);
         grid.setLayoutManager(new GridLayoutManager(dialogContext, 3));
@@ -236,6 +251,9 @@ public final class BookmarkShortcutDialog {
         grid.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
                 TextView item = new TextView(dialogContext);
+                item.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+                item.setTextColor(MaterialColors.getColor(item, com.google.android.material.R.attr.colorOnSurface));
+                AppFont.applyTo(item);
                 item.setGravity(Gravity.CENTER);
                 item.setPadding(dp(dialogContext, 4), dp(dialogContext, 10),
                         dp(dialogContext, 4), dp(dialogContext, 10));
@@ -266,10 +284,11 @@ public final class BookmarkShortcutDialog {
             @Override public int getItemCount() { return icons.size(); }
         });
         picker.show();
+        DialogUtil.keepButtonsHorizontal(picker);
     }
 
     private void chooseImage() {
-        new MaterialAlertDialogBuilder(activity).setTitle(R.string.shortcut_choose_image)
+        DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(R.string.shortcut_choose_image)
                 .setItems(new String[]{activity.getString(R.string.shortcut_image_file_picker),
                         activity.getString(R.string.shortcut_image_system_picker)}, (d, which) -> {
                     if (which == 0) {
@@ -291,7 +310,7 @@ public final class BookmarkShortcutDialog {
                             if (uri != null && dialog.isShowing()) loadImage(() -> decodeUri(uri), true);
                         });
                     }
-                }).show();
+                }));
     }
 
     private Bitmap decodeUri(Uri uri) throws Exception {
@@ -330,7 +349,7 @@ public final class BookmarkShortcutDialog {
     }
 
     private void chooseColor(int initial, IntConsumer apply) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
         LinearLayout content = column(dialogContext);
         ColorWheelView wheel = new ColorWheelView(dialogContext);
@@ -360,9 +379,9 @@ public final class BookmarkShortcutDialog {
         wheel.setColor(initial);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(content);
-        builder.setTitle(R.string.color_picker).setView(scroll)
+        DialogUtil.showHorizontal(builder.setTitle(R.string.color_picker).setView(scroll)
                 .setPositiveButton(R.string.apply, (d, w) -> apply.accept(wheel.getColor(255)))
-                .setNegativeButton(android.R.string.cancel, null).show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private LinearLayout column(Context context) {

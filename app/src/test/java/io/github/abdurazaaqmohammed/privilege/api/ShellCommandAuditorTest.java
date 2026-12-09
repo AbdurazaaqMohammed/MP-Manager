@@ -167,6 +167,21 @@ public class ShellCommandAuditorTest {
     }
 
     @Test
+    public void flagsKernelTracingBpfAndPolicyTampering() {
+        assertTrue(ShellCommandAuditor.audit("kexec -e").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("echo c > /proc/sysrq-trigger").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("echo 0 > /sys/fs/selinux/enforce").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("chmod 644 /sys/fs/selinux/booleans").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("echo 1 > /proc/sys/kernel/yama/ptrace_scope").hasDfrootCritical());
+
+        assertTrue(ShellCommandAuditor.audit("strace -p 1234").hasHighRiskFindings());
+        assertFalse(ShellCommandAuditor.audit("strace -p 1234").hasDfrootCritical());
+        assertTrue(ShellCommandAuditor.audit("bpftool prog load probe.o /sys/fs/bpf/probe").hasHighRiskFindings());
+
+        assertFalse(ShellCommandAuditor.audit("echo c > /sdcard/sysrq-trigger").hasHighRiskFindings());
+    }
+
+    @Test
     public void ignoresCommentsReadOnlyInspectionAndSafeUserStorageCommands() {
         assertFalse(ShellCommandAuditor.audit("# rm -rf /system\n# dd if=/dev/zero of=/dev/block/sda").hasHighRiskFindings());
         assertFalse(ShellCommandAuditor.audit("echo \"rm -rf /system\"").hasHighRiskFindings());
