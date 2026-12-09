@@ -1085,8 +1085,23 @@ public class FilePropertiesDialog {
 
     private void showRenameFromProperties(File file, String fileName, TextView nameView,
                                            TextView titleView, AlertDialog[] selfDialog) {
-        View rnm = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText renameInput = rnm.findViewById(R.id.m_et_edittext);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout rnm = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.enter_name), null, false);
+        rnm.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText renameInput = rnm.getEditText();
+        renameInput.setId(R.id.m_et_edittext);
+        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        renameInput.setSingleLine(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
+        int inputMargin = dp(5);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        renameInput.setLayoutParams(inputLayoutParams);
         renameInput.setText(fileName);
         boolean isFile = !file.isDirectory();
         RenameHelper.selectBaseName(renameInput, isFile);
@@ -1094,7 +1109,7 @@ public class FilePropertiesDialog {
             RenameHelper.selectBaseName(renameInput, isFile);
             return true;
         });
-        AlertDialog renameDialog = dialogUtil.getDialogBuilder()
+        AlertDialog renameDialog = builder
                 .setTitle(context.rss.getString(R.string.rename_1, fileName))
                 .setView(rnm)
                 .setNegativeButton(android.R.string.cancel, null)
