@@ -84,10 +84,17 @@ public final class IntReader {
 		if (bytes<=0) {
 			return;
 		}
-		long skipped = m_stream.skip(bytes);
-		m_position+=skipped;
-		if (skipped!=bytes) {
-			throw new EOFException();
+		int remaining = bytes;
+		while (remaining > 0) {
+			long skipped = m_stream.skip(remaining);
+			if (skipped <= 0) {
+				if (m_stream.read() < 0) {
+					throw new EOFException();
+				}
+				skipped = 1;
+			}
+			m_position += skipped;
+			remaining -= (int) skipped;
 		}
 	}
 

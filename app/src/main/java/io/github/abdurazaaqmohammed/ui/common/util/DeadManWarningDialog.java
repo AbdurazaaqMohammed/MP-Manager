@@ -127,13 +127,25 @@ public final class DeadManWarningDialog {
             SafetyConfirmation.start(activity, onProceed, onCancelled, SafetyConfirmation::proceed);
             return;
         }
-        DeadManProtectionManager.RiskReport report =
-                DeadManProtectionManager.assessFileOperation(op, targets, elevatedMode);
-        if (!report.requiresConfirmation) {
-            SafetyConfirmation.start(activity, onProceed, onCancelled, SafetyConfirmation::proceed);
-            return;
-        }
-        confirmReport(activity, report, activity.getString(R.string.dead_man_proceed), onProceed, onCancelled);
+        SafetyConfirmation.start(activity, onProceed, onCancelled, confirmation ->
+                AppExecutors.io().execute(() -> {
+                    try {
+                        DeadManProtectionManager.RiskReport report =
+                                DeadManProtectionManager.assessFileOperation(op, targets, elevatedMode);
+                        DeadManProtectionManager.EnvironmentState env = report.requiresConfirmation
+                                ? DeadManProtectionManager.inspectEnvironmentCached()
+                                : null;
+                        confirmation.runOnUi(() -> {
+                            if (!report.requiresConfirmation) {
+                                confirmation.proceed();
+                            } else {
+                                showOnUi(activity, report, activity.getString(R.string.dead_man_proceed), confirmation, env);
+                            }
+                        });
+                    } catch (RuntimeException failure) {
+                        confirmation.runOnUi(confirmation::cancel);
+                    }
+                }));
     }
 
     /**
@@ -147,21 +159,33 @@ public final class DeadManWarningDialog {
         if (!AppExecutors.isActivityAlive(activity)) return true;
         if (targetPath == null) return false;
         if (DeadManProtectionManager.isEnabled(activity)) {
-            DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
-                    DeadManProtectionManager.OperationType.WRITE_OR_MODIFY, targetPath, true);
-            if (report.requiresConfirmation || needsStagingConfirm) {
-                if (!report.requiresConfirmation) {
-                    report = new DeadManProtectionManager.RiskReport(
-                            true,
-                            true,
-                            activity.getString(R.string.editor_write_system_msg, targetPath),
-                            Collections.singletonList(activity.getString(R.string.editor_write_system_msg, targetPath)),
-                            Collections.singletonList(targetPath),
-                            DeadManProtectionManager.COUNTDOWN_SECONDS);
-                }
-                confirmReport(activity, report, activity.getString(android.R.string.ok), onProceed, null);
-                return true;
-            }
+            SafetyConfirmation.start(activity, onProceed, null, confirmation ->
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            DeadManProtectionManager.RiskReport assessed = DeadManProtectionManager.assessFileOperation(
+                                    DeadManProtectionManager.OperationType.WRITE_OR_MODIFY, targetPath, true);
+                            if (!assessed.requiresConfirmation && !needsStagingConfirm) {
+                                confirmation.runOnUi(confirmation::proceed);
+                                return;
+                            }
+                            DeadManProtectionManager.RiskReport report = assessed.requiresConfirmation
+                                    ? assessed
+                                    : new DeadManProtectionManager.RiskReport(
+                                            true,
+                                            true,
+                                            activity.getString(R.string.editor_write_system_msg, targetPath),
+                                            Collections.singletonList(activity.getString(R.string.editor_write_system_msg, targetPath)),
+                                            Collections.singletonList(targetPath),
+                                            DeadManProtectionManager.COUNTDOWN_SECONDS);
+                            DeadManProtectionManager.EnvironmentState env =
+                                    DeadManProtectionManager.inspectEnvironmentCached();
+                            confirmation.runOnUi(() -> showOnUi(
+                                    activity, report, activity.getString(android.R.string.ok), confirmation, env));
+                        } catch (RuntimeException failure) {
+                            confirmation.runOnUi(confirmation::cancel);
+                        }
+                    }));
+            return true;
         }
         if (needsStagingConfirm) {
             SafetyConfirmation.start(activity, onProceed, null, confirmation -> {
@@ -200,16 +224,27 @@ public final class DeadManWarningDialog {
                                      @NonNull String proceedLabel,
                                      @NonNull Runnable onProceed,
                                      @Nullable Runnable onCancelled) {
-        SafetyConfirmation.start(activity, onProceed, onCancelled,
-                confirmation -> showOnUi(activity, report, proceedLabel, confirmation));
+        SafetyConfirmation.start(activity, onProceed, onCancelled, confirmation ->
+                AppExecutors.io().execute(() -> {
+                    try {
+                        DeadManProtectionManager.EnvironmentState env =
+                                DeadManProtectionManager.inspectEnvironmentCached();
+                        confirmation.runOnUi(() -> showOnUi(activity, report, proceedLabel, confirmation, env));
+                    } catch (RuntimeException failure) {
+                        confirmation.runOnUi(confirmation::cancel);
+                    }
+                }));
     }
 
     private static void showOnUi(@NonNull Activity activity,
                                  @NonNull DeadManProtectionManager.RiskReport report,
                                  @NonNull String proceedLabel,
-                                 @NonNull SafetyConfirmation confirmation) {
+                                 @NonNull SafetyConfirmation confirmation,
+                                 @Nullable DeadManProtectionManager.EnvironmentState cachedEnv) {
 
-        DeadManProtectionManager.EnvironmentState env = DeadManProtectionManager.inspectEnvironment();
+        DeadManProtectionManager.EnvironmentState env = cachedEnv != null
+                ? cachedEnv
+                : DeadManProtectionManager.inspectEnvironmentCached();
         boolean dfrootBanner = report.dfrootCritical || env.dfrootAtRisk;
 
         int pad = dp(activity, 18);

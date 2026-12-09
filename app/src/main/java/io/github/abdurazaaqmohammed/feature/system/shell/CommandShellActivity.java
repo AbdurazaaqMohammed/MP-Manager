@@ -9,8 +9,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -23,11 +25,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatImageButton;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.NestedScrollView;
 import android.widget.HorizontalScrollView;
@@ -62,10 +67,12 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
@@ -80,6 +87,7 @@ public class CommandShellActivity extends BaseActivity {
     private static final String KEY_BOOKMARKS = "bookmarks";
     private static final String KEY_HISTORY = "history";
     private static final int REQUEST_CODE_PICK_FILE = 2026;
+    private static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
 
     private TabLayout tabLayout;
     private View shellTabView;
@@ -124,7 +132,7 @@ public class CommandShellActivity extends BaseActivity {
     private final Set<String> bookmarkSet = new HashSet<>();
     private final List<String> historyList = new ArrayList<>();
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService stdinExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private TextView exitBadgeView;
@@ -132,12 +140,17 @@ public class CommandShellActivity extends BaseActivity {
     private MaterialButton altKeyBtn;
     private boolean ctrlSticky;
     private boolean altSticky;
+    private boolean suppressingTextWatch;
+    private int modInsertStart = -1;
+    private char modInsertChar;
     private float terminalFontSp = TerminalKeyMapper.DEFAULT_FONT_SP;
     private int historyBrowseIdx = -1;
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
     private volatile boolean isProcessRunning = false;
+    private volatile boolean pendingAudit = false;
     private volatile boolean userStopped = false;
+    private String pendingTermuxCommand = null;
     private Boolean intentRunAsRoot = null;
     private final TerminalRunState runState = new TerminalRunState();
     private volatile long activeRunId = 0L;
@@ -157,9 +170,16 @@ public class CommandShellActivity extends BaseActivity {
         runState.cancel(activeRunId);
         activeRunId = 0L;
         mainHandler.removeCallbacksAndMessages(null);
-        closeActiveProcessQuietly();
+        clearAutoPromptState();
+        final OutputStream os = activeStdin;
+        activeStdin = null;
+        final Process p = activeProcess;
+        activeProcess = null;
+        if (p != null || os != null) {
+            stdinExecutor.execute(() -> closeProcessQuietly(p, os));
+        }
         executor.shutdownNow();
-        stdinExecutor.shutdownNow();
+        stdinExecutor.shutdown();
         super.onDestroy();
     }
 
@@ -173,11 +193,27 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private static void closeProcessQuietly(Process p, OutputStream os) {
-        if (p != null) {
-            try { p.destroy(); } catch (Throwable ignored) {}
-        }
         if (os != null) {
             try { os.close(); } catch (Throwable ignored) {}
+        }
+        if (p != null) {
+            try { p.getInputStream().close(); } catch (Throwable ignored) {}
+            try { p.getErrorStream().close(); } catch (Throwable ignored) {}
+            try {
+                p.destroy();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !p.waitFor(250, TimeUnit.MILLISECONDS)) {
+                    p.destroyForcibly();
+                }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try { p.destroyForcibly(); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try { p.destroyForcibly(); } catch (Throwable ignored2) {}
+                }
+            }
         }
     }
 
@@ -217,6 +253,18 @@ public class CommandShellActivity extends BaseActivity {
                     return;
                 }
                 if (isProcessRunning) {
+                    if (userStopped) {
+                        new MaterialAlertDialogBuilder(CommandShellActivity.this)
+                                .setTitle(R.string.command_shell)
+                                .setMessage(R.string.shell_stop_confirm)
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.yes, (d, w) -> {
+                                    forceDetachRun(activeRunId);
+                                    finish();
+                                })
+                                .show();
+                        return;
+                    }
                     new MaterialAlertDialogBuilder(CommandShellActivity.this)
                             .setTitle(R.string.command_shell)
                             .setMessage(R.string.shell_stop_confirm)
@@ -366,20 +414,37 @@ public class CommandShellActivity extends BaseActivity {
 
         commandEdit.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (!suppressingTextWatch && isProcessRunning && (ctrlSticky || altSticky) && count == 1 && before == 0) {
+                    modInsertStart = start;
+                    modInsertChar = s.charAt(start);
+                } else {
+                    modInsertStart = -1;
+                }
+            }
             @Override
             public void afterTextChanged(Editable s) {
+                if (suppressingTextWatch) return;
                 String cmd = s != null ? s.toString() : "";
-                if (isProcessRunning && (ctrlSticky || altSticky) && cmd.length() == 1) {
-                    char ch = cmd.charAt(0);
+                if (modInsertStart >= 0 && isProcessRunning && (ctrlSticky || altSticky)) {
+                    int idx = modInsertStart;
+                    char ch = modInsertChar;
+                    modInsertStart = -1;
                     String seq = TerminalKeyMapper.applyModifiers(ch, ctrlSticky, altSticky);
                     ctrlSticky = false;
                     altSticky = false;
                     refreshModifierButtons();
-                    commandEdit.setText("");
+                    if (s != null && idx >= 0 && idx < s.length()) {
+                        suppressingTextWatch = true;
+                        s.delete(idx, idx + 1);
+                        suppressingTextWatch = false;
+                    }
                     if (seq != null) {
                         if ("\u0003".equals(seq) && isProcessRunning) {
                             stopActiveProcess();
+                        } else if ("\u0004".equals(seq) && isProcessRunning) {
+                            sendEofToStdin();
                         } else {
                             sendRawSequence(seq);
                         }
@@ -389,11 +454,15 @@ public class CommandShellActivity extends BaseActivity {
                 if (cmd.contains("\n") || cmd.contains("\r")) {
                     String clean = cmd.replace("\r", "").replace("\n", "").trim();
                     if (isProcessRunning) {
+                        suppressingTextWatch = true;
                         commandEdit.setText("");
+                        suppressingTextWatch = false;
                         sendInteractiveInput(clean);
                     } else {
+                        suppressingTextWatch = true;
                         commandEdit.setText(clean);
                         commandEdit.setSelection(clean.length());
+                        suppressingTextWatch = false;
                         if (!clean.isEmpty()) executeCommand(clean);
                     }
                     return;
@@ -635,7 +704,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void executeCommand(String cmd) {
-        if (isProcessRunning) {
+        if (isProcessRunning || pendingAudit) {
             return;
         }
         commandsRv.setVisibility(View.GONE);
@@ -643,8 +712,13 @@ public class CommandShellActivity extends BaseActivity {
 
         final String nativeCmd = translateToDeviceShell(cmd);
         final String executionCwd = currentDirectoryPath;
+        pendingAudit = true;
         ShellSafetyGateDialog.confirmExecution(this, nativeCmd, executionCwd,
-                () -> launchCommandAfterGuard(cmd, nativeCmd, executionCwd));
+                () -> {
+                    pendingAudit = false;
+                    launchCommandAfterGuard(cmd, nativeCmd, executionCwd);
+                },
+                () -> pendingAudit = false);
     }
 
     private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
@@ -655,6 +729,13 @@ public class CommandShellActivity extends BaseActivity {
             historyList.add(cmd);
             saveHistory();
         }
+        historyBrowseIdx = -1;
+        ctrlSticky = false;
+        altSticky = false;
+        refreshModifierButtons();
+        suppressingTextWatch = true;
+        commandEdit.setText("");
+        suppressingTextWatch = false;
         updateQuickButtonsState();
 
         appendOutputLine("$ " + cmd);
@@ -711,6 +792,9 @@ public class CommandShellActivity extends BaseActivity {
                 mainHandler.post(() -> {
                     if (activeRunId != runId) return;
                     isProcessRunning = false;
+                    ctrlSticky = false;
+                    altSticky = false;
+                    refreshModifierButtons();
                     stopBtn.setEnabled(true);
                     if (exitCode != null) updateExitBadge(runId, exitCode);
                     commandsRv.setVisibility(View.GONE);
@@ -918,22 +1002,56 @@ public class CommandShellActivity extends BaseActivity {
 
     private void stopActiveProcess() {
         final long runId = activeRunId;
-        if (!runState.cancel(runId)) return;
+        if (userStopped && isProcessRunning) {
+            forceDetachRun(runId);
+            return;
+        }
+        if (!runState.cancel(runId)) {
+            if (isProcessRunning) forceDetachRun(runId);
+            return;
+        }
         userStopped = true;
         clearAutoPromptState();
         final Process process = activeProcess;
         final OutputStream stdin = activeStdin;
-        if (process != null) {
-            try { process.destroy(); } catch (Exception ignored) {}
-        }
         stdinExecutor.execute(() -> closeProcessQuietly(process, stdin));
         exitBadgeView.setText(R.string.shell_exit_stopping);
         appendOutputLine("[Stop requested by user]");
         commandsRv.setVisibility(View.GONE);
         suggestionAdapter.setItems(Collections.emptyList());
         updateCommandBoxState(getEnteredCommand());
-        stopBtn.setEnabled(false);
+        stopBtn.setEnabled(true);
+        updateQuickButtonsState();
+        mainHandler.postDelayed(() -> {
+            if (activeRunId == runId && isProcessRunning && userStopped) {
+                forceDetachRun(runId);
+            }
+        }, 1500L);
+    }
+
+    private void forceDetachRun(long runId) {
+        if (activeRunId != runId || !isProcessRunning) return;
+        userStopped = true;
+        clearAutoPromptState();
+        final OutputStream os = activeStdin;
+        activeStdin = null;
+        final Process p = activeProcess;
+        activeProcess = null;
+        stdinExecutor.execute(() -> closeProcessQuietly(p, os));
+        Integer code = runState.finish(runId, TerminalRunState.CANCELLED);
+        isProcessRunning = false;
+        ctrlSticky = false;
+        altSticky = false;
+        refreshModifierButtons();
+        stopBtn.setEnabled(true);
+        ExecutorService oldExecutor = executor;
+        executor = Executors.newSingleThreadExecutor();
+        oldExecutor.shutdownNow();
+        updateExitBadge(runId, code != null ? code : TerminalRunState.CANCELLED);
+        appendOutputLine(getString(R.string.shell_detached_timeout));
         commandsRv.setVisibility(View.GONE);
+        suggestionAdapter.setItems(Collections.emptyList());
+        updateCommandBoxState(getEnteredCommand());
         updateQuickButtonsState();
     }
 
@@ -1115,6 +1233,7 @@ public class CommandShellActivity extends BaseActivity {
         showListDialog(getString(R.string.history), R.drawable.ic_history, list, (cmd, delete) -> {
             if (delete) {
                 historyList.remove(cmd);
+                historyBrowseIdx = -1;
                 saveHistory();
                 updateQuickButtonsState();
             } else {
@@ -1772,13 +1891,33 @@ public class CommandShellActivity extends BaseActivity {
         View tmpBtn = findViewById(R.id.shell_btn_tmp);
         if (tmpBtn != null) {
             tmpBtn.setOnClickListener(v -> {
-                currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
-                if (isProcessRunning) {
-                    sendInteractiveInput("cd " + TerminalKeyMapper.LOCAL_TMP_DIR);
-                } else {
-                    commandEdit.setText("cd " + TerminalKeyMapper.LOCAL_TMP_DIR + " && ls -la");
-                    commandEdit.setSelection(commandEdit.getText().length());
+                if (TerminalKeyMapper.LOCAL_TMP_DIR.equals(currentDirectoryPath)) {
+                    currentDirectoryPath = "/sdcard";
+                    if (isProcessRunning) {
+                        sendInteractiveInput("cd /sdcard");
+                    } else {
+                        commandEdit.setText("cd /sdcard && ls -la");
+                        commandEdit.setSelection(commandEdit.getText().length());
+                    }
+                    return;
                 }
+                AppExecutors.io().execute(() -> {
+                    boolean privileged = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
+                    boolean readable = new File(TerminalKeyMapper.LOCAL_TMP_DIR).canRead();
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (!privileged && !readable) {
+                            Toast.makeText(this, R.string.shell_tmp_requires_privilege, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
+                        if (isProcessRunning) {
+                            sendInteractiveInput("cd " + TerminalKeyMapper.LOCAL_TMP_DIR);
+                        } else {
+                            commandEdit.setText("cd " + TerminalKeyMapper.LOCAL_TMP_DIR + " && ls -la");
+                            commandEdit.setSelection(commandEdit.getText().length());
+                        }
+                    });
+                });
             });
         }
         View termuxBtn = findViewById(R.id.shell_btn_termux);
@@ -1865,7 +2004,13 @@ public class CommandShellActivity extends BaseActivity {
             ctrlSticky = false;
             altSticky = false;
             refreshModifierButtons();
-            sendRawSequence(seq);
+            if ("\u0003".equals(seq)) {
+                stopActiveProcess();
+            } else if ("\u0004".equals(seq)) {
+                sendEofToStdin();
+            } else {
+                sendRawSequence(seq);
+            }
             return;
         }
         Editable editable = commandEdit.getText();
@@ -1881,15 +2026,19 @@ public class CommandShellActivity extends BaseActivity {
                 break;
             case UP:
                 if (!historyList.isEmpty()) {
-                    if (historyBrowseIdx < historyList.size() - 1) historyBrowseIdx++;
+                    if (historyBrowseIdx < 0 || historyBrowseIdx >= historyList.size()) {
+                        historyBrowseIdx = historyList.size() - 1;
+                    } else if (historyBrowseIdx > 0) {
+                        historyBrowseIdx--;
+                    }
                     String h = historyList.get(historyBrowseIdx);
                     commandEdit.setText(h);
                     commandEdit.setSelection(h.length());
                 }
                 break;
             case DOWN:
-                if (historyBrowseIdx > 0) {
-                    historyBrowseIdx--;
+                if (!historyList.isEmpty() && historyBrowseIdx >= 0 && historyBrowseIdx < historyList.size() - 1) {
+                    historyBrowseIdx++;
                     String h = historyList.get(historyBrowseIdx);
                     commandEdit.setText(h);
                     commandEdit.setSelection(h.length());
@@ -1919,6 +2068,20 @@ public class CommandShellActivity extends BaseActivity {
             default:
                 break;
         }
+    }
+
+    private void sendEofToStdin() {
+        clearAutoPromptState();
+        final long runId = activeRunId;
+        final OutputStream stdin = activeStdin;
+        if (stdin == null || !runState.shouldRun(runId)) return;
+        stdinExecutor.execute(() -> {
+            if (activeRunId != runId || !runState.shouldRun(runId)) return;
+            try {
+                stdin.close();
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     private void sendRawSequence(String seq) {
@@ -1952,24 +2115,60 @@ public class CommandShellActivity extends BaseActivity {
         try {
             getPackageManager().getPackageInfo(TerminalKeyMapper.TERMUX_PACKAGE, 0);
         } catch (Exception e) {
-            android.widget.Toast.makeText(this, R.string.shell_termux_not_installed, android.widget.Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.shell_termux_not_installed, Toast.LENGTH_SHORT).show();
             return;
         }
         String cmd = getEnteredCommand();
+        ShellSafetyGateDialog.confirmExecution(this, cmd, currentDirectoryPath,
+                () -> checkPermAndDispatchTermux(cmd));
+    }
+
+    private void checkPermAndDispatchTermux(String cmd) {
+        if (ContextCompat.checkSelfPermission(this, "com.termux.permission.RUN_COMMAND")
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingTermuxCommand = cmd;
+            ActivityCompat.requestPermissions(this,
+                    new String[]{"com.termux.permission.RUN_COMMAND"},
+                    REQUEST_CODE_TERMUX_PERMISSION);
+            Toast.makeText(this, R.string.shell_termux_permission_requested, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        dispatchTermuxCommand(cmd);
+    }
+
+    private void dispatchTermuxCommand(String cmd) {
+        String workdir = "/data/data/com.termux/files/home";
+        if (currentDirectoryPath != null
+                && (currentDirectoryPath.equals("/sdcard")
+                || currentDirectoryPath.startsWith("/sdcard/")
+                || currentDirectoryPath.startsWith("/storage/"))) {
+            workdir = currentDirectoryPath;
+        }
         Intent intent = new Intent(TerminalKeyMapper.TERMUX_RUN_COMMAND_ACTION);
         intent.setClassName(TerminalKeyMapper.TERMUX_PACKAGE, TerminalKeyMapper.TERMUX_RUN_COMMAND_SERVICE);
         intent.putExtra("com.termux.RUN_COMMAND_PATH", TerminalKeyMapper.TERMUX_BASH_PATH);
         intent.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", TerminalKeyMapper.buildTermuxArguments(cmd));
-        intent.putExtra("com.termux.RUN_COMMAND_WORKDIR",
-                currentDirectoryPath != null ? currentDirectoryPath : TerminalKeyMapper.LOCAL_TMP_DIR);
+        intent.putExtra("com.termux.RUN_COMMAND_WORKDIR", workdir);
         intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         try {
-            startService(intent);
-            android.widget.Toast.makeText(this, R.string.shell_termux_dispatched, android.widget.Toast.LENGTH_SHORT).show();
+            ContextCompat.startForegroundService(this, intent);
+            Toast.makeText(this, R.string.shell_termux_dispatched, Toast.LENGTH_SHORT).show();
         } catch (Exception ex) {
-            android.widget.Toast.makeText(this,
+            Toast.makeText(this,
                     getString(R.string.shell_termux_error, ex.getMessage()),
-                    android.widget.Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CODE_TERMUX_PERMISSION && pendingTermuxCommand != null) {
+            String cmd = pendingTermuxCommand;
+            pendingTermuxCommand = null;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                dispatchTermuxCommand(cmd);
+            }
         }
     }
 }

@@ -49,6 +49,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -143,7 +144,11 @@ public class SignatureKeyDialog {
         pickedPath[0] = !TextUtils.isEmpty(savedKeyPath) ? savedKeyPath : null;
 
         final boolean[] userPickedKey = {false};
-        actv.setOnItemClickListener((p, v, pos, id) -> userPickedKey[0] = true);
+        actv.setOnItemClickListener((p, v, pos, id) -> {
+            userPickedKey[0] = true;
+            String selected = actv.getText() != null ? actv.getText().toString() : null;
+            updatePasswordUiForKeyAsync(activity, selected, actv, passwordEt, cbBiometric);
+        });
 
         btnResetKey.setOnClickListener(v -> {
             userPickedKey[0] = true;
@@ -155,6 +160,7 @@ public class SignatureKeyDialog {
             passwordEt.setText("");
             cbSavePassword.setChecked(false);
             cbBiometric.setChecked(false);
+            updatePasswordUiForKeyAsync(activity, pickedPath[0], actv, passwordEt, cbBiometric);
             Extensions.showMessage(activity, R.string.signature_key_reset);
         });
 
@@ -173,6 +179,8 @@ public class SignatureKeyDialog {
                     if (!userEditedPass[0] && !TextUtils.isEmpty(savedPass)) {
                         passwordEt.setText(savedPass);
                     }
+                    String activePath = actv.getText() != null ? actv.getText().toString() : pickedPath[0];
+                    updatePasswordUiForKeyAsync(activity, activePath, actv, passwordEt, cbBiometric);
                 });
 
         List<String> finalSignaturePaths = signaturePaths;
@@ -208,9 +216,7 @@ public class SignatureKeyDialog {
                                 .putString("keyPath", path).apply();
 
                 Extensions.showMessage(activity, R.string.signature_file_set);
-                boolean usePass = !path.endsWith(".pk8") && !path.endsWith(".pem");
-                cbBiometric.setEnabled(usePass);
-                passwordEt.setEnabled(usePass);
+                updatePasswordUiForKeyAsync(activity, path, actv, passwordEt, cbBiometric);
             });
             fpd.show();
         });
@@ -238,19 +244,20 @@ public class SignatureKeyDialog {
                         Extensions.showMessage(activity, R.string.no_signature_selected);
                         return;
                     }
-                    if (!new File(selectedPath).exists()) {
+                    File selectedFile = new File(selectedPath);
+                    if (!selectedFile.exists()) {
                         Extensions.showMessage(activity, R.string.invalid_file_path);
                         return;
                     }
-                    String resolvedPassword = !TextUtils.isEmpty(password) || !selectedPath.endsWith("debug.keystore")
+                    String resolvedPassword = !TextUtils.isEmpty(password) || !selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore")
                         ? password : "android";
 
                     boolean savePass = cbSavePassword.isChecked();
                     prefs.edit().putBoolean("save_password", savePass).apply();
 
-                    if (!selectedPath.endsWith(".pk8") && !selectedPath.endsWith(".pem")) {
-                        if (!selectedPath.endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
-                            if (!verifyKeystorePassword(new File(selectedPath), resolvedPassword)) {
+                    if (SignWrapper.requiresPassword(selectedFile)) {
+                        if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
+                            if (!verifyKeystorePassword(selectedFile, resolvedPassword)) {
                                 Extensions.showMessage(activity, activity.getString(R.string.sig_invalid_password));
                                 return;
                             }
@@ -531,8 +538,11 @@ public class SignatureKeyDialog {
             actv.setText(savedKeyPath, false);
         }
         actv.setAdapter(ddAdapter);
-        actv.setOnItemClickListener((p, v, position, id) ->
-                prefs.edit().putString("keyPath", finalPaths.get(position)).apply());
+        actv.setOnItemClickListener((p, v, position, id) -> {
+            String path = finalPaths.get(position);
+            prefs.edit().putString("keyPath", path).apply();
+            updatePasswordUiForKeyAsync(activity, path, actv, passwordEt, cbBiometric);
+        });
 
         loadSigningDetailsAsync(activity, keysDir, prefs, PREF_SIGNATURE_PATHS, savePassword,
                 (loadedPaths, debugKeyPath, savedPass) -> {
@@ -550,6 +560,8 @@ public class SignatureKeyDialog {
                         passwordEt.setText(savedPass);
                         userEditedPass[0] = prevEdited;
                     }
+                    String activePath = actv.getText() != null ? actv.getText().toString() : curSaved;
+                    updatePasswordUiForKeyAsync(activity, activePath, actv, passwordEt, cbBiometric);
                 });
 
         MaterialButton btnPick = view.findViewById(R.id.btn_pick_file);
@@ -578,6 +590,7 @@ public class SignatureKeyDialog {
                     ddAdapter.notifyDataSetChanged();
                 }
                 Extensions.showMessage(activity, R.string.signature_file_set);
+                updatePasswordUiForKeyAsync(activity, path, actv, passwordEt, cbBiometric);
             });
             fpd.show();
         });
@@ -588,6 +601,7 @@ public class SignatureKeyDialog {
             passwordEt.setText("");
             cbSavePassword.setChecked(false);
             cbBiometric.setChecked(false);
+            updatePasswordUiForKeyAsync(activity, "", actv, passwordEt, cbBiometric);
             Extensions.showMessage(activity, R.string.signature_key_reset);
         });
 
@@ -669,7 +683,31 @@ public class SignatureKeyDialog {
         return s;
     }
 
+    private static void updatePasswordUiForKeyAsync(AppCompatActivity activity,
+                                                    String keyPath,
+                                                    AutoCompleteTextView actv,
+                                                    TextView passwordEt,
+                                                    CompoundButton cbBiometric) {
+        if (TextUtils.isEmpty(keyPath)) {
+            passwordEt.setEnabled(true);
+            cbBiometric.setEnabled(true);
+            return;
+        }
+        final String targetPath = keyPath;
+        AppExecutors.io().execute(() -> {
+            boolean usePass = SignWrapper.requiresPassword(new File(targetPath));
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                CharSequence current = actv.getText();
+                if (current != null && !TextUtils.isEmpty(current) && !TextUtils.equals(current.toString(), targetPath)) {
+                    return;
+                }
+                cbBiometric.setEnabled(usePass);
+                passwordEt.setEnabled(usePass);
+            });
+        });
+    }
+
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
+        return SignWrapper.verifySigningKeyPassword(keyFile, password);
     }
 }

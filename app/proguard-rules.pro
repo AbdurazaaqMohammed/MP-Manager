@@ -187,11 +187,17 @@
 -keep class org.lsposed.patch.** { *; }
 -keep class org.lsposed.lspatch.** { *; }
 
-# JADX loads input plugins via META-INF/services/jadx.api.plugins.JadxPlugin.
--keep class jadx.api.plugins.JadxPlugin { *; }
+# JADX loads input plugins via META-INF/services/jadx.api.plugins.JadxPlugin
+# and relies on @JadxVisitor annotations + java.nio.file.SimpleFileVisitor subclasses
+# (minifying FileUtils$1 collides with final methods on desugared j$.nio.file.SimpleFileVisitor).
+-keepattributes RuntimeVisibleAnnotations,Signature,InnerClasses,EnclosingMethod
+-keep class jadx.api.** { *; }
+-keep class jadx.core.** { *; }
+-keep class jadx.plugins.input.** { *; }
 -keep class * implements jadx.api.plugins.JadxPlugin { *; }
 -keep class * implements jadx.api.plugins.input.JadxInputPlugin { *; }
--keep class jadx.plugins.input.** { *; }
+-keep class * extends java.nio.file.SimpleFileVisitor { *; }
+-keep class * implements java.nio.file.FileVisitor { *; }
 -keepclassmembers class * {
     @jadx.api.plugins.options.* <methods>;
 }

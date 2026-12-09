@@ -36,6 +36,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="monospace"
         android:textColor="?attr/colorOnSurfaceVariant"
+        android:textDirection="ltr"
         android:textSize="14sp" />
 
     <ScrollView

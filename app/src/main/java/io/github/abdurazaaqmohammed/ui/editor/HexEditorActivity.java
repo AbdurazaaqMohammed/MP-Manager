@@ -89,6 +89,7 @@ public class HexEditorActivity extends BaseActivity {
     private boolean readOnly;
     private boolean writable;
     private volatile boolean busy;
+    private ProgressManager activeSaveProgress;
     private boolean pendingRootWrite;
     private HexPageCache pageCache;
     private final HexViewport viewport = new HexViewport();
@@ -1325,6 +1326,7 @@ public class HexEditorActivity extends BaseActivity {
 
             TextView value = new TextView(this);
             value.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+            value.setTextDirection(View.TEXT_DIRECTION_LTR);
             value.setTextSize(14);
             value.setTextIsSelectable(true);
             value.setPadding(0, 0, 0, dp(4));
@@ -1643,11 +1645,18 @@ public class HexEditorActivity extends BaseActivity {
         if (busy || !AppExecutors.isActivityAlive(this)) return;
         busy = true;
         ProgressManager pm = new ProgressManager(this, false).show();
+        activeSaveProgress = pm;
         pm.setText(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
           boolean localCommitted = false;
           try {
-            if (!AppExecutors.isActivityAlive(this)) return;
+            if (!AppExecutors.isActivityAlive(this)) {
+                runOnUiThread(() -> {
+                    busy = false;
+                    dismissSaveProgress(pm);
+                });
+                return;
+            }
             backupForSave();
             if (structural) {
                 rebuildFileFromChunks();
@@ -1662,10 +1671,10 @@ public class HexEditorActivity extends BaseActivity {
             localCommitted = true;
             if (rootOriginalPath != null) PrivilegeManager.Staging.writeBack(this, file, rootOriginalPath);
             pageCache.clear();
-            AppExecutors.runOnUiIfAlive(HexEditorActivity.this, () -> {
+            runOnUiThread(() -> {
                 busy = false;
-                pm.dismiss();
-                if (isDestroyed()) return;
+                dismissSaveProgress(pm);
+                if (!AppExecutors.isActivityAlive(this)) return;
                 originalSize = size;
                 resetChunks();
                 pendingRootWrite = false;
@@ -1678,9 +1687,9 @@ public class HexEditorActivity extends BaseActivity {
             });
           } catch (Exception error) {
             boolean committed = localCommitted;
-            AppExecutors.runOnUiIfAlive(HexEditorActivity.this, () -> {
+            runOnUiThread(() -> {
                 busy = false;
-                pm.dismiss();
+                dismissSaveProgress(pm);
                 if (committed && rootOriginalPath != null) {
                     // The staged file now holds the full virtual document. Rebase
                     // chunks so a failed root push cannot read old offsets from it.
@@ -1689,10 +1698,20 @@ public class HexEditorActivity extends BaseActivity {
                     pendingRootWrite = true;
                     pageCache.clear();
                 }
-                if (!isDestroyed()) new ErrorUtil(this).showError(error);
+                if (AppExecutors.isActivityAlive(this)) new ErrorUtil(this).showError(error);
             });
           }
         });
+    }
+
+    private void dismissSaveProgress(ProgressManager pm) {
+        if (activeSaveProgress == pm) activeSaveProgress = null;
+        if (pm != null) {
+            try {
+                pm.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /**
@@ -1985,6 +2004,7 @@ public class HexEditorActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        dismissSaveProgress(activeSaveProgress);
         super.onDestroy();
         dragHandler.removeCallbacks(dragAutoScroll);
         if (raf != null) try {

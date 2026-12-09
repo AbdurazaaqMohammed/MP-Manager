@@ -274,6 +274,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private String lastSearchQuery;
     private Integer lastSearchType;
     private boolean lastIgnoreCase;
+    private int pendingReplaceGeneration = 0;
     private final List<int[]> navigationHistory = new ArrayList<>();
     private int historyPointer = -1;
     private boolean isNavigating = false;
@@ -397,6 +398,22 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void setCallback(EditorCallback callback) {
         this.callback = callback;
+    }
+
+    /** Updates cached class identity and header title when a class/package is renamed. */
+    public void updateClassInfo(String newClassName, String newTitle) {
+        this.className = newClassName != null ? newClassName : "";
+        this.title = newTitle != null ? newTitle : "";
+        if (getContext() != null) {
+            tempSmaliPath = getContext().getFilesDir() + "/tmp_" + this.className.hashCode() + ".smali";
+        }
+        if (getArguments() != null) {
+            getArguments().putString("className", this.className);
+            getArguments().putString("title", this.title);
+        }
+        if (textviewLeft != null) {
+            textviewLeft.setText(!TextUtils.isEmpty(this.title) ? this.title : getString(R.string.ellipsis));
+        }
     }
 
     @Override
@@ -641,7 +658,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             popupMenu.show();
         });
         btnStopSearch.setOnClickListener(v -> {
-            editor.getSearcher().stopSearch();
+            if (editor != null) editor.getSearcher().stopSearch();
+            pendingReplaceGeneration++;
+            lastSearchQuery = null;
+            lastSearchType = null;
+            lastIgnoreCase = false;
             searchPanel.setVisibility(View.GONE);
             replaceMode = false;
             replacePanel.setVisibility(View.GONE);
@@ -1345,7 +1366,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             searchPanel.setVisibility(View.VISIBLE);
             if (searchInput != null) searchInput.setText(query);
             regex = useRegex;
-            matchCase = matchCase;
+            this.matchCase = matchCase;
             wholeWord = false;
             int type = useRegex ? EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION
                     : EditorSearcher.SearchOptions.TYPE_NORMAL;
@@ -1437,16 +1458,71 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void performReplace() {
-        if (!TextUtils.isEmpty(searchInput.getText())) try {
-            editor.getSearcher().replaceCurrentMatch(replaceInput.getText().toString());
-        } catch (Exception e) {
-            if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
-        }
+        String replacement = replaceInput != null && replaceInput.getText() != null
+                ? replaceInput.getText().toString() : "";
+        int gen = ++pendingReplaceGeneration;
+        ensureSearchReadyAndRun(false, replacement, 0, gen);
     }
 
     private void performReplaceAll() {
-        if (!TextUtils.isEmpty(searchInput.getText())) try {
-            editor.getSearcher().replaceAll(replaceInput.getText().toString());
+        String replacement = replaceInput != null && replaceInput.getText() != null
+                ? replaceInput.getText().toString() : "";
+        int gen = ++pendingReplaceGeneration;
+        ensureSearchReadyAndRun(true, replacement, 0, gen);
+    }
+
+    private void ensureSearchReadyAndRun(boolean replaceAll, String replacement, int attempt, int gen) {
+        if (!isAdded() || editor == null || searchInput == null) return;
+        if (gen != pendingReplaceGeneration) return;
+        if (attempt > 0 && (searchPanel == null || searchPanel.getVisibility() != View.VISIBLE)) return;
+        CharSequence q = searchInput.getText();
+        if (TextUtils.isEmpty(q)) return;
+        String queryStr = q.toString();
+        int type = regex ? EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION
+                : wholeWord ? EditorSearcher.SearchOptions.TYPE_WHOLE_WORD
+                : EditorSearcher.SearchOptions.TYPE_NORMAL;
+        boolean ignoreCase = !matchCase;
+        boolean queryChanged = !queryStr.equals(lastSearchQuery)
+                || lastSearchType == null || lastSearchType != type
+                || lastIgnoreCase != ignoreCase;
+        try {
+            EditorSearcher searcher = editor.getSearcher();
+            if (queryChanged || !searcher.hasQuery()) {
+                if (editor.getColorScheme() != null
+                        && !ThemePackEditorColors.hasEditorToken(requireContext(),
+                                ThemePackEditorColors.TOKEN_EDITOR_MATCH_HIGHLIGHT)) {
+                    editor.getColorScheme().setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND,
+                            ThemePackEditorColors.DEFAULT_MATCH_HIGHLIGHT);
+                }
+                searcher.setCyclicJumping(true);
+                lastSearchQuery = queryStr;
+                lastSearchType = type;
+                lastIgnoreCase = ignoreCase;
+                searcher.search(queryStr, new EditorSearcher.SearchOptions(type, ignoreCase));
+                editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
+                return;
+            }
+            if (replaceAll) {
+                if (searcher.getMatchedPositionCount() > 0) {
+                    searcher.replaceAll(replacement);
+                    return;
+                }
+                if (attempt < 8) {
+                    editor.postDelayed(() -> ensureSearchReadyAndRun(true, replacement, attempt + 1, gen), 60);
+                    return;
+                }
+                Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                return;
+            }
+            if (searcher.isMatchedPositionSelected() || searcher.gotoNext()) {
+                searcher.replaceCurrentMatch(replacement);
+                return;
+            }
+            if (attempt < 8) {
+                editor.postDelayed(() -> ensureSearchReadyAndRun(false, replacement, attempt + 1, gen), 60);
+                return;
+            }
+            Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }

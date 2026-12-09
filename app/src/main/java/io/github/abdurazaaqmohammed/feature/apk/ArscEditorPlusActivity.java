@@ -15,7 +15,9 @@ import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -42,7 +44,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.main.MyDrawerLayout;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
@@ -53,6 +60,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -132,6 +140,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private View stringsPage;
     private LinearLayout batchBar;
     private TextView batchLabel;
+    private MyDrawerLayout drawerLayout;
+    private MaterialToolbar drawerToolbar;
+    private ApkEditorSwitcher.Target dexSwitchTarget;
     /** Registered once in buildShell(); building it on a click would hit the STARTED-state rule. */
     private TranslationExportDialog translationExportDialog;
 
@@ -183,6 +194,18 @@ public class ArscEditorPlusActivity extends BaseActivity {
         } else {
             loadAsync(new File(path), apkPath == null ? null : new File(apkPath), entryPath);
         }
+        final File initialArscFile = new File(path);
+        final File initialApkFile = (data != null && data.apkFile != null)
+                ? data.apkFile
+                : (apkPath == null ? null : new File(apkPath));
+        final Intent launchIntent = getIntent();
+        AppExecutors.io().execute(() -> {
+            ApkEditorSwitcher.Target target = ApkEditorSwitcher.resolveDexFromArsc(
+                    launchIntent, initialArscFile, initialApkFile);
+            if (target != null) {
+                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> enableDexSwitchDrawer(target));
+            }
+        });
     }
 
     private void buildShell(String fileName) {
@@ -249,10 +272,86 @@ public class ArscEditorPlusActivity extends BaseActivity {
         batchGo.setTag("go");
         main.addView(batchBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(main, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+
+        drawerLayout = new MyDrawerLayout(this);
+        drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+        drawerLayout.addView(root, new DrawerLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        int surfaceColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSurface, Color.WHITE);
+        int onSurfaceColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int selectedBg = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0);
+        int skyColor = Color.parseColor("#00B0FF");
+
+        LinearLayout drawerPanel = new LinearLayout(this);
+        drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        drawerPanel.setBackgroundColor(surfaceColor);
+        drawerPanel.setClickable(true);
+        DrawerLayout.LayoutParams drawerLp = new DrawerLayout.LayoutParams(
+                dp(280), ViewGroup.LayoutParams.MATCH_PARENT);
+        drawerLp.gravity = GravityCompat.START;
+
+        drawerToolbar = new MaterialToolbar(this);
+        drawerToolbar.setBackgroundColor(surfaceColor);
+        drawerToolbar.setTitle(R.string.arsc_editor_plus);
+        TypedValue tv = new TypedValue();
+        int actionBarHeight = getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)
+                ? TypedValue.complexToDimensionPixelSize(tv.data, getResources().getDisplayMetrics())
+                : dp(56);
+        drawerPanel.addView(drawerToolbar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, actionBarHeight));
+
+        LinearLayout dexRow = ApkEditorSwitcher.buildDrawerSwitchRow(
+                this, R.string.dex_editor_plus, onSurfaceColor, surfaceColor).root;
+        dexRow.setOnClickListener(v -> {
+            if (dexSwitchTarget == null) return;
+            if (data == null) {
+                Extensions.showMessage(this, R.string.loading);
+                return;
+            }
+            drawerLayout.closeDrawer(GravityCompat.START);
+            ApkEditorSwitcher.switchArscToDex(this, dexSwitchTarget);
+        });
+        drawerPanel.addView(dexRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout arscRow = ApkEditorSwitcher.buildDrawerSwitchRow(
+                this, R.string.arsc_editor_plus, skyColor, selectedBg).root;
+        arscRow.setOnClickListener(v -> drawerLayout.closeDrawer(GravityCompat.START));
+        drawerPanel.addView(arscRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        drawerLayout.addView(drawerPanel, drawerLp);
+        setContentView(drawerLayout);
         // registerForActivityResult only works before STARTED, so build it here, never on click.
         translationExportDialog = new TranslationExportDialog(this);
         if (MODE_TRANSLATE.equals(mode)) pager.setCurrentItem(3, false);
+    }
+
+    private void enableDexSwitchDrawer(ApkEditorSwitcher.Target target) {
+        dexSwitchTarget = target;
+        if (drawerLayout != null) {
+            drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+        }
+        if (drawerToolbar != null) {
+            drawerToolbar.setTitle(target.displayName);
+        }
+        if (toolbar != null) {
+            int onSurface = MaterialColors.getColor(
+                    this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+            Drawable nav = ContextCompat.getDrawable(this, R.drawable.baseline_menu_24);
+            if (nav != null) {
+                Drawable wrapped = DrawableCompat.wrap(nav.mutate());
+                DrawableCompat.setTint(wrapped, onSurface);
+                toolbar.setNavigationIcon(wrapped);
+            }
+            toolbar.setNavigationOnClickListener(v -> {
+                if (drawerLayout != null) drawerLayout.openDrawer(GravityCompat.START);
+            });
+        }
     }
 
     private String modeTitle() {
@@ -1058,6 +1157,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+            return;
+        }
         if (explorerAdapter != null && explorerAdapter.isBatchMode()) {
             exitBatchMode();
             return;

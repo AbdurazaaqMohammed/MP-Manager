@@ -958,6 +958,7 @@ final View.OnClickListener originalClickListener;
         final List<Object> finalDexCompare1;
         final List<Object> finalDexCompare2;
         final ProjectStructureReport finalWebPreviewReport;
+        final String decompiledApkBuildType;
 
         RowMenuState(int finalPosition, File file, ZipEntryInfo entry, String fileName, Object item,
                      boolean multi, List<FileMenuOrder.MenuItem> visibleMenu, Set<String> disabledIds,
@@ -966,7 +967,8 @@ final View.OnClickListener originalClickListener;
                      List<File> pluginFiles, List<ExternalActions.Entry> externalFileEntries,
                      List<Uri> externalFileUris, Object finalCompareFile1, Object finalCompareFile2,
                      List<Object> finalDexCompare1, List<Object> finalDexCompare2,
-                     ProjectStructureReport finalWebPreviewReport) {
+                     ProjectStructureReport finalWebPreviewReport,
+                     String decompiledApkBuildType) {
             this.finalPosition = finalPosition;
             this.file = file;
             this.entry = entry;
@@ -987,6 +989,7 @@ final View.OnClickListener originalClickListener;
             this.finalDexCompare1 = finalDexCompare1;
             this.finalDexCompare2 = finalDexCompare2;
             this.finalWebPreviewReport = finalWebPreviewReport;
+            this.decompiledApkBuildType = decompiledApkBuildType;
         }
     }
 
@@ -1287,10 +1290,19 @@ final View.OnClickListener originalClickListener;
             }
         }
 
+        String decompiledApkBuildType = null;
+        if (!multi && !isInZip && file != null && !(file instanceof SafFile) && file.isDirectory() && file.canRead()) {
+            decompiledApkBuildType = MainActivity.detectDecompiledApkBuildType(file);
+            if (decompiledApkBuildType != null) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPILE,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.COMPILE, direction)));
+            }
+        }
+
         return new RowMenuState(finalPosition, file, entry, fileName, item, multi, visibleMenu, disabledIds,
                 targetPaths, allAlreadyHidden, foldersToPin, removePin, pluginFiles,
                 externalFileEntries, externalFileUris, compareFile1, compareFile2,
-                dexCompareItems1, dexCompareItems2, webPreviewReport);
+                dexCompareItems1, dexCompareItems2, webPreviewReport, decompiledApkBuildType);
     }
 
     private void dispatchRowMenuAction(RowMenuState s, String actionId) {
@@ -1504,6 +1516,11 @@ final View.OnClickListener originalClickListener;
                             if (finalPosition >= 0) notifyItemChanged(finalPosition);
                             else context.reloadCurrentFolder();
                         });
+                    }
+                    return;
+                case FileMenuOrder.COMPILE:
+                    if (file != null && s.decompiledApkBuildType != null) {
+                        context.showBuildApkDialog(file, s.decompiledApkBuildType, true);
                     }
                     return;
                 default:

@@ -2,6 +2,8 @@ package modder.hub.dexeditor.utils;
 
 import org.junit.Test;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import static org.junit.Assert.*;
 
 public class SmaliSearchTextTest {
@@ -149,5 +151,92 @@ public class SmaliSearchTextTest {
         assertEquals(-1, SmaliSearchText.declarationLine(source, ".field", "text:I"));
         assertEquals(-1, SmaliSearchText.declarationLine(source, ".method", "a()V"));
         assertEquals(-1, SmaliSearchText.declarationLine(source, ".method", "malformed()V"));
+    }
+
+    @Test public void escapeUnescapeRoundTripsControlCharactersQuotesBackslashesAndUnicode() {
+        String[] samples = {
+                "",
+                "plain ASCII",
+                "\nStrategy=",
+                "line1\r\nline2\t\"quoted\"\\back\b\f\u0007end",
+                "مرحبا بالعالم",
+                "\"\\\n\r\t"
+        };
+        for (String sample : samples) {
+            assertEquals(sample, SmaliSearchText.unescape(SmaliSearchText.escape(sample)));
+        }
+        assertEquals("\\n\\r\\t\\b\\f\\\\\\\"\\u0007",
+                SmaliSearchText.escape("\n\r\t\b\f\\\"\u0007"));
+    }
+
+    @Test public void replaceLiteralsHandlesEscapedNewlineExactAndPartialReplacement() throws Exception {
+        String source = "# classes.dex\n\n.class public LTest;\n.super Ljava/lang/Object;\n"
+                + ".source \"Strategy=\"\n"
+                + ".method public static i()V\n"
+                + "    .registers 2\n"
+                + "    const-string v1, \"\\nStrategy=\"\n"
+                + "    const-string v2, \"\\tkeep\" # \"Strategy=\" in comment\n"
+                + "    return-void\n"
+                + ".end method\n";
+
+        SmaliSearchText.ReplaceResult fullRep = SmaliSearchText.replaceLiterals(source, decoded ->
+                "\nStrategy=".equals(decoded) ? new SmaliSearchText.LiteralReplacement("gg", 1) : null);
+        assertEquals(1, fullRep.count());
+        assertTrue(fullRep.text().contains("const-string v1, \"gg\""));
+        assertTrue(fullRep.text().contains(".source \"Strategy=\""));
+        assertTrue(fullRep.text().contains("const-string v2, \"\\tkeep\" # \"Strategy=\" in comment"));
+
+        SmaliSearchText.ReplaceResult emptyRep = SmaliSearchText.replaceLiterals(source, decoded ->
+                "\nStrategy=".equals(decoded) ? new SmaliSearchText.LiteralReplacement("", 1) : null);
+        assertEquals(1, emptyRep.count());
+        assertTrue(emptyRep.text().contains("const-string v1, \"\""));
+
+        SmaliSearchText.ReplaceResult partialRep = SmaliSearchText.replaceLiterals(source, decoded ->
+                decoded.contains("Strategy=")
+                        ? new SmaliSearchText.LiteralReplacement(decoded.replace("Strategy=", "gg"), 1)
+                        : null);
+        assertEquals(1, partialRep.count());
+        assertTrue(partialRep.text().contains("const-string v1, \"\\ngg\""));
+    }
+
+    @Test public void replaceLiteralsEscapesNewlineQuotesBackslashesAndPreservesUntouchedUnicode() throws Exception {
+        String source = ".method public static x()V\n"
+                + "    const-string v0, \"target\"\n"
+                + "    const-string/jumbo v1, \"\\u0645\\u0631\\u062d\\u0628\\u0627\"\n"
+                + "    const-string v2, \"\\u0041 untouched\"\n"
+                + "    return-void\n"
+                + ".end method\n";
+
+        SmaliSearchText.ReplaceResult specialOut = SmaliSearchText.replaceLiterals(source, decoded ->
+                "target".equals(decoded)
+                        ? new SmaliSearchText.LiteralReplacement("a\n\"b\"\\c", 1)
+                        : null);
+        assertEquals(1, specialOut.count());
+        assertTrue(specialOut.text().contains("const-string v0, \"a\\n\\\"b\\\"\\\\c\""));
+        assertTrue(specialOut.text().contains("const-string/jumbo v1, \"\\u0645\\u0631\\u062d\\u0628\\u0627\""));
+        assertTrue(specialOut.text().contains("const-string v2, \"\\u0041 untouched\""));
+
+        SmaliSearchText.ReplaceResult arabicMatch = SmaliSearchText.replaceLiterals(source, decoded ->
+                "مرحبا".equals(decoded)
+                        ? new SmaliSearchText.LiteralReplacement("أهلا", 1)
+                        : null);
+        assertEquals(1, arabicMatch.count());
+        assertTrue(arabicMatch.text().contains("const-string/jumbo v1, \"أهلا\""));
+        assertTrue(arabicMatch.text().contains("const-string v2, \"\\u0041 untouched\""));
+    }
+
+    @Test public void replaceLiteralsExactMultilineRegexMatchesNewlinePrefixedLiteral() throws Exception {
+        String source = ".method public static i()V\n"
+                + "    const-string v1, \"\\nStrategy=\"\n"
+                + "    return-void\n"
+                + ".end method\n";
+        Pattern p = RegexGuard.compile("\\A" + RegexGuard.anchorWhole("\\nStrategy=") + "\\z", true);
+        SmaliSearchText.ReplaceResult res = SmaliSearchText.replaceLiterals(source, decoded -> {
+            Matcher m = p.matcher(decoded);
+            if (!m.find()) return null;
+            return new SmaliSearchText.LiteralReplacement(m.replaceAll("gg"), 1);
+        });
+        assertEquals(1, res.count());
+        assertTrue(res.text().contains("const-string v1, \"gg\""));
     }
 }

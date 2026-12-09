@@ -30,6 +30,7 @@ import java.util.Random;
 
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class PlayerManager {
@@ -560,10 +561,12 @@ public class PlayerManager {
 
     public void play(List<MediaItem> items, int startIndex) {
         if (items == null || items.isEmpty()) return;
+        List<MediaItem> previous = queue;
         queue = new ArrayList<>(items);
         currentIndex = startIndex;
         if (shuffle) buildShuffleOrder();
         playCurrent();
+        cleanupStagedItems(previous, queue);
     }
 
     public void play(MediaItem item) {
@@ -591,27 +594,61 @@ public class PlayerManager {
 
     public void removeFromQueue(int index) {
         if (index >= 0 && index < queue.size()) {
-            queue.remove(index);
+            MediaItem removed = queue.remove(index);
             if (index < currentIndex) currentIndex--;
             else if (index == currentIndex) {
                 if (queue.isEmpty()) { stop(); currentIndex = -1; }
                 else playCurrent();
             }
+            cleanupStagedItems(Collections.singletonList(removed), queue);
         }
     }
 
     public void clearQueue() {
+        List<MediaItem> previous = new ArrayList<>(queue);
         stop();
         queue.clear();
         currentIndex = -1;
         shuffleOrder = null;
+        cleanupStagedItems(previous, null);
     }
 
     public synchronized void setQueue(List<MediaItem> newQueue, int newIndex) {
         if (newQueue == null || newQueue.isEmpty()) return;
+        List<MediaItem> previous = this.queue;
         this.queue = new ArrayList<>(newQueue);
         this.currentIndex = Math.max(0, Math.min(newIndex, queue.size() - 1));
         if (shuffle) buildShuffleOrder();
+        cleanupStagedItems(previous, this.queue);
+    }
+
+    private void cleanupStagedItems(List<MediaItem> candidates, List<MediaItem> activeQueue) {
+        if (candidates == null || candidates.isEmpty()) return;
+        java.util.Set<String> activePaths = new java.util.HashSet<>();
+        if (activeQueue != null) {
+            for (MediaItem item : activeQueue) {
+                if (item != null && item.path != null) {
+                    activePaths.add(item.path);
+                }
+            }
+        }
+        List<File> toDelete = new ArrayList<>();
+        for (MediaItem item : candidates) {
+            if (item == null || item.path == null || activePaths.contains(item.path)) continue;
+            if (PrivilegeManager.Staging.isStagingPath(appContext, item.path)) {
+                toDelete.add(new File(item.path));
+            }
+        }
+        if (toDelete.isEmpty()) return;
+        AppExecutors.io().execute(() -> {
+            for (File f : toDelete) {
+                try {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                } catch (Exception ignored) {
+                }
+            }
+        });
     }
 
     public void next() {
@@ -654,7 +691,7 @@ public class PlayerManager {
     }
 
     private List<File> sortedMediaSiblings(File currentFile) {
-        if (currentFile == null) return null;
+        if (currentFile == null || PrivilegeManager.Staging.isStagingFile(appContext, currentFile)) return null;
         File dir = currentFile.getParentFile();
         if (dir == null || !dir.isDirectory()) return null;
         File[] files = dir.listFiles();

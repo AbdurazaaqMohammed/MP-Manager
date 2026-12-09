@@ -594,6 +594,8 @@ public class EntryDialogs {
                     SafFs.delete(saf);
                 } else if (!FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total))) {
                     throw new IOException(context.getString(R.string.delete_failed, file.getName()));
+                } else {
+                    PrivilegeManager.Staging.purgeForDeletedPath(context, file.getAbsolutePath());
                 }
             }
         }

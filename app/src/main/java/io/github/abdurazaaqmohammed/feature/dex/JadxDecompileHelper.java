@@ -58,13 +58,17 @@ public final class JadxDecompileHelper {
                     } else if (which == 1) {
                         File parent = zipFile != null ? zipFile.getParentFile()
                                 : (dexFiles != null && !dexFiles.isEmpty() ? dexFiles.get(0).getParentFile() : null);
-                        if (parent == null) parent = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                        if (parent == null || !parent.canWrite()) {
+                            parent = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                        }
                         File targetZip = FileUtils.getUnusedFile(new File(parent, baseName + "_java.zip"));
                         exportDexFiles(activity, dexFiles, targetZip, true);
                     } else if (which == 2) {
                         File parent = zipFile != null ? zipFile.getParentFile()
                                 : (dexFiles != null && !dexFiles.isEmpty() ? dexFiles.get(0).getParentFile() : null);
-                        if (parent == null) parent = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                        if (parent == null || !parent.canWrite()) {
+                            parent = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                        }
                         File targetDir = FileUtils.getUnusedFile(new File(parent, baseName + "_java"));
                         exportDexFiles(activity, dexFiles, targetDir, false);
                     }
@@ -86,16 +90,22 @@ public final class JadxDecompileHelper {
         public final int exportedCount;
         public final int failedCount;
         public final boolean cancelled;
+        public final Throwable firstError;
 
         public BatchResult(int totalClasses, int exportedCount, boolean cancelled) {
-            this(totalClasses, exportedCount, 0, cancelled);
+            this(totalClasses, exportedCount, 0, cancelled, null);
         }
 
         public BatchResult(int totalClasses, int exportedCount, int failedCount, boolean cancelled) {
+            this(totalClasses, exportedCount, failedCount, cancelled, null);
+        }
+
+        public BatchResult(int totalClasses, int exportedCount, int failedCount, boolean cancelled, Throwable firstError) {
             this.totalClasses = totalClasses;
             this.exportedCount = exportedCount;
             this.failedCount = failedCount;
             this.cancelled = cancelled;
+            this.firstError = firstError;
         }
     }
 
@@ -171,7 +181,7 @@ public final class JadxDecompileHelper {
                     return;
                 }
                 if (result.exportedCount == 0) {
-                    throw new IOException("No classes decompiled (failed: " + result.failedCount + ")");
+                    throw new IOException("No classes decompiled (failed: " + result.failedCount + ")", result.firstError);
                 }
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
@@ -202,9 +212,10 @@ public final class JadxDecompileHelper {
             int total = classes.size();
             int exported = 0;
             int failed = 0;
+            Throwable firstError = null;
             for (int i = 0; i < total; i++) {
                 if (cancellation != null && cancellation.isCancelled()) {
-                    return new BatchResult(total, exported, failed, true);
+                    return new BatchResult(total, exported, failed, true, firstError);
                 }
                 JavaClass cls = classes.get(i);
                 try {
@@ -217,6 +228,7 @@ public final class JadxDecompileHelper {
                     try {
                         code = JadxLoader.decompileSource(cls);
                     } catch (Exception | LinkageError e) {
+                        if (firstError == null) firstError = e;
                         failed++;
                         continue;
                     }
@@ -229,7 +241,7 @@ public final class JadxDecompileHelper {
                     }
                 }
             }
-            return new BatchResult(total, exported, failed, false);
+            return new BatchResult(total, exported, failed, false, firstError);
         } catch (CancellationException e) {
             return new BatchResult(0, 0, 0, true);
         }

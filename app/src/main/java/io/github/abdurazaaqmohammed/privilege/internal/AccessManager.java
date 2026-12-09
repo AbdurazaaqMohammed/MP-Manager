@@ -232,6 +232,7 @@ public final class AccessManager {
         File dst = newStagingTarget(context, srcAbsPath);
         try {
             stageForRead(context, backend, srcAbsPath, dst);
+            RootStaging.registerStaged(srcAbsPath, dst);
             return dst;
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
@@ -245,10 +246,10 @@ public final class AccessManager {
         String base = new File(srcAbsPath).getName();
         if (base.isEmpty()) base = "staged_file";
         base = base.replaceAll("[^a-zA-Z0-9_.-]", "_");
-        File dst = new File(dir, System.currentTimeMillis() + "_" + base);
+        File dst = new File(dir, RootStaging.buildStagedFileName(srcAbsPath, base));
         int dup = 0;
         while (dst.exists() && dup < 100) {
-            dst = new File(dir, System.currentTimeMillis() + "_" + (dup++) + "_" + base);
+            dst = new File(dir, RootStaging.buildStagedFileName(srcAbsPath, base, dup++));
         }
         return dst;
     }
@@ -676,9 +677,14 @@ public final class AccessManager {
         if (paths == null || paths.isEmpty()) return new ArrayList<>();
         if (useElevated) {
             Backend backend = active(context);
-            if (backend == Backend.ROOT) return RootManager.getInstance(context).deleteAll(paths, progress);
+            if (backend == Backend.ROOT) {
+                List<String> removed = RootManager.getInstance(context).deleteAll(paths, progress);
+                RootStaging.purgeForDeletedPaths(context, removed);
+                return removed;
+            }
             if (backend == Backend.SHIZUKU) {
                 ShizukuManager.deleteAll(context, paths, progress);
+                RootStaging.purgeForDeletedPaths(context, paths);
                 return paths;
             }
         }
@@ -726,6 +732,7 @@ public final class AccessManager {
                 } finally {
                     RootManager.getInstance(context).invalidateListCache();
                 }
+                RootStaging.purgeForDeletedPaths(context, paths);
                 return;
             }
             if (backend == Backend.SHIZUKU) {
@@ -735,6 +742,7 @@ public final class AccessManager {
                             if (progress != null) progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
                         }, control);
                         for (String p : paths) ShizukuListingCache.invalidateTree(p);
+                        RootStaging.purgeForDeletedPaths(context, paths);
                         return;
                     } catch (TransferCancelledException | NativeDeleteException failed) {
                         for (String p : paths) ShizukuListingCache.invalidateTree(p);
@@ -743,6 +751,7 @@ public final class AccessManager {
                     }
                 }
                 ShizukuManager.deleteTree(context, paths, progress, control);
+                RootStaging.purgeForDeletedPaths(context, paths);
                 return;
             }
         }
@@ -771,6 +780,7 @@ public final class AccessManager {
                     progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
                 }
             }, control);
+            RootStaging.purgeForDeletedPaths(context, paths);
             return;
         } catch (TransferCancelledException | NativeDeleteException failed) {
             throw failed;
@@ -780,6 +790,7 @@ public final class AccessManager {
         for (String path : paths) {
             if (!FileUtils.deleteTreeParallel(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
         }
+        RootStaging.purgeForDeletedPaths(context, paths);
     }
 
     /** Directories under {@code paths}; the unit {@link #deleteTree} counts in. */
@@ -815,17 +826,23 @@ public final class AccessManager {
             Backend backend = active(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).delete(path);
+                RootStaging.purgeForDeletedPath(context, path);
                 return;
             }
             if (backend == Backend.SHIZUKU) {
                 ShizukuManager.delete(context, path);
+                RootStaging.purgeForDeletedPath(context, path);
                 return;
             }
         }
-        File f = new File(path);
+        deletePlainRecursive(new File(path));
+        RootStaging.purgeForDeletedPath(context, path);
+    }
+
+    private static void deletePlainRecursive(File f) throws IOException {
         if (f.isDirectory()) {
             File[] kids = f.listFiles();
-            if (kids != null) for (File k : kids) delete(context, k.getAbsolutePath(), false);
+            if (kids != null) for (File k : kids) deletePlainRecursive(k);
         }
         if (!f.delete() && f.exists()) throw new IOException("delete failed");
     }

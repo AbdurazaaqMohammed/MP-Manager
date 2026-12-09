@@ -14,7 +14,7 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="6dp"
-        android:paddingBottom="2dp">
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -28,7 +28,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="@string/text_to_find"
-                android:inputType="text" />
+                android:inputType="text|textMultiLine"
+                android:maxLines="2" />
 
             <ImageView
                 android:id="@+id/btn_history_dropdown"
@@ -114,7 +115,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:minHeight="0dp"
+            android:minHeight="40dp"
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:text="@string/search_subfolders" />
@@ -129,7 +130,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="0dp"
+                android:minHeight="40dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/match_case" />
@@ -139,7 +140,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="0dp"
+                android:minHeight="40dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/regex" />
@@ -155,7 +156,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="0dp"
+                android:minHeight="40dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/exactly_match" />
@@ -165,7 +166,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="0dp"
+                android:minHeight="40dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/hex"

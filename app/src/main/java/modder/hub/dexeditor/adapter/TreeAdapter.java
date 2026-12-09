@@ -979,6 +979,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         }
         popup.getMenu().add("Add");
         popup.getMenu().add("Delete");
+        popup.getMenu().add("Rename");
         popup.getMenu().add("Batch operations");
 
         popup.setOnMenuItemClickListener(item -> {
@@ -992,6 +993,9 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                     break;
                 case "Delete":
                     showDeleteDialog(node, position);
+                    break;
+                case "Rename":
+                    if (listener != null) listener.onRename(node);
                     break;
                 case "Add":
                     if (listener != null) listener.onAddClass(node);
@@ -1177,6 +1181,9 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         }
 
         default void onAddClass(TreeNode node) {
+        }
+
+        default void onRename(TreeNode node) {
         }
     }
 

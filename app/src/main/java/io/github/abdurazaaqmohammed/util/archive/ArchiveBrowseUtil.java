@@ -785,7 +785,7 @@ public final class ArchiveBrowseUtil {
         }
     }
 
-    private static IOException wrapSevenZPasswordErrorIfNeeded(Exception e, @Nullable char[] password) {
+    static IOException wrapSevenZPasswordErrorIfNeeded(Exception e, @Nullable char[] password) {
         if (ArchiveUtil.isPasswordError(e)) {
             return e instanceof IOException ? (IOException) e : new IOException(e);
         }
@@ -1218,7 +1218,7 @@ public final class ArchiveBrowseUtil {
      * API 26. Do not pass a platform {@link java.nio.channels.FileChannel}:
      * under the desugar layer that breaks 7z iteration under ART.
      */
-    public static SevenZFile openSevenZ(File archive, char[] password) throws IOException {
+    private static SevenZFile openSevenZRaw(File archive, @Nullable char[] password) throws IOException {
         File firstPart = SplitArchiveUtil.findFirstPart(archive);
         if (firstPart != null && SplitArchiveUtil.hasSiblingParts(firstPart)) {
             List<File> parts = SplitArchiveUtil.getOrderedParts(firstPart);
@@ -1226,6 +1226,30 @@ public final class ArchiveBrowseUtil {
             return password == null ? new SevenZFile(channel) : new SevenZFile(channel, password);
         }
         return password == null ? new SevenZFile(archive) : new SevenZFile(archive, password);
+    }
+
+    private static boolean isSevenZHeaderPasswordProtected(File archive) {
+        try (SevenZFile ignored = openSevenZRaw(archive, null)) {
+            return false;
+        } catch (org.apache.commons.compress.PasswordRequiredException e) {
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static SevenZFile openSevenZ(File archive, char[] password) throws IOException {
+        try {
+            return openSevenZRaw(archive, password);
+        } catch (IOException | RuntimeException e) {
+            if (password != null && password.length > 0
+                    && !ArchiveUtil.isPasswordError(e)
+                    && isSevenZHeaderPasswordProtected(archive)) {
+                throw new ArchiveUtil.ArchivePasswordException(true, "Wrong 7z password", e);
+            }
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e);
+        }
     }
 
     private static String normalize(String path) {

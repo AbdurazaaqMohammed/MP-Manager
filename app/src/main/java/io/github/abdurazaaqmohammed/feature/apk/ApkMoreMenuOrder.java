@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -51,6 +52,26 @@ public final class ApkMoreMenuOrder {
     private ApkMoreMenuOrder() {}
 
     public static List<String> load(Context context) {
+        Set<String> validIds = new LinkedHashSet<>();
+        for (String id : DEFAULT_ORDER) {
+            validIds.add(id);
+        }
+        try {
+            for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {
+                if (ext != null && ext.id() != null) {
+                    validIds.add(ext.id());
+                }
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
+                if (e != null && e.id != null) {
+                    validIds.add(e.id);
+                }
+            }
+        } catch (Exception ignored) {}
+
         List<String> order = new ArrayList<>();
         try {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
@@ -58,29 +79,16 @@ public final class ApkMoreMenuOrder {
             if (saved != null && !saved.isEmpty()) {
                 for (String id : saved.split(",")) {
                     id = id.trim();
-                    if (!id.isEmpty() && !order.contains(id)) order.add(id);
+                    if (!id.isEmpty() && validIds.contains(id) && !order.contains(id)) {
+                        order.add(id);
+                    }
                 }
             }
         } catch (Exception ignored) {}
 
-        for (String id : DEFAULT_ORDER) {
+        for (String id : validIds) {
             if (!order.contains(id)) order.add(id);
         }
-
-        try {
-            for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {
-                if (ext != null) {
-                    String id = ext.id();
-                    if (id != null && !order.contains(id)) order.add(id);
-                }
-            }
-        } catch (Exception ignored) {}
-
-        try {
-            for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
-                if (e != null && e.id != null && !order.contains(e.id)) order.add(e.id);
-            }
-        } catch (Exception ignored) {}
 
         return order;
     }

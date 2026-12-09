@@ -43,6 +43,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
+import io.github.abdurazaaqmohammed.feature.apk.ManifestPermissionCommenter;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -716,7 +717,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     ResourceTableParser rtp = new ResourceTableParser(is);
                     entries = rtp.parse();
                     aXMLDecoder decoder = new aXMLDecoder(is2, entries);
-                    extraText = decoder.decodeAsString();
+                    extraText = ManifestPermissionCommenter.annotate(
+                            this, decoder.decodeAsString(), intent.getStringExtra("path"));
                     axmlEncoding = decoder.getPoolEncoding();
                 } catch (Exception e) { new ErrorUtil(this).showError(e); }
             }
@@ -1052,7 +1054,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             try (InputStream is = tab.file != null ? FileUtils.getInputStream(tab.file)
                     : getContentResolver().openInputStream(tab.fileUri)) {
                 aXMLDecoder decoder = new aXMLDecoder(is, tab.resEntries);
-                String text = decoder.decodeAsString();
+                String text = ManifestPermissionCommenter.annotate(
+                        this, decoder.decodeAsString(),
+                        tab.zipEntryPath != null ? tab.zipEntryPath : tab.title);
                 tab.poolEncoding = decoder.getPoolEncoding();
                 return new Content(text);
             } catch (Exception e) {
@@ -1079,7 +1083,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 if (getCurrentTab() == tab) axml = true;
                 try {
                     aXMLDecoder decoder = new aXMLDecoder(bis, tab.resEntries);
-                    String text = decoder.decodeAsString();
+                    String text = ManifestPermissionCommenter.annotate(
+                            this, decoder.decodeAsString(),
+                            tab.zipEntryPath != null ? tab.zipEntryPath : tab.title);
                     tab.poolEncoding = decoder.getPoolEncoding();
                     return new Content(text);
                 } catch (Exception e) {

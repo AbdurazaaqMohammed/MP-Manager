@@ -86,6 +86,7 @@ import modder.hub.dexeditor.smali.SharedSmaliUtils;
 import modder.hub.dexeditor.utils.AutoTranslateClient;
 import modder.hub.dexeditor.utils.ClassTree;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;
+import modder.hub.dexeditor.utils.SmaliSearchText;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -108,7 +109,6 @@ public class TranslationModeActivity extends BaseActivity {
     public static final String EXTRA_ARSC_APPLIED_COUNT = "arscAppliedCount";
     public static final String EXTRA_ARSC_SAVED_TO_DISK = "arscSavedToDisk";
 
-    private static final Pattern LITERAL_PATTERN = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
     private static final String FILTER_HISTORY_KEY = "translation_filter_history";
     private static final String PREF_LAST_FILTER = "translation_last_filter";
     private static final String PREF_AT_PROVIDER = "at_provider";
@@ -1463,63 +1463,82 @@ public class TranslationModeActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             try {
                 int dexVersion = classTree.getOpenedDexVersion();
-                List<ClassDef> classes =
-                        new ArrayList<>(classTree.classMap.values());
+                List<ClassDef> classes;
+                synchronized (classTree.classMap) {
+                    classes = new ArrayList<>(classTree.classMap.values());
+                }
                 int total = classes.size();
                 int done = 0;
                 final int[] changed = {0};
+                final List<String> failedClasses = new ArrayList<>();
                 for (ClassDef classDef : classes) {
+                    String fullType = classDef.getType();
+                    String className = fullType.substring(1, fullType.length() - 1);
                     try {
                         String smali = classTree.getSmaliByType(classDef);
-                        Matcher m = LITERAL_PATTERN.matcher(smali);
-                        StringBuffer sb = new StringBuffer();
-                        int count = 0;
-                        while (m.find()) {
-                            String literal = m.group(1);
-                            String replacement = changes.get(literal);
-                            if (replacement != null) {
-                                count++;
-                                m.appendReplacement(sb, Matcher.quoteReplacement(
-                                        "\"" + replacement + "\""));
-                            } else {
-                                m.appendReplacement(sb, Matcher.quoteReplacement("\"" + literal + "\""));
+                        SmaliSearchText.ReplaceResult res = SmaliSearchText.replaceLiterals(smali, decoded -> {
+                            String replacement = changes.get(decoded);
+                            return replacement == null ? null : new SmaliSearchText.LiteralReplacement(replacement, 1);
+                        });
+                        if (res.count() > 0) {
+                            String modified = res.text();
+                            try {
+                                ClassDef newDef =
+                                        Smali.assemble(
+                                                modified, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
+                                classTree.saveClassDefIfChanged(newDef, modified);
+                                changed[0]++;
+                            } catch (Exception e) {
+                                failedClasses.add(className + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
                             }
                         }
-                        m.appendTail(sb);
-                        if (count > 0) {
-                            String modified = sb.toString();
-                            ClassDef newDef =
-                                    Smali.assemble(
-                                            modified, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
-                            classTree.saveClassDefIfChanged(newDef, modified);
-                            changed[0]++;
-                        }
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
+                        failedClasses.add(className + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
                     }
                     done++;
                     final int fp = done, ft = total;
                     AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> pm.setProgress(fp, ft));
                 }
-                classTree.saveAllDexFiles(new ClassTree.DexSaveProgress() {
-                    @Override
-                    public void onProgress(int progress, int total1) {
-                        AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> pm.setProgress(progress, total1));
-                    }
+                if (changed[0] > 0) {
+                    classTree.saveAllDexFiles(new ClassTree.DexSaveProgress() {
+                        @Override
+                        public void onProgress(int progress, int total1) {
+                            AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> pm.setProgress(progress, total1));
+                        }
 
-                    @Override
-                    public void onTitle(String title) {
-                    }
+                        @Override
+                        public void onTitle(String title) {
+                        }
 
-                    @Override
-                    public void onMessage(String message) {
-                        AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> pm.setText(message));
-                    }
-                });
+                        @Override
+                        public void onMessage(String message) {
+                            AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> pm.setText(message));
+                        }
+                    });
+                }
                 dirty = false;
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     pm.dismiss();
                     toast(getString(R.string.translation_saved, changed[0]));
-                    returnResultAndFinish();
+                    if (!failedClasses.isEmpty()) {
+                        StringBuilder errSb = new StringBuilder();
+                        int limit = Math.min(failedClasses.size(), 20);
+                        for (int i = 0; i < limit; i++) {
+                            if (i > 0) errSb.append("\n");
+                            errSb.append(failedClasses.get(i));
+                        }
+                        if (failedClasses.size() > 20) {
+                            errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
+                        }
+                        new MaterialAlertDialogBuilder(TranslationModeActivity.this)
+                                .setTitle(R.string.replacement_errors)
+                                .setMessage(errSb.toString())
+                                .setCancelable(false)
+                                .setPositiveButton(android.R.string.ok, (d, w) -> returnResultAndFinish())
+                                .show();
+                    } else {
+                        returnResultAndFinish();
+                    }
                 });
             } catch (Throwable e) {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {

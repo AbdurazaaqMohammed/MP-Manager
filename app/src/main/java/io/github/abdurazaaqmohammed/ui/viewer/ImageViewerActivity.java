@@ -60,6 +60,7 @@ public class ImageViewerActivity extends BaseActivity {
     private ImagePagerAdapter pagerAdapter;
 
     private List<String> imagePaths;
+    private String stagedImagePath;
     private int currentIndex;
     private int pagerPage;
     private final Set<Integer> checkedPositions = new HashSet<>();
@@ -164,6 +165,11 @@ public class ImageViewerActivity extends BaseActivity {
             finish();
             return;
         }
+        if (PrivilegeManager.Staging.isStagingPath(this, startPath)) {
+            stagedImagePath = startPath;
+            View btnDelete = findViewById(R.id.btnDelete);
+            if (btnDelete != null) btnDelete.setVisibility(View.GONE);
+        }
 
         imagePaths = new ArrayList<>();
         imagePaths.add(startPath);
@@ -225,6 +231,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void loadImagePathsAsync(File startFile) {
+        if (PrivilegeManager.Staging.isStagingFile(this, startFile)) return;
         AppExecutors.io().execute(() -> {
             List<String> scanned = new ArrayList<>();
             File dir = startFile.getParentFile();
@@ -256,6 +263,24 @@ public class ImageViewerActivity extends BaseActivity {
                 updateForPosition(idx);
             });
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && stagedImagePath != null) {
+            final File stagedFile = new File(stagedImagePath);
+            final Context appCtx = getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                try {
+                    if (PrivilegeManager.Staging.isStagingFile(appCtx, stagedFile)) {
+                        //noinspection ResultOfMethodCallIgnored
+                        stagedFile.delete();
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+        super.onDestroy();
     }
 
     private int getCurrentPage() {

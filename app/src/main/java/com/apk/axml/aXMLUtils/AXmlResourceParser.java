@@ -5,6 +5,7 @@ import android.os.Build;
 
 import androidx.annotation.RequiresApi;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
@@ -217,7 +218,6 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 	}
 
 	private void doNext() throws IOException {
-		int readInt = 0;
 		if (this.stringBlock == null) {
 			ChunkUtil.readCheckType(this.mReader, CHUNK_AXML_FILE);
 			this.mReader.skipInt();
@@ -239,15 +239,64 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 				this.eventType = XmlPullParser.END_DOCUMENT;
 				return;
 			}
-			int chunkType = previousEvent == XmlPullParser.START_DOCUMENT ? CHUNK_XML_START_TAG : this.mReader.readInt();
+			int chunkType;
+			if (previousEvent == XmlPullParser.START_DOCUMENT) {
+				chunkType = CHUNK_XML_START_TAG;
+			} else {
+				try {
+					chunkType = this.mReader.readInt();
+				} catch (EOFException eof) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
+			}
 			if (chunkType == CHUNK_RESOURCEIDS) {
-				readInt = this.mReader.readInt();
-				if (readInt < 8 || readInt % 4 != 0) {
-					break;
+				int readInt;
+				try {
+					readInt = this.mReader.readInt();
+				} catch (EOFException eof) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
+				if (readInt == 0) {
+					this.mResourceIDs = new int[0];
+					continue;
+				}
+				if (readInt < 8) {
+					throw new IOException("Invalid resource ids size (" + readInt + ").");
+				}
+				if (readInt % 4 != 0) {
+					try {
+						this.mReader.skip(readInt - 8);
+					} catch (EOFException eof) {
+						this.eventType = XmlPullParser.END_DOCUMENT;
+						return;
+					}
+					continue;
 				}
 				this.mResourceIDs = this.mReader.readIntArray((readInt / 4) - 2);
 			} else if (chunkType < 1048832 || chunkType > 1048836) {
-				break;
+				if (chunkType == 0) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
+				int chunkSize;
+				try {
+					chunkSize = this.mReader.readInt();
+				} catch (EOFException eof) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
+				if (chunkSize < 8) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
+				try {
+					this.mReader.skip(chunkSize - 8);
+				} catch (EOFException eof) {
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
 			} else if (chunkType == CHUNK_XML_START_TAG && previousEvent == -1) {
 				this.eventType = XmlPullParser.START_DOCUMENT;
 				return;
@@ -300,7 +349,6 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 				}
 			}
 		}
-		throw new IOException("Invalid resource ids size (" + readInt + ").");
 	}
 
 	private int findAttribute(String namespace, String attributeName) {

@@ -26,6 +26,7 @@ public final class FileMenuOrder {
     public static final String PROPERTIES = "properties";
     public static final String SHARE = "share";
     public static final String OPEN_WITH = "open_with";
+    public static final String COMPILE = "compile";
     public static final String BOOKMARK = "bookmark";
     public static final String PIN_FOLDER = "pin_folder";
     public static final String SYMLINK = "symlink";
@@ -55,7 +56,7 @@ public final class FileMenuOrder {
     public static final String WEB_PREVIEW_REFRESH = "web_preview_refresh";
 
     public static final String[] DEFAULT_ORDER = {
-            COPY, MOVE, RENAME, DELETE, SHARE, OPEN_WITH,
+            COPY, MOVE, RENAME, DELETE, SHARE, OPEN_WITH, COMPILE,
             WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, SYMLINK, PROPERTIES,
@@ -181,6 +182,7 @@ public final class FileMenuOrder {
             case PROPERTIES -> context.getString(R.string.properties);
             case SHARE -> context.getString(R.string.share);
             case OPEN_WITH -> context.getString(R.string.open_with);
+            case COMPILE -> context.getString(R.string.compile);
             case BOOKMARK -> context.getString(R.string.bookmark);
             case PIN_FOLDER -> context.getString(R.string.pin_folder);
             case SYMLINK -> context.getString(R.string.symlink);
@@ -236,6 +238,7 @@ public final class FileMenuOrder {
             case PROPERTIES -> R.drawable.baseline_info_24;
             case SHARE -> R.drawable.baseline_share_24;
             case OPEN_WITH -> R.drawable.baseline_open_in_new_24;
+            case COMPILE -> R.drawable.gavel_24px;
             case BOOKMARK -> android.R.drawable.ic_input_get;
             case PIN_FOLDER -> R.drawable.keep_24px;
             case SYMLINK -> R.drawable.ic_link_24;

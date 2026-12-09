@@ -210,8 +210,10 @@ public final class EditorTasks {
         Intent intent = new Intent(source);
         applySingleTaskFlags(intent);
         intent.removeExtra(RESULT);
-        intent.removeExtra(EXTRA_RESTORED_FROM_MINIMIZED);
-        intent.removeExtra(EXTRA_MINIMIZE_TOKEN);
+        if (!source.getBooleanExtra(EXTRA_RESTORED_FROM_MINIMIZED, false)) {
+            intent.removeExtra(EXTRA_RESTORED_FROM_MINIMIZED);
+            intent.removeExtra(EXTRA_MINIMIZE_TOKEN);
+        }
         if (requestCode >= 0) {
             intent.putExtra(EXTRA_SINGLE_TASK_REQUEST, requestCode);
         } else {

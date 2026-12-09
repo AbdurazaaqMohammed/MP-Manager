@@ -152,6 +152,14 @@ public abstract class BaseActivity extends AppCompatActivity {
         return title != null ? title.toString() : null;
     }
 
+    public final String resolveMinimizeTitle() {
+        return getMinimizeTitle();
+    }
+
+    /** Called if a companion-editor switch rolled back after parking state. */
+    public void onCompanionSwitchRollback() {
+    }
+
     protected boolean shouldAutoMinimize() {
         return EditorTasks.isSecondaryTaskRoot(this);
     }
@@ -266,6 +274,31 @@ public abstract class BaseActivity extends AppCompatActivity {
         setResult(RESULT_CANCELED);
         super.finish();
         overridePendingTransition(0, 0);
+    }
+
+    /** Finishes without discarding parked state or overwriting a forwarded activity result. */
+    public final void finishSwitchedToCompanion() {
+        minimizedFinish = true;
+        super.finish();
+        overridePendingTransition(0, 0);
+    }
+
+    /**
+     * Switches directly to a companion editor in the same task, preserving any
+     * minimize-restore tokens and forwarding the caller's pending activity result.
+     */
+    public final void launchCompanionEditor(Intent targetIntent) {
+        if (targetIntent == null) return;
+        EditorTasks.applySingleTaskFlags(targetIntent);
+        Intent own = getIntent();
+        int inheritedReq = own != null
+                ? own.getIntExtra(EditorTasks.EXTRA_SINGLE_TASK_REQUEST, -1) : -1;
+        if (inheritedReq >= 0 && !targetIntent.hasExtra(EditorTasks.EXTRA_SINGLE_TASK_REQUEST)) {
+            targetIntent.putExtra(EditorTasks.EXTRA_SINGLE_TASK_REQUEST, inheritedReq);
+        }
+        targetIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        super.startActivityForResult(targetIntent, -1, null);
+        finishSwitchedToCompanion();
     }
 
     /** Closes a background minimized task silently without bringing MainActivity over itself. */

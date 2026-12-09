@@ -127,9 +127,14 @@ public final class HexDataDecoder {
     public static String formatAscii(@Nullable int[] bytes) {
         if (bytes == null || bytes.length == 0 || bytes[0] < 0) return DASH;
         int first = bytes[0] & 0xFF;
-        String firstDesc = (first >= 0x20 && first <= 0x7E)
-                ? ("'" + (char) first + "'")
-                : ("0x" + String.format(Locale.US, "%02X", first) + " (ctrl)");
+        String firstDesc;
+        if (first >= 0x20 && first <= 0x7E) {
+            firstDesc = "'" + (char) first + "'";
+        } else if (first < 0x20 || first == 0x7F) {
+            firstDesc = "0x" + String.format(Locale.US, "%02X", first) + " (ctrl)";
+        } else {
+            firstDesc = "0x" + String.format(Locale.US, "%02X", first) + " (ext)";
+        }
         StringBuilder preview = new StringBuilder();
         for (int b : bytes) {
             if (b < 0) break;

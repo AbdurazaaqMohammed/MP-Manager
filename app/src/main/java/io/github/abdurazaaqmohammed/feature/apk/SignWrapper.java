@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.Base64;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -30,6 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
+import mt.signature.generate.Pk8KeyLoader;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -38,19 +38,14 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.security.spec.InvalidKeySpecException;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.concurrent.Executor;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
@@ -64,9 +59,6 @@ public class SignWrapper {
     private static final String PK8_EXT = ".pk8";
     private static final String PEM_EXT = ".pem";
     private static final String X509_PEM_EXT = ".x509.pem";
-
-    private static final Pattern PRIVATE_KEY_PEM = Pattern.compile("-----BEGIN PRIVATE KEY-----([\\s\\S]*?)-----END PRIVATE KEY-----");
-    private static final Pattern CERTIFICATE_PEM = Pattern.compile("-----BEGIN CERTIFICATE-----([\\s\\S]*?)-----END CERTIFICATE-----");
 
     private final File key;
     private final char[] password;
@@ -138,9 +130,9 @@ public class SignWrapper {
         boolean zipalign = prefs.getBoolean("zipalign", true);
         String signedBy = prefs.getString("signedBy", DEFAULT_SIGNED_BY);
 
-        if (keyPath.endsWith("debug.keystore")) {
+        if (keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore")) {
             callback.onAuthenticated(new SignWrapper(keyFile, "android", v1, v2, v3, v4, signedBy, zipalign));
-        } else if (isPk8OrPemPath(keyPath)) {
+        } else if (isPk8OrPemPath(keyPath) && !requiresPassword(keyFile)) {
             callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign));
         } else if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             String storedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", ""));
@@ -233,7 +225,36 @@ public class SignWrapper {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        return mt.signature.generate.BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
+        return verifySigningKeyPassword(keyFile, password);
+    }
+
+    public static boolean requiresPassword(File keyFile) {
+        if (keyFile == null) return false;
+        String lower = keyFile.getName().toLowerCase(Locale.ROOT);
+        if (lower.endsWith("debug.keystore")) return false;
+        if (!isPk8OrPemPath(keyFile.getPath())) return true;
+        File pkSource = resolvePrivateKeyFile(keyFile);
+        if (pkSource == null || !pkSource.isFile()) return false;
+        try {
+            return Pk8KeyLoader.isEncrypted(readKeyBytesCapped(pkSource));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static boolean verifySigningKeyPassword(File keyFile, String password) {
+        if (keyFile == null || password == null) return false;
+        if (isPk8OrPemPath(keyFile.getPath())) {
+            File pkSource = resolvePrivateKeyFile(keyFile);
+            if (pkSource == null || !pkSource.isFile()) return false;
+            try {
+                Pk8KeyLoader.loadPrivateKey(readKeyBytesCapped(pkSource), password.toCharArray());
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+        return BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4) throws Exception {
@@ -355,15 +376,15 @@ public class SignWrapper {
     }
 
     private ApkSigner.SignerConfig createPk8SignerConfig() throws Exception {
-        File pk8 = findPk8File();
-        File pem = findPemFile();
+        File pk8 = findPk8File(key);
+        File pem = findPemFile(key);
         if (pk8 != null && pem != null) {
-            return buildSignerConfig(readPrivateKey(pk8), readCertificate(pem));
+            return buildSignerConfig(readPrivateKey(pk8, password), readCertificate(pem));
         }
         if (pem != null) {
             byte[] pemBytes = readAllBytes(pem);
-            if (extractPemBlock(pemBytes, PRIVATE_KEY_PEM) != null && extractPemBlock(pemBytes, CERTIFICATE_PEM) != null) {
-                return buildSignerConfig(readPrivateKey(pem), readCertificate(pem));
+            if (Pk8KeyLoader.hasPrivateKey(pemBytes) && Pk8KeyLoader.hasCertificate(pemBytes)) {
+                return buildSignerConfig(readPrivateKey(pem, password), readCertificate(pem));
             }
         }
         throw new IOException("Could not load pk8/pem signing key from " + key.getPath()
@@ -396,26 +417,13 @@ public class SignWrapper {
         return new ApkSigner.SignerConfig.Builder("CERT", privateKey, Collections.singletonList(certificate)).build();
     }
 
-    private static PrivateKey readPrivateKey(File file) throws Exception {
-        byte[] bytes = readAllBytes(file);
-        byte[] keyBytes = isPemEncoded(bytes) ? extractPemBlock(bytes, PRIVATE_KEY_PEM) : bytes;
-        if (keyBytes == null || keyBytes.length == 0) {
-            throw new InvalidKeySpecException("No PRIVATE KEY found in " + file.getPath());
-        }
-        Exception lastError = null;
-        for (String algorithm : new String[]{"RSA", "EC", "DSA"}) {
-            try {
-                return KeyFactory.getInstance(algorithm).generatePrivate(new PKCS8EncodedKeySpec(keyBytes));
-            } catch (Exception e) {
-                lastError = e;
-            }
-        }
-        throw new InvalidKeySpecException("Unsupported private key format in " + file.getPath(), lastError);
+    private static PrivateKey readPrivateKey(File file, char[] password) throws Exception {
+        return Pk8KeyLoader.loadPrivateKey(readAllBytes(file), password);
     }
 
     private static X509Certificate readCertificate(File file) throws Exception {
         byte[] bytes = readAllBytes(file);
-        byte[] der = isPemEncoded(bytes) ? extractPemBlock(bytes, CERTIFICATE_PEM) : bytes;
+        byte[] der = Pk8KeyLoader.extractCertificateDer(bytes);
         if (der == null || der.length == 0) {
             throw new CertificateException("No CERTIFICATE found in " + file.getPath());
         }
@@ -425,50 +433,70 @@ public class SignWrapper {
     }
 
     private boolean isPk8OrPemKey() {
-        String name = key.getName();
-        return name.endsWith(PK8_EXT) || name.endsWith(PEM_EXT);
+        return isPk8OrPemPath(key.getName());
     }
 
-    private static boolean isPk8OrPemPath(String path) {
-        String lower = path.toLowerCase();
+    public static boolean isPk8OrPemPath(String path) {
+        if (path == null) return false;
+        String lower = path.toLowerCase(Locale.ROOT);
         return lower.endsWith(PK8_EXT) || lower.endsWith(PEM_EXT);
     }
 
-    private File findPk8File() {
-        String name = key.getName();
-        if (name.endsWith(PK8_EXT)) {
-            return key.exists() ? key : null;
-        }
-        if (name.endsWith(PEM_EXT)) {
-            File pk8 = resolveSibling(key, baseName(name) + PK8_EXT);
-            return pk8.exists() ? pk8 : null;
+    private static File resolvePrivateKeyFile(File keyFile) {
+        File pk8 = findPk8File(keyFile);
+        if (pk8 != null) return pk8;
+        File pem = findPemFile(keyFile);
+        if (pem != null) {
+            try {
+                if (Pk8KeyLoader.hasPrivateKey(readKeyBytesCapped(pem))) {
+                    return pem;
+                }
+            } catch (Exception ignored) {
+            }
         }
         return null;
     }
 
-    private File findPemFile() {
-        String name = key.getName();
-        if (name.endsWith(PEM_EXT)) {
-            return key.exists() ? key : null;
+    private static File findPk8File(File target) {
+        if (target == null) return null;
+        String name = target.getName();
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(PK8_EXT)) {
+            return target.exists() ? target : null;
         }
-        if (name.endsWith(PK8_EXT)) {
+        if (lower.endsWith(PEM_EXT)) {
+            File pk8 = resolveSiblingIgnoreCase(target, baseName(name) + PK8_EXT);
+            return pk8 != null && pk8.exists() ? pk8 : null;
+        }
+        return null;
+    }
+
+    private static File findPemFile(File target) {
+        if (target == null) return null;
+        String name = target.getName();
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(PEM_EXT)) {
+            return target.exists() ? target : null;
+        }
+        if (lower.endsWith(PK8_EXT)) {
             String base = baseName(name);
-            File pem = resolveSibling(key, base + PEM_EXT);
-            if (pem.exists()) return pem;
-            pem = resolveSibling(key, base + X509_PEM_EXT);
-            return pem.exists() ? pem : null;
+            File pem = resolveSiblingIgnoreCase(target, base + PEM_EXT);
+            if (pem != null && pem.exists()) return pem;
+            pem = resolveSiblingIgnoreCase(target, base + X509_PEM_EXT);
+            return pem != null && pem.exists() ? pem : null;
         }
         return null;
     }
 
     private static String baseName(String fileName) {
-        if (fileName.endsWith(X509_PEM_EXT)) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(X509_PEM_EXT)) {
             return fileName.substring(0, fileName.length() - X509_PEM_EXT.length());
         }
-        if (fileName.endsWith(PEM_EXT)) {
+        if (lower.endsWith(PEM_EXT)) {
             return fileName.substring(0, fileName.length() - PEM_EXT.length());
         }
-        if (fileName.endsWith(PK8_EXT)) {
+        if (lower.endsWith(PK8_EXT)) {
             return fileName.substring(0, fileName.length() - PK8_EXT.length());
         }
         return fileName;
@@ -477,6 +505,21 @@ public class SignWrapper {
     private static File resolveSibling(File file, String name) {
         File parent = file.getParentFile();
         return parent == null ? new File(name) : new File(parent, name);
+    }
+
+    private static File resolveSiblingIgnoreCase(File file, String name) {
+        File exact = resolveSibling(file, name);
+        if (exact.exists()) return exact;
+        File parent = file.getParentFile();
+        if (parent == null || !parent.isDirectory()) return null;
+        File[] children = parent.listFiles();
+        if (children == null) return null;
+        for (File child : children) {
+            if (child.getName().equalsIgnoreCase(name)) {
+                return child;
+            }
+        }
+        return null;
     }
 
     private File getV4SignatureOutputFile(File inputApk, File output) {
@@ -505,24 +548,29 @@ public class SignWrapper {
         }
     }
 
-    private static boolean isPemEncoded(byte[] bytes) {
-        return new String(bytes, StandardCharsets.US_ASCII).contains("-----BEGIN");
-    }
-
-    private static byte[] extractPemBlock(byte[] bytes, Pattern pattern) {
-        Matcher matcher = pattern.matcher(new String(bytes, StandardCharsets.US_ASCII));
-        if (matcher.find()) {
-            return Base64.decode(matcher.group(1).replaceAll("\\s", ""), Base64.DEFAULT);
-        }
-        return null;
-    }
-
     private static byte[] readAllBytes(File file) throws IOException {
         try (InputStream in = FileUtils.getInputStream(file)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
+        }
+    }
+
+    private static byte[] readKeyBytesCapped(File file) throws IOException {
+        try (InputStream in = FileUtils.getInputStream(file)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > Pk8KeyLoader.MAX_KEY_FILE_BYTES) {
+                    throw new IOException("Key file exceeds maximum supported size: " + file.getName());
+                }
                 out.write(buffer, 0, read);
             }
             return out.toByteArray();

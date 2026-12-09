@@ -30,15 +30,21 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.apk.axml.ResourceTableParser;
+import com.apk.axml.aXMLDecoder;
+import com.apk.axml.serializableItems.ResEntry;
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,10 +54,13 @@ import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.feature.apk.ManifestPermissionCommenter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.text.AbxUtil;
 
 /**
  * Compares two text files (or zip entries) line by line. It uses the same diff
@@ -269,8 +278,19 @@ public class CompareTextActivity extends BaseActivity {
             try (ZipFile zf = new ZipFile(zipPath)) {
                 ZipEntry ze = zf.getEntry(path);
                 if (ze != null) {
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(zf.getInputStream(ze)))) {
-                        appendLines(lines, reader);
+                    try (BufferedInputStream bis = new BufferedInputStream(zf.getInputStream(ze), 65536)) {
+                        if (AbxUtil.isAbxStream(bis)) {
+                            return loadedFromString(AbxUtil.decodeToString(bis));
+                        }
+                        if (FileUtils.isAxml(bis)) {
+                            List<ResEntry> res = loadZipResources(zf);
+                            String decoded = new aXMLDecoder(bis, res).decodeAsString();
+                            decoded = ManifestPermissionCommenter.annotate(this, decoded, path);
+                            return loadedFromString(decoded);
+                        }
+                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(bis))) {
+                            appendLines(lines, reader);
+                        }
                     }
                     return new LoadedText(lines, entryEndsWithNewline(zf, ze));
                 }
@@ -278,10 +298,44 @@ public class CompareTextActivity extends BaseActivity {
             return new LoadedText(lines, true);
         }
         File file = new File(path);
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file)))) {
-            appendLines(lines, reader);
+        try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(file), 65536)) {
+            if (AbxUtil.isAbxStream(bis)) {
+                return loadedFromString(AbxUtil.decodeToString(bis));
+            }
+            if (FileUtils.isAxml(bis)) {
+                String decoded = new aXMLDecoder(bis).decodeAsString();
+                decoded = ManifestPermissionCommenter.annotate(this, decoded, file.getName());
+                return loadedFromString(decoded);
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(bis))) {
+                appendLines(lines, reader);
+            }
         }
         return new LoadedText(lines, fileEndsWithNewline(file));
+    }
+
+    private static LoadedText loadedFromString(String text) throws Exception {
+        ArrayList<String> lines = new ArrayList<>();
+        if (text != null) {
+            try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
+                appendLines(lines, reader);
+            }
+        }
+        boolean endsWithNewline = text != null && (text.endsWith("\n") || text.endsWith("\r"));
+        return new LoadedText(lines, endsWithNewline);
+    }
+
+    @Nullable
+    private static List<ResEntry> loadZipResources(ZipFile zf) {
+        try {
+            ZipEntry arsc = zf.getEntry("resources.arsc");
+            if (arsc == null) return null;
+            try (InputStream ris = zf.getInputStream(arsc)) {
+                return new ResourceTableParser(ris).parse();
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     /** Last byte of a plain file, without loading it. readLine() also splits on CR. */

@@ -458,7 +458,12 @@ public class FilePickerDialog {
     public void dismiss() {
         cancelListener = null;
         loadGeneration.incrementAndGet();
-        if (dialog != null) dialog.dismiss();
+        try {
+            if (dialog != null && dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public void refresh() {

@@ -80,6 +80,11 @@ public final class BouncyCastleKeystoreGenerator {
         }
     }
 
+    @NonNull
+    public static Provider bcProvider() {
+        return BC_PROVIDER;
+    }
+
     /** Use the bundled implementations even when Android already has a stripped-down BC provider. */
     @NonNull
     public static KeyStore newKeyStore(@NonNull String type) throws KeyStoreException {

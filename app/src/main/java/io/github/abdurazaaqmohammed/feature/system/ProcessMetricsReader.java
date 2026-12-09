@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,21 @@ public final class ProcessMetricsReader {
             this.totalKb = Math.max(0L, totalKb);
             this.availableKb = Math.max(0L, Math.min(this.totalKb, availableKb));
             this.usedKb = Math.max(0L, this.totalKb - this.availableKb);
+        }
+    }
+
+    public static final class RawProcess {
+        public final int pid;
+        public final int uid;
+        public final long rssKb;
+        @NonNull
+        public final String name;
+
+        public RawProcess(int pid, int uid, long rssKb, @NonNull String name) {
+            this.pid = pid;
+            this.uid = uid;
+            this.rssKb = Math.max(0L, rssKb);
+            this.name = name;
         }
     }
 
@@ -150,6 +166,61 @@ public final class ProcessMetricsReader {
 
     public static long readProcPssKb(int pid) {
         return parseSmapsPssKb(readFileText(new File("/proc/" + pid + "/smaps_rollup"), 4096));
+    }
+
+    @NonNull
+    public static List<RawProcess> parsePsOutput(@Nullable String psOutput) {
+        if (psOutput == null || psOutput.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<RawProcess> out = new ArrayList<>();
+        String[] lines = psOutput.split("\n");
+        for (String rawLine : lines) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) continue;
+            String[] parts = line.split("\\s+", 4);
+            if (parts.length < 4) continue;
+            int pid;
+            try {
+                pid = Integer.parseInt(parts[0]);
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            if (pid <= 0) continue;
+            int uid = parseAndroidUid(parts[1]);
+            long rssKb = 0L;
+            try {
+                rssKb = Math.max(0L, Long.parseLong(parts[2]));
+            } catch (NumberFormatException ignored) {
+            }
+            String name = parts[3].trim();
+            if (name.isEmpty() || name.startsWith("[")) continue;
+            out.add(new RawProcess(pid, uid, rssKb, name));
+        }
+        return out;
+    }
+
+    private static int parseAndroidUid(@NonNull String token) {
+        try {
+            return Integer.parseInt(token);
+        } catch (NumberFormatException ignored) {
+        }
+        if ("root".equals(token)) return 0;
+        if ("system".equals(token)) return 1000;
+        if ("radio".equals(token)) return 1001;
+        if ("shell".equals(token)) return 2000;
+        if (token.startsWith("u")) {
+            int under = token.indexOf('_');
+            if (under > 1 && under + 2 < token.length() && token.charAt(under + 1) == 'a') {
+                try {
+                    int userId = Integer.parseInt(token.substring(1, under));
+                    int appOffset = Integer.parseInt(token.substring(under + 2));
+                    return userId * 100000 + 10000 + appOffset;
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return -1;
     }
 
     @NonNull

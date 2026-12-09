@@ -28,6 +28,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -66,6 +67,7 @@ public final class MinimizedEditors {
 
     /** Retention window before an unresumed minimized entry expires automatically. */
     public static final long EXPIRY_MS = TimeUnit.HOURS.toMillis(1);
+    public static final String EXTRA_SWITCH_SCOPE_KEY = "mp.editor.switch_scope_key";
     private static final String EXTRA_DEX_WORKSPACE = "dexEditorWorkspace";
     private static final String EXTRA_RESTORE_PROGRESS = "restore_progress";
 
@@ -323,6 +325,91 @@ public final class MinimizedEditors {
         if (TextUtils.isEmpty(token)) return null;
         intent.removeExtra(EditorTasks.EXTRA_MINIMIZE_TOKEN);
         return PENDING_RESTORE.remove(token);
+    }
+
+    /** Parks the current editor in memory before switching to a companion editor. */
+    public static Item parkForCompanionSwitch(BaseActivity activity, String title, String scopeKey) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity instanceof MainActivity) {
+            return null;
+        }
+        ParkedState state = activity.createParkedStateForMinimize();
+        Item item = register(activity, title, true, state);
+        if (item == null) {
+            if (state != null) state.discard();
+            return null;
+        }
+        if (item.reopenIntent != null && !TextUtils.isEmpty(scopeKey)) {
+            item.reopenIntent.putExtra(EXTRA_SWITCH_SCOPE_KEY, scopeKey);
+        }
+        return item;
+    }
+
+    /** Undoes {@link #parkForCompanionSwitch} if the launch of the companion fails. */
+    public static void rollbackCompanionPark(Item item) {
+        if (item == null) return;
+        ITEMS.remove(item);
+        item.parkedState = null;
+    }
+
+    public static final class CompanionRestore {
+        public final Intent intent;
+        final Item item;
+        final ParkedState parkedState;
+
+        CompanionRestore(Intent intent, Item item, ParkedState parkedState) {
+            this.intent = intent;
+            this.item = item;
+            this.parkedState = parkedState;
+        }
+    }
+
+    /**
+     * Returns a prepared restore ticket (with pending {@link ParkedState} staged)
+     * if {@code targetActivityClass} is already parked for {@code scopeKey}, or {@code null}.
+     */
+    public static CompanionRestore takeCompanionRestore(Class<?> targetActivityClass, String scopeKey) {
+        if (targetActivityClass == null || TextUtils.isEmpty(scopeKey)) return null;
+        getItems();
+        String targetClassName = targetActivityClass.getName();
+        for (int i = 0; i < ITEMS.size(); i++) {
+            Item item = ITEMS.get(i);
+            if (item.reopenIntent == null || item.reopenIntent.getComponent() == null) continue;
+            if (!targetClassName.equals(item.reopenIntent.getComponent().getClassName())) continue;
+            if (!scopeKey.equals(ApkEditorSwitcher.resolveScopeKeyFromIntent(item.reopenIntent))) continue;
+
+            Intent launch = new Intent(item.reopenIntent);
+            launch.putExtra(EditorTasks.EXTRA_MINIMIZE_TOKEN, item.token);
+            launch.putExtra(EditorTasks.EXTRA_RESTORED_FROM_MINIMIZED, true);
+            launch.putExtra(EXTRA_SWITCH_SCOPE_KEY, scopeKey);
+            if (item.requestCode >= 0) {
+                launch.putExtra(EditorTasks.EXTRA_SINGLE_TASK_REQUEST, item.requestCode);
+            }
+            ParkedState savedState = item.parkedState;
+            if (savedState != null) {
+                PENDING_RESTORE.put(item.token, savedState);
+                item.parkedState = null;
+            }
+            ITEMS.remove(i);
+            return new CompanionRestore(launch, item, savedState);
+        }
+        return null;
+    }
+
+    /** Restores a popped companion entry back into {@link #ITEMS} if launch threw. */
+    public static void rollbackCompanionRestore(CompanionRestore restore) {
+        if (restore == null) return;
+        String token = restore.intent != null
+                ? restore.intent.getStringExtra(EditorTasks.EXTRA_MINIMIZE_TOKEN) : null;
+        if (!TextUtils.isEmpty(token)) {
+            PENDING_RESTORE.remove(token);
+        }
+        if (restore.item != null) {
+            restore.item.parkedState = restore.parkedState;
+            if (!ITEMS.contains(restore.item)) {
+                ITEMS.add(0, restore.item);
+            }
+        }
     }
 
     /** Active or recoverable entries within the 1-hour retention window, newest first. */
