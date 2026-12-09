@@ -43,7 +43,7 @@ Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has prior
 - Known limitation: AXML result UI is VIP-gated on MT side; only observable through MCP tools. Not a blocker unless AXML work resumes.
 
 ### T3 — Database viewer (PR #162)
-- Original commit `9dcc94f9`; runtime SQLCipher work committed as `14d8750a` on `feat/sqlite-editor`, pushed to `fork`; PR #162 now points to it.
+- Original commit `9dcc94f9`; runtime SQLCipher work committed as `14d8750a`, docs follow-up `8695b26b`, both pushed to `fork/feat/sqlite-editor`; PR #162 points to `8695b26b`.
 - `libsqlcipher.so` removed from the APK via Gradle `jniLibs.excludes`; Java SQLCipher API stays bundled.
 - `SqlCipherLibraries` provisions the per-ABI library on first encrypted-database open:
   - pinned HTTPS Maven Central AAR, SHA-256 on the AAR and each `.so`, ELF magic check, host allow-list;
