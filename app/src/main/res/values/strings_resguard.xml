@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refactor_mode_repair">Repair generated resource names</string>
+    <string name="refactor_mode_obfuscate">Obfuscate resource names (reversible)</string>
+    <string name="refactor_mode_restore">Restore names from mapping.txt</string>
+    <string name="resguard_prefix_hint">Resource path prefix (default r)</string>
+    <string name="resguard_mapping_pick">Select mapping.txt</string>
+    <string name="resguard_mapping_missing">Select the mapping.txt exported by an earlier obfuscation</string>
+    <string name="resguard_obfuscated">Obfuscated %1$s: %2$d entries, %3$d paths. Mapping: %4$s</string>
+    <string name="resguard_restored">Restored resource names in %1$s (%2$d entries)</string>
+</resources>
