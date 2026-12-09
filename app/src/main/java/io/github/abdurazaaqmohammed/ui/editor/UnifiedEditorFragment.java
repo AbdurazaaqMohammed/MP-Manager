@@ -279,7 +279,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private int historyPointer = -1;
     private boolean isNavigating = false;
 
-    private boolean isClosing = false, isReload = false, isInitializing = true;
+    private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
     private EditorPositionManager positionManager;
     private SharedPreferences editorPrefs, sharedPreferences;
     private SharedPreferences.Editor preferencesEditor;
@@ -433,6 +433,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         SymbolDrawerMigration.migrate(requireContext());
+        isInitializing = true;
+        contentApplied = false;
         View view = inflater.inflate(R.layout.fragment_unified_editor, container, false);
         initViews(view);
         return view;
@@ -713,10 +715,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 //                symbolInput.bindEditor(editor);
 //                symbolInput.addSymbols(SYMBOLS, SYMBOL_INSERT_TEXT);
 //            }
-            if (initialContentText != null) {
+            if (!contentApplied && initialContentText != null) {
+                isInitializing = true;
+                contentApplied = true;
                 editor.setText(initialContentText);
                 postInitialize(false);
-            } else if (isSmali) {
+            } else if (!contentApplied && isSmali) {
                 loadSmaliInBackground();
             }
         });
@@ -826,6 +830,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (!isAdded()) return;
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     initialContentText = smaliCode;
+                    isInitializing = true;
+                    contentApplied = true;
                     editor.setText(smaliCode);
                     DexEditorActivity.EditorTab tab = dexActivity.getTabForClassName(className);
                     if (tab != null) {
@@ -997,7 +1003,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void reloadText() {
         String code = editor.getText().toString();
-        editor.setText(code);
+        isInitializing = true;
+        contentApplied = true;
+        try {
+            editor.setText(code);
+        } finally {
+            isInitializing = false;
+        }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 EditorPositionManager.Position pos = positionManager.getPosition(className);
@@ -1322,6 +1334,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // never materializing multi-MB Content documents from TextEditorActivity into a duplicate String.
             initialContentText = (text instanceof Content) ? null : (text != null ? text.toString() : null);
             isInitializing = true;
+            contentApplied = true;
             sessionWordWrapOverride = null;
             try {
                 // The vendored Sora overload's boolean means reuse Content, not copy.
@@ -1332,6 +1345,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 isInitializing = false;
             }
         } else {
+            contentApplied = false;
             initialContentText = text != null ? text.toString() : null;
         }
     }
@@ -1657,6 +1671,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         // attach a language to a destroyed editor (the completion callback
         // re-checks editor/isAdded and drops into a retryable state instead).
         syntaxPolicy.onViewDestroyed();
+        contentApplied = false;
         editor = null;
         super.onDestroyView();
     }

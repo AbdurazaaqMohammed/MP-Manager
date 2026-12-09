@@ -214,7 +214,7 @@ public class ArscTextActivity extends BaseActivity {
         fragment.setFileName(typeInfo != null ? "type_info.xml" : "resources.xml");
         fragment.setCallback(new UnifiedEditorFragment.EditorCallback() {
             public void onContentModified(String className) {
-                if (!loadingText) {
+                if (!loadingText && textReady) {
                     bufferDirty = true;
                     editVersion++;
                 }
