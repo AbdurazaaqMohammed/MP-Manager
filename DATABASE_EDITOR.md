@@ -29,8 +29,12 @@ modified. It does not claim an editing capability that does not exist.
 
 ### Engine notes
 
-- **SQLCipher** needs `System.loadLibrary("sqlcipher")` before the first open;
-  the session wrapper does this once.
+- **SQLCipher** keeps its Java API in the APK, but `libsqlcipher.so` is
+  provisioned on the first encrypted-database open: pinned Maven Central AAR,
+  SHA-256 plus ELF magic verification, atomic install into app-private storage,
+  then `System.load(path)`. Plain databases never trigger the download. See
+  `docs/database-runtime-dependencies.md` for hashes, cache layout and failure
+  modes.
 - **Realm** is opened as a `DynamicRealm`, so no generated model classes are
   needed. Schema version numbers are not rewritten; the file's stored version
   is left untouched. Realm's per-file configuration cache rejects two
