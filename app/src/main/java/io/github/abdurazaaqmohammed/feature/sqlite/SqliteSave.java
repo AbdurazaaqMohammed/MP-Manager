@@ -14,6 +14,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 /**
@@ -52,84 +55,37 @@ public final class SqliteSave {
     }
 
     /**
-     * Creates {@code <original>.bak} once, before the destination is touched.
-     * Returns true when this call created it.
+     * Creates a versioned restore point once, before the destination is
+     * touched. Returns true when this call created one.
      */
     public static boolean ensureBackup(Context context, String originalPath, boolean enabled) {
-        if (!enabled || originalPath == null || originalPath.isEmpty()) return false;
-        String bakPath = originalPath + ".bak";
+        try {
+            return createBackup(context, originalPath, enabled) != null;
+        } catch (IOException e) {
+            return false;
+        }
+    }
 
+    /** Creates the restore point, keeping the first {@code .bak} name stable. */
+    static File createBackup(Context context, String originalPath, boolean enabled)
+            throws IOException {
+        if (!enabled || originalPath == null || originalPath.isEmpty()) return null;
         File original = new File(originalPath);
         if (original.isFile() && original.canRead()) {
-            File bak = new File(bakPath);
-            if (bak.exists()) return false;
-            try {
-                copyFile(original, bak);
-                for (String suffix : SIDECAR_SUFFIXES) {
-                    copySidecar(originalPath, suffix, bakPath + suffix);
-                }
-                // Fold WAL pages into the backup so the .bak file can be
-                // restored on its own, without hidden sidecars.
-                if (checkpointBackup(bak)) {
-                    for (String suffix : SIDECAR_SUFFIXES) {
-                        deleteQuiet(new File(bakPath + suffix));
-                    }
-                }
-                //noinspection ResultOfMethodCallIgnored
-                bak.setLastModified(original.lastModified());
-                return true;
-            } catch (Exception ignored) {
-                deleteQuiet(bak);
-                return false;
-            }
+            return DatabaseBackups.createSqlite(original);
         }
 
-        try {
-            if (!PrivilegeManager.Files.fileOpsOn(context)) return false;
-            if (!PrivilegeManager.Files.exists(context, originalPath)) return false;
-            if (PrivilegeManager.Files.exists(context, bakPath)) return false;
-            PrivilegeManager.Files.copyFile(context, originalPath, bakPath, true);
-            PrivilegeManager.Files.preserveTime(context, originalPath, bakPath);
-            copyElevatedSidecar(context, originalPath, "-wal", bakPath + "-wal");
-            copyElevatedSidecar(context, originalPath, "-shm", bakPath + "-shm");
-            copyElevatedSidecar(context, originalPath, "-journal", bakPath + "-journal");
-            return true;
-        } catch (Exception ignored) {
-            return false;
+        if (!PrivilegeManager.Files.fileOpsOn(context)) return null;
+        if (!PrivilegeManager.Files.exists(context, originalPath)) return null;
+        File backup = DatabaseBackups.nextBackupFile(original);
+        PrivilegeManager.Files.copyFile(context, originalPath, backup.getPath(), true);
+        PrivilegeManager.Files.preserveTime(context, originalPath, backup.getPath());
+        for (String suffix : SIDECAR_SUFFIXES) {
+            copyElevatedSidecar(context, originalPath, suffix, backup.getPath() + suffix);
         }
-    }
-
-    /**
-     * Merges a copied WAL into the copied database and removes its sidecars.
-     * Returns false when the backup cannot be opened; the sidecar pair is then
-     * left intact and remains a faithful copy of the original.
-     */
-    private static boolean checkpointBackup(File backup) {
-        SQLiteDatabase db = null;
-        try {
-            db = SQLiteDatabase.openDatabase(backup.getPath(), null,
-                    SQLiteDatabase.OPEN_READWRITE);
-            db.execSQL("PRAGMA wal_checkpoint(TRUNCATE)");
-            return true;
-        } catch (Exception e) {
-            return false;
-        } finally {
-            if (db != null) {
-                try {
-                    db.close();
-                } catch (Exception ignored) {
-                }
-            }
-        }
-    }
-
-    private static void copySidecar(String sourceBase, String suffix, String dest) {
-        File sidecar = new File(sourceBase + suffix);
-        if (!sidecar.isFile()) return;
-        try {
-            copyFile(sidecar, new File(dest));
-        } catch (Exception ignored) {
-        }
+        //noinspection ResultOfMethodCallIgnored
+        backup.setLastModified(System.currentTimeMillis());
+        return backup;
     }
 
     private static void copyElevatedSidecar(Context context, String sourceBase, String suffix,
@@ -149,6 +105,19 @@ public final class SqliteSave {
      */
     public static SaveResult save(Context context, File workingCopy, String originalPath,
                                   boolean backupEnabled) throws IOException {
+        return save(context, workingCopy, originalPath, backupEnabled, null);
+    }
+
+    /**
+     * Writes the edited copy back.
+     *
+     * @param expectedFingerprint encoded fingerprint captured when the editor
+     *                            opened the original; a mismatch aborts before
+     *                            anything is overwritten
+     */
+    public static SaveResult save(Context context, File workingCopy, String originalPath,
+                                  boolean backupEnabled, @Nullable String expectedFingerprint)
+            throws IOException {
         if (workingCopy == null || !workingCopy.isFile()) {
             throw new IOException("There is no edited database to save");
         }
@@ -156,42 +125,93 @@ public final class SqliteSave {
             throw new IOException("The database has no original path");
         }
         File target = new File(originalPath);
+        DatabaseFiles.recoverInterrupted(target);
+        DatabaseFingerprint expected = DatabaseFingerprint.decode(expectedFingerprint);
+        if (expected != null) expected.verify(target);
+
         boolean sameFile = isSameFile(workingCopy, target);
-        boolean backupCreated = ensureBackup(context, originalPath, backupEnabled);
+        File backupFile = createBackup(context, originalPath, backupEnabled);
+        File rollbackFile = backupFile != null ? backupFile : transientRollback(target);
         String editedHash = sha256(workingCopy);
         long bytes = workingCopy.length();
+        boolean wroteTarget = false;
 
-        if (sameFile) {
-            // Edits already landed in the original file. A checkpoint ran
-            // before the database was closed, so the bytes on disk are final.
-            deleteSidecars(workingCopy);
-            return new SaveResult(false, backupCreated, bytes, editedHash);
-        }
+        try {
+            if (sameFile) {
+                // Edits already landed in the original file. A checkpoint ran
+                // before the database was closed, so the bytes on disk are final.
+                deleteSidecars(workingCopy);
+                return new SaveResult(false, backupFile != null, bytes, editedHash);
+            }
 
-        boolean direct = canWriteDirect(target);
-        if (direct) {
-            deleteQuiet(sidecar(target, "-wal"));
-            deleteQuiet(sidecar(target, "-shm"));
-            deleteQuiet(sidecar(target, "-journal"));
-            atomicCopy(workingCopy, target);
-        } else {
-            deleteTargetSidecars(context, originalPath);
-            PrivilegeManager.Staging.writeBack(context, workingCopy, originalPath);
-        }
+            boolean direct = canWriteDirect(target);
+            if (direct) {
+                wroteTarget = true;
+                deleteQuiet(sidecar(target, "-wal"));
+                deleteQuiet(sidecar(target, "-shm"));
+                deleteQuiet(sidecar(target, "-journal"));
+                atomicCopy(workingCopy, target);
+            } else {
+                wroteTarget = true;
+                deleteTargetSidecars(context, originalPath);
+                PrivilegeManager.Staging.writeBack(context, workingCopy, originalPath);
+            }
 
-        String verifiedHash = direct
-                ? sha256(target)
-                : hashOriginalThroughStaging(context, originalPath);
-        if (!editedHash.equalsIgnoreCase(verifiedHash)) {
-            throw new IOException(
-                    "Verification failed: the bytes on disk do not match the edited database");
+            String verifiedHash = direct
+                    ? sha256(target)
+                    : hashOriginalThroughStaging(context, originalPath);
+            if (!editedHash.equalsIgnoreCase(verifiedHash)) {
+                throw new IOException(
+                        "Verification failed: the bytes on disk do not match the edited database");
+            }
+        } catch (IOException e) {
+            String note = "";
+            if (wroteTarget && rollbackFile != null) {
+                try {
+                    DatabaseBackups.restore(rollbackFile, target, false);
+                    note = " The previous database was restored from a restore point.";
+                } catch (IOException restoreFailure) {
+                    note = " A restore point exists but could not be applied automatically.";
+                }
+            }
+            throw new IOException(e.getMessage() + note, e);
+        } finally {
+            if (rollbackFile != null && !rollbackFile.equals(backupFile)) {
+                deleteQuiet(rollbackFile);
+                for (String suffix : SIDECAR_SUFFIXES) {
+                    deleteQuiet(new File(rollbackFile.getPath() + suffix));
+                }
+            }
         }
 
         deleteSidecars(workingCopy);
-        // A checkpointed backup can leave an empty journal behind after the
-        // helper connection closes; remove it once all SQLite work is done.
-        deleteEmptySidecars(new File(originalPath + ".bak"));
-        return new SaveResult(true, backupCreated, bytes, editedHash);
+        if (backupFile != null) deleteEmptySidecars(backupFile);
+        return new SaveResult(true, backupFile != null, bytes, editedHash);
+    }
+
+    /**
+     * A save must never leave a half-written original behind, even when the
+     * user turned off long-term backups. This transient copy is removed after
+     * a verified save.
+     */
+    @Nullable
+    private static File transientRollback(File target) {
+        if (target == null || !target.isFile() || !target.canRead()) return null;
+        File parent = target.getParentFile();
+        if (parent == null) return null;
+        File rollback = new File(parent, "." + target.getName() + ".mprollback");
+        try {
+            deleteQuiet(rollback);
+            copyFile(target, rollback);
+            for (String suffix : SIDECAR_SUFFIXES) {
+                File sidecar = sidecar(target, suffix);
+                if (sidecar.isFile()) copyFile(sidecar, new File(rollback.getPath() + suffix));
+            }
+            return rollback;
+        } catch (IOException e) {
+            deleteQuiet(rollback);
+            return null;
+        }
     }
 
     private static String hashOriginalThroughStaging(Context context, String originalPath)

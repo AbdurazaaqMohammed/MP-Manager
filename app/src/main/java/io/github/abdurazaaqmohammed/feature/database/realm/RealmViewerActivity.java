@@ -50,6 +50,7 @@ import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.ClassInfo;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Field;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Page;
@@ -69,6 +70,7 @@ public class RealmViewerActivity extends BaseActivity {
     public static final String EXTRA_HEX_KEY = "extra_hex_key";
 
     private static final String STATE_WORKING = "realm:working";
+    private static final String STATE_FINGERPRINT = "realm:fingerprint";
     private static final String STATE_DIRTY = "realm:dirty";
     private static final String STATE_CLASS = "realm:class";
     private static final String STATE_PAGE = "realm:page";
@@ -79,6 +81,7 @@ public class RealmViewerActivity extends BaseActivity {
     private String dbPath;
     private String originalPath;
     private File workingFile;
+    private String originalFingerprint;
     private volatile RealmEditor editor;
     private List<ClassInfo> classes = new ArrayList<>();
     private String className;
@@ -131,6 +134,7 @@ public class RealmViewerActivity extends BaseActivity {
             dirty = state.getBoolean(STATE_DIRTY, false);
             pageIndex = state.getInt(STATE_PAGE, 0);
             className = state.getString(STATE_CLASS);
+            originalFingerprint = state.getString(STATE_FINGERPRINT);
         }
         openDatabase();
     }
@@ -139,6 +143,9 @@ public class RealmViewerActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (workingFile != null) out.putString(STATE_WORKING, workingFile.getAbsolutePath());
+        if (originalFingerprint != null) {
+            out.putString(STATE_FINGERPRINT, originalFingerprint);
+        }
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
         if (className != null) out.putString(STATE_CLASS, className);
@@ -326,6 +333,7 @@ public class RealmViewerActivity extends BaseActivity {
         }
         File copy = new File(dir, source.getName());
         SqliteSave.copyFile(source, copy);
+        originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
     }
 
@@ -984,7 +992,8 @@ public class RealmViewerActivity extends BaseActivity {
             try {
                 active.close();
                 editor = null;
-                result = DatabaseFiles.saveFile(this, workingFile, originalPath, backup);
+                result = DatabaseFiles.saveFile(this, workingFile, originalPath, backup,
+                        originalFingerprint);
             } catch (Exception e) {
                 failure = messageOf(e);
             } finally {
@@ -994,6 +1003,14 @@ public class RealmViewerActivity extends BaseActivity {
                     editor = reopened;
                 } catch (Exception e) {
                     if (failure == null) failure = messageOf(e);
+                }
+            }
+            if (failure == null) {
+                try {
+                    originalFingerprint = DatabaseFingerprint
+                            .capture(new File(originalPath)).encode();
+                } catch (Exception ignored) {
+                    originalFingerprint = null;
                 }
             }
             final String error = failure;

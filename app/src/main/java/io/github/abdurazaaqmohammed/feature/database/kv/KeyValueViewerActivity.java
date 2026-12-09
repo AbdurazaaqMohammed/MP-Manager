@@ -44,6 +44,7 @@ import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
 import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Engine;
 import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Entry;
@@ -60,6 +61,7 @@ public class KeyValueViewerActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
 
     private static final String STATE_WORKING = "kv:working";
+    private static final String STATE_FINGERPRINT = "kv:fingerprint";
     private static final String STATE_DIRTY = "kv:dirty";
     private static final String STATE_PAGE = "kv:page";
     private static final String STATE_PREFIX = "kv:prefix";
@@ -70,6 +72,7 @@ public class KeyValueViewerActivity extends BaseActivity {
     private String dbPath;
     private String originalPath;
     private File workingDir;
+    private String originalFingerprint;
     private volatile KeyValueEditor editor;
     private Page page;
     private int pageIndex;
@@ -122,6 +125,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             dirty = state.getBoolean(STATE_DIRTY, false);
             pageIndex = state.getInt(STATE_PAGE, 0);
             prefix = state.getString(STATE_PREFIX, "");
+            originalFingerprint = state.getString(STATE_FINGERPRINT);
             if (searchInput != null) searchInput.setText(prefix);
         }
         openDatabase();
@@ -131,6 +135,9 @@ public class KeyValueViewerActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (workingDir != null) out.putString(STATE_WORKING, workingDir.getAbsolutePath());
+        if (originalFingerprint != null) {
+            out.putString(STATE_FINGERPRINT, originalFingerprint);
+        }
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
         out.putString(STATE_PREFIX, prefix);
@@ -334,6 +341,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
         File copy = new File(dir, "store");
         DatabaseFiles.copyTree(source, copy);
+        originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
     }
 
@@ -647,7 +655,8 @@ public class KeyValueViewerActivity extends BaseActivity {
                 active.checkpoint();
                 active.close();
                 editor = null;
-                result = DatabaseFiles.saveDirectory(this, workingDir, originalPath, backup);
+                result = DatabaseFiles.saveDirectory(this, workingDir, originalPath, backup,
+                        originalFingerprint);
             } catch (Exception e) {
                 failure = messageOf(e);
             } finally {
@@ -657,6 +666,14 @@ public class KeyValueViewerActivity extends BaseActivity {
                     editor = reopened;
                 } catch (Exception e) {
                     if (failure == null) failure = messageOf(e);
+                }
+            }
+            if (failure == null) {
+                try {
+                    originalFingerprint = DatabaseFingerprint
+                            .capture(new File(originalPath)).encode();
+                } catch (Exception ignored) {
+                    originalFingerprint = null;
                 }
             }
             final String error = failure;

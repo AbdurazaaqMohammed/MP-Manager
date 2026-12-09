@@ -44,6 +44,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -53,12 +54,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.CsvCodec;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Cell;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Page;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
@@ -92,6 +98,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private static final String STATE_FILTER = "sqlite:filter";
     private static final String STATE_SORT_COLUMN = "sqlite:sort_column";
     private static final String STATE_SORT_ASC = "sqlite:sort_asc";
+    private static final String STATE_FINGERPRINT = "sqlite:fingerprint";
     private static final String WORK_DIR = "sqlite_editor";
     private static final long STALE_COPY_MS = 2L * 24L * 60L * 60L * 1000L;
     private static final Object INVALID = new Object();
@@ -102,6 +109,9 @@ public class SqliteViewerActivity extends BaseActivity {
     private String dbPath;
     private String originalPath;
     private File workingFile;
+    private String originalFingerprint;
+    private char delimiter = ',';
+    private int pendingExport = EXPORT_CSV;
     private volatile SqliteEditor editor;
     private String passphrase;
     private boolean hintedEncrypted;
@@ -109,6 +119,14 @@ public class SqliteViewerActivity extends BaseActivity {
     private TableInfo table;
     private Page page;
     private int pageIndex;
+    private int pageSize = SqliteEditor.PAGE_SIZE;
+    private int activeTab;
+    private TabLayout tabLayout;
+    private LinearLayout dataPage;
+    private ScrollView structurePage;
+    private ScrollView infoPage;
+    private LinearLayout structureBody;
+    private LinearLayout infoBody;
     private String filter = "";
     private String sortColumn;
     private boolean sortAsc = true;
@@ -170,7 +188,7 @@ public class SqliteViewerActivity extends BaseActivity {
         consoleLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), this::onConsoleResult);
         exportLauncher = registerForActivityResult(
-                new ActivityResultContracts.CreateDocument("text/csv"), this::onExportUri);
+                new ActivityResultContracts.CreateDocument("*/*"), this::onExportUri);
         importLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocument(), this::onImportUri);
 
@@ -197,6 +215,7 @@ public class SqliteViewerActivity extends BaseActivity {
         restoreFilter = state.getString(STATE_FILTER, "");
         restoreSortColumn = state.getString(STATE_SORT_COLUMN);
         restoreSortAsc = state.getBoolean(STATE_SORT_ASC, true);
+        originalFingerprint = state.getString(STATE_FINGERPRINT);
     }
 
     @Override
@@ -209,6 +228,9 @@ public class SqliteViewerActivity extends BaseActivity {
         outState.putString(STATE_FILTER, filter);
         if (sortColumn != null) outState.putString(STATE_SORT_COLUMN, sortColumn);
         outState.putBoolean(STATE_SORT_ASC, sortAsc);
+        if (originalFingerprint != null) {
+            outState.putString(STATE_FINGERPRINT, originalFingerprint);
+        }
     }
 
     // -------------------------------------------------------------------- UI
@@ -227,6 +249,43 @@ public class SqliteViewerActivity extends BaseActivity {
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, matchWrap());
+
+        tabLayout = new TabLayout(this);
+        tabLayout.setTabMode(TabLayout.MODE_FIXED);
+        tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_data));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_structure));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_info));
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                showTab(tab.getPosition());
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
+        root.addView(tabLayout, matchWrap());
+
+        FrameLayout pages = new FrameLayout(this);
+        root.addView(pages, new LinearLayout.LayoutParams(match(), 0, 1f));
+
+        dataPage = new LinearLayout(this);
+        dataPage.setOrientation(LinearLayout.VERTICAL);
+        pages.addView(dataPage, matchMatch());
+
+        structurePage = buildStructurePage();
+        structurePage.setVisibility(View.GONE);
+        pages.addView(structurePage, matchMatch());
+
+        infoPage = buildInfoPage();
+        infoPage.setVisibility(View.GONE);
+        pages.addView(infoPage, matchMatch());
 
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
@@ -294,19 +353,19 @@ public class SqliteViewerActivity extends BaseActivity {
         });
         searchLayout.addView(searchInput, matchWrap());
 
-        root.addView(controls, matchWrap());
+        dataPage.addView(controls, matchWrap());
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
         progress.setVisibility(View.GONE);
-        root.addView(progress, new LinearLayout.LayoutParams(match(), dp(3)));
+        dataPage.addView(progress, new LinearLayout.LayoutParams(match(), dp(3)));
 
         infoView = new TextView(this);
         infoView.setPadding(dp(16), dp(6), dp(16), 0);
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
         infoView.setAlpha(0.72f);
-        root.addView(infoView, matchWrap());
+        dataPage.addView(infoView, matchWrap());
 
         readonlyView = new TextView(this);
         readonlyView.setPadding(dp(16), dp(4), dp(16), 0);
@@ -314,7 +373,7 @@ public class SqliteViewerActivity extends BaseActivity {
         readonlyView.setText(R.string.sqlite_read_only_notice);
         readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
         readonlyView.setVisibility(View.GONE);
-        root.addView(readonlyView, matchWrap());
+        dataPage.addView(readonlyView, matchWrap());
 
         MaterialCardView card = new MaterialCardView(this);
         card.setRadius(dp(18));
@@ -324,7 +383,7 @@ public class SqliteViewerActivity extends BaseActivity {
         card.setCardBackgroundColor(surface);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(match(), 0, 1f);
         cardLp.setMargins(dp(16), dp(8), dp(16), dp(4));
-        root.addView(card, cardLp);
+        dataPage.addView(card, cardLp);
 
         LinearLayout cardBody = new LinearLayout(this);
         cardBody.setOrientation(LinearLayout.VERTICAL);
@@ -385,6 +444,9 @@ public class SqliteViewerActivity extends BaseActivity {
         pageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         pageView.setTypeface(Typeface.MONOSPACE);
         pageView.setText(getString(R.string.sqlite_page_info, 0, 0));
+        pageView.setClickable(true);
+        pageView.setOnClickListener(v -> choosePageSize());
+        pageView.setContentDescription(getString(R.string.sqlite_page_size_title));
         bottom.addView(pageView, new LinearLayout.LayoutParams(dp(64), wrap()));
 
         nextButton = UiButtons.createIcon(this, R.drawable.keyboard_double_arrow_right_24px,
@@ -412,10 +474,251 @@ public class SqliteViewerActivity extends BaseActivity {
         saveLp.leftMargin = dp(8);
         bottom.addView(saveButton, saveLp);
 
-        root.addView(bottom, matchWrap());
+        dataPage.addView(bottom, matchWrap());
 
         updateSaveState();
         return root;
+    }
+
+    /** Data / Structure / Info switch; only one page is attached at a time. */
+    private void showTab(int index) {
+        if (dataPage == null) return;
+        activeTab = index;
+        dataPage.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        structurePage.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        infoPage.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+        if (index == 1) renderStructure();
+        else if (index == 2) renderInfo();
+    }
+
+    private ScrollView buildStructurePage() {
+        ScrollView scroll = new ScrollView(this);
+        structureBody = new LinearLayout(this);
+        structureBody.setOrientation(LinearLayout.VERTICAL);
+        structureBody.setPadding(dp(16), dp(12), dp(16), dp(24));
+        scroll.addView(structureBody, matchWrap());
+        return scroll;
+    }
+
+    private ScrollView buildInfoPage() {
+        ScrollView scroll = new ScrollView(this);
+        infoBody = new LinearLayout(this);
+        infoBody.setOrientation(LinearLayout.VERTICAL);
+        infoBody.setPadding(dp(16), dp(12), dp(16), dp(24));
+        scroll.addView(infoBody, matchWrap());
+        return scroll;
+    }
+
+    // ------------------------------------------------------ structure and info
+
+    private void renderStructure() {
+        if (structureBody == null) return;
+        structureBody.removeAllViews();
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int muted = ColorUtils.setAlphaComponent(textColor, 170);
+        int accent = color(com.google.android.material.R.attr.colorPrimary, 0xFF90CAF9);
+
+        if (table == null) {
+            structureBody.addView(emptyNote(R.string.sqlite_structure_empty));
+            return;
+        }
+        TextView summary = new TextView(this);
+        summary.setText(getResources().getQuantityString(
+                R.plurals.sqlite_structure_summary, table.columns.size(), table.columns.size()));
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        summary.setTextColor(muted);
+        structureBody.addView(summary, matchWrap());
+
+        TableLayout fields = new TableLayout(this);
+        LinearLayout.LayoutParams fieldsLp = new LinearLayout.LayoutParams(match(), wrap());
+        fieldsLp.topMargin = dp(8);
+        structureBody.addView(fields, fieldsLp);
+
+        TableRow head = new TableRow(this);
+        head.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 18));
+        head.addView(cellHeader(getString(R.string.sqlite_field_name), textColor));
+        head.addView(cellHeader(getString(R.string.sqlite_field_type), textColor));
+        head.addView(cellHeader(getString(R.string.sqlite_field_constraints), textColor));
+        fields.addView(head, matchWrap());
+
+        for (int i = 0; i < table.columns.size(); i++) {
+            SqliteEditor.Column column = table.columns.get(i);
+            TableRow row = new TableRow(this);
+            if (i % 2 == 0) {
+                row.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 8));
+            }
+            row.addView(cellValue(column.name, textColor));
+            row.addView(cellValue(column.typeLabel(), muted));
+            row.addView(cellValue(column.constraints(), muted));
+            fields.addView(row, matchWrap());
+        }
+
+        LinearLayout definitionHead = new LinearLayout(this);
+        definitionHead.setOrientation(LinearLayout.HORIZONTAL);
+        definitionHead.setGravity(Gravity.CENTER_VERTICAL);
+        definitionHead.setPadding(0, dp(18), 0, dp(4));
+        TextView label = new TextView(this);
+        label.setText(R.string.sqlite_table_definition);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        label.setTextColor(textColor);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        definitionHead.addView(label, new LinearLayout.LayoutParams(0, wrap(), 1f));
+        MaterialButton copy = UiButtons.create(this, getString(R.string.sqlite_copy_sql),
+                R.drawable.baseline_content_copy_24, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(copy);
+        definitionHead.addView(copy);
+        structureBody.addView(definitionHead, matchWrap());
+
+        TextView sql = new TextView(this);
+        sql.setTypeface(Typeface.MONOSPACE);
+        sql.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sql.setTextColor(textColor);
+        sql.setTextIsSelectable(true);
+        String definition = table.sql == null || table.sql.trim().isEmpty()
+                ? "" : table.sql.trim();
+        sql.setText(highlightSql(definition, accent));
+        LinearLayout.LayoutParams sqlLp = new LinearLayout.LayoutParams(match(), wrap());
+        sqlLp.topMargin = dp(6);
+        structureBody.addView(sql, sqlLp);
+        copy.setOnClickListener(v -> {
+            copySql(definition);
+            Extensions.showMessage(this, R.string.sqlite_copied);
+        });
+    }
+
+    private void renderInfo() {
+        if (infoBody == null) return;
+        SqliteEditor active = editor;
+        if (active == null) {
+            infoBody.removeAllViews();
+            infoBody.addView(emptyNote(R.string.sqlite_info_empty));
+            return;
+        }
+        infoBody.removeAllViews();
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int muted = ColorUtils.setAlphaComponent(textColor, 170);
+
+        addInfoRow(getString(R.string.sqlite_info_file), originalPath == null ? dbPath : originalPath,
+                textColor, muted);
+        File disk = new File(originalPath == null ? dbPath : originalPath);
+        addInfoRow(getString(R.string.sqlite_info_size),
+                SqliteSqlUtils.formatBytes(disk.length()), textColor, muted);
+        addInfoRow(getString(R.string.sqlite_info_tables),
+                Integer.toString(editor == null ? 0 : tableCount), textColor, muted);
+        if (originalFingerprint != null) {
+            addInfoRow(getString(R.string.sqlite_info_fingerprint),
+                    shortFingerprint(originalFingerprint), textColor, muted);
+        }
+
+        final long token = ++infoToken;
+        dbExecutor.execute(() -> {
+            Map<String, String> values;
+            try {
+                values = active.databaseInfo();
+            } catch (Exception e) {
+                values = new LinkedHashMap<>();
+                values.put("Error", messageOf(e));
+            }
+            final Map<String, String> loaded = values;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (token != infoToken || infoBody == null) return;
+                for (Map.Entry<String, String> entry : loaded.entrySet()) {
+                    addInfoRow(entry.getKey(), entry.getValue(), textColor, muted);
+                }
+            });
+        });
+    }
+
+    private long infoToken;
+    private int tableCount;
+
+    private void addInfoRow(String label, String value, int textColor, int muted) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(8), 0, dp(8));
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        name.setTextColor(muted);
+        row.addView(name, matchWrap());
+        TextView content = new TextView(this);
+        content.setText(value);
+        content.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        content.setTextColor(textColor);
+        content.setTextIsSelectable(true);
+        row.addView(content, matchWrap());
+        infoBody.addView(row, matchWrap());
+        View divider = new View(this);
+        divider.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 24));
+        infoBody.addView(divider, new LinearLayout.LayoutParams(match(), dp(1)));
+    }
+
+    private TextView emptyNote(int text) {
+        TextView note = new TextView(this);
+        note.setText(text);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        note.setAlpha(0.7f);
+        note.setPadding(0, dp(24), 0, dp(24));
+        return note;
+    }
+
+    private TextView cellHeader(String label, int textColor) {
+        TextView view = new TextView(this);
+        view.setText(label);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setTextColor(textColor);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
+        return view;
+    }
+
+    private TextView cellValue(String label, int textColor) {
+        TextView view = new TextView(this);
+        view.setText(label == null ? "\u2014" : label);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setTextColor(textColor);
+        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
+        return view;
+    }
+
+    /** Tiny highlighter for the CREATE statement shown on the Structure tab. */
+    private static CharSequence highlightSql(String sql, int accent) {
+        if (sql.isEmpty()) return sql;
+        android.text.SpannableString text = new android.text.SpannableString(sql);
+        String[] keywords = {"CREATE", "TABLE", "VIEW", "INDEX", "TRIGGER", "INTEGER",
+                "TEXT", "REAL", "BLOB", "NUMERIC", "PRIMARY", "KEY", "NOT", "NULL",
+                "UNIQUE", "DEFAULT", "FOREIGN", "REFERENCES", "CHECK", "AUTOINCREMENT",
+                "COLLATE", "CONSTRAINT", "WITHOUT", "ROWID", "STRICT"};
+        String upper = sql.toUpperCase(Locale.ROOT);
+        for (String keyword : keywords) {
+            int from = 0;
+            while (true) {
+                int at = upper.indexOf(keyword, from);
+                if (at < 0) break;
+                boolean left = at == 0 || !Character.isLetterOrDigit(upper.charAt(at - 1));
+                int end = at + keyword.length();
+                boolean right = end >= upper.length() || !Character.isLetterOrDigit(upper.charAt(end));
+                if (left && right) {
+                    text.setSpan(new android.text.style.ForegroundColorSpan(accent), at, end,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                from = end;
+            }
+        }
+        return text;
+    }
+
+    private void copySql(String sql) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("SQL", sql));
+    }
+
+    private static String shortFingerprint(String encoded) {
+        int bar = encoded.lastIndexOf('|');
+        String digest = bar < 0 ? encoded : encoded.substring(bar + 1);
+        return digest.length() > 16 ? digest.substring(0, 16) + "\u2026" : digest;
     }
 
     private void wireScrollSync() {
@@ -521,14 +824,36 @@ public class SqliteViewerActivity extends BaseActivity {
     private File prepareWorkingCopy(File source) throws IOException {
         if (!source.isFile()) throw new IOException("Database file not found: " + dbPath);
         cleanupStaleCopies();
+        DatabaseFiles.recoverInterrupted(source);
         File dir = workDir();
-        File copy = new File(dir, System.currentTimeMillis() + "-" + safeFileName(source.getName()));
-        SqliteSave.copyFile(source, copy);
-        // Committed pages can still live in a sidecar; without it the working
-        // copy would silently lose the newest transactions.
-        stageSidecar(originalPath + "-wal", copy.getPath() + "-wal");
-        stageSidecar(originalPath + "-journal", copy.getPath() + "-journal");
-        return copy;
+        DatabaseFingerprint before = DatabaseFingerprint.captureSqlite(source);
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            File copy = new File(dir,
+                    System.currentTimeMillis() + "-" + safeFileName(source.getName()));
+            try {
+                SqliteSave.copyFile(source, copy);
+                // Committed pages can still live in a sidecar; without it the
+                // working copy would silently lose the newest transactions.
+                stageSidecar(originalPath + "-wal", copy.getPath() + "-wal");
+                stageSidecar(originalPath + "-journal", copy.getPath() + "-journal");
+                DatabaseFingerprint after = DatabaseFingerprint.captureSqlite(source);
+                if (before.sameAs(after)) {
+                    originalFingerprint = after.encode();
+                    return copy;
+                }
+                // The writer moved bytes while the snapshot was taken. Start
+                // over instead of saving a half-copied WAL database.
+                SqliteSave.deleteWorkingCopy(copy);
+                before = after;
+                last = new IOException("The database is being written by another app");
+            } catch (IOException e) {
+                SqliteSave.deleteWorkingCopy(copy);
+                last = e;
+            }
+        }
+        throw last != null ? last
+                : new IOException("Could not take a stable snapshot of the database");
     }
 
     private void stageSidecar(String originalSidecar, String destination) throws IOException {
@@ -591,6 +916,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
         tables = loaded;
+        tableCount = loaded.size();
         readOnly = ro;
         readonlyView.setVisibility(ro ? View.VISIBLE : View.GONE);
         setBusy(false);
@@ -646,10 +972,11 @@ public class SqliteViewerActivity extends BaseActivity {
         final String sort = sortColumn;
         final boolean asc = sortAsc;
         final int requested = pageIndex;
+        final int size = pageSize;
         setBusy(true);
         dbExecutor.execute(() -> {
             try {
-                Page loaded = active.loadPage(target, search, sort, asc, requested);
+                Page loaded = active.loadPage(target, search, sort, asc, requested, size);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken || isFinishing()) return;
                     pageIndex = loaded.pageIndex;
@@ -686,6 +1013,8 @@ public class SqliteViewerActivity extends BaseActivity {
         pageView.setText(getString(R.string.sqlite_page_info,
                 loaded.pageCount == 0 ? 0 : loaded.pageIndex + 1, loaded.pageCount));
         addButton.setEnabled(!readOnly && !busy && table.insertable());
+        if (activeTab == 1) renderStructure();
+        else if (activeTab == 2) renderInfo();
 
         renderHeader(loaded.columnNames);
         if (loaded.rows.isEmpty()) {
@@ -796,7 +1125,7 @@ public class SqliteViewerActivity extends BaseActivity {
         int surfaceVariant = color(com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A);
         int alternate = ColorUtils.setAlphaComponent(surfaceVariant, 44);
         int[] widths = columnWidths(loaded.columnNames, loaded.rows);
-        int baseRow = loaded.pageIndex * SqliteEditor.PAGE_SIZE;
+        int baseRow = loaded.pageIndex * loaded.pageSize;
 
         for (int r = 0; r < loaded.rows.size(); r++) {
             final RowKeyRef keyRef = new RowKeyRef(
@@ -912,7 +1241,10 @@ public class SqliteViewerActivity extends BaseActivity {
         int checked = 0;
         for (int i = 0; i < tables.size(); i++) {
             TableInfo info = tables.get(i);
-            labels[i] = info.name + (info.view ? getString(R.string.sqlite_view_suffix) : "");
+            labels[i] = info.name
+                    + (info.view ? getString(R.string.sqlite_view_suffix) : "")
+                    + "  ·  " + getResources().getQuantityString(
+                    R.plurals.sqlite_structure_summary, info.columns.size(), info.columns.size());
             if (table != null && info.name.equals(table.name)) checked = i;
         }
         new MaterialAlertDialogBuilder(this)
@@ -1039,8 +1371,9 @@ public class SqliteViewerActivity extends BaseActivity {
 
     /** Bytes the hex editor accepts in one dialog; keeps DEX/heap pressure bounded. */
     private static final int MAX_BLOB_EDIT = 256 * 1024;
-    private static final int MAX_IMPORT_BYTES = 8 * 1024 * 1024;
-    private static final int MAX_IMPORT_ROWS = 50_000;
+    private static final int EXPORT_CSV = 0;
+    private static final int EXPORT_JSON = 1;
+    private static final int EXPORT_SQL = 2;
 
     private void openBlobEditor(RowKeyRef reference, SqliteEditor.Column column) {
         SqliteEditor active = editor;
@@ -1126,13 +1459,19 @@ public class SqliteViewerActivity extends BaseActivity {
         if (busy) return;
         String[] actions = {getString(R.string.sqlite_integrity_check),
                 getString(R.string.sqlite_export_csv),
-                getString(R.string.sqlite_import_csv)};
+                getString(R.string.sqlite_export_json),
+                getString(R.string.sqlite_export_sql),
+                getString(R.string.sqlite_import_csv),
+                getString(R.string.sqlite_restore_backup)};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.sqlite_tools)
                 .setItems(actions, (d, which) -> {
                     if (which == 0) runIntegrityCheck();
-                    else if (which == 1) startExport();
-                    else startImport();
+                    else if (which == 1) startExport(EXPORT_CSV);
+                    else if (which == 2) startExport(EXPORT_JSON);
+                    else if (which == 3) startExport(EXPORT_SQL);
+                    else if (which == 4) startImport();
+                    else showRestorePoints();
                 })
                 .show();
     }
@@ -1143,7 +1482,8 @@ public class SqliteViewerActivity extends BaseActivity {
         setBusy(true);
         dbExecutor.execute(() -> {
             try {
-                List<String> problems = active.integrityProblems();
+                List<String> problems = new ArrayList<>(active.integrityProblemsFull());
+                problems.addAll(active.foreignKeyProblems());
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     boolean ok = problems.isEmpty();
@@ -1168,19 +1508,58 @@ public class SqliteViewerActivity extends BaseActivity {
         });
     }
 
-    private void startExport() {
+    private void startExport(int format) {
         if (table == null) {
             Extensions.showMessage(this, R.string.sqlite_tools_need_table);
             return;
         }
-        String base = table.name.replaceAll("[^A-Za-z0-9._-]", "_");
-        exportLauncher.launch(base + ".csv");
+        pendingExport = format;
+        final String base = table.name.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (format == EXPORT_CSV) {
+            chooseDelimiter(() -> exportLauncher.launch(base + ".csv"));
+        } else if (format == EXPORT_JSON) {
+            exportLauncher.launch(base + ".json");
+        } else {
+            exportLauncher.launch(base + ".sql");
+        }
+    }
+
+    /** Page density picker on the pager footer, mirroring MT's page selector. */
+    private void choosePageSize() {
+        int[] sizes = {50, 100, 250, 500};
+        String[] labels = new String[sizes.length];
+        for (int i = 0; i < sizes.length; i++) {
+            labels[i] = getString(R.string.sqlite_page_size_format, sizes[i]);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_page_size_title)
+                .setItems(labels, (d, which) -> {
+                    if (sizes[which] == pageSize) return;
+                    pageSize = sizes[which];
+                    pageIndex = 0;
+                    loadPage();
+                })
+                .show();
+    }
+
+    private void chooseDelimiter(Runnable next) {
+        String[] options = {getString(R.string.sqlite_delimiter_comma),
+                getString(R.string.sqlite_delimiter_semicolon),
+                getString(R.string.sqlite_delimiter_tab)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_delimiter_title)
+                .setItems(options, (d, which) -> {
+                    delimiter = which == 0 ? ',' : which == 1 ? ';' : '\t';
+                    next.run();
+                })
+                .show();
     }
 
     private void onExportUri(@Nullable android.net.Uri uri) {
         if (uri == null) return;
         SqliteEditor active = editor;
         final TableInfo target = table;
+        final int format = pendingExport;
         if (active == null || target == null) return;
         setBusy(true);
         dbExecutor.execute(() -> {
@@ -1190,7 +1569,9 @@ public class SqliteViewerActivity extends BaseActivity {
                 if (raw == null) throw new IOException("The chosen file cannot be written");
                 java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(
                         raw, java.nio.charset.StandardCharsets.UTF_8);
-                rows = active.exportCsv(target, writer);
+                if (format == EXPORT_CSV) rows = active.exportCsv(target, writer, delimiter);
+                else if (format == EXPORT_JSON) rows = active.exportJson(target, writer);
+                else rows = active.exportSql(target, writer);
                 writer.flush();
             } catch (Exception e) {
                 failure = messageOf(e);
@@ -1219,22 +1600,28 @@ public class SqliteViewerActivity extends BaseActivity {
             Extensions.showMessage(this, R.string.sqlite_object_read_only);
             return;
         }
-        importLauncher.launch(new String[]{"text/*", "text/csv", "application/csv"});
+        chooseDelimiter(() ->
+                importLauncher.launch(new String[]{"text/*", "text/csv", "application/csv"}));
     }
 
     private void onImportUri(@Nullable android.net.Uri uri) {
         if (uri == null) return;
         SqliteEditor active = editor;
         final TableInfo target = table;
+        final char separator = delimiter;
         if (active == null || target == null) return;
         setBusy(true);
         dbExecutor.execute(() -> {
             String failure = null;
             int imported = 0;
-            try {
-                String text = readText(uri);
-                List<Map<String, Object>> rows = parseCsvRows(target, text);
-                imported = active.importRows(target, rows);
+            try (java.io.InputStream raw = getContentResolver().openInputStream(uri)) {
+                if (raw == null) throw new IOException("The chosen file cannot be read");
+                java.io.Reader reader = new java.io.InputStreamReader(
+                        raw, java.nio.charset.StandardCharsets.UTF_8);
+                try (CsvCodec.CsvReader csv = new CsvCodec.CsvReader(reader, separator)) {
+                    imported = active.importRows(target, new CsvTableRows(target, csv));
+                }
+                if (imported == 0) throw new IOException(getString(R.string.sqlite_import_empty));
             } catch (Exception e) {
                 failure = messageOf(e);
             }
@@ -1256,79 +1643,160 @@ public class SqliteViewerActivity extends BaseActivity {
         });
     }
 
-    private String readText(android.net.Uri uri) throws IOException {
-        java.io.InputStream in = getContentResolver().openInputStream(uri);
-        if (in == null) throw new IOException("The chosen file cannot be read");
-        try (java.io.InputStream stream = in) {
-            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
-            byte[] chunk = new byte[64 * 1024];
-            int read;
-            while ((read = stream.read(chunk)) > 0) {
-                if (buffer.size() + read > MAX_IMPORT_BYTES) {
-                    throw new IOException("The file is larger than "
-                            + SqliteSqlUtils.formatBytes(MAX_IMPORT_BYTES));
-                }
-                buffer.write(chunk, 0, read);
+    private void showRestorePoints() {
+        File target = new File(originalPath);
+        List<File> backups = new ArrayList<>();
+        for (File backup : DatabaseBackups.list(target)) {
+            if (backup.isFile() && backup.getName().startsWith(target.getName() + ".bak")) {
+                backups.add(backup);
             }
-            String text = buffer.toString("UTF-8");
-            return text.startsWith("\ufeff") ? text.substring(1) : text;
         }
+        if (backups.isEmpty()) {
+            Extensions.showMessage(this, R.string.sqlite_no_backups);
+            return;
+        }
+        String[] labels = new String[backups.size()];
+        java.text.SimpleDateFormat format =
+                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT);
+        for (int i = 0; i < backups.size(); i++) {
+            File backup = backups.get(i);
+            labels[i] = backup.getName() + "  ·  "
+                    + format.format(new java.util.Date(backup.lastModified()))
+                    + "  ·  " + SqliteSqlUtils.formatBytes(backup.length());
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_restore_title)
+                .setItems(labels, (d, which) -> confirmRestore(backups.get(which)))
+                .show();
+    }
+
+    private void confirmRestore(File backup) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_restore_title)
+                .setMessage(getString(R.string.sqlite_restore_message, backup.getName()))
+                .setPositiveButton(R.string.sqlite_restore_backup, (d, w) -> {
+                    setBusy(true);
+                    dbExecutor.execute(() -> {
+                        String failure = null;
+                        try {
+                            SqliteEditor active = editor;
+                            if (active != null) active.close();
+                            editor = null;
+                            DatabaseBackups.restore(backup, new File(originalPath), false);
+                            if (workingFile != null) SqliteSave.deleteWorkingCopy(workingFile);
+                            workingFile = null;
+                            dirty = false;
+                        } catch (Exception e) {
+                            failure = messageOf(e);
+                        }
+                        final String error = failure;
+                        AppExecutors.runOnUiIfAlive(this, () -> {
+                            setBusy(false);
+                            if (error == null) {
+                                Extensions.showMessage(this, R.string.sqlite_restore_done);
+                                openDatabase();
+                            } else {
+                                Extensions.showMessage(this,
+                                        getString(R.string.sqlite_restore_failed, error));
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /**
-     * Uses the first CSV line as a header row and maps names onto table
-     * columns case-insensitively. Missing columns keep their DEFAULT/NULL,
-     * unknown headers are ignored, and an empty field stores NULL.
+     * Lazily maps CSV rows onto table columns. The first line is the header,
+     * names match case-insensitively, unknown headers are ignored, missing
+     * columns keep their DEFAULT, and an empty field stores NULL.
      */
-    private List<Map<String, Object>> parseCsvRows(TableInfo target, String text) {
-        List<List<String>> parsed = io.github.abdurazaaqmohammed.feature.database
-                .CsvCodec.parse(text);
-        if (parsed.size() < 2) {
-            throw new IllegalArgumentException(getString(R.string.sqlite_import_empty));
+    private final class CsvTableRows implements Iterable<Map<String, Object>> {
+
+        private final TableInfo target;
+        private final CsvCodec.CsvReader reader;
+        private final List<SqliteEditor.Column> mapped = new ArrayList<>();
+        private final List<Integer> indices = new ArrayList<>();
+        private boolean headerRead;
+        private int lineNumber = 1;
+
+        CsvTableRows(TableInfo target, CsvCodec.CsvReader reader) {
+            this.target = target;
+            this.reader = reader;
         }
-        List<String> headers = parsed.get(0);
-        List<SqliteEditor.Column> mapped = new ArrayList<>();
-        List<Integer> indices = new ArrayList<>();
-        for (int i = 0; i < headers.size(); i++) {
-            SqliteEditor.Column column = target.column(headers.get(i).trim());
-            if (column == null || column.generated) continue;
-            mapped.add(column);
-            indices.add(i);
-        }
-        if (mapped.isEmpty()) {
-            throw new IllegalArgumentException(getString(R.string.sqlite_import_no_columns));
-        }
-        int dataRows = parsed.size() - 1;
-        if (dataRows > MAX_IMPORT_ROWS) {
-            throw new IllegalArgumentException(getString(R.string.sqlite_import_too_many,
-                    dataRows, MAX_IMPORT_ROWS));
-        }
-        List<Map<String, Object>> rows = new ArrayList<>(dataRows);
-        for (int r = 1; r < parsed.size(); r++) {
-            List<String> line = parsed.get(r);
-            if (line.size() == 1 && line.get(0).isEmpty()) continue;
-            Map<String, Object> values = new LinkedHashMap<>();
-            for (int c = 0; c < mapped.size(); c++) {
-                SqliteEditor.Column column = mapped.get(c);
-                int index = indices.get(c);
-                String cell = index < line.size() ? line.get(index) : "";
-                if (cell.isEmpty()) {
-                    values.put(column.name, null);
-                    continue;
+
+        @Override
+        public java.util.Iterator<Map<String, Object>> iterator() {
+            return new java.util.Iterator<Map<String, Object>>() {
+                private Map<String, Object> next;
+
+                @Override
+                public boolean hasNext() {
+                    if (next == null) next = readNext();
+                    return next != null;
                 }
-                try {
-                    values.put(column.name, convertImportValue(column, cell));
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException(getString(
-                            R.string.sqlite_import_bad_value, r + 1, column.name, cell));
+
+                @Override
+                public Map<String, Object> next() {
+                    if (!hasNext()) throw new java.util.NoSuchElementException();
+                    Map<String, Object> value = next;
+                    next = null;
+                    return value;
                 }
+            };
+        }
+
+        @Nullable
+        private Map<String, Object> readNext() {
+            try {
+                if (!headerRead) {
+                    List<String> header = reader.readRow();
+                    if (header == null) throw new IllegalArgumentException(
+                            getString(R.string.sqlite_import_empty));
+                    if (!header.isEmpty() && header.get(0).startsWith("\ufeff")) {
+                        header.set(0, header.get(0).substring(1));
+                    }
+                    for (int i = 0; i < header.size(); i++) {
+                        SqliteEditor.Column column = target.column(header.get(i).trim());
+                        if (column == null || column.generated) continue;
+                        mapped.add(column);
+                        indices.add(i);
+                    }
+                    if (mapped.isEmpty()) {
+                        throw new IllegalArgumentException(
+                                getString(R.string.sqlite_import_no_columns));
+                    }
+                    headerRead = true;
+                }
+                while (true) {
+                    List<String> line = reader.readRow();
+                    if (line == null) return null;
+                    lineNumber++;
+                    if (line.size() == 1 && line.get(0).isEmpty()) continue;
+                    Map<String, Object> values = new LinkedHashMap<>();
+                    for (int c = 0; c < mapped.size(); c++) {
+                        SqliteEditor.Column column = mapped.get(c);
+                        int index = indices.get(c);
+                        String cell = index < line.size() ? line.get(index) : "";
+                        if (cell.isEmpty()) {
+                            values.put(column.name, null);
+                            continue;
+                        }
+                        try {
+                            values.put(column.name, convertImportValue(column, cell));
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException(getString(
+                                    R.string.sqlite_import_bad_value, lineNumber,
+                                    column.name, cell));
+                        }
+                    }
+                    return values;
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not read the CSV file: "
+                        + messageOf(e), e);
             }
-            rows.add(values);
         }
-        if (rows.isEmpty()) {
-            throw new IllegalArgumentException(getString(R.string.sqlite_import_empty));
-        }
-        return rows;
     }
 
     private Object convertImportValue(SqliteEditor.Column column, String cell) {
@@ -1755,6 +2223,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 List<TableInfo> loaded = active.loadTables();
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     tables = loaded;
+                    tableCount = loaded.size();
                     setBusy(false);
                     if (tables.isEmpty()) {
                         onDatabaseReady(loaded, readOnly, false);
@@ -1809,20 +2278,37 @@ public class SqliteViewerActivity extends BaseActivity {
             String failure = null;
             SqliteSave.SaveResult result = null;
             try {
+                active.quickCheck();
+                java.util.List<String> brokenKeys = active.foreignKeyProblems();
+                if (!brokenKeys.isEmpty()) {
+                    throw new IOException("Foreign key check failed: "
+                            + android.text.TextUtils.join("; ", brokenKeys));
+                }
                 if (!active.checkpoint()) {
                     throw new IOException("The database is busy; try again once other readers finish");
                 }
-                active.quickCheck();
                 active.close();
                 editor = null;
-                result = SqliteSave.save(this, workingFile, originalPath, backup);
+                result = SqliteSave.save(this, workingFile, originalPath, backup,
+                        originalFingerprint);
             } catch (Exception e) {
                 failure = messageOf(e);
             }
             try {
                 SqliteEditor reopened = new SqliteEditor(workingFile, passphrase);
                 reopened.open();
+                // Prove the staged bytes still open and pass the integrity
+                // check before calling the save complete.
+                reopened.quickCheck();
                 editor = reopened;
+                if (failure == null) {
+                    try {
+                        originalFingerprint = DatabaseFingerprint
+                                .captureSqlite(new File(originalPath)).encode();
+                    } catch (Exception ignored) {
+                        originalFingerprint = null;
+                    }
+                }
             } catch (Exception e) {
                 if (failure == null) failure = messageOf(e);
             }

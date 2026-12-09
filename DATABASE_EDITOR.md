@@ -54,17 +54,34 @@ All row editors share the same shape:
 - SQL console for SQLite/SQLCipher (multiple statements, result grid, history);
 - save, discard, leave-protection dialog, verified save confirmation.
 
-SQLite adds BLOB hex editing, integrity check, CSV export, and transactional
-CSV import:
+SQLite adds a three-tab table workspace, BLOB hex editing, integrity checks,
+CSV/JSON/SQL export, transactional CSV import, and restore points:
 
+- **Data** tab: paged grid with search, stable sorting, insert/edit/delete, and
+  a rows-per-page selector (50/100/250/500). Default is 100 rows.
+- **Structure** tab: field list (name, type, constraints) plus the table's
+  `CREATE` statement with a Copy SQL action.
+- **Info** tab: real file path, size, table count, capture fingerprint, page
+  size, page count, free pages, schema version, encoding, journal mode,
+  auto-vacuum, application id, SQLite version, schema object count, and Room
+  schema version/identity when the file is a Room database.
 - BLOB cells show a size badge in the grid; tapping one opens a hex editor.
   Values over 256 KB can only be cleared to NULL or edited through the SQL
   console.
-- CSV export streams every row, with BLOBs as lower-case hex.
-- CSV import uses the first line as a header, matches column names
-  case-insensitively, and inserts all rows in one transaction. A bad value or
-  constraint violation rolls the whole batch back.
-- Import caps: 8 MB file, 50,000 data rows per import.
+- CSV export streams every row, with BLOBs as lower-case hex, and supports
+  comma, semicolon, and tab delimiters.
+- JSON export streams a JSON array of column/value objects. BLOBs are exported
+  as hex strings so the file stays valid JSON.
+- SQL export writes the `CREATE TABLE` statement followed by one `INSERT` per
+  row; generated and hidden columns are skipped.
+- CSV import reads the file as a stream, uses the first line as a header,
+  matches column names case-insensitively, and inserts all rows in one
+  transaction. A bad value or constraint violation rolls the whole batch back.
+  Empty fields store NULL; quoted-empty handling is not implemented yet.
+- Large imports are limited by disk and memory pressure, not by a fixed row
+  or byte cap.
+- Table tools add a full `PRAGMA integrity_check` plus `PRAGMA
+  foreign_key_check` and a restore-point picker.
 
 Key-value stores cap a full scan at 200,000 keys so a huge store cannot stall
 the UI; paging and prefix filtering still work past that point.
@@ -72,18 +89,34 @@ the UI; paging and prefix filtering still work past that point.
 ## Save model
 
 1. The editor stages an isolated working copy under the app cache; the original
-   is untouched while browsing.
-2. Every mutation runs in the engine's own transaction (SQLite/SQLCipher, H2,
+   is untouched while browsing. SQLite also copies the live `-wal` and
+   `-journal` sidecars, so committed pages are never dropped.
+2. The original file is fingerprinted when the database opens: size, newest
+   modification time, file count, and SHA-256 digests of the main file and
+   every sidecar. Before a save replaces anything, the fingerprint is checked
+   again. A changed file aborts the save with a reopen message instead of
+   overwriting outside changes.
+3. Every mutation runs in the engine's own transaction (SQLite/SQLCipher, H2,
    Realm). LevelDB/RocksDB writes go through the engine log and a checkpoint.
-3. Save validates the working copy first: SQLite runs `PRAGMA quick_check` and
-   a WAL checkpoint; H2 runs `CHECKPOINT SYNC` plus a catalog query before its
-   final checkpoint.
-4. With backups enabled, the original is copied once to `<name>.bak` before it
-   is replaced.
-5. The new file (or directory) is assembled in a sibling staging path and
-   swapped in with a rename where possible, falling back to a copy.
-6. The destination is re-read and reported with its byte count and SHA-256.
-   Directory formats hash the sorted relative paths and file contents.
+4. Save validates the working copy first: SQLite runs `PRAGMA quick_check`,
+   `PRAGMA foreign_key_check`, and a WAL checkpoint; H2 runs its catalog check
+   and final checkpoint.
+5. With backups enabled, a versioned restore point is created before the
+   original is replaced: `<name>.bak`, then timestamped `<name>.bak-*`
+   snapshots. The newest four are kept. SQLite backups copy sidecars first and
+   fold the WAL in so a restore point is self-contained.
+6. The new file (or directory) is assembled in a sibling staging path and
+   swapped in with a rename where possible, falling back to a copy. When the
+   swap fails, the previous tree or restore point is put back.
+7. After the swap the destination is re-opened with the real engine and
+   re-checked. A mismatch rolls back and is reported instead of being called a
+   successful save.
+8. An interrupted save leaves `.mpsave`/`.mpold` paths behind; the next open
+   restores the previous state and clears the leftovers.
+9. The destination is re-read and reported with its byte count and SHA-256.
+   Directory formats hash the sorted relative paths and file contents. The
+   digest is evidence of a landed copy, not proof of database correctness; the
+   engine-level reopen and integrity checks are what gate a successful save.
 
 ## Android notes
 
@@ -101,6 +134,18 @@ JVM coverage (CSV parsing, hex helpers, save plumbing):
 .\gradlew.bat :app:testLiteDebugUnitTest
 ```
 
+Last run in this environment: 891 tests completed, 876 passed, 9 skipped, and
+6 failures caused by the Windows host rather than the database code:
+
+- `SftpServerIntegrationTest` and `ParallelDeleteTreeTest` cannot create
+  symlinks without the Windows symlink privilege.
+- `MpioServeProtocolTest` and `ShizukuDirStatParseTest` assume POSIX path
+  separators.
+- `ShizukuListingCacheTest` and `DirSizeCacheTest` fail on host-specific cache
+  and cooldown timing behavior.
+
+All database editor unit tests pass.
+
 Instrumented coverage (real files for every claim above):
 
 ```
@@ -114,5 +159,8 @@ io.github.abdurazaaqmohammed.feature.database.H2EditorTest
 ```
 
 The instrumented suite runs on an API 35 (`android-35/google_apis/x86_64`)
-emulator. No API 37 system image was available in this environment, so API 37
-behavior is compile-verified only; API 35 is the runtime test target.
+emulator. The last full editor run passed 14/14 tests on API 35. No API 37
+system image was available in this environment, so API 37 behavior is
+compile-verified only; API 35 is the runtime test target. Native ABIs shipped
+by the app are arm64-v8a, armeabi-v7a, x86, and x86_64; runtime testing in this
+environment covers x86_64 only.

@@ -124,6 +124,131 @@ public final class SqliteEditor implements Closeable {
         return problems;
     }
 
+    /**
+     * Runs the slower {@code PRAGMA integrity_check} and returns every problem
+     * it reports. Used by the table tools dialog; the save path keeps the fast
+     * check so a normal save does not scan the whole file twice.
+     */
+    public List<String> integrityProblemsFull() {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        List<String> problems = new ArrayList<>();
+        try (Cursor c = db.rawQuery("PRAGMA integrity_check", null)) {
+            while (c.moveToNext() && problems.size() < 100) {
+                String value = c.getString(0);
+                if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+        }
+        return problems;
+    }
+
+    /**
+     * Returns foreign-key violations reported by {@code PRAGMA foreign_key_check}.
+     * Each row is {@code table|rowid|parent|constraintIndex}.
+     */
+    public List<String> foreignKeyProblems() {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        List<String> problems = new ArrayList<>();
+        try (Cursor c = db.rawQuery("PRAGMA foreign_key_check", null)) {
+            while (c.moveToNext() && problems.size() < 100) {
+                String table = c.getString(0);
+                String rowId = c.isNull(1) ? "?" : c.getString(1);
+                String parent = c.getString(2);
+                problems.add(table + " row " + rowId + " -> " + parent);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not check foreign keys: " + message(e), e);
+        }
+        return problems;
+    }
+
+    /** Room metadata when this file is a Room database; null otherwise. */
+    @Nullable
+    public RoomInfo roomInfo() {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        try (Cursor c = db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='room_master_table'",
+                null)) {
+            if (!c.moveToFirst()) return null;
+        } catch (Exception e) {
+            return null;
+        }
+        String identity = null;
+        try (Cursor c = db.rawQuery("SELECT identity_hash FROM room_master_table LIMIT 1", null)) {
+            if (c.moveToFirst()) identity = c.getString(0);
+        } catch (Exception ignored) {
+        }
+        int version = 0;
+        try (Cursor c = db.rawQuery("PRAGMA user_version", null)) {
+            if (c.moveToFirst()) version = c.getInt(0);
+        } catch (Exception ignored) {
+        }
+        return new RoomInfo(identity, version);
+    }
+
+    /** Room identity hash and schema version. */
+    public static final class RoomInfo {
+        @Nullable
+        public final String identityHash;
+        public final int schemaVersion;
+
+        RoomInfo(@Nullable String identityHash, int schemaVersion) {
+            this.identityHash = identityHash;
+            this.schemaVersion = schemaVersion;
+        }
+    }
+
+    /**
+     * Reads the database header facts shown on the Info tab: page geometry,
+     * free pages, text encoding, journal mode and schema version. Each value is
+     * read through its own PRAGMA so one unsupported pragma cannot hide the
+     * rest of the report.
+     */
+    public Map<String, String> databaseInfo() {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("Page size", pragma("page_size", "?"));
+        info.put("Page count", pragma("page_count", "?"));
+        info.put("Free pages", pragma("freelist_count", "?"));
+        info.put("Schema version", pragma("user_version", "?"));
+        info.put("Encoding", pragma("encoding", "?"));
+        info.put("Journal mode", pragma("journal_mode", "?"));
+        info.put("Auto vacuum", pragma("auto_vacuum", "?"));
+        info.put("Application id", pragma("application_id", "?"));
+        info.put("SQLite version", queryValue("SELECT sqlite_version()"));
+        int objects = 0;
+        try (Cursor c = db.rawQuery(
+                "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view','index','trigger')",
+                null)) {
+            if (c.moveToFirst()) objects = c.getInt(0);
+        } catch (Exception ignored) {
+        }
+        info.put("Schema objects", Integer.toString(objects));
+        RoomInfo room = roomInfo();
+        if (room != null) {
+            info.put("Room schema version", Integer.toString(room.schemaVersion));
+            if (room.identityHash != null) info.put("Room identity", room.identityHash);
+        }
+        return info;
+    }
+
+    private String pragma(String statement, String fallback) {
+        try (Cursor c = db.rawQuery("PRAGMA " + statement, null)) {
+            if (c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception ignored) {
+        }
+        return fallback;
+    }
+
+    private String queryValue(String statement) {
+        try (Cursor c = db.rawQuery(statement, null)) {
+            if (c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception ignored) {
+        }
+        return "?";
+    }
+
     @Override
     public void close() {
         if (db != null) {
@@ -178,6 +303,25 @@ public final class SqliteEditor implements Closeable {
             if (generated) sb.append(" · GENERATED");
             if (defaultValue != null) sb.append(" · DEFAULT ").append(defaultValue);
             return sb.toString();
+        }
+
+        /** Constraint-only description for the Structure tab's own Type column. */
+        public String constraints() {
+            StringBuilder sb = new StringBuilder();
+            if (primaryKey > 0) sb.append("PRIMARY KEY");
+            if (notNull) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append("NOT NULL");
+            }
+            if (generated) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append("GENERATED");
+            }
+            if (defaultValue != null) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append("DEFAULT ").append(defaultValue);
+            }
+            return sb.length() == 0 ? "\u2014" : sb.toString();
         }
     }
 
@@ -420,9 +564,12 @@ public final class SqliteEditor implements Closeable {
         public final int baseRows;
         public final int pageIndex;
         public final int pageCount;
+        /** Rows per page used to compute {@link #pageIndex} offsets. */
+        public final int pageSize;
 
         Page(TableInfo table, List<String> columnNames, List<Cell[]> rows,
-             List<RowKey> keys, int totalRows, int baseRows, int pageIndex, int pageCount) {
+             List<RowKey> keys, int totalRows, int baseRows, int pageIndex, int pageCount,
+             int pageSize) {
             this.table = table;
             this.columnNames = columnNames;
             this.rows = rows;
@@ -431,16 +578,27 @@ public final class SqliteEditor implements Closeable {
             this.baseRows = baseRows;
             this.pageIndex = pageIndex;
             this.pageCount = pageCount;
+            this.pageSize = pageSize;
         }
     }
 
     public Page loadPage(TableInfo table, String filter, @Nullable String sortColumn,
                          boolean sortAscending, int requestedPage) {
+        return loadPage(table, filter, sortColumn, sortAscending, requestedPage, PAGE_SIZE);
+    }
+
+    /**
+     * Loads one page with an explicit page size. The table tools use this so
+     * dense and sparse tables can share one pager.
+     */
+    public Page loadPage(TableInfo table, String filter, @Nullable String sortColumn,
+                         boolean sortAscending, int requestedPage, int pageSize) {
         if (db == null) throw new IllegalStateException("Database is not open");
+        if (pageSize < 1) pageSize = PAGE_SIZE;
         Filter where = buildFilter(table, filter);
         int total = count(table, where);
         int base = where.sql.isEmpty() ? total : count(table, buildFilter(table, ""));
-        int pageCount = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
+        int pageCount = Math.max(1, (total + pageSize - 1) / pageSize);
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
         String ridAlias = null;
@@ -457,7 +615,7 @@ public final class SqliteEditor implements Closeable {
         sql.append("* FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
         if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
         appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
-        sql.append(" LIMIT ").append(PAGE_SIZE).append(" OFFSET ").append(page * PAGE_SIZE);
+        sql.append(" LIMIT ").append(pageSize).append(" OFFSET ").append(page * pageSize);
 
         List<String> names = new ArrayList<>();
         List<Cell[]> rows = new ArrayList<>();
@@ -477,7 +635,7 @@ public final class SqliteEditor implements Closeable {
                 rows.add(cells);
             }
         }
-        return new Page(table, names, rows, keys, total, base, page, pageCount);
+        return new Page(table, names, rows, keys, total, base, page, pageCount, pageSize);
     }
 
     private static boolean hasColumn(TableInfo table, String name) {
@@ -773,14 +931,162 @@ public final class SqliteEditor implements Closeable {
         return rows.size();
     }
 
+    /** Inserts a lazily parsed batch in one transaction. */
+    public int importRows(TableInfo table, Iterable<Map<String, Object>> rows) {
+        if (table == null || !table.insertable()) {
+            throw new IllegalArgumentException("Table is read-only");
+        }
+        int inserted = 0;
+        db.beginTransaction();
+        try {
+            for (Map<String, Object> row : rows) {
+                insertRowTyped(table, row);
+                inserted++;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return inserted;
+    }
+
+    /** Streams a whole table as a JSON array of column/value objects. */
+    public int exportJson(TableInfo table, java.io.Writer out) throws java.io.IOException {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (table == null) throw new IllegalArgumentException("Choose a table first");
+        int rows = 0;
+        out.write("[\n");
+        try (Cursor c = db.rawQuery(
+                "SELECT * FROM " + SqliteSqlUtils.quoteIdentifier(table.name), null)) {
+            String[] names = c.getColumnNames();
+            while (c.moveToNext()) {
+                if (rows > 0) out.write(",\n");
+                out.write("  {");
+                for (int i = 0; i < names.length; i++) {
+                    if (i > 0) out.write(", ");
+                    out.write(jsonString(names[i]));
+                    out.write(": ");
+                    switch (c.getType(i)) {
+                        case Cursor.FIELD_TYPE_NULL:
+                            out.write("null");
+                            break;
+                        case Cursor.FIELD_TYPE_INTEGER:
+                            out.write(Long.toString(c.getLong(i)));
+                            break;
+                        case Cursor.FIELD_TYPE_FLOAT:
+                            out.write(Double.toString(c.getDouble(i)));
+                            break;
+                        case Cursor.FIELD_TYPE_BLOB:
+                            out.write(jsonString(SqliteSqlUtils.hex(c.getBlob(i))));
+                            break;
+                        default:
+                            out.write(jsonString(c.getString(i)));
+                    }
+                }
+                out.write('}');
+                rows++;
+            }
+        }
+        out.write("\n]\n");
+        out.flush();
+        return rows;
+    }
+
     /**
-     * Streams every row of a table to a writer as CSV. BLOBs are written as
-     * plain lower-case hex so the file stays text-only and can be imported
-     * back into a BLOB-typed column.
+     * Writes a SQL dump: schema first, then one INSERT per row. Generated and
+     * hidden columns are skipped so the dump can be executed again.
+     */
+    public int exportSql(TableInfo table, java.io.Writer out) throws java.io.IOException {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (table == null) throw new IllegalArgumentException("Choose a table first");
+        if (table.sql != null && !table.sql.trim().isEmpty()) {
+            out.write(table.sql.trim());
+            if (!table.sql.trim().endsWith(";")) out.write(';');
+            out.write("\n");
+        }
+        List<String> columns = new ArrayList<>();
+        for (Column column : table.columns) {
+            if (!column.generated && !column.hidden) columns.add(column.name);
+        }
+        StringBuilder select = new StringBuilder("SELECT ");
+        for (int i = 0; i < columns.size(); i++) {
+            if (i > 0) select.append(", ");
+            select.append(SqliteSqlUtils.quoteIdentifier(columns.get(i)));
+        }
+        select.append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
+
+        int rows = 0;
+        try (Cursor c = db.rawQuery(select.toString(), null)) {
+            while (c.moveToNext()) {
+                StringBuilder sql = new StringBuilder("INSERT INTO ")
+                        .append(SqliteSqlUtils.quoteIdentifier(table.name)).append(" (");
+                for (int i = 0; i < columns.size(); i++) {
+                    if (i > 0) sql.append(", ");
+                    sql.append(SqliteSqlUtils.quoteIdentifier(columns.get(i)));
+                }
+                sql.append(") VALUES (");
+                for (int i = 0; i < columns.size(); i++) {
+                    if (i > 0) sql.append(", ");
+                    switch (c.getType(i)) {
+                        case Cursor.FIELD_TYPE_NULL:
+                            sql.append("NULL");
+                            break;
+                        case Cursor.FIELD_TYPE_INTEGER:
+                            sql.append(c.getLong(i));
+                            break;
+                        case Cursor.FIELD_TYPE_FLOAT:
+                            sql.append(c.getDouble(i));
+                            break;
+                        case Cursor.FIELD_TYPE_BLOB:
+                            sql.append("X'").append(SqliteSqlUtils.hex(c.getBlob(i))).append('\'');
+                            break;
+                        default:
+                            sql.append(SqliteSqlUtils.quoteStringLiteral(c.getString(i)));
+                    }
+                }
+                sql.append(");\n");
+                out.write(sql.toString());
+                rows++;
+            }
+        }
+        out.flush();
+        return rows;
+    }
+
+    private static String jsonString(@Nullable String value) {
+        if (value == null) return "null";
+        StringBuilder out = new StringBuilder(value.length() + 2);
+        out.append('"');
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"': out.append("\\\""); break;
+                case '\\': out.append("\\\\"); break;
+                case '\n': out.append("\\n"); break;
+                case '\r': out.append("\\r"); break;
+                case '\t': out.append("\\t"); break;
+                default:
+                    if (c < 0x20) out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                    else out.append(c);
+            }
+        }
+        return out.append('"').toString();
+    }
+
+    /** Streams every row of a table to a writer as CSV. */
+    public int exportCsv(TableInfo table, java.io.Writer out) throws java.io.IOException {
+        return exportCsv(table, out, ',');
+    }
+
+    /**
+     * Streams every row of a table to a writer as delimited text. BLOBs are
+     * written as plain lower-case hex so the file stays text-only and can be
+     * imported back into a BLOB-typed column.
      *
      * @return number of data rows written
      */
-    public int exportCsv(TableInfo table, java.io.Writer out) throws java.io.IOException {
+    public int exportCsv(TableInfo table, java.io.Writer out, char delimiter)
+            throws java.io.IOException {
         if (db == null) throw new IllegalStateException("Database is not open");
         if (table == null) throw new IllegalArgumentException("Choose a table first");
         int rows = 0;
@@ -788,13 +1094,13 @@ public final class SqliteEditor implements Closeable {
                 "SELECT * FROM " + SqliteSqlUtils.quoteIdentifier(table.name), null)) {
             String[] names = c.getColumnNames();
             for (int i = 0; i < names.length; i++) {
-                if (i > 0) out.write(',');
-                out.write(csvField(names[i]));
+                if (i > 0) out.write(delimiter);
+                out.write(csvField(names[i], delimiter));
             }
             out.write("\r\n");
             while (c.moveToNext()) {
                 for (int i = 0; i < c.getColumnCount(); i++) {
-                    if (i > 0) out.write(',');
+                    if (i > 0) out.write(delimiter);
                     switch (c.getType(i)) {
                         case Cursor.FIELD_TYPE_NULL:
                             break;
@@ -810,7 +1116,7 @@ public final class SqliteEditor implements Closeable {
                             break;
                         }
                         default:
-                            out.write(csvField(c.getString(i)));
+                            out.write(csvField(c.getString(i), delimiter));
                     }
                 }
                 out.write("\r\n");
@@ -822,8 +1128,12 @@ public final class SqliteEditor implements Closeable {
     }
 
     private static String csvField(@Nullable String value) {
+        return csvField(value, ',');
+    }
+
+    private static String csvField(@Nullable String value, char delimiter) {
         if (value == null) return "";
-        boolean needsQuotes = value.indexOf(',') >= 0 || value.indexOf('"') >= 0
+        boolean needsQuotes = value.indexOf(delimiter) >= 0 || value.indexOf('"') >= 0
                 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
         String escaped = value.replace("\"", "\"\"");
         return needsQuotes ? '"' + escaped + '"' : escaped;

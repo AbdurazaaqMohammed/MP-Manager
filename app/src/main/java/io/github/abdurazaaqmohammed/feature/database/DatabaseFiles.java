@@ -55,8 +55,51 @@ public final class DatabaseFiles {
     /** Saves one edited database file back over its original path. */
     public static SaveResult saveFile(Context context, File workingCopy, String originalPath,
                                       boolean backup) throws IOException {
+        return saveFile(context, workingCopy, originalPath, backup, null);
+    }
+
+    /**
+     * Saves one edited database file back over its original path.
+     *
+     * @param expectedFingerprint encoded fingerprint captured when the editor
+     *                            opened the original; when it does not match,
+     *                            an outside change is never overwritten
+     */
+    public static SaveResult saveFile(Context context, File workingCopy, String originalPath,
+                                      boolean backup, @Nullable String expectedFingerprint)
+            throws IOException {
+        File target = originalPath == null ? null : new File(originalPath);
+        if (target != null) {
+            recoverInterrupted(target);
+            DatabaseFingerprint expected = DatabaseFingerprint.decode(expectedFingerprint);
+            if (expected != null) expected.verify(target);
+        }
         SqliteSave.SaveResult result = SqliteSave.save(context, workingCopy, originalPath, backup);
         return new SaveResult(result.copied, result.backupCreated, result.bytes, result.sha256);
+    }
+
+    /**
+     * Removes an interrupted save and puts the previous tree back when the
+     * database disappeared between the two swaps. Safe to call on every open.
+     */
+    public static void recoverInterrupted(@Nullable File target) {
+        if (target == null) return;
+        File parent = target.getParentFile();
+        if (parent == null) return;
+        String name = target.getName();
+        File staging = new File(parent, "." + name + ".mpsave");
+        File previous = new File(parent, "." + name + ".mpold");
+        File restore = new File(parent, "." + name + ".mprestore");
+        deleteTree(restore);
+        if (previous.exists()) {
+            if (!target.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                previous.renameTo(target);
+            } else {
+                deleteTree(previous);
+            }
+        }
+        deleteTree(staging);
     }
 
     /**
@@ -69,6 +112,17 @@ public final class DatabaseFiles {
      */
     public static SaveResult saveDirectory(Context context, File workingDir, String originalPath,
                                            boolean backup) throws IOException {
+        return saveDirectory(context, workingDir, originalPath, backup, null);
+    }
+
+    /**
+     * Saves an edited database directory back over its original path.
+     *
+     * @param expectedFingerprint captured when the editor opened the folder
+     */
+    public static SaveResult saveDirectory(Context context, File workingDir, String originalPath,
+                                           boolean backup, @Nullable String expectedFingerprint)
+            throws IOException {
         if (workingDir == null || !workingDir.isDirectory()) {
             throw new IOException("There is no edited database to save");
         }
@@ -76,24 +130,24 @@ public final class DatabaseFiles {
             throw new IOException("The database has no original path");
         }
         File target = new File(originalPath);
+        recoverInterrupted(target);
         if (SqliteSave.isSameFile(workingDir, target)) {
             String hash = sha256Tree(workingDir);
             return new SaveResult(false, false, sizeOf(workingDir), hash);
         }
+        DatabaseFingerprint expected = DatabaseFingerprint.decode(expectedFingerprint);
+        if (expected != null) expected.verify(target);
         File parent = target.getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
             throw new IOException("The database folder is not available: " + target);
         }
 
-        boolean backupCreated = false;
+        File backupFile = null;
         if (backup && target.isDirectory()) {
-            File bak = new File(target.getPath() + ".bak");
-            if (!bak.exists()) {
-                copyTree(target, bak);
-                backupCreated = true;
-            }
+            backupFile = DatabaseBackups.create(target, true);
         }
 
+        String editedHash = sha256Tree(workingDir);
         File staging = new File(parent, "." + target.getName() + ".mpsave");
         File previous = new File(parent, "." + target.getName() + ".mpold");
         deleteTree(staging);
@@ -104,38 +158,44 @@ public final class DatabaseFiles {
                 if (!target.renameTo(previous)) {
                     // Could not move the old tree aside: replace contents in place.
                     replaceContents(staging, target);
-                    deleteTree(staging);
                 } else if (!staging.renameTo(target)) {
-                    copyTree(staging, target);
-                    deleteTree(staging);
+                    replaceContents(staging, target);
                 }
-                deleteTree(previous);
             } else {
                 if (target.exists() && !target.delete()) {
                     throw new IOException("The original path is occupied and cannot be replaced");
                 }
                 if (!staging.renameTo(target)) {
                     copyTree(staging, target);
-                    deleteTree(staging);
                 }
             }
+            String landed = sha256Tree(target);
+            if (!editedHash.equalsIgnoreCase(landed)) {
+                throw new IOException("Verification failed: the saved folder does not match the edits");
+            }
         } catch (IOException e) {
+            // Roll back to the restore point so a failed swap cannot leave a
+            // half-written database behind.
             deleteTree(staging);
-            // Put the previous tree back when the swap already moved it.
             if (previous.isDirectory() && !target.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 previous.renameTo(target);
+            } else if (backupFile != null) {
+                try {
+                    DatabaseBackups.restore(backupFile, target, true);
+                } catch (IOException ignored) {
+                }
             }
             throw e;
         } finally {
             deleteTree(staging);
+            deleteTree(previous);
         }
 
-        String hash = sha256Tree(target);
-        return new SaveResult(true, backupCreated, sizeOf(target), hash);
+        return new SaveResult(true, backupFile != null, sizeOf(target), editedHash);
     }
 
-    private static void replaceContents(File source, File target) throws IOException {
+    static void replaceContents(File source, File target) throws IOException {
         File[] existing = target.listFiles();
         if (existing != null) {
             for (File child : existing) deleteTree(child);

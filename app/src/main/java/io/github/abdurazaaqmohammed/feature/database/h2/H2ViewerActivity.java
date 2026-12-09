@@ -46,6 +46,7 @@ import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Column;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Page;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.SqlResult;
@@ -63,6 +64,7 @@ public class H2ViewerActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
 
     private static final String STATE_WORKING = "h2:working";
+    private static final String STATE_FINGERPRINT = "h2:fingerprint";
     private static final String STATE_DIRTY = "h2:dirty";
     private static final String STATE_TABLE = "h2:table";
     private static final String STATE_PAGE = "h2:page";
@@ -74,6 +76,7 @@ public class H2ViewerActivity extends BaseActivity {
     private String dbPath;
     private String originalPath;
     private File workingFile;
+    private String originalFingerprint;
     private volatile H2Editor editor;
     private List<Table> tables = new ArrayList<>();
     private Table table;
@@ -130,6 +133,7 @@ public class H2ViewerActivity extends BaseActivity {
             dirty = state.getBoolean(STATE_DIRTY, false);
             pageIndex = state.getInt(STATE_PAGE, 0);
             filter = state.getString(STATE_FILTER, "");
+            originalFingerprint = state.getString(STATE_FINGERPRINT);
             if (searchInput != null) searchInput.setText(filter);
         }
         openDatabase();
@@ -139,6 +143,9 @@ public class H2ViewerActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (workingFile != null) out.putString(STATE_WORKING, workingFile.getAbsolutePath());
+        if (originalFingerprint != null) {
+            out.putString(STATE_FINGERPRINT, originalFingerprint);
+        }
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
         out.putString(STATE_FILTER, filter);
@@ -371,6 +378,7 @@ public class H2ViewerActivity extends BaseActivity {
         }
         File copy = new File(dir, System.currentTimeMillis() + "-" + safe(base) + suffix);
         SqliteSave.copyFile(source, copy);
+        originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
     }
 
@@ -857,7 +865,8 @@ public class H2ViewerActivity extends BaseActivity {
                 active.checkpoint();
                 active.close();
                 editor = null;
-                result = DatabaseFiles.saveFile(this, workingFile, originalPath, backup);
+                result = DatabaseFiles.saveFile(this, workingFile, originalPath, backup,
+                        originalFingerprint);
             } catch (Exception e) {
                 failure = messageOf(e);
             } finally {
@@ -867,6 +876,14 @@ public class H2ViewerActivity extends BaseActivity {
                     editor = reopened;
                 } catch (Exception e) {
                     if (failure == null) failure = messageOf(e);
+                }
+            }
+            if (failure == null) {
+                try {
+                    originalFingerprint = DatabaseFingerprint
+                            .capture(new File(originalPath)).encode();
+                } catch (Exception ignored) {
+                    originalFingerprint = null;
                 }
             }
             final String error = failure;
