@@ -15,7 +15,11 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 public final class BatchPrivilegeFileOps {
 
     private static final Pattern OCTAL_MODE_PATTERN = Pattern.compile("^[0-7]{3,4}$");
-    private static final Pattern OWNER_PATTERN = Pattern.compile("^[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+)?$");
+    // Each part must start with a word character, never '-' or '.': a leading
+    // '-' would be parsed by chmod/chown's argument parser as an option
+    // (e.g. "-R" or "--reference=...") instead of an owner spec.
+    private static final Pattern OWNER_PATTERN =
+            Pattern.compile("^[A-Za-z0-9_][A-Za-z0-9_.-]*(:[A-Za-z0-9_][A-Za-z0-9_.-]*)?$");
 
     private BatchPrivilegeFileOps() {
     }
@@ -25,7 +29,12 @@ public final class BatchPrivilegeFileOps {
     }
 
     public static boolean isValidOwnerSpec(@Nullable String owner) {
-        return owner != null && OWNER_PATTERN.matcher(owner.trim()).matches();
+        if (owner == null) return false;
+        String trimmed = owner.trim();
+        // Defense in depth on top of the pattern: reject option-like input
+        // outright so it can never reach chown as a flag.
+        if (trimmed.startsWith("-")) return false;
+        return OWNER_PATTERN.matcher(trimmed).matches();
     }
 
     @NonNull
