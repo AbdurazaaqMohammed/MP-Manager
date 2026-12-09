@@ -3157,4 +3157,7 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="dex_rename_processing">Renaming...</string>
     <string name="dex_rename_result_fmt">Total replaced %1$d times in %2$d classes.</string>
     <string name="dex_rename_target_failed">Rename aborted because renamed class failed to assemble:\n%1$s</string>
+    <string name="editor_status_jump_title">Jump to line</string>
+    <string name="editor_status_jump_hint">Line or line:col (e.g. 42 or 42:10)</string>
+    <string name="editor_status_jump_invalid">Invalid line number</string>
 </resources>

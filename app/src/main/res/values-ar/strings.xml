@@ -3083,4 +3083,7 @@
     <string name="dex_rename_processing">جاري إعادة التسمية...</string>
     <string name="dex_rename_result_fmt">تم الاستبدال %1$d مرة في %2$d كلاس.</string>
     <string name="dex_rename_target_failed">تم إلغاء إعادة التسمية بسبب فشل تجميع الكلاس المُعاد تسميته:\n%1$s</string>
+    <string name="editor_status_jump_title">الانتقال إلى سطر</string>
+    <string name="editor_status_jump_hint">السطر أو السطر:العمود (مثل 42 أو 42:10)</string>
+    <string name="editor_status_jump_invalid">رقم سطر غير صالح</string>
 </resources>

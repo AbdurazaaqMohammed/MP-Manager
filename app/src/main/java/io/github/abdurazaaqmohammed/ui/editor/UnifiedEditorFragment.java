@@ -536,6 +536,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             });
         }
         textviewLeft = view.findViewById(R.id.textview_left);
+        setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
         editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
@@ -685,6 +686,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 positionManager.savePosition(className, position, editor.getCursor().getLeftColumn());
             }
             isReload = false;
+            updateStatusCursor();
             if (callback != null) {
                 callback.onContentModified(className);
                 callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
@@ -695,6 +697,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
         editor.subscribeEvent(SelectionChangeEvent.class, (event, unsubscribe) -> {
             updateUndoRedoButtons();
+            updateStatusCursor();
             if (callback != null) callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
             if (!isNavigating) {
                 recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
@@ -717,6 +720,98 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 loadSmaliInBackground();
             }
         });
+    }
+
+    private TextView statusCursorBtn;
+    private TextView statusEolBtn;
+    private TextView statusCharsetBtn;
+
+    private void setupInteractiveStatusStrip(@NonNull View root) {
+        statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
+        statusEolBtn = root.findViewById(R.id.status_eol_btn);
+        statusCharsetBtn = root.findViewById(R.id.status_charset_btn);
+        if (statusCursorBtn != null) {
+            statusCursorBtn.setOnClickListener(v -> showStatusJumpToLineDialog());
+        }
+        if (statusEolBtn != null) {
+            statusEolBtn.setOnClickListener(v -> {
+                if (editor != null && editor.isEditable() && isAdded()) showLinebreakDialog();
+            });
+        }
+        if (statusCharsetBtn != null) {
+            statusCharsetBtn.setOnClickListener(v -> openStatusCharsetPicker());
+        }
+        refreshStatusStrip();
+    }
+
+    private void updateStatusCursor() {
+        if (editor == null || statusCursorBtn == null) return;
+        Cursor cursor = editor.getCursor();
+        statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(cursor.getLeftLine(), cursor.getLeftColumn()));
+    }
+
+    public void refreshStatusStrip() {
+        if (editor == null) return;
+        updateStatusCursor();
+        if (statusEolBtn != null) {
+            boolean editable = editor.isEditable();
+            statusEolBtn.setEnabled(editable);
+            statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
+            LineSeparator ls = editor.getLineSeparator();
+            statusEolBtn.setText(EditorStatusHelper.formatLineSeparatorName(ls != null ? ls.name() : null));
+        }
+        if (statusCharsetBtn != null) {
+            if (getActivity() instanceof TextEditorActivity tea && tea.getTextFileEncoding() != null) {
+                statusCharsetBtn.setVisibility(View.VISIBLE);
+                statusCharsetBtn.setText(tea.getTextFileEncoding().displayName());
+            } else {
+                statusCharsetBtn.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void openStatusCharsetPicker() {
+        if (!(getActivity() instanceof TextEditorActivity tea) || tea.getTextFileEncoding() == null || !isAdded()) {
+            return;
+        }
+        if (tea.supportsReload()) {
+            String[] choices = new String[]{
+                    getString(R.string.set_encoding),
+                    getString(R.string.reload_with_charset)
+            };
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.set_encoding)
+                    .setItems(choices, (d, which) -> showCharsetDialog(which == 1))
+                    .show();
+        } else {
+            showCharsetDialog(false);
+        }
+    }
+
+    private void showStatusJumpToLineDialog() {
+        if (!isAdded() || editor == null) return;
+        EditText input = new EditText(requireContext());
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setHint(R.string.editor_status_jump_hint);
+        input.setSingleLine(true);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.editor_status_jump_title)
+                .setView(UiFields.wrap(requireContext(), input, getString(R.string.editor_status_jump_hint), 16))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    int[] target = EditorStatusHelper.parseJumpTarget(
+                            input.getText() != null ? input.getText().toString() : "",
+                            editor.getLineCount());
+                    if (target == null) {
+                        Extensions.showMessage(requireActivity(), R.string.editor_status_jump_invalid);
+                        return;
+                    }
+                    int col = Math.min(target[1], editor.getText().getColumnCount(target[0]));
+                    editor.setSelection(target[0], col, true);
+                    editor.ensureSelectionVisible();
+                    updateStatusCursor();
+                })
+                .show();
     }
 
     private void loadSmaliInBackground() {
@@ -1232,6 +1327,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // The vendored Sora overload's boolean means reuse Content, not copy.
                 editor.setText(text, text instanceof Content, null);
                 applyWordWrapPreference();
+                refreshStatusStrip();
             } finally {
                 isInitializing = false;
             }
@@ -2855,6 +2951,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setItems(LINEBREAKS, (dialog, which) -> {
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
                     editor.setLineSeparator(ls);
+                    refreshStatusStrip();
                     Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, LINEBREAKS[which]));
                 })
                 .show();

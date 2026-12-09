@@ -667,6 +667,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         // every open tab. A tab whose load failed stays retryable because
         // markLoadFailed() clears the loading flag.
         if (!t.loaded && !t.loading) loadTabContent(t);
+        if (f != null) f.refreshStatusStrip();
         updateTitleBar();
         updateTabsList();
         updateWebPreviewButtonVisibility();
@@ -1204,6 +1205,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             updateTabsList();
             if (getCurrentTab() == tab) {
                 updateWebPreviewButtonVisibility();
+                UnifiedEditorFragment f = getFragment();
+                if (f != null) f.refreshStatusStrip();
             }
         });
     }
@@ -1861,6 +1864,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             tab.modified = true;
             updateTabsList();
             persistSession();
+            UnifiedEditorFragment f = getFragment();
+            if (f != null) f.refreshStatusStrip();
             Extensions.showMessage(this, getString(R.string.encoding_set_to, encoding.displayName()));
             return;
         }
