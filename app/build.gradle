@@ -116,6 +116,9 @@ android {
         resources.excludes.add("META-INF/DEPENDENCIES")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/LICENSES/**")
+        // SQLCipher's native library is provisioned at runtime by
+        // SqlCipherLibraries; only its Java API stays in the APK.
+        jniLibs.excludes.add("**/libsqlcipher.so")
         // Android 10+ forbids executing binaries copied to writable app storage.
         // Bundle libmpio.so via jniLibs with legacy packaging so the installer
         // extracts it directly into nativeLibraryDir with executable permissions.
@@ -221,6 +224,15 @@ dependencies {
     implementation(platform("io.github.Rosemoe.sora-editor:bom:0.23.6"))
     implementation "androidx.biometric:biometric:1.1.0"
     implementation "androidx.window:window:1.5.1"
+    // Database engines. SQLCipher and Realm carry native code; H2 and
+    // LevelDB are pure Java; RocksDB has an NDK build published as an AAR.
+    implementation 'androidx.sqlite:sqlite:2.7.1'
+    implementation 'net.zetetic:sqlcipher-android:4.21.0'
+    implementation 'io.realm:realm-android-library:10.19.0'
+    implementation 'com.h2database:h2:1.4.200'
+    implementation 'org.iq80.leveldb:leveldb:0.9'
+    implementation 'org.iq80.snappy:snappy:0.4'
+    implementation 'io.maryk.rocksdb:rocksdb-android:11.14.0'
 
     implementation 'commons-net:commons-net:3.11.1'
     // SMB2/3 client; no legacy SMB1 or native binaries.

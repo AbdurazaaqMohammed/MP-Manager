@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 
@@ -1074,6 +1076,15 @@ final View.OnClickListener originalClickListener;
         String shareLabel = isTargetFolder ? context.getString(R.string.share_zip) : FileMenuOrder.labelFor(context, FileMenuOrder.SHARE, direction);
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SHARE, shareLabel));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.OPEN_WITH, FileMenuOrder.labelFor(context, FileMenuOrder.OPEN_WITH, direction)));
+        if (!isInZip && !multi && file != null && file.isDirectory()) {
+            DatabaseFormat.Kind kind = DatabaseFormat.detect(file).kind;
+            if (kind == DatabaseFormat.Kind.REALM
+                    || kind == DatabaseFormat.Kind.LEVELDB
+                    || kind == DatabaseFormat.Kind.ROCKSDB) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.OPEN_DATABASE,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.OPEN_DATABASE, direction)));
+            }
+        }
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BOOKMARK, FileMenuOrder.labelFor(context, FileMenuOrder.BOOKMARK, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMD, FileMenuOrder.labelFor(context, FileMenuOrder.CMD, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CHECK, FileMenuOrder.labelFor(context, FileMenuOrder.CHECK, direction)));
@@ -1657,6 +1668,11 @@ final View.OnClickListener originalClickListener;
                             if (isInZip) {
                                 fileOpener.openWithZipEntry(item, fileName);
                             } else fileOpener.showOpenWithDialog(file, fileName);
+                            break;
+                        case FileMenuOrder.OPEN_DATABASE:
+                            if (!isInZip && file != null && file.isDirectory()) {
+                                DatabaseOpen.openDirectory(context, file);
+                            }
                             break;
                         case FileMenuOrder.BOOKMARK:
                             if (!isInZip) context.addBookmark(file);
