@@ -38,13 +38,17 @@
 package modder.hub.dexeditor.activity;
 
 import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
 
-import androidx.appcompat.widget.Toolbar;
+import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import modder.hub.dexeditor.fragment.SettingsFragment;
 
 /*
@@ -54,26 +58,35 @@ Author @developer-krushna
 public class SettingsActivity extends BaseActivity {
 
     @Override
-	protected void onCreate(Bundle _savedInstanceState) {
-		super.onCreate(_savedInstanceState);
-		setContentView(R.layout.settings);
-		initialize();
-		initializeLogic();
-	}
-	
-	private void initialize() {
-        Toolbar _toolbar = findViewById(R.id._toolbar);
-		setSupportActionBar(_toolbar);
-		Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
-		getSupportActionBar().setHomeButtonEnabled(true);
-		_toolbar.setNavigationOnClickListener(_v -> onBackPressed());
-	}
-	
-	private void initializeLogic() {
-		setTitle(R.string.preferences);
-		getSupportFragmentManager().beginTransaction()
-		.replace(R.id.linear1, new SettingsFragment())
-		.commit();
-	}
-	
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Retain the legacy 8dp body padding; the preference RecyclerView owns scrolling.
+        LinearLayout body = new LinearLayout(this);
+        body.setId(R.id.linear1);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int padding = UiButtons.dp(this, 8);
+        body.setPadding(padding, padding, padding, padding);
+
+        SettingsPageScaffold scaffold = SettingsPageScaffold.bind(
+                this, getString(R.string.preferences), body);
+        scaffold.actions().setVisibility(View.GONE);
+        MaterialToolbar toolbar = scaffold.toolbar();
+        toolbar.setId(R.id._toolbar);
+        setSupportActionBar(toolbar);
+        Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
+        getSupportActionBar().setHomeButtonEnabled(true);
+        setTitle(R.string.preferences);
+        toolbar.setNavigationIconTint(scaffold.onSurfaceColor());
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
+        toolbar.setNavigationOnClickListener(v -> onBackPressed());
+
+        if (getSupportFragmentManager().findFragmentById(R.id.linear1) == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .add(R.id.linear1, new SettingsFragment())
+                    .commit();
+        }
+    }
+
 }

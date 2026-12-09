@@ -3036,4 +3036,9 @@
     <string name="perm_desc_hardware">يصرّح بمتطلب عتاد في الجهاز أو يصل إليه.</string>
     <string name="perm_desc_declared_by_apk">إذن داخلي مُعرّف بواسطة هذا الـ APK لحماية مكوناته الخاصة.</string>
     <string name="perm_desc_custom_fallback">إذن مخصّص مُعرّف بواسطة تطبيق أو مكتبة SDK أو الشركة المصنعة.</string>
+    <string name="search_settings">ابحث في الإعدادات…</string>
+    <string name="settings_no_results">لا توجد إعدادات مطابقة</string>
+    <string name="settings_layout">تخطيط الإعدادات</string>
+    <string name="settings_layout_unified">صفحة موحدة واحدة</string>
+    <string name="settings_layout_unified_summary">إظهار جميع الإعدادات في صفحة واحدة بدلاً من علامات التبويب. أوقف هذا للعودة إلى علامات التبويب.</string>
 </resources>
