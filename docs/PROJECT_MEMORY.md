@@ -203,10 +203,15 @@ Planned stages (each independently testable, build after each):
    - Background `ExecutorService`/handler with progress + cancel; streaming reads (`RandomAccessFile`/mapped buffers with windows), size caps and bounded loops.
    - Analysis report model (counts, arch, deps, suspicious flags, JNI functions, etc.).
 
-4. **Stage 4 — UI:**
-   - "Native Reverse Engineering" entry point in file menu + dedicated activity/screen(s) using existing M3 components.
-   - Overview, ELF Inspector (tabs for header/sections/segments/symbols/dynamic), Strings, Imports/Exports, Functions, Xrefs, Hex viewer (reuse editor patterns), Dependencies, Reports.
-   - Portrait/landscape, search/filter, address navigation.
+4. **Stage 4 — UI:** PARTIAL (2026-12-09) — first working screen shipped
+   - `feature/re/ui/NativeReActivity`: dedicated Native RE screen with nine tabs (Overview, ELF, Functions, Symbols, Imports, Exports, Strings, Xrefs, Report).
+   - Background analysis on `AppExecutors.io()` with progress bar, cancel on destroy, SAF `ACTION_OPEN_DOCUMENT` picker, imports copied to app cache for `RandomAccessFile`.
+   - Report generation plus `ACTION_CREATE_DOCUMENT` export and clipboard copy.
+   - "Open in disassembler" and per-function jump into the existing `Arm64DisassemblerActivity`.
+   - `NativeReRowAdapter`: shared row model (title/subtitle/tag/mono/copy).
+   - Entry points wired: `ToolRegistry` id `native_re`, `ToolLauncher`, `OpenWithOrder.BUILTIN_NATIVE_RE`, `FileOpener` dispatch (ELF-gated), manifest activity declaration.
+   - Device smoke test on emulator `emulator-5554` (API 35 x86_64) with real arm64 `libmp_zstd.so`: Overview (1348 functions, 69,063 instructions, 14,427 xrefs, 7 JNI symbols), Functions, ELF (sections/versions), Strings (1126), Xrefs, Report tabs all render; process survives; no FATAL.
+   - TODO: ELF Inspector still list-based (no tree/collapsible panels), no memory/address navigation bar, no landscape-specific pane layout, no decompiler-stance label in UI copy, no filter chips per tab.
 
 5. **Stage 5 — Decompiler stance:**
    - No real decompiler engine is embeddable on Android today (Ghidra is Java desktop, Rizin has no production decompiler for ARM in-process, Androguard is DEX-only/Python).

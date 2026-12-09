@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_title">Native Reverse Engineering</string>
+    <string name="native_re_subtitle">Inspect ELF libraries, symbols, relocations and cross references</string>
+    <string name="native_re_open">Native library inspector</string>
+    <string name="native_re_open_file">Open ELF file</string>
+    <string name="native_re_reanalyze">Re-run analysis</string>
+    <string name="native_re_open_disassembler">Open in disassembler</string>
+    <string name="native_re_copy_report">Copy report</string>
+    <string name="native_re_export_report">Export report</string>
+</resources>

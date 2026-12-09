@@ -431,6 +431,7 @@ public class FileOpener {
     private static final String BUILTIN_DRAWABLE = OpenWithOrder.BUILTIN_DRAWABLE;
     private static final String BUILTIN_SQLITE = OpenWithOrder.BUILTIN_SQLITE;
     private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
+    private static final String BUILTIN_NATIVE_RE = OpenWithOrder.BUILTIN_NATIVE_RE;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
 
@@ -619,6 +620,21 @@ public class FileOpener {
                 withReadableCopy(file, readable -> {
                     if (isValidElfFile(readable)) {
                         openArm64Disassembler(readable, originalFile != null ? originalFile : file);
+                        notifyFileOpened(readable);
+                    } else {
+                        Extensions.showMessage(context, R.string.cannot_open_item);
+                    }
+                });
+                return;
+            case BUILTIN_NATIVE_RE:
+                if (file == null) return;
+                withReadableCopy(file, readable -> {
+                    if (isValidElfFile(readable)) {
+                        Intent intent = new Intent(context,
+                                io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity.class)
+                                .putExtra(io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity.EXTRA_PATH,
+                                        readable.getAbsolutePath());
+                        context.startActivity(intent);
                         notifyFileOpened(readable);
                     } else {
                         Extensions.showMessage(context, R.string.cannot_open_item);
