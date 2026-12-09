@@ -2,7 +2,7 @@
 
 **Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B includes EditorSettingsActivity chrome/outlined search, MainSettingsActivity shared chrome and Dex SettingsActivity shared chrome/restored-fragment reuse; activity-monitor integration is blocked; Wave C includes SplitDialog's split/merge controls, CommandHelper's profile dropdowns/dialog controls and profile manager/add/edit/help/delete controls, EntryDialogs rename/restore/compress fields and themed delete/move checkbox content, BookmarksController add-group/height/edit/move/delete and add/batch copy-move target dialogs, FileSearchController find-in-files controls and regular/ZIP/content search-results filters, SidebarController pin-label dialog, CopyConflictDialog shared controls, sort and hidden-files dialog controls, multi-rename dialog context/actions, and ChecksumDialogs' outlined hash-verification field (2026-12-08); remaining settings screens, preference rows and file dialogs remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. Preference keys, storage formats and theme policy remain intact; CommandHelper also refreshes previews and clamps indices after profile management. See §8.4–8.42 for validation and scope; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
-Latest Wave C continuation: the file-properties last-modified and date-taken editors adopt shared outlined fields and builder-context content/pickers (§8.46), following the permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
+Latest Wave C continuation: the file-properties symlink create/edit dialogs adopt shared outlined fields and builder-context content (§8.47), following the date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
 
 ### First milestone boundary
 
@@ -804,6 +804,13 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 10s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-file-date-editors-compile.log`. Existing javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0).
 - Scope limits: no focused date-editor instrumentation fixture exists, and no test was added for this presentation slice. No device date-editing, picker or IME flow was exercised. Runtime light/dark/black appearance, other palettes, older APIs, RTL/large fonts and accessibility review remain pending; Wave C remains partial.
 
+### 8.47 File-properties symlink dialogs shared fields (2026-12-08)
+
+- Scope: `FilePropertiesDialog.showEditSymlinkDialog` and `showCreateSymlinkDialog` adopt `BaseDialog` builders, builder-context custom content and labeled `MpFields` outlined fields. Existing shared responsive actions remain in use.
+- Source review covers the two dialog methods and removal of their unused `TextInputEditText` import. Edit retains its input ID, text input type, single-line behavior, clear-text action, autofill exclusion, margins and cursor placement. Create retains suggested paths, spacing, focus setup and its custom positive-button listener. Path resolution, asynchronous work, privilege fallbacks, existing-link handling, dismissal and pane-refresh callbacks are unchanged.
+- **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 11s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-symlink-dialogs-compile.log`. Javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0).
+- Scope limits: no focused symlink-dialog instrumentation fixture was found, and no test was added for this presentation slice. Existing path-guard unit tests cover filesystem eligibility, which this change does not touch. Runtime appearance, focus/IME, creation/editing flows, older APIs, other palettes, RTL/large fonts and accessibility review remain pending; Wave C remains partial.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -821,6 +828,7 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-08 | Continued Wave C with the file-properties symlink create/edit dialogs' shared outlined fields and builder-context content | Focused app/instrumentation compile and `git diff --check` passed; device appearance and symlink-operation flows remain pending (§8.47) |
 | 2026-12-08 | Continued Wave C with the file-properties last-modified and date-taken editors' shared outlined fields and dialog-context content/pickers | Focused app/instrumentation compile and `git diff --check` passed; device date-editing and theme review remain pending (§8.46) |
 | 2026-12-06 | Static UI/theme audit of app module + pertinent modules, existing theme docs/tests, and foundation inventory | Completed; findings in sections 2-4 |
 | 2026-12-06 | Created this plan/progress file | Completed; only file changed this turn |

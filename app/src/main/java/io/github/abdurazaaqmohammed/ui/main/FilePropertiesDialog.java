@@ -47,7 +47,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.apache.commons.io.FilenameUtils;
@@ -1151,14 +1150,29 @@ public class FilePropertiesDialog {
         if (file == null) return;
         String currentTarget = symTargetView != null && symTargetView.getText() != null
                 ? symTargetView.getText().toString() : "";
-        View view = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText input = view.findViewById(R.id.m_et_edittext);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout view = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.symlink_target_hint), null, false);
+        view.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText input = view.getEditText();
+        input.setId(R.id.m_et_edittext);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) input.getLayoutParams();
+        int inputMargin = dp(5);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        input.setLayoutParams(inputLayoutParams);
         input.setText(currentTarget);
         if (!currentTarget.isEmpty()) {
             input.setSelection(currentTarget.length());
         }
 
-        AlertDialog editDialog = dialogUtil.getDialogBuilder()
+        AlertDialog editDialog = builder
                 .setTitle("Edit Symlink")
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1249,35 +1263,33 @@ public class FilePropertiesDialog {
         String defaultName = useOther ? targetFolder.getName() : targetFolder.getName() + "_link";
         File suggestedLink = new File(defaultDir, defaultName);
 
-        LinearLayout container = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         int padH = dp(20);
         int padV = dp(8);
         container.setPadding(padH, padV, padH, padV);
 
-        TextInputLayout linkLayout = new TextInputLayout(
-                context, null, com.google.android.material.R.attr.textInputOutlinedStyle);
-        linkLayout.setHint(context.getString(R.string.symlink_path_hint));
-        TextInputEditText linkInput = new TextInputEditText(linkLayout.getContext());
+        TextInputLayout linkLayout = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.symlink_path_hint), null, false);
+        EditText linkInput = linkLayout.getEditText();
         linkInput.setText(suggestedLink.getAbsolutePath());
         linkInput.setSingleLine(true);
-        linkLayout.addView(linkInput);
         container.addView(linkLayout);
 
-        TextInputLayout targetLayout = new TextInputLayout(
-                context, null, com.google.android.material.R.attr.textInputOutlinedStyle);
-        targetLayout.setHint(context.getString(R.string.symlink_target_hint));
+        TextInputLayout targetLayout = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.symlink_target_hint), null, false);
         LinearLayout.LayoutParams targetLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         targetLp.topMargin = dp(10);
         targetLayout.setLayoutParams(targetLp);
-        TextInputEditText targetInput = new TextInputEditText(targetLayout.getContext());
+        EditText targetInput = targetLayout.getEditText();
         targetInput.setText(targetFolder.getAbsolutePath());
         targetInput.setSingleLine(true);
-        targetLayout.addView(targetInput);
         container.addView(targetLayout);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setTitle(R.string.symlink_create_title)
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
