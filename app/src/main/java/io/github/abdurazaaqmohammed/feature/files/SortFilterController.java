@@ -1,21 +1,28 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import android.content.Context;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -25,7 +32,12 @@ import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -198,34 +210,63 @@ public class SortFilterController {
         int sortBy = prefs.sortBy(currentPath);
         boolean reverse = prefs.sortReverse(currentPath);
 
-        LinearLayout layout = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
+        LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(32, 32, 32, 32);
+        int gutter = UiButtons.dp(context, 24);
+        int spacing = UiButtons.dp(context, 8);
+        layout.setPadding(gutter, spacing, gutter, spacing);
 
         String[] sortOptions = {activity.rss.getString(R.string.name), activity.rss.getString(R.string.size),
                 activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
-        RadioGroup radioGroup = new RadioGroup(activity);
+        RadioGroup radioGroup = new RadioGroup(context);
         for (int i = 0; i < sortOptions.length; i++) {
-            RadioButton rb = new RadioButton(activity);
+            MaterialRadioButton rb = new MaterialRadioButton(context);
             rb.setText(sortOptions[i]);
+            // These IDs are the persisted sort indices, including zero for name.
             rb.setId(i);
-            radioGroup.addView(rb);
+            rb.setMinimumHeight(UiButtons.dp(context, 48));
+            rb.setUseMaterialThemeColors(true);
+            AppFont.applyTo(rb);
+            radioGroup.addView(rb, new RadioGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         radioGroup.check(sortBy);
         layout.addView(radioGroup);
 
-        CheckBox cbOnlyThisFolder = new CheckBox(activity);
-        cbOnlyThisFolder.setText(activity.rss.getString(R.string.only_for_this_folder));
-        cbOnlyThisFolder.setChecked(prefs.hasFolderSort(currentPath));
+        MaterialCheckBox cbOnlyThisFolder = MpFields.checkBox(context,
+                activity.rss.getString(R.string.only_for_this_folder),
+                prefs.hasFolderSort(currentPath), null);
         layout.addView(cbOnlyThisFolder);
 
-        SortDirectionToggle directionToggle = new SortDirectionToggle(activity);
+        SortDirectionToggle directionToggle = new SortDirectionToggle(context);
         directionToggle.setDescending(reverse);
+        directionToggle.setPadding(0, spacing, 0, 0);
+        for (int i = 0; i < directionToggle.getChildCount(); i++) {
+            View child = directionToggle.getChildAt(i);
+            if (child instanceof MaterialSwitch switchView) {
+                switchView.setMinimumHeight(UiButtons.dp(context, 48));
+                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) switchView.getLayoutParams();
+                params.setMarginStart(spacing);
+                params.setMarginEnd(spacing);
+                switchView.setLayoutParams(params);
+                // Keep the toggle's listener and reverse mapping; refresh only presentation.
+                switchView.setOnClickListener(v -> styleSortDirection(directionToggle));
+            } else if (child instanceof TextView label) {
+                label.setGravity(Gravity.CENTER);
+                label.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+        }
+        styleSortDirection(directionToggle);
         layout.addView(directionToggle);
 
-        activity.dialogUtil.getDialogBuilder()
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(layout);
+        DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.sort))
-                .setView(layout)
+                .setView(scroll)
                 .setPositiveButton(activity.getString(R.string.apply), (dialog, which) -> {
                     int selectedSort = radioGroup.getCheckedRadioButtonId();
                     boolean selectedReverse = directionToggle.isDescending();
@@ -238,22 +279,49 @@ public class SortFilterController {
                     }
                     activity.reloadCurrentFolder();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private static void styleSortDirection(SortDirectionToggle toggle) {
+        // The shared toggle resets typefaces and dims inactive text on each click.
+        // Keep its bold selection cue with readable theme roles in this dialog.
+        for (int i = 0; i < toggle.getChildCount(); i++) {
+            if (toggle.getChildAt(i) instanceof TextView label && !(label instanceof MaterialSwitch)) {
+                boolean selected = i == 0 ? toggle.isDescending() : !toggle.isDescending();
+                label.setTextColor(MaterialColors.getColor(label, selected
+                        ? com.google.android.material.R.attr.colorOnSurface
+                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
+                label.setAlpha(1f);
+                AppFont.applyTo(label);
+            }
+        }
     }
 
     public void showEditHiddenFilesDialog() {
         List<String> hiddenList = new ArrayList<>(prefs.manuallyHidden());
 
-        ListView listView = new ListView(activity);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1, hiddenList);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
+        ListView listView = new ListView(context);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, 0, hiddenList) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView row = convertView instanceof TextView ? (TextView) convertView : new TextView(context);
+                row.setText(getItem(position));
+                row.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+                row.setTextColor(MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface));
+                row.setMaxLines(2);
+                row.setEllipsize(TextUtils.TruncateAt.END);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                int horizontalPadding = UiButtons.dp(context, 16);
+                int verticalPadding = UiButtons.dp(context, 8);
+                row.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
+                row.setMinimumHeight(UiButtons.dp(context, 48));
+                AppFont.applyTo(row);
+                return row;
+            }
+        };
         listView.setAdapter(adapter);
-
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
-                .setTitle(R.string.edit_hidden_files)
-                .setView(listView)
-                .setPositiveButton(R.string.done, (d, w) -> activity.reloadCurrentFolder())
-                .create();
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
             String path = hiddenList.get(position);
@@ -263,7 +331,10 @@ public class SortFilterController {
             Extensions.showMessage(activity, activity.getString(R.string.unhidden, path));
         });
 
-        dialog.show();
+        DialogUtil.showHorizontal(builder
+                .setTitle(R.string.edit_hidden_files)
+                .setView(listView)
+                .setPositiveButton(R.string.done, (d, w) -> activity.reloadCurrentFolder()));
     }
 
     public void sortFiles(File[] files, String folderPath) {

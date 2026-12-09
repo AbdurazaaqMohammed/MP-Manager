@@ -3350,4 +3350,9 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="settings_section_backup_about">Backup, Storage &amp; About</string>
     <string name="settings_card_file_menu_sidebar">File menu &amp; sidebar</string>
     <string name="settings_card_apk_install">APK &amp; Installation</string>
+    <string name="search_settings">Search settings…</string>
+    <string name="settings_no_results">No matching settings found</string>
+    <string name="settings_layout">Settings layout</string>
+    <string name="settings_layout_unified">Single unified page</string>
+    <string name="settings_layout_unified_summary">Show all settings on one page instead of tabs. Turn this off to go back to tabs.</string>
 </resources>
