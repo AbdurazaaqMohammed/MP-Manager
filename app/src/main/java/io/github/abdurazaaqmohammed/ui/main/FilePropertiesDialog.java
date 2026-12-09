@@ -1408,9 +1408,8 @@ public class FilePropertiesDialog {
                 return true;
             } catch (Exception ignored) {}
         }
-        String flags = overwrite ? "ln -snf " : "ln -sn ";
-        String cmd = flags + ShellQuote.escapeShellArg(targetPath) + " "
-                + ShellQuote.escapeShellArg(linkFile.getAbsolutePath());
+        String cmd = io.github.abdurazaaqmohammed.feature.files.BatchPrivilegeFileOps
+                .buildSymlinkCommand(targetPath, linkFile.getAbsolutePath(), overwrite);
         try {
             if (PrivilegeManager.Root.isRootMode(context) && PrivilegeManager.Root.isRootAvailable(context)) {
                 ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, cmd, 10);
