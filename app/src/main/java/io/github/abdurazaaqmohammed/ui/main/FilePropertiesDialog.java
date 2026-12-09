@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -44,6 +45,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -586,8 +588,12 @@ public class FilePropertiesDialog {
     }
 
     private void showPermissionsDialog(File file, TextView permView) {
-        PermissionsEditorHelper editor = new PermissionsEditorHelper(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        PermissionsEditorHelper editor = new PermissionsEditorHelper(dialogContext);
         View editorView = editor.createPermissionsEditor("0000");
+        ScrollView scroll = new ScrollView(dialogContext);
+        scroll.addView(editorView);
 
         AppExecutors.io().execute(() -> {
             String perms = PrivilegeManager.Root.getPermissions(context, file.getAbsolutePath());
@@ -598,9 +604,9 @@ public class FilePropertiesDialog {
             });
         });
 
-        AlertDialog permDialog = dialogUtil.getDialogBuilder()
+        AlertDialog permDialog = builder
                 .setTitle(context.getString(R.string.permissions))
-                .setView(wrapInScroll(editorView))
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     if (!editor.isReady()) return;
