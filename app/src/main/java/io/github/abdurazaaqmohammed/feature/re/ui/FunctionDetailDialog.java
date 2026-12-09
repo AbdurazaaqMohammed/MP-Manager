@@ -9,18 +9,20 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import java.util.List;
 import java.util.Locale;
@@ -56,9 +58,10 @@ public final class FunctionDetailDialog {
         root.addView(title);
 
         TextView meta = new TextView(activity);
-        meta.setText(String.format(Locale.US, "0x%x · %d bytes · %d blocks · %d instructions%s",
+        meta.setText(activity.getString(R.string.native_re_function_meta,
                 function.address, function.size, function.blocks.size(),
-                function.instructionCount, function.jni ? " · JNI" : ""));
+                function.instructionCount,
+                function.jni ? activity.getString(R.string.native_re_jni_suffix) : ""));
         meta.setTextSize(11);
         meta.setTextColor(MaterialColors.getColor(meta, android.R.attr.textColorSecondary, 0xFF9E9E9E));
         root.addView(meta);
@@ -69,14 +72,14 @@ public final class FunctionDetailDialog {
         LinearLayout tabs = new LinearLayout(activity);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(0, dp(density, 10), 0, dp(density, 4));
-        Button disasmTab = tab(activity, "Disassembly");
-        Button pseudoTab = tab(activity, "Pseudocode");
+        MaterialButton disasmTab = tab(activity, activity.getString(R.string.native_re_disassembly));
+        MaterialButton pseudoTab = tab(activity, activity.getString(R.string.native_re_pseudocode));
         tabs.addView(disasmTab);
         tabs.addView(pseudoTab);
         root.addView(tabs);
 
         TextView note = new TextView(activity);
-        note.setText("Pseudocode is reconstructed from disassembly, not decompiler output.");
+        note.setText(R.string.native_re_pseudocode_note);
         note.setTextSize(10);
         note.setTextColor(MaterialColors.getColor(note, android.R.attr.textColorSecondary, 0xFF9E9E9E));
         note.setVisibility(View.GONE);
@@ -102,11 +105,11 @@ public final class FunctionDetailDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
         actions.setPadding(0, dp(density, 4), 0, 0);
-        if (openHex != null) actions.addView(action(activity, "Hex", openHex));
+        if (openHex != null) actions.addView(action(activity, activity.getString(R.string.native_re_hex), openHex));
         if (openDisassembler != null) {
-            actions.addView(action(activity, "Disassembler", openDisassembler));
+            actions.addView(action(activity, activity.getString(R.string.native_re_disassembler), openDisassembler));
         }
-        actions.addView(action(activity, "Copy", () -> copy(activity, code.getText().toString())));
+        actions.addView(action(activity, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
         root.addView(actions);
 
         final boolean[] pseudo = {false};
@@ -130,7 +133,7 @@ public final class FunctionDetailDialog {
 
         new MaterialAlertDialogBuilder(activity)
                 .setView(root)
-                .setPositiveButton("Close", null)
+                .setPositiveButton(R.string.native_re_close, null)
                 .create()
                 .show();
     }
@@ -161,11 +164,9 @@ public final class FunctionDetailDialog {
         return sb.toString();
     }
 
-    private static Button tab(Context context, String text) {
-        Button b = new Button(context);
-        b.setText(text);
+    private static MaterialButton tab(Context context, String text) {
+        MaterialButton b = UiButtons.create(context, text, UiButtons.Variant.TEXT);
         b.setAllCaps(false);
-        b.setTextSize(12);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginEnd(dp(context.getResources().getDisplayMetrics().density, 4));
@@ -174,7 +175,7 @@ public final class FunctionDetailDialog {
         return b;
     }
 
-    private static void styleTab(Context context, Button button, boolean selected) {
+    private static void styleTab(Context context, MaterialButton button, boolean selected) {
         int color = MaterialColors.getColor(button,
                 selected ? com.google.android.material.R.attr.colorPrimary
                         : android.R.attr.textColorSecondary,
@@ -183,11 +184,9 @@ public final class FunctionDetailDialog {
         button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
     }
 
-    private static Button action(Context context, String text, Runnable run) {
-        Button b = new Button(context);
-        b.setText(text);
+    private static MaterialButton action(Context context, String text, Runnable run) {
+        MaterialButton b = UiButtons.create(context, text, UiButtons.Variant.TEXT);
         b.setAllCaps(false);
-        b.setTextSize(12);
         b.setOnClickListener(v -> run.run());
         return b;
     }
@@ -197,7 +196,7 @@ public final class FunctionDetailDialog {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
-            Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
         }
     }
 

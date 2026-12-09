@@ -14,6 +14,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -173,7 +175,7 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
                 context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("MP Manager", text));
-            android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(context, R.string.copied, android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 

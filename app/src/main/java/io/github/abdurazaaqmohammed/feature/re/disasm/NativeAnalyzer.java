@@ -104,27 +104,86 @@ public final class NativeAnalyzer {
         public final Map<Long, Function> byAddress;
         public final int instructionCount;
         public final int executableBytes;
+        /** True when any executable bytes or instructions were omitted (global
+         * byte cap, instruction cap, undecodable remainder, short read or
+         * cancellation). Never reported complete when data was left out. */
         public final boolean truncated;
+        /** Honest partial-coverage notes, e.g. ARM/Thumb mode that could not be
+         * inferred for a section. Empty when coverage is fully determined. */
+        public final List<String> limitations;
+        /** True when an ARM section's instruction set mode is uncertain. */
+        public final boolean armModeUncertain;
 
         Result(List<Function> functions, List<Xref> xrefs, Map<Long, Function> byAddress,
-               int instructionCount, int executableBytes, boolean truncated) {
+               int instructionCount, int executableBytes, boolean truncated,
+               List<String> limitations) {
             this.functions = functions;
             this.xrefs = xrefs;
             this.byAddress = byAddress;
             this.instructionCount = instructionCount;
             this.executableBytes = executableBytes;
             this.truncated = truncated;
+            this.limitations = limitations == null
+                    ? Collections.<String>emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(limitations));
+            boolean uncertain = false;
+            for (String note : this.limitations) {
+                if (note != null && note.contains("ARM/Thumb")) {
+                    uncertain = true;
+                    break;
+                }
+            }
+            this.armModeUncertain = uncertain;
+        }
+    }
+
+    /** One contiguous run of a section decoded in a single ARM mode. */
+    private static final class Segment {
+        final int start;
+        final int end;
+        final boolean thumb;
+        final boolean data;
+
+        Segment(int start, int end, boolean thumb, boolean data) {
+            this.start = start;
+            this.end = end;
+            this.thumb = thumb;
+            this.data = data;
         }
     }
 
     private static final class SectionCode {
         final ElfParser.Section section;
-        final byte[] bytes;
+        final int bytesRead;
+        final List<Segment> segments;
         final List<DisasmInsn> insns = new ArrayList<>();
 
-        SectionCode(ElfParser.Section section, byte[] bytes) {
+        SectionCode(ElfParser.Section section, int bytesRead, List<Segment> segments) {
             this.section = section;
-            this.bytes = bytes;
+            this.bytesRead = bytesRead;
+            this.segments = segments;
+        }
+    }
+
+    /** ARM mapping symbol ($a/$t/$d) found in a symbol table. */
+    private static final class MappingMarker {
+        final long address;
+        final char kind;
+
+        MappingMarker(long address, char kind) {
+            this.address = address;
+            this.kind = kind;
+        }
+    }
+
+    /** Function symbol used as ARM/Thumb evidence (odd value = Thumb). */
+    private static final class FuncEvidence {
+        final long address;
+        final boolean thumb;
+
+        FuncEvidence(long address, boolean thumb) {
+            this.address = address;
+            this.thumb = thumb;
         }
     }
 
@@ -141,52 +200,108 @@ public final class NativeAnalyzer {
         final int machine = elf.machine;
         p.onProgress("Scanning sections", 0);
 
+        final List<ElfParser.Symbol> dynSyms = analysis.dynamicSymbols();
+        final List<ElfParser.Symbol> symtabSyms = elf.symbols(".symtab");
+        final List<MappingMarker> markers = collectMappingMarkers(dynSyms, symtabSyms);
+        final List<FuncEvidence> funcEvidence = collectFuncEvidence(dynSyms, symtabSyms);
+        final List<String> limitations = new ArrayList<>();
+
+        // Read every executable section up to the single global byte cap.
+        // (An earlier version capped each section at 512KB yet reported the
+        // result complete; sections are now streamed chunk-by-chunk during
+        // decoding below, and any omitted byte flips `truncated`.)
         List<SectionCode> code = new ArrayList<>();
         long totalBytes = 0;
+        long declaredExecBytes = 0;
+        boolean truncated = false;
         for (ElfParser.Section s : elf.sections()) {
-            if (c.isCancelled()) break;
             if (s.type != 1 /* SHT_PROGBITS */ || (s.flags & 4 /* SHF_EXECINSTR */) == 0 || s.size == 0) continue;
-            long remaining = MAX_EXEC_BYTES - totalBytes;
-            if (remaining <= 0) break;
-            int len = (int) Math.min(s.size, Math.min(remaining, CHUNK_BYTES * 8L));
-            byte[] bytes = elf.readBytes(s.offset, len);
-            if (bytes.length == 0) continue;
-            code.add(new SectionCode(s, bytes));
-            totalBytes += bytes.length;
-        }
-
-        // Decode incrementally: each chunk advances by exactly the bytes the
-        // decoder consumed, so 16-bit/32-bit Thumb instructions are never split
-        // across a chunk boundary. Cancel is checked between chunks.
-        long totalExec = 0;
-        for (SectionCode sc : code) totalExec += sc.bytes.length;
-        long decodedBytes = 0;
-        for (SectionCode sc : code) {
-            if (c.isCancelled()) break;
-            int off = 0;
-            while (off < sc.bytes.length && !c.isCancelled()) {
-                int len = Math.min(CHUNK_BYTES, sc.bytes.length - off);
-                byte[] chunk = new byte[len];
-                System.arraycopy(sc.bytes, off, chunk, 0, len);
-                long vaddr = sc.section.addr + off;
-                List<DisasmInsn> decoded = NativeDisassembler.decode(machine, chunk, vaddr,
-                        machine == 0x28, MAX_INSTRUCTIONS - countInsns(code));
-                if (decoded.isEmpty()) break;
-                sc.insns.addAll(decoded);
-                DisasmInsn last = decoded.get(decoded.size() - 1);
-                long consumed = (last.address + last.size) - vaddr;
-                if (consumed <= 0) break;
-                off += (int) consumed;
-                decodedBytes += consumed;
-                if (totalExec > 0) {
-                    p.onProgress("Decoding", 5 + (int) (75L * Math.min(decodedBytes, totalExec) / totalExec));
-                }
-                if (countInsns(code) >= MAX_INSTRUCTIONS) break;
+            declaredExecBytes += s.size;
+            if (c.isCancelled()) {
+                truncated = true;
+                break;
             }
-            if (countInsns(code) >= MAX_INSTRUCTIONS) break;
+            long remaining = MAX_EXEC_BYTES - totalBytes;
+            if (remaining <= 0) {
+                truncated = true;
+                break;
+            }
+            int len = (int) Math.min(s.size, remaining);
+            if (s.size > len) truncated = true;
+            if (len <= 0) continue;
+            List<Segment> segments = buildSegments(s, len, machine, markers, funcEvidence,
+                    elf.entry, limitations);
+            if (segments.isEmpty()) {
+                truncated = true;
+                continue;
+            }
+            code.add(new SectionCode(s, len, segments));
+            totalBytes += len;
         }
+        if (declaredExecBytes > MAX_EXEC_BYTES) truncated = true;
 
-        boolean truncated = totalBytes >= MAX_EXEC_BYTES || countInsns(code) >= MAX_INSTRUCTIONS;
+        // Decode incrementally, streaming 64KB chunks straight from the file:
+        // each chunk advances by exactly the bytes the decoder consumed, so
+        // 16-bit/32-bit Thumb instructions are never split across a chunk
+        // boundary. A chunk never crosses an ARM-mode segment boundary.
+        // Cancel is checked between chunks. No whole-section copy is held.
+        long decodableBytes = 0;
+        for (SectionCode sc : code) {
+            for (Segment seg : sc.segments) {
+                if (!seg.data) decodableBytes += (seg.end - seg.start);
+            }
+        }
+        long decodedBytes = 0;
+        int totalInsns = 0;
+        for (SectionCode sc : code) {
+            if (c.isCancelled()) {
+                truncated = true;
+                break;
+            }
+            for (Segment seg : sc.segments) {
+                if (seg.data) continue;
+                int off = seg.start;
+                while (off < seg.end && !c.isCancelled() && totalInsns < MAX_INSTRUCTIONS) {
+                    int len = Math.min(CHUNK_BYTES, seg.end - off);
+                    byte[] chunk = elf.readBytes(sc.section.offset + off, len);
+                    boolean shortRead = chunk.length < len;
+                    if (chunk.length == 0) {
+                        truncated = true;
+                        break;
+                    }
+                    long vaddr = sc.section.addr + off;
+                    List<DisasmInsn> decoded = NativeDisassembler.decode(machine, chunk, vaddr,
+                            seg.thumb, MAX_INSTRUCTIONS - totalInsns);
+                    if (decoded.isEmpty()) {
+                        // Undecodable remainder of this segment is omitted.
+                        truncated = true;
+                        break;
+                    }
+                    sc.insns.addAll(decoded);
+                    totalInsns += decoded.size();
+                    DisasmInsn last = decoded.get(decoded.size() - 1);
+                    long consumed = (last.address + last.size) - vaddr;
+                    if (consumed <= 0 || consumed > chunk.length) {
+                        truncated = true;
+                        break;
+                    }
+                    off += (int) consumed;
+                    decodedBytes += consumed;
+                    if (decodableBytes > 0) {
+                        p.onProgress("Decoding", 5 + (int) (75L * Math.min(decodedBytes, decodableBytes) / decodableBytes));
+                    }
+                    if (shortRead) {
+                        truncated = true;
+                        break;
+                    }
+                }
+                if (c.isCancelled() || totalInsns >= MAX_INSTRUCTIONS) break;
+            }
+            if (totalInsns >= MAX_INSTRUCTIONS) break;
+        }
+        if (c.isCancelled()) truncated = true;
+        if (totalInsns >= MAX_INSTRUCTIONS) truncated = true;
+        if (decodedBytes < decodableBytes) truncated = true;
         p.onProgress("Collecting functions", 82);
 
         // Address -> instruction for range walking.
@@ -203,10 +318,10 @@ public final class NativeAnalyzer {
         Map<Long, List<Xref>> xrefsByTarget = new LinkedHashMap<>();
         List<Xref> xrefs = new ArrayList<>();
 
-        for (ElfParser.Symbol sym : analysis.dynamicSymbols()) {
+        for (ElfParser.Symbol sym : dynSyms) {
             addSymbolSeed(seeds, sym, machine, true);
         }
-        for (ElfParser.Symbol sym : elf.symbols(".symtab")) {
+        for (ElfParser.Symbol sym : symtabSyms) {
             addSymbolSeed(seeds, sym, machine, false);
         }
         long entry = normalize(machine, elf.entry);
@@ -294,8 +409,199 @@ public final class NativeAnalyzer {
         }
 
         p.onProgress("Done", 100);
-        return new Result(functions, xrefs, finalByAddress, countInsns(code),
-                (int) Math.min(totalBytes, Integer.MAX_VALUE), truncated);
+        return new Result(functions, xrefs, finalByAddress, totalInsns,
+                (int) Math.min(totalBytes, Integer.MAX_VALUE), truncated, limitations);
+    }
+
+    // ------------------------------------------------------- ARM mode segments
+
+    private static List<MappingMarker> collectMappingMarkers(List<ElfParser.Symbol> a,
+                                                             List<ElfParser.Symbol> b) {
+        List<MappingMarker> out = new ArrayList<>();
+        collectMappingMarkersFrom(a, out);
+        collectMappingMarkersFrom(b, out);
+        out.sort(Comparator.comparingLong((MappingMarker m) -> m.address)
+                .thenComparingInt(m -> m.kind));
+        List<MappingMarker> deduped = new ArrayList<>();
+        for (MappingMarker m : out) {
+            if (!deduped.isEmpty()) {
+                MappingMarker last = deduped.get(deduped.size() - 1);
+                if (last.address == m.address && last.kind == m.kind) continue;
+            }
+            deduped.add(m);
+        }
+        return deduped;
+    }
+
+    private static void collectMappingMarkersFrom(List<ElfParser.Symbol> symbols,
+                                              List<MappingMarker> out) {
+        if (symbols == null) return;
+        for (ElfParser.Symbol sym : symbols) {
+            if (sym == null || sym.name == null || sym.name.length() < 2) continue;
+            String name = sym.name;
+            if (name.charAt(0) != '$') continue;
+            char kind = name.charAt(1);
+            if (kind != 'a' && kind != 't' && kind != 'd') continue;
+            if (name.length() > 2 && name.charAt(2) != '.') continue;
+            out.add(new MappingMarker(sym.value & ~1L, kind));
+        }
+    }
+
+    private static List<FuncEvidence> collectFuncEvidence(List<ElfParser.Symbol> a,
+                                                          List<ElfParser.Symbol> b) {
+        TreeMap<Long, Boolean> byAddress = new TreeMap<>();
+        collectFuncEvidenceFrom(a, byAddress);
+        collectFuncEvidenceFrom(b, byAddress);
+        List<FuncEvidence> out = new ArrayList<>();
+        for (Map.Entry<Long, Boolean> e : byAddress.entrySet()) {
+            out.add(new FuncEvidence(e.getKey(), e.getValue()));
+        }
+        return out;
+    }
+
+    private static void collectFuncEvidenceFrom(List<ElfParser.Symbol> symbols,
+                                            TreeMap<Long, Boolean> byAddress) {
+        if (symbols == null) return;
+        for (ElfParser.Symbol sym : symbols) {
+            if (sym == null || sym.type != 2 /* FUNC */ || sym.shndx == 0 || sym.value == 0) continue;
+            long masked = sym.value & ~1L;
+            if (masked == 0) continue;
+            byAddress.putIfAbsent(masked, (sym.value & 1L) != 0);
+        }
+    }
+
+    /**
+     * Splits one executable section into ARM/Thumb segments for EM_ARM.
+     * Mapping symbols ($a/$t/$d) are authoritative and may appear mid-section;
+     * without them, unanimous function-symbol LSB evidence decides the whole
+     * section, mixed function evidence is segmented at function boundaries but
+     * flagged, and absent evidence falls back to Thumb with an explicit
+     * limitation note. Non-ARM machines get a single segment.
+     */
+    private static List<Segment> buildSegments(ElfParser.Section s, int bytesRead, int machine,
+                                               List<MappingMarker> markers,
+                                               List<FuncEvidence> funcs, long entry,
+                                               List<String> limitations) {
+        List<Segment> out = new ArrayList<>();
+        long secStart = s.addr;
+        long declaredEnd = s.addr + Math.max(0, s.size);
+        long limitEnd = secStart + bytesRead;
+        if (machine != 0x28) { // EM_ARM only has the ARM/Thumb split
+            addSegment(out, secStart, declaredEnd, secStart, limitEnd, false, false);
+            return out;
+        }
+
+        List<MappingMarker> inRange = new ArrayList<>();
+        for (MappingMarker m : markers) {
+            if (m.address >= secStart && m.address < declaredEnd) inRange.add(m);
+        }
+        List<FuncEvidence> funcsIn = new ArrayList<>();
+        for (FuncEvidence f : funcs) {
+            if (f.address >= secStart && f.address < declaredEnd) funcsIn.add(f);
+        }
+        String label = "ARM section " + (s.name != null ? s.name : ("#" + s.index));
+
+        if (!inRange.isEmpty()) {
+            long cursor = secStart;
+            for (int i = 0; i < inRange.size(); i++) {
+                MappingMarker m = inRange.get(i);
+                if (m.address < cursor) continue;
+                if (m.address > cursor) {
+                    Boolean headMode = unanimousThumb(funcsIn, cursor, m.address);
+                    if (headMode == null && entry >= cursor && entry < m.address) {
+                        headMode = (entry & 1L) != 0;
+                    }
+                    if (headMode == null) {
+                        headMode = m.kind != 'a';
+                        addLimitation(limitations, label + ": ARM/Thumb mode before the first "
+                                + "mapping symbol could not be determined; decoded as "
+                                + (headMode ? "Thumb" : "ARM"));
+                    }
+                    addSegment(out, cursor, m.address, secStart, limitEnd, headMode, false);
+                }
+                long segEnd = i + 1 < inRange.size() ? inRange.get(i + 1).address : declaredEnd;
+                if (m.kind == 'd') {
+                    addSegment(out, m.address, segEnd, secStart, limitEnd, false, true);
+                } else {
+                    addSegment(out, m.address, segEnd, secStart, limitEnd, m.kind == 't', false);
+                }
+                cursor = Math.max(cursor, segEnd);
+            }
+            return out;
+        }
+
+        if (!funcsIn.isEmpty()) {
+            Boolean all = unanimousThumb(funcsIn, secStart, declaredEnd);
+            if (all != null) {
+                addSegment(out, secStart, declaredEnd, secStart, limitEnd, all, false);
+                return out;
+            }
+            addLimitation(limitations, label + ": mixed ARM/Thumb code without mapping symbols; "
+                    + "ARM/Thumb modes inferred from function symbols only, gaps between "
+                    + "functions may be decoded in the wrong mode");
+            long cursor = secStart;
+            boolean prevThumb = funcsIn.get(0).thumb;
+            for (int i = 0; i < funcsIn.size(); i++) {
+                FuncEvidence f = funcsIn.get(i);
+                if (f.address > cursor) {
+                    addSegment(out, cursor, f.address, secStart, limitEnd, prevThumb, false);
+                }
+                long segEnd = i + 1 < funcsIn.size() ? funcsIn.get(i + 1).address : declaredEnd;
+                addSegment(out, f.address, segEnd, secStart, limitEnd, f.thumb, false);
+                prevThumb = f.thumb;
+                cursor = Math.max(cursor, segEnd);
+            }
+            return out;
+        }
+
+        long entryMasked = entry & ~1L;
+        if (entry != 0 && entryMasked >= secStart && entryMasked < declaredEnd) {
+            boolean thumb = (entry & 1L) != 0;
+            addLimitation(limitations, label + ": ARM/Thumb mode inferred only from the entry "
+                    + "point; sections without mapping or function symbols may contain the "
+                    + "other mode");
+            addSegment(out, secStart, declaredEnd, secStart, limitEnd, thumb, false);
+            return out;
+        }
+
+        addLimitation(limitations, label + ": ARM/Thumb mode could not be determined (no mapping "
+                + "or function symbols); assumed Thumb-2, ARM-mode code would be misdecoded");
+        addSegment(out, secStart, declaredEnd, secStart, limitEnd, true, false);
+        return out;
+    }
+
+    private static Boolean unanimousThumb(List<FuncEvidence> funcs, long from, long to) {
+        Boolean value = null;
+        for (FuncEvidence f : funcs) {
+            if (f.address < from || f.address >= to) continue;
+            if (value == null) {
+                value = f.thumb;
+            } else if (value != f.thumb) {
+                return null;
+            }
+        }
+        return value;
+    }
+
+    private static void addSegment(List<Segment> out, long from, long to, long secStart,
+                                   long limitEnd, boolean thumb, boolean data) {
+        long clippedFrom = Math.max(from, secStart);
+        long clippedTo = Math.min(to, limitEnd);
+        if (clippedTo <= clippedFrom) return;
+        int start = (int) (clippedFrom - secStart);
+        int end = (int) (clippedTo - secStart);
+        if (!out.isEmpty()) {
+            Segment last = out.get(out.size() - 1);
+            if (last.end == start && last.thumb == thumb && last.data == data) {
+                out.set(out.size() - 1, new Segment(last.start, end, thumb, data));
+                return;
+            }
+        }
+        out.add(new Segment(start, end, thumb, data));
+    }
+
+    private static void addLimitation(List<String> limitations, String note) {
+        if (!limitations.contains(note)) limitations.add(note);
     }
 
     private static void addSymbolSeed(Map<Long, Function> seeds, ElfParser.Symbol sym,
@@ -333,12 +639,6 @@ public final class NativeAnalyzer {
             }
         }
         if (f.blocks.isEmpty()) f.size = 0;
-    }
-
-    private static int countInsns(List<SectionCode> code) {
-        int n = 0;
-        for (SectionCode sc : code) n += sc.insns.size();
-        return n;
     }
 
     // ------------------------------------------------------------ text helpers
