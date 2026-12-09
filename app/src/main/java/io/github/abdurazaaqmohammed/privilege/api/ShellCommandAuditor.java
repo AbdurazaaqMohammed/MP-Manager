@@ -130,9 +130,13 @@ public final class ShellCommandAuditor {
             "sfdisk", "sgdisk", "gdisk", "parted", "make_ext4fs", "make_f2fs", "mkfs.ext4",
             "mkfs.f2fs", "mkfs.vfat", "mkfs.fat", "mkfs.exfat", "mkfs.ntfs", "flash_image",
             "erase_image", "wipe", "mkswap");
-    private static final Set<String> POWER_TOOLS = setOf("reboot", "shutdown", "poweroff", "halt", "sys_reboot");
+    private static final Set<String> POWER_TOOLS = setOf(
+            "reboot", "shutdown", "poweroff", "halt", "sys_reboot", "kexec");
     private static final Set<String> KERNEL_OR_POLICY_TOOLS = setOf(
             "insmod", "rmmod", "modprobe", "setenforce", "magiskpolicy", "supolicy", "chroot", "pivot_root");
+    private static final Set<String> TRACE_OR_INJECTION_TOOLS = setOf(
+            "strace", "ltrace", "gdb", "lldb", "frida", "frida-server", "frida-trace");
+    private static final Set<String> BPF_TOOLS = setOf("bpftool", "bpf");
     private static final Set<String> KEYWORDS = setOf(
             "if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!", "{", "}", "esac");
 
@@ -930,6 +934,15 @@ public final class ShellCommandAuditor {
                 add(cat, false, label + " unresolved target (" + arg + ")");
                 return;
             }
+            // These kernel interfaces are not ordinary tunables: SysRq can crash or
+            // reboot the device, and SELinux policy controls every process boundary.
+            if ("/proc/sysrq-trigger".equals(path)
+                    || "/proc/sys/kernel/yama/ptrace_scope".equals(path)
+                    || path.startsWith("/sys/fs/selinux/")) {
+                add(FindingCategory.POWER_OR_KERNEL, true,
+                        label + " critical kernel/SELinux interface (" + path + ")");
+                return;
+            }
             PathZone zone = classifyZone(path);
             if (zone == PathZone.TEMP_HARMLESS) return;
             if (zone == PathZone.BLOCK_DEVICE) {
@@ -1133,6 +1146,16 @@ public final class ShellCommandAuditor {
             }
             if (KERNEL_OR_POLICY_TOOLS.contains(name)) {
                 add(FindingCategory.POWER_OR_KERNEL, true, "Kernel/SELinux/rootfs tool (" + name + ")");
+                return name;
+            }
+            if (TRACE_OR_INJECTION_TOOLS.contains(name)) {
+                add(FindingCategory.POWER_OR_KERNEL, false,
+                        "Process tracing/injection tool (" + name + ")");
+                return name;
+            }
+            if (BPF_TOOLS.contains(name)) {
+                add(FindingCategory.POWER_OR_KERNEL, false,
+                        "Kernel eBPF manipulation tool (" + name + ")");
                 return name;
             }
 

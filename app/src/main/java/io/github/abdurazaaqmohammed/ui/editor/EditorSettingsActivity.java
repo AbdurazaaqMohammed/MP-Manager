@@ -5,13 +5,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
-import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SearchView;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -19,58 +21,117 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
 import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
 
 public class EditorSettingsActivity extends BaseActivity {
 
+    private static final String STATE_CONTAINER_ID = "editor_settings_container_id";
+    private static final String STATE_SEARCH_QUERY = "editor_settings_search_query";
+
+    private int preferenceContainerId;
+    private TextInputLayout searchField;
+    private TextInputEditText searchInput;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        CharSequence searchLabel = getString(R.string.search);
+        searchField = MpFields.outlinedText(this, searchLabel, null, false);
+        searchField.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        searchInput = (TextInputEditText) searchField.getEditText();
+        if (searchInput == null) {
+            throw new IllegalStateException("Search field is missing its editor");
+        }
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchInput.setSingleLine(true);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
 
-        SearchView searchView = new SearchView(this);
-        searchView.setIconifiedByDefault(false);
-        searchView.setQueryHint(getString(R.string.search));
-        searchView.setBackgroundResource(android.R.color.transparent);
-        int pad = (int) (10 * getResources().getDisplayMetrics().density);
-        searchView.setPadding(pad, pad / 2, pad, pad / 2);
+        int horizontalPadding = UiButtons.dp(this, 16);
+        int verticalPadding = UiButtons.dp(this, 8);
+        LinearLayout searchHeader = new LinearLayout(this);
+        searchHeader.setOrientation(LinearLayout.VERTICAL);
+        searchHeader.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
+        searchHeader.addView(searchField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        preferenceContainerId = savedInstanceState != null
+                ? savedInstanceState.getInt(STATE_CONTAINER_ID, View.NO_ID) : View.NO_ID;
+        if (preferenceContainerId == View.NO_ID) {
+            preferenceContainerId = View.generateViewId();
+        }
         FrameLayout container = new FrameLayout(this);
-        container.setId(View.generateViewId());
+        container.setId(preferenceContainerId);
 
-        root.addView(searchView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
-        setContentView(root);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.addView(searchHeader, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(container, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
-        SettingsFragment fragment = new SettingsFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(container.getId(), fragment)
-                .commit();
+        SettingsPageScaffold scaffold = SettingsPageScaffold.bind(
+                this, getString(R.string.editor_settings), body);
+        scaffold.actions().setVisibility(View.GONE);
+        scaffold.toolbar().setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        scaffold.toolbar().setNavigationIconTint(scaffold.onSurfaceColor());
+        scaffold.toolbar().setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
+        scaffold.toolbar().setNavigationOnClickListener(v -> onSupportNavigateUp());
 
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+        SettingsFragment restoredFragment = (SettingsFragment) getSupportFragmentManager()
+                .findFragmentById(preferenceContainerId);
+        SettingsFragment fragment = restoredFragment != null ? restoredFragment : new SettingsFragment();
+        if (restoredFragment == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(preferenceContainerId, fragment)
+                    .commit();
+        }
+
+        searchInput.addTextChangedListener(new TextWatcher() {
             @Override
-            public boolean onQueryTextSubmit(String query) {
-                fragment.filterPreferences(query);
-                return true;
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
 
             @Override
-            public boolean onQueryTextChange(String newText) {
-                fragment.filterPreferences(newText);
-                return true;
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                fragment.filterPreferences(s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
             }
         });
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                fragment.filterPreferences(v.getText().toString());
+                return true;
+            }
+            return false;
+        });
 
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle(R.string.editor_settings);
-        }
+        String query = savedInstanceState != null
+                ? savedInstanceState.getString(STATE_SEARCH_QUERY, "") : "";
+        searchInput.setText(query);
+        searchInput.setSelection(searchInput.length());
+        fragment.filterPreferences(query);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt(STATE_CONTAINER_ID, preferenceContainerId);
+        outState.putString(STATE_SEARCH_QUERY, searchInput.getText().toString());
+        super.onSaveInstanceState(outState);
     }
 
     @Override
@@ -80,6 +141,9 @@ public class EditorSettingsActivity extends BaseActivity {
     }
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
+
+        private String searchQuery = "";
+        private boolean preferencesInitialized;
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -107,9 +171,13 @@ public class EditorSettingsActivity extends BaseActivity {
                     getPreferenceScreen().removePreference(aiCategory);
                 }
             }
+            preferencesInitialized = true;
+            filterPreferences(searchQuery);
         }
 
         public void filterPreferences(String query) {
+            searchQuery = query == null ? "" : query;
+            if (!preferencesInitialized) return;
             PreferenceScreen screen = getPreferenceScreen();
             if (screen == null) return;
             boolean empty = query == null || query.trim().isEmpty();

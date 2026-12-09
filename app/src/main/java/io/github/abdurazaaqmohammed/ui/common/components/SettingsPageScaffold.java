@@ -53,8 +53,6 @@ public final class SettingsPageScaffold {
     @NonNull
     public static SettingsPageScaffold bind(@NonNull Activity activity, @Nullable CharSequence title) {
         int pad = UiButtons.dp(activity, 16);
-        PageFrame frame = PageFrame.create(activity, title);
-
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(activity);
@@ -62,7 +60,29 @@ public final class SettingsPageScaffold {
         content.setPadding(pad, pad / 2, pad, pad);
         scroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        frame.addBody(scroll);
+        return bind(activity, title, scroll, content);
+    }
+
+    /**
+     * Binds the shared page chrome around a body whose scrolling/layout is
+     * managed by its caller. The supplied layout is also exposed by
+     * {@link #content()}. Use this for a search header and preference fragment
+     * whose RecyclerView must not be nested in the scaffold's {@link ScrollView}.
+     */
+    @NonNull
+    public static SettingsPageScaffold bind(@NonNull Activity activity,
+                                           @Nullable CharSequence title,
+                                           @NonNull LinearLayout body) {
+        return bind(activity, title, body, body);
+    }
+
+    @NonNull
+    private static SettingsPageScaffold bind(@NonNull Activity activity,
+                                            @Nullable CharSequence title,
+                                            @NonNull View body,
+                                            @NonNull LinearLayout content) {
+        PageFrame frame = PageFrame.create(activity, title);
+        frame.addBody(body);
 
         ResponsiveButtonBar actions = UiButtons.createResponsiveBar(activity, false);
         frame.finish(actions, title);
