@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -375,7 +376,11 @@ public class ApkResultHandler {
     /**
      * Updates an unencrypted classic ZIP/APK in place while copying untouched entries
      * verbatim, avoiding a full decompress/recompress cycle. Returns false when the
-     * archive needs zip4j/legacy handling (encryption, ZIP64, or unsupported method).
+     * archive needs zip4j/legacy handling (encryption, ZIP64, duplicate entry names,
+     * or unsupported method); {@code isSupported()} is checked before anything is
+     * written, and the updater itself aligns stored entries (4 bytes generally,
+     * 16KB for stored native libraries) so unsigned and signed outputs are both
+     * installable.
      */
     private static boolean tryIncrementalArchiveUpdate(File zipFile, ZipFile zf,
                                                        Map<String, File> additions) throws IOException {
@@ -387,9 +392,12 @@ public class ApkResultHandler {
                 String name = addition.getKey();
                 IncrementalZipUpdater.ZipEntryRecord existing =
                         updater.getExistingEntries().get(name);
-                boolean store = existing != null
-                        ? existing.method == 0
-                        : name.equals("AndroidManifest.xml") || name.equals("resources.arsc");
+                // Entries Android requires uncompressed (manifest, resources.arsc)
+                // stay stored even if a non-compliant source deflated them; other
+                // entries keep their original method, so a stored native library
+                // is rewritten stored (and 16KB-aligned by the updater).
+                boolean store = ApkZipAlignUtil.mustStore(name)
+                        || (existing != null && existing.method == 0);
                 updater.addOrReplace(name, addition.getValue(), !store);
             }
             updater.commitTo(zipFile);

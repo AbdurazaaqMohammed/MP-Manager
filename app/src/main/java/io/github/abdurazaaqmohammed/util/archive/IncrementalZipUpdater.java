@@ -15,6 +15,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -37,6 +38,17 @@ public final class IncrementalZipUpdater {
     private static final int LFH_SIG = 0x04034B50;
     private static final int CDH_SIG = 0x02014B50;
     private static final int EOCD_SIG = 0x06054B50;
+
+    private static final int FLAG_DATA_DESCRIPTOR = 0x0008;
+    private static final int FLAG_UTF8 = 0x0800;
+
+    /** Unicode Path extra field: carries the entry name as UTF-8; stale after a rename. */
+    private static final int EXTRA_UNICODE_PATH = 0x7075;
+
+    /** Extra-field header id used for alignment padding (same as zipalign / ApkZipAlignUtil). */
+    private static final int ALIGN_EXTRA_ID = 0xD935;
+    private static final int ALIGN_STORED = 4;
+    private static final int ALIGN_NATIVE = 16384;
 
     public static final class ZipEntryRecord {
         @NonNull public String name;
@@ -156,6 +168,17 @@ public final class IncrementalZipUpdater {
     private final Set<String> deleted = new LinkedHashSet<>();
     private final Map<String, String> renames = new LinkedHashMap<>();
     private final Map<String, PendingWrite> replacements = new LinkedHashMap<>();
+    /**
+     * Set when the source central directory repeats a decoded entry name. The
+     * name-keyed {@link #existing} map cannot represent both records, so keeping
+     * only the last one would silently drop an entry; such archives are rejected
+     * (see {@link #isSupported()}) so callers fall back to a writer that can
+     * preserve or replace records individually.
+     */
+    private boolean duplicateEntryNames;
+    private String duplicateEntryName;
+    /** Set when fewer central-directory records parsed than the EOCD declares. */
+    private boolean incompleteCentralDirectory;
 
     public IncrementalZipUpdater(@NonNull File sourceZip) throws IOException {
         this.sourceZip = sourceZip;
@@ -166,7 +189,8 @@ public final class IncrementalZipUpdater {
 
     public IncrementalZipUpdater delete(@NonNull String entryName) {
         deleted.add(entryName);
-        replacements.remove(entryName);
+        PendingWrite removed = replacements.remove(entryName);
+        if (removed != null) removed.deleteTemp();
         return this;
     }
 
@@ -198,9 +222,10 @@ public final class IncrementalZipUpdater {
             payload = uncompressedData;
             method = 0;
         }
-        replacements.put(entryName, new PendingWrite(
+        PendingWrite replaced = replacements.put(entryName, new PendingWrite(
                 entryName, payload, null, null, method, crc.getValue(),
                 uncompressedData.length, payload.length));
+        if (replaced != null) replaced.deleteTemp();
         return this;
     }
 
@@ -257,9 +282,10 @@ public final class IncrementalZipUpdater {
                     while ((read = in.read(buffer)) != -1) crc.update(buffer, 0, read);
                 }
             }
-            replacements.put(entryName, new PendingWrite(
+            PendingWrite replaced = replacements.put(entryName, new PendingWrite(
                     entryName, null, uncompressedFile, temp, method, crc.getValue(),
                     size, compressedSize));
+            if (replaced != null) replaced.deleteTemp();
             return this;
         } catch (IOException | RuntimeException failure) {
             if (temp != null) {
@@ -272,6 +298,11 @@ public final class IncrementalZipUpdater {
 
     /** True when every entry can be copied with classic (non-ZIP64) 32-bit fields. */
     public boolean isSupported() {
+        // Duplicate decoded names collapsed in the name-keyed map (and an
+        // incomplete central directory) would silently lose entries on commit;
+        // reject so the caller falls back before anything is written.
+        if (duplicateEntryNames || incompleteCentralDirectory) return false;
+        if (hasDuplicateOutputNames()) return false;
         if (sourceZip.length() > 0xFFFFFFFFL || existing.size() > 0xFFFE) return false;
         for (ZipEntryRecord rec : existing.values()) {
             if ((rec.flags & 0x0001) != 0) return false; // encrypted entry
@@ -283,8 +314,133 @@ public final class IncrementalZipUpdater {
             // the extra over the 32-bit field, so copying it verbatim would
             // corrupt the entry. Let the caller fall back to a full rewrite.
             if (containsZip64Extra(rec.extra)) return false;
+            if (!deleted.contains(rec.name)
+                    && renames.getOrDefault(rec.name, rec.name)
+                            .getBytes(StandardCharsets.UTF_8).length > 0xFFFF) return false;
+        }
+        for (PendingWrite pw : replacements.values()) {
+            if (pw.name.getBytes(StandardCharsets.UTF_8).length > 0xFFFF) return false;
         }
         return true;
+    }
+
+    /**
+     * True when two retained copied entries would be written under the same
+     * effective (post-rename) name. Replacements are exempt: a copied entry
+     * whose original or effective name is being replaced is skipped, and the
+     * replacement itself is written once from the name-keyed replacements map.
+     */
+    private boolean hasDuplicateOutputNames() {
+        Set<String> seen = new HashSet<>();
+        for (ZipEntryRecord rec : existing.values()) {
+            if (deleted.contains(rec.name)) continue;
+            String effectiveName = renames.getOrDefault(rec.name, rec.name);
+            if (replacements.containsKey(effectiveName) || replacements.containsKey(rec.name)) {
+                continue;
+            }
+            if (!seen.add(effectiveName)) return true;
+        }
+        return false;
+    }
+
+    private void validateSupportedForCommit() throws IOException {
+        if (duplicateEntryNames) {
+            throw new IOException("Duplicate ZIP entry names are not supported: "
+                    + duplicateEntryName);
+        }
+        if (incompleteCentralDirectory) {
+            throw new IOException("Incomplete ZIP central directory for: " + sourceZip);
+        }
+        if (hasDuplicateOutputNames()) {
+            throw new IOException("ZIP update would create duplicate entry names");
+        }
+        int finalCount = replacements.size();
+        for (ZipEntryRecord rec : existing.values()) {
+            if (deleted.contains(rec.name)) continue;
+            String effectiveName = renames.getOrDefault(rec.name, rec.name);
+            if (replacements.containsKey(effectiveName) || replacements.containsKey(rec.name)) {
+                continue;
+            }
+            finalCount++;
+        }
+        if (finalCount > 0xFFFF) {
+            throw new IOException("Too many ZIP entries for classic EOCD: " + finalCount);
+        }
+        for (ZipEntryRecord rec : existing.values()) {
+            if (!deleted.contains(rec.name)
+                    && renames.getOrDefault(rec.name, rec.name)
+                            .getBytes(StandardCharsets.UTF_8).length > 0xFFFF) {
+                throw new IOException("ZIP entry name too long: " + rec.name);
+            }
+        }
+        for (PendingWrite pw : replacements.values()) {
+            if (pw.name.getBytes(StandardCharsets.UTF_8).length > 0xFFFF) {
+                throw new IOException("ZIP entry name too long: " + pw.name);
+            }
+        }
+    }
+
+    /**
+     * Data alignment for an entry about to be written at a (possibly new)
+     * offset, mirroring {@code ApkZipAlignUtil}: stored entries are aligned to
+     * 4 bytes (in particular {@code resources.arsc}, whose data Android
+     * requires to be 4-byte aligned), and stored native libraries — including
+     * libraries mmap'ed straight out of {@code assets/} — to a 16KB page so
+     * they load on 16KB-page devices as well as 4KB ones.
+     */
+    static int alignmentFor(@NonNull String name, int method) {
+        if (method != 0) return 0;
+        if (name.startsWith("lib/") && name.endsWith(".so")) return ALIGN_NATIVE;
+        if (name.startsWith("assets/") && name.endsWith(".so")) return ALIGN_NATIVE;
+        if (name.startsWith("assets/") && name.endsWith("/origin.apk")) return ALIGN_NATIVE;
+        return ALIGN_STORED;
+    }
+
+    /**
+     * Local-header extra for an entry written at {@code localOffset}: any stale
+     * zipalign padding block is stripped and fresh padding is appended so the
+     * data starts at the next {@code align}-byte boundary from the entry's new
+     * offset. Non-alignment extra fields are preserved. When {@code align <= 0}
+     * the original extra is returned unchanged.
+     */
+    private static byte[] alignedLocalExtra(@NonNull byte[] baseExtra, int nameBytesLength,
+                                              long localOffset, int align) {
+        if (align <= 0) return baseExtra;
+        byte[] stripped = stripAlignExtraBlocks(baseExtra);
+        long dataOffset0 = localOffset + 30L + nameBytesLength + stripped.length;
+        long pad = (align - (dataOffset0 % align)) % align;
+        if (pad == 0) return stripped;
+        long ext = pad;
+        while (ext < 4) ext += align;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(stripped.length + (int) ext);
+        out.write(stripped, 0, stripped.length);
+        out.write(ALIGN_EXTRA_ID & 0xFF);
+        out.write((ALIGN_EXTRA_ID >>> 8) & 0xFF);
+        out.write((int) ((ext - 4) & 0xFF));
+        out.write((int) (((ext - 4) >>> 8) & 0xFF));
+        for (long i = 4; i < ext; i++) out.write(0);
+        return out.toByteArray();
+    }
+
+    /** Removes zipalign padding blocks (id 0xD935); malformed extras are kept as-is. */
+    private static byte[] stripAlignExtraBlocks(@NonNull byte[] extra) {
+        return stripExtraBlocks(extra, ALIGN_EXTRA_ID);
+    }
+
+    /** Removes every extra block with {@code strippedId}; malformed extras are kept as-is. */
+    private static byte[] stripExtraBlocks(@NonNull byte[] extra, int strippedId) {
+        if (extra.length < 4) return extra;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(extra.length);
+        int offset = 0;
+        while (offset + 4 <= extra.length) {
+            int id = (extra[offset] & 0xFF) | ((extra[offset + 1] & 0xFF) << 8);
+            int size = (extra[offset + 2] & 0xFF) | ((extra[offset + 3] & 0xFF) << 8);
+            if (offset + 4 + size > extra.length) return extra; // malformed: keep as is
+            if (id != strippedId) out.write(extra, offset, 4 + size);
+            offset += 4 + size;
+        }
+        if (offset != extra.length) return extra; // trailing garbage: keep as is
+        return out.toByteArray();
     }
 
     /** True when an extra-field block contains a ZIP64 extended-information field (0x0001). */
@@ -305,83 +461,112 @@ public final class IncrementalZipUpdater {
      * without decompressing or recompressing them.
      */
     public void commitTo(@NonNull File targetZip) throws IOException {
+        // Reject unsupported archives (duplicate names, incomplete directory,
+        // colliding renames) before truncating or creating any output, so the
+        // caller can fall back with the source archive untouched.
+        try {
+            validateSupportedForCommit();
+        } catch (IOException failure) {
+            for (PendingWrite pw : replacements.values()) pw.deleteTemp();
+            throw failure;
+        }
+
         File tempOut = targetZip.equals(sourceZip)
                 ? File.createTempFile("inc_zip_", ".tmp", targetZip.getParentFile())
                 : targetZip;
 
         List<ZipEntryRecord> finalDirectory = new ArrayList<>();
         boolean committed = false;
-        try (RandomAccessFile srcRaf = sourceZip.exists() ? new RandomAccessFile(sourceZip, "r") : null;
-             FileOutputStream fos = new FileOutputStream(tempOut)) {
-            long cursor = 0L;
-            byte[] copyBuf = new byte[65536];
-
-            for (ZipEntryRecord rec : existing.values()) {
-                if (deleted.contains(rec.name)) continue;
-                String effectiveName = renames.getOrDefault(rec.name, rec.name);
-                if (replacements.containsKey(effectiveName) || replacements.containsKey(rec.name)) {
-                    continue;
-                }
-                if (srcRaf == null) continue;
-
-                byte[] nameBytes = effectiveName.getBytes(StandardCharsets.UTF_8);
-                int cleanFlags = rec.flags & ~0x0008; // strip data descriptor bit since LFH has exact sizes
-                byte[] lfh = buildLocalFileHeader(
-                        rec.versionNeeded, cleanFlags, rec.method, rec.modTime, rec.modDate,
-                        rec.crc32, rec.compressedSize, rec.uncompressedSize, nameBytes, rec.localExtra);
-                long newLocalOffset = cursor;
-                fos.write(lfh);
-                cursor += lfh.length;
-
-                srcRaf.seek(rec.dataOffset);
-                long remaining = rec.compressedSize;
-                while (remaining > 0) {
-                    int toRead = (int) Math.min(copyBuf.length, remaining);
-                    int n = srcRaf.read(copyBuf, 0, toRead);
-                    if (n < 0) throw new IOException("Unexpected EOF copying ZIP entry: " + rec.name);
-                    fos.write(copyBuf, 0, n);
-                    cursor += n;
-                    remaining -= n;
-                }
-
-                finalDirectory.add(new ZipEntryRecord(
-                        effectiveName, rec.versionMadeBy, rec.versionNeeded, cleanFlags,
-                        rec.method, rec.modTime, rec.modDate, rec.crc32,
-                        rec.compressedSize, rec.uncompressedSize, rec.internalAttrs,
-                        rec.externalAttrs, newLocalOffset, newLocalOffset + lfh.length,
-                        rec.extra, rec.localExtra, rec.comment));
-            }
-
-            for (PendingWrite pw : replacements.values()) {
-                byte[] nameBytes = pw.name.getBytes(StandardCharsets.UTF_8);
-                int flags = 0x0800; // UTF-8
-                byte[] lfh = buildLocalFileHeader(
-                        20, flags, pw.method, 0, 0x5421,
-                        pw.crc32, pw.compressedSize, pw.uncompressedSize, nameBytes, new byte[0]);
-                long newLocalOffset = cursor;
-                fos.write(lfh);
-                cursor += lfh.length;
-                pw.writePayload(fos);
-                cursor += pw.compressedSize;
-
-                finalDirectory.add(new ZipEntryRecord(
-                        pw.name, 20, 20, flags, pw.method, 0, 0x5421, pw.crc32,
-                        pw.compressedSize, pw.uncompressedSize, 0, 0L,
-                        newLocalOffset, newLocalOffset + lfh.length, new byte[0], new byte[0], new byte[0]));
-            }
-
-            long cdOffset = cursor;
-            long cdSize = 0L;
-            for (ZipEntryRecord rec : finalDirectory) {
-                byte[] cdh = buildCentralDirHeader(rec);
-                fos.write(cdh);
-                cdSize += cdh.length;
-            }
-            byte[] eocd = buildEocd(finalDirectory.size(), cdSize, cdOffset);
-            fos.write(eocd);
-        }
-
         try {
+            try (RandomAccessFile srcRaf = sourceZip.exists() ? new RandomAccessFile(sourceZip, "r") : null;
+                 FileOutputStream fos = new FileOutputStream(tempOut)) {
+                long cursor = 0L;
+                byte[] copyBuf = new byte[65536];
+
+                for (ZipEntryRecord rec : existing.values()) {
+                    if (deleted.contains(rec.name)) continue;
+                    String effectiveName = renames.getOrDefault(rec.name, rec.name);
+                    if (replacements.containsKey(effectiveName) || replacements.containsKey(rec.name)) {
+                        continue;
+                    }
+                    if (srcRaf == null) continue;
+
+                    byte[] nameBytes = effectiveName.getBytes(StandardCharsets.UTF_8);
+                    // Names are always written as UTF-8 (decoded via ZipCharset
+                    // at read time), so the UTF-8 flag must be set alongside the
+                    // UTF-8 bytes in both headers; strip the data-descriptor
+                    // bit since the LFH carries exact sizes.
+                    int cleanFlags = (rec.flags & ~FLAG_DATA_DESCRIPTOR) | FLAG_UTF8;
+                    // A renamed entry's Unicode Path extra still carries the old
+                    // name; drop it so no header disagrees with the new name.
+                    boolean renamed = !effectiveName.equals(rec.name);
+                    byte[] centralExtra = renamed
+                            ? stripExtraBlocks(rec.extra, EXTRA_UNICODE_PATH) : rec.extra;
+                    byte[] sourceLocalExtra = renamed
+                            ? stripExtraBlocks(rec.localExtra, EXTRA_UNICODE_PATH) : rec.localExtra;
+                    // Entries can land at a new offset (an earlier entry was
+                    // deleted/replaced, or this entry was renamed), so any
+                    // alignment padding copied from the source local extra may
+                    // now be the wrong size: strip and recompute it.
+                    byte[] localExtra = alignedLocalExtra(sourceLocalExtra, nameBytes.length,
+                            cursor, alignmentFor(effectiveName, rec.method));
+                    byte[] lfh = buildLocalFileHeader(
+                            rec.versionNeeded, cleanFlags, rec.method, rec.modTime, rec.modDate,
+                            rec.crc32, rec.compressedSize, rec.uncompressedSize, nameBytes, localExtra);
+                    long newLocalOffset = cursor;
+                    fos.write(lfh);
+                    cursor += lfh.length;
+
+                    srcRaf.seek(rec.dataOffset);
+                    long remaining = rec.compressedSize;
+                    while (remaining > 0) {
+                        int toRead = (int) Math.min(copyBuf.length, remaining);
+                        int n = srcRaf.read(copyBuf, 0, toRead);
+                        if (n < 0) throw new IOException("Unexpected EOF copying ZIP entry: " + rec.name);
+                        fos.write(copyBuf, 0, n);
+                        cursor += n;
+                        remaining -= n;
+                    }
+
+                    finalDirectory.add(new ZipEntryRecord(
+                            effectiveName, rec.versionMadeBy, rec.versionNeeded, cleanFlags,
+                            rec.method, rec.modTime, rec.modDate, rec.crc32,
+                            rec.compressedSize, rec.uncompressedSize, rec.internalAttrs,
+                            rec.externalAttrs, newLocalOffset, newLocalOffset + lfh.length,
+                            centralExtra, localExtra, rec.comment));
+                }
+
+                for (PendingWrite pw : replacements.values()) {
+                    byte[] nameBytes = pw.name.getBytes(StandardCharsets.UTF_8);
+                    int flags = FLAG_UTF8;
+                    byte[] localExtra = alignedLocalExtra(new byte[0], nameBytes.length,
+                            cursor, alignmentFor(pw.name, pw.method));
+                    byte[] lfh = buildLocalFileHeader(
+                            20, flags, pw.method, 0, 0x5421,
+                            pw.crc32, pw.compressedSize, pw.uncompressedSize, nameBytes, localExtra);
+                    long newLocalOffset = cursor;
+                    fos.write(lfh);
+                    cursor += lfh.length;
+                    pw.writePayload(fos);
+                    cursor += pw.compressedSize;
+
+                    finalDirectory.add(new ZipEntryRecord(
+                            pw.name, 20, 20, flags, pw.method, 0, 0x5421, pw.crc32,
+                            pw.compressedSize, pw.uncompressedSize, 0, 0L,
+                            newLocalOffset, newLocalOffset + lfh.length, new byte[0], localExtra, new byte[0]));
+                }
+
+                long cdOffset = cursor;
+                long cdSize = 0L;
+                for (ZipEntryRecord rec : finalDirectory) {
+                    byte[] cdh = buildCentralDirHeader(rec);
+                    fos.write(cdh);
+                    cdSize += cdh.length;
+                }
+                byte[] eocd = buildEocd(finalDirectory.size(), cdSize, cdOffset);
+                fos.write(eocd);
+            }
+
             if (!tempOut.equals(targetZip)) replaceTarget(tempOut, targetZip);
             committed = true;
         } finally {
@@ -462,6 +647,7 @@ public final class IncrementalZipUpdater {
             raf.readFully(cdBytes);
 
             ByteBuffer cd = ByteBuffer.wrap(cdBytes).order(ByteOrder.LITTLE_ENDIAN);
+            int parsedEntries = 0;
             for (int i = 0; i < totalEntries && cd.remaining() >= 46; i++) {
                 int sig = cd.getInt();
                 if (sig != CDH_SIG) break;
@@ -501,12 +687,23 @@ public final class IncrementalZipUpdater {
                 raf.seek(lfhOffset + 30L + lfhNameLen);
                 raf.readFully(localExtraBytes);
 
-                String name = new String(nameBytes, StandardCharsets.UTF_8);
-                existing.put(name, new ZipEntryRecord(
+                // Honour the UTF-8 flag (and the codebase's legacy-charset
+                // heuristic for unflagged names) instead of decoding every
+                // name as UTF-8, which irreversibly mangles legacy names into
+                // U+FFFD. Names are re-encoded as UTF-8 on write, with the
+                // UTF-8 flag set in both headers.
+                String name = ZipCharset.decodeName(nameBytes, (flags & FLAG_UTF8) != 0);
+                ZipEntryRecord record = new ZipEntryRecord(
                         name, vMade, vNeed, flags, method, modTime, modDate,
                         crc, compSize, uncompSize, intAttrs, extAttrs,
-                        lfhOffset, dataOffset, extraBytes, localExtraBytes, commentBytes));
+                        lfhOffset, dataOffset, extraBytes, localExtraBytes, commentBytes);
+                if (existing.put(name, record) != null) {
+                    duplicateEntryNames = true;
+                    duplicateEntryName = name;
+                }
+                parsedEntries++;
             }
+            if (parsedEntries != totalEntries) incompleteCentralDirectory = true;
         }
     }
 
