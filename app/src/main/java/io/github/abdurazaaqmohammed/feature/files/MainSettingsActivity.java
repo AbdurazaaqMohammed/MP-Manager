@@ -2,34 +2,78 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.navigation.NavigationBarView;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 
+/**
+ * Settings in two layouts over the same five page layouts:
+ *
+ * <ul>
+ *   <li><b>Tabbed</b> (default): one page per bottom-navigation tab in a
+ *       ViewPager2, each page keeping its own ScrollView.</li>
+ *   <li><b>Unified</b>: the same pages stacked into one scrolling page with a
+ *       header per page. Page XML is reused verbatim (only the per-page
+ *       ScrollView root is dropped), so the two modes can never drift apart.</li>
+ * </ul>
+ *
+ * <p>Switching modes is a General-page toggle persisted in preferences; the
+ * activity recreates itself so every page rebinds from the same preferences
+ * and in-flight drafts persist through the usual {@code onPause} path. The
+ * floating search bar is present in both modes and filters across all pages.
+ */
 public class MainSettingsActivity extends BaseActivity {
+
+    /** Preference for the single-page layout. Absent/false keeps the tabs. */
+    private static final String PREF_UNIFIED_LAYOUT = "settings_unified_layout";
+    private static final String STATE_SEARCH_QUERY = "settings_search_query";
+    private static final String STATE_UNIFIED_SCROLL = "settings_unified_scroll";
 
     /** One layout per bottom-navigation tab, in menu order. */
     private static final int[] PAGE_LAYOUTS = {
@@ -40,17 +84,44 @@ public class MainSettingsActivity extends BaseActivity {
             R.layout.settings_page_other,
     };
 
+    /** Page order on the unified page: General first, then the tab order. */
+    private static final int[] UNIFIED_ORDER = {2, 0, 1, 3, 4};
+
     /** Tab index shown on open (General, the middle tab). */
     private static final int DEFAULT_TAB = 2;
 
+    private static final String[] TAB_THEME_KEYS = {"tab.files", "tab.root", "tab.general", "tab.behavior", "tab.other"};
+    private static final int[] TAB_TITLE_RES = {
+            R.string.files, R.string.root, R.string.general, R.string.behavior, R.string.other};
+
+    private boolean unifiedMode;
     private SettingsController controller;
+    private SettingsSearchController searchController;
+    private SettingsController.ViewFinder viewFinder;
+
     private ViewPager2 pager;
     private BottomNavigationView nav;
-    private MultiRootView viewFinder;
+    private NestedScrollView unifiedScroll;
+    private LinearLayout unifiedSections;
     private final List<View> pages = new ArrayList<>();
     private final View[] inflatedPages = new View[PAGE_LAYOUTS.length];
     private final boolean[] pageAttached = new boolean[PAGE_LAYOUTS.length];
     private boolean syncingFromPager;
+
+    private MaterialCardView searchCard;
+    private EditText searchInput;
+    private ImageButton searchClear;
+    private TextView searchCount;
+    private View searchEmpty;
+    private OnBackPressedCallback clearSearchBack;
+    private int[] lastMatchesByIndex = new int[0];
+    private int lastTotalMatches;
+    private int touchSlop;
+    private int searchTopPaddingPx;
+    private boolean searchPillDown;
+    private float searchDownX;
+    private float searchDownY;
+    private final Rect tmpHitRect = new Rect();
 
     private Consumer<ActivityResult> pendingExternalSetting;
     private final ActivityResultLauncher<Intent> externalSettingLauncher =
@@ -68,29 +139,118 @@ public class MainSettingsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.dialog_settings);
 
-        MaterialToolbar toolbar = findViewById(R.id.settingsToolbar);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
+        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        searchTopPaddingPx = Math.round(64 * getResources().getDisplayMetrics().density);
+
+        // The content frame hosts the pages and, above them, the floating
+        // search bar and the no-results overlay (present in both modes).
+        FrameLayout contentFrame = new FrameLayout(this);
+        if (unifiedMode) {
+            unifiedScroll = new NestedScrollView(this);
+            unifiedScroll.setFillViewport(true);
+            unifiedScroll.setClipToPadding(false);
+            unifiedSections = new LinearLayout(this);
+            unifiedSections.setOrientation(LinearLayout.VERTICAL);
+            int bottomPad = Math.round(16 * getResources().getDisplayMetrics().density);
+            unifiedSections.setPadding(0, 0, 0, bottomPad);
+            unifiedScroll.addView(unifiedSections, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            contentFrame.addView(unifiedScroll, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            pager = new ViewPager2(this);
+            pager.setId(R.id.settingsPager);
+            contentFrame.addView(pager, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.addView(contentFrame, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (!unifiedMode) {
+            nav = new BottomNavigationView(this);
+            nav.setId(R.id.settingsBottomNav);
+            nav.setLabelVisibilityMode(NavigationBarView.LABEL_VISIBILITY_LABELED);
+            nav.inflateMenu(R.menu.settings_bottom_nav);
+            body.addView(nav, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        SettingsPageScaffold scaffold = SettingsPageScaffold.bind(
+                this, getString(R.string.settings), body);
+        scaffold.root().setId(R.id.settingsActivityRoot);
+        scaffold.actions().setVisibility(View.GONE);
+        MaterialToolbar toolbar = scaffold.toolbar();
+        toolbar.setId(R.id.settingsToolbar);
+        toolbar.setNavigationIcon(R.drawable.ic_left_arrow_mt);
+        toolbar.setNavigationIconTint(scaffold.onSurfaceColor());
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        pager = findViewById(R.id.settingsPager);
+        installSearchBar(contentFrame);
+
+        MainActivity host = resolveHost();
+        controller = new SettingsController(this, host, this::launchExternalSetting);
+        searchController = new SettingsSearchController();
+        searchController.setListener(this::onSearchResults);
+
+        if (unifiedMode) {
+            setupUnified();
+        } else {
+            setupTabs(prefs);
+        }
+        setupSearchInput();
+
+        // Restore an in-flight search (mode toggle / theme-change recreation):
+        // setting the text re-runs the filter and, in tab mode, the jump to
+        // the first matching tab. Scroll position only matters with no query.
+        if (savedInstanceState != null) {
+            String query = savedInstanceState.getString(STATE_SEARCH_QUERY, "");
+            if (!TextUtils.isEmpty(query)) {
+                searchInput.setText(query);
+            } else if (unifiedMode && unifiedScroll != null) {
+                int scrollY = savedInstanceState.getInt(STATE_UNIFIED_SCROLL, 0);
+                if (scrollY > 0) {
+                    final int y = scrollY;
+                    // Wait for the first layout: scrolling before the content
+                    // is measured would clamp to a zero scroll range.
+                    unifiedScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                            new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                                @Override
+                                public void onGlobalLayout() {
+                                    unifiedScroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                                    unifiedScroll.scrollTo(0, y);
+                                }
+                            });
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ tabs
+
+    private void setupTabs(SharedPreferences prefs) {
         for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
             FrameLayout placeholder = new FrameLayout(this);
             placeholder.setLayoutParams(new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             pages.add(placeholder);
         }
+        viewFinder = new MultiRootView(pages);
         pager.setAdapter(new PagesAdapter());
         // Each page is one statically wired container, so no page may ever be
         // recycled and rebound: keep every container attached while inflating
         // page XML lazily (visible tab immediately, remaining tabs staggered).
         pager.setOffscreenPageLimit(PAGE_LAYOUTS.length - 1);
 
-        nav = findViewById(R.id.settingsBottomNav);
-        String[] themeTabKeys = {"tab.files", "tab.root", "tab.general", "tab.behavior", "tab.other"};
-        for (int i = 0; i < themeTabKeys.length; i++) {
+        for (int i = 0; i < TAB_THEME_KEYS.length; i++) {
             var item = nav.getMenu().getItem(i);
-            item.setTitle(ThemeRegistry.packLabel(this, themeTabKeys[i], item.getTitle()));
+            item.setTitle(ThemeRegistry.packLabel(this, TAB_THEME_KEYS[i], item.getTitle()));
         }
         nav.setOnItemSelectedListener(item -> {
             if (syncingFromPager) return true;
@@ -111,14 +271,10 @@ public class MainSettingsActivity extends BaseActivity {
                 syncingFromPager = true;
                 nav.getMenu().getItem(position).setChecked(true);
                 syncingFromPager = false;
+                refreshSearchEmptyVisibility();
             }
         });
 
-        MainActivity host = resolveHost();
-        viewFinder = new MultiRootView(pages);
-        controller = new SettingsController(this, host, this::launchExternalSetting);
-
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         // "_v2": the tab order changed once, so old saved indices are stale.
         int last = prefs.getInt("main_settings_tab_v2", DEFAULT_TAB);
         int initialTab = Math.max(0, Math.min(last, PAGE_LAYOUTS.length - 1));
@@ -130,6 +286,71 @@ public class MainSettingsActivity extends BaseActivity {
         ensurePageAttached(initialTab);
         scheduleRemainingPages(initialTab);
     }
+
+    // --------------------------------------------------------------- unified
+
+    private void setupUnified() {
+        viewFinder = new SingleRootView(unifiedSections);
+        for (int pageIndex : UNIFIED_ORDER) {
+            LinearLayout section = new LinearLayout(this);
+            section.setOrientation(LinearLayout.VERTICAL);
+            section.addView(makeSectionHeader(pageIndex), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            View content = inflatePageContent(pageIndex);
+            section.addView(content, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            unifiedSections.addView(section, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            inflatedPages[pageIndex] = content;
+            pageAttached[pageIndex] = true;
+            controller.attachPage(pageIndex, new SingleRootView(content));
+            registerSection(pageIndex, content, section);
+            if (pageIndex == DEFAULT_TAB) bindLayoutToggle(content);
+        }
+        applySearchTopPadding(unifiedScroll);
+    }
+
+    /**
+     * Inflates a page layout for the unified page: the page's own ScrollView
+     * root is dropped and its content column is reused as-is, so both modes
+     * render exactly the same settings definitions.
+     */
+    private View inflatePageContent(int pageIndex) {
+        View root = getLayoutInflater().inflate(PAGE_LAYOUTS[pageIndex], null, false);
+        if (root instanceof ViewGroup group && group.getChildCount() > 0) {
+            View content = group.getChildAt(0);
+            group.removeView(content);
+            content.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return content;
+        }
+        return root;
+    }
+
+    private TextView makeSectionHeader(int pageIndex) {
+        TextView header = new TextView(this);
+        header.setText(tabTitle(pageIndex));
+        header.setTextSize(13f);
+        header.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        int color = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorPrimary, header.getCurrentTextColor());
+        header.setTextColor(color);
+        float density = getResources().getDisplayMetrics().density;
+        header.setPadding(Math.round(16 * density), Math.round(12 * density),
+                Math.round(16 * density), Math.round(6 * density));
+        header.setTag("section_header");
+        return header;
+    }
+
+    private CharSequence tabTitle(int pageIndex) {
+        String fallback = getString(TAB_TITLE_RES[pageIndex]);
+        CharSequence labeled = ThemeRegistry.packLabel(this, TAB_THEME_KEYS[pageIndex], fallback);
+        return labeled != null ? labeled : fallback;
+    }
+
+    // ------------------------------------------------------------ page wiring
 
     private void ensurePageAttached(int index) {
         if (index < 0 || index >= PAGE_LAYOUTS.length) return;
@@ -143,6 +364,37 @@ public class MainSettingsActivity extends BaseActivity {
         if (!pageAttached[index] && controller != null) {
             pageAttached[index] = true;
             controller.attachPage(index, new SingleRootView(inflated));
+            registerSection(index, inflated, null);
+            applySearchTopPadding(inflated);
+            if (inflated instanceof ScrollView scrollView) {
+                attachDragDismissKeyboard(scrollView);
+            }
+            if (index == DEFAULT_TAB) bindLayoutToggle(inflated);
+            // A page attached late (staggered tabs) must obey an active query.
+            if (searchController != null && searchController.isActive()) {
+                searchController.reapply();
+            }
+        }
+    }
+
+    private void ensureAllPagesAttached() {
+        if (unifiedMode) return;
+        for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
+            ensurePageAttached(i);
+        }
+    }
+
+    /** Registers a page with search; its content column holds the cards. */
+    private void registerSection(int pageIndex, View pageRoot, @Nullable View hideRoot) {
+        View content = pageRoot;
+        if (!unifiedMode && pageRoot instanceof ViewGroup group && group.getChildCount() > 0
+                && group.getChildAt(0) instanceof ViewGroup) {
+            content = group.getChildAt(0);
+        }
+        if (content instanceof ViewGroup contentGroup && searchController != null) {
+            searchController.addSection(new SettingsSearchController.Section(
+                    pageIndex, tabTitle(pageIndex).toString(), contentGroup, hideRoot));
+            searchController.watchHierarchy(contentGroup);
         }
     }
 
@@ -169,6 +421,337 @@ public class MainSettingsActivity extends BaseActivity {
         if (pager != null) pager.post(next);
     }
 
+    /**
+     * The layout switch lives on the General page, so it is bound whichever
+     * mode attached that page first. Flipping it persists the choice and
+     * recreates the activity; drafts persist through onPause as usual, and
+     * the search query / scroll offset ride along in the saved state.
+     */
+    private void bindLayoutToggle(View generalRoot) {
+        View toggle = generalRoot.findViewById(R.id.settingsLayoutToggle);
+        if (!(toggle instanceof MaterialSwitch layoutSwitch)) return;
+        layoutSwitch.setChecked(unifiedMode);
+        layoutSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked == unifiedMode) return;
+            SharedPreferences.Editor editor =
+                    PreferenceManager.getDefaultSharedPreferences(this).edit();
+            editor.putBoolean(PREF_UNIFIED_LAYOUT, isChecked);
+            if (!isChecked) {
+                // Land back on General, where the switch lives.
+                editor.putInt("main_settings_tab_v2", DEFAULT_TAB);
+            }
+            editor.apply();
+            if (controller != null && viewFinder != null) {
+                controller.persist(viewFinder);
+            }
+            recreate();
+        });
+    }
+
+    // ----------------------------------------------------------------- search
+
+    private void installSearchBar(FrameLayout contentFrame) {
+        float density = getResources().getDisplayMetrics().density;
+        int sideMargin = Math.round(12 * density);
+        int topMargin = Math.round(8 * density);
+
+        View pill = LayoutInflater.from(this).inflate(R.layout.settings_search_bar, contentFrame, false);
+        FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillParams.gravity = Gravity.TOP;
+        pillParams.setMargins(sideMargin, topMargin, sideMargin, 0);
+        contentFrame.addView(pill, pillParams);
+
+        searchCard = pill.findViewById(R.id.settingsSearchCard);
+        searchInput = pill.findViewById(R.id.settingsSearchInput);
+        searchCount = pill.findViewById(R.id.settingsSearchCount);
+        searchClear = pill.findViewById(R.id.settingsSearchClear);
+
+        searchCard.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            int desired = v.getHeight() + topMargin + Math.round(8 * density);
+            if (desired > topMargin && desired != searchTopPaddingPx) {
+                searchTopPaddingPx = desired;
+                if (unifiedMode) {
+                    applySearchTopPadding(unifiedScroll);
+                } else {
+                    for (View page : inflatedPages) {
+                        if (page != null) applySearchTopPadding(page);
+                    }
+                }
+            }
+        });
+
+        searchEmpty = makeNoResultsView();
+        FrameLayout.LayoutParams emptyParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        emptyParams.gravity = Gravity.CENTER;
+        contentFrame.addView(searchEmpty, emptyParams);
+    }
+
+    private View makeNoResultsView() {
+        LinearLayout empty = new LinearLayout(this);
+        empty.setOrientation(LinearLayout.VERTICAL);
+        empty.setGravity(Gravity.CENTER_HORIZONTAL);
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(24 * density);
+        empty.setPadding(pad, pad, pad, pad);
+
+        int variant = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF757575);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.baseline_search_24);
+        icon.setImageTintList(ColorStateList.valueOf(variant));
+        icon.setAlpha(0.45f);
+        int iconSize = Math.round(40 * density);
+        empty.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
+
+        TextView message = new TextView(this);
+        message.setText(R.string.settings_no_results);
+        message.setTextColor(variant);
+        message.setTextSize(15f);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        messageParams.topMargin = Math.round(12 * density);
+        empty.addView(message, messageParams);
+
+        empty.setVisibility(View.GONE);
+        return empty;
+    }
+
+    private void setupSearchInput() {
+        clearSearchBack = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                searchInput.setText("");
+                searchInput.clearFocus();
+                hideKeyboard(searchInput);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, clearSearchBack);
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String query = s == null ? "" : s.toString();
+                boolean hasQuery = !TextUtils.isEmpty(query.trim());
+                searchClear.setVisibility(TextUtils.isEmpty(query) ? View.GONE : View.VISIBLE);
+                clearSearchBack.setEnabled(hasQuery);
+                // Searching spans every tab, so pages must all be attached
+                // before filtering (they normally attach a frame later anyway).
+                ensureAllPagesAttached();
+                if (searchController != null) searchController.filter(query);
+                scrollContentToTop();
+            }
+        });
+
+        searchInput.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) ensureAllPagesAttached();
+        });
+
+        searchClear.setOnClickListener(v -> {
+            searchInput.setText("");
+            searchInput.requestFocus();
+        });
+
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                v.clearFocus();
+                hideKeyboard(v);
+                return true;
+            }
+            return false;
+        });
+
+        searchCard.setOnClickListener(v -> {
+            searchInput.requestFocus();
+            showKeyboard(searchInput);
+        });
+
+        if (unifiedMode && unifiedScroll != null) {
+            attachDragDismissKeyboard(unifiedScroll);
+            float restElevation = 2f * getResources().getDisplayMetrics().density;
+            float scrolledElevation = 6f * getResources().getDisplayMetrics().density;
+            unifiedScroll.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)
+                    (v, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                            searchCard.setCardElevation(scrollY > 0 ? scrolledElevation : restElevation));
+        }
+    }
+
+    /** Dragging the page while the keyboard is up dismisses it (keeps the query). */
+    private void attachDragDismissKeyboard(View scrollView) {
+        final float[] touchDownY = {0f};
+        scrollView.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                touchDownY[0] = event.getY();
+            } else if (action == MotionEvent.ACTION_MOVE && searchInput != null
+                    && searchInput.hasFocus()
+                    && Math.abs(event.getY() - touchDownY[0]) > touchSlop) {
+                searchInput.clearFocus();
+                hideKeyboard(searchInput);
+            }
+            return false;
+        });
+    }
+
+    private void onSearchResults(String query, int totalMatches, int[] matchesByIndex) {
+        boolean active = !query.isEmpty();
+        lastMatchesByIndex = matchesByIndex;
+        lastTotalMatches = totalMatches;
+        if (searchCount != null) {
+            if (active && totalMatches > 0) {
+                searchCount.setText(String.valueOf(totalMatches));
+                searchCount.setVisibility(View.VISIBLE);
+            } else {
+                searchCount.setVisibility(View.GONE);
+            }
+        }
+        refreshSearchEmptyVisibility();
+        if (unifiedMode || nav == null || pager == null) return;
+
+        // Badges show where the remaining matches live; the pager jumps to
+        // the first matching tab when the current tab has none.
+        for (int i = 0; i < nav.getMenu().size(); i++) {
+            int itemId = nav.getMenu().getItem(i).getItemId();
+            int count = i < matchesByIndex.length ? matchesByIndex[i] : 0;
+            if (active && count > 0) {
+                nav.getOrCreateBadge(itemId).setNumber(count);
+            } else {
+                nav.removeBadge(itemId);
+            }
+        }
+        if (active && totalMatches > 0) {
+            int current = pager.getCurrentItem();
+            int currentCount = current < matchesByIndex.length ? matchesByIndex[current] : 0;
+            if (currentCount == 0) {
+                for (int i = 0; i < matchesByIndex.length && i < PAGE_LAYOUTS.length; i++) {
+                    if (matchesByIndex[i] > 0) {
+                        pager.setCurrentItem(i, true);
+                        View page = inflatedPages[i];
+                        if (page instanceof ScrollView scrollView) {
+                            scrollView.post(() -> scrollView.scrollTo(0, 0));
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * "No matching settings" shows when nothing matches anywhere, and in tab
+     * mode also on a tab with no matches of its own (the badges above the
+     * bottom navigation show which tabs do have matches).
+     */
+    private void refreshSearchEmptyVisibility() {
+        if (searchEmpty == null) return;
+        boolean active = searchController != null && searchController.isActive();
+        boolean show = active && lastTotalMatches == 0;
+        if (active && !unifiedMode && pager != null) {
+            int current = pager.getCurrentItem();
+            int currentCount = current < lastMatchesByIndex.length
+                    ? lastMatchesByIndex[current] : 0;
+            show = currentCount == 0;
+        }
+        searchEmpty.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void scrollContentToTop() {
+        if (unifiedMode) {
+            if (unifiedScroll != null) unifiedScroll.scrollTo(0, 0);
+        } else if (pager != null) {
+            int current = pager.getCurrentItem();
+            if (current >= 0 && current < inflatedPages.length
+                    && inflatedPages[current] instanceof ScrollView scrollView) {
+                scrollView.scrollTo(0, 0);
+            }
+        }
+    }
+
+    private void applySearchTopPadding(@Nullable View scrollRoot) {
+        // NestedScrollView does not extend ScrollView, so handle both.
+        if (scrollRoot instanceof ScrollView scrollView
+                && scrollView.getPaddingTop() != searchTopPaddingPx) {
+            scrollView.setPadding(scrollView.getPaddingLeft(), searchTopPaddingPx,
+                    scrollView.getPaddingRight(), scrollView.getPaddingBottom());
+        } else if (scrollRoot instanceof NestedScrollView nestedScrollView
+                && nestedScrollView.getPaddingTop() != searchTopPaddingPx) {
+            nestedScrollView.setPadding(nestedScrollView.getPaddingLeft(), searchTopPaddingPx,
+                    nestedScrollView.getPaddingRight(), nestedScrollView.getPaddingBottom());
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        // Tapping the floating pill while the unified page is still flinging
+        // must land on the pill, not be swallowed by the scroll.
+        if (unifiedMode && searchCard != null && unifiedScroll != null && searchInput != null) {
+            int action = ev.getActionMasked();
+            int rawX = Math.round(ev.getRawX());
+            int rawY = Math.round(ev.getRawY());
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (isPointInsideView(searchCard, rawX, rawY)) {
+                    searchPillDown = true;
+                    searchDownX = ev.getRawX();
+                    searchDownY = ev.getRawY();
+                    unifiedScroll.fling(0);
+                } else {
+                    searchPillDown = false;
+                }
+            } else if (action == MotionEvent.ACTION_MOVE && searchPillDown) {
+                if (Math.hypot(ev.getRawX() - searchDownX, ev.getRawY() - searchDownY) > touchSlop) {
+                    searchPillDown = false;
+                }
+            } else if (action == MotionEvent.ACTION_UP && searchPillDown) {
+                searchPillDown = false;
+                boolean onClear = isPointInsideView(searchClear, rawX, rawY);
+                boolean handled = super.dispatchTouchEvent(ev);
+                if (!onClear) {
+                    if (!searchInput.hasFocus()) {
+                        searchInput.requestFocus();
+                    }
+                    searchInput.post(() -> showKeyboard(searchInput));
+                } else if (searchInput.length() > 0) {
+                    searchInput.setText("");
+                }
+                return handled;
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                searchPillDown = false;
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    private boolean isPointInsideView(@Nullable View view, int rawX, int rawY) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return false;
+        int[] loc = new int[2];
+        view.getLocationOnScreen(loc);
+        tmpHitRect.set(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
+        return tmpHitRect.contains(rawX, rawY);
+    }
+
+    private void showKeyboard(View v) {
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard(View v) {
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+        }
+    }
+
     private static final class SingleRootView implements SettingsController.ViewFinder {
         private final View root;
 
@@ -184,9 +767,9 @@ public class MainSettingsActivity extends BaseActivity {
     }
 
     /**
-         * Looks views up across every page, since the sections live inside the
-         * ViewPager2 instead of one inflated layout.
-         */
+     * Looks views up across every page, since the sections live inside the
+     * ViewPager2 instead of one inflated layout.
+     */
         private record MultiRootView(List<View> pages) implements SettingsController.ViewFinder {
 
         @Nullable
@@ -245,6 +828,17 @@ public class MainSettingsActivity extends BaseActivity {
             externalSettingLauncher.launch(intent);
         } catch (Exception ignored) {
             pendingExternalSetting = null;
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (searchInput != null) {
+            outState.putString(STATE_SEARCH_QUERY, searchInput.getText().toString());
+        }
+        if (unifiedScroll != null) {
+            outState.putInt(STATE_UNIFIED_SCROLL, unifiedScroll.getScrollY());
         }
     }
 

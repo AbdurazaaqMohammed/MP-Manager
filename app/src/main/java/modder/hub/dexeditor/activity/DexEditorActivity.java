@@ -939,6 +939,7 @@ public class DexEditorActivity extends BaseActivity {
         if (toggleMode != null) {
             toggleMode.setTitle(isJavaMode ? R.string.switch_to_smali_mode : R.string.switch_to_java_mode);
         }
+        MenuItem resolveResItem = menu.findItem(R.id.resolve_resource_ids);
         if (viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size()) {
             EditorTab tab = tabs.get(currentTabIndex);
             boolean isSmali = tab.type == 0;
@@ -964,6 +965,7 @@ public class DexEditorActivity extends BaseActivity {
 
             MenuItem jumpToLine = menu.findItem(R.id.jumpToLine);
             if (jumpToLine != null) jumpToLine.setVisible(!isGraph);
+            if (resolveResItem != null) resolveResItem.setVisible(isSmali);
 
             MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
             if (cleanControlFlow != null) cleanControlFlow.setVisible(isSmali);
@@ -990,6 +992,7 @@ public class DexEditorActivity extends BaseActivity {
             }
             handleUndoRedo();
         } else {
+            if (resolveResItem != null) resolveResItem.setVisible(false);
             MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
             if (cleanControlFlow != null) cleanControlFlow.setVisible(false);
         }
@@ -1005,6 +1008,10 @@ public class DexEditorActivity extends BaseActivity {
 
         int id = item.getItemId();
 
+        if (id == R.id.resolve_resource_ids) {
+            resolveResourceIdsInCurrentSmali();
+            return true;
+        }
         if (id == R.id.action_compile) {
             new SaveAndExitClickListener().onClick(null, 0);
             return true;
@@ -4252,5 +4259,82 @@ public class DexEditorActivity extends BaseActivity {
                 menuLocate = itemView.findViewById(R.id.menu_locate);
             }
         }
+    }
+
+    private void resolveResourceIdsInCurrentSmali() {
+        UnifiedEditorFragment frag = getCurrentFragment();
+        if (frag == null || frag.getEditor() == null) return;
+        String currentText = frag.getEditor().getText().toString();
+        java.util.List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
+        String explicitApk = getIntent().getStringExtra("apkPath");
+        java.io.File candidate = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                .findCandidateArscOrApk(dexPaths, explicitApk);
+        if (candidate != null) {
+            applyResourceResolutionFromFile(frag, candidate, currentText);
+            return;
+        }
+        io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog.Properties props =
+                new io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog.Properties();
+        props.selection_type = io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog.FILE_SELECT;
+        props.selection_mode = io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog.SINGLE_MODE;
+        props.extensions = new String[]{"apk", "arsc", "zip"};
+        io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog picker =
+                new io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.dex_resolve_res_pick_apk));
+        picker.setDialogSelectionListener(paths -> {
+            if (paths != null && paths.length > 0) {
+                applyResourceResolutionFromFile(frag, new java.io.File(paths[0]), currentText);
+            }
+        });
+        picker.show();
+    }
+
+    private void applyResourceResolutionFromFile(UnifiedEditorFragment frag,
+                                                 java.io.File apkOrArsc,
+                                                 String originalSmali) {
+        io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
+            try {
+                // Extraction scans the whole snapshot; keep it off the UI thread.
+                if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                        .extractUniqueResourceIds(originalSmali).isEmpty()) {
+                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
+                            () -> Extensions.showMessage(this, R.string.dex_resolve_res_none_found));
+                    return;
+                }
+                java.util.Map<Integer, String> resMap =
+                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                                .loadResourceMapFromFile(apkOrArsc);
+                io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver.AnnotationResult result =
+                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                                .annotateSmaliResourceIdsWithReport(originalSmali, resMap);
+                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
+                    // The editor is editable while the table loads; never replace
+                    // newer content with the snapshot that was sent to the worker.
+                    if (frag != getCurrentFragment() || frag.getEditor() == null
+                            || !frag.getEditor().getText().toString().equals(originalSmali)) {
+                        Extensions.showMessage(this, R.string.dex_resolve_res_stale);
+                        return;
+                    }
+                    if (result.resolvedIds == 0 || result.text.equals(originalSmali)) {
+                        Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
+                        return;
+                    }
+                    io.github.rosemoe.sora.text.Content content = frag.getEditor().getText();
+                    int lastLine = content.getLineCount() - 1;
+                    int lastColumn = content.getColumnCount(lastLine);
+                    content.beginBatchEdit();
+                    try {
+                        content.replace(0, 0, lastLine, lastColumn, result.text);
+                    } finally {
+                        content.endBatchEdit();
+                    }
+                    Extensions.showMessage(this, getString(R.string.dex_resolve_res_applied,
+                            result.resolvedIds));
+                });
+            } catch (Exception e) {
+                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
+                        () -> showErrorDialog(e.getMessage()));
+            }
+        });
     }
 }

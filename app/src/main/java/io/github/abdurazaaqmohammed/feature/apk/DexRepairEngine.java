@@ -5,6 +5,7 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.zip.Adler32;
 
 public final class DexRepairEngine {
@@ -43,12 +44,35 @@ public final class DexRepairEngine {
                 return true;
             }
 
-            // If magic is present, ensure fileSize, checksum, and signature are consistent
+            // If magic is present, ensure fileSize, signature, and checksum are consistent
             ByteBuffer buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
             int recordedSize = buf.getInt(32);
-            if (recordedSize <= 0 || recordedSize > fileLen) {
+            boolean sizeCorrupt = recordedSize < HEADER_SIZE || recordedSize > fileLen;
+            if (sizeCorrupt) {
                 buf.putInt(32, (int) fileLen);
-                updateChecksums(raf, fileLen, buf.array());
+                updateChecksums(raf, fileLen, header);
+                return true;
+            }
+
+            // The checksum and signature cover exactly file_size bytes. A file
+            // may legitimately carry trailing bytes outside the DEX payload;
+            // hashing the physical length would corrupt an otherwise valid dex.
+            long dexLength = recordedSize;
+
+            byte[] existingSig = Arrays.copyOfRange(header, 12, 32);
+            byte[] expectedSig = computeSha1(raf, dexLength, header);
+            boolean sigCorrupt = !Arrays.equals(existingSig, expectedSig);
+            if (sigCorrupt) {
+                System.arraycopy(expectedSig, 0, header, 12, 20);
+            }
+
+            int existingChecksum = buf.getInt(8);
+            int expectedChecksum = computeAdler32(raf, dexLength, header);
+            boolean checksumCorrupt = existingChecksum != expectedChecksum;
+            if (sigCorrupt || checksumCorrupt) {
+                buf.putInt(8, expectedChecksum);
+                raf.seek(0);
+                raf.write(header);
                 return true;
             }
         }
@@ -112,10 +136,21 @@ public final class DexRepairEngine {
     }
 
     private static void updateChecksums(RandomAccessFile raf, long fileLen, byte[] header) throws Exception {
-        // Calculate SHA-1 (from byte 32 to end of file)
+        byte[] sig = computeSha1(raf, fileLen, header);
+        System.arraycopy(sig, 0, header, 12, 20);
+
+        int checksum = computeAdler32(raf, fileLen, header);
+        ByteBuffer buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(8, checksum);
+
+        // Write header back to file
+        raf.seek(0);
+        raf.write(header);
+    }
+
+    private static byte[] computeSha1(RandomAccessFile raf, long fileLen, byte[] header) throws Exception {
         MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
         sha1.update(header, 32, HEADER_SIZE - 32);
-
         byte[] chunk = new byte[8192];
         raf.seek(HEADER_SIZE);
         long remaining = fileLen - HEADER_SIZE;
@@ -126,14 +161,15 @@ public final class DexRepairEngine {
             sha1.update(chunk, 0, n);
             remaining -= n;
         }
-        byte[] sig = sha1.digest();
-        System.arraycopy(sig, 0, header, 12, 20);
+        return sha1.digest();
+    }
 
-        // Calculate Adler-32 (from byte 12 to end of file)
+    private static int computeAdler32(RandomAccessFile raf, long fileLen, byte[] header) throws Exception {
         Adler32 adler = new Adler32();
         adler.update(header, 12, HEADER_SIZE - 12);
+        byte[] chunk = new byte[8192];
         raf.seek(HEADER_SIZE);
-        remaining = fileLen - HEADER_SIZE;
+        long remaining = fileLen - HEADER_SIZE;
         while (remaining > 0) {
             int toRead = (int) Math.min(chunk.length, remaining);
             int n = raf.read(chunk, 0, toRead);
@@ -141,14 +177,7 @@ public final class DexRepairEngine {
             adler.update(chunk, 0, n);
             remaining -= n;
         }
-
-        long checksum = adler.getValue();
-        ByteBuffer buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
-        buf.putInt(8, (int) checksum);
-
-        // Write header back to file
-        raf.seek(0);
-        raf.write(header);
+        return (int) adler.getValue();
     }
 
     private static class MapListInfo {
