@@ -82,6 +82,8 @@ public class SqliteViewerActivity extends BaseActivity {
 
     public static final String EXTRA_DB_PATH = "extra_db_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
+    /** True when the opener already knows the file is not plain SQLite. */
+    public static final String EXTRA_ENCRYPTED = "extra_encrypted";
 
     private static final String STATE_WORKING = "sqlite:working";
     private static final String STATE_DIRTY = "sqlite:dirty";
@@ -101,6 +103,8 @@ public class SqliteViewerActivity extends BaseActivity {
     private String originalPath;
     private File workingFile;
     private volatile SqliteEditor editor;
+    private String passphrase;
+    private boolean hintedEncrypted;
     private List<TableInfo> tables = new ArrayList<>();
     private TableInfo table;
     private Page page;
@@ -123,6 +127,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private MaterialButton tableButton;
     private MaterialButton schemaButton;
     private MaterialButton consoleButton;
+    private MaterialButton toolsButton;
     private MaterialButton addButton;
     private MaterialButton saveButton;
     private MaterialButton previousButton;
@@ -143,6 +148,8 @@ public class SqliteViewerActivity extends BaseActivity {
     private Runnable pendingSearch;
 
     private ActivityResultLauncher<Intent> consoleLauncher;
+    private ActivityResultLauncher<String> exportLauncher;
+    private ActivityResultLauncher<String[]> importLauncher;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -150,6 +157,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
         dbPath = getIntent().getStringExtra(EXTRA_DB_PATH);
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
+        hintedEncrypted = getIntent().getBooleanExtra(EXTRA_ENCRYPTED, false);
         if (TextUtils.isEmpty(originalPath)) originalPath = dbPath;
         if (TextUtils.isEmpty(dbPath)) {
             Extensions.showMessage(this, R.string.cannot_open_item);
@@ -161,6 +169,10 @@ public class SqliteViewerActivity extends BaseActivity {
 
         consoleLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), this::onConsoleResult);
+        exportLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("text/csv"), this::onExportUri);
+        importLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(), this::onImportUri);
 
         setContentView(buildUi());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -242,6 +254,13 @@ public class SqliteViewerActivity extends BaseActivity {
         LinearLayout.LayoutParams consoleLp = new LinearLayout.LayoutParams(wrap(), wrap());
         consoleLp.leftMargin = dp(8);
         pickerRow.addView(consoleButton, consoleLp);
+
+        toolsButton = UiButtons.createIcon(this, R.drawable.baseline_more_vert_24,
+                R.string.sqlite_tools);
+        toolsButton.setOnClickListener(v -> showTools());
+        LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(wrap(), wrap());
+        toolsLp.leftMargin = dp(8);
+        pickerRow.addView(toolsButton, toolsLp);
 
         controls.addView(pickerRow, matchWrap());
 
@@ -419,10 +438,19 @@ public class SqliteViewerActivity extends BaseActivity {
     private void openDatabase() {
         final File source = new File(dbPath);
         final boolean restored = workingFile != null && workingFile.isFile();
+        setBusy(true);
         dbExecutor.execute(() -> {
             try {
                 if (!restored) workingFile = prepareWorkingCopy(source);
-                SqliteEditor opened = new SqliteEditor(workingFile);
+                boolean plain = SqliteFormat.isPlain(workingFile);
+                if (!plain && passphrase == null) {
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        setBusy(false);
+                        promptPassphrase(null);
+                    });
+                    return;
+                }
+                SqliteEditor opened = new SqliteEditor(workingFile, plain ? null : passphrase);
                 opened.open();
                 List<TableInfo> loaded;
                 try {
@@ -438,14 +466,56 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    new MaterialAlertDialogBuilder(this)
-                            .setTitle(R.string.sqlite_viewer)
-                            .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                            .show();
+                    if (passphrase != null) {
+                        showOpenFailure(message);
+                    } else {
+                        new MaterialAlertDialogBuilder(this)
+                                .setTitle(R.string.sqlite_viewer)
+                                .setMessage(message)
+                                .setPositiveButton(android.R.string.ok, (d, w) -> finish())
+                                .show();
+                    }
                 });
             }
         });
+    }
+
+    /** Asks for the SQLCipher key; the working copy stays encrypted on disk. */
+    private void promptPassphrase(@Nullable String error) {
+        TextInputLayout layout = new TextInputLayout(this);
+        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        layout.setHint(getString(R.string.sqlite_passphrase_hint));
+        layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+        int pad = dp(20);
+        layout.setPadding(pad, dp(8), pad, 0);
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(input, matchWrap());
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_passphrase_title)
+                .setView(layout)
+                .setPositiveButton(R.string.sqlite_unlock, (d, w) -> {
+                    passphrase = input.getText().toString();
+                    openDatabase();
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
+        if (error != null) builder.setMessage(error);
+        else if (hintedEncrypted) builder.setMessage(R.string.sqlite_passphrase_message);
+        builder.show();
+    }
+
+    private void showOpenFailure(String message) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_viewer)
+                .setMessage(message)
+                .setPositiveButton(R.string.sqlite_retry_password, (d, w) -> {
+                    passphrase = null;
+                    promptPassphrase(getString(R.string.sqlite_wrong_passphrase));
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
+                .show();
     }
 
     private File prepareWorkingCopy(File source) throws IOException {
@@ -879,13 +949,7 @@ public class SqliteViewerActivity extends BaseActivity {
             return;
         }
         if (cell.isBlob() || column.isBlobType()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.sqlite_edit_cell, column.name))
-                    .setMessage(getString(R.string.sqlite_blob_readonly))
-                    .setPositiveButton(R.string.sqlite_type_null,
-                            (d, w) -> applyCell(reference, column, null))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+            openBlobEditor(reference, column);
             return;
         }
 
@@ -969,6 +1033,317 @@ public class SqliteViewerActivity extends BaseActivity {
                 });
             }
         });
+    }
+
+    // ------------------------------------------------------------ blob editor
+
+    /** Bytes the hex editor accepts in one dialog; keeps DEX/heap pressure bounded. */
+    private static final int MAX_BLOB_EDIT = 256 * 1024;
+    private static final int MAX_IMPORT_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_IMPORT_ROWS = 50_000;
+
+    private void openBlobEditor(RowKeyRef reference, SqliteEditor.Column column) {
+        SqliteEditor active = editor;
+        if (active == null || table == null || reference.key == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                byte[] bytes = active.readBlob(target, reference.key, column.name);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showBlobDialog(reference, column, bytes);
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    private void showBlobDialog(RowKeyRef reference, SqliteEditor.Column column,
+                                @Nullable byte[] bytes) {
+        int length = bytes == null ? 0 : bytes.length;
+        if (length > MAX_BLOB_EDIT) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.sqlite_edit_cell, column.name))
+                    .setMessage(getString(R.string.sqlite_blob_too_large,
+                            SqliteSqlUtils.formatBytes(length),
+                            SqliteSqlUtils.formatBytes(MAX_BLOB_EDIT)))
+                    .setPositiveButton(R.string.sqlite_type_null,
+                            (d, w) -> applyCell(reference, column, null))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+
+        TextInputLayout layout = new TextInputLayout(this);
+        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        layout.setHint(getString(R.string.sqlite_blob_hint,
+                SqliteSqlUtils.formatBytes(length)));
+        TextInputEditText input = new TextInputEditText(this);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setMinLines(4);
+        input.setMaxLines(12);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        if (length > 0) input.setText(SqliteSqlUtils.hex(bytes));
+        layout.addView(input);
+        layout.setHelperText(getString(R.string.sqlite_blob_bytes, length));
+        int pad = dp(20);
+        layout.setPadding(pad, dp(8), pad, 0);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.sqlite_edit_cell, column.name))
+                .setView(layout)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.sqlite_type_null,
+                        (d, w) -> applyCell(reference, column, null))
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String text = input.getText() == null ? "" : input.getText().toString();
+                    byte[] parsed = SqliteSqlUtils.parseHex(text);
+                    if (parsed == null) {
+                        layout.setError(getString(R.string.sqlite_invalid_hex));
+                        return;
+                    }
+                    dialog.dismiss();
+                    applyCell(reference, column, parsed);
+                }));
+        dialog.show();
+    }
+
+    // ------------------------------------------------------------------ tools
+
+    private void showTools() {
+        if (busy) return;
+        String[] actions = {getString(R.string.sqlite_integrity_check),
+                getString(R.string.sqlite_export_csv),
+                getString(R.string.sqlite_import_csv)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_tools)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) runIntegrityCheck();
+                    else if (which == 1) startExport();
+                    else startImport();
+                })
+                .show();
+    }
+
+    private void runIntegrityCheck() {
+        SqliteEditor active = editor;
+        if (active == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                List<String> problems = active.integrityProblems();
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    boolean ok = problems.isEmpty();
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.sqlite_integrity_check)
+                            .setMessage(ok
+                                    ? getString(R.string.sqlite_integrity_ok)
+                                    : getString(R.string.sqlite_integrity_problems,
+                                    problems.size(),
+                                    android.text.TextUtils.join("\n", problems)))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_integrity_failed, message));
+                });
+            }
+        });
+    }
+
+    private void startExport() {
+        if (table == null) {
+            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            return;
+        }
+        String base = table.name.replaceAll("[^A-Za-z0-9._-]", "_");
+        exportLauncher.launch(base + ".csv");
+    }
+
+    private void onExportUri(@Nullable android.net.Uri uri) {
+        if (uri == null) return;
+        SqliteEditor active = editor;
+        final TableInfo target = table;
+        if (active == null || target == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            String failure = null;
+            int rows = 0;
+            try (java.io.OutputStream raw = getContentResolver().openOutputStream(uri, "w")) {
+                if (raw == null) throw new IOException("The chosen file cannot be written");
+                java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(
+                        raw, java.nio.charset.StandardCharsets.UTF_8);
+                rows = active.exportCsv(target, writer);
+                writer.flush();
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            final String error = failure;
+            final int written = rows;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (error == null) {
+                    Extensions.showMessage(this, getString(R.string.sqlite_export_done,
+                            written, uri.getLastPathSegment()));
+                } else {
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_export_failed, error));
+                }
+            });
+        });
+    }
+
+    private void startImport() {
+        if (table == null) {
+            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            return;
+        }
+        if (readOnly || !table.editable) {
+            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            return;
+        }
+        importLauncher.launch(new String[]{"text/*", "text/csv", "application/csv"});
+    }
+
+    private void onImportUri(@Nullable android.net.Uri uri) {
+        if (uri == null) return;
+        SqliteEditor active = editor;
+        final TableInfo target = table;
+        if (active == null || target == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            String failure = null;
+            int imported = 0;
+            try {
+                String text = readText(uri);
+                List<Map<String, Object>> rows = parseCsvRows(target, text);
+                imported = active.importRows(target, rows);
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            final String error = failure;
+            final int count = imported;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (error == null) {
+                    dirty = true;
+                    updateSaveState();
+                    loadPage();
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_import_done, count));
+                } else {
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_import_failed, error));
+                }
+            });
+        });
+    }
+
+    private String readText(android.net.Uri uri) throws IOException {
+        java.io.InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("The chosen file cannot be read");
+        try (java.io.InputStream stream = in) {
+            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[64 * 1024];
+            int read;
+            while ((read = stream.read(chunk)) > 0) {
+                if (buffer.size() + read > MAX_IMPORT_BYTES) {
+                    throw new IOException("The file is larger than "
+                            + SqliteSqlUtils.formatBytes(MAX_IMPORT_BYTES));
+                }
+                buffer.write(chunk, 0, read);
+            }
+            String text = buffer.toString("UTF-8");
+            return text.startsWith("\ufeff") ? text.substring(1) : text;
+        }
+    }
+
+    /**
+     * Uses the first CSV line as a header row and maps names onto table
+     * columns case-insensitively. Missing columns keep their DEFAULT/NULL,
+     * unknown headers are ignored, and an empty field stores NULL.
+     */
+    private List<Map<String, Object>> parseCsvRows(TableInfo target, String text) {
+        List<List<String>> parsed = io.github.abdurazaaqmohammed.feature.database
+                .CsvCodec.parse(text);
+        if (parsed.size() < 2) {
+            throw new IllegalArgumentException(getString(R.string.sqlite_import_empty));
+        }
+        List<String> headers = parsed.get(0);
+        List<SqliteEditor.Column> mapped = new ArrayList<>();
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < headers.size(); i++) {
+            SqliteEditor.Column column = target.column(headers.get(i).trim());
+            if (column == null || column.generated) continue;
+            mapped.add(column);
+            indices.add(i);
+        }
+        if (mapped.isEmpty()) {
+            throw new IllegalArgumentException(getString(R.string.sqlite_import_no_columns));
+        }
+        int dataRows = parsed.size() - 1;
+        if (dataRows > MAX_IMPORT_ROWS) {
+            throw new IllegalArgumentException(getString(R.string.sqlite_import_too_many,
+                    dataRows, MAX_IMPORT_ROWS));
+        }
+        List<Map<String, Object>> rows = new ArrayList<>(dataRows);
+        for (int r = 1; r < parsed.size(); r++) {
+            List<String> line = parsed.get(r);
+            if (line.size() == 1 && line.get(0).isEmpty()) continue;
+            Map<String, Object> values = new LinkedHashMap<>();
+            for (int c = 0; c < mapped.size(); c++) {
+                SqliteEditor.Column column = mapped.get(c);
+                int index = indices.get(c);
+                String cell = index < line.size() ? line.get(index) : "";
+                if (cell.isEmpty()) {
+                    values.put(column.name, null);
+                    continue;
+                }
+                try {
+                    values.put(column.name, convertImportValue(column, cell));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(getString(
+                            R.string.sqlite_import_bad_value, r + 1, column.name, cell));
+                }
+            }
+            rows.add(values);
+        }
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException(getString(R.string.sqlite_import_empty));
+        }
+        return rows;
+    }
+
+    private Object convertImportValue(SqliteEditor.Column column, String cell) {
+        String type = column.typeLabel();
+        if (type.contains("INT")) return Long.parseLong(cell.trim());
+        if (type.contains("REAL") || type.contains("FLOA") || type.contains("DOUB")
+                || type.contains("NUM") || type.contains("DEC")) {
+            return Double.parseDouble(cell.trim());
+        }
+        if (type.contains("BLOB")) {
+            byte[] bytes = SqliteSqlUtils.parseHex(cell);
+            if (bytes == null) throw new IllegalArgumentException("Not hex");
+            return bytes;
+        }
+        return cell;
     }
 
     private void showRowMenu(RowKeyRef reference) {
@@ -1357,6 +1732,7 @@ public class SqliteViewerActivity extends BaseActivity {
         Intent intent = new Intent(this, SqliteQueryActivity.class)
                 .putExtra(SqliteQueryActivity.EXTRA_DB_PATH, workingFile.getAbsolutePath())
                 .putExtra(SqliteQueryActivity.EXTRA_DISPLAY_NAME, safeName())
+                .putExtra(SqliteQueryActivity.EXTRA_PASSPHRASE, passphrase)
                 .putExtra(SqliteQueryActivity.EXTRA_ORIGINAL_PATH, originalPath);
         consoleLauncher.launch(intent);
     }
@@ -1444,7 +1820,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 failure = messageOf(e);
             }
             try {
-                SqliteEditor reopened = new SqliteEditor(workingFile);
+                SqliteEditor reopened = new SqliteEditor(workingFile, passphrase);
                 reopened.open();
                 editor = reopened;
             } catch (Exception e) {

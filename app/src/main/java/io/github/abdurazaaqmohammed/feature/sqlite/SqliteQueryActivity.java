@@ -53,6 +53,7 @@ public class SqliteQueryActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     public static final String EXTRA_DISPLAY_NAME = "extra_display_name";
     public static final String EXTRA_CHANGED = "extra_changed";
+    public static final String EXTRA_PASSPHRASE = "extra_passphrase";
 
     private static final String PREFS = "sqlite_query_history";
     private static final int MAX_HISTORY = 40;
@@ -88,7 +89,6 @@ public class SqliteQueryActivity extends BaseActivity {
         dbFile = new File(path);
         String original = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
         historyKey = "history_" + (original == null ? path : original).hashCode();
-
         setContentView(buildUi());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -99,7 +99,8 @@ public class SqliteQueryActivity extends BaseActivity {
 
         dbExecutor.execute(() -> {
             try {
-                SqliteEditor opened = new SqliteEditor(dbFile);
+                SqliteEditor opened = new SqliteEditor(dbFile,
+                        getIntent().getStringExtra(EXTRA_PASSPHRASE));
                 opened.open();
                 editor = opened;
                 AppExecutors.runOnUiIfAlive(this, () -> setBusy(false));

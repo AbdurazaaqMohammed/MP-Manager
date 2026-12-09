@@ -1,9 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteException;
-import android.database.sqlite.SQLiteStatement;
 
 import androidx.annotation.Nullable;
 
@@ -34,13 +31,22 @@ public final class SqliteEditor implements Closeable {
     public static final int MAX_RESULT_ROWS = 500;
 
     private final File file;
-    private SQLiteDatabase db;
+    private final String passphrase;
+    private SqliteSession db;
     private boolean readOnly;
     private boolean writeAheadLog;
 
     public SqliteEditor(File file) {
+        this(file, null);
+    }
+
+    /**
+     * @param passphrase SQLCipher key, or {@code null} for a plain database.
+     */
+    public SqliteEditor(File file, @Nullable String passphrase) {
         if (file == null) throw new IllegalArgumentException("file == null");
         this.file = file;
+        this.passphrase = passphrase;
     }
 
     public File file() {
@@ -61,13 +67,10 @@ public final class SqliteEditor implements Closeable {
 
     /** Opens read-write when possible and falls back to a read-only inspection. */
     public void open() {
-        try {
-            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
-            readOnly = false;
-        } catch (SQLiteException first) {
-            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-            readOnly = true;
-        }
+        db = passphrase == null || passphrase.isEmpty()
+                ? AndroidSqliteSession.open(file)
+                : CipherSqliteSession.open(file, passphrase);
+        readOnly = db.isReadOnly();
         writeAheadLog = "wal".equalsIgnoreCase(journalMode());
     }
 
@@ -96,20 +99,29 @@ public final class SqliteEditor implements Closeable {
 
     /** Runs SQLite's fast consistency check on the open connection. */
     public void quickCheck() {
+        List<String> problems = integrityProblems();
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Database integrity check failed: "
+                    + android.text.TextUtils.join("; ", problems));
+        }
+    }
+
+    /**
+     * Runs {@code PRAGMA quick_check} and returns the reported problems.
+     * An empty list means the file is consistent.
+     */
+    public List<String> integrityProblems() {
         if (db == null) throw new IllegalStateException("Database is not open");
         List<String> problems = new ArrayList<>();
         try (Cursor c = db.rawQuery("PRAGMA quick_check", null)) {
-            while (c.moveToNext() && problems.size() < 3) {
+            while (c.moveToNext() && problems.size() < 20) {
                 String value = c.getString(0);
                 if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
             }
         } catch (Exception e) {
             throw new IllegalStateException("Could not verify the database: " + message(e), e);
         }
-        if (!problems.isEmpty()) {
-            throw new IllegalStateException("Database integrity check failed: "
-                    + android.text.TextUtils.join("; ", problems));
-        }
+        return problems;
     }
 
     @Override
@@ -684,7 +696,7 @@ public final class SqliteEditor implements Closeable {
             sql = "INSERT INTO " + SqliteSqlUtils.quoteIdentifier(table.name)
                     + " (" + columns + ") VALUES (" + placeholders + ")";
         }
-        SQLiteStatement statement = db.compileStatement(sql);
+        SqliteSession.Statement statement = db.compile(sql);
         try {
             int index = 1;
             for (Object value : bound.values()) {
@@ -703,13 +715,126 @@ public final class SqliteEditor implements Closeable {
         StringBuilder sql = new StringBuilder("DELETE FROM ")
                 .append(SqliteSqlUtils.quoteIdentifier(table.name));
         appendIdentityWhere(sql, table, key);
-        SQLiteStatement statement = db.compileStatement(sql.toString());
+        SqliteSession.Statement statement = db.compile(sql.toString());
         try {
             bindIdentity(statement, table, key);
             return statement.executeUpdateDelete();
         } finally {
             statement.close();
         }
+    }
+
+    /**
+     * Reads the raw bytes of one BLOB cell. The binary grid only shows a
+     * size badge, so the hex editor fetches the current value right before
+     * it opens; keeping bytes out of the paged cursor is what lets a large
+     * table stay responsive.
+     */
+    @Nullable
+    public byte[] readBlob(TableInfo table, RowKey key, String columnName) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (table == null || key == null) {
+            throw new IllegalArgumentException("Row has no stable identity");
+        }
+        Column column = table.column(columnName);
+        if (column == null) throw new IllegalArgumentException("Unknown column: " + columnName);
+        StringBuilder sql = new StringBuilder("SELECT ")
+                .append(SqliteSqlUtils.quoteIdentifier(column.name))
+                .append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
+        appendIdentityWhere(sql, table, key);
+        sql.append(" LIMIT 1");
+        try (Cursor c = db.rawQuery(sql.toString(),
+                stringArguments(identityArguments(table, key)))) {
+            if (!c.moveToFirst()) return null;
+            return c.getBlob(0);
+        }
+    }
+
+    /**
+     * Inserts many rows in one transaction. Any failing row rolls the whole
+     * batch back, so a half-parsed CSV never lands in the working copy.
+     *
+     * @return number of inserted rows
+     */
+    public int importRows(TableInfo table, List<Map<String, Object>> rows) {
+        if (table == null || !table.insertable()) {
+            throw new IllegalArgumentException("Table is read-only");
+        }
+        if (rows == null || rows.isEmpty()) {
+            throw new IllegalArgumentException("There are no rows to import");
+        }
+        db.beginTransaction();
+        try {
+            for (Map<String, Object> row : rows) insertRowTyped(table, row);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return rows.size();
+    }
+
+    /**
+     * Streams every row of a table to a writer as CSV. BLOBs are written as
+     * plain lower-case hex so the file stays text-only and can be imported
+     * back into a BLOB-typed column.
+     *
+     * @return number of data rows written
+     */
+    public int exportCsv(TableInfo table, java.io.Writer out) throws java.io.IOException {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (table == null) throw new IllegalArgumentException("Choose a table first");
+        int rows = 0;
+        try (Cursor c = db.rawQuery(
+                "SELECT * FROM " + SqliteSqlUtils.quoteIdentifier(table.name), null)) {
+            String[] names = c.getColumnNames();
+            for (int i = 0; i < names.length; i++) {
+                if (i > 0) out.write(',');
+                out.write(csvField(names[i]));
+            }
+            out.write("\r\n");
+            while (c.moveToNext()) {
+                for (int i = 0; i < c.getColumnCount(); i++) {
+                    if (i > 0) out.write(',');
+                    switch (c.getType(i)) {
+                        case Cursor.FIELD_TYPE_NULL:
+                            break;
+                        case Cursor.FIELD_TYPE_INTEGER:
+                            out.write(Long.toString(c.getLong(i)));
+                            break;
+                        case Cursor.FIELD_TYPE_FLOAT:
+                            out.write(Double.toString(c.getDouble(i)));
+                            break;
+                        case Cursor.FIELD_TYPE_BLOB: {
+                            byte[] blob = c.getBlob(i);
+                            out.write(SqliteSqlUtils.hex(blob));
+                            break;
+                        }
+                        default:
+                            out.write(csvField(c.getString(i)));
+                    }
+                }
+                out.write("\r\n");
+                rows++;
+            }
+        }
+        out.flush();
+        return rows;
+    }
+
+    private static String csvField(@Nullable String value) {
+        if (value == null) return "";
+        boolean needsQuotes = value.indexOf(',') >= 0 || value.indexOf('"') >= 0
+                || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
+        String escaped = value.replace("\"", "\"\"");
+        return needsQuotes ? '"' + escaped + '"' : escaped;
+    }
+
+    private static String[] stringArguments(Object[] args) {
+        String[] out = new String[args.length];
+        for (int i = 0; i < args.length; i++) {
+            out[i] = args[i] == null ? null : String.valueOf(args[i]);
+        }
+        return out;
     }
 
     /** Copies a row in place, omitting an INTEGER PRIMARY KEY so it auto-assigns. */
@@ -734,7 +859,7 @@ public final class SqliteEditor implements Closeable {
                     + SqliteSqlUtils.quoteIdentifier(table.name)
                     + " WHERE " + SqliteSqlUtils.quoteIdentifier(table.rowIdAlias) + " = ?";
         }
-        SQLiteStatement statement = db.compileStatement(sql);
+        SqliteSession.Statement statement = db.compile(sql);
         try {
             if (!columns.isEmpty()) statement.bindLong(1, key.rowId);
             return statement.executeInsert();
@@ -771,14 +896,14 @@ public final class SqliteEditor implements Closeable {
         return values;
     }
 
-    private static void bindIdentity(SQLiteStatement statement, TableInfo table, RowKey key) {
+    private static void bindIdentity(SqliteSession.Statement statement, TableInfo table, RowKey key) {
         Object[] values = identityArguments(table, key);
         for (int i = 0; i < values.length; i++) {
             bindValue(statement, i + 1, values[i]);
         }
     }
 
-    private static void bindValue(SQLiteStatement statement, int index, @Nullable Object value) {
+    private static void bindValue(SqliteSession.Statement statement, int index, @Nullable Object value) {
         if (value == null) {
             statement.bindNull(index);
         } else if (value instanceof Long) {
@@ -902,7 +1027,7 @@ public final class SqliteEditor implements Closeable {
     private int runMutation(String statement, String keyword) {
         if ("INSERT".equals(keyword) || "REPLACE".equals(keyword)
                 || "UPDATE".equals(keyword) || "DELETE".equals(keyword)) {
-            SQLiteStatement compiled = db.compileStatement(statement);
+            SqliteSession.Statement compiled = db.compile(statement);
             try {
                 return compiled.executeUpdateDelete();
             } finally {

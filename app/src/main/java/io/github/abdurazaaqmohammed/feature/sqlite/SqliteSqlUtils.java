@@ -201,9 +201,37 @@ public final class SqliteSqlUtils {
         return statements;
     }
 
+    /** Lower-case hex for BLOB display and CSV export. */
+    public static String hex(byte[] bytes) {
+        if (bytes == null) return "";
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+        }
+        return out.toString();
+    }
+
+    /**
+     * Parses hex text, ignoring whitespace. Returns null when the text has an
+     * odd digit count or a non-hex character.
+     */
+    public static byte[] parseHex(String text) {
+        if (text == null) return null;
+        String clean = text.replaceAll("\\s+", "");
+        if (clean.isEmpty()) return new byte[0];
+        if (clean.length() % 2 != 0) return null;
+        byte[] out = new byte[clean.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            int hi = Character.digit(clean.charAt(i * 2), 16);
+            int lo = Character.digit(clean.charAt(i * 2 + 1), 16);
+            if (hi < 0 || lo < 0) return null;
+            out[i] = (byte) ((hi << 4) | lo);
+        }
+        return out;
+    }
+
     /** Renders bytes in a compact, locale-independent way. */
-    public static String formatBytes(long bytes) {
-        if (bytes < 1024) return bytes + " B";
+    public static String formatBytes(long bytes) {        if (bytes < 1024) return bytes + " B";
         if (bytes < 1024L * 1024L) {
             return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
         }
