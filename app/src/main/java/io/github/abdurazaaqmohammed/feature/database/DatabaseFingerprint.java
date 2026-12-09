@@ -130,7 +130,10 @@ public final class DatabaseFingerprint {
         File[] children = dir.listFiles();
         if (children == null) return 0;
         for (File child : children) {
-            if (child.isDirectory()) count += countFiles(child);
+            // Links count as one leaf and are never descended into, so a
+            // cycle cannot recurse forever; sha256Tree rejects them anyway.
+            if (DatabaseFiles.isSymbolicLink(child)) count++;
+            else if (child.isDirectory()) count += countFiles(child);
             else if (child.isFile()) count++;
         }
         return count;
@@ -141,7 +144,8 @@ public final class DatabaseFingerprint {
         File[] children = dir.listFiles();
         if (children == null) return newest;
         for (File child : children) {
-            long value = child.isDirectory() ? newestModified(child) : child.lastModified();
+            long value = DatabaseFiles.isSymbolicLink(child) || !child.isDirectory()
+                    ? child.lastModified() : newestModified(child);
             if (value > newest) newest = value;
         }
         return newest;

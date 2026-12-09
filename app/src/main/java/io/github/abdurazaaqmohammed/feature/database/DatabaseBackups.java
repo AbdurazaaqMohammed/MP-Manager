@@ -100,21 +100,36 @@ public final class DatabaseBackups {
     public static void restore(File backup, File target, boolean directory) throws IOException {
         if (backup == null || !backup.exists()) throw new IOException("The backup is missing");
         if (directory) {
-            File staging = new File(target.getParentFile(), "." + target.getName() + ".mprestore");
+            File parent = target.getParentFile();
+            if (parent == null) throw new IOException("The database folder is not available: " + target);
+            DatabaseFiles.recoverInterrupted(target);
+            File staging = new File(parent, "." + target.getName() + ".mprestore");
+            File previous = new File(parent, "." + target.getName() + ".mpold");
+            if (previous.exists() || DatabaseFiles.isSymbolicLink(previous)) {
+                throw new IOException("An earlier restore was interrupted and the previous"
+                        + " folder could not be restored yet: " + previous);
+            }
+            if (!backup.isDirectory()) {
+                throw new IOException("The backup is not a folder: " + backup);
+            }
+            String expectedHash = DatabaseFiles.sha256Tree(backup);
+            String originalHash = !target.exists() ? null
+                    : target.isDirectory() ? DatabaseFiles.sha256Tree(target)
+                    : DatabaseFiles.sha256(target);
             DatabaseFiles.deleteTree(staging);
             try {
                 DatabaseFiles.copyTree(backup, staging);
-                File previous = new File(target.getParentFile(), "." + target.getName() + ".mpold");
-                DatabaseFiles.deleteTree(previous);
-                boolean moved = !target.isDirectory() || target.renameTo(previous);
-                if (!moved) {
-                    DatabaseFiles.replaceContents(staging, target);
-                    DatabaseFiles.deleteTree(staging);
-                } else if (!staging.renameTo(target)) {
-                    DatabaseFiles.replaceContents(staging, target);
-                    DatabaseFiles.deleteTree(staging);
-                }
-                DatabaseFiles.deleteTree(previous);
+            } catch (IOException e) {
+                DatabaseFiles.deleteTree(staging);
+                throw e;
+            }
+            try {
+                // Same transactional swap as a directory save: the current
+                // tree is retained at .mpold until the restored tree has
+                // landed and verified, and kept there if even the rollback
+                // fails.
+                DatabaseFiles.swapStagedTree(staging, target, previous,
+                        expectedHash, originalHash);
             } finally {
                 DatabaseFiles.deleteTree(staging);
             }
