@@ -2,7 +2,7 @@
 
 **Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B includes EditorSettingsActivity chrome/outlined search, MainSettingsActivity shared chrome and Dex SettingsActivity shared chrome/restored-fragment reuse; activity-monitor integration is blocked; Wave C includes SplitDialog's split/merge controls, CommandHelper's profile dropdowns/dialog controls and profile manager/add/edit/help/delete controls, EntryDialogs rename/restore/compress fields and themed delete/move checkbox content, BookmarksController add-group/height/edit/move/delete and add/batch copy-move target dialogs, FileSearchController find-in-files controls and regular/ZIP/content search-results filters, SidebarController pin-label dialog, CopyConflictDialog shared controls, sort and hidden-files dialog controls, multi-rename dialog context/actions, ChecksumDialogs' outlined hash-verification field, and FTP/remote-file rename prompts (2026-12-08); remaining settings screens, preference rows and file dialogs remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. Preference keys, storage formats and theme policy remain intact; CommandHelper also refreshes previews and clamps indices after profile management. See §8.4–8.52 for validation and scope; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
-Latest Wave C continuation: FTP and remote-file rename prompts adopt shared outlined fields and dialog-context content (§8.52), following BookmarkShortcutDialog's creation, icon, image-source and color dialogs (§8.51), FileOpener's font-preview and shell-script dialogs (§8.50), the file-properties rename dialog (§8.49), owner chooser and MIME details dialogs (§8.48), symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
+Latest Wave C continuation: FTP profile management and add/edit dialogs adopt shared dialog construction, builder-context content and responsive actions, with the shared themed popup for sidebar pinning (§8.53), following FTP and remote-file rename prompts (§8.52), BookmarkShortcutDialog's creation, icon, image-source and color dialogs (§8.51), FileOpener's font-preview and shell-script dialogs (§8.50), the file-properties rename dialog (§8.49), owner chooser and MIME details dialogs (§8.48), symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
 
 ### First milestone boundary
 
@@ -848,6 +848,14 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 11s`; 103 actionable tasks, 3 executed). Existing javac deprecated-API notes and Gradle deprecation warnings were emitted.
 - `git diff --check` passed (exit 0). No device tests or live network renames were run. Device rendering, IME interactions, broader palettes, older APIs, RTL/large fonts and accessibility remain pending; Wave C remains partial.
 
+### 8.53 FTP profile management dialogs (2026-12-09)
+
+- Scope: `ProfileHelper` profile management and add/edit dialogs use shared dialog construction, builder-context inflation and responsive actions. The existing outlined XML fields, password input and security dropdown remain in place. Sidebar pin/unpin uses the shared themed popup.
+- Compatibility boundaries: preserve profile filtering, add/edit/delete callbacks, field initialization, security choices, deletion eligibility, preference keys and profile storage. The neutral Delete button retains its post-show enabled state. Sidebar pin persistence, feedback and refresh callbacks remain intact.
+- Source review: the settled diff is limited to dialog construction, themed inflation/layout-manager context, existing XML field type alignment and popup construction. Save/delete and sidebar pin callback bodies, field initialization and preference keys are unchanged. `git diff --check` passed (exit 0).
+- **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 41s`; 103 actionable tasks, 4 executed). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-ftp-profiles-compile.log`. Existing javac deprecated-API notes and Gradle deprecation warnings were emitted. No tests were added or executed.
+- Scope limits: `adb devices` reported no attached devices. No device tests were run; device rendering, profile interactions, popup interaction, IME behavior, broader palettes, older APIs, RTL/large fonts and accessibility remain unverified. Wave C remains partial.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -865,6 +873,7 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-09 | Continued Wave C with FTP profile management and add/edit dialogs plus the sidebar pin popup | Scope and validation recorded in §8.53; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with FTP and remote-file rename prompts using shared outlined fields and dialog-context content | Scope and validation recorded in §8.52; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with bookmark shortcut creation and icon/image/color dialogs | Scope and validation recorded in §8.51; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with FileOpener font-preview and shell-script dialogs' shared controls and builder-context content | Scope and validation recorded in §8.50; Wave C remains partial |
