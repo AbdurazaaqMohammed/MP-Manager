@@ -32,6 +32,8 @@ import com.reandroid.arsc.model.ResourceEntry;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 
 public final class ArscQuerier {
@@ -210,14 +212,21 @@ public final class ArscQuerier {
                 .setNegativeButton(activity.getString(R.string.querier_close), null)
                 .setPositiveButton(activity.getString(R.string.querier_query), null)
                 .create();
+        SearchHistoryDropdown.attach(inputBox, input, SearchHistoryHelper.KEY_ARSC_QUERIER, activity, dialog);
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
+                if (!q.trim().isEmpty()) {
+                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                }
                 dialog.dismiss();
                 activity.querierStringSearch(q);
             });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
+                if (!q.trim().isEmpty()) {
+                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                }
                 result.setText(runQuery(activity, q));
             });
         });

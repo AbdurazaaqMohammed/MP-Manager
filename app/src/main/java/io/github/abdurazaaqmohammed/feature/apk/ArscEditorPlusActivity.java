@@ -511,30 +511,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
         boolean textType = isTextSearchType(SEARCH_TYPES[typePos], SEARCH_TYPES);
         cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
         cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
-        historyBtn.setOnClickListener(v -> {
-            List<SearchHistoryHelper.Item> hist = SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_ARSC_PLUS);
-            if (hist.isEmpty()) {
-                Extensions.showMessage(this, "No history");
-                return;
-            }
-            SearchHistoryDropdown.show(this, etFind, hist, new SearchHistoryDropdown.Listener() {
-                @Override
-                public void onSelect(String query) {
-                    etFind.setText(query);
-                    etFind.setSelection(query.length());
-                }
-                @Override
-                public void onChanged(List<SearchHistoryHelper.Item> items) {
-                    SearchHistoryHelper.save(ArscEditorPlusActivity.this, SearchHistoryHelper.KEY_ARSC_PLUS, items);
-                }
-            });
-        });
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.search_resources)
                 .setView(dialogView)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null)
                 .create();
+        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
+                this, etFind, etFind, SearchHistoryHelper.KEY_ARSC_PLUS, this, dialog));
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         dialog.show();
@@ -710,6 +694,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 })
                 .setPositiveButton(R.string.apply, null)
                 .create();
+        SearchHistoryDropdown.attach(box, input, SearchHistoryHelper.KEY_ARSC_STRINGS_FILTER, this, dialog);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String q = input.getText() == null ? "" : input.getText().toString();
@@ -727,6 +712,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
             stringsExact = cbExact.isChecked();
             saveStringsFilter();
             refreshStrings();
+            if (!q.trim().isEmpty()) {
+                SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_ARSC_STRINGS_FILTER, q);
+            }
             dialog.dismiss();
         });
     }
@@ -774,6 +762,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.replace, null)
                 .create();
+        SearchHistoryDropdown.attach(findBox, findInput, SearchHistoryHelper.KEY_ARSC_STRINGS_FILTER, this, dialog);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = findInput.getText() == null ? "" : findInput.getText().toString();
@@ -798,6 +787,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     .putBoolean("arsc_strings_replace_regex", rx)
                     .putBoolean("arsc_strings_replace_exact", ex)
                     .apply();
+            if (!find.trim().isEmpty()) {
+                SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_ARSC_STRINGS_FILTER, find);
+            }
             stageStringsReplace(find, repl, mc, rx, ex);
             dialog.dismiss();
         });
@@ -1766,6 +1758,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
     void openSearchWith(String query, String path) {
         lastSearchQuery = query == null ? "" : query;
         lastSearchPath = path == null ? "" : path;
+        if (!lastSearchQuery.trim().isEmpty()) {
+            SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_ARSC_PLUS, lastSearchQuery);
+        }
         selectPage(2);
         runSearch();
     }
@@ -1774,6 +1769,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
         lastSearchQuery = query == null ? "" : query;
         lastSearchType = getString(R.string.string);
         lastSearchPath = "";
+        if (!lastSearchQuery.trim().isEmpty()) {
+            SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_ARSC_PLUS, lastSearchQuery);
+        }
         selectPage(2);
         runSearch();
     }

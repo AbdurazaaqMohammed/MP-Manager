@@ -79,6 +79,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.adapter.StringAdapter;
@@ -1739,7 +1740,6 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void showFilterDialog() {
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
-        List<SearchHistoryHelper.Item> history = SearchHistoryHelper.load(this, FILTER_HISTORY_KEY);
         String lastSpecJson = prefs.getString(PREF_LAST_FILTER, null);
 
         StringAdapter.FilterSpec activeSpec = adapter.getCurrentSpec();
@@ -1763,16 +1763,10 @@ public class TranslationModeActivity extends BaseActivity {
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        // Query with search-history dropdown, auto-filled with the last query.
+        // Query with unified search-history dropdown, auto-filled with the last query.
         TextInputLayout queryLayout = UiFields.box(this, getString(R.string.translation_filter_query));
-        final MaterialAutoCompleteTextView queryView = new MaterialAutoCompleteTextView(queryLayout.getContext());
-        UiFields.ensureInputPadding(queryView);
-        queryView.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_dropdown_item_1line,
-                history.stream().map(i -> i.query).toArray(String[]::new)));
+        final EditText queryView = UiFields.field(queryLayout, InputType.TYPE_CLASS_TEXT);
         queryView.setText(last != null ? last.query : "");
-        queryLayout.addView(queryView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(queryLayout);
 
         // Scope dropdown: all / translated / untranslated.
@@ -1836,6 +1830,7 @@ public class TranslationModeActivity extends BaseActivity {
                     prefs.edit().remove(PREF_LAST_FILTER).apply();
                 })
                 .create();
+        SearchHistoryDropdown.attach(queryLayout, queryView, FILTER_HISTORY_KEY, this, dialog);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String rawQuery = String.valueOf(queryView.getText());
@@ -1858,14 +1853,9 @@ public class TranslationModeActivity extends BaseActivity {
             spec.exact = exactBox.isChecked();
             spec.active = !spec.query.isEmpty() || spec.status != 0;
             adapter.applyFilter(spec);
-            // history: dedupe, most recent first
-            List<SearchHistoryHelper.Item> updated = new ArrayList<>();
-            String query = spec.query.trim();
-            if (!query.isEmpty()) updated.add(new SearchHistoryHelper.Item(query, false));
-            for (SearchHistoryHelper.Item item : history) {
-                if (!item.query.equals(query)) updated.add(item);
+            if (!spec.query.trim().isEmpty()) {
+                SearchHistoryHelper.push(this, FILTER_HISTORY_KEY, spec.query);
             }
-            SearchHistoryHelper.save(this, FILTER_HISTORY_KEY, updated);
             // persist the whole spec for next-time autofill
             try {
                 JSONObject json = new JSONObject();

@@ -507,26 +507,6 @@ public class SearchFragment extends Fragment {
         cbUseExcludeList.setChecked(lastUseExcludeList);
 
         tvExcludeList.setOnClickListener(v -> showExcludeListDialog());
-        historyBtn.setOnClickListener(v -> {
-            List<SearchHistoryHelper.Item> hist =
-                    SearchHistoryHelper.load(requireContext(), SearchHistoryHelper.KEY_DEX);
-            if (hist.isEmpty()) {
-                Extensions.showMessage(requireActivity(), "No history");
-                return;
-            }
-            SearchHistoryDropdown.show(requireContext(), etFind, hist,
-                    new SearchHistoryDropdown.Listener() {
-                        @Override
-                        public void onSelect(String query) {
-                            etFind.setText(query);
-                            etFind.setSelection(query.length());
-                        }
-                        @Override
-                        public void onChanged(List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(requireContext(), SearchHistoryHelper.KEY_DEX, items);
-                        }
-                    });
-        });
 
         String[] searchTypes = {"Smali", "Class name", "Field name", "Method name", "String", "Integer"};
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, searchTypes);
@@ -576,6 +556,8 @@ public class SearchFragment extends Fragment {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
+                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), dialog));
 
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
@@ -661,26 +643,6 @@ public class SearchFragment extends Fragment {
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
         cbExactlyMatch.setChecked(lastExactlyMatch);
-        historyBtn.setOnClickListener(v -> {
-            List<SearchHistoryHelper.Item> hist =
-                    SearchHistoryHelper.load(requireContext(), SearchHistoryHelper.KEY_DEX);
-            if (hist.isEmpty()) {
-                Extensions.showMessage(requireActivity(), "No history");
-                return;
-            }
-            SearchHistoryDropdown.show(requireContext(), etFind, hist,
-                    new SearchHistoryDropdown.Listener() {
-                        @Override
-                        public void onSelect(String query) {
-                            etFind.setText(query);
-                            etFind.setSelection(query.length());
-                        }
-                        @Override
-                        public void onChanged(List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(requireContext(), SearchHistoryHelper.KEY_DEX, items);
-                        }
-                    });
-        });
 
         String[] replaceTypes = {"Smali", "String"};
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, replaceTypes);
@@ -712,6 +674,8 @@ public class SearchFragment extends Fragment {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
+                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), replaceDialog));
         KeyboardUtil.focusOnShow(replaceDialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         replaceDialog.show();

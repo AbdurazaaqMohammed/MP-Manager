@@ -3002,28 +3002,6 @@ public class DexEditorActivity extends BaseActivity {
         container.setPadding(pad, pad, pad, pad);
         container.setLayoutParams(params);
         TextInputLayout filterBox = UiFields.wrap(this, editText, null, 0);
-        filterBox.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
-        filterBox.setEndIconDrawable(R.drawable.baseline_arrow_drop_down_24);
-        filterBox.setEndIconContentDescription(R.string.history);
-        filterBox.setEndIconOnClickListener(v -> {
-            var history = SearchHistoryHelper.load(this,
-                    SearchHistoryHelper.KEY_DEX_STRINGS_FILTER);
-            if (history.isEmpty()) {
-                Extensions.showMessage(this, R.string.history_empty);
-                return;
-            }
-            SearchHistoryDropdown.show(this, filterBox, history,
-                    new SearchHistoryDropdown.Listener() {
-                        @Override public void onSelect(String query) {
-                            editText.setText(query);
-                            editText.setSelection(editText.length());
-                        }
-                        @Override public void onChanged(List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(DexEditorActivity.this,
-                                    SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, items);
-                        }
-                    });
-        });
         container.addView(filterBox);
 
         // Match case / regex / exactly match, like the other search dialogs of the app.
@@ -3055,6 +3033,7 @@ public class DexEditorActivity extends BaseActivity {
                 .setNegativeButton(R.string.clear, (d, w) -> adapter.setFilter(null))
                 .setNeutralButton(android.R.string.cancel, null)
                 .create();
+        SearchHistoryDropdown.attach(filterBox, editText, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, this, filterDialog);
         KeyboardUtil.focusOnShow(filterDialog, editText, false);
         filterDialog.show();
         DialogUtil.keepButtonsHorizontal(filterDialog);
@@ -3103,7 +3082,8 @@ public class DexEditorActivity extends BaseActivity {
         swMatchCase.setChecked(getSharedPreferences("search_prefs", MODE_PRIVATE)
                 .getBoolean("strings_replace_all_match_case", true));
 
-        container.addView(UiFields.wrap(this, etFind, null, 0));
+        TextInputLayout findBox = UiFields.wrap(this, etFind, null, 0);
+        container.addView(findBox);
         container.addView(UiFields.wrap(this, etReplace, null, 0));
         container.addView(swMatchCase);
 
@@ -3117,10 +3097,14 @@ public class DexEditorActivity extends BaseActivity {
                     getSharedPreferences("search_prefs", MODE_PRIVATE).edit()
                             .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
                             .apply();
+                    if (!find.trim().isEmpty()) {
+                        SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, find);
+                    }
                     new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        SearchHistoryDropdown.attach(findBox, etFind, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, this, replaceAllDialog);
         KeyboardUtil.focusOnShow(replaceAllDialog, etFind, false);
         replaceAllDialog.show();
     }

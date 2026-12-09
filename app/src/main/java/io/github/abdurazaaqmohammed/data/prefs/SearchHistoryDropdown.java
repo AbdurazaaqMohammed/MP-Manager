@@ -4,6 +4,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 
 
+import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -14,16 +16,23 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.TextInputLayout;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public final class SearchHistoryDropdown {
 
@@ -33,6 +42,46 @@ public final class SearchHistoryDropdown {
     public interface Listener {
         void onSelect(String query);
         void onChanged(List<SearchHistoryHelper.Item> items);
+    }
+
+    public static void attach(TextInputLayout box, EditText input, String historyKey,
+                              @Nullable Activity activity, @Nullable Dialog messageDialog) {
+        if (box == null || input == null) return;
+        box.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
+        box.setEndIconDrawable(R.drawable.baseline_arrow_drop_down_24);
+        box.setEndIconContentDescription(R.string.history);
+        box.setEndIconOnClickListener(v -> showForInput(
+                box.getContext(), box, input, historyKey, activity, messageDialog));
+    }
+
+    public static void showForInput(Context context, View anchor, EditText input, String historyKey,
+                                    @Nullable Activity activity, @Nullable Dialog messageDialog) {
+        if (context == null || anchor == null || input == null) return;
+        List<SearchHistoryHelper.Item> hist = SearchHistoryHelper.load(context, historyKey);
+        if (hist.isEmpty()) {
+            if (messageDialog != null) {
+                Extensions.showMessage(messageDialog, R.string.history_empty);
+            } else if (activity != null) {
+                Extensions.showMessage(activity, R.string.history_empty);
+            } else if (context instanceof Activity) {
+                Extensions.showMessage((Activity) context, R.string.history_empty);
+            }
+            return;
+        }
+        show(context, anchor, hist, new Listener() {
+            @Override
+            public void onSelect(String query) {
+                String text = query == null ? "" : query;
+                input.setText(text);
+                int len = input.getText() != null ? input.getText().length() : 0;
+                input.setSelection(len);
+            }
+
+            @Override
+            public void onChanged(List<SearchHistoryHelper.Item> items) {
+                SearchHistoryHelper.save(context, historyKey, items);
+            }
+        });
     }
 
     public static void show(Context context, View anchor, List<SearchHistoryHelper.Item> items, Listener listener) {
@@ -62,10 +111,14 @@ public final class SearchHistoryDropdown {
                 List<SearchHistoryHelper.Item> rest = new ArrayList<>();
                 for (int i = 0; i < adapter.getCount(); i++) {
                     SearchHistoryHelper.Item x = adapter.getItem(i);
+                    if (x == it) continue;
                     if (x.pinned) pinned.add(x);
                     else rest.add(x);
                 }
-                List<SearchHistoryHelper.Item> all = new ArrayList<>(pinned);
+                if (it.pinned) pinned.add(0, it);
+                else rest.add(0, it);
+                List<SearchHistoryHelper.Item> all = new ArrayList<>(pinned.size() + rest.size());
+                all.addAll(pinned);
                 all.addAll(rest);
                 adapter.setItems(all);
                 if (listener != null) listener.onChanged(all);
@@ -165,11 +218,20 @@ public final class SearchHistoryDropdown {
                 Haptics.perform(v, Haptics.Event.ACTION);
                 if (onDelete != null) onDelete.onDelete(it.query);
             });
-            if(it.pinned) {
+            if (it.pinned) {
                 ImageView pin = new ImageView(context);
                 pin.setImageResource(R.drawable.keep_24px);
                 pin.setContentDescription(context.getString(R.string.pinned_history_item));
-                row.addView(pin, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                try {
+                    int pinColor = MaterialColors.getColor(context,
+                            com.google.android.material.R.attr.colorPrimary, 0xFF2196F3);
+                    pin.setImageTintList(ColorStateList.valueOf(pinColor));
+                } catch (Exception ignored) {
+                }
+                LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                pp.setMarginEnd(pad / 2);
+                row.addView(pin, pp);
             }
             row.addView(text, tp);
             row.addView(del, dp);

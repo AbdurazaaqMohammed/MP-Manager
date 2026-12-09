@@ -36,6 +36,8 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -58,6 +60,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.eclipse.tm4e.core.registry.IGrammarSource;
 import org.eclipse.tm4e.core.registry.IThemeSource;
@@ -243,6 +246,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private LinearLayout searchPanel, replacePanel, linearHeader;
     private SymbolDrawerView symbolInputView;
     private SoraSymbolActionHost symbolActionHost;
+    private TextInputLayout searchInputLayout;
     private EditText searchInput, replaceInput;
     private View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch;
     private MaterialButton btnReplaceAll;
@@ -486,6 +490,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         symbolInputView = view.findViewById(R.id.symbol_input_view);
         searchPanel = view.findViewById(R.id.search_panel);
         replacePanel = view.findViewById(R.id.replace_panel);
+        searchInputLayout = view.findViewById(R.id.search_input_layout);
         searchInput = view.findViewById(R.id.search_input);
         replaceInput = view.findViewById(R.id.replace_input);
         btnSearchPrev = view.findViewById(R.id.btn_search_prev);
@@ -629,6 +634,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void setupSearchListeners() {
+        SearchHistoryDropdown.attach(searchInputLayout, searchInput, SearchHistoryHelper.KEY_EDITOR_SEARCH, getActivity(), null);
         btnSearchPrev.setOnClickListener(v -> goToMatch(false));
         btnSearchNext.setOnClickListener(v -> goToMatch(true));
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -1512,6 +1518,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             lastSearchQuery = query;
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
+            if (!query.trim().isEmpty() && getContext() != null) {
+                SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, query);
+            }
             searcher.search(query, new EditorSearcher.SearchOptions(type, ignoreCase));
             jumpWhenReady(searcher, 0, next);
         } catch (Exception e) {
@@ -1608,6 +1617,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 lastSearchQuery = queryStr;
                 lastSearchType = type;
                 lastIgnoreCase = ignoreCase;
+                if (!queryStr.trim().isEmpty() && getContext() != null) {
+                    SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, queryStr);
+                }
                 searcher.search(queryStr, new EditorSearcher.SearchOptions(type, ignoreCase));
                 editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
                 return;
