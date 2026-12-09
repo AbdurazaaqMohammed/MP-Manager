@@ -2679,6 +2679,11 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="sqlite_tools_need_table">Choose a table first</string>
     <string name="sqlite_schema_title">Database schema</string>
     <string name="sqlite_schema_empty">No objects to show</string>
+    <string name="sqlite_schema_tables">Tables</string>
+    <string name="sqlite_schema_views">Views</string>
+    <string name="sqlite_schema_indexes">Indexes</string>
+    <string name="sqlite_schema_triggers">Triggers</string>
+    <string name="sqlite_schema_group_empty">No %1$s in this database</string>
     <string name="sqlite_query_title">SQL console</string>
     <string name="sqlite_query_hint">SELECT * FROM table_name LIMIT 100;</string>
     <string name="sqlite_run">Run</string>

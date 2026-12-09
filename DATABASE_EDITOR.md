@@ -82,6 +82,12 @@ CSV/JSON/SQL export, transactional CSV import, and restore points:
   or byte cap.
 - Table tools add a full `PRAGMA integrity_check` plus `PRAGMA
   foreign_key_check` and a restore-point picker.
+- The Schema action opens a tabbed object browser (Tables / Views / Indexes /
+  Triggers) with per-field details and the `CREATE` statement, matching the
+  table workspace's tab pattern instead of one long mixed list.
+- On narrow screens (under 400 dp) the table picker moves to its own row and
+  Save collapses to its icon, so the toolbar and pager stay reachable at
+  360×640 dp.
 
 Key-value stores cap a full scan at 200,000 keys so a huge store cannot stall
 the UI; paging and prefix filtering still work past that point.
