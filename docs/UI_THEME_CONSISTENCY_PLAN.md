@@ -2,7 +2,7 @@
 
 **Status:** shared control/gallery milestone implemented; **Wave A continued with ThemeDialogs, gallery matrix/IME/accessibility review, shared popup/feedback and ArchivePasswordPrompt adoption; Phase 3 adds form/list references; gallery gate accepted; Wave B includes EditorSettingsActivity chrome/outlined search, MainSettingsActivity shared chrome and Dex SettingsActivity shared chrome/restored-fragment reuse; activity-monitor integration is blocked; Wave C includes SplitDialog's split/merge controls, CommandHelper's profile dropdowns/dialog controls and profile manager/add/edit/help/delete controls, EntryDialogs rename/restore/compress fields and themed delete/move checkbox content, BookmarksController add-group/height/edit/move/delete and add/batch copy-move target dialogs, FileSearchController find-in-files controls and regular/ZIP/content search-results filters, SidebarController pin-label dialog, CopyConflictDialog shared controls, sort and hidden-files dialog controls, multi-rename dialog context/actions, and ChecksumDialogs' outlined hash-verification field (2026-12-08); remaining settings screens, preference rows and file dialogs remain pending**. The continuations add repeatable gallery coverage and repair issues found through device execution. Preference keys, storage formats and theme policy remain intact; CommandHelper also refreshes previews and clamps indices after profile management. See §8.4–8.42 for validation and scope; TalkBack speech/gesture review and remaining screen migrations remain separate work.
 
-Latest Wave C continuation: FileOpener's font-preview and shell-script dialogs adopt shared controls and builder-context content (§8.50), following the file-properties rename dialog (§8.49), owner chooser and MIME details dialogs (§8.48), symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
+Latest Wave C continuation: BookmarkShortcutDialog's creation, icon, image-source and color dialogs adopt shared dialog construction, responsive actions and themed controls (§8.51), following FileOpener's font-preview and shell-script dialogs (§8.50), the file-properties rename dialog (§8.49), owner chooser and MIME details dialogs (§8.48), symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
 
 ### First milestone boundary
 
@@ -833,6 +833,14 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 17s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-fileopener-dialogs-compile.log`. Javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0). No tests were added or executed.
 - Scope limits: no focused instrumentation fixture exists for these dialogs, and no test is added for this presentation slice. Device rendering, preview/IME interaction, shell action flows, broader palettes, older APIs, RTL/large-font and accessibility review remain pending; Wave C remains partial.
 
+### 8.51 Bookmark shortcut dialogs shared theme (2026-12-08)
+
+- Scope: `BookmarkShortcutDialog` adopts shared dialog construction and responsive actions for shortcut creation, icon selection, image-source selection and color selection. Mode choices use Material radio controls; the background toggle uses the shared switch factory. Supporting text and icon labels use the applied theme and app font.
+- Compatibility boundaries: preserve generated mode IDs, initial selection and API eligibility, name validation and the post-show Create listener, dismissal cleanup, icon/image generation handling, preview/reset logic, color-wheel synchronization and shortcut publication callbacks. Preview artwork colors and `FileIconSpec` behavior remain unchanged.
+- Source review: changes are confined to dialog/control construction, typography and responsive action setup. The Create listener is still installed after showing the dialog, and the existing dismissal listener still invalidates image work and shuts down its executor. Shortcut, image, reset and color callbacks remain unchanged. No preference, storage or file-operation contracts change.
+- **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 10s`). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-bookmark-shortcut-compile.log`. Javac deprecated-API notes and Gradle deprecation warnings were emitted. `git diff --check` passed (exit 0). No tests were added or executed.
+- Scope limits: no focused shortcut-dialog instrumentation fixture exists, and no test is added for this presentation slice. Device rendering, launcher publication, image-picker flows, broader palettes, older APIs, RTL/large-font and accessibility review remain pending; Wave C remains partial.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -850,6 +858,7 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-08 | Continued Wave C with bookmark shortcut creation and icon/image/color dialogs | Scope and validation recorded in §8.51; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with FileOpener font-preview and shell-script dialogs' shared controls and builder-context content | Scope and validation recorded in §8.50; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with the file-properties rename dialog's shared outlined field and builder-context content | Scope and validation recorded in §8.49; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with the file-properties owner chooser and MIME details dialogs | Scope and validation recorded in §8.48; Wave C remains partial |
