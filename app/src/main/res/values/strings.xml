@@ -2559,6 +2559,8 @@ The stub application is replaced with the real one found in the dump and all inj
 
     <!-- SQLite Database Viewer & Editor -->
     <string name="sqlite_viewer">SQLite database editor</string>
+    <string name="sqlite_cipher_title">Encrypted database support</string>
+    <string name="sqlite_cipher_retry">Retry</string>
     <string name="tool_sqlite_subtitle">Browse app databases in /data and edit them in place</string>
     <string name="sqlite_saved_to_original">Database saved back to its original location</string>
     <string name="sqlite_save_failed">Could not save database: %1$s</string>

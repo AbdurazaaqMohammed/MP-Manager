@@ -99,8 +99,8 @@ public class SqliteQueryActivity extends BaseActivity {
 
         dbExecutor.execute(() -> {
             try {
-                SqliteEditor opened = new SqliteEditor(dbFile,
-                        getIntent().getStringExtra(EXTRA_PASSPHRASE));
+                SqliteEditor opened = new SqliteEditor(SqliteQueryActivity.this, dbFile,
+                        getIntent().getStringExtra(EXTRA_PASSPHRASE), null);
                 opened.open();
                 editor = opened;
                 AppExecutors.runOnUiIfAlive(this, () -> setBusy(false));

@@ -777,8 +777,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     });
                     return;
                 }
-                SqliteEditor opened = new SqliteEditor(workingFile, plain ? null : passphrase);
+                SqliteEditor opened = new SqliteEditor(this, workingFile,
+                        plain ? null : passphrase, dependencyProgress());
                 opened.open();
+                hideDependencyProgress();
                 List<TableInfo> loaded;
                 try {
                     loaded = opened.loadTables();
@@ -791,9 +793,13 @@ public class SqliteViewerActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
             } catch (Exception e) {
                 String message = messageOf(e);
+                final boolean dependency = causeOf(e) instanceof SqlCipherLibraries.UnavailableException;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    if (passphrase != null) {
+                    hideDependencyProgress();
+                    if (dependency) {
+                        showDependencyFailure((SqlCipherLibraries.UnavailableException) causeOf(e));
+                    } else if (passphrase != null) {
                         showOpenFailure(message);
                     } else {
                         new MaterialAlertDialogBuilder(this)
@@ -843,6 +849,99 @@ public class SqliteViewerActivity extends BaseActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
                 .show();
+    }
+
+    private void showDependencyFailure(SqlCipherLibraries.UnavailableException failure) {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_cipher_title)
+                .setMessage(messageOf(failure))
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
+        if (failure.retryable()) {
+            builder.setPositiveButton(R.string.sqlite_cipher_retry, (d, w) -> openDatabase());
+        } else {
+            builder.setPositiveButton(android.R.string.ok, (d, w) -> finish());
+        }
+        builder.show();
+    }
+
+    private static Throwable causeOf(Throwable throwable) {
+        Throwable current = throwable;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof SqlCipherLibraries.UnavailableException) return current;
+            current = current.getCause();
+        }
+        return throwable;
+    }
+
+    // --------------------------------------------------- dependency provisioning
+
+    private AlertDialog dependencyDialog;
+    private ProgressBar dependencyBar;
+    private TextView dependencyLabel;
+    private String dependencyStatus;
+
+    /**
+     * Progress sink for the SQLCipher download. Callbacks arrive on the
+     * database worker thread; the dialog is created and updated on the UI one.
+     */
+    private SqlCipherLibraries.Progress dependencyProgress() {
+        return new SqlCipherLibraries.Progress() {
+            @Override
+            public void onStatus(String status) {
+                dependencyStatus = status;
+                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
+                        () -> showDependencyProgress(status, 0, 0));
+            }
+
+            @Override
+            public void onProgress(long bytes, long total) {
+                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
+                        () -> showDependencyProgress(dependencyStatus, bytes, total));
+            }
+        };
+    }
+
+    private void showDependencyProgress(String status, long bytes, long total) {
+        if (isFinishing() || isDestroyed()) return;
+        if (dependencyDialog == null) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(24);
+            box.setPadding(pad, dp(8), pad, 0);
+            dependencyLabel = new TextView(this);
+            dependencyLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            box.addView(dependencyLabel, matchWrap());
+            dependencyBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            dependencyBar.setIndeterminate(true);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            barParams.topMargin = dp(16);
+            box.addView(dependencyBar, barParams);
+            dependencyDialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.sqlite_cipher_title)
+                    .setView(box)
+                    .setCancelable(false)
+                    .show();
+        }
+        if (dependencyLabel != null && status != null) dependencyLabel.setText(status);
+        if (dependencyBar != null) {
+            if (total > 0) {
+                dependencyBar.setIndeterminate(false);
+                dependencyBar.setMax((int) Math.min(Integer.MAX_VALUE, total));
+                dependencyBar.setProgress((int) Math.min(Integer.MAX_VALUE, bytes));
+            } else {
+                dependencyBar.setIndeterminate(true);
+            }
+        }
+    }
+
+    private void hideDependencyProgress() {
+        if (dependencyDialog != null) {
+            dependencyDialog.dismiss();
+            dependencyDialog = null;
+            dependencyBar = null;
+            dependencyLabel = null;
+        }
     }
 
     private File prepareWorkingCopy(File source) throws IOException {
@@ -2273,7 +2372,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 failure = messageOf(e);
             }
             try {
-                SqliteEditor reopened = new SqliteEditor(workingFile, passphrase);
+                SqliteEditor reopened = new SqliteEditor(this, workingFile, passphrase, null);
                 reopened.open();
                 // Prove the staged bytes still open and pass the integrity
                 // check before calling the save complete.
@@ -2528,6 +2627,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        hideDependencyProgress();
         mainHandler.removeCallbacksAndMessages(null);
         final SqliteEditor active = editor;
         editor = null;

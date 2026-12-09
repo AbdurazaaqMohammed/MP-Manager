@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
+import android.content.Context;
 import android.database.Cursor;
 
 import androidx.annotation.Nullable;
@@ -32,21 +33,36 @@ public final class SqliteEditor implements Closeable {
 
     private final File file;
     private final String passphrase;
+    private final Context context;
+    private final SqlCipherLibraries.Progress progress;
     private SqliteSession db;
     private boolean readOnly;
     private boolean writeAheadLog;
 
     public SqliteEditor(File file) {
-        this(file, null);
+        this(null, file, null, null);
     }
 
     /**
      * @param passphrase SQLCipher key, or {@code null} for a plain database.
      */
     public SqliteEditor(File file, @Nullable String passphrase) {
+        this(null, file, passphrase, null);
+    }
+
+    /**
+     * @param context    application context used to provision SQLCipher; only
+     *                   required when {@code passphrase} is not empty
+     * @param passphrase SQLCipher key, or {@code null} for a plain database
+     * @param progress   optional SQLCipher download status sink
+     */
+    public SqliteEditor(@Nullable Context context, File file, @Nullable String passphrase,
+                        @Nullable SqlCipherLibraries.Progress progress) {
         if (file == null) throw new IllegalArgumentException("file == null");
+        this.context = context == null ? null : context.getApplicationContext();
         this.file = file;
         this.passphrase = passphrase;
+        this.progress = progress;
     }
 
     public File file() {
@@ -67,9 +83,14 @@ public final class SqliteEditor implements Closeable {
 
     /** Opens read-write when possible and falls back to a read-only inspection. */
     public void open() {
-        db = passphrase == null || passphrase.isEmpty()
-                ? AndroidSqliteSession.open(file)
-                : CipherSqliteSession.open(file, passphrase);
+        if (passphrase == null || passphrase.isEmpty()) {
+            db = AndroidSqliteSession.open(file);
+        } else {
+            if (context == null) {
+                throw new IllegalStateException("SQLCipher requires an application context");
+            }
+            db = CipherSqliteSession.open(context, file, passphrase, progress);
+        }
         readOnly = db.isReadOnly();
         writeAheadLog = "wal".equalsIgnoreCase(journalMode());
     }

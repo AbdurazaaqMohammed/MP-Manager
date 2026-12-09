@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
+import android.content.Context;
 import android.database.Cursor;
 
 import net.zetetic.database.sqlcipher.SQLiteDatabase;
@@ -8,13 +9,12 @@ import net.zetetic.database.sqlcipher.SQLiteStatement;
 import java.io.File;
 
 /**
- * SQLCipher session. The library ships its own SQLite build, so it is loaded
- * explicitly before the first open; the returned cursors are still the
+ * SQLCipher session. The native library is not packaged in the APK; it is
+ * provisioned on first use by {@link SqlCipherLibraries}, which downloads,
+ * verifies and caches the pinned build. The returned cursors are still the
  * platform android.database.Cursor type.
  */
 public final class CipherSqliteSession implements SqliteSession {
-
-    private static boolean loaded;
 
     private final SQLiteDatabase db;
 
@@ -22,11 +22,12 @@ public final class CipherSqliteSession implements SqliteSession {
         this.db = db;
     }
 
-    public static SqliteSession open(File file, String key) {
+    public static SqliteSession open(Context context, File file, String key,
+                                     SqlCipherLibraries.Progress progress) {
         if (key == null || key.isEmpty()) {
             throw new IllegalArgumentException("A passphrase is required for this database");
         }
-        loadLibrary();
+        SqlCipherLibraries.ensureLoaded(context, progress);
         try {
             return new CipherSqliteSession(SQLiteDatabase.openDatabase(
                     file.getPath(), key, null, SQLiteDatabase.OPEN_READWRITE, null));
@@ -34,12 +35,6 @@ public final class CipherSqliteSession implements SqliteSession {
             return new CipherSqliteSession(SQLiteDatabase.openDatabase(
                     file.getPath(), key, null, SQLiteDatabase.OPEN_READONLY, null));
         }
-    }
-
-    private static synchronized void loadLibrary() {
-        if (loaded) return;
-        System.loadLibrary("sqlcipher");
-        loaded = true;
     }
 
     @Override

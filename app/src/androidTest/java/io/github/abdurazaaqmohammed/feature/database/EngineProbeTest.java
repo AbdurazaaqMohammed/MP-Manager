@@ -132,7 +132,8 @@ public class EngineProbeTest {
 
     @Test
     public void sqlCipherCreatesReopensAndRejectsWrongKey() throws Exception {
-        System.loadLibrary("sqlcipher");
+        io.github.abdurazaaqmohammed.feature.sqlite.SqlCipherLibraries
+                .ensureLoaded(context, null);
         File file = new File(root, "cipher.db");
         try (net.zetetic.database.sqlcipher.SQLiteDatabase db =
                      net.zetetic.database.sqlcipher.SQLiteDatabase.openOrCreateDatabase(
@@ -166,7 +167,8 @@ public class EngineProbeTest {
 
     @Test
     public void plainSqliteIsRejectedBySqlCipher() throws Exception {
-        System.loadLibrary("sqlcipher");
+        io.github.abdurazaaqmohammed.feature.sqlite.SqlCipherLibraries
+                .ensureLoaded(context, null);
         File file = new File(root, "plain.db");
         try (android.database.sqlite.SQLiteDatabase db =
                      android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)) {

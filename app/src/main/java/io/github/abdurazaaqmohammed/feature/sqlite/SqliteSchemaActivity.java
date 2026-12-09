@@ -201,7 +201,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             final List<Entry> loaded = new ArrayList<>();
             String failure = null;
-            SqliteEditor active = new SqliteEditor(new File(path), key);
+            SqliteEditor active = new SqliteEditor(this, new File(path), key, null);
             try {
                 active.open();
                 for (SchemaObject object : active.loadSchemaObjects()) {
