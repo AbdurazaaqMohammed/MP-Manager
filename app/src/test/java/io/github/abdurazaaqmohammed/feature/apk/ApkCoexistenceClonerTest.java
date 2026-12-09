@@ -13,6 +13,62 @@ import static org.junit.Assert.assertTrue;
 
 public class ApkCoexistenceClonerTest {
 
+    /**
+     * Regression for the #152 review finding: the previous check used Java
+     * identifier rules, so the non-ASCII, {@code $}, and leading-{@code _}
+     * names below were accepted even though Android packaging rejects them.
+     * Segments must be ASCII {@code [A-Za-z][A-Za-z0-9_]*}.
+     */
+    @Test
+    public void rejectsJavaIdentifierSegmentsAndroidPackagingRejects() {
+        String[] invalid = {
+                // Non-ASCII letters/digits admitted by Character.isJavaIdentifier*.
+                "com.ex\u00e4mple.app",
+                "\u03b1com.example.app",
+                "com.example.\u4e2d\u6587app",
+                "com.example.clone\uFF11",
+                // '$' is a Java identifier start/part, but not an Android package char.
+                "$com.example.app",
+                "com.$example.app",
+                "com.example.$clone",
+                "com.example.clone$1",
+                // '_' may follow a letter, but may not start a segment.
+                "_com.example.app",
+                "com._example.app",
+                "com.example._clone",
+                // Structural/punctuation guards retained from the previous check.
+                "invalid",
+                "com..example",
+                ".com.example",
+                "com.example.",
+                "com.1example.app",
+                "com.example.my-app",
+                "com.example.my app",
+        };
+        for (String pkg : invalid) {
+            assertFalse("should reject package name: " + pkg,
+                    ApkCoexistenceCloner.isValidPackageName(pkg));
+        }
+        assertFalse(ApkCoexistenceCloner.isValidPackageName(null));
+        assertFalse(ApkCoexistenceCloner.isValidPackageName(""));
+    }
+
+    @Test
+    public void acceptsAsciiPackageNamesPreviouslyConsideredValid() {
+        String[] valid = {
+                "com.example.clone1",
+                "com.orig.app.clone",
+                "com.Example.App1",
+                "com.ex_ample.my_app2",
+                "a.b",
+                "com.example.a_b_c9",
+        };
+        for (String pkg : valid) {
+            assertTrue("should accept package name: " + pkg,
+                    ApkCoexistenceCloner.isValidPackageName(pkg));
+        }
+    }
+
     @Test
     public void renamesPackageAuthoritiesPermissionsAndRelativeComponents() {
         assertTrue(ApkCoexistenceCloner.isValidPackageName("com.example.clone1"));

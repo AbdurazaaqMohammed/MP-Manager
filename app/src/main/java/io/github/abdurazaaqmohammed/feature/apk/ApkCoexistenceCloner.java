@@ -206,18 +206,32 @@ public final class ApkCoexistenceCloner {
         return expanded;
     }
 
+    /**
+     * Android packaging accepts an ASCII package name of at least two
+     * {@code [a-zA-Z][a-zA-Z0-9_]*} segments. This is deliberately stricter
+     * than Java identifier rules, which also admit non-ASCII letters/digits,
+     * {@code $}, and a leading {@code _} that aapt2/Android can reject.
+     */
     public static boolean isValidPackageName(@Nullable String pkg) {
         if (pkg == null || pkg.isEmpty() || !pkg.contains(".")) return false;
         String[] segs = pkg.split("\\.", -1);
         for (String seg : segs) {
-            if (seg.isEmpty() || !Character.isJavaIdentifierStart(seg.charAt(0))) {
+            if (seg.isEmpty() || !isAsciiLetter(seg.charAt(0))) {
                 return false;
             }
             for (int i = 1; i < seg.length(); i++) {
                 char c = seg.charAt(i);
-                if (!Character.isJavaIdentifierPart(c)) return false;
+                if (!isAsciiLetter(c) && !isAsciiDigit(c) && c != '_') return false;
             }
         }
         return true;
+    }
+
+    private static boolean isAsciiLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    private static boolean isAsciiDigit(char c) {
+        return c >= '0' && c <= '9';
     }
 }
