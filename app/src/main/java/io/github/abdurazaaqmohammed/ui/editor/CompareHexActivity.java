@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -40,6 +41,7 @@ import io.github.abdurazaaqmohammed.feature.diff.HexDiffEngine;
 import io.github.abdurazaaqmohammed.feature.diff.HexSource;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -437,31 +439,33 @@ public class CompareHexActivity extends BaseActivity {
 
     private void showGotoDialog() {
         if (result == null) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(this);
+        LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
 
-        EditText leftInput = new EditText(this);
+        EditText leftInput = new EditText(dialogContext);
         leftInput.setHint(R.string.hex_diff_offset_left);
         leftInput.setSingleLine(true);
         leftInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText rightInput = new EditText(this);
+        EditText rightInput = new EditText(dialogContext);
         rightInput.setHint(R.string.hex_diff_offset_right);
         rightInput.setSingleLine(true);
         rightInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Shared outlined fields and horizontal dialog buttons, matching the
         // hex editor's goto dialog instead of bare EditTexts.
-        box.addView(UiFields.wrap(this, leftInput, getString(R.string.hex_diff_offset_left), 0));
+        box.addView(UiFields.wrap(dialogContext, leftInput, getString(R.string.hex_diff_offset_left), 0));
         TextInputLayout rightField =
-                UiFields.wrap(this, rightInput, getString(R.string.hex_diff_offset_right), 0);
+                UiFields.wrap(dialogContext, rightInput, getString(R.string.hex_diff_offset_right), 0);
         LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rightParams.topMargin = pad / 2;
         rightField.setLayoutParams(rightParams);
         box.addView(rightField);
 
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.hex_diff_goto)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {

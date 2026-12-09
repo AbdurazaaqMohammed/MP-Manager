@@ -37,6 +37,7 @@ public final class FileMenuOrder {
     public static final String EXTRACT = "extract";
     public static final String CMP_ZIP = "cmp_zip";
     public static final String CMP_ARSC = "cmp_arsc";
+    public static final String CMP_AXML = "cmp_axml";
     public static final String CMP_TEXT = "cmp_text";
     public static final String CMP_HEX = "cmp_hex";
     public static final String CMP_HASH = "cmp_hash";
@@ -61,7 +62,7 @@ public final class FileMenuOrder {
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, SYMLINK, PROPERTIES,
             RESTORE, CMD, CHECK, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
-            CMP_ZIP, CMP_ARSC, CMP_TEXT, CMP_HEX, CMP_HASH, CMP_APK, CMP_DEX,
+            CMP_ZIP, CMP_ARSC, CMP_AXML, CMP_TEXT, CMP_HEX, CMP_HASH, CMP_APK, CMP_DEX,
             BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META
     };
 
@@ -193,6 +194,7 @@ public final class FileMenuOrder {
             case EXTRACT -> context.getString(R.string.extract);
             case CMP_ZIP -> context.getString(R.string.compare_zip);
             case CMP_ARSC -> context.getString(R.string.compare_arsc);
+            case CMP_AXML -> context.getString(R.string.compare_axml);
             case CMP_TEXT -> context.getString(R.string.compare_text);
             case CMP_HEX -> context.getString(R.string.compare_hex);
             case CMP_HASH -> context.getString(R.string.compare_hashes);
