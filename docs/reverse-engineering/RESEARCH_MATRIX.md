@@ -124,6 +124,7 @@ Legend: **Y** = native support, **P** = partial, **—** = not provided.
 
 2. **Disassembly — Capstone via NDK/JNI, with the pure-Java decoder as fallback.**
    - Capstone is the only candidate that is (a) decoder-focused, (b) trivially cross-compiled with the NDK, (c) BSD-3 with a one-file obligation, (d) covers ARM32/ARM64/x86/x86-64 in one dependency.
+   - **Pinned to 5.0.9 stable**, not 6.0.0-Alpha11: stable API, `CS_ARCH_ARM64` naming, and a trimmed build roughly a third of the alpha size per ABI (13.6 MB → 4.6 MB stripped across the four ABIs).
    - The existing `InstructionDecoder` stays for offline unit tests, quick previews, and as a load-failure fallback.
 
 3. **Analysis (functions, blocks, xrefs) — implement in Java on top of the decoders first.**
