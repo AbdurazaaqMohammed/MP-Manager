@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+
 /**
  * Read-only byte alignment for two blobs.
  *
@@ -22,10 +24,16 @@ import java.util.List;
  *
  * <p>Gaps larger than {@link #REFINE_LIMIT} stay as one modified run instead
  * of being materialised, so huge unrelated files never blow up the heap.
+ * Refinement work is charged against one budget shared by the whole
+ * comparison (window scans and match extensions alike), and the chunk index
+ * and anchor list are capped, so very large inputs degrade to coarser runs
+ * instead of consuming unbounded time or memory.
  *
  * <p>The returned runs cover both inputs exactly: run lengths, in order, add
  * up to each source size, and every {@link Run#TYPE_EQUAL} run is guaranteed
- * byte-identical.
+ * byte-identical. Passing a {@link TransferControl} lets the caller pause or
+ * cancel the comparison at block boundaries; cancellation unwinds with
+ * {@code TransferCancelledException} instead of returning a result.
  */
 public final class HexDiffEngine {
 
@@ -46,7 +54,11 @@ public final class HexDiffEngine {
     private static final int REFINE_LIMIT = 256 * 1024;
     private static final int MAX_REFINE_DEPTH = 40;
     private static final int REFINE_BUDGET = 4_000_000;
-    private static final int MAX_CHUNKS = 4_000_000;
+    // Bounds the chunk index heap (offsets + lengths + hash map slots) and
+    // the anchor list to a few megabytes even for multi-gigabyte inputs.
+    // Chunks past the cap simply never become anchors; coverage is unaffected.
+    private static final int MAX_CHUNKS = 1 << 18;
+    private static final int MAX_ANCHORS = 1 << 18;
 
     private static final long FNV_OFFSET = 0xCBF29CE484222325L;
     private static final long FNV_PRIME = 0x100000001B3L;
@@ -154,13 +166,27 @@ public final class HexDiffEngine {
     }
 
     public static Result compare(HexSource left, HexSource right) throws IOException {
+        return compare(left, right, null);
+    }
+
+    /**
+     * Compares with an optional pause/cancel token. The token is checkpointed
+     * at block boundaries of every scan, so a cancelled comparison stops
+     * promptly instead of running to completion.
+     */
+    public static Result compare(HexSource left, HexSource right, TransferControl control) throws IOException {
+        checkpoint(control);
         long leftSize = left.size();
         long rightSize = right.size();
-        long prefix = commonPrefix(left, right, Math.min(leftSize, rightSize));
+        long prefix = commonPrefix(left, right, Math.min(leftSize, rightSize), control);
         long suffixLimit = Math.min(leftSize, rightSize) - prefix;
-        long suffix = commonSuffix(left, leftSize, right, rightSize, suffixLimit);
+        long suffix = commonSuffix(left, leftSize, right, rightSize, suffixLimit, control);
         long leftMidEnd = leftSize - suffix;
         long rightMidEnd = rightSize - suffix;
+
+        // One refinement budget for the whole comparison: resetting it per
+        // gap would let total refinement work grow with the number of gaps.
+        Budget budget = new Budget();
 
         List<Run> runs = new ArrayList<>();
         if (prefix > 0) addEqual(runs, 0, 0, prefix);
@@ -168,31 +194,37 @@ public final class HexDiffEngine {
         long cursorLeft = prefix;
         long cursorRight = prefix;
         if (leftMidEnd > prefix && rightMidEnd > prefix) {
-            List<long[]> anchors = findAnchors(left, right, prefix, leftMidEnd, rightMidEnd);
+            List<long[]> anchors = findAnchors(left, right, prefix, leftMidEnd, rightMidEnd, control);
             for (long[] anchor : anchors) {
+                checkpoint(control);
                 long aOff = anchor[0];
                 long bOff = anchor[1];
                 long length = anchor[2];
-                appendGap(left, right, runs, cursorLeft, aOff, cursorRight, bOff);
+                appendGap(left, right, runs, cursorLeft, aOff, cursorRight, bOff, budget, control);
                 addEqual(runs, aOff, bOff, length);
                 cursorLeft = aOff + length;
                 cursorRight = bOff + length;
             }
         }
-        appendGap(left, right, runs, cursorLeft, leftMidEnd, cursorRight, rightMidEnd);
+        appendGap(left, right, runs, cursorLeft, leftMidEnd, cursorRight, rightMidEnd, budget, control);
         if (suffix > 0) addEqual(runs, leftMidEnd, rightMidEnd, suffix);
 
         return new Result(leftSize, rightSize, runs);
     }
 
+    private static void checkpoint(TransferControl control) {
+        if (control != null) control.checkpoint();
+    }
+
     // ------------------------------------------------------------------ prefix
 
-    private static long commonPrefix(HexSource a, HexSource b, long limit) throws IOException {
+    private static long commonPrefix(HexSource a, HexSource b, long limit, TransferControl control) throws IOException {
         if (limit <= 0) return 0;
         byte[] bufA = new byte[BLOCK];
         byte[] bufB = new byte[BLOCK];
         long position = 0;
         while (position < limit) {
+            checkpoint(control);
             int want = (int) Math.min(BLOCK, limit - position);
             int readA = readFully(a, position, bufA, want);
             int readB = readFully(b, position, bufB, want);
@@ -207,13 +239,14 @@ public final class HexDiffEngine {
         return position;
     }
 
-    private static long commonSuffix(HexSource a, long aSize, HexSource b, long bSize, long limit)
-            throws IOException {
+    private static long commonSuffix(HexSource a, long aSize, HexSource b, long bSize, long limit,
+                                     TransferControl control) throws IOException {
         if (limit <= 0) return 0;
         byte[] bufA = new byte[BLOCK];
         byte[] bufB = new byte[BLOCK];
         long matched = 0;
         while (matched < limit) {
+            checkpoint(control);
             int want = (int) Math.min(BLOCK, limit - matched);
             long aPosition = aSize - matched - want;
             long bPosition = bSize - matched - want;
@@ -272,16 +305,18 @@ public final class HexDiffEngine {
     }
 
     private static List<long[]> findAnchors(HexSource left, HexSource right,
-                                            long from, long leftTo, long rightTo) throws IOException {
+                                            long from, long leftTo, long rightTo,
+                                            TransferControl control) throws IOException {
         final ChunkIndex index = new ChunkIndex();
-        scanChunks(left, from, leftTo, (offset, length, hash) -> {
+        scanChunks(left, from, leftTo, control, (offset, length, hash) -> {
             index.add(hash, offset, length);
             return true;
         });
 
         final List<long[]> anchors = new ArrayList<>();
         final long[] lastEnd = {from};
-        scanChunks(right, from, rightTo, (offset, length, hash) -> {
+        scanChunks(right, from, rightTo, control, (offset, length, hash) -> {
+            if (anchors.size() >= MAX_ANCHORS) return false;
             int match = index.find(hash);
             if (match < 0) return true;
             long aOffset = index.offset(match);
@@ -295,7 +330,7 @@ public final class HexDiffEngine {
         return anchors;
     }
 
-    private static void scanChunks(HexSource source, long from, long to, ChunkSink sink)
+    private static void scanChunks(HexSource source, long from, long to, TransferControl control, ChunkSink sink)
             throws IOException {
         byte[] buffer = new byte[BLOCK];
         long position = from;
@@ -304,6 +339,7 @@ public final class HexDiffEngine {
         long gear = 0;
         long content = FNV_OFFSET;
         while (position < to) {
+            checkpoint(control);
             int want = (int) Math.min(buffer.length, to - position);
             int read = source.read(position, buffer, want);
             if (read <= 0) break;
@@ -353,7 +389,9 @@ public final class HexDiffEngine {
     // ------------------------------------------------------------------ gaps
 
     private static void appendGap(HexSource left, HexSource right, List<Run> runs,
-                                  long aFrom, long aTo, long bFrom, long bTo) throws IOException {
+                                  long aFrom, long aTo, long bFrom, long bTo,
+                                  Budget budget, TransferControl control) throws IOException {
+        checkpoint(control);
         long aLength = aTo - aFrom;
         long bLength = bTo - bFrom;
         if (aLength <= 0 && bLength <= 0) return;
@@ -372,7 +410,7 @@ public final class HexDiffEngine {
         byte[] a = readRegion(left, aFrom, (int) aLength);
         byte[] b = readRegion(right, bFrom, (int) bLength);
         List<long[]> segments = new ArrayList<>();
-        refine(a, 0, a.length, b, 0, b.length, segments, new Budget(), 0);
+        refine(a, 0, a.length, b, 0, b.length, segments, budget, 0, control);
 
         long cursorA = aFrom;
         long cursorB = bFrom;
@@ -418,16 +456,23 @@ public final class HexDiffEngine {
      * expressed in local coordinates and sorted ascending.
      */
     private static void refine(byte[] a, int aFrom, int aTo, byte[] b, int bFrom, int bTo,
-                               List<long[]> out, Budget budget, int depth) {
+                               List<long[]> out, Budget budget, int depth, TransferControl control) {
         if (aFrom >= aTo || bFrom >= bTo) return;
+        checkpoint(control);
 
         int maxPrefix = Math.min(aTo - aFrom, bTo - bFrom);
         int prefix = 0;
-        while (prefix < maxPrefix && a[aFrom + prefix] == b[bFrom + prefix]) prefix++;
+        while (prefix < maxPrefix && a[aFrom + prefix] == b[bFrom + prefix]) {
+            prefix++;
+            if (budget.spend()) break;
+        }
 
         int maxSuffix = Math.min(aTo - aFrom, bTo - bFrom) - prefix;
         int suffix = 0;
-        while (suffix < maxSuffix && a[aTo - 1 - suffix] == b[bTo - 1 - suffix]) suffix++;
+        while (suffix < maxSuffix && a[aTo - 1 - suffix] == b[bTo - 1 - suffix]) {
+            suffix++;
+            if (budget.spend()) break;
+        }
 
         if (prefix > 0) out.add(new long[]{aFrom, bFrom, prefix});
 
@@ -442,10 +487,10 @@ public final class HexDiffEngine {
                 int matchA = (int) best[0];
                 int matchB = (int) best[1];
                 int matchLength = (int) best[2];
-                refine(a, middleAFrom, matchA, b, middleBFrom, matchB, out, budget, depth + 1);
+                refine(a, middleAFrom, matchA, b, middleBFrom, matchB, out, budget, depth + 1, control);
                 out.add(new long[]{matchA, matchB, matchLength});
                 refine(a, matchA + matchLength, middleATo, b, matchB + matchLength, middleBTo,
-                        out, budget, depth + 1);
+                        out, budget, depth + 1, control);
             }
         }
 
@@ -476,15 +521,28 @@ public final class HexDiffEngine {
             if (budget.spend()) break;
             int candidate = index.get(windowHash(b, bFrom + j));
             if (candidate < 0) continue;
+            // Extension scans are charged to the same budget as the window
+            // scans: on repetitive data they are the dominant cost, and an
+            // uncharged extension could walk a whole gap per candidate window.
+            // A segment from the bytes actually compared stays valid even
+            // when the budget stops the extension early.
             int left = 0;
+            boolean exhausted = false;
             while (candidate - left > aFrom && bFrom + j - left > bFrom
                     && a[candidate - left - 1] == b[bFrom + j - left - 1]) {
                 left++;
+                if (budget.spend()) {
+                    exhausted = true;
+                    break;
+                }
             }
             int right = ANCHOR_WINDOW;
-            while (candidate + right < aTo && bFrom + j + right < bTo
-                    && a[candidate + right] == b[bFrom + j + right]) {
-                right++;
+            if (!exhausted) {
+                while (candidate + right < aTo && bFrom + j + right < bTo
+                        && a[candidate + right] == b[bFrom + j + right]) {
+                    right++;
+                    if (budget.spend()) break;
+                }
             }
             int length = left + right;
             if (length > bestLength) {

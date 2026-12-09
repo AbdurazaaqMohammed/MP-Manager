@@ -4,15 +4,19 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Random;
 
 import io.github.abdurazaaqmohammed.feature.diff.HexDiffEngine.Run;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 public class HexDiffEngineTest {
 
@@ -264,6 +268,95 @@ public class HexDiffEngineTest {
             assertEquals(base.length == edited.length && java.util.Arrays.equals(base, edited),
                     result.identical());
         }
+    }
+
+    /** Source wrapper that cancels the shared control after N reads. */
+    private static final class CancellingSource implements HexSource {
+        private final byte[] data;
+        private final TransferControl control;
+        private final int[] sharedReads;
+        private final int cancelAfterReads;
+
+        CancellingSource(byte[] data, TransferControl control, int[] sharedReads, int cancelAfterReads) {
+            this.data = data;
+            this.control = control;
+            this.sharedReads = sharedReads;
+            this.cancelAfterReads = cancelAfterReads;
+        }
+
+        @Override
+        public long size() {
+            return data.length;
+        }
+
+        @Override
+        public int read(long position, byte[] buffer, int length) {
+            if (position < 0 || position >= data.length) return -1;
+            int count = (int) Math.min(length, data.length - position);
+            System.arraycopy(data, (int) position, buffer, 0, count);
+            if (++sharedReads[0] >= cancelAfterReads) control.cancel();
+            return count;
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    @Test
+    public void preCancelledControlStopsComparisonImmediately() throws Exception {
+        byte[] a = bytes(128 * 1024, 31);
+        byte[] b = a.clone();
+        b[0] = (byte) (b[0] ^ 0x5A);
+        TransferControl control = new TransferControl();
+        control.cancel();
+        try (HexSource left = source(a); HexSource right = source(b)) {
+            HexDiffEngine.compare(left, right, control);
+            fail("cancelled comparison must not return a result");
+        } catch (TransferCancelledException expected) {
+            // Cancellation unwinds instead of producing a partial alignment.
+        }
+    }
+
+    @Test
+    public void cancellationDuringPrefixScanStopsComparison() throws Exception {
+        byte[] a = bytes(1024 * 1024, 32);
+        byte[] b = a.clone();
+        b[b.length - 1] = (byte) (b[b.length - 1] ^ 0x5A);
+        TransferControl control = new TransferControl();
+        int[] reads = {0};
+        // The prefix scan reads in 64 KiB blocks from both sides; cancelling
+        // after a handful of reads must stop it well before the megabyte scan
+        // completes.
+        try (HexSource left = new CancellingSource(a, control, reads, 10);
+             HexSource right = new CancellingSource(b, control, reads, 10)) {
+            HexDiffEngine.compare(left, right, control);
+            fail("cancelled comparison must not return a result");
+        } catch (TransferCancelledException expected) {
+            assertTrue(control.isCancelled());
+        }
+    }
+
+    @Test
+    public void manySmallInsertionsAcrossLargeFileStillTile() throws Exception {
+        byte[] base = bytes(256 * 1024, 33);
+        Random random = new Random(34);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int inserted = 0;
+        int step = 8192;
+        int insertBytes = 16;
+        for (int at = 0; at < base.length; at += step) {
+            int end = Math.min(base.length, at + step);
+            out.write(base, at, end - at);
+            byte[] chunk = new byte[insertBytes];
+            random.nextBytes(chunk);
+            out.write(chunk);
+            inserted += insertBytes;
+        }
+        byte[] modified = out.toByteArray();
+        HexDiffEngine.Result result = compare(base, modified);
+        assertCovers(base, modified, result);
+        assertEquals(inserted, result.insertedBytes());
     }
 
     @Test
