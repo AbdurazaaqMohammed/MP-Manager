@@ -28,4 +28,28 @@ public class DumpsysActivityParserTest {
         assertNull(DumpsysActivityParser.parse(null));
         assertNull(DumpsysActivityParser.parse(""));
     }
+
+    @Test
+    public void topResumedActivityWinsOverEarlierFocusLines() {
+        // Priority is by keyword, not by position: an mCurrentFocus window
+        // line appearing earlier in the dump must not shadow the
+        // authoritative topResumedActivity below it.
+        String dumpsys = "  mCurrentFocus=Window{999 u0 com.android.settings/com.android.settings.Settings}\n"
+                + "  mFocusedApp=AppWindowToken{abc token=null}\n"
+                + "  topResumedActivity=ActivityRecord{d4e5f6 u0 com.example.app/.ui.MainActivity t7}\n"
+                + "  ResumedActivity: ActivityRecord{111 u0 com.example.other/.Other t9}\n";
+        DumpsysActivityParser.Component component = DumpsysActivityParser.parse(dumpsys);
+        assertNotNull(component);
+        assertEquals("com.example.app/com.example.app.ui.MainActivity",
+                component.getComponentString());
+    }
+
+    @Test
+    public void resumedActivityWinsOverFocusLines() {
+        String dumpsys = "  mCurrentFocus=Window{999 u0 com.android.settings/com.android.settings.Settings}\n"
+                + "  mResumedActivity=ActivityRecord{a1 u0 com.example.app/com.example.app.Player t3}\n";
+        DumpsysActivityParser.Component component = DumpsysActivityParser.parse(dumpsys);
+        assertNotNull(component);
+        assertEquals("com.example.app/com.example.app.Player", component.getComponentString());
+    }
 }

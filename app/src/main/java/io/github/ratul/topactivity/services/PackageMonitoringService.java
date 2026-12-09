@@ -29,6 +29,7 @@ import android.os.Looper;
 import android.util.Pair;
 
 import io.github.abdurazaaqmohammed.feature.system.DumpsysActivityParser;
+import io.github.abdurazaaqmohammed.feature.system.ForegroundStateTracker;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.ratul.topactivity.repository.DataRepository;
@@ -37,15 +38,14 @@ import io.github.ratul.topactivity.utils.DatabaseUtil;
 
 public class PackageMonitoringService extends Service {
 
-    private static final long DUMPSYS_RETRY_INTERVAL_MS = 2000L;
-
     private final IBinder binder = new LocalBinder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private HandlerThread workerThread;
     private Handler workerHandler;
     private UsageStatsManager usageStats;
     private volatile long scanSpeed = mapPreferenceToScanSpeed("2");
-    private long lastDumpsysAttemptMs;
+    // Confined to the worker thread: observerTask is the only caller.
+    private final ForegroundStateTracker foregroundTracker = new ForegroundStateTracker();
 
     private final Runnable observerTask = new Runnable() {
         @Override
@@ -120,66 +120,76 @@ public class PackageMonitoringService extends Service {
     }
 
     private Pair<String, String> getForegroundApp() {
-        Pair<String, String> fromUsageStats = queryUsageStats();
-        if (fromUsageStats.first != null && !fromUsageStats.first.isEmpty()) {
-            return fromUsageStats;
+        long now = System.currentTimeMillis();
+        queryUsageStats(now);
+        // Steady state: a remembered UsageStats resume stays authoritative
+        // long after it leaves the sliding query window, so a stationary
+        // session never reaches dumpsys. Only a matching pause (or usage
+        // access never having produced a resume) clears this state.
+        DumpsysActivityParser.Component tracked = foregroundTracker.currentComponent();
+        if (tracked != null) {
+            return new Pair<>(tracked.packageName, tracked.activityName);
         }
-        return queryDumpsys();
+        return queryDumpsys(now);
     }
 
-    private Pair<String, String> queryUsageStats() {
+    /**
+     * Feeds every resume/pause event in the sliding window into the tracker
+     * in delivery order; the tracker drops events replayed by overlapping
+     * queries and applies transitions, so pauses are never missed just
+     * because the matching resume aged out of the window.
+     */
+    private void queryUsageStats(long now) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || usageStats == null) {
-            return new Pair<>(null, null);
+            return;
         }
         try {
-            long currentTime = System.currentTimeMillis();
-            UsageEvents usageEvents = usageStats.queryEvents(currentTime - 5000, currentTime);
-            if (usageEvents == null) return new Pair<>(null, null);
-            String latestPackage = null;
-            String latestClass = null;
-            long latestTimestamp = 0;
+            UsageEvents usageEvents = usageStats.queryEvents(now - 5000, now);
+            if (usageEvents == null) return;
 
             UsageEvents.Event event = new UsageEvents.Event();
             while (usageEvents.hasNextEvent()) {
                 usageEvents.getNextEvent(event);
-                if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED
-                        && event.getTimeStamp() > latestTimestamp) {
-                    latestTimestamp = event.getTimeStamp();
-                    latestPackage = event.getPackageName();
-                    latestClass = event.getClassName();
+                int type = event.getEventType();
+                if (type == UsageEvents.Event.ACTIVITY_RESUMED) {
+                    foregroundTracker.onActivityResumed(
+                            event.getPackageName(), event.getClassName(), event.getTimeStamp());
+                } else if (type == UsageEvents.Event.ACTIVITY_PAUSED) {
+                    foregroundTracker.onActivityPaused(
+                            event.getPackageName(), event.getClassName(), event.getTimeStamp());
                 }
             }
-            return new Pair<>(latestPackage, latestClass);
         } catch (SecurityException | IllegalStateException ignored) {
-            return new Pair<>(null, null);
+            // No trusted state change; the bounded dumpsys fallback applies.
         }
     }
 
     /**
-     * Root/Shizuku fallback for devices where UsageStats is unavailable or has
-     * no recent event. Runs on the worker thread and is throttled so the shell
-     * is not spawned on every scan.
+     * Root/Shizuku fallback for devices where UsageStats has no trusted
+     * foreground state. Runs on the worker thread and is gated by the
+     * tracker's bounded backoff, so unchanged or failing results space out
+     * (2s up to a 30s cap) instead of spawning a shell every two seconds
+     * for the whole session.
      */
-    private Pair<String, String> queryDumpsys() {
-        long now = System.currentTimeMillis();
-        if (now - lastDumpsysAttemptMs < DUMPSYS_RETRY_INTERVAL_MS) {
+    private Pair<String, String> queryDumpsys(long now) {
+        if (!foregroundTracker.isDumpsysDue(now)) {
             return new Pair<>(null, null);
         }
-        lastDumpsysAttemptMs = now;
+        DumpsysActivityParser.Component component = null;
         try {
             ShellSession shell = PrivilegeManager.shell();
-            if (!shell.isGranted()) return new Pair<>(null, null);
-
-            DumpsysActivityParser.Component component = parseShellOutput(
-                    shell.exec("dumpsys activity activities", 3));
-            if (component == null) {
-                component = parseShellOutput(shell.exec("dumpsys window windows", 3));
+            if (shell.isGranted()) {
+                component = parseShellOutput(shell.exec("dumpsys activity activities", 3));
+                if (component == null) {
+                    component = parseShellOutput(shell.exec("dumpsys window windows", 3));
+                }
             }
-            if (component == null) return new Pair<>(null, null);
-            return new Pair<>(component.packageName, component.activityName);
         } catch (Throwable ignored) {
-            return new Pair<>(null, null);
+            component = null;
         }
+        foregroundTracker.recordDumpsysAttempt(now, component);
+        if (component == null) return new Pair<>(null, null);
+        return new Pair<>(component.packageName, component.activityName);
     }
 
     private static DumpsysActivityParser.Component parseShellOutput(ShellSession.Result result) {

@@ -13,10 +13,21 @@ import java.util.regex.Pattern;
  */
 public final class DumpsysActivityParser {
 
-    // Matches ActivityRecord{... u0 com.pkg/.MainActivity t123} or Window{... u0 com.pkg/com.pkg.MainActivity}
-    private static final Pattern RESUMED_LINE_PATTERN = Pattern.compile(
-            "(?:topResumedActivity|mResumedActivity|ResumedActivity|mCurrentFocus|mFocusedApp)"
-                    + "[^\\n]*?([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)/(\\.?[A-Za-z0-9_.$]+)");
+    // Matches ActivityRecord{... u0 com.pkg/.MainActivity t123} or Window{... u0 com.pkg/com.pkg.MainActivity}.
+    // Patterns are tried in priority order over the whole dump (top resumed
+    // activity first, window focus last) so an earlier mCurrentFocus line can
+    // never shadow the authoritative topResumedActivity further down.
+    private static final Pattern[] PRIORITY_PATTERNS = {
+            patternFor("topResumedActivity"),
+            patternFor("mResumedActivity|ResumedActivity"),
+            patternFor("mCurrentFocus"),
+            patternFor("mFocusedApp"),
+    };
+
+    private static Pattern patternFor(String keyword) {
+        return Pattern.compile("(?:" + keyword + ")"
+                + "[^\\n]*?([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)/(\\.?[A-Za-z0-9_.$]+)");
+    }
 
     private DumpsysActivityParser() {
     }
@@ -40,18 +51,21 @@ public final class DumpsysActivityParser {
     }
 
     /**
-     * Parses the first resumed/focused component in the dump, resolving a
-     * leading-dot activity name against its package, or {@code null} when the
-     * output contains no such component.
+     * Parses the highest-priority resumed/focused component in the dump,
+     * resolving a leading-dot activity name against its package, or
+     * {@code null} when the output contains no such component.
      */
     @Nullable
     public static Component parse(@Nullable String dumpsysOutput) {
         if (dumpsysOutput == null || dumpsysOutput.isEmpty()) return null;
-        Matcher m = RESUMED_LINE_PATTERN.matcher(dumpsysOutput);
-        if (!m.find()) return null;
-        String pkg = m.group(1);
-        String act = m.group(2);
-        if (pkg == null || act == null || act.isEmpty()) return null;
-        return new Component(pkg, act);
+        for (Pattern pattern : PRIORITY_PATTERNS) {
+            Matcher m = pattern.matcher(dumpsysOutput);
+            if (!m.find()) continue;
+            String pkg = m.group(1);
+            String act = m.group(2);
+            if (pkg == null || act == null || act.isEmpty()) continue;
+            return new Component(pkg, act);
+        }
+        return null;
     }
 }
