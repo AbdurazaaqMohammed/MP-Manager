@@ -110,6 +110,11 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
@@ -119,6 +124,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -763,15 +769,29 @@ public class ApkInfoDialogs {
             boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
             boolean cleanMeta = settings.getBoolean("cleanMeta", true);
             boolean fixTypes = settings.getBoolean("fixTypes", true);
-            RefactorOptions options = new RefactorOptions();
-            options.inputFile = file;
             String extension = FilenameUtils.getExtension(fileName);
-            options.outputFile = new File(file.getParentFile(), extension.isEmpty()
+            File outputFile = new File(file.getParentFile(), extension.isEmpty()
                     ? fileName + "_refactored"
                     : fileName.replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(extension) + "$", "_refactored." + extension));
+
+            final String[] publicXmlPath = {null};
+            final String[] mappingPath = {null};
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
-            final String[] publicXmlPath = {null};
+
+            RadioGroup modeGroup = new RadioGroup(context);
+            modeGroup.setOrientation(RadioGroup.VERTICAL);
+            RadioButton repairMode = new RadioButton(context);
+            repairMode.setText(R.string.refactor_mode_repair);
+            repairMode.setChecked(true);
+            RadioButton obfuscateMode = new RadioButton(context);
+            obfuscateMode.setText(R.string.refactor_mode_obfuscate);
+            RadioButton restoreMode = new RadioButton(context);
+            restoreMode.setText(R.string.refactor_mode_restore);
+            modeGroup.addView(repairMode);
+            modeGroup.addView(obfuscateMode);
+            modeGroup.addView(restoreMode);
+
             MaterialButton publicXmlInputView = new MaterialButton(
                     context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String publiXmlText = context.rss.getString(R.string.public_xml);
@@ -794,6 +814,36 @@ public class ApkInfoDialogs {
                 });
                 fpd.show();
             });
+
+            TextInputLayout prefixLayout = new TextInputLayout(context);
+            prefixLayout.setHint(context.getString(R.string.resguard_prefix_hint));
+            TextInputEditText prefixInput = new TextInputEditText(context);
+            prefixInput.setText(settings.getString("resguardPrefix", "r"));
+            prefixLayout.addView(prefixInput);
+
+            MaterialButton mappingInputView = new MaterialButton(
+                    context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            String mappingPickText = context.getString(R.string.resguard_mapping_pick);
+            mappingInputView.setText(mappingPickText);
+            mappingInputView.setOnClickListener(v5 -> {
+                FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
+                properties.selection_mode = FilePickerDialog.SINGLE_MODE;
+                properties.selection_type = FilePickerDialog.FILE_SELECT;
+                properties.root = new File(Environment.getExternalStorageDirectory().getPath());
+                properties.offset = new File(Environment.getExternalStorageDirectory().getPath());
+                properties.preferenceKey = "resguard_mapping";
+                properties.extensions = new String[]{"txt"};
+                FilePickerDialog fpd = new FilePickerDialog(context, properties);
+                fpd.setTitle(mappingPickText);
+                fpd.setDialogSelectionListener(files -> {
+                    if (files != null && files.length > 0 && !TextUtils.isEmpty(files[0])) {
+                        mappingPath[0] = files[0];
+                        mappingInputView.setText(new File(files[0]).getName());
+                    }
+                });
+                fpd.show();
+            });
+
             MaterialSwitch cleanMetaSwitch = new MaterialSwitch(context);
             cleanMetaSwitch.setText(context.rss.getString(R.string.clean_meta));
             cleanMetaSwitch.setChecked(cleanMeta);
@@ -806,32 +856,95 @@ public class ApkInfoDialogs {
             forceSwitch.setText(context.rss.getString(R.string.force_delete_output_path));
             forceSwitch.setChecked(forceDeleteOutputPath);
             forceSwitch.setOnCheckedChangeListener((buttonView, isChecked2) -> settings.edit().putBoolean("flagForce", isChecked2).apply());
+
+            Runnable updateModeVisibility = () -> {
+                boolean repair = repairMode.isChecked();
+                publicXmlInputView.setVisibility(repair ? View.VISIBLE : View.GONE);
+                fixTypesSwitch.setVisibility(repair ? View.VISIBLE : View.GONE);
+                prefixLayout.setVisibility(obfuscateMode.isChecked() ? View.VISIBLE : View.GONE);
+                mappingInputView.setVisibility(restoreMode.isChecked() ? View.VISIBLE : View.GONE);
+            };
+            modeGroup.setOnCheckedChangeListener((group, checkedId) -> updateModeVisibility.run());
+            updateModeVisibility.run();
+
+            layout.addView(modeGroup);
             layout.addView(publicXmlInputView);
+            layout.addView(prefixLayout);
+            layout.addView(mappingInputView);
             layout.addView(cleanMetaSwitch);
             layout.addView(fixTypesSwitch);
             layout.addView(forceSwitch);
+
             dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder().setView(layout)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.refactor, (dialog2, which3) -> {
-                        options.cleanMeta = settings.getBoolean("cleanMeta", true);
-                        options.fixTypeNames = settings.getBoolean("fixTypes", true);
-                        options.force = settings.getBoolean("flagForce", false);
+                        final boolean obfuscate = obfuscateMode.isChecked();
+                        final boolean restore = restoreMode.isChecked();
+                        final String prefix = prefixInput.getText() != null
+                                ? prefixInput.getText().toString() : "r";
+                        final String chosenMapping = mappingPath[0];
+                        final boolean clean = settings.getBoolean("cleanMeta", true);
+                        final boolean force = settings.getBoolean("flagForce", false);
+                        if (obfuscate) {
+                            try {
+                                ResGuardObfuscator.validateResRootPrefix(prefix);
+                            } catch (IllegalArgumentException e) {
+                                Extensions.showMessage(context, e.getMessage());
+                                return;
+                            }
+                        }
+                        settings.edit().putString("resguardPrefix", prefix).apply();
+                        if (restore && TextUtils.isEmpty(chosenMapping)) {
+                            Extensions.showMessage(context, R.string.resguard_mapping_missing);
+                            return;
+                        }
                         ProgressManager pm = new ProgressManager(context, true).show();
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
-                                if (!options.force && options.outputFile.exists()) {
-                                    throw new IOException("Output already exists: " + options.outputFile.getName());
+                                if (obfuscate) {
+                                    ResGuardObfuscator.ObfuscationReport report = obfuscateResourceNames(
+                                            file, outputFile, prefix, clean, force, logger);
+                                    File mappingFile = mappingFileFor(outputFile);
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(
+                                                R.string.resguard_obfuscated, fileName,
+                                                report.renamedEntries, report.renamedPaths,
+                                                mappingFile.getName()));
+                                        context.refreshAllPanes();
+                                    });
+                                } else if (restore) {
+                                    int restored = restoreResourceNames(file, outputFile,
+                                            new File(chosenMapping), clean, force, logger);
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(
+                                                R.string.resguard_restored, fileName, restored));
+                                        context.refreshAllPanes();
+                                    });
+                                } else {
+                                    RefactorOptions options = new RefactorOptions();
+                                    options.inputFile = file;
+                                    options.outputFile = outputFile;
+                                    options.cleanMeta = clean;
+                                    options.fixTypeNames = settings.getBoolean("fixTypes", true);
+                                    options.force = force;
+                                    if (!options.force && options.outputFile.exists()) {
+                                        throw new IOException("Output already exists: " + options.outputFile.getName());
+                                    }
+                                    String pXmlFilePath = publicXmlPath[0];
+                                    if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
+                                    options.newCommandExecutor(logger).runCommand();
+                                    logger.close();
+                                    pm.dismiss();
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
+                                        context.refreshAllPanes();
+                                    });
                                 }
-                                String pXmlFilePath = publicXmlPath[0];
-                                if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
-                                options.newCommandExecutor(logger).runCommand();
-                                logger.close();
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
-                                    context.refreshAllPanes();
-                                });
                             } catch (Exception e) {
                                 pm.dismiss();
                                 AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
@@ -2033,5 +2146,286 @@ public class ApkInfoDialogs {
             });
         });
     }
+
+    private static File mappingFileFor(@NonNull File output) {
+        File parent = output.getParentFile();
+        return parent != null
+                ? new File(parent, output.getName() + ".mapping.txt")
+                : new File(output.getAbsolutePath() + ".mapping.txt");
+    }
+
+    private static ResGuardObfuscator.ObfuscationReport obfuscateResourceNames(
+            @NonNull File input, @NonNull File output, @Nullable String prefix,
+            boolean cleanMeta, boolean force, @NonNull APKLogger logger) throws IOException {
+        File mapping = mappingFileFor(output);
+        prepareResGuardOutput(input, output, mapping, force);
+        ResGuardObfuscator.Options resOptions = new ResGuardObfuscator.Options();
+        if (prefix != null && !prefix.trim().isEmpty()) {
+            resOptions.resRootPrefix = ResGuardObfuscator.validateResRootPrefix(prefix);
+        }
+        // Stage both artefacts in temp files next to their finals and commit them only
+        // once both are complete. Previously the APK was written straight to its final
+        // path and the mapping was then truncated/written in place, so a mapping
+        // failure (or a pre-existing mapping) destroyed the recovery artefact for an
+        // already-obfuscated APK, and a failed APK write left a partial APK behind.
+        Path apkTemp = null;
+        Path mappingTemp = null;
+        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            if (!module.hasTableBlock()) {
+                throw new IOException("APK has no resources.arsc: " + input.getName());
+            }
+            logger.logMessage("Obfuscating resource names ...");
+            ResGuardObfuscator.ObfuscationReport report =
+                    ResGuardObfuscator.obfuscate(module, resOptions);
+            mappingTemp = writeResGuardMappingTemp(mapping, report.mappingText);
+            apkTemp = newResGuardTempFile(output, "apk");
+            writeResGuardApk(module, apkTemp.toFile(), cleanMeta, logger);
+            commitResGuardPair(apkTemp, output, mappingTemp, mapping, force);
+            apkTemp = null;
+            mappingTemp = null;
+            logger.logMessage("Saved to: " + output);
+            logger.logMessage("Mapping saved to: " + mapping);
+            return report;
+        } finally {
+            deleteResGuardQuietly(apkTemp);
+            deleteResGuardQuietly(mappingTemp);
+        }
+    }
+
+    private static int restoreResourceNames(@NonNull File input, @NonNull File output,
+                                            @NonNull File mapping, boolean cleanMeta,
+                                            boolean force, @NonNull APKLogger logger) throws IOException {
+        if (!mapping.isFile()) throw new IOException("Mapping file not found: " + mapping);
+        prepareResGuardOutput(input, output, null, force);
+        String mappingText = new String(Files.readAllBytes(mapping.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8);
+        // deobfuscate() validates the mapping against this APK before mutating
+        // anything, and the APK is staged to a temp file that is atomically moved
+        // over the output only after a complete write, so a wrong mapping or a
+        // failed write never clobbers a previously restored APK.
+        Path apkTemp = null;
+        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            if (!module.hasTableBlock()) {
+                throw new IOException("APK has no resources.arsc: " + input.getName());
+            }
+            logger.logMessage("Restoring resource names from " + mapping.getName() + " ...");
+            int restored = ResGuardObfuscator.deobfuscate(module, mappingText);
+            apkTemp = newResGuardTempFile(output, "apk");
+            writeResGuardApk(module, apkTemp.toFile(), cleanMeta, logger);
+            commitResGuardFile(apkTemp, output, force);
+            apkTemp = null;
+            logger.logMessage("Saved to: " + output);
+            return restored;
+        } finally {
+            deleteResGuardQuietly(apkTemp);
+        }
+    }
+
+    /**
+     * Checks (without deleting anything) that the targets can be committed to:
+     * they must differ from the input, must not already exist unless {@code force}
+     * allows replacement at commit time, and must be regular files. Existing outputs
+     * are preserved until the staged replacements are complete, so a failure midway
+     * cannot destroy the previous APK/mapping.
+     */
+    private static void prepareResGuardOutput(@NonNull File input, @NonNull File output,
+                                              @Nullable File mappingOutput,
+                                              boolean force) throws IOException {
+        Path inputPath = input.getCanonicalFile().toPath();
+        Path outputPath = output.getCanonicalFile().toPath();
+        if (inputPath.equals(outputPath)) {
+            throw new IOException("Output must differ from the input APK: " + output.getName());
+        }
+        if (mappingOutput != null) {
+            Path mappingPath = mappingOutput.getCanonicalFile().toPath();
+            if (mappingPath.equals(inputPath) || mappingPath.equals(outputPath)) {
+                throw new IOException("Mapping path must differ from the input and output: "
+                        + mappingOutput.getName());
+            }
+        }
+        checkResGuardTarget(output, force, "Output");
+        if (mappingOutput != null) checkResGuardTarget(mappingOutput, force, "Mapping");
+    }
+
+    private static void checkResGuardTarget(@NonNull File target, boolean force,
+                                            @NonNull String label) throws IOException {
+        if (target.exists()) {
+            if (!target.isFile()) {
+                throw new IOException(label + " path exists and is not a file: " + target.getName());
+            }
+            if (!force) throw new IOException(label + " already exists: " + target.getName());
+        }
+        File parent = target.getCanonicalFile().getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Failed to create output directory: " + parent);
+        }
+    }
+
+    private static Path newResGuardTempFile(@NonNull File target, @NonNull String kind) throws IOException {
+        File parent = target.getCanonicalFile().getParentFile();
+        if (parent == null) parent = new File(".");
+        if (!parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Failed to create output directory: " + parent);
+        }
+        String prefix = target.getName() + "." + kind + ".";
+        if (prefix.length() < 3) prefix = (prefix + "___").substring(0, 3);
+        return Files.createTempFile(parent.toPath(), prefix, ".tmp");
+    }
+
+    /** Writes the mapping to a staged temp file (fsynced); the final mapping is untouched. */
+    static Path writeResGuardMappingTemp(@NonNull File mappingFile,
+                                         @NonNull String mappingText) throws IOException {
+        Path temp = newResGuardTempFile(mappingFile, "mapping");
+        try (FileOutputStream out = new FileOutputStream(temp.toFile())) {
+            out.write(mappingText.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.getFD().sync();
+        } catch (IOException | RuntimeException e) {
+            deleteResGuardQuietly(temp);
+            throw e;
+        }
+        return temp;
+    }
+
+    /**
+     * Commits a staged APK temp and mapping temp pair to their final paths. Existing
+     * finals are moved aside first and restored if either move fails; the mapping is
+     * committed before the APK so the recovery artefact appears first. On failure the
+     * staged temps are removed and the previous finals (if any) are preserved.
+     */
+    static void commitResGuardPair(@NonNull Path apkTemp, @NonNull File output,
+                                   @NonNull Path mappingTemp, @NonNull File mappingFile,
+                                   boolean force) throws IOException {
+        Path outputPath = output.getCanonicalFile().toPath();
+        Path mappingPath = mappingFile.getCanonicalFile().toPath();
+        Path apkBackup = null;
+        Path mappingBackup = null;
+        boolean apkCommitted = false;
+        boolean mappingCommitted = false;
+        try {
+            if (Files.exists(outputPath)) {
+                if (!Files.isRegularFile(outputPath)) {
+                    throw new IOException("Output path exists and is not a file: " + output.getName());
+                }
+                if (!force) throw new IOException("Output already exists: " + output.getName());
+                apkBackup = backupResGuardSibling(outputPath);
+                moveResGuardAtomically(outputPath, apkBackup);
+            }
+            if (Files.exists(mappingPath)) {
+                if (!Files.isRegularFile(mappingPath)) {
+                    throw new IOException("Mapping path exists and is not a file: " + mappingFile.getName());
+                }
+                if (!force) throw new IOException("Mapping already exists: " + mappingFile.getName());
+                mappingBackup = backupResGuardSibling(mappingPath);
+                moveResGuardAtomically(mappingPath, mappingBackup);
+            }
+            moveResGuardAtomically(mappingTemp, mappingPath);
+            mappingCommitted = true;
+            moveResGuardAtomically(apkTemp, outputPath);
+            apkCommitted = true;
+            deleteResGuardQuietly(apkBackup);
+            deleteResGuardQuietly(mappingBackup);
+        } catch (IOException | RuntimeException e) {
+            rollbackResGuard(e, outputPath, apkCommitted, apkBackup);
+            rollbackResGuard(e, mappingPath, mappingCommitted, mappingBackup);
+            throw e;
+        } finally {
+            if (!apkCommitted) deleteResGuardQuietly(apkTemp);
+            if (!mappingCommitted) deleteResGuardQuietly(mappingTemp);
+        }
+    }
+
+    /** Single-file counterpart of {@link #commitResGuardPair} for the restore flow. */
+    static void commitResGuardFile(@NonNull Path temp, @NonNull File output,
+                                   boolean force) throws IOException {
+        Path outputPath = output.getCanonicalFile().toPath();
+        Path backup = null;
+        boolean committed = false;
+        try {
+            if (Files.exists(outputPath)) {
+                if (!Files.isRegularFile(outputPath)) {
+                    throw new IOException("Output path exists and is not a file: " + output.getName());
+                }
+                if (!force) throw new IOException("Output already exists: " + output.getName());
+                backup = backupResGuardSibling(outputPath);
+                moveResGuardAtomically(outputPath, backup);
+            }
+            moveResGuardAtomically(temp, outputPath);
+            committed = true;
+            deleteResGuardQuietly(backup);
+        } catch (IOException | RuntimeException e) {
+            rollbackResGuard(e, outputPath, committed, backup);
+            throw e;
+        } finally {
+            if (!committed) deleteResGuardQuietly(temp);
+        }
+    }
+
+    private static void rollbackResGuard(@NonNull Exception failure, @NonNull Path finalPath,
+                                         boolean committed, @Nullable Path backup) {
+        if (committed) {
+            try {
+                Files.deleteIfExists(finalPath);
+            } catch (IOException rollbackError) {
+                failure.addSuppressed(rollbackError);
+            }
+        }
+        if (backup != null && Files.exists(backup)) {
+            try {
+                moveResGuardAtomically(backup, finalPath);
+            } catch (IOException | RuntimeException rollbackError) {
+                // The backup sibling is deliberately left in place as a recovery
+                // copy if it cannot be moved back.
+                failure.addSuppressed(rollbackError);
+            }
+        }
+    }
+
+    @NonNull
+    private static Path backupResGuardSibling(@NonNull Path target) {
+        Path parent = target.getParent();
+        if (parent == null) parent = Paths.get(".");
+        Path fileName = target.getFileName();
+        String base = fileName != null ? fileName.toString() : "resguard";
+        Path candidate;
+        do {
+            candidate = parent.resolve(base + ".bak-" + UUID.randomUUID());
+        } while (Files.exists(candidate));
+        return candidate;
+    }
+
+    private static void moveResGuardAtomically(@NonNull Path source, @NonNull Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target);
+        }
+    }
+
+    private static void deleteResGuardQuietly(@Nullable Path path) {
+        if (path == null) return;
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+        }
+    }
+
+    private static void writeResGuardApk(@NonNull com.reandroid.apk.ApkModule module,
+                                         @NonNull File output, boolean cleanMeta,
+                                         @NonNull APKLogger logger) throws IOException {
+        if (cleanMeta) {
+            com.reandroid.archive.ZipEntryMap archive = module.getZipEntryMap();
+            archive.removeIf(java.util.regex.Pattern.compile(
+                    "(?i)^META-INF/(MANIFEST\\.MF|.*\\.(SF|RSA|DSA|EC))$"));
+            archive.remove("stamp-cert-sha256");
+            module.setApkSignatureBlock(null);
+        }
+        String message = module.refreshTable();
+        if (message != null) logger.logMessage(message);
+        logger.logMessage("Writing APK ...");
+        // Callers stage this to a temp file and commit it atomically; they log the
+        // final destination after the commit succeeds.
+        module.writeApk(output);
+    }
+
 
 }

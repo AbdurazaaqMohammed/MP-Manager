@@ -7,6 +7,7 @@ import com.reandroid.archive.InputSource;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Iterator;
@@ -80,15 +81,15 @@ public final class ApkProtectionDetector {
 
     public static Result detect(ApkModule module) {
         if (module == null) return new Result(Collections.emptyList());
-        Set<String> detected = new LinkedHashSet<>();
+        List<String> paths = new ArrayList<>();
         try {
             Iterator<InputSource> it = module.getZipEntryMap().iterator();
             while (it.hasNext()) {
                 InputSource is = it.next();
-                if (is != null) checkEntryPath(is.getName(), detected);
+                if (is != null) paths.add(is.getName());
             }
         } catch (Throwable ignored) {}
-        return new Result(new ArrayList<>(detected));
+        return detectFromEntryPaths(paths);
     }
 
     public static Result detect(ApkBundle bundle) {
@@ -134,12 +135,61 @@ public final class ApkProtectionDetector {
         } catch (Throwable ignored) {}
     }
 
-    private static void checkEntryPath(String path, Set<String> detected) {
+    /**
+     * Pure-Java helper to detect protections from a collection of archive entry paths
+     * without requiring ZIP I/O (useful for already-indexed archives and unit tests).
+     */
+    public static Result detectFromEntryPaths(Collection<String> entryPaths) {
+        Set<String> detected = new LinkedHashSet<>();
+        if (entryPaths != null) {
+            for (String path : entryPaths) {
+                checkEntryPath(path, detected);
+            }
+        }
+        return new Result(new ArrayList<>(detected));
+    }
+
+    /** True when the final path segment is exactly {@code fileName}. */
+    private static boolean hasFileName(String lower, String fileName) {
+        return lower.equals(fileName) || lower.endsWith("/" + fileName);
+    }
+
+    /** True when {@code exactPath} is the whole entry or its tail at a '/' boundary. */
+    private static boolean hasExactPath(String lower, String exactPath) {
+        return lower.equals(exactPath) || lower.endsWith("/" + exactPath);
+    }
+
+    /**
+     * True when {@code anchoredPath} occurs at a path-segment boundary and is
+     * followed by the end of the entry, a '/', a '.' extension separator, or
+     * (when {@code allowDashVariant}) a '-' variant separator. This keeps
+     * ordinary names that merely contain a signature as a substring of a
+     * longer word (e.g. {@code assets/kiwi_fruit.png} for {@code assets/kiwi})
+     * from being classified as packers.
+     */
+    private static boolean hasAnchoredPath(String lower, String anchoredPath, boolean allowDashVariant) {
+        int from = 0;
+        while (true) {
+            int i = lower.indexOf(anchoredPath, from);
+            if (i < 0) return false;
+            boolean startOk = i == 0 || lower.charAt(i - 1) == '/';
+            int end = i + anchoredPath.length();
+            if (startOk && end == lower.length()) return true;
+            if (startOk) {
+                char next = lower.charAt(end);
+                if (next == '/' || next == '.' || (allowDashVariant && next == '-')) return true;
+            }
+            from = i + 1;
+        }
+    }
+
+    static void checkEntryPath(String path, Set<String> detected) {
         if (path == null) return;
         String lower = path.toLowerCase(Locale.ROOT);
 
         // 1. Google Play Integrity / PairIP Protection (Google加固)
-        if (lower.contains("libpairipcore.so") || lower.contains("libpairip.so") || lower.contains("assets/pairip")) {
+        if (lower.contains("libpairipcore.so") || lower.contains("libpairip.so")
+                || hasFileName(lower, "libpairipx.so") || hasAnchoredPath(lower, "assets/pairip", false)) {
             detected.add("Google加固 (PairIP)");
         }
 
@@ -156,14 +206,19 @@ public final class ApkProtectionDetector {
         }
 
         // 4. Tencent Legu / Tencent Shell (腾讯乐固)
-        if (lower.contains("libshella") || lower.contains("libshell-") || lower.contains("libtxcore.so")
-                || lower.contains("libtup.so") || lower.contains("assets/0oo00oo") || lower.contains("assets/o0oooo00")) {
+        if (lower.contains("libshella") || lower.contains("libshell-")
+                || lower.startsWith("libshellx-") || lower.contains("/libshellx-")
+                || lower.contains("libtxcore.so") || lower.contains("libtup.so")
+                || lower.contains("assets/0oo00oo") || lower.contains("assets/o0oooo00")
+                || hasExactPath(lower, "assets/mix.dex") || hasExactPath(lower, "assets/mixz.dex")) {
             detected.add("Tencent Legu");
         }
 
         // 5. Bangcle / SecNeo (梆梆安全)
         if (lower.contains("libsecexe.so") || lower.contains("libsecmain.so") || lower.contains("libsecshell")
-                || lower.contains("libdexhelper") || lower.contains("assets/secdata0.jar")) {
+                || hasFileName(lower, "libsecpreload.so") || lower.contains("libdexhelper")
+                || lower.contains("assets/secdata0.jar")
+                || hasAnchoredPath(lower, "assets/dex_cache", false)) {
             detected.add("Bangcle / SecNeo");
         }
 
@@ -225,13 +280,55 @@ public final class ApkProtectionDetector {
 
         // 17. Ijiami (爱加密)
         if (lower.contains("libexec.so") || lower.contains("libexecmain.so") || lower.contains("libijm_rom.so")
-                || lower.contains("assets/ijm_lib")) {
+                || hasFileName(lower, "libijmdataencryption.so")
+                || lower.contains("assets/ijm_lib") || hasExactPath(lower, "assets/ijiami.dat")
+                || hasExactPath(lower, "assets/ijiami.ajm")) {
             detected.add("Ijiami");
         }
 
         // 18. SafeDK (AppLovin Quality Shield)
         if (lower.contains("libsafedk.so")) {
             detected.add("SafeDK (AppLovin)");
+        }
+
+        // 19. DexProtector (Licel). The dp.* assets ship in ABI variants such
+        // as assets/dp.arm-v8.so.dat, hence the '-' variant separator.
+        if (hasAnchoredPath(lower, "assets/dp.arm", true)
+                || hasAnchoredPath(lower, "assets/dp.x86", true)
+                || hasAnchoredPath(lower, "assets/dp.mp3", true)) {
+            detected.add("DexProtector");
+        }
+
+        // 20. Promon SHIELD
+        if (hasFileName(lower, "libshield.so") || hasAnchoredPath(lower, "assets/shield_config", false)) {
+            detected.add("Promon SHIELD");
+        }
+
+        // 21. AppSealing
+        if (hasFileName(lower, "libcovault-appsec.so")
+                || hasAnchoredPath(lower, "assets/appsealing", false)) {
+            detected.add("AppSealing");
+        }
+
+        // 22. LIAPP (Lockin)
+        if (hasFileName(lower, "libliapp.so") || hasAnchoredPath(lower, "assets/liapp", false)) {
+            detected.add("LIAPP");
+        }
+
+        // 23. AppGuard (NHN)
+        if (hasFileName(lower, "libappguard.so") || hasAnchoredPath(lower, "assets/appguard", false)) {
+            detected.add("AppGuard");
+        }
+
+        // 24. KiwiSec (几维安全)
+        if (hasFileName(lower, "libkwscmm.so") || hasFileName(lower, "libkws.so")
+                || hasAnchoredPath(lower, "assets/kiwi", false)) {
+            detected.add("KiwiSec");
+        }
+
+        // 25. APKProtect
+        if (hasFileName(lower, "libapkprotect2.so") || hasFileName(lower, "libapkprotect.so")) {
+            detected.add("APKProtect");
         }
     }
 }
