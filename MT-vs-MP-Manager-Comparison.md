@@ -435,18 +435,42 @@ pick two APKs, list changed XML resources, tap a file, open the text comparator.
 - Element-level view: the overflow action `Manifest structure` opens the original
   `AxmlDiffEngine` tree diff; it is also the default when two standalone XML files
   (or an XML inside a ZIP) are compared.
+- Tap-through titles the text comparator panes with the archive name
+  (`sample33_AndroidManifest.xml` / `sample34_AndroidManifest.xml`), not
+  `left_`/`right_`; equal archive names get a numeric prefix so the two cache
+  files cannot overwrite each other. The comparator subtitle also receives the
+  short archive names, so a long document name cannot ellipsize the second side
+  out of the toolbar.
+- Verification updates the list once, at the end. Incremental rebuilds every 50
+  files made rows move under the finger while scrolling; the verify status line
+  stays visible instead.
+- Phase 0 (shared diff kernel, paged large-document IO, credential vault, network
+  protocol registry, cross-feature test harness) is **not** part of this branch.
+  AXML Diff is self-contained on the existing text comparator and `AxmlDiffEngine`.
 
-Measured on the API 35 x86_64 emulator with two 98 MB APKs: list under 1 s;
-framework table 11–19 s in the background; each ARSCLib module 3–6 s; 404-file
-verification 7.5 s (cold) to 24 s (post-density change); a single row decode
-54–378 ms. Desktop JVM reference: framework table 1.3–2.8 s, both modules
-0.5–0.9 s, 404 decodes 1.45 s. Memory ballast: ARSCLib table ~90 MB heap; keep the
-app heap at 256 MB and expect slower first open on low-RAM devices. Limits:
-runtime verified on API 35 x86_64 only; framework loading depends on a readable
-`framework-res.apk`; documents with unresolved references still decode through
-the fallback with `@id/...`-style names. Tests: 5 `AxmlArchiveDiffTest` cases plus
-2 `refine` cases, 13 `AxmlDiffEngineTest` cases, all green; file list, tap-through,
-structure view, copy report, and 360 dp width verified on-device.
+Measured on the API 35 x86_64 emulator, debug build (interpreted ART), two
+archives per run:
+
+| Pair | Listing | Verification | Result |
+| --- | --- | --- | --- |
+| `sample33.apk` / `sample34.apk` | < 1 s | 76 ms after decoder open | 1 changed, 0 hidden |
+| `origin.apk` (6.7 MB) / `mp.apk` (88 MB) | < 1 s | 2.1 s after decoder open (5.9 s under host load) | 1119 changed: 1055 added, 41 removed, 23 modified; 111 unchanged; 90 text-identical hidden |
+| same file twice | < 1 s | none needed | 0 changed, 1 unchanged |
+
+Structure mode on `origin.apk` / `mp.apk`: 73 added, 54 removed, 2 modified
+element rows. The framework table cost is the long pole on debug builds:
+10.1 s in a warm process, 23.4 s cold; ARSCLib modules 0.2–2.0 s each; a single
+row decode 29–133 ms. The R8 release build cuts this to 11.6 s cold for the
+framework table and 1.4 s for the same 113-file verification (modules 0.2 s and
+2.1 s). Host JVM reference: framework table 1.3–2.8 s, both
+modules 0.5–0.9 s, 404 decodes 1.45 s. Memory ballast: ARSCLib table ~90 MB
+heap; the app runs at 256 MB and expects slower first open on low-RAM devices.
+Limits: runtime verified on API 35 x86_64 only; framework loading depends on a
+readable `framework-res.apk`; documents with unresolved references still decode
+through the fallback with `@id/...`-style names. Tests: 5
+`AxmlArchiveDiffTest` cases plus 2 `refine` cases, 13 `AxmlDiffEngineTest`
+cases, all green; file list, tap-through text diff, added-row empty pane,
+structure view, identical inputs, and the 1119-row list verified on-device.
 
 **Hash Diff (#20).** Two selected files dispatch `CMP_HASH` to
 `ChecksumDialogs.showCompareHashesDialog`: MD5/SHA-1/SHA-256/CRC32 side by side

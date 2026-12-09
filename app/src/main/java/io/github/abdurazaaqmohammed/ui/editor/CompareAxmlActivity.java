@@ -290,15 +290,16 @@ public class CompareAxmlActivity extends BaseActivity {
                 // Decode failure keeps the file listed; it can still be opened.
             }
             processed++;
-            if (processed % 50 == 0 && !equal.isEmpty()) publish(equal, false);
         }
         android.util.Log.d("AxmlDiffPerf", "verified " + processed + " files in "
                 + (android.os.SystemClock.elapsedRealtime() - started) + "ms text-identical="
                 + equal.size() + " source=" + (source1.isArscLib() ? "ARSCLib" : "legacy"));
-        publish(equal, true);
+        // One update at the end: rebuilding the list every 50 files made rows
+        // jump under the user's finger while they were reading or scrolling.
+        publish(equal);
     }
 
-    private void publish(java.util.Set<String> equal, boolean finished) {
+    private void publish(java.util.Set<String> equal) {
         final java.util.Set<String> snapshot = new java.util.LinkedHashSet<>(equal);
         AppExecutors.runOnUiIfAlive(this, () -> {
             if (isFinishing() || isDestroyed()) return;
@@ -306,7 +307,7 @@ public class CompareAxmlActivity extends BaseActivity {
                 textIdentical.clear();
                 textIdentical.addAll(snapshot);
             }
-            if (finished) verifying = false;
+            verifying = false;
             if (baseArchiveResult != null) {
                 applyResult(AxmlArchiveDiff.refine(baseArchiveResult, snapshot));
             }
@@ -330,14 +331,22 @@ public class CompareAxmlActivity extends BaseActivity {
             android.util.Log.d("AxmlDiffPerf", "decoded " + change.path + " in "
                     + (android.os.SystemClock.elapsedRealtime() - started) + "ms");
             String flat = flatten(change.path);
-            File leftFile = writeTempDocument("left_" + flat, left);
-            File rightFile = writeTempDocument("right_" + flat, right);
+            // Prefix with the archive name: CompareTextActivity titles the
+            // panes after the file names, and "left_AndroidManifest.xml"
+            // does not tell the user which APK each side came from.
+            File[] pair = writeTempPair(flat, left, right);
+            File leftFile = pair[0];
+            File rightFile = pair[1];
             AppExecutors.runOnUiIfAlive(this, () -> {
                 decoding = false;
                 setDecodeBusy(false);
                 startActivity(new Intent(this, CompareTextActivity.class)
                         .putExtra("file1", leftFile.getAbsolutePath())
-                        .putExtra("file2", rightFile.getAbsolutePath()));
+                        .putExtra("file2", rightFile.getAbsolutePath())
+                        // Short labels keep both sides visible in the
+                        // comparator's toolbar subtitle.
+                        .putExtra("label1", name1)
+                        .putExtra("label2", name2));
             });
         } catch (Throwable error) {
             showDecodeFailure(error);
@@ -434,6 +443,38 @@ public class CompareAxmlActivity extends BaseActivity {
 
     private static String flatten(String path) {
         return path.replace('/', '_').replace('\\', '_');
+    }
+
+    /** File-name-safe label for an archive, without its extension. */
+    private static String safePrefix(String name) {
+        String base = displayName(name);
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) base = base.substring(0, dot);
+        StringBuilder out = new StringBuilder(base.length());
+        for (int i = 0; i < base.length(); i++) {
+            char c = base.charAt(i);
+            out.append(Character.isLetterOrDigit(c) || c == '-' || c == '_' ? c : '_');
+        }
+        return out.length() == 0 ? "xml" : out.toString();
+    }
+
+    /**
+     * Writes both decoded sides to the cache with archive names in the file
+     * names, so the text comparator's title says which APK each pane is from.
+     */
+    private File[] writeTempPair(String suffix, String left, String right) throws Exception {
+        String leftPrefix = safePrefix(name1);
+        String rightPrefix = safePrefix(name2);
+        if (leftPrefix.equals(rightPrefix)) {
+            // Two files with the same name in different directories would
+            // otherwise overwrite each other's cache file.
+            leftPrefix = "1_" + leftPrefix;
+            rightPrefix = "2_" + rightPrefix;
+        }
+        return new File[]{
+                writeTempDocument(leftPrefix + suffix, left),
+                writeTempDocument(rightPrefix + suffix, right)
+        };
     }
 
     private static void closeQuietly(AxmlTextSource source) {
@@ -650,11 +691,10 @@ public class CompareAxmlActivity extends BaseActivity {
     private void openTextDiff() {
         if (result == null) return;
         try {
-            File left = writeTempDocument("axml-left.xml", decoded1);
-            File right = writeTempDocument("axml-right.xml", decoded2);
+            File[] pair = writeTempPair(".xml", decoded1, decoded2);
             startActivity(new Intent(this, CompareTextActivity.class)
-                    .putExtra("file1", left.getAbsolutePath())
-                    .putExtra("file2", right.getAbsolutePath()));
+                    .putExtra("file1", pair[0].getAbsolutePath())
+                    .putExtra("file2", pair[1].getAbsolutePath()));
         } catch (Exception e) {
             new ErrorUtil(this).showError(e);
         }
