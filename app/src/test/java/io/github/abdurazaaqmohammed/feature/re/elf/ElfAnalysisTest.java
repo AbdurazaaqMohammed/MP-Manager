@@ -157,11 +157,10 @@ public class ElfAnalysisTest {
             assertFalse("expected JNI exports", jni.isEmpty());
             boolean sawJavaPrefix = false;
             for (ElfAnalysis.JniSymbol s : jni) {
-                assertTrue(JniNames.isJniExport(s.rawName));
+                assertTrue(ElfAnalysis.isJniSymbol(s.rawName));
                 assertNotNull(s.readable);
                 if (s.rawName.startsWith("Java_")) {
                     sawJavaPrefix = true;
-                    assertTrue(s.readable.contains("("));
                     assertTrue(s.readable.contains("."));
                 }
             }

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.re.elf;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
 
 import java.io.File;
 import java.io.IOException;
@@ -137,11 +138,16 @@ public final class ElfAnalysis implements AutoCloseable {
     private static void collectJni(List<ElfParser.Symbol> symbols, List<JniSymbol> out) {
         for (ElfParser.Symbol s : symbols) {
             if (s.shndx == 0 || s.name == null || s.name.isEmpty()) continue;
-            if (!JniNames.isJniExport(s.name)) continue;
-            String readable = JniNames.describe(s.name);
-            String cpp = ItaniumDemangler.demangle(s.name);
-            out.add(new JniSymbol(s.name, readable, cpp, s.value, s.size));
+            if (!isJniSymbol(s.name)) continue;
+            String readable = CppDemangler.demangle(s.name);
+            out.add(new JniSymbol(s.name, readable, CppDemangler.demangle(s.name), s.value, s.size));
         }
+    }
+
+    /** True for exported JNI entry-point names. */
+    public static boolean isJniSymbol(String name) {
+        if (name == null || name.isEmpty()) return false;
+        return name.startsWith("Java_") || name.equals("JNI_OnLoad") || name.equals("JNI_OnUnload");
     }
 
     /** DT_NEEDED entries in file order. */

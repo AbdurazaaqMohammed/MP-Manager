@@ -99,6 +99,16 @@ See §5 for the full phase plan and §6 for the current stage.
   - `supports(machine)` for EM_AARCH64 (0xB7) and EM_ARM (0x28).
 - Both are used only by `mcp/McpNativeTools.java` (MCP tool surface: inspect / symbols / imports / xref / disasm / patch). **No user-facing ELF UI exists.**
 
+### Existing native disassembler (found during T6 audit — corrects the earlier assumption)
+- `feature/arm64/Arm64DisassemblerActivity.java` (~231 KB) — a full in-app AArch64/ARM32/Thumb disassembler and patcher UI: Functions list, Disassembly view, Strings, Hex viewer, ELF tree (programme/imports/exports), quick-patch presets, export ASM, minimized-editor parking.
+- Reachable today from **Open With → ARM64/ARM32 Disassembler** (`OpenWithOrder.BUILTIN_ARM64` → `FileOpener.openArm64Disassembler`), plus ELF detection in `FileOpener`.
+- Engines already present:
+  - `feature/arm64/decoder/ArmDisasmDecoder.java` (generated, AArch64),
+  - `feature/arm64/decoder/Arm32DisasmDecoder.java` (A32/Thumb-2),
+  - `feature/arm64/Elf32DisasmSupport.java` (stepping, patch presets, arch helpers),
+  - `feature/arm64/util/CppDemangler.java` (Itanium C++ + JNI names).
+- Therefore T6 must **extend and wire this feature**, not build a competing disassembler UI. New work adds what it lacks: relocations/versions/JNI/dependency inspection, basic blocks, xrefs, analysis reports, and a unified hub. `CppDemangler` is the single demangler for the module (no duplicate demangler).
+
 ### UI / navigation patterns
 - Feature packages live under `feature/` (`apk`, `arm64`, `boot`, `crypto`, `dex`, `diff`, `dumper`, `editor`, `files`, `ftp`, `media`, `payload`, `sqlite`, `system`, `text`, `translation`, `webpreview`).
 - File action menu order/constants: `ui/main/FileMenuOrder.java` (`DEFAULT_ORDER` array, string keys). New entry points are added as constants + order entries + menu handling.
@@ -183,11 +193,11 @@ Planned stages (each independently testable, build after each):
    - Tests: 26/26 pass in `feature.re.elf.*` (real ARM64/ARM/x86/x86_64 `.so` fixtures from `jniLibs`, version-table byte fixtures).
    - `:app:assembleFullDebug` green. `ElfParser` untouched; MCP tools unaffected.
 
-2. **Stage 2 — Disassembler core:**
-   - Evaluate native Capstone via NDK/JNI (BSD-3, Android CI, 6.0.0-Alpha11 as of 2026-09-21) as primary.
-   - Keep pure-Java decoder as fallback for AArch64/A32/Thumb.
-   - Function boundary detection (symbol-driven + linear sweep with branch targets), basic blocks, xrefs (branch/call/load-store PC-relative), CFG model.
-   - JVM tests for decode accuracy against known byte sequences.
+2. **Stage 2 — Disassembler/analysis core:** PARTIAL (2026-12-09)
+   - `feature/re/disasm/NativeAnalyzer`: symbol-driven function seeds + direct-call targets, basic blocks, branch/call/data xrefs, progress + cancel, hard caps (32 MB exec, 2M instructions, 50k functions).
+   - Tests: `feature.re.disasm.*` green (synthetic A64 branch encodings + real arm64 `.so`).
+   - Uses the pure-Java `InstructionDecoder` for now; reusing the full `ArmDisasmDecoder`/`Arm32DisasmDecoder` and Capstone swap are next.
+   - TODO: function detail UI, xref navigation, decompiler-stance labeling.
 
 3. **Stage 3 — Analysis pipeline:**
    - Background `ExecutorService`/handler with progress + cancel; streaming reads (`RandomAccessFile`/mapped buffers with windows), size caps and bounded loops.
