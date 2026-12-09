@@ -16,7 +16,8 @@ import static org.junit.Assert.assertTrue;
  * Source invariant for the interactive editor status strip: its controls (cursor
  * jump, LF/CRLF toggle, charset picker) are touch targets, so the strip and each
  * control must meet the project's 48dp minimum. Regression guard for the original
- * 30dp container, which capped every control's touch height at 30dp.
+ * 30dp container, which capped every control's touch height at 30dp. The controls
+ * are TextViews acting as buttons, so each must also be keyboard focusable.
  */
 public class EditorStatusStripLayoutTest {
 
@@ -84,6 +85,8 @@ public class EditorStatusStripLayoutTest {
                     effectiveHeightDp(control) >= MIN_TOUCH_DP);
             assertTrue(id + " must be at least 48dp wide, block: " + control,
                     effectiveWidthDp(control) >= MIN_TOUCH_DP);
+            assertTrue(id + " must be keyboard focusable, block: " + control,
+                    control.contains("android:focusable=\"true\""));
         }
     }
 }
