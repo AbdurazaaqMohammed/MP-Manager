@@ -55,7 +55,7 @@ public final class NativeAnalyzer {
         public long end;
         public final List<DisasmInsn> instructions = new ArrayList<>();
 
-        BasicBlock(long start) {
+        public BasicBlock(long start) {
             this.start = start;
             this.end = start;
         }
@@ -71,7 +71,7 @@ public final class NativeAnalyzer {
         public final List<BasicBlock> blocks = new ArrayList<>();
         public int instructionCount;
 
-        Function(long address, long size, String rawName, String displayName,
+        public Function(long address, long size, String rawName, String displayName,
                  boolean exported, boolean jni) {
             this.address = address;
             this.size = size;
@@ -343,7 +343,7 @@ public final class NativeAnalyzer {
 
     // ------------------------------------------------------------ text helpers
 
-    static String mnemonic(String text) {
+    public static String mnemonic(String text) {
         if (text == null || text.isEmpty()) return null;
         int end = 0;
         while (end < text.length()) {
@@ -356,7 +356,7 @@ public final class NativeAnalyzer {
     }
 
     /** Direct branch/call target parsed from the decoder's printed "0x..." operand. */
-    static long branchTarget(String text) {
+    public static long branchTarget(String text) {
         if (text == null) return -1;
         // Memory operands (x86 "call qword ptr [rip + 0x...]") are indirect.
         if (text.indexOf('[') >= 0) return -1;
@@ -376,7 +376,7 @@ public final class NativeAnalyzer {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
-    static boolean isCall(String mnemonic) {
+    public static boolean isCall(String mnemonic) {
         if (mnemonic == null) return false;
         if ("bl".equals(mnemonic) || "blx".equals(mnemonic) || "blr".equals(mnemonic)) return true;
         return mnemonic.startsWith("call"); // x86 call / callq / calll

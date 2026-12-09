@@ -8,4 +8,7 @@
     <string name="native_re_open_disassembler">Open in disassembler</string>
     <string name="native_re_copy_report">Copy report</string>
     <string name="native_re_export_report">Export report</string>
+    <string name="native_re_goto_address">Go to address</string>
+    <string name="native_re_hex_view">Hex view</string>
+    <string name="native_re_address_hint">Address (hex, e.g. 1a2b0)</string>
 </resources>

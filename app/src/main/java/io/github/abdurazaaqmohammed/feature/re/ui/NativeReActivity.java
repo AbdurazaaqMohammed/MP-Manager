@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
@@ -41,7 +42,9 @@ import io.github.abdurazaaqmohammed.feature.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfRelocation;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
+import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
@@ -93,6 +96,7 @@ public class NativeReActivity extends BaseActivity {
     private ElfParser elf;
     private NativeAnalyzer.Result result;
     private List<ElfParser.ElfString> strings;
+    private FileFacts facts;
     private int selectedTab;
     private String reportText = "";
     private String pendingReport;
@@ -244,6 +248,14 @@ public class NativeReActivity extends BaseActivity {
             copyText(reportText);
             return true;
         }
+        if (id == R.id.action_goto_address) {
+            gotoAddressDialog();
+            return true;
+        }
+        if (id == R.id.action_hex_view) {
+            openHexAt(result != null ? elf.entry : 0);
+            return true;
+        }
         if (id == R.id.action_export_report) {
             exportReport();
             return true;
@@ -318,6 +330,14 @@ public class NativeReActivity extends BaseActivity {
             try {
                 a = new ElfAnalysis(file);
                 ElfAnalysis loaded = a;
+                AppExecutors.runOnUiIfAlive(this, () -> setStatus("Hashing file…", true, 0));
+                FileFacts fileFacts = null;
+                try {
+                    fileFacts = FileFacts.compute(file);
+                } catch (Exception ignored) {
+                    // hashes are informative; analysis continues without them
+                }
+                final FileFacts factsFound = fileFacts;
                 List<ElfParser.ElfString> found = new ArrayList<>();
                 try {
                     found = loaded.parser().allStrings(4, 20000);
@@ -334,7 +354,7 @@ public class NativeReActivity extends BaseActivity {
                 }
                 final ElfAnalysis done = a;
                 a = null;
-                AppExecutors.runOnUiIfAlive(this, () -> onLoaded(done, res, stringsFound));
+                AppExecutors.runOnUiIfAlive(this, () -> onLoaded(done, res, stringsFound, factsFound));
             } catch (Exception e) {
                 ElfAnalysis failed = a;
                 closeQuietly(failed);
@@ -347,7 +367,7 @@ public class NativeReActivity extends BaseActivity {
     }
 
     private void onLoaded(ElfAnalysis a, NativeAnalyzer.Result res,
-                          List<ElfParser.ElfString> found) {
+                          List<ElfParser.ElfString> found, FileFacts fileFacts) {
         if (isFinishing()) {
             closeQuietly(a);
             return;
@@ -356,6 +376,7 @@ public class NativeReActivity extends BaseActivity {
         elf = a.parser();
         result = res;
         strings = found;
+        facts = fileFacts;
         loading = false;
         reportText = buildReport();
         setStatus(res.functions.size() + " functions · " + res.instructionCount
@@ -373,6 +394,7 @@ public class NativeReActivity extends BaseActivity {
         elf = null;
         result = null;
         strings = null;
+        facts = null;
         reportText = "";
         loading = true;
         adapter.setRows(new ArrayList<>());
@@ -431,6 +453,15 @@ public class NativeReActivity extends BaseActivity {
         rows.add(row("Executable bytes", String.valueOf(result.executableBytes), null, 0));
         rows.add(row("JNI entry points", String.valueOf(safeJniCount()), "JNI", 0xFF7C3AED));
         rows.add(row("Analysis", result.truncated ? "capped for large file" : "complete", null, 0));
+        if (facts != null) {
+            rows.add(new NativeReRowAdapter.Row(facts.sha256, "SHA-256 · tap to copy", null, 0,
+                    true, null, facts.sha256));
+            rows.add(new NativeReRowAdapter.Row(facts.sha1, "SHA-1 · tap to copy", null, 0,
+                    true, null, facts.sha1));
+            rows.add(new NativeReRowAdapter.Row(facts.md5, "MD5 · tap to copy", null, 0,
+                    true, null, facts.md5));
+            rows.add(row("Entropy", facts.entropyText(), null, 0));
+        }
         if (result.truncated) {
             rows.add(row("Note", "Executable data or instruction count exceeded the cap; results cover the analysed prefix.", null, 0));
         }
@@ -524,7 +555,7 @@ public class NativeReActivity extends BaseActivity {
                     f.jni ? "JNI" : (f.exported ? "EXP" : null),
                     f.jni ? 0xFF7C3AED : 0xFF22C55E,
                     true,
-                    () -> openFunction(f.address),
+                    () -> showFunctionDetail(f.address),
                     null));
             if (rows.size() >= MAX_SHOWN_ROWS) break;
         }
@@ -593,7 +624,7 @@ public class NativeReActivity extends BaseActivity {
                 rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
                         hex(s.value, 8) + " · size " + s.size + " · " + s.typeName(),
                         jni ? "JNI" : "EXP", jni ? 0xFF7C3AED : 0xFF22C55E, true,
-                        () -> openFunction(s.value), s.name));
+                        () -> showFunctionDetail(s.value), s.name));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
@@ -660,6 +691,12 @@ public class NativeReActivity extends BaseActivity {
         sb.append("Format: ").append(elf.is64 ? "ELF64" : "ELF32").append(" little-endian\n");
         sb.append("Entry point: ").append(analysis.entryHex()).append('\n');
         sb.append("Build ID: ").append(safeBuildId()).append('\n');
+        if (facts != null) {
+            sb.append("SHA-256: ").append(facts.sha256).append('\n');
+            sb.append("SHA-1: ").append(facts.sha1).append('\n');
+            sb.append("MD5: ").append(facts.md5).append('\n');
+            sb.append("Entropy: ").append(facts.entropyText()).append('\n');
+        }
         sb.append('\n');
         sb.append("Sections: ").append(safeSectionCount()).append('\n');
         sb.append("Segments: ").append(safeSegmentCount()).append('\n');
@@ -706,6 +743,85 @@ public class NativeReActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------- actions
+
+    private void showFunctionDetail(long address) {
+        if (!hasAnyData() || workFile == null) {
+            toast("Open an ELF file first");
+            return;
+        }
+        NativeAnalyzer.Function found = result.byAddress.get(address);
+        if (found == null) {
+            for (NativeAnalyzer.Function candidate : result.functions) {
+                long end = candidate.address + Math.max(candidate.size, 1);
+                if (address >= candidate.address && address < end) {
+                    found = candidate;
+                    break;
+                }
+            }
+        }
+        if (found == null) {
+            toast("Address 0x" + Long.toHexString(address) + " is not inside a known function");
+            return;
+        }
+        final NativeAnalyzer.Function function = found;
+        boolean armMachine = elf.machine == 0xB7 || elf.machine == 0x28;
+        Runnable disassembler = armMachine ? () -> openFunction(function.address) : null;
+        Runnable hex = () -> openHexAt(function.address);
+        FunctionDetailDialog.show(this, function, result, disassembler, hex);
+    }
+
+    private void gotoAddressDialog() {
+        if (!hasAnyData()) {
+            toast("Open an ELF file first");
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setHint(R.string.native_re_address_hint);
+        input.setTextSize(14);
+        input.setSingleLine(true);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.native_re_goto_address)
+                .setView(input)
+                .setPositiveButton("Go", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (text.startsWith("0x") || text.startsWith("0X")) text = text.substring(2);
+                    if (text.isEmpty()) return;
+                    try {
+                        showFunctionDetail(Long.parseLong(text, 16));
+                    } catch (NumberFormatException e) {
+                        toast("Not a hexadecimal address");
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void openHexAt(long vaddr) {
+        if (workFile == null) {
+            toast("Open an ELF file first");
+            return;
+        }
+        long offset = -1;
+        try {
+            for (ElfParser.Section s : elf.sections()) {
+                if (vaddr >= s.addr && vaddr < s.addr + s.size && s.size > 0) {
+                    offset = s.offset + (vaddr - s.addr);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+            // header-less section table: open at the start
+        }
+        Intent intent = new Intent(this, HexEditorActivity.class)
+                .putExtra("path", workFile.getAbsolutePath())
+                .putExtra("rootOriginalPath", workFile.getAbsolutePath())
+                .putExtra("offset", offset);
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            toast("Hex editor unavailable: " + e.getMessage());
+        }
+    }
 
     private void openFunction(long address) {
         if (workFile == null) return;
