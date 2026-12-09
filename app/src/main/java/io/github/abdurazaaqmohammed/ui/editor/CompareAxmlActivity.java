@@ -67,7 +67,11 @@ public class CompareAxmlActivity extends BaseActivity {
     private static final String EXTRA_ZIP1 = "zip1";
     private static final String EXTRA_ZIP2 = "zip2";
     private static final String EXTRA_MODE = "mode";
+    private static final String EXTRA_LABEL1 = "label1";
+    private static final String EXTRA_LABEL2 = "label2";
     private static final String MODE_STRUCTURE = "structure";
+    /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
+    private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
 
     private static final int COLOR_ADDED = 0xFF2E7D32;
     private static final int COLOR_REMOVED = 0xFFC62828;
@@ -100,7 +104,9 @@ public class CompareAxmlActivity extends BaseActivity {
     private boolean sourcesOpening;
     private boolean sourcesReady;
     private final List<SourceWaiter> sourceWaiters = new ArrayList<>();
-    private boolean destroyed;
+    /** IO actions currently using source1/source2; guarded by sourceLock. */
+    private int sourceUses;
+    private volatile boolean destroyed;
     private boolean decoding;
     private boolean verifying;
     private final java.util.Set<String> textIdentical = new java.util.LinkedHashSet<>();
@@ -118,8 +124,10 @@ public class CompareAxmlActivity extends BaseActivity {
         Intent intent = getIntent();
         filePath1 = intent.getStringExtra(EXTRA_FILE1);
         filePath2 = intent.getStringExtra(EXTRA_FILE2);
-        name1 = displayName(filePath1);
-        name2 = displayName(filePath2);
+        // Staged nested archives arrive under cache temp names; the caller
+        // passes the original entry names so subtitles stay meaningful.
+        name1 = labelOr(intent.getStringExtra(EXTRA_LABEL1), filePath1);
+        name2 = labelOr(intent.getStringExtra(EXTRA_LABEL2), filePath2);
         fileMode = shouldUseFileList(intent);
 
         if (fileMode) {
@@ -146,6 +154,10 @@ public class CompareAxmlActivity extends BaseActivity {
             listView.setAdapter(changeAdapter);
             loadDocuments(intent);
         }
+    }
+
+    private static String labelOr(String label, String path) {
+        return label != null && !label.isEmpty() ? label : displayName(path);
     }
 
     private void setupCommonToolbar() {
@@ -330,6 +342,7 @@ public class CompareAxmlActivity extends BaseActivity {
                     ? "" : source2.read(change.path);
             android.util.Log.d("AxmlDiffPerf", "decoded " + change.path + " in "
                     + (android.os.SystemClock.elapsedRealtime() - started) + "ms");
+            if (destroyed) return;
             String flat = flatten(change.path);
             // Prefix with the archive name: CompareTextActivity titles the
             // panes after the file names, and "left_AndroidManifest.xml"
@@ -370,8 +383,13 @@ public class CompareAxmlActivity extends BaseActivity {
     private void runWithSources(Runnable action,
                                 java.util.function.Consumer<Throwable> onError) {
         synchronized (sourceLock) {
+            if (destroyed) return;
             if (sourcesReady) {
-                AppExecutors.io().execute(action);
+                // Reserve the sources while holding the lock so onDestroy
+                // cannot close them between the readiness check and the
+                // worker starting to use them.
+                sourceUses++;
+                AppExecutors.io().execute(() -> runSourceAction(action));
                 return;
             }
             sourceWaiters.add(new SourceWaiter(action, onError));
@@ -396,6 +414,7 @@ public class CompareAxmlActivity extends BaseActivity {
                 second = null;
             }
             final List<SourceWaiter> ready = new ArrayList<>();
+            boolean installed = false;
             synchronized (sourceLock) {
                 sourcesOpening = false;
                 ready.addAll(sourceWaiters);
@@ -404,6 +423,11 @@ public class CompareAxmlActivity extends BaseActivity {
                     source1 = first;
                     source2 = second;
                     sourcesReady = true;
+                    installed = true;
+                    // Reserve every waiter before releasing the lock, so a
+                    // destruction racing the dispatch below defers the close
+                    // until the last dispatched action has finished.
+                    sourceUses += ready.size();
                 }
             }
             if (failure != null) {
@@ -413,16 +437,42 @@ public class CompareAxmlActivity extends BaseActivity {
                 }
                 return;
             }
-            if (ready.isEmpty() && !sourcesReady) {
-                // Destroyed while opening: release the modules.
+            if (!installed) {
+                // Destroyed while opening: release the modules. Waiters were
+                // already dropped by onDestroy, so nobody can use them.
                 closeQuietly(first);
                 closeQuietly(second);
                 return;
             }
             for (SourceWaiter waiter : ready) {
-                AppExecutors.io().execute(waiter.action);
+                AppExecutors.io().execute(() -> runSourceAction(waiter.action));
             }
         });
+    }
+
+    /** Runs an action that was already counted in {@link #sourceUses}. */
+    private void runSourceAction(Runnable action) {
+        try {
+            action.run();
+        } finally {
+            releaseSources();
+        }
+    }
+
+    private void releaseSources() {
+        synchronized (sourceLock) {
+            if (sourceUses > 0) sourceUses--;
+            if (!destroyed || sourceUses > 0) return;
+            closeSourcesLocked();
+        }
+    }
+
+    private void closeSourcesLocked() {
+        closeQuietly(source1);
+        closeQuietly(source2);
+        source1 = null;
+        source2 = null;
+        sourcesReady = false;
     }
 
     private static final class SourceWaiter {
@@ -544,6 +594,13 @@ public class CompareAxmlActivity extends BaseActivity {
     private String loadDocument(String path, boolean isZipEntry, String zipPath) throws Exception {
         if (path == null) throw new IllegalArgumentException("Missing document path");
         if (isZipEntry) {
+            // A nested archive staged through the document pipeline would be
+            // read into memory as if it were one XML document. The file menu
+            // stages such entries to real files instead; refuse them here so
+            // a direct intent cannot bypass that.
+            if (isArchive(path)) {
+                throw new java.io.IOException("Nested archive cannot be compared as an XML document: " + path);
+            }
             return readFromZip(new File(zipPath), path);
         }
         File file = new File(path);
@@ -618,6 +675,9 @@ public class CompareAxmlActivity extends BaseActivity {
         byte[] buffer = new byte[8192];
         int count;
         while ((count = buffered.read(buffer)) != -1) {
+            if (out.size() + count > MAX_TEXT_DOCUMENT_BYTES) {
+                throw new java.io.IOException(label + " exceeds the maximum comparable document size");
+            }
             out.write(buffer, 0, count);
         }
         String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
@@ -682,6 +742,12 @@ public class CompareAxmlActivity extends BaseActivity {
             startActivity(new Intent(this, CompareAxmlActivity.class)
                     .putExtra(EXTRA_FILE1, filePath1)
                     .putExtra(EXTRA_FILE2, filePath2)
+                    .putExtra(EXTRA_LABEL1, name1)
+                    .putExtra(EXTRA_LABEL2, name2)
+                    .putExtra(EXTRA_IS_ZIP1, getIntent().getBooleanExtra(EXTRA_IS_ZIP1, false))
+                    .putExtra(EXTRA_IS_ZIP2, getIntent().getBooleanExtra(EXTRA_IS_ZIP2, false))
+                    .putExtra(EXTRA_ZIP1, getIntent().getStringExtra(EXTRA_ZIP1))
+                    .putExtra(EXTRA_ZIP2, getIntent().getStringExtra(EXTRA_ZIP2))
                     .putExtra(EXTRA_MODE, MODE_STRUCTURE));
             return true;
         }
@@ -736,14 +802,13 @@ public class CompareAxmlActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        destroyed = true;
         synchronized (sourceLock) {
-            closeQuietly(source1);
-            closeQuietly(source2);
-            source1 = null;
-            source2 = null;
-            sourcesReady = false;
+            destroyed = true;
             sourceWaiters.clear();
+            // Sources still in use by a dispatched worker are closed by
+            // releaseSources() when that worker finishes; closing them here
+            // would race the worker's reads.
+            if (sourceUses == 0) closeSourcesLocked();
         }
         super.onDestroy();
     }

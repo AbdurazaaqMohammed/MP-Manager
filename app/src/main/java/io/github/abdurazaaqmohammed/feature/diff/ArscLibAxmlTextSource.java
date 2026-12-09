@@ -28,6 +28,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     private static TableBlock frameworkTable;
 
     private final ApkModule module;
+    private boolean closed;
 
     ArscLibAxmlTextSource(File apk) throws IOException {
         TableBlock table = framework();
@@ -88,6 +89,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
 
     @Override
     public synchronized String read(String entryName) throws Exception {
+        if (closed) throw new IOException("AXML text source is closed");
         ResXmlDocument document = module.loadResXmlDocument(entryName);
         if (document == null) throw new IOException("Entry not found: " + entryName);
         return document.serializeToXml();
@@ -99,7 +101,9 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
+        if (closed) return;
+        closed = true;
         module.close();
     }
 }

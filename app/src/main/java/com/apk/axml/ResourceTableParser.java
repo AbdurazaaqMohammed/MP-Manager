@@ -282,6 +282,10 @@ public class ResourceTableParser {
             int size = le.u32();
             // ensure header lies within buffer and declared size is sane
             if (size <= 0 || headerSize < 8) throw new IllegalStateException("Bad chunk header");
+            // start + size must not overflow int before the bounds check runs.
+            if ((long) start + (long) size > le.a.length) {
+                throw new IllegalStateException("Chunk extends past end of data");
+            }
             le.requireAbsolute(start, size);
             return new ChunkHeader(type, headerSize, size, start);
         }
@@ -337,10 +341,10 @@ public class ResourceTableParser {
             if (index < 0 || index >= offsets.length) return "";
             String cached = lazyCache[index];
             if (cached != null) return cached;
-            int off = base + offsets[index];
+            long off = (long) base + (offsets[index] & 0xFFFFFFFFL);
             if (off < base || off >= end) return "";
             LE le = new LE(data);
-            le.seek(off);
+            le.seek((int) off);
             String value;
             try {
                 value = utf8 ? readUtf8(le) : readUtf16(le);
@@ -351,27 +355,57 @@ public class ResourceTableParser {
             return value;
         }
 
+        /**
+         * Validates a string-pool header against the actual chunk before any
+         * array is sized from the (untrusted) counts. The counts are unsigned
+         * 32-bit values in the file, so they are widened before arithmetic,
+         * and the offset tables must fit inside the chunk that declared them.
+         * Returns the bounded string count, safe to allocate with.
+         */
+        private static int validatePoolHeader(ChunkHeader hdr, LE le,
+                                              int rawStringCount, int rawStyleCount, int rawStringsStart) {
+            long stringCount = rawStringCount & 0xFFFFFFFFL;
+            long styleCount = rawStyleCount & 0xFFFFFFFFL;
+            long stringsStart = rawStringsStart & 0xFFFFFFFFL;
+            long headerBytes = (long) le.pos - (long) hdr.start;
+            long offsetsBytes = (stringCount + styleCount) * 4L;
+            if (headerBytes > hdr.size || offsetsBytes > (long) hdr.size - headerBytes) {
+                throw new IllegalStateException("String pool offset tables exceed chunk size");
+            }
+            if (stringsStart > hdr.size) {
+                throw new IllegalStateException("String pool stringsStart exceeds chunk size");
+            }
+            if (stringCount > 0 && stringsStart < headerBytes + offsetsBytes) {
+                throw new IllegalStateException("String pool stringsStart overlaps offset tables");
+            }
+            return (int) stringCount;
+        }
+
         static StringPool read(LE le) {
             ChunkHeader hdr = ChunkHeader.read(le);
             if (hdr.type != RES_STRING_POOL_TYPE) throw new IllegalStateException("Expected STRING_POOL");
-            int stringCount = le.u32(), styleCount = le.u32(), flags = le.u32();
+            int rawStringCount = le.u32(), rawStyleCount = le.u32(), flags = le.u32();
             int stringsStart = le.u32(); le.u32(); // stylesStart (unused) - consume
             boolean utf8 = (flags & UTF8_FLAG) != 0;
+
+            int stringCount = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
+            int styleCount = (int) (rawStyleCount & 0xFFFFFFFFL);
 
             int[] stringOffsets = new int[stringCount];
             for (int i = 0; i < stringCount; i++) stringOffsets[i] = le.u32();
             for (int i = 0; i < styleCount; i++) le.u32();
 
             int base = hdr.start + stringsStart;
+            long chunkEnd = (long) hdr.start + (long) hdr.size;
             List<String> out = new ArrayList<>(stringCount);
             for (int i = 0; i < stringCount; i++) {
-                int off = base + stringOffsets[i];
-                if (off < hdr.start || off >= hdr.start + hdr.size) {
+                long off = (long) base + (stringOffsets[i] & 0xFFFFFFFFL);
+                if (off < hdr.start || off >= chunkEnd) {
                     out.add("");
                     continue;
                 }
                 int save = le.pos;
-                le.seek(off);
+                le.seek((int) off);
                 String s = utf8 ? readUtf8(le) : readUtf16(le);
                 out.add(s);
                 le.seek(save);
@@ -383,9 +417,12 @@ public class ResourceTableParser {
         static StringPool readLazy(LE le) {
             ChunkHeader hdr = ChunkHeader.read(le);
             if (hdr.type != RES_STRING_POOL_TYPE) throw new IllegalStateException("Expected STRING_POOL");
-            int stringCount = le.u32(), styleCount = le.u32(), flags = le.u32();
+            int rawStringCount = le.u32(), rawStyleCount = le.u32(), flags = le.u32();
             int stringsStart = le.u32(); le.u32(); // stylesStart (unused)
             boolean utf8 = (flags & UTF8_FLAG) != 0;
+
+            int stringCount = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
+            int styleCount = (int) (rawStyleCount & 0xFFFFFFFFL);
 
             int[] stringOffsets = new int[stringCount];
             for (int i = 0; i < stringCount; i++) stringOffsets[i] = le.u32();

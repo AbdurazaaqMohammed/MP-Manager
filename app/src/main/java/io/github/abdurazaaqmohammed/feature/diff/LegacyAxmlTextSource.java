@@ -24,16 +24,21 @@ import java.util.zip.ZipFile;
  */
 final class LegacyAxmlTextSource implements AxmlTextSource {
 
+    /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
+    private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
+
     private final ZipFile zip;
     private Map<Integer, ResEntry> resources;
     private boolean resourcesLoaded;
+    private boolean closed;
 
     LegacyAxmlTextSource(File apk) throws IOException {
         this.zip = new ZipFile(apk);
     }
 
     @Override
-    public String read(String entryName) throws Exception {
+    public synchronized String read(String entryName) throws Exception {
+        if (closed) throw new IOException("AXML text source is closed");
         ZipEntry entry = zip.getEntry(entryName);
         if (entry == null) throw new IOException("Entry not found: " + entryName);
         try (InputStream in = zip.getInputStream(entry)) {
@@ -74,7 +79,12 @@ final class LegacyAxmlTextSource implements AxmlTextSource {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int count;
-        while ((count = buffered.read(buffer)) != -1) out.write(buffer, 0, count);
+        while ((count = buffered.read(buffer)) != -1) {
+            if (out.size() + count > MAX_TEXT_DOCUMENT_BYTES) {
+                throw new IOException(label + " exceeds the maximum comparable document size");
+            }
+            out.write(buffer, 0, count);
+        }
         String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
         if (!text.trim().startsWith("<")) {
             throw new IOException(label + " is not binary XML and does not contain XML text");
@@ -96,7 +106,9 @@ final class LegacyAxmlTextSource implements AxmlTextSource {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
+        if (closed) return;
+        closed = true;
         zip.close();
     }
 }
