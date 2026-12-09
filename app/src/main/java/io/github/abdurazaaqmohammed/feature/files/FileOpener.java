@@ -13,6 +13,9 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -43,7 +46,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -62,8 +64,11 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.android.material.textfield.TextInputLayout;
 
 
 import net.lingala.zip4j.ZipFile;
@@ -1132,19 +1137,26 @@ public class FileOpener {
                     Extensions.showMessage(context, R.string.cannot_open_item);
                     return;
                 }
-                LinearLayout root = new LinearLayout(context);
+                MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+                Context dialogContext = builder.getContext();
+                int onSurface = ThemeRegistry.onSurfaceColor(dialogContext,
+                        ThemeRegistry.elevatedSurfaceColor(dialogContext));
+                LinearLayout root = new LinearLayout(dialogContext);
                 root.setOrientation(LinearLayout.VERTICAL);
-                int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+                int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
                 root.setPadding(pad, pad, pad, pad);
 
-                EditText customInput = new EditText(context);
-                customInput.setHint("Type custom text here...");
+                TextInputLayout customField = MpFields.outlinedText(dialogContext,
+                        "Type custom text here...", null, true);
+                EditText customInput = customField.getEditText();
+                customInput.setMinLines(1);
                 customInput.setTextSize(16);
-                root.addView(customInput);
+                root.addView(customField);
 
-                TextView sample = new TextView(context);
+                TextView sample = new TextView(dialogContext);
                 sample.setText("The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?@#$%^&*()");
                 sample.setTypeface(tf);
+                sample.setTextColor(onSurface);
                 sample.setTextSize(20);
                 sample.setPadding(0, pad / 2, 0, pad / 2);
                 root.addView(sample);
@@ -1157,15 +1169,18 @@ public class FileOpener {
                     @Override public void afterTextChanged(Editable s) {}
                 });
 
-                TextView meta = new TextView(context);
+                TextView meta = new TextView(dialogContext);
                 meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length()));
+                meta.setTextColor(MaterialColors.getColor(dialogContext,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
                 meta.setTextSize(13);
+                AppFont.applyTo(meta);
                 root.addView(meta);
 
-                ScrollView scroll = new ScrollView(context);
+                ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(root);
 
-                dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                dialogUtil.styleAlertDialog(builder
                         .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
@@ -1640,24 +1655,29 @@ public class FileOpener {
                     || PrivilegeManager.Root.isRootAvailable(context);
         } catch (Exception ignored) {
         }
-        LinearLayout root = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad, pad, pad);
 
-        TextView warning = new TextView(context);
+        TextView warning = new TextView(dialogContext);
         warning.setText(context.getString(R.string.sh_warning));
+        warning.setTextColor(ThemeRegistry.onSurfaceColor(dialogContext,
+                ThemeRegistry.elevatedSurfaceColor(dialogContext)));
+        AppFont.applyTo(warning);
         root.addView(warning);
 
-        CheckBox rootBox = null;
+        MaterialCheckBox rootBox = null;
         if (rootCapable) {
-            rootBox = new CheckBox(context);
-            rootBox.setText(R.string.sh_run_as_root);
+            rootBox = MpFields.checkBox(dialogContext,
+                    context.getString(R.string.sh_run_as_root), false, null);
             root.addView(rootBox);
         }
-        final CheckBox runAsRootBox = rootBox;
+        final MaterialCheckBox runAsRootBox = rootBox;
 
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        dialogUtil.styleAlertDialog(builder
                 .setTitle(context.getString(R.string.sh_select_action) + ": " + fileName)
                 .setView(root)
                 .setNegativeButton(R.string.edit, (dialog, which) ->
