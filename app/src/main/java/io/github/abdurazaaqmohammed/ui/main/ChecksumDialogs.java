@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
@@ -9,6 +10,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -23,6 +25,8 @@ import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
@@ -120,6 +124,10 @@ public class ChecksumDialogs {
     }
 
     public void addVerifySection(LinearLayout container, HashProvider provider) {
+        addVerifySection(container, provider, context);
+    }
+
+    private void addVerifySection(LinearLayout container, HashProvider provider, Context fieldContext) {
         TextView title = new TextView(context);
         title.setText(R.string.verify);
         title.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
@@ -130,16 +138,17 @@ public class ChecksumDialogs {
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        EditText input = new EditText(context);
-        input.setHint(R.string.verify_hash_hint);
+        TextInputLayout inputField = MpFields.outlinedText(fieldContext,
+                context.getString(R.string.verify), context.getString(R.string.verify_hash_hint), true);
+        EditText input = inputField.getEditText();
+        input.setMinLines(1);
         input.setTypeface(Typeface.MONOSPACE);
         input.setTextSize(13);
-        input.setSingleLine(false);
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        inputRow.addView(input, inputParams);
+        inputRow.addView(inputField, inputParams);
 
-        MaterialButton pasteBtn = UiButtons.create(context, android.R.string.paste, UiButtons.Variant.OUTLINED);
+        MaterialButton pasteBtn = UiButtons.create(fieldContext, android.R.string.paste, UiButtons.Variant.OUTLINED);
         UiButtons.configureCompactPill(pasteBtn);
         LinearLayout.LayoutParams pasteParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -163,7 +172,7 @@ public class ChecksumDialogs {
         container.addView(inputRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialButton verifyBtn = UiButtons.create(context, R.string.verify, UiButtons.Variant.TONAL);
+        MaterialButton verifyBtn = UiButtons.create(fieldContext, R.string.verify, UiButtons.Variant.TONAL);
         UiButtons.configureCompactPill(verifyBtn);
         LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -293,14 +302,16 @@ public class ChecksumDialogs {
                 }
                 context.handler.post(() -> {
                     pm.dismiss();
-                    View view = LayoutInflater.from(context).inflate(R.layout.dialog_checksums, null);
+                    MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+                    Context dialogContext = builder.getContext();
+                    View view = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_checksums, null);
                     LinearLayout container = view.findViewById(R.id.checksumContainer);
                     if (files.size() == 1) {
                         for (Map.Entry<String, String> e : results.get(0).entrySet()) {
                             TextView valueView = addChecksumRow(container, e.getKey());
                             valueView.setText(e.getValue());
                         }
-                        addVerifySection(container, () -> results.get(0));
+                        addVerifySection(container, () -> results.get(0), dialogContext);
                     } else {
                         Map<String, String> merged = new HashMap<>();
                         for (int i = 0; i < files.size(); i++) {
@@ -311,10 +322,10 @@ public class ChecksumDialogs {
                                 merged.put(files.get(i).getName() + " " + e.getKey(), e.getValue());
                             }
                         }
-                        addVerifySection(container, () -> merged);
+                        addVerifySection(container, () -> merged, dialogContext);
                     }
                     addGenerateSection(container, files);
-                    dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                    dialogUtil.styleAlertDialog(builder
                             .setTitle(files.size() > 1 ? context.getString(R.string.checksums) : context.getString(R.string.checksums_of, files.get(0).getName()))
                             .setView(view)
                             .setPositiveButton(android.R.string.ok, null)

@@ -2,8 +2,11 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
+import android.content.Context;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,6 +15,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Collections;
 import java.util.List;
@@ -85,16 +89,18 @@ public final class CopyConflictDialog {
                 new MaterialCheckBox[1];
 
         context.handler.post(() -> {
+            MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+            Context dialogContext = builder.getContext();
             View view;
             int titleRes;
             if (conflicts.size() == 1) {
                 titleRes = singleTitleRes;
-                view = buildSingleConflictView(context, conflicts.get(0), cbHolder);
+                view = buildSingleConflictView(dialogContext, conflicts.get(0), cbHolder);
             } else {
                 titleRes = allTitleRes;
-                view = buildConflictList(context, conflicts, cbHolder);
+                view = buildConflictList(dialogContext, conflicts, cbHolder);
             }
-            dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+            dialogUtil.styleAlertDialog(builder
                     .setTitle(titleRes)
                     .setView(view)
                     .setPositiveButton(R.string.copy_conflict_replace,
@@ -173,7 +179,7 @@ public final class CopyConflictDialog {
         }
     }
 
-    private static String describe(MainActivity context, Conflict c) {
+    private static String describe(Context context, Conflict c) {
         StringBuilder sb = new StringBuilder();
         sb.append(context.getString(R.string.copy_conflict_source,
                 c.sourceName, formatSize(context, c.sourceSize), formatDate(context, c.sourceTime)));
@@ -184,8 +190,8 @@ public final class CopyConflictDialog {
         return sb.toString();
     }
 
-    private static View buildSingleConflictView(MainActivity context, Conflict c,
-                                                            MaterialCheckBox[] outCheckBox) {
+    private static View buildSingleConflictView(Context context, Conflict c,
+                                                MaterialCheckBox[] outCheckBox) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(16 * context.getResources().getDisplayMetrics().density);
@@ -194,11 +200,12 @@ public final class CopyConflictDialog {
         TextView tv = new TextView(context);
         tv.setText(describe(context, c));
         tv.setTextSize(14f);
+        AppFont.applyTo(tv);
         root.addView(tv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialCheckBox cb = new MaterialCheckBox(context);
-        cb.setText(R.string.all_checkbox);
+        MaterialCheckBox cb = MpFields.checkBox(context, context.getString(R.string.all_checkbox),
+                false, null);
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cbLp.setMargins(0, pad / 2, 0, pad / 4);
@@ -209,8 +216,8 @@ public final class CopyConflictDialog {
         return root;
     }
 
-    private static View buildConflictList(MainActivity context, List<Conflict> conflicts,
-                                                      MaterialCheckBox[] outCheckBox) {
+    private static View buildConflictList(Context context, List<Conflict> conflicts,
+                                          MaterialCheckBox[] outCheckBox) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
 
@@ -226,6 +233,7 @@ public final class CopyConflictDialog {
             tv.setText(context.getString(R.string.copy_conflict_row,
                     c.sourceName, formatSize(context, c.sourceSize),
                     c.existingName, formatSize(context, c.existingSize)));
+            AppFont.applyTo(tv);
             box.addView(tv, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -233,8 +241,8 @@ public final class CopyConflictDialog {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        MaterialCheckBox cb = new MaterialCheckBox(context);
-        cb.setText(R.string.all_checkbox);
+        MaterialCheckBox cb = MpFields.checkBox(context, context.getString(R.string.all_checkbox),
+                false, null);
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cbLp.setMargins(pad, pad / 4, pad, pad / 4);
@@ -245,12 +253,12 @@ public final class CopyConflictDialog {
         return root;
     }
 
-    private static String formatSize(MainActivity context, long bytes) {
+    private static String formatSize(Context context, long bytes) {
         if (bytes < 0) return context.getString(android.R.string.unknownName);
         return FileSize.getHumanReadableFileSize(bytes);
     }
 
-    private static String formatDate(MainActivity context, long millis) {
+    private static String formatDate(Context context, long millis) {
         if (millis <= 0) return "";
         String date = UiPrefs.formatDate(context, millis);
         return TextUtils.isEmpty(date) ? "" : date;
