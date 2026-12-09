@@ -75,6 +75,7 @@ public class MainSettingsThemeInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
             assertTrue(prefs().edit().remove("main_settings_tab_v2")
+                    .remove("settings_unified_layout")
                     .remove(ThemeRegistry.ACCENT_PREF_KEY).remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
                     .putString("working_mode", "non_root").putString("su_command", "")
                     .putString("date_format", "yyyy-MM-dd").putInt("search_history_limit", 50)

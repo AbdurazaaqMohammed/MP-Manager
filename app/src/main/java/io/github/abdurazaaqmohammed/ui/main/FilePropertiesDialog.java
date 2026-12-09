@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -554,7 +555,7 @@ public class FilePropertiesDialog {
             final int[] checkedItem = new int[]{initialSelected};
 
             context.handler.post(() -> {
-                AlertDialog ownerDialog = dialogUtil.getDialogBuilder()
+                AlertDialog ownerDialog = BaseDialog.builder(context)
                         .setTitle(context.getString(R.string.owner))
                         .setSingleChoiceItems(ownerList.toArray(new String[0]), initialSelected, (d, which) -> checkedItem[0] = which)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -581,7 +582,6 @@ public class FilePropertiesDialog {
                         })
                         .create();
                 dialogUtil.styleAlertDialog(ownerDialog);
-                ownerDialog.show();
             });
         });
     }
@@ -633,22 +633,26 @@ public class FilePropertiesDialog {
     }
 
     private void showMimeDialog(File file) {
-        LinearLayout layout = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         layout.setPadding(pad, dp(12), pad, dp(12));
 
-        addPropertyRow(layout, context.getString(R.string.reported_mime), MimeUtil.getReportedMimeType(context, file));
-        TextView realMimeView = addPropertyRow(layout, context.getString(R.string.real_mime), "…");
+        addPropertyRow(dialogContext, layout, context.getString(R.string.reported_mime), MimeUtil.getReportedMimeType(context, file));
+        TextView realMimeView = addPropertyRow(dialogContext, layout, context.getString(R.string.real_mime), "…");
 
         AppExecutors.io().execute(() -> {
             String realMime = MimeUtil.getRealMimeType(file);
             context.handler.post(() -> realMimeView.setText(realMime != null ? realMime : "—"));
         });
 
-        AlertDialog mimeDialog = dialogUtil.getDialogBuilder()
+        ScrollView scroll = new ScrollView(dialogContext);
+        scroll.addView(layout);
+        AlertDialog mimeDialog = builder
                 .setTitle(context.getString(R.string.mime))
-                .setView(wrapInScroll(layout))
+                .setView(scroll)
                 .setPositiveButton(R.string.close, null)
                 .create();
         dialogUtil.styleAlertDialog(mimeDialog);
@@ -961,6 +965,40 @@ public class FilePropertiesDialog {
         } catch (Exception ignored) {}
     }
 
+    private TextView addPropertyRow(Context dialogContext, LinearLayout container, String label, String value) {
+        LinearLayout row = new LinearLayout(dialogContext);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(7), 0, dp(7));
+
+        TextView labelView = new TextView(dialogContext);
+        labelView.setText(label);
+        labelView.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
+        labelView.setTextColor(MaterialColors.getColor(dialogContext,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, labelView.getCurrentTextColor()));
+        AppFont.applyTo(labelView);
+        labelView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.3f));
+
+        TextView valueView = new TextView(dialogContext);
+        valueView.setText(value == null ? "—" : value);
+        valueView.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+        valueView.setTextColor(MaterialColors.getColor(dialogContext,
+                com.google.android.material.R.attr.colorOnSurface, valueView.getCurrentTextColor()));
+        AppFont.applyTo(valueView);
+        valueView.setOnLongClickListener(v -> {
+            Object tag = valueView.getTag();
+            CharSequence toCopy = (tag instanceof CharSequence cs && !TextUtils.isEmpty(cs)) ? cs : valueView.getText();
+            CopyUtil.copyToClipboard(context, toCopy);
+            return true;
+        });
+        valueView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f));
+
+        row.addView(labelView);
+        row.addView(valueView);
+        container.addView(row);
+        return valueView;
+    }
+
     private TextView addPropertyRow(LinearLayout container, String label, String value) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1047,8 +1085,23 @@ public class FilePropertiesDialog {
 
     private void showRenameFromProperties(File file, String fileName, TextView nameView,
                                            TextView titleView, AlertDialog[] selfDialog) {
-        View rnm = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
-        EditText renameInput = rnm.findViewById(R.id.m_et_edittext);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout rnm = MpFields.outlinedText(dialogContext,
+                context.getString(R.string.enter_name), null, false);
+        rnm.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        EditText renameInput = rnm.getEditText();
+        renameInput.setId(R.id.m_et_edittext);
+        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        renameInput.setSingleLine(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        ViewGroup.MarginLayoutParams inputLayoutParams =
+                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
+        int inputMargin = dp(5);
+        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
+        renameInput.setLayoutParams(inputLayoutParams);
         renameInput.setText(fileName);
         boolean isFile = !file.isDirectory();
         RenameHelper.selectBaseName(renameInput, isFile);
@@ -1056,7 +1109,7 @@ public class FilePropertiesDialog {
             RenameHelper.selectBaseName(renameInput, isFile);
             return true;
         });
-        AlertDialog renameDialog = dialogUtil.getDialogBuilder()
+        AlertDialog renameDialog = builder
                 .setTitle(context.rss.getString(R.string.rename_1, fileName))
                 .setView(rnm)
                 .setNegativeButton(android.R.string.cancel, null)

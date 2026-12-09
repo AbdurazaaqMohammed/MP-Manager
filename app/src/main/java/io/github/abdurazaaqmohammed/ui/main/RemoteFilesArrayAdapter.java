@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import android.content.Context;
 import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,6 +11,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.HashSet;
@@ -27,7 +30,9 @@ import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkFileMenu;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFilesArrayAdapter.Holder> {
@@ -132,14 +137,18 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
     }
 
     private void rename(RemoteFile file) {
-        EditText name = new EditText(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextInputLayout nameField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.name), null, false);
+        EditText name = nameField.getEditText();
         name.setSingleLine(true);
         name.setText(file.getName());
-        activity.dialogUtil.getDialogBuilder().setTitle(R.string.rename)
-                .setView(UiFields.wrap(activity, name, null, 16)).setNegativeButton(android.R.string.cancel, null)
+        DialogUtil.showHorizontal(builder.setTitle(R.string.rename)
+                .setView(nameField).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> activity.getNetwork().runOperation(activity.getString(R.string.rename),
                         () -> file.connection.client.rename(file.entry.path, RemotePath.child(folder.entry.path, name.getText().toString())),
-                        activity::refreshAllPanes)).show();
+                        activity::refreshAllPanes)));
     }
 
     private void openLocal(File file, String name) {
