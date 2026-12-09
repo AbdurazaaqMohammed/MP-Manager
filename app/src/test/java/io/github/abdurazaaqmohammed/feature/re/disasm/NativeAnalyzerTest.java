@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.InstructionDecoder;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 
 import org.junit.Assume;
@@ -18,28 +17,30 @@ public class NativeAnalyzerTest {
 
     @Test
     public void parsesA64BlTarget() {
-        List<InstructionDecoder.Insn> insns = InstructionDecoder.decode(0xB7,
-                new byte[]{0x02, 0x00, 0x00, (byte) 0x94}, 0x1000, 4, 1);
+        List<DisasmInsn> insns = NativeDisassembler.decode(0xB7,
+                new byte[]{0x02, 0x00, 0x00, (byte) 0x94}, 0x1000, false, 1);
         assertEquals(1, insns.size());
-        assertEquals("bl\t0x1008", insns.get(0).text);
         assertEquals(0x1008, NativeAnalyzer.branchTarget(insns.get(0).text));
+        assertEquals("bl", NativeAnalyzer.mnemonic(insns.get(0).text));
     }
 
     @Test
     public void parsesA64ConditionalTarget() {
-        List<InstructionDecoder.Insn> insns = InstructionDecoder.decode(0xB7,
-                new byte[]{0x40, 0x00, 0x00, 0x54}, 0x2000, 4, 1);
+        List<DisasmInsn> insns = NativeDisassembler.decode(0xB7,
+                new byte[]{0x40, 0x00, 0x00, 0x54}, 0x2000, false, 1);
         assertEquals(1, insns.size());
         assertEquals(0x2008, NativeAnalyzer.branchTarget(insns.get(0).text));
-        assertTrue(NativeAnalyzer.isDirectBranch(NativeAnalyzer.mnemonic(insns.get(0).text)));
-        assertTrue(NativeAnalyzer.endsBlock(NativeAnalyzer.mnemonic(insns.get(0).text)));
+        String mnemonic = NativeAnalyzer.mnemonic(insns.get(0).text);
+        assertEquals("b.eq", mnemonic);
+        assertTrue(NativeAnalyzer.isDirectBranch(mnemonic));
+        assertTrue(NativeAnalyzer.endsBlock(mnemonic));
     }
 
     @Test
     public void retHasNoTargetAndEndsBlock() {
-        List<InstructionDecoder.Insn> insns = InstructionDecoder.decode(0xB7,
-                new byte[]{(byte) 0xC0, 0x03, 0x5F, (byte) 0xD6}, 0x3000, 4, 1);
-        assertEquals("ret", insns.get(0).text);
+        List<DisasmInsn> insns = NativeDisassembler.decode(0xB7,
+                new byte[]{(byte) 0xC0, 0x03, 0x5F, (byte) 0xD6}, 0x3000, false, 1);
+        assertEquals("ret", NativeAnalyzer.mnemonic(insns.get(0).text));
         assertEquals(-1, NativeAnalyzer.branchTarget(insns.get(0).text));
         assertTrue(NativeAnalyzer.endsBlock("ret"));
     }
@@ -51,6 +52,29 @@ public class NativeAnalyzerTest {
         assertTrue(NativeAnalyzer.endsBlock("b"));
         assertTrue(NativeAnalyzer.endsBlock("cbz"));
         assertFalse(NativeAnalyzer.endsBlock("ldr"));
+    }
+
+    @Test
+    public void x86ControlFlowIsClassified() {
+        assertTrue(NativeAnalyzer.isCall("call"));
+        assertTrue(NativeAnalyzer.isCall("callq"));
+        assertTrue(NativeAnalyzer.isDirectBranch("jmp"));
+        assertTrue(NativeAnalyzer.isDirectBranch("jne"));
+        assertTrue(NativeAnalyzer.isDirectBranch("loop"));
+        assertTrue(NativeAnalyzer.endsBlock("jmp"));
+        assertTrue(NativeAnalyzer.endsBlock("je"));
+        assertTrue(NativeAnalyzer.endsBlock("ret"));
+        assertFalse(NativeAnalyzer.endsBlock("call"));
+        assertFalse(NativeAnalyzer.endsBlock("bts"));
+        assertFalse(NativeAnalyzer.endsBlock("mov"));
+    }
+
+    @Test
+    public void x86TargetsParseOnlyDirectForms() {
+        assertEquals(0x401000L, NativeAnalyzer.branchTarget("call 0x401000"));
+        assertEquals(0x402000L, NativeAnalyzer.branchTarget("jne 0x402000"));
+        assertEquals(-1, NativeAnalyzer.branchTarget("call rax"));
+        assertEquals(-1, NativeAnalyzer.branchTarget("jmp qword ptr [rip + 0x1234]"));
     }
 
     @Test

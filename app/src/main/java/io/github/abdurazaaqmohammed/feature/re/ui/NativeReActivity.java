@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfRelocation;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
@@ -419,6 +420,7 @@ public class NativeReActivity extends BaseActivity {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         String arch = analysis.archName();
         rows.add(row("Architecture", arch + " · " + analysis.abiName(), null, 0));
+        rows.add(row("Decoder", NativeDisassembler.engineName(), null, 0));
         rows.add(row("Format", (elf.is64 ? "ELF64" : "ELF32") + " little-endian", null, 0));
         rows.add(row("Entry point", analysis.entryHex(), null, 0));
         rows.add(row("Build ID", safeBuildId(), null, 0));
@@ -654,6 +656,7 @@ public class NativeReActivity extends BaseActivity {
         sb.append('\n');
         sb.append("Architecture: ").append(analysis.archName())
                 .append(" (").append(analysis.abiName()).append(")\n");
+        sb.append("Decoder: ").append(NativeDisassembler.engineName()).append('\n');
         sb.append("Format: ").append(elf.is64 ? "ELF64" : "ELF32").append(" little-endian\n");
         sb.append("Entry point: ").append(analysis.entryHex()).append('\n');
         sb.append("Build ID: ").append(safeBuildId()).append('\n');

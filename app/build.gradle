@@ -90,8 +90,16 @@ android {
                 version "3.22.1"
             }
         }
-        ndkVersion "29.0.14206865"
+    } else {
+        // Capstone decoder bridge (BSD-3-Clause) for the Native RE module.
+        externalNativeBuild {
+            cmake {
+                path file("src/main/cpp/capstone-jni/CMakeLists.txt")
+                version "3.22.1"
+            }
+        }
     }
+    ndkVersion "29.0.14206865"
 
     dependenciesInfo {
         // Disables dependency metadata when building APKs.

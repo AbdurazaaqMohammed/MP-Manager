@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.re.disasm;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.InstructionDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 
@@ -20,8 +19,9 @@ import java.util.TreeMap;
 
 /**
  * Function/basic-block/cross-reference discovery over executable ELF sections.
- * Uses the pure-Java {@link InstructionDecoder} for ARM/AArch64 and treats
- * other machines as raw data. Analysis is chunked with cancel checks; all
+ * Uses Capstone through {@link CapstoneBridge} when the native bridge loads,
+ * with the app's pure-Java ARM/AArch64 decoders as the fallback. Other
+ * machines degrade to raw bytes when no native decoder is present. Analysis is chunked with cancel checks; all
  * buffers are capped so a hostile or huge file cannot exhaust memory.
  *
  * <p>Static only: code bytes are decoded, never executed.
@@ -53,7 +53,7 @@ public final class NativeAnalyzer {
     public static final class BasicBlock {
         public final long start;
         public long end;
-        public final List<InstructionDecoder.Insn> instructions = new ArrayList<>();
+        public final List<DisasmInsn> instructions = new ArrayList<>();
 
         BasicBlock(long start) {
             this.start = start;
@@ -120,7 +120,7 @@ public final class NativeAnalyzer {
     private static final class SectionCode {
         final ElfParser.Section section;
         final byte[] bytes;
-        final List<InstructionDecoder.Insn> insns = new ArrayList<>();
+        final List<DisasmInsn> insns = new ArrayList<>();
 
         SectionCode(ElfParser.Section section, byte[] bytes) {
             this.section = section;
@@ -169,11 +169,11 @@ public final class NativeAnalyzer {
                 byte[] chunk = new byte[len];
                 System.arraycopy(sc.bytes, off, chunk, 0, len);
                 long vaddr = sc.section.addr + off;
-                List<InstructionDecoder.Insn> decoded = InstructionDecoder.decode(machine, chunk, vaddr,
-                        len, MAX_INSTRUCTIONS - countInsns(code));
+                List<DisasmInsn> decoded = NativeDisassembler.decode(machine, chunk, vaddr,
+                        machine == 0x28, MAX_INSTRUCTIONS - countInsns(code));
                 if (decoded.isEmpty()) break;
                 sc.insns.addAll(decoded);
-                InstructionDecoder.Insn last = decoded.get(decoded.size() - 1);
+                DisasmInsn last = decoded.get(decoded.size() - 1);
                 long consumed = (last.address + last.size) - vaddr;
                 if (consumed <= 0) break;
                 off += (int) consumed;
@@ -190,9 +190,9 @@ public final class NativeAnalyzer {
         p.onProgress("Collecting functions", 82);
 
         // Address -> instruction for range walking.
-        TreeMap<Long, InstructionDecoder.Insn> insnByAddress = new TreeMap<>();
+        TreeMap<Long, DisasmInsn> insnByAddress = new TreeMap<>();
         for (SectionCode sc : code) {
-            for (InstructionDecoder.Insn insn : sc.insns) {
+            for (DisasmInsn insn : sc.insns) {
                 insnByAddress.put(insn.address, insn);
             }
         }
@@ -215,7 +215,7 @@ public final class NativeAnalyzer {
         }
 
         int processed = 0;
-        for (InstructionDecoder.Insn insn : insnByAddress.values()) {
+        for (DisasmInsn insn : insnByAddress.values()) {
             if ((++processed & 0x3FFF) == 0) {
                 if (c.isCancelled()) break;
                 p.onProgress("Resolving references", 82 + (int) (8f * processed / Math.max(1, insnByAddress.size())));
@@ -314,12 +314,12 @@ public final class NativeAnalyzer {
         return new Function(address, size, raw, display, exported, jni);
     }
 
-    private static void buildBlocks(Function f, TreeMap<Long, InstructionDecoder.Insn> insns,
+    private static void buildBlocks(Function f, TreeMap<Long, DisasmInsn> insns,
                                     Set<Long> leaders) {
         BasicBlock current = null;
         long end = f.address + f.size;
-        for (Map.Entry<Long, InstructionDecoder.Insn> e : insns.subMap(f.address, true, end, false).entrySet()) {
-            InstructionDecoder.Insn insn = e.getValue();
+        for (Map.Entry<Long, DisasmInsn> e : insns.subMap(f.address, true, end, false).entrySet()) {
+            DisasmInsn insn = e.getValue();
             if (current == null || (leaders.contains(insn.address) && insn.address != current.start)) {
                 current = new BasicBlock(insn.address);
                 f.blocks.add(current);
@@ -352,12 +352,14 @@ public final class NativeAnalyzer {
             end++;
         }
         if (end == 0) return null;
-        return text.substring(0, end);
+        return text.substring(0, end).toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Direct branch/call target parsed from the decoder's printed "0x..." operand. */
     static long branchTarget(String text) {
         if (text == null) return -1;
+        // Memory operands (x86 "call qword ptr [rip + 0x...]") are indirect.
+        if (text.indexOf('[') >= 0) return -1;
         int idx = text.lastIndexOf("0x");
         if (idx < 0) return -1;
         int end = idx + 2;
@@ -375,32 +377,50 @@ public final class NativeAnalyzer {
     }
 
     static boolean isCall(String mnemonic) {
-        return "bl".equals(mnemonic) || "blx".equals(mnemonic);
+        if (mnemonic == null) return false;
+        if ("bl".equals(mnemonic) || "blx".equals(mnemonic) || "blr".equals(mnemonic)) return true;
+        return mnemonic.startsWith("call"); // x86 call / callq / calll
     }
 
     static boolean isDirectBranch(String mnemonic) {
+        if (mnemonic == null) return false;
         if ("b".equals(mnemonic) || "bl".equals(mnemonic) || "blx".equals(mnemonic)) return true;
         if (mnemonic.startsWith("b.")) return true;
-        if (mnemonic.startsWith("cb") || mnemonic.startsWith("tb")) return true;
-        if (mnemonic.length() >= 3 && mnemonic.charAt(0) == 'b' && Character.isLetter(mnemonic.charAt(1))) {
-            // ARM/Thumb conditional: beq, bne, bgt, ...
-            return !mnemonic.startsWith("bic") && !mnemonic.startsWith("bfi")
-                    && !mnemonic.startsWith("bfc") && !mnemonic.startsWith("bkpt");
-        }
-        return false;
+        if (isArmConditionalBranch(mnemonic)) return true;
+        if (mnemonic.startsWith("cbz") || mnemonic.startsWith("cbnz")
+                || mnemonic.startsWith("tbz") || mnemonic.startsWith("tbnz")) return true;
+        return isX86Jump(mnemonic);
     }
 
     static boolean endsBlock(String mnemonic) {
-        if ("ret".equals(mnemonic)) return true;
+        if (mnemonic == null) return false;
+        if ("ret".equals(mnemonic) || mnemonic.startsWith("ret")) return true;
         if ("br".equals(mnemonic) || "bx".equals(mnemonic)) return true;
         if ("b".equals(mnemonic) || "b.".equals(mnemonic)) return true;
         if (mnemonic.startsWith("b.")) return true;
-        if (mnemonic.startsWith("cb") || mnemonic.startsWith("tb")) return true;
-        if (mnemonic.length() >= 3 && mnemonic.charAt(0) == 'b' && Character.isLetter(mnemonic.charAt(1))) {
-            return !mnemonic.startsWith("bl") && !mnemonic.startsWith("bic")
-                    && !mnemonic.startsWith("bfi") && !mnemonic.startsWith("bfc");
+        if (isArmConditionalBranch(mnemonic)) return true;
+        if (mnemonic.startsWith("cbz") || mnemonic.startsWith("cbnz")
+                || mnemonic.startsWith("tbz") || mnemonic.startsWith("tbnz")) return true;
+        if ("hlt".equals(mnemonic) || "ud2".equals(mnemonic)) return true;
+        return isX86Jump(mnemonic);
+    }
+
+    /** ARM/Thumb "b<cond>" forms; explicit so x86 "bts"/"bt" never match. */
+    private static boolean isArmConditionalBranch(String mnemonic) {
+        switch (mnemonic) {
+            case "beq": case "bne": case "bcs": case "bhs": case "bcc": case "blo":
+            case "bmi": case "bpl": case "bvs": case "bvc": case "bhi": case "bls":
+            case "bge": case "blt": case "bgt": case "ble": case "bal": case "bnv":
+                return true;
+            default:
+                return false;
         }
-        return false;
+    }
+
+    /** Every x86 mnemonic starting with j is a jump; loop* are counted jumps. */
+    private static boolean isX86Jump(String mnemonic) {
+        if (mnemonic.startsWith("j") && mnemonic.length() > 1) return true;
+        return mnemonic.startsWith("loop");
     }
 
     private static long normalize(int machine, long address) {
