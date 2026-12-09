@@ -73,6 +73,7 @@ import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.feature.files.BatchPermissionsDialog;
 import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.feature.files.SplitDialog;
@@ -1038,6 +1039,10 @@ final View.OnClickListener originalClickListener;
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
                     FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
         }
+        if (!isInZip && ((multi && !selectedPositions.isEmpty()) || file != null)) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BATCH_CHMOD,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.BATCH_CHMOD, direction)));
+        }
         if (isTargetFolder) {
             disabledIds.add(FileMenuOrder.OPEN_WITH);
         }
@@ -1051,6 +1056,7 @@ final View.OnClickListener originalClickListener;
             disabledIds.add(FileMenuOrder.BATCH_CROP);
             disabledIds.add(FileMenuOrder.BATCH_EXIF);
             disabledIds.add(FileMenuOrder.BATCH_STRIP_META);
+            disabledIds.add(FileMenuOrder.BATCH_CHMOD);
             disabledIds.add(FileMenuOrder.CMD);
         }
 
@@ -1683,6 +1689,20 @@ final View.OnClickListener originalClickListener;
                                 propertiesDialog.showCreateSymlinkDialog(file, pane1);
                             }
                             break;
+                        case FileMenuOrder.BATCH_CHMOD: {
+                            List<String> permPaths = new ArrayList<>();
+                            for (File selectedFile : s.pluginFiles) {
+                                permPaths.add(selectedFile.getAbsolutePath());
+                            }
+                            BatchPermissionsDialog.showBatchChmodChownDialog(context, permPaths, () -> {
+                                clearSelection();
+                                context.reloadCurrentFolder();
+                                if (context.isSameLocationInPanes()) {
+                                    context.reloadPane(!pane1, false);
+                                }
+                            });
+                            break;
+                        }
                     }
                     break;
             }
