@@ -1,37 +1,26 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-
-
-
-
-
-
-
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -40,59 +29,146 @@ import android.widget.Spinner;
 import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.ColorUtils;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
+import io.github.abdurazaaqmohammed.feature.database.CsvCodec;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Cell;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Page;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.TableInfo;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * Modern, in-app SQLite Database Viewer & Editor:
- * - Table selector spinner
- * - Dynamic scrollable TableLayout (horizontal + vertical)
- * - Row and Cell click to inspect & edit values via SQL UPDATE
- * - Row deletion via SQL DELETE
- * - Custom SQL query console (SELECT / UPDATE / INSERT / DELETE)
- * - Safe root file staging and automatic writeback when the editor closes
+ * SQLite viewer and editor.
+ *
+ * <p>All edits happen on a private working copy, never on the original in
+ * place: "Save" is the only operation that writes back, and the result is
+ * verified by hash afterwards. Rows are addressed by rowid or by their full
+ * primary-key tuple, so tables declared {@code WITHOUT ROWID} work too; views
+ * and identity-less tables open read-only.</p>
  */
 public class SqliteViewerActivity extends BaseActivity {
 
     public static final String EXTRA_DB_PATH = "extra_db_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
+    /** True when the opener already knows the file is not plain SQLite. */
+    public static final String EXTRA_ENCRYPTED = "extra_encrypted";
+
+    private static final String STATE_WORKING = "sqlite:working";
+    private static final String STATE_DIRTY = "sqlite:dirty";
+    private static final String STATE_TABLE = "sqlite:table";
+    private static final String STATE_PAGE = "sqlite:page";
+    private static final String STATE_FILTER = "sqlite:filter";
+    private static final String STATE_SORT_COLUMN = "sqlite:sort_column";
+    private static final String STATE_SORT_ASC = "sqlite:sort_asc";
+    private static final String STATE_FINGERPRINT = "sqlite:fingerprint";
+    private static final String WORK_DIR = "sqlite_editor";
+    private static final long STALE_COPY_MS = 2L * 24L * 60L * 60L * 1000L;
+    private static final Object INVALID = new Object();
+
+    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private String dbPath;
     private String originalPath;
-    private boolean isModified = false;
+    private File workingFile;
+    private String originalFingerprint;
+    private char delimiter = ',';
+    private int pendingExport = EXPORT_CSV;
+    private volatile SqliteEditor editor;
+    private String passphrase;
+    private boolean hintedEncrypted;
+    private List<TableInfo> tables = new ArrayList<>();
+    private TableInfo table;
+    private Page page;
+    private int pageIndex;
+    private int pageSize = SqliteEditor.PAGE_SIZE;
+    private int activeTab;
+    private TabLayout tabLayout;
+    private LinearLayout dataPage;
+    private ScrollView structurePage;
+    private ScrollView infoPage;
+    private LinearLayout structureBody;
+    private LinearLayout infoBody;
+    private String filter = "";
+    private String sortColumn;
+    private boolean sortAsc = true;
+    private boolean dirty;
+    private boolean busy;
+    private boolean readOnly;
+    private long loadToken;
 
-    private SQLiteDatabase db;
-    private Spinner tableSpinner;
-    private TextView infoTextView;
-    private TableLayout tableLayout;
-    private ProgressBar progressBar;
-    private MaterialButton btnRunSql;
-    private MaterialButton btnPrevPage;
-    private MaterialButton btnNextPage;
-    private TextView tvPageInfo;
+    private String restoreTableName;
+    private int restorePage;
+    private String restoreFilter = "";
+    private String restoreSortColumn;
+    private boolean restoreSortAsc = true;
 
-    private final List<String> tableList = new ArrayList<>();
-    private String currentTable = null;
-    private int currentPage = 0;
-    private static final int PAGE_SIZE = 100;
-    private int totalRows = 0;
+    private MaterialToolbar toolbar;
+    private MaterialButton tableButton;
+    private MaterialButton schemaButton;
+    private MaterialButton consoleButton;
+    private MaterialButton toolsButton;
+    private MaterialButton addButton;
+    private MaterialButton saveButton;
+    private MaterialButton previousButton;
+    private MaterialButton nextButton;
+    private TextInputLayout searchLayout;
+    private TextInputEditText searchInput;
+    private TextView infoView;
+    private TextView readonlyView;
+    private TextView pageView;
+    private TextView emptyView;
+    private ProgressBar progress;
+    private HorizontalScrollView headerScroll;
+    private HorizontalScrollView dataScroll;
+    private ScrollView dataVertical;
+    private TableLayout headerTable;
+    private TableLayout dataTable;
+    private boolean syncingScroll;
+    private Runnable pendingSearch;
 
-    /** One write-back at a time; editing a large DB must not block the UI thread. */
-    private static final ExecutorService WRITE_BACK_EXECUTOR = Executors.newSingleThreadExecutor();
+    private ActivityResultLauncher<Intent> consoleLauncher;
+    private ActivityResultLauncher<Intent> schemaLauncher;
+    private ActivityResultLauncher<String> exportLauncher;
+    private ActivityResultLauncher<String[]> importLauncher;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -100,567 +176,2470 @@ public class SqliteViewerActivity extends BaseActivity {
 
         dbPath = getIntent().getStringExtra(EXTRA_DB_PATH);
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
+        hintedEncrypted = getIntent().getBooleanExtra(EXTRA_ENCRYPTED, false);
         if (TextUtils.isEmpty(originalPath)) originalPath = dbPath;
-
-        if (TextUtils.isEmpty(dbPath) || !new File(dbPath).exists()) {
-            Toast.makeText(this, "Database file not found: " + dbPath, Toast.LENGTH_SHORT).show();
+        if (TextUtils.isEmpty(dbPath)) {
+            Extensions.showMessage(this, R.string.cannot_open_item);
             finish();
             return;
         }
 
-        initUi();
-        loadDatabase();
+        restoreState(savedInstanceState);
+
+        consoleLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), this::onConsoleResult);
+        schemaLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), this::onSchemaResult);
+        exportLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("*/*"), this::onExportUri);
+        importLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(), this::onImportUri);
+
+        setContentView(buildUi());
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                attemptFinish();
+            }
+        });
+
+        if (savedInstanceState != null) {
+            workingFile = new File(savedInstanceState.getString(STATE_WORKING, dbPath));
+            if (!workingFile.isFile()) workingFile = null;
+            dirty = savedInstanceState.getBoolean(STATE_DIRTY, false);
+        }
+        openDatabase();
     }
 
-    private void initUi() {
+    private void restoreState(@Nullable Bundle state) {
+        if (state == null) return;
+        restoreTableName = state.getString(STATE_TABLE);
+        restorePage = state.getInt(STATE_PAGE, 0);
+        restoreFilter = state.getString(STATE_FILTER, "");
+        restoreSortColumn = state.getString(STATE_SORT_COLUMN);
+        restoreSortAsc = state.getBoolean(STATE_SORT_ASC, true);
+        originalFingerprint = state.getString(STATE_FINGERPRINT);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (workingFile != null) outState.putString(STATE_WORKING, workingFile.getAbsolutePath());
+        outState.putBoolean(STATE_DIRTY, dirty);
+        if (table != null) outState.putString(STATE_TABLE, table.name);
+        outState.putInt(STATE_PAGE, pageIndex);
+        outState.putString(STATE_FILTER, filter);
+        if (sortColumn != null) outState.putString(STATE_SORT_COLUMN, sortColumn);
+        outState.putBoolean(STATE_SORT_ASC, sortAsc);
+        if (originalFingerprint != null) {
+            outState.putString(STATE_FINGERPRINT, originalFingerprint);
+        }
+    }
+
+    // -------------------------------------------------------------------- UI
+
+    private View buildUi() {
+        int surface = color(com.google.android.material.R.attr.colorSurface, 0xFF1E1E1E);
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int outline = color(com.google.android.material.R.attr.colorOutline, 0x33FFFFFF);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        int bgColor = MaterialColors.getColor(root, android.R.attr.colorBackground, 0xFF121212);
-        root.setBackgroundColor(bgColor);
-
-        // Toolbar
-        Toolbar toolbar = new Toolbar(this);
-        String name = new File(originalPath).getName();
-        toolbar.setTitle(name);
-        toolbar.setSubtitle("SQLite Viewer");
+        toolbar = new MaterialToolbar(this);
+        toolbar.setTitle(safeName());
+        toolbar.setSubtitle(parentPath());
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        root.addView(toolbar);
+        toolbar.setNavigationOnClickListener(v -> attemptFinish());
+        root.addView(toolbar, matchWrap());
 
-        // Top Control Bar: Table Spinner + SQL Button
-        LinearLayout controlBar = new LinearLayout(this);
-        controlBar.setOrientation(LinearLayout.HORIZONTAL);
-        controlBar.setGravity(Gravity.CENTER_VERTICAL);
-        controlBar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        tabLayout = new TabLayout(this);
+        tabLayout.setTabMode(TabLayout.MODE_FIXED);
+        tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_data));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_structure));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_info));
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                showTab(tab.getPosition());
+            }
 
-        tableSpinner = new Spinner(this);
-        LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        spinnerParams.rightMargin = dp(8);
-        tableSpinner.setLayoutParams(spinnerParams);
-        controlBar.addView(tableSpinner);
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
 
-        btnRunSql = UiButtons.create(this, "SQL", UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(btnRunSql);
-        btnRunSql.setOnClickListener(v -> showCustomSqlDialog());
-        controlBar.addView(btnRunSql);
-
-        root.addView(controlBar);
-
-        // Info text (row count, columns, status)
-        infoTextView = new TextView(this);
-        infoTextView.setPadding(dp(14), 0, dp(14), dp(4));
-        infoTextView.setTextSize(12);
-        infoTextView.setAlpha(0.7f);
-        root.addView(infoTextView);
-
-        // Progress indicator
-        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setIndeterminate(true);
-        progressBar.setVisibility(View.GONE);
-        root.addView(progressBar);
-
-        // Grid Area (HorizontalScrollView -> ScrollView -> TableLayout)
-        HorizontalScrollView hScroll = new HorizontalScrollView(this);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
-        hScroll.setLayoutParams(scrollParams);
-        hScroll.setFillViewport(true);
-
-        ScrollView vScroll = new ScrollView(this);
-        vScroll.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        vScroll.setFillViewport(true);
-
-        tableLayout = new TableLayout(this);
-        tableLayout.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        tableLayout.setStretchAllColumns(false);
-
-        vScroll.addView(tableLayout);
-        hScroll.addView(vScroll);
-        root.addView(hScroll);
-
-        // Bottom Pagination Bar
-        ResponsiveButtonBar paginationBar = new ResponsiveButtonBar(this);
-        paginationBar.setFillRowWidth(false);
-        paginationBar.setGapsDp(12, 6);
-        paginationBar.setPadding(dp(12), dp(8), dp(12), dp(8));
-
-        btnPrevPage = UiButtons.create(this, R.string.previous, R.drawable.chevron_left_24px, UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(btnPrevPage);
-        btnPrevPage.setOnClickListener(v -> {
-            if (currentPage > 0) {
-                currentPage--;
-                loadTableData();
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
             }
         });
-        paginationBar.addView(btnPrevPage);
+        root.addView(tabLayout, matchWrap());
 
-        tvPageInfo = new TextView(this);
-        tvPageInfo.setPadding(dp(8), dp(6), dp(8), dp(6));
-        tvPageInfo.setGravity(Gravity.CENTER);
-        tvPageInfo.setText("0 / 0");
-        paginationBar.addView(tvPageInfo);
+        FrameLayout pages = new FrameLayout(this);
+        root.addView(pages, new LinearLayout.LayoutParams(match(), 0, 1f));
 
-        btnNextPage = UiButtons.create(this, R.string.next, R.drawable.chevron_right_24px, UiButtons.Variant.TONAL);
-        UiButtons.configureCompactPill(btnNextPage);
-        btnNextPage.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_END);
-        btnNextPage.setOnClickListener(v -> {
-            if ((currentPage + 1) * PAGE_SIZE < totalRows) {
-                currentPage++;
-                loadTableData();
+        dataPage = new LinearLayout(this);
+        dataPage.setOrientation(LinearLayout.VERTICAL);
+        pages.addView(dataPage, matchMatch());
+
+        structurePage = buildStructurePage();
+        structurePage.setVisibility(View.GONE);
+        pages.addView(structurePage, matchMatch());
+
+        infoPage = buildInfoPage();
+        infoPage.setVisibility(View.GONE);
+        pages.addView(infoPage, matchMatch());
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        controls.setPadding(dp(16), dp(10), dp(16), dp(4));
+
+        LinearLayout pickerRow = new LinearLayout(this);
+        pickerRow.setOrientation(LinearLayout.HORIZONTAL);
+        pickerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 400;
+        LinearLayout iconRow = pickerRow;
+        if (narrow) {
+            pickerRow.setOrientation(LinearLayout.VERTICAL);
+            iconRow = new LinearLayout(this);
+            iconRow.setOrientation(LinearLayout.HORIZONTAL);
+            iconRow.setGravity(Gravity.END);
+        }
+
+        tableButton = UiButtons.create(this, getString(R.string.sqlite_choose_table),
+                R.drawable.ic_database_24px, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(tableButton);
+        tableButton.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        tableButton.setOnClickListener(v -> showTablePicker());
+        if (narrow) {
+            LinearLayout.LayoutParams tableLp = new LinearLayout.LayoutParams(match(), wrap());
+            tableLp.bottomMargin = dp(8);
+            pickerRow.addView(tableButton, tableLp);
+            pickerRow.addView(iconRow, matchWrap());
+        } else {
+            LinearLayout.LayoutParams tableLp = new LinearLayout.LayoutParams(0, wrap(), 1f);
+            tableLp.rightMargin = dp(8);
+            pickerRow.addView(tableButton, tableLp);
+        }
+
+        schemaButton = UiButtons.createIcon(this, R.drawable.ic_database_24px, R.string.sqlite_schema);
+        schemaButton.setOnClickListener(v -> showSchema());
+        iconRow.addView(schemaButton);
+
+        consoleButton = UiButtons.createIcon(this, R.drawable.code_24px, R.string.sqlite_sql);
+        consoleButton.setOnClickListener(v -> openConsole());
+        LinearLayout.LayoutParams consoleLp = new LinearLayout.LayoutParams(wrap(), wrap());
+        consoleLp.leftMargin = dp(8);
+        iconRow.addView(consoleButton, consoleLp);
+
+        toolsButton = UiButtons.createIcon(this, R.drawable.baseline_more_vert_24,
+                R.string.sqlite_tools);
+        toolsButton.setOnClickListener(v -> showTools());
+        LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(wrap(), wrap());
+        toolsLp.leftMargin = dp(8);
+        iconRow.addView(toolsButton, toolsLp);
+
+        controls.addView(pickerRow, matchWrap());
+
+        searchLayout = new TextInputLayout(this);
+        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        searchLayout.setHint(getString(R.string.sqlite_search_hint));
+        searchLayout.setStartIconDrawable(R.drawable.search_24px);
+        searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        searchLayout.setEndIconContentDescription(getString(R.string.sqlite_search_hint));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(match(), wrap());
+        searchLp.topMargin = dp(10);
+        controls.addView(searchLayout, searchLp);
+
+        searchInput = new TextInputEditText(this);
+        searchInput.setSingleLine(true);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        searchInput.setText(restoreFilter);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                scheduleSearch(s.toString());
             }
         });
-        paginationBar.addView(btnNextPage);
+        searchLayout.addView(searchInput, matchWrap());
 
-        LinearLayout paginationWrap = new LinearLayout(this);
-        paginationWrap.setGravity(Gravity.CENTER_HORIZONTAL);
-        paginationWrap.addView(paginationBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(paginationWrap);
+        dataPage.addView(controls, matchWrap());
 
-        setContentView(root);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progress.setVisibility(View.GONE);
+        dataPage.addView(progress, new LinearLayout.LayoutParams(match(), dp(3)));
+
+        infoView = new TextView(this);
+        infoView.setPadding(dp(16), dp(6), dp(16), 0);
+        infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        infoView.setTextColor(textColor);
+        infoView.setAlpha(0.72f);
+        dataPage.addView(infoView, matchWrap());
+
+        readonlyView = new TextView(this);
+        readonlyView.setPadding(dp(16), dp(4), dp(16), 0);
+        readonlyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        readonlyView.setText(R.string.sqlite_read_only_notice);
+        readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
+        readonlyView.setVisibility(View.GONE);
+        dataPage.addView(readonlyView, matchWrap());
+
+        MaterialCardView card = new MaterialCardView(this);
+        card.setRadius(dp(18));
+        card.setCardElevation(0f);
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(ColorUtils.setAlphaComponent(outline, 90));
+        card.setCardBackgroundColor(surface);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(match(), 0, 1f);
+        cardLp.setMargins(dp(16), dp(8), dp(16), dp(4));
+        dataPage.addView(card, cardLp);
+
+        LinearLayout cardBody = new LinearLayout(this);
+        cardBody.setOrientation(LinearLayout.VERTICAL);
+        card.addView(cardBody, matchMatch());
+
+        headerScroll = new HorizontalScrollView(this);
+        headerScroll.setHorizontalScrollBarEnabled(false);
+        headerScroll.setFillViewport(false);
+        headerTable = new TableLayout(this);
+        headerScroll.addView(headerTable, wrapWrap());
+        cardBody.addView(headerScroll, matchWrap());
+
+        View divider = new View(this);
+        divider.setBackgroundColor(ColorUtils.setAlphaComponent(outline, 120));
+        cardBody.addView(divider, new LinearLayout.LayoutParams(match(), dp(1)));
+
+        FrameLayout frame = new FrameLayout(this);
+        cardBody.addView(frame, new LinearLayout.LayoutParams(match(), 0, 1f));
+
+        dataScroll = new HorizontalScrollView(this);
+        dataScroll.setHorizontalScrollBarEnabled(false);
+        dataScroll.setFillViewport(false);
+        dataVertical = new ScrollView(this);
+        dataVertical.setFillViewport(false);
+        dataTable = new TableLayout(this);
+        dataVertical.addView(dataTable, wrapWrap());
+        dataScroll.addView(dataVertical, new FrameLayout.LayoutParams(wrap(), match()));
+        frame.addView(dataScroll, matchMatch());
+
+        emptyView = new TextView(this);
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(dp(24), dp(24), dp(24), dp(24));
+        emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        emptyView.setTextColor(textColor);
+        emptyView.setAlpha(0.7f);
+        emptyView.setVisibility(View.GONE);
+        frame.addView(emptyView, matchMatch());
+
+        wireScrollSync();
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(12), dp(6), dp(12), dp(6));
+
+        previousButton = UiButtons.createIcon(this, R.drawable.keyboard_double_arrow_left_24px,
+                R.string.previous);
+        previousButton.setOnClickListener(v -> {
+            if (!busy && page != null && pageIndex > 0) {
+                pageIndex--;
+                loadPage();
+            }
+        });
+        bottom.addView(previousButton);
+
+        pageView = new TextView(this);
+        pageView.setGravity(Gravity.CENTER);
+        pageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pageView.setTypeface(Typeface.MONOSPACE);
+        pageView.setText(getString(R.string.sqlite_page_info, 0, 0));
+        pageView.setClickable(true);
+        pageView.setOnClickListener(v -> choosePageSize());
+        pageView.setContentDescription(getString(R.string.sqlite_page_size_title));
+        bottom.addView(pageView, new LinearLayout.LayoutParams(dp(64), wrap()));
+
+        nextButton = UiButtons.createIcon(this, R.drawable.keyboard_double_arrow_right_24px,
+                R.string.next);
+        nextButton.setOnClickListener(v -> {
+            if (!busy && page != null && pageIndex + 1 < page.pageCount) {
+                pageIndex++;
+                loadPage();
+            }
+        });
+        bottom.addView(nextButton);
+
+        View spacer = new View(this);
+        bottom.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        addButton = UiButtons.createIcon(this, R.drawable.add_24px, R.string.sqlite_add_row);
+        addButton.setOnClickListener(v -> showRowForm(null, null, null));
+        bottom.addView(addButton);
+
+        saveButton = UiButtons.create(this, getString(R.string.save),
+                R.drawable.save_24px, UiButtons.Variant.PRIMARY);
+        UiButtons.configureCompactPill(saveButton);
+        if (narrow) {
+            saveButton.setText(null);
+            saveButton.setContentDescription(getString(R.string.save));
+            saveButton.setIconPadding(0);
+        }
+        saveButton.setOnClickListener(v -> saveDatabase(false));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(wrap(), wrap());
+        saveLp.leftMargin = dp(8);
+        bottom.addView(saveButton, saveLp);
+
+        dataPage.addView(bottom, matchWrap());
+
+        updateSaveState();
+        return root;
     }
 
-    private void loadDatabase() {
-        io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
-            try {
-                // Open database in read-write mode so edits work
-                db = SQLiteDatabase.openDatabase(dbPath, null, SQLiteDatabase.OPEN_READWRITE);
-
-                tableList.clear();
-                try (Cursor c = db.rawQuery(
-                        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name", null)) {
-                    while (c.moveToNext()) {
-                        tableList.add(c.getString(0));
-                    }
-                }
-
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                    if (tableList.isEmpty()) {
-                        infoTextView.setText("No user tables found in database");
-                        return;
-                    }
-
-                    ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                            SqliteViewerActivity.this, android.R.layout.simple_spinner_dropdown_item, tableList);
-                    tableSpinner.setAdapter(adapter);
-                    tableSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                        @Override
-                        public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                            currentTable = tableList.get(position);
-                            currentPage = 0;
-                            loadTableData();
-                        }
-
-                        @Override
-                        public void onNothingSelected(AdapterView<?> parent) {}
-                    });
-                });
-            } catch (Exception e) {
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                    new MaterialAlertDialogBuilder(SqliteViewerActivity.this)
-                            .setTitle("Database Error")
-                            .setMessage("Failed to open SQLite database:\n" + e.getMessage())
-                            .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                            .show();
-                });
-            }
-        });
+    /** Data / Structure / Info switch; only one page is attached at a time. */
+    private void showTab(int index) {
+        if (dataPage == null) return;
+        activeTab = index;
+        dataPage.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        structurePage.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        infoPage.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+        if (index == 1) renderStructure();
+        else if (index == 2) renderInfo();
     }
 
-    private void loadTableData() {
-        if (db == null || currentTable == null) return;
-
-        progressBar.setVisibility(View.VISIBLE);
-        tableLayout.removeAllViews();
-
-        io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
-            try {
-                // Get total rows count
-                try (Cursor countCursor = db.rawQuery("SELECT count(*) FROM " + escapeName(currentTable), null)) {
-                    if (countCursor.moveToNext()) {
-                        totalRows = countCursor.getInt(0);
-                    } else {
-                        totalRows = 0;
-                    }
-                }
-
-                int offset = currentPage * PAGE_SIZE;
-                String query = "SELECT rowid, * FROM " + escapeName(currentTable) + " LIMIT " + PAGE_SIZE + " OFFSET " + offset;
-
-                List<String> columnNames = new ArrayList<>();
-                List<String[]> rows = new ArrayList<>();
-                List<Long> rowIds = new ArrayList<>();
-
-                try (Cursor cursor = db.rawQuery(query, null)) {
-                    if (cursor != null) {
-                        String[] cols = cursor.getColumnNames();
-                        // index 0 is rowid
-                        for (int i = 1; i < cols.length; i++) {
-                            columnNames.add(cols[i]);
-                        }
-
-                        while (cursor.moveToNext()) {
-                            long rowid = cursor.getLong(0);
-                            rowIds.add(rowid);
-
-                            String[] row = new String[columnNames.size()];
-                            for (int i = 0; i < columnNames.size(); i++) {
-                                int cursorIdx = i + 1;
-                                int type = cursor.getType(cursorIdx);
-                                if (type == Cursor.FIELD_TYPE_NULL) {
-                                    row[i] = "NULL";
-                                } else if (type == Cursor.FIELD_TYPE_BLOB) {
-                                    byte[] blob = cursor.getBlob(cursorIdx);
-                                    row[i] = "[BLOB (" + (blob != null ? blob.length : 0) + "B)]";
-                                } else {
-                                    row[i] = cursor.getString(cursorIdx);
-                                }
-                            }
-                            rows.add(row);
-                        }
-                    }
-                }
-
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(
-                        this, () -> renderTableUi(columnNames, rows, rowIds, offset));
-            } catch (Exception e) {
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                    progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(SqliteViewerActivity.this, "Query error: " + e.getMessage());
-                });
-            }
-        });
+    private ScrollView buildStructurePage() {
+        ScrollView scroll = new ScrollView(this);
+        structureBody = new LinearLayout(this);
+        structureBody.setOrientation(LinearLayout.VERTICAL);
+        structureBody.setPadding(dp(16), dp(12), dp(16), dp(24));
+        scroll.addView(structureBody, matchWrap());
+        return scroll;
     }
 
-    private void renderTableUi(List<String> columns, List<String[]> rows, List<Long> rowIds, int offset) {
-        progressBar.setVisibility(View.GONE);
-        tableLayout.removeAllViews();
+    private ScrollView buildInfoPage() {
+        ScrollView scroll = new ScrollView(this);
+        infoBody = new LinearLayout(this);
+        infoBody.setOrientation(LinearLayout.VERTICAL);
+        infoBody.setPadding(dp(16), dp(12), dp(16), dp(24));
+        scroll.addView(infoBody, matchWrap());
+        return scroll;
+    }
 
-        int totalPages = (int) Math.ceil((double) totalRows / PAGE_SIZE);
-        if (totalPages == 0) totalPages = 1;
-        tvPageInfo.setText((currentPage + 1) + " / " + totalPages);
-        btnPrevPage.setEnabled(currentPage > 0);
-        btnNextPage.setEnabled((currentPage + 1) < totalPages);
+    // ------------------------------------------------------ structure and info
 
-        infoTextView.setText("Total rows: " + totalRows + " | Columns: " + columns.size() +
-                (totalRows > 0 ? " | Showing rows " + (offset + 1) + " - " + Math.min(offset + PAGE_SIZE, totalRows) : ""));
+    private void renderStructure() {
+        if (structureBody == null) return;
+        structureBody.removeAllViews();
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int muted = ColorUtils.setAlphaComponent(textColor, 170);
+        int accent = color(com.google.android.material.R.attr.colorPrimary, 0xFF90CAF9);
 
-        if (columns.isEmpty()) {
+        if (table == null) {
+            structureBody.addView(emptyNote(R.string.sqlite_structure_empty));
             return;
         }
+        TextView summary = new TextView(this);
+        summary.setText(getResources().getQuantityString(
+                R.plurals.sqlite_structure_summary, table.columns.size(), table.columns.size()));
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        summary.setTextColor(muted);
+        structureBody.addView(summary, matchWrap());
 
-        int textColor = MaterialColors.getColor(tableLayout, android.R.attr.textColorPrimary, Color.WHITE);
-        int headerBg = MaterialColors.getColor(tableLayout, com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A);
-        int rowEvenBg = MaterialColors.getColor(tableLayout, com.google.android.material.R.attr.colorSurface, 0xFF1E1E1E);
-        int rowOddBg = MaterialColors.getColor(tableLayout, android.R.attr.colorBackground, 0xFF121212);
+        TableLayout fields = new TableLayout(this);
+        LinearLayout.LayoutParams fieldsLp = new LinearLayout.LayoutParams(match(), wrap());
+        fieldsLp.topMargin = dp(8);
+        structureBody.addView(fields, fieldsLp);
 
-        // Header Row
-        TableRow headerRow = new TableRow(this);
-        headerRow.setBackgroundColor(headerBg);
+        TableRow head = new TableRow(this);
+        head.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 18));
+        head.addView(cellHeader(getString(R.string.sqlite_field_name), textColor));
+        head.addView(cellHeader(getString(R.string.sqlite_field_type), textColor));
+        head.addView(cellHeader(getString(R.string.sqlite_field_constraints), textColor));
+        fields.addView(head, matchWrap());
 
-        // Row # column header
-        TextView tvIdxHeader = createCell("#", true, headerBg, textColor);
-        headerRow.addView(tvIdxHeader);
-
-        for (String col : columns) {
-            headerRow.addView(createCell(col, true, headerBg, textColor));
-        }
-        tableLayout.addView(headerRow);
-
-        // Data Rows
-        for (int r = 0; r < rows.size(); r++) {
-            final int rowIndex = r;
-            final long rowId = rowIds.get(r);
-            final String[] rowData = rows.get(r);
-            final int rowBg = (r % 2 == 0) ? rowEvenBg : rowOddBg;
-
-            TableRow dataRow = new TableRow(this);
-            dataRow.setBackgroundColor(rowBg);
-
-            // Row index
-            TextView tvIdx = createCell(String.valueOf(offset + r + 1), false, rowBg, textColor);
-            tvIdx.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            tvIdx.setOnClickListener(v -> showRowActionDialog(rowId, columns, rowData));
-            dataRow.addView(tvIdx);
-
-            for (int c = 0; c < rowData.length; c++) {
-                final int colIndex = c;
-                final String cellVal = rowData[c];
-                TextView cellView = createCell(cellVal, false, rowBg, textColor);
-
-                if ("NULL".equals(cellVal)) {
-                    cellView.setTextColor(0xFF888888);
-                    cellView.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
-                }
-
-                cellView.setOnClickListener(v -> showCellEditDialog(rowId, columns.get(colIndex), cellVal));
-                dataRow.addView(cellView);
+        for (int i = 0; i < table.columns.size(); i++) {
+            SqliteEditor.Column column = table.columns.get(i);
+            TableRow row = new TableRow(this);
+            if (i % 2 == 0) {
+                row.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 8));
             }
-
-            tableLayout.addView(dataRow);
-        }
-    }
-
-    private TextView createCell(String text, boolean isHeader, int bg, int textColor) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setSingleLine(true);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setPadding(dp(12), dp(8), dp(12), dp(8));
-        tv.setTextSize(isHeader ? 13 : 12);
-        tv.setTextColor(textColor);
-        if (isHeader) {
-            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            row.addView(cellValue(column.name, textColor));
+            row.addView(cellValue(column.typeLabel(), muted));
+            row.addView(cellValue(column.constraints(), muted));
+            fields.addView(row, matchWrap());
         }
 
-        // Cell border outline
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(bg);
-        gd.setStroke(1, 0x33888888);
-        tv.setBackground(gd);
+        LinearLayout definitionHead = new LinearLayout(this);
+        definitionHead.setOrientation(LinearLayout.HORIZONTAL);
+        definitionHead.setGravity(Gravity.CENTER_VERTICAL);
+        definitionHead.setPadding(0, dp(18), 0, dp(4));
+        TextView label = new TextView(this);
+        label.setText(R.string.sqlite_table_definition);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        label.setTextColor(textColor);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        definitionHead.addView(label, new LinearLayout.LayoutParams(0, wrap(), 1f));
+        MaterialButton copy = UiButtons.create(this, getString(R.string.sqlite_copy_sql),
+                R.drawable.baseline_content_copy_24, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(copy);
+        definitionHead.addView(copy);
+        structureBody.addView(definitionHead, matchWrap());
 
-        TableRow.LayoutParams lp = new TableRow.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tv.setLayoutParams(lp);
-        return tv;
-    }
-
-    private void showCellEditDialog(long rowId, String columnName, String currentValue) {
-        EditText input = new EditText(this);
-        input.setText("NULL".equals(currentValue) ? "" : currentValue);
-        input.setSelectAllOnFocus(true);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Edit: " + columnName)
-                .setMessage("Row ID: " + rowId)
-                .setView(wrapDialogView(input))
-                .setPositiveButton("Save", (d, w) -> {
-                    String newVal = input.getText().toString();
-                    updateCell(rowId, columnName, newVal);
-                })
-                .setNeutralButton("Set NULL", (d, w) -> updateCell(rowId, columnName, null))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void updateCell(long rowId, String columnName, String newValue) {
-        io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
-            try {
-                ContentValues cv = new ContentValues();
-                if (newValue == null) {
-                    cv.putNull(columnName);
-                } else {
-                    cv.put(columnName, newValue);
-                }
-
-                int affected = db.update(currentTable, cv, "rowid = ?", new String[]{String.valueOf(rowId)});
-                if (affected > 0) {
-                    markModifiedAndSync();
-                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                        Extensions.showMessage(this, "Updated successfully");
-                        loadTableData();
-                    });
-                }
-            } catch (Exception e) {
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(
-                        this, () -> Extensions.showMessage(this, "Update failed: " + e.getMessage()));
-            }
+        TextView sql = new TextView(this);
+        sql.setTypeface(Typeface.MONOSPACE);
+        sql.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sql.setTextColor(textColor);
+        sql.setTextIsSelectable(true);
+        String definition = table.sql == null || table.sql.trim().isEmpty()
+                ? "" : table.sql.trim();
+        sql.setText(highlightSql(definition, accent));
+        LinearLayout.LayoutParams sqlLp = new LinearLayout.LayoutParams(match(), wrap());
+        sqlLp.topMargin = dp(6);
+        structureBody.addView(sql, sqlLp);
+        copy.setOnClickListener(v -> {
+            copySql(definition);
+            Extensions.showMessage(this, R.string.sqlite_copied);
         });
     }
 
-    private void showRowActionDialog(long rowId, List<String> columns, String[] rowData) {
-        String[] options = {"Copy Row as JSON", "Copy Row as SQL INSERT", "Delete Row"};
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Row Options (ID: " + rowId + ")")
-                .setItems(options, (dialog, which) -> {
-                    switch (which) {
-                        case 0 -> copyRowAsJson(columns, rowData);
-                        case 1 -> copyRowAsInsert(columns, rowData);
-                        case 2 -> confirmDeleteRow(rowId);
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void confirmDeleteRow(long rowId) {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Delete Row")
-                .setMessage("Are you sure you want to delete row with ID: " + rowId + "?")
-                .setPositiveButton("Delete", (d, w) -> {
-                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
-                        try {
-                            int deleted = db.delete(currentTable, "rowid = ?", new String[]{String.valueOf(rowId)});
-                            if (deleted > 0) {
-                                markModifiedAndSync();
-                                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                                    Extensions.showMessage(this, "Row deleted");
-                                    loadTableData();
-                                });
-                            }
-                        } catch (Exception e) {
-                            io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(
-                                    this, () -> Extensions.showMessage(this, "Delete failed: " + e.getMessage()));
-                        }
-                    });
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void copyRowAsJson(List<String> columns, String[] rowData) {
-        StringBuilder sb = new StringBuilder("{\n");
-        for (int i = 0; i < columns.size(); i++) {
-            sb.append("  \"").append(columns.get(i)).append("\": ");
-            String v = rowData[i];
-            if ("NULL".equals(v)) {
-                sb.append("null");
-            } else {
-                sb.append("\"").append(v.replace("\"", "\\\"")).append("\"");
-            }
-            if (i < columns.size() - 1) sb.append(",");
-            sb.append("\n");
+    private void renderInfo() {
+        if (infoBody == null) return;
+        SqliteEditor active = editor;
+        if (active == null) {
+            infoBody.removeAllViews();
+            infoBody.addView(emptyNote(R.string.sqlite_info_empty));
+            return;
         }
-        sb.append("}");
-        copyToClipboard(sb.toString(), "Row JSON copied");
-    }
+        infoBody.removeAllViews();
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int muted = ColorUtils.setAlphaComponent(textColor, 170);
 
-    private void copyRowAsInsert(List<String> columns, String[] rowData) {
-        StringBuilder sb = new StringBuilder("INSERT INTO ");
-        sb.append(escapeName(currentTable)).append(" (");
-        for (int i = 0; i < columns.size(); i++) {
-            sb.append(escapeName(columns.get(i)));
-            if (i < columns.size() - 1) sb.append(", ");
+        addInfoRow(getString(R.string.sqlite_info_file), originalPath == null ? dbPath : originalPath,
+                textColor, muted);
+        File disk = new File(originalPath == null ? dbPath : originalPath);
+        addInfoRow(getString(R.string.sqlite_info_size),
+                SqliteSqlUtils.formatBytes(disk.length()), textColor, muted);
+        addInfoRow(getString(R.string.sqlite_info_tables),
+                Integer.toString(editor == null ? 0 : tableCount), textColor, muted);
+        if (originalFingerprint != null) {
+            addInfoRow(getString(R.string.sqlite_info_fingerprint),
+                    shortFingerprint(originalFingerprint), textColor, muted);
         }
-        sb.append(") VALUES (");
-        for (int i = 0; i < rowData.length; i++) {
-            String v = rowData[i];
-            if ("NULL".equals(v)) {
-                sb.append("NULL");
-            } else {
-                sb.append("'").append(v.replace("'", "''")).append("'");
-            }
-            if (i < rowData.length - 1) sb.append(", ");
-        }
-        sb.append(");");
-        copyToClipboard(sb.toString(), "SQL INSERT copied");
-    }
 
-    private void showCustomSqlDialog() {
-        EditText input = new EditText(this);
-        input.setHint("SELECT * FROM " + (currentTable != null ? currentTable : "...") + ";");
-        input.setTypeface(Typeface.MONOSPACE);
-        input.setTextSize(13);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Execute SQL Query")
-                .setView(wrapDialogView(input))
-                .setPositiveButton("Run", (d, w) -> {
-                    String query = input.getText().toString().trim();
-                    if (!TextUtils.isEmpty(query)) executeCustomSql(query);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void executeCustomSql(String query) {
-        io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
+        final long token = ++infoToken;
+        dbExecutor.execute(() -> {
+            Map<String, String> values;
             try {
-                if (query.toUpperCase().startsWith("SELECT") || query.toUpperCase().startsWith("PRAGMA")) {
-                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                        // Display results or reload
-                        loadTableData();
-                        Extensions.showMessage(this, "Query executed");
-                    });
-                } else {
-                    db.execSQL(query);
-                    markModifiedAndSync();
-                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
-                        Extensions.showMessage(this, "SQL executed successfully");
-                        loadTableData();
-                    });
-                }
+                values = active.databaseInfo();
             } catch (Exception e) {
-                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(
-                        this, () -> new MaterialAlertDialogBuilder(this)
-                                .setTitle("SQL Error")
-                                .setMessage(e.getMessage())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show());
+                values = new LinkedHashMap<>();
+                values.put("Error", messageOf(e));
             }
-        });
-    }
-
-    private void markModifiedAndSync() {
-        // Write-back is deferred until onDestroy, after db.close(). Copying a
-        // staged database while SQLite still holds it open misses WAL-journal
-        // changes, and doing it after every cell edit raced with the writer.
-        isModified = true;
-    }
-
-    /** Copies the edited staged file back to its privileged original path. */
-    private void writeBackOnClose() {
-        if (!isModified || TextUtils.isEmpty(originalPath) || originalPath.equals(dbPath)) return;
-        final String staged = dbPath;
-        final String target = originalPath;
-        WRITE_BACK_EXECUTOR.execute(() -> {
-            boolean ok = false;
-            String error = null;
-            try {
-                // Staging.writeBack handles SAF documents and the Shizuku shell
-                // fallback; Files.uploadFile did neither and failed silently.
-                PrivilegeManager.Staging.writeBack(getApplicationContext(), new File(staged), target);
-                ok = true;
-            } catch (Exception e) {
-                error = e.getMessage();
-            }
-            final boolean saved = ok;
-            final String failure = error;
+            final Map<String, String> loaded = values;
             AppExecutors.runOnUiIfAlive(this, () -> {
-                if (saved) {
-                    Extensions.showMessage(this, R.string.sqlite_saved_to_original);
-                } else {
-                    Extensions.showMessage(this, getString(R.string.sqlite_save_failed, failure));
+                if (token != infoToken || infoBody == null) return;
+                for (Map.Entry<String, String> entry : loaded.entrySet()) {
+                    addInfoRow(entry.getKey(), entry.getValue(), textColor, muted);
                 }
             });
         });
     }
 
-    private void copyToClipboard(String text, String msg) {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("SQL Data", text));
-            Extensions.showMessage(this, msg);
+    private long infoToken;
+    private int tableCount;
+
+    private void addInfoRow(String label, String value, int textColor, int muted) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(8), 0, dp(8));
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        name.setTextColor(muted);
+        row.addView(name, matchWrap());
+        TextView content = new TextView(this);
+        content.setText(value);
+        content.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        content.setTextColor(textColor);
+        content.setTextIsSelectable(true);
+        row.addView(content, matchWrap());
+        infoBody.addView(row, matchWrap());
+        View divider = new View(this);
+        divider.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 24));
+        infoBody.addView(divider, new LinearLayout.LayoutParams(match(), dp(1)));
+    }
+
+    private TextView emptyNote(int text) {
+        TextView note = new TextView(this);
+        note.setText(text);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        note.setAlpha(0.7f);
+        note.setPadding(0, dp(24), 0, dp(24));
+        return note;
+    }
+
+    private TextView cellHeader(String label, int textColor) {
+        TextView view = new TextView(this);
+        view.setText(label);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setTextColor(textColor);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
+        return view;
+    }
+
+    private TextView cellValue(String label, int textColor) {
+        TextView view = new TextView(this);
+        view.setText(label == null ? "\u2014" : label);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setTextColor(textColor);
+        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
+        return view;
+    }
+
+    /** Tiny highlighter for the CREATE statement shown on the Structure tab. */
+    private static CharSequence highlightSql(String sql, int accent) {
+        if (sql.isEmpty()) return sql;
+        android.text.SpannableString text = new android.text.SpannableString(sql);
+        String[] keywords = {"CREATE", "TABLE", "VIEW", "INDEX", "TRIGGER", "INTEGER",
+                "TEXT", "REAL", "BLOB", "NUMERIC", "PRIMARY", "KEY", "NOT", "NULL",
+                "UNIQUE", "DEFAULT", "FOREIGN", "REFERENCES", "CHECK", "AUTOINCREMENT",
+                "COLLATE", "CONSTRAINT", "WITHOUT", "ROWID", "STRICT"};
+        String upper = sql.toUpperCase(Locale.ROOT);
+        for (String keyword : keywords) {
+            int from = 0;
+            while (true) {
+                int at = upper.indexOf(keyword, from);
+                if (at < 0) break;
+                boolean left = at == 0 || !Character.isLetterOrDigit(upper.charAt(at - 1));
+                int end = at + keyword.length();
+                boolean right = end >= upper.length() || !Character.isLetterOrDigit(upper.charAt(end));
+                if (left && right) {
+                    text.setSpan(new android.text.style.ForegroundColorSpan(accent), at, end,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                from = end;
+            }
+        }
+        return text;
+    }
+
+    private void copySql(String sql) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("SQL", sql));
+    }
+
+    private static String shortFingerprint(String encoded) {
+        int bar = encoded.lastIndexOf('|');
+        String digest = bar < 0 ? encoded : encoded.substring(bar + 1);
+        return digest.length() > 16 ? digest.substring(0, 16) + "\u2026" : digest;
+    }
+
+    private void wireScrollSync() {
+        headerScroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            if (syncingScroll) return;
+            syncingScroll = true;
+            dataScroll.scrollTo(x, 0);
+            syncingScroll = false;
+        });
+        dataScroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            if (syncingScroll) return;
+            syncingScroll = true;
+            headerScroll.scrollTo(x, 0);
+            syncingScroll = false;
+        });
+    }
+
+    // --------------------------------------------------------------- loading
+
+    private void openDatabase() {
+        final File source = new File(dbPath);
+        final boolean restored = workingFile != null && workingFile.isFile();
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                if (!restored) workingFile = prepareWorkingCopy(source);
+                boolean plain = SqliteFormat.isPlain(workingFile);
+                if (!plain && passphrase == null) {
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        setBusy(false);
+                        promptPassphrase(null);
+                    });
+                    return;
+                }
+                SqliteEditor opened = new SqliteEditor(this, workingFile,
+                        plain ? null : passphrase, dependencyProgress());
+                opened.open();
+                hideDependencyProgress();
+                List<TableInfo> loaded;
+                try {
+                    loaded = opened.loadTables();
+                } catch (Exception e) {
+                    opened.close();
+                    throw e;
+                }
+                editor = opened;
+                boolean ro = opened.isReadOnly();
+                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
+            } catch (Exception e) {
+                String message = messageOf(e);
+                final boolean dependency = causeOf(e) instanceof SqlCipherLibraries.UnavailableException;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    hideDependencyProgress();
+                    if (dependency) {
+                        showDependencyFailure((SqlCipherLibraries.UnavailableException) causeOf(e));
+                    } else if (passphrase != null) {
+                        showOpenFailure(message);
+                    } else {
+                        new MaterialAlertDialogBuilder(this)
+                                .setTitle(R.string.sqlite_viewer)
+                                .setMessage(message)
+                                .setPositiveButton(android.R.string.ok, (d, w) -> finish())
+                                .show();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Asks for the SQLCipher key; the working copy stays encrypted on disk. */
+    private void promptPassphrase(@Nullable String error) {
+        TextInputLayout layout = new TextInputLayout(this);
+        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        layout.setHint(getString(R.string.sqlite_passphrase_hint));
+        layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+        int pad = dp(20);
+        layout.setPadding(pad, dp(8), pad, 0);
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(input, matchWrap());
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_passphrase_title)
+                .setView(layout)
+                .setPositiveButton(R.string.sqlite_unlock, (d, w) -> {
+                    passphrase = input.getText().toString();
+                    openDatabase();
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
+        if (error != null) builder.setMessage(error);
+        else if (hintedEncrypted) builder.setMessage(R.string.sqlite_passphrase_message);
+        builder.show();
+    }
+
+    private void showOpenFailure(String message) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_viewer)
+                .setMessage(message)
+                .setPositiveButton(R.string.sqlite_retry_password, (d, w) -> {
+                    passphrase = null;
+                    promptPassphrase(getString(R.string.sqlite_wrong_passphrase));
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
+                .show();
+    }
+
+    private void showDependencyFailure(SqlCipherLibraries.UnavailableException failure) {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_cipher_title)
+                .setMessage(messageOf(failure))
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
+        if (failure.retryable()) {
+            builder.setPositiveButton(R.string.sqlite_cipher_retry, (d, w) -> openDatabase());
+        } else {
+            builder.setPositiveButton(android.R.string.ok, (d, w) -> finish());
+        }
+        builder.show();
+    }
+
+    private static Throwable causeOf(Throwable throwable) {
+        Throwable current = throwable;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof SqlCipherLibraries.UnavailableException) return current;
+            current = current.getCause();
+        }
+        return throwable;
+    }
+
+    // --------------------------------------------------- dependency provisioning
+
+    private AlertDialog dependencyDialog;
+    private ProgressBar dependencyBar;
+    private TextView dependencyLabel;
+    private String dependencyStatus;
+
+    /**
+     * Progress sink for the SQLCipher download. Callbacks arrive on the
+     * database worker thread; the dialog is created and updated on the UI one.
+     */
+    private SqlCipherLibraries.Progress dependencyProgress() {
+        return new SqlCipherLibraries.Progress() {
+            @Override
+            public void onStatus(String status) {
+                dependencyStatus = status;
+                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
+                        () -> showDependencyProgress(status, 0, 0));
+            }
+
+            @Override
+            public void onProgress(long bytes, long total) {
+                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
+                        () -> showDependencyProgress(dependencyStatus, bytes, total));
+            }
+        };
+    }
+
+    private void showDependencyProgress(String status, long bytes, long total) {
+        if (isFinishing() || isDestroyed()) return;
+        if (dependencyDialog == null) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(24);
+            box.setPadding(pad, dp(8), pad, 0);
+            dependencyLabel = new TextView(this);
+            dependencyLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            box.addView(dependencyLabel, matchWrap());
+            dependencyBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            dependencyBar.setIndeterminate(true);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            barParams.topMargin = dp(16);
+            box.addView(dependencyBar, barParams);
+            dependencyDialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.sqlite_cipher_title)
+                    .setView(box)
+                    .setCancelable(false)
+                    .show();
+        }
+        if (dependencyLabel != null && status != null) dependencyLabel.setText(status);
+        if (dependencyBar != null) {
+            if (total > 0) {
+                dependencyBar.setIndeterminate(false);
+                dependencyBar.setMax((int) Math.min(Integer.MAX_VALUE, total));
+                dependencyBar.setProgress((int) Math.min(Integer.MAX_VALUE, bytes));
+            } else {
+                dependencyBar.setIndeterminate(true);
+            }
         }
     }
 
-    private String escapeName(String name) {
-        return "\"" + name.replace("\"", "\"\"") + "\"";
+    private void hideDependencyProgress() {
+        if (dependencyDialog != null) {
+            dependencyDialog.dismiss();
+            dependencyDialog = null;
+            dependencyBar = null;
+            dependencyLabel = null;
+        }
     }
 
-    private View wrapDialogView(View v) {
-        LinearLayout l = new LinearLayout(this);
-        l.setPadding(dp(20), dp(10), dp(20), dp(10));
-        l.addView(v, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return l;
+    private File prepareWorkingCopy(File source) throws IOException {
+        if (!source.isFile()) throw new IOException("Database file not found: " + dbPath);
+        cleanupStaleCopies();
+        DatabaseFiles.recoverInterrupted(source);
+        File dir = workDir();
+        DatabaseFingerprint before = DatabaseFingerprint.captureSqlite(source);
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            File copy = new File(dir,
+                    System.currentTimeMillis() + "-" + safeFileName(source.getName()));
+            try {
+                SqliteSave.copyFile(source, copy);
+                // Committed pages can still live in a sidecar; without it the
+                // working copy would silently lose the newest transactions.
+                stageSidecar(originalPath + "-wal", copy.getPath() + "-wal");
+                stageSidecar(originalPath + "-journal", copy.getPath() + "-journal");
+                DatabaseFingerprint after = DatabaseFingerprint.captureSqlite(source);
+                if (before.sameAs(after)) {
+                    originalFingerprint = after.encode();
+                    return copy;
+                }
+                // The writer moved bytes while the snapshot was taken. Start
+                // over instead of saving a half-copied WAL database.
+                SqliteSave.deleteWorkingCopy(copy);
+                before = after;
+                last = new IOException("The database is being written by another app");
+            } catch (IOException e) {
+                SqliteSave.deleteWorkingCopy(copy);
+                last = e;
+            }
+        }
+        throw last != null ? last
+                : new IOException("Could not take a stable snapshot of the database");
     }
 
-    private int dp(int val) {
-        return Math.round(val * getResources().getDisplayMetrics().density);
+    private void stageSidecar(String originalSidecar, String destination) throws IOException {
+        File direct = new File(originalSidecar);
+        if (direct.isFile() && direct.canRead()) {
+            try {
+                SqliteSave.copyFile(direct, new File(destination));
+            } catch (IOException e) {
+                throw new IOException("Could not read database sidecar: " + direct.getName(), e);
+            }
+            return;
+        }
+
+        boolean elevated = false;
+        try {
+            elevated = PrivilegeManager.Files.fileOpsOn(this)
+                    && PrivilegeManager.Files.exists(this, originalSidecar);
+        } catch (Exception ignored) {
+        }
+        if (!elevated) {
+            if (direct.isFile()) {
+                throw new IOException("Could not read database sidecar: " + direct.getName());
+            }
+            return;
+        }
+
+        File staged = null;
+        try {
+            staged = PrivilegeManager.Files.stageForRead(this, originalSidecar);
+            SqliteSave.copyFile(staged, new File(destination));
+        } catch (Exception e) {
+            throw new IOException("Could not read database sidecar: " + originalSidecar, e);
+        } finally {
+            SqliteSave.deleteQuiet(staged);
+        }
+    }
+
+    private File workDir() throws IOException {
+        File dir = new File(getCacheDir(), WORK_DIR);
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
+            throw new IOException("Could not create the working folder");
+        }
+        return dir;
+    }
+
+    private void cleanupStaleCopies() {
+        try {
+            File dir = new File(getCacheDir(), WORK_DIR);
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            long now = System.currentTimeMillis();
+            for (File file : files) {
+                if (now - file.lastModified() > STALE_COPY_MS) {
+                    SqliteSave.deleteWorkingCopy(file);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
+        tables = loaded;
+        tableCount = loaded.size();
+        readOnly = ro;
+        readonlyView.setVisibility(ro ? View.VISIBLE : View.GONE);
+        setBusy(false);
+
+        if (tables.isEmpty()) {
+            tableButton.setText(R.string.sqlite_choose_table);
+            tableButton.setEnabled(false);
+            addButton.setEnabled(false);
+            emptyView.setText(R.string.sqlite_no_tables);
+            emptyView.setVisibility(View.VISIBLE);
+            dataScroll.setVisibility(View.GONE);
+            infoView.setText("");
+            pageView.setText(getString(R.string.sqlite_page_info, 0, 0));
+            updateSaveState();
+            return;
+        }
+        tableButton.setEnabled(true);
+
+        table = null;
+        if (restored && !TextUtils.isEmpty(restoreTableName)) {
+            for (TableInfo candidate : tables) {
+                if (candidate.name.equals(restoreTableName)) {
+                    table = candidate;
+                    break;
+                }
+            }
+            filter = restoreFilter;
+            sortColumn = restoreSortColumn;
+            sortAsc = restoreSortAsc;
+            pageIndex = restorePage;
+        }
+        if (table == null) {
+            table = defaultTable();
+            filter = "";
+            sortColumn = null;
+            sortAsc = true;
+            pageIndex = 0;
+        }
+        if (searchInput != null && !filter.equals(searchInput.getText().toString())) {
+            searchInput.setText(filter);
+        }
+        updateTableButton();
+        updateSaveState();
+        loadPage();
+    }
+
+    private void loadPage() {
+        SqliteEditor active = editor;
+        if (active == null || table == null) return;
+        final long token = ++loadToken;
+        final TableInfo target = table;
+        final String search = filter;
+        final String sort = sortColumn;
+        final boolean asc = sortAsc;
+        final int requested = pageIndex;
+        final int size = pageSize;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                Page loaded = active.loadPage(target, search, sort, asc, requested, size);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (token != loadToken || isFinishing()) return;
+                    pageIndex = loaded.pageIndex;
+                    renderPage(loaded);
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (token != loadToken) return;
+                    setBusy(false);
+                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, message));
+                });
+            }
+        });
+    }
+
+    // -------------------------------------------------------------- rendering
+
+    private void renderPage(Page loaded) {
+        page = loaded;
+        table = loaded.table;
+        setBusy(false);
+        updateTableButton();
+
+        int columns = loaded.columnNames.size();
+        if (filter.isEmpty()) {
+            infoView.setText(getResources().getQuantityString(
+                    R.plurals.sqlite_rows_info, loaded.totalRows, loaded.totalRows, columns));
+        } else {
+            infoView.setText(getResources().getQuantityString(
+                    R.plurals.sqlite_filtered_info, loaded.totalRows,
+                    loaded.totalRows, loaded.baseRows, columns));
+        }
+        pageView.setText(getString(R.string.sqlite_page_info,
+                loaded.pageCount == 0 ? 0 : loaded.pageIndex + 1, loaded.pageCount));
+        addButton.setEnabled(!readOnly && !busy && table.insertable());
+        if (activeTab == 1) renderStructure();
+        else if (activeTab == 2) renderInfo();
+
+        renderHeader(loaded.columnNames);
+        if (loaded.rows.isEmpty()) {
+            dataTable.removeAllViews();
+            dataScroll.setVisibility(View.GONE);
+            emptyView.setText(filter.isEmpty() ? R.string.sqlite_empty_table : R.string.sqlite_no_matches);
+            emptyView.setVisibility(View.VISIBLE);
+            updateSaveState();
+            return;
+        }
+        emptyView.setVisibility(View.GONE);
+        dataScroll.setVisibility(View.VISIBLE);
+        renderRows(loaded);
+        updateSaveState();
+    }
+
+    private int[] columnWidths(List<String> names, List<Cell[]> rows) {
+        int[] widths = new int[names.size()];
+        for (int c = 0; c < names.size(); c++) {
+            int longest = names.get(c).length();
+            if (table != null) {
+                SqliteEditor.Column column = table.column(names.get(c));
+                if (column != null) longest = Math.max(longest, column.typeLabel().length());
+            }
+            for (int r = 0; r < rows.size() && r < 30; r++) {
+                String value = rows.get(r)[c].text;
+                if (value != null) longest = Math.max(longest, Math.min(value.length(), 40));
+            }
+            widths[c] = dp(Math.max(84, Math.min(300, 24 + longest * 7)));
+        }
+        return widths;
+    }
+
+    private void renderHeader(List<String> names) {
+        headerTable.removeAllViews();
+        headerScroll.scrollTo(0, 0);
+        dataScroll.scrollTo(0, 0);
+        if (dataVertical != null) dataVertical.scrollTo(0, 0);
+        if (names.isEmpty()) return;
+
+        int surfaceVariant = color(com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A);
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int[] widths = columnWidths(names, page == null ? Collections.emptyList() : page.rows);
+
+        TableRow row = new TableRow(this);
+        row.setBackgroundColor(surfaceVariant);
+        addIndexHeader(row, textColor);
+        for (int c = 0; c < names.size(); c++) {
+            String name = names.get(c);
+            SqliteEditor.Column column = table == null ? null : table.column(name);
+            String type = column == null ? "" : column.typeLabel();
+            boolean sorted = name.equals(sortColumn);
+            if (sorted) type = (sortAsc ? "▲ " : "▼ ") + type;
+
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setPadding(dp(10), dp(8), dp(10), dp(8));
+            cell.setBackground(headerBackground(surfaceVariant));
+
+            TextView title = new TextView(this);
+            title.setText(name);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setTextColor(textColor);
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            cell.addView(title, matchWrap());
+
+            TextView subtitle = new TextView(this);
+            subtitle.setText(type);
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            subtitle.setTextColor(textColor);
+            subtitle.setAlpha(0.65f);
+            subtitle.setSingleLine(true);
+            subtitle.setEllipsize(TextUtils.TruncateAt.END);
+            cell.addView(subtitle, matchWrap());
+
+            final String columnName = name;
+            cell.setOnClickListener(v -> toggleSort(columnName));
+            row.addView(cell, new TableRow.LayoutParams(widths[c], wrap()));
+        }
+        headerTable.addView(row, new TableLayout.LayoutParams(wrap(), wrap()));
+    }
+
+    private android.graphics.drawable.Drawable headerBackground(int baseColor) {
+        android.graphics.drawable.GradientDrawable drawable =
+                new android.graphics.drawable.GradientDrawable();
+        drawable.setColor(baseColor);
+        drawable.setStroke(dp(1), ColorUtils.setAlphaComponent(Color.GRAY, 50));
+        return drawable;
+    }
+
+    private void addIndexHeader(TableRow row, int textColor) {
+        TextView index = new TextView(this);
+        index.setText("#");
+        index.setGravity(Gravity.CENTER);
+        index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        index.setTypeface(Typeface.DEFAULT_BOLD);
+        index.setTextColor(textColor);
+        index.setBackground(headerBackground(color(com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A)));
+        row.addView(index, new TableRow.LayoutParams(dp(52), wrap()));
+    }
+
+    private void renderRows(Page loaded) {
+        dataTable.removeAllViews();
+        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
+        int surface = color(com.google.android.material.R.attr.colorSurface, 0xFF1E1E1E);
+        int surfaceVariant = color(com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A);
+        int alternate = ColorUtils.setAlphaComponent(surfaceVariant, 44);
+        int[] widths = columnWidths(loaded.columnNames, loaded.rows);
+        int baseRow = loaded.pageIndex * loaded.pageSize;
+
+        for (int r = 0; r < loaded.rows.size(); r++) {
+            final RowKeyRef keyRef = new RowKeyRef(
+                    loaded.keys.get(r), loaded.rows.get(r), loaded.columnNames);
+            int rowColor = r % 2 == 0 ? surface : alternate;
+
+            TableRow row = new TableRow(this);
+            row.setBackgroundColor(rowColor);
+
+            TextView index = new TextView(this);
+            index.setText(String.valueOf(baseRow + r + 1));
+            index.setGravity(Gravity.CENTER);
+            index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            index.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            index.setTextColor(textColor);
+            index.setContentDescription(getString(R.string.sqlite_row_actions));
+            index.setBackground(cellBackground(rowColor));
+            index.setOnClickListener(v -> showRowMenu(keyRef));
+            index.setOnLongClickListener(v -> {
+                showRowMenu(keyRef);
+                return true;
+            });
+            row.addView(index, new TableRow.LayoutParams(dp(52), wrap()));
+
+            for (int c = 0; c < loaded.columnNames.size(); c++) {
+                Cell cell = loaded.rows.get(r)[c];
+                TextView view = new TextView(this);
+                view.setSingleLine(true);
+                view.setEllipsize(TextUtils.TruncateAt.END);
+                view.setPadding(dp(10), dp(10), dp(10), dp(10));
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                view.setTextColor(textColor);
+                view.setBackground(cellBackground(rowColor));
+                if (cell.isNull()) {
+                    view.setText("NULL");
+                    view.setAlpha(0.55f);
+                    view.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+                } else if (cell.isBlob()) {
+                    view.setText(cell.text);
+                    view.setAlpha(0.7f);
+                    view.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+                } else {
+                    view.setText(cell.text);
+                    if (cell.numeric) view.setTypeface(Typeface.MONOSPACE);
+                }
+
+                final int columnIndex = c;
+                final RowKeyRef reference = keyRef;
+                view.setOnClickListener(v -> {
+                    String name = loaded.columnNames.get(columnIndex);
+                    SqliteEditor.Column column = table == null ? null : table.column(name);
+                    if (column != null) showCellEditor(reference, column, reference.cells[columnIndex]);
+                });
+                view.setOnLongClickListener(v -> {
+                    showRowMenu(reference);
+                    return true;
+                });
+                row.addView(view, new TableRow.LayoutParams(widths[c], wrap()));
+            }
+            dataTable.addView(row, new TableLayout.LayoutParams(wrap(), wrap()));
+        }
+    }
+
+    private android.graphics.drawable.Drawable cellBackground(int baseColor) {
+        android.graphics.drawable.GradientDrawable drawable =
+                new android.graphics.drawable.GradientDrawable();
+        drawable.setColor(baseColor);
+        drawable.setStroke(dp(1), ColorUtils.setAlphaComponent(Color.GRAY, 34));
+        return drawable;
+    }
+
+    private void toggleSort(String columnName) {
+        if (busy || table == null || table.column(columnName) == null) return;
+        if (columnName.equals(sortColumn)) {
+            sortAsc = !sortAsc;
+        } else {
+            sortColumn = columnName;
+            sortAsc = true;
+        }
+        pageIndex = 0;
+        loadPage();
+    }
+
+    private TableInfo defaultTable() {
+        TableInfo fallback = null;
+        TableInfo rowIdTable = null;
+        for (TableInfo candidate : tables) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (fallback == null) fallback = candidate;
+            if (!candidate.editable || candidate.rowIdAlias == null) continue;
+            // Prefer a table with an explicit key: usually the main object,
+            // and it supports every row action.
+            if (!candidate.primaryKeyColumns.isEmpty()) return candidate;
+            if (rowIdTable == null) rowIdTable = candidate;
+        }
+        if (rowIdTable != null) return rowIdTable;
+        return fallback != null ? fallback : tables.get(0);
+    }
+
+    private void updateTableButton() {
+        if (table == null) return;
+        String suffix = table.view
+                ? getString(R.string.sqlite_view_suffix)
+                : (table.editable ? "" : getString(R.string.sqlite_read_only_suffix));
+        tableButton.setText(table.name + suffix);
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    private void showTablePicker() {
+        if (busy || tables.isEmpty()) return;
+        String[] labels = new String[tables.size()];
+        int checked = 0;
+        for (int i = 0; i < tables.size(); i++) {
+            TableInfo info = tables.get(i);
+            labels[i] = info.name
+                    + (info.view ? getString(R.string.sqlite_view_suffix) : "")
+                    + "  ·  " + getResources().getQuantityString(
+                    R.plurals.sqlite_structure_summary, info.columns.size(), info.columns.size());
+            if (table != null && info.name.equals(table.name)) checked = i;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_choose_table)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    selectTable(tables.get(which));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void selectTable(TableInfo selected) {
+        if (busy || selected == null) return;
+        if (table != null && selected.name.equals(table.name)) return;
+        table = selected;
+        page = null;
+        pageIndex = 0;
+        sortColumn = null;
+        sortAsc = true;
+        filter = "";
+        if (searchInput != null) searchInput.setText("");
+        updateTableButton();
+        loadPage();
+    }
+
+    private void showCellEditor(RowKeyRef reference, SqliteEditor.Column column, Cell cell) {
+        if (readOnly) {
+            Extensions.showMessage(this, R.string.sqlite_read_only_notice);
+            return;
+        }
+        if (table == null || !table.editable) {
+            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            return;
+        }
+        if (cell.isBlob() || column.isBlobType()) {
+            openBlobEditor(reference, column);
+            return;
+        }
+
+        Field field = field(column.name + " · " + column.typeLabel(),
+                cell.isNull() ? "" : cell.text, true);
+
+        Spinner mode = new Spinner(this);
+        String[] modes = {
+                getString(R.string.sqlite_type_auto),
+                getString(R.string.sqlite_type_text),
+                getString(R.string.sqlite_type_integer),
+                getString(R.string.sqlite_type_real),
+                getString(R.string.sqlite_type_null)
+        };
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, modes);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        mode.setAdapter(adapter);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(8), dp(24), 0);
+
+        TextView modeLabel = new TextView(this);
+        modeLabel.setText(R.string.sqlite_store_as);
+        modeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        modeLabel.setAlpha(0.75f);
+        content.addView(modeLabel, matchWrap());
+        content.addView(mode, matchWrap());
+        LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(match(), wrap());
+        fieldLp.topMargin = dp(10);
+        content.addView(field.layout, fieldLp);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.sqlite_edit_cell, column.name))
+                .setView(content)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.sqlite_type_null,
+                        (d, w) -> applyCell(reference, column, null))
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    int selected = mode.getSelectedItemPosition();
+                    if (selected == 4) {
+                        dialog.dismiss();
+                        applyCell(reference, column, null);
+                        return;
+                    }
+                    Object value = parseCellValue(column, field.input.getText().toString(), selected);
+                    if (value == INVALID) {
+                        field.layout.setError(getString(selected == 2
+                                ? R.string.sqlite_invalid_integer : R.string.sqlite_invalid_real));
+                        return;
+                    }
+                    dialog.dismiss();
+                    applyCell(reference, column, value);
+                }));
+        dialog.show();
+    }
+
+    private void applyCell(RowKeyRef reference, SqliteEditor.Column column, @Nullable Object value) {
+        SqliteEditor active = editor;
+        if (active == null || table == null || reference.key == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                active.updateCell(target, reference.key, column.name, value);
+                dirty = true;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    updateSaveState();
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------ blob editor
+
+    /** Bytes the hex editor accepts in one dialog; keeps DEX/heap pressure bounded. */
+    private static final int MAX_BLOB_EDIT = 256 * 1024;
+    private static final int EXPORT_CSV = 0;
+    private static final int EXPORT_JSON = 1;
+    private static final int EXPORT_SQL = 2;
+
+    private void openBlobEditor(RowKeyRef reference, SqliteEditor.Column column) {
+        SqliteEditor active = editor;
+        if (active == null || table == null || reference.key == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                byte[] bytes = active.readBlob(target, reference.key, column.name);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showBlobDialog(reference, column, bytes);
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    private void showBlobDialog(RowKeyRef reference, SqliteEditor.Column column,
+                                @Nullable byte[] bytes) {
+        int length = bytes == null ? 0 : bytes.length;
+        if (length > MAX_BLOB_EDIT) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.sqlite_edit_cell, column.name))
+                    .setMessage(getString(R.string.sqlite_blob_too_large,
+                            SqliteSqlUtils.formatBytes(length),
+                            SqliteSqlUtils.formatBytes(MAX_BLOB_EDIT)))
+                    .setPositiveButton(R.string.sqlite_type_null,
+                            (d, w) -> applyCell(reference, column, null))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+
+        TextInputLayout layout = new TextInputLayout(this);
+        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        layout.setHint(getString(R.string.sqlite_blob_hint,
+                SqliteSqlUtils.formatBytes(length)));
+        TextInputEditText input = new TextInputEditText(this);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setMinLines(4);
+        input.setMaxLines(12);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        if (length > 0) input.setText(SqliteSqlUtils.hex(bytes));
+        layout.addView(input);
+        layout.setHelperText(getString(R.string.sqlite_blob_bytes, length));
+        int pad = dp(20);
+        layout.setPadding(pad, dp(8), pad, 0);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.sqlite_edit_cell, column.name))
+                .setView(layout)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.sqlite_type_null,
+                        (d, w) -> applyCell(reference, column, null))
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String text = input.getText() == null ? "" : input.getText().toString();
+                    byte[] parsed = SqliteSqlUtils.parseHex(text);
+                    if (parsed == null) {
+                        layout.setError(getString(R.string.sqlite_invalid_hex));
+                        return;
+                    }
+                    dialog.dismiss();
+                    applyCell(reference, column, parsed);
+                }));
+        dialog.show();
+    }
+
+    // ------------------------------------------------------------------ tools
+
+    private void showTools() {
+        if (busy) return;
+        String[] actions = {getString(R.string.sqlite_integrity_check),
+                getString(R.string.sqlite_export_csv),
+                getString(R.string.sqlite_export_json),
+                getString(R.string.sqlite_export_sql),
+                getString(R.string.sqlite_import_csv),
+                getString(R.string.sqlite_restore_backup)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_tools)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) runIntegrityCheck();
+                    else if (which == 1) startExport(EXPORT_CSV);
+                    else if (which == 2) startExport(EXPORT_JSON);
+                    else if (which == 3) startExport(EXPORT_SQL);
+                    else if (which == 4) startImport();
+                    else showRestorePoints();
+                })
+                .show();
+    }
+
+    private void runIntegrityCheck() {
+        SqliteEditor active = editor;
+        if (active == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                List<String> problems = new ArrayList<>(active.integrityProblemsFull());
+                problems.addAll(active.foreignKeyProblems());
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    boolean ok = problems.isEmpty();
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.sqlite_integrity_check)
+                            .setMessage(ok
+                                    ? getString(R.string.sqlite_integrity_ok)
+                                    : getString(R.string.sqlite_integrity_problems,
+                                    problems.size(),
+                                    android.text.TextUtils.join("\n", problems)))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_integrity_failed, message));
+                });
+            }
+        });
+    }
+
+    private void startExport(int format) {
+        if (table == null) {
+            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            return;
+        }
+        pendingExport = format;
+        final String base = table.name.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (format == EXPORT_CSV) {
+            chooseDelimiter(() -> exportLauncher.launch(base + ".csv"));
+        } else if (format == EXPORT_JSON) {
+            exportLauncher.launch(base + ".json");
+        } else {
+            exportLauncher.launch(base + ".sql");
+        }
+    }
+
+    /** Page density picker on the pager footer, mirroring MT's page selector. */
+    private void choosePageSize() {
+        int[] sizes = {50, 100, 250, 500};
+        String[] labels = new String[sizes.length];
+        for (int i = 0; i < sizes.length; i++) {
+            labels[i] = getString(R.string.sqlite_page_size_format, sizes[i]);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_page_size_title)
+                .setItems(labels, (d, which) -> {
+                    if (sizes[which] == pageSize) return;
+                    pageSize = sizes[which];
+                    pageIndex = 0;
+                    loadPage();
+                })
+                .show();
+    }
+
+    private void chooseDelimiter(Runnable next) {
+        String[] options = {getString(R.string.sqlite_delimiter_comma),
+                getString(R.string.sqlite_delimiter_semicolon),
+                getString(R.string.sqlite_delimiter_tab)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_delimiter_title)
+                .setItems(options, (d, which) -> {
+                    delimiter = which == 0 ? ',' : which == 1 ? ';' : '\t';
+                    next.run();
+                })
+                .show();
+    }
+
+    private void onExportUri(@Nullable android.net.Uri uri) {
+        if (uri == null) return;
+        SqliteEditor active = editor;
+        final TableInfo target = table;
+        final int format = pendingExport;
+        if (active == null || target == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            String failure = null;
+            int rows = 0;
+            try (java.io.OutputStream raw = getContentResolver().openOutputStream(uri, "w")) {
+                if (raw == null) throw new IOException("The chosen file cannot be written");
+                java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(
+                        raw, java.nio.charset.StandardCharsets.UTF_8);
+                if (format == EXPORT_CSV) rows = active.exportCsv(target, writer, delimiter);
+                else if (format == EXPORT_JSON) rows = active.exportJson(target, writer);
+                else rows = active.exportSql(target, writer);
+                writer.flush();
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            final String error = failure;
+            final int written = rows;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (error == null) {
+                    Extensions.showMessage(this, getString(R.string.sqlite_export_done,
+                            written, uri.getLastPathSegment()));
+                } else {
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_export_failed, error));
+                }
+            });
+        });
+    }
+
+    private void startImport() {
+        if (table == null) {
+            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            return;
+        }
+        if (readOnly || !table.editable) {
+            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            return;
+        }
+        chooseDelimiter(() ->
+                importLauncher.launch(new String[]{"text/*", "text/csv", "application/csv"}));
+    }
+
+    private void onImportUri(@Nullable android.net.Uri uri) {
+        if (uri == null) return;
+        SqliteEditor active = editor;
+        final TableInfo target = table;
+        final char separator = delimiter;
+        if (active == null || target == null) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            String failure = null;
+            int imported = 0;
+            try (java.io.InputStream raw = getContentResolver().openInputStream(uri)) {
+                if (raw == null) throw new IOException("The chosen file cannot be read");
+                java.io.Reader reader = new java.io.InputStreamReader(
+                        raw, java.nio.charset.StandardCharsets.UTF_8);
+                try (CsvCodec.CsvReader csv = new CsvCodec.CsvReader(reader, separator)) {
+                    imported = active.importRows(target, new CsvTableRows(target, csv));
+                }
+                if (imported == 0) throw new IOException(getString(R.string.sqlite_import_empty));
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            final String error = failure;
+            final int count = imported;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (error == null) {
+                    dirty = true;
+                    updateSaveState();
+                    loadPage();
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_import_done, count));
+                } else {
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_import_failed, error));
+                }
+            });
+        });
+    }
+
+    private void showRestorePoints() {
+        File target = new File(originalPath);
+        List<File> backups = new ArrayList<>();
+        for (File backup : DatabaseBackups.list(target)) {
+            if (backup.isFile() && backup.getName().startsWith(target.getName() + ".bak")) {
+                backups.add(backup);
+            }
+        }
+        if (backups.isEmpty()) {
+            Extensions.showMessage(this, R.string.sqlite_no_backups);
+            return;
+        }
+        String[] labels = new String[backups.size()];
+        java.text.SimpleDateFormat format =
+                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT);
+        for (int i = 0; i < backups.size(); i++) {
+            File backup = backups.get(i);
+            labels[i] = backup.getName() + "  ·  "
+                    + format.format(new java.util.Date(backup.lastModified()))
+                    + "  ·  " + SqliteSqlUtils.formatBytes(backup.length());
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_restore_title)
+                .setItems(labels, (d, which) -> confirmRestore(backups.get(which)))
+                .show();
+    }
+
+    private void confirmRestore(File backup) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_restore_title)
+                .setMessage(getString(R.string.sqlite_restore_message, backup.getName()))
+                .setPositiveButton(R.string.sqlite_restore_backup, (d, w) -> {
+                    setBusy(true);
+                    dbExecutor.execute(() -> {
+                        String failure = null;
+                        try {
+                            SqliteEditor active = editor;
+                            if (active != null) active.close();
+                            editor = null;
+                            DatabaseBackups.restore(backup, new File(originalPath), false);
+                            if (workingFile != null) SqliteSave.deleteWorkingCopy(workingFile);
+                            workingFile = null;
+                            dirty = false;
+                        } catch (Exception e) {
+                            failure = messageOf(e);
+                        }
+                        final String error = failure;
+                        AppExecutors.runOnUiIfAlive(this, () -> {
+                            setBusy(false);
+                            if (error == null) {
+                                Extensions.showMessage(this, R.string.sqlite_restore_done);
+                                openDatabase();
+                            } else {
+                                Extensions.showMessage(this,
+                                        getString(R.string.sqlite_restore_failed, error));
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /**
+     * Lazily maps CSV rows onto table columns. The first line is the header,
+     * names match case-insensitively, unknown headers are ignored, missing
+     * columns keep their DEFAULT, and an empty field stores NULL.
+     */
+    private final class CsvTableRows implements Iterable<Map<String, Object>> {
+
+        private final TableInfo target;
+        private final CsvCodec.CsvReader reader;
+        private final List<SqliteEditor.Column> mapped = new ArrayList<>();
+        private final List<Integer> indices = new ArrayList<>();
+        private boolean headerRead;
+        private int lineNumber = 1;
+
+        CsvTableRows(TableInfo target, CsvCodec.CsvReader reader) {
+            this.target = target;
+            this.reader = reader;
+        }
+
+        @Override
+        public java.util.Iterator<Map<String, Object>> iterator() {
+            return new java.util.Iterator<Map<String, Object>>() {
+                private Map<String, Object> next;
+
+                @Override
+                public boolean hasNext() {
+                    if (next == null) next = readNext();
+                    return next != null;
+                }
+
+                @Override
+                public Map<String, Object> next() {
+                    if (!hasNext()) throw new java.util.NoSuchElementException();
+                    Map<String, Object> value = next;
+                    next = null;
+                    return value;
+                }
+            };
+        }
+
+        @Nullable
+        private Map<String, Object> readNext() {
+            try {
+                if (!headerRead) {
+                    List<String> header = reader.readRow();
+                    if (header == null) throw new IllegalArgumentException(
+                            getString(R.string.sqlite_import_empty));
+                    if (!header.isEmpty() && header.get(0).startsWith("\ufeff")) {
+                        header.set(0, header.get(0).substring(1));
+                    }
+                    for (int i = 0; i < header.size(); i++) {
+                        SqliteEditor.Column column = target.column(header.get(i).trim());
+                        if (column == null || column.generated) continue;
+                        mapped.add(column);
+                        indices.add(i);
+                    }
+                    if (mapped.isEmpty()) {
+                        throw new IllegalArgumentException(
+                                getString(R.string.sqlite_import_no_columns));
+                    }
+                    headerRead = true;
+                }
+                while (true) {
+                    List<String> line = reader.readRow();
+                    if (line == null) return null;
+                    lineNumber++;
+                    if (line.size() == 1 && line.get(0).isEmpty()) continue;
+                    Map<String, Object> values = new LinkedHashMap<>();
+                    for (int c = 0; c < mapped.size(); c++) {
+                        SqliteEditor.Column column = mapped.get(c);
+                        int index = indices.get(c);
+                        String cell = index < line.size() ? line.get(index) : "";
+                        if (cell.isEmpty()) {
+                            values.put(column.name, null);
+                            continue;
+                        }
+                        try {
+                            values.put(column.name, convertImportValue(column, cell));
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException(getString(
+                                    R.string.sqlite_import_bad_value, lineNumber,
+                                    column.name, cell));
+                        }
+                    }
+                    return values;
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not read the CSV file: "
+                        + messageOf(e), e);
+            }
+        }
+    }
+
+    private Object convertImportValue(SqliteEditor.Column column, String cell) {
+        String type = column.typeLabel();
+        if (type.contains("INT")) return Long.parseLong(cell.trim());
+        if (type.contains("REAL") || type.contains("FLOA") || type.contains("DOUB")
+                || type.contains("NUM") || type.contains("DEC")) {
+            return Double.parseDouble(cell.trim());
+        }
+        if (type.contains("BLOB")) {
+            byte[] bytes = SqliteSqlUtils.parseHex(cell);
+            if (bytes == null) throw new IllegalArgumentException("Not hex");
+            return bytes;
+        }
+        return cell;
+    }
+
+    private void showRowMenu(RowKeyRef reference) {
+        if (table == null) return;
+        List<String> options = new ArrayList<>();
+        if (table.editable) {
+            options.add(getString(R.string.sqlite_edit_row));
+            if (table.rowIdAlias != null) options.add(getString(R.string.sqlite_duplicate_row));
+            options.add(getString(R.string.sqlite_delete_row));
+        }
+        options.add(getString(R.string.sqlite_copy_json));
+        options.add(getString(R.string.sqlite_copy_insert));
+
+        String title = reference.key == null || !reference.key.usesRowId()
+                ? getString(R.string.sqlite_row_title_generic)
+                : getString(R.string.sqlite_row_title, String.valueOf(reference.key.rowId));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                    String choice = options.get(which);
+                    if (choice.equals(getString(R.string.sqlite_edit_row))) {
+                        showRowForm(reference.key, reference.cells, reference.names);
+                    } else if (choice.equals(getString(R.string.sqlite_duplicate_row))) {
+                        duplicateRow(reference);
+                    } else if (choice.equals(getString(R.string.sqlite_delete_row))) {
+                        confirmDeleteRow(reference);
+                    } else if (choice.equals(getString(R.string.sqlite_copy_json))) {
+                        copyToClipboard(rowAsJson(reference.names, reference.cells),
+                                getString(R.string.sqlite_copied_json));
+                    } else if (choice.equals(getString(R.string.sqlite_copy_insert))) {
+                        copyToClipboard(rowAsInsert(reference.names, reference.cells),
+                                getString(R.string.sqlite_copied_insert));
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void duplicateRow(RowKeyRef reference) {
+        SqliteEditor active = editor;
+        if (active == null || table == null || reference.key == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                active.duplicateRow(target, reference.key);
+                dirty = true;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    updateSaveState();
+                    Extensions.showMessage(this, R.string.sqlite_duplicated);
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    private void confirmDeleteRow(RowKeyRef reference) {
+        if (reference.key == null) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_delete_row)
+                .setMessage(R.string.sqlite_delete_row_confirm)
+                .setPositiveButton(R.string.delete, (d, w) -> deleteRow(reference))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void deleteRow(RowKeyRef reference) {
+        SqliteEditor active = editor;
+        if (active == null || table == null || reference.key == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                active.deleteRow(target, reference.key);
+                dirty = true;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    updateSaveState();
+                    Extensions.showMessage(this, R.string.sqlite_deleted);
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    // --------------------------------------------------------------- row form
+
+    private void showRowForm(@Nullable RowKey key, @Nullable Cell[] existing,
+                             @Nullable List<String> names) {
+        if (readOnly) {
+            Extensions.showMessage(this, R.string.sqlite_read_only_notice);
+            return;
+        }
+        if (table == null || !table.editable) {
+            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            return;
+        }
+        if (table.columns.isEmpty()) return;
+
+        Map<String, Cell> current = new LinkedHashMap<>();
+        if (existing != null && names != null) {
+            for (int i = 0; i < names.size() && i < existing.length; i++) {
+                current.put(names.get(i), existing[i]);
+            }
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(24), dp(8), dp(24), 0);
+        scroll.addView(form, matchWrap());
+
+        List<FormField> fields = new ArrayList<>();
+        for (SqliteEditor.Column column : table.columns) {
+            if (column.generated) continue;
+            Cell cell = current.get(column.name);
+            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType();
+
+            TextView label = new TextView(this);
+            label.setText(column.name + " · " + column.describe());
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            label.setAlpha(0.75f);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(match(), wrap());
+            labelLp.topMargin = dp(10);
+            form.addView(label, labelLp);
+
+            Field field = field("", blob ? cell.text :
+                    (cell == null || cell.isNull() ? "" : cell.text), false);
+            if (blob) field.input.setEnabled(false);
+
+            MaterialCheckBox nullBox = new MaterialCheckBox(this);
+            nullBox.setText(R.string.sqlite_null_checkbox);
+            nullBox.setChecked(cell != null && cell.isNull());
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(field.layout, new LinearLayout.LayoutParams(0, wrap(), 1f));
+            row.addView(nullBox, new LinearLayout.LayoutParams(wrap(), wrap()));
+            form.addView(row, matchWrap());
+            fields.add(new FormField(column, field, nullBox, blob));
+        }
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(key == null ? R.string.sqlite_add_row : R.string.sqlite_edit_row)
+                .setView(scroll)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    LinkedHashMap<String, Object> values = new LinkedHashMap<>();
+                    for (FormField formField : fields) {
+                        String name = formField.column.name;
+                        Cell old = current.get(name);
+                        if (formField.blob && !formField.nullBox.isChecked()) continue;
+                        if (formField.nullBox.isChecked()) {
+                            if (key == null || old == null || !old.isNull()) values.put(name, null);
+                            continue;
+                        }
+                        String text = formField.field.input.getText().toString();
+                        if (key == null) {
+                            if (!text.isEmpty()) values.put(name, autoValue(formField.column, text));
+                        } else {
+                            if (old != null && !old.isNull() && text.equals(old.text)) continue;
+                            values.put(name, autoValue(formField.column, text));
+                        }
+                    }
+                    dialog.dismiss();
+                    if (key == null) {
+                        insertRow(values);
+                    } else if (!values.isEmpty()) {
+                        updateRow(key, values);
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void insertRow(Map<String, Object> values) {
+        SqliteEditor active = editor;
+        if (active == null || table == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                active.insertRowTyped(target, values);
+                dirty = true;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    updateSaveState();
+                    Extensions.showMessage(this, R.string.sqlite_row_inserted);
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_insert_failed, message));
+                });
+            }
+        });
+    }
+
+    private void updateRow(RowKey key, Map<String, Object> values) {
+        SqliteEditor active = editor;
+        if (active == null || table == null) return;
+        final TableInfo target = table;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                active.updateRow(target, key, values);
+                dirty = true;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    updateSaveState();
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this,
+                            getString(R.string.sqlite_update_failed, message));
+                });
+            }
+        });
+    }
+
+    private Object autoValue(SqliteEditor.Column column, String text) {
+        String type = column.typeLabel();
+        if (type.contains("INT")) {
+            try {
+                return Long.parseLong(text.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (type.contains("REAL") || type.contains("FLOA") || type.contains("DOUB")) {
+            try {
+                return Double.parseDouble(text.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (type.contains("NUM") || type.contains("DEC")) {
+            try {
+                return Long.parseLong(text.trim());
+            } catch (NumberFormatException ignored) {
+            }
+            try {
+                return Double.parseDouble(text.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return text;
+    }
+
+    private Object parseCellValue(SqliteEditor.Column column, String text, int mode) {
+        switch (mode) {
+            case 1:
+                return text;
+            case 2:
+                try {
+                    return Long.parseLong(text.trim());
+                } catch (NumberFormatException e) {
+                    return INVALID;
+                }
+            case 3:
+                try {
+                    return Double.parseDouble(text.trim());
+                } catch (NumberFormatException e) {
+                    return INVALID;
+                }
+            case 4:
+                return null;
+            case 0:
+            default:
+                return autoValue(column, text);
+        }
+    }
+
+    // ----------------------------------------------------------------- schema
+
+    private void showSchema() {
+        if (busy || workingFile == null) return;
+        Intent intent = new Intent(this, SqliteSchemaActivity.class)
+                .putExtra(SqliteSchemaActivity.EXTRA_DB_PATH, workingFile.getAbsolutePath())
+                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, safeName())
+                .putExtra(SqliteSchemaActivity.EXTRA_PASSPHRASE, passphrase);
+        schemaLauncher.launch(intent);
+    }
+
+    private void onSchemaResult(ActivityResult result) {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+        String name = result.getData().getStringExtra(SqliteSchemaActivity.EXTRA_OPEN_OBJECT);
+        if (TextUtils.isEmpty(name)) return;
+        openNamedTable(name);
+    }
+
+    private void openNamedTable(String name) {
+        SqliteEditor active = editor;
+        if (active == null || busy) return;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            TableInfo selected = null;
+            String failure = null;
+            try {
+                selected = active.loadTable(name);
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            final TableInfo loaded = selected;
+            final String error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                setBusy(false);
+                if (loaded == null) {
+                    Extensions.showMessage(this, getString(R.string.sqlite_query_error,
+                            error == null ? name : error));
+                    return;
+                }
+                selectTable(loaded);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------ SQL console
+
+    private void openConsole() {
+        if (busy || workingFile == null) return;
+        Intent intent = new Intent(this, SqliteQueryActivity.class)
+                .putExtra(SqliteQueryActivity.EXTRA_DB_PATH, workingFile.getAbsolutePath())
+                .putExtra(SqliteQueryActivity.EXTRA_DISPLAY_NAME, safeName())
+                .putExtra(SqliteQueryActivity.EXTRA_PASSPHRASE, passphrase)
+                .putExtra(SqliteQueryActivity.EXTRA_ORIGINAL_PATH, originalPath);
+        consoleLauncher.launch(intent);
+    }
+
+    private void onConsoleResult(ActivityResult result) {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+        if (!result.getData().getBooleanExtra(SqliteQueryActivity.EXTRA_CHANGED, false)) return;
+        dirty = true;
+        updateSaveState();
+        reloadTables();
+    }
+
+    private void reloadTables() {
+        SqliteEditor active = editor;
+        if (active == null) return;
+        final String current = table == null ? null : table.name;
+        setBusy(true);
+        dbExecutor.execute(() -> {
+            try {
+                List<TableInfo> loaded = active.loadTables();
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    tables = loaded;
+                    tableCount = loaded.size();
+                    setBusy(false);
+                    if (tables.isEmpty()) {
+                        onDatabaseReady(loaded, readOnly, false);
+                        return;
+                    }
+                    TableInfo replacement = tables.get(0);
+                    if (current != null) {
+                        for (TableInfo candidate : tables) {
+                            if (candidate.name.equals(current)) {
+                                replacement = candidate;
+                                break;
+                            }
+                        }
+                    }
+                    pageIndex = 0;
+                    table = replacement;
+                    updateTableButton();
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = messageOf(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, message));
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------- save
+
+    private void saveDatabase(boolean finishAfter) {
+        SqliteEditor active = editor;
+        if (active == null) {
+            Extensions.showMessage(this, getString(R.string.sqlite_save_failed,
+                    getString(R.string.sqlite_viewer)));
+            return;
+        }
+        if (!dirty) {
+            if (finishAfter) finish();
+            return;
+        }
+        setBusy(true);
+        AlertDialog saving = new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.sqlite_saving)
+                .setCancelable(false)
+                .create();
+        saving.show();
+
+        final boolean backup = UiPrefs.genBackup(this);
+        dbExecutor.execute(() -> {
+            String failure = null;
+            SqliteSave.SaveResult result = null;
+            try {
+                active.quickCheck();
+                java.util.List<String> brokenKeys = active.foreignKeyProblems();
+                if (!brokenKeys.isEmpty()) {
+                    throw new IOException("Foreign key check failed: "
+                            + android.text.TextUtils.join("; ", brokenKeys));
+                }
+                if (!active.checkpoint()) {
+                    throw new IOException("The database is busy; try again once other readers finish");
+                }
+                active.close();
+                editor = null;
+                result = SqliteSave.save(this, workingFile, originalPath, backup,
+                        originalFingerprint);
+            } catch (Exception e) {
+                failure = messageOf(e);
+            }
+            try {
+                SqliteEditor reopened = new SqliteEditor(this, workingFile, passphrase, null);
+                reopened.open();
+                // Prove the staged bytes still open and pass the integrity
+                // check before calling the save complete.
+                reopened.quickCheck();
+                editor = reopened;
+                if (failure == null) {
+                    try {
+                        originalFingerprint = DatabaseFingerprint
+                                .captureSqlite(new File(originalPath)).encode();
+                    } catch (Exception ignored) {
+                        originalFingerprint = null;
+                    }
+                }
+            } catch (Exception e) {
+                if (failure == null) failure = messageOf(e);
+            }
+            final String error = failure;
+            final SqliteSave.SaveResult saved = result;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                saving.dismiss();
+                setBusy(false);
+                if (error == null && saved != null) {
+                    dirty = false;
+                    updateSaveState();
+                    Extensions.showMessage(this, getString(R.string.sqlite_saved_verified,
+                            SqliteSqlUtils.formatBytes(saved.bytes)));
+                    if (finishAfter) {
+                        finish();
+                    } else {
+                        loadPage();
+                    }
+                } else {
+                    updateSaveState();
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.sqlite_save_failed)
+                            .setMessage(error == null ? "" : error)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                }
+            });
+        });
+    }
+
+    private void attemptFinish() {
+        if (busy) return;
+        if (!dirty) {
+            finish();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sqlite_leave_title)
+                .setMessage(R.string.sqlite_leave_message)
+                .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
+                .setNegativeButton(R.string.sqlite_discard, (d, w) -> finish())
+                .setNeutralButton(R.string.sqlite_keep_editing, null)
+                .show();
+    }
+
+    private void updateSaveState() {
+        if (saveButton != null) {
+            saveButton.setEnabled(dirty && !busy && editor != null);
+        }
+        if (toolbar != null) {
+            toolbar.setTitle(safeName() + (dirty ? " •" : ""));
+        }
+    }
+
+    private void setBusy(boolean value) {
+        busy = value;
+        progress.setVisibility(value ? View.VISIBLE : View.GONE);
+        if (tableButton != null) tableButton.setEnabled(!value && !tables.isEmpty());
+        if (schemaButton != null) schemaButton.setEnabled(!value);
+        if (consoleButton != null) consoleButton.setEnabled(!value);
+        if (addButton != null) {
+            addButton.setEnabled(!value && !readOnly && table != null && table.insertable());
+        }
+        if (previousButton != null) {
+            previousButton.setEnabled(!value && page != null && pageIndex > 0);
+        }
+        if (nextButton != null) {
+            nextButton.setEnabled(!value && page != null && pageIndex + 1 < page.pageCount);
+        }
+        if (saveButton != null) saveButton.setEnabled(dirty && !value && editor != null);
+        if (toolbar != null) toolbar.setTitle(safeName() + (dirty ? " •" : ""));
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private void scheduleSearch(String value) {
+        if (pendingSearch != null) mainHandler.removeCallbacks(pendingSearch);
+        String next = value == null ? "" : value.trim();
+        if (next.equals(filter)) return;
+        pendingSearch = () -> {
+            if (next.equals(filter)) return;
+            filter = next;
+            pageIndex = 0;
+            loadPage();
+        };
+        mainHandler.postDelayed(pendingSearch, 320);
+    }
+
+    private Field field(String hint, String value, boolean multiline) {
+        Field field = new Field();
+        field.layout = new TextInputLayout(this);
+        field.layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        if (!hint.isEmpty()) field.layout.setHint(hint);
+        field.input = new TextInputEditText(this);
+        field.input.setText(value);
+        field.input.setSingleLine(!multiline);
+        if (multiline) field.input.setMinLines(2);
+        field.layout.addView(field.input, matchWrap());
+        return field;
+    }
+
+    private String rowAsJson(List<String> names, Cell[] cells) {
+        StringBuilder out = new StringBuilder("{\n");
+        for (int i = 0; i < names.size(); i++) {
+            Cell cell = cells[i];
+            out.append("  ").append(org.json.JSONObject.quote(names.get(i))).append(": ");
+            if (cell.isNull()) {
+                out.append("null");
+            } else if (cell.numeric) {
+                out.append(cell.text);
+            } else {
+                out.append(org.json.JSONObject.quote(cell.text == null ? "" : cell.text));
+            }
+            if (i < names.size() - 1) out.append(',');
+            out.append('\n');
+        }
+        return out.append('}').toString();
+    }
+
+    private String rowAsInsert(List<String> names, Cell[] cells) {
+        StringBuilder out = new StringBuilder("INSERT INTO ")
+                .append(SqliteSqlUtils.quoteIdentifier(table == null ? "table" : table.name))
+                .append(" (");
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(SqliteSqlUtils.quoteIdentifier(names.get(i)));
+        }
+        out.append(") VALUES (");
+        for (int i = 0; i < cells.length; i++) {
+            if (i > 0) out.append(", ");
+            Cell cell = cells[i];
+            if (cell.isNull()) {
+                out.append("NULL");
+            } else if (cell.numeric) {
+                out.append(cell.text);
+            } else {
+                out.append(SqliteSqlUtils.quoteStringLiteral(cell.text));
+            }
+        }
+        return out.append(");").toString();
+    }
+
+    private void copyToClipboard(String text, String message) {
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (manager == null) return;
+        manager.setPrimaryClip(ClipData.newPlainText("SQLite", text));
+        Extensions.showMessage(this, message);
+    }
+
+    private String safeName() {
+        String path = originalPath != null ? originalPath : dbPath;
+        if (path == null) return "database";
+        String name = new File(path).getName();
+        return name.isEmpty() ? path : name;
+    }
+
+    private String parentPath() {
+        String path = originalPath != null ? originalPath : dbPath;
+        if (path == null) return "";
+        File parent = new File(path).getParentFile();
+        return parent == null ? path : parent.getAbsolutePath();
+    }
+
+    private static String safeFileName(String name) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            out.append(Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_' ? c : '_');
+        }
+        return out.toString();
+    }
+
+    private static String messageOf(Throwable throwable) {
+        String message = throwable.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            return throwable.getClass().getSimpleName();
+        }
+        return message;
+    }
+
+    private int color(int attr, int fallback) {
+        return MaterialColors.getColor(getWindow().getDecorView(), attr, fallback);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private int match() {
+        return ViewGroup.LayoutParams.MATCH_PARENT;
+    }
+
+    private int wrap() {
+        return ViewGroup.LayoutParams.WRAP_CONTENT;
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(match(), wrap());
+    }
+
+    private LinearLayout.LayoutParams wrapWrap() {
+        return new LinearLayout.LayoutParams(wrap(), wrap());
+    }
+
+    private FrameLayout.LayoutParams matchMatch() {
+        return new FrameLayout.LayoutParams(match(), match());
+    }
+
+    private static final class Field {
+        TextInputLayout layout;
+        TextInputEditText input;
+    }
+
+    private static final class FormField {
+        final SqliteEditor.Column column;
+        final Field field;
+        final MaterialCheckBox nullBox;
+        final boolean blob;
+
+        FormField(SqliteEditor.Column column, Field field, MaterialCheckBox nullBox, boolean blob) {
+            this.column = column;
+            this.field = field;
+            this.nullBox = nullBox;
+            this.blob = blob;
+        }
+    }
+
+    private static final class RowKeyRef {
+        final SqliteEditor.RowKey key;
+        final Cell[] cells;
+        final List<String> names;
+
+        RowKeyRef(SqliteEditor.RowKey key, Cell[] cells, List<String> names) {
+            this.key = key;
+            this.cells = cells;
+            this.names = names;
+        }
     }
 
     @Override
     protected void onDestroy() {
-        if (db != null && db.isOpen()) {
-            db.close();
-        }
-        writeBackOnClose();
+        hideDependencyProgress();
+        mainHandler.removeCallbacksAndMessages(null);
+        final SqliteEditor active = editor;
+        editor = null;
+        final File working = workingFile;
+        final boolean finishing = isFinishing();
+        dbExecutor.execute(() -> {
+            if (active != null) active.close();
+            if (finishing && working != null && !SqliteSave.isSameFile(working, new File(originalPath))) {
+                SqliteSave.deleteWorkingCopy(working);
+            }
+        });
+        dbExecutor.shutdown();
         super.onDestroy();
     }
 }

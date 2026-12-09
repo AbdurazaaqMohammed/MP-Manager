@@ -170,5 +170,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/match_case" />
+
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/natural_sort_checkbox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="@string/batch_rename_natural_sort" />
     </LinearLayout>
 </ScrollView>
