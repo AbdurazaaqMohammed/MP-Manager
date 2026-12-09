@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
@@ -665,24 +666,11 @@ public class FileOpener {
 
     private void openSqliteViewer(File file) {
         withReadableCopy(file, readable -> {
-            if (readable == null || readable.length() < 16) {
+            if (readable == null || !readable.isFile()) {
                 Extensions.showMessage(context, R.string.cannot_open_item);
                 return;
             }
-            try (FileInputStream fis = new FileInputStream(readable)) {
-                byte[] header = new byte[16];
-                if (fis.read(header) != 16 || !new String(header, StandardCharsets.US_ASCII).startsWith("SQLite format 3")) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
-                    return;
-                }
-            } catch (Exception e) {
-                Extensions.showMessage(context, R.string.cannot_open_item);
-                return;
-            }
-            Intent intent = new Intent(context, SqliteViewerActivity.class)
-                    .putExtra(SqliteViewerActivity.EXTRA_DB_PATH, readable.getAbsolutePath())
-                    .putExtra(SqliteViewerActivity.EXTRA_ORIGINAL_PATH, file.getAbsolutePath());
-            context.startActivity(intent);
+            DatabaseOpen.openFile(context, readable, file);
         });
     }
 
@@ -1901,6 +1889,7 @@ public class FileOpener {
             } else if (fileName.equals("libapp.so") || fileName.equals("libflutter.so")) {
                 withReadableCopy(file, readable -> FlutterToolsDialog.showForLibrary(context, readable, fileName));
             } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
+                    || fileName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
             } else if (isCompareDiffContent(file)) {
