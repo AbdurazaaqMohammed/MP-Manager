@@ -35,7 +35,6 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -44,6 +43,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
@@ -1325,84 +1325,87 @@ public class SidebarController {
         List<RecycleBin.Entry> filteredEntries = new ArrayList<>(allEntries);
         Set<RecycleBin.Entry> selectedEntries = new HashSet<>();
 
-        int pad = (int) (12 * activity.getResources().getDisplayMetrics().density);
+        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
 
-        LinearLayout root = new LinearLayout(activity);
+        int pad = (int) (12 * dialogContext.getResources().getDisplayMetrics().density);
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
 
         // Header view
-        LinearLayout header = new LinearLayout(activity);
+        LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(pad, (int) (8 * activity.getResources().getDisplayMetrics().density), pad, (int) (8 * activity.getResources().getDisplayMetrics().density));
+        header.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
 
-        TextView titleText = new TextView(activity);
+        TextView titleText = new TextView(dialogContext);
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         titleText.setText(activity.getString(R.string.recycle_bin) + " (" + allEntries.size() + ")");
         header.addView(titleText);
 
         MaterialButton filterBtn = UiButtons.createIcon(
-                activity, R.drawable.baseline_search_24, activity.getString(R.string.filter));
+                dialogContext, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
 
         MaterialButton cancelSelectionBtn = UiButtons.createIcon(
-                activity, R.drawable.ic_close, activity.getString(android.R.string.cancel));
+                dialogContext, R.drawable.ic_close, activity.getString(android.R.string.cancel));
         cancelSelectionBtn.setVisibility(View.GONE);
         header.addView(cancelSelectionBtn);
 
         MaterialButton sortBtn = UiButtons.createIcon(
-                activity, R.drawable.baseline_sort_24, activity.getString(R.string.sort_by));
+                dialogContext, R.drawable.baseline_sort_24, activity.getString(R.string.sort_by));
         header.addView(sortBtn);
 
         root.addView(header);
 
         // Filter / search input row
-        EditText searchInput = new EditText(activity);
-        searchInput.setHint(activity.getString(R.string.filter));
-        searchInput.setSingleLine(true);
-        searchInput.setCompoundDrawablesWithIntrinsicBounds(R.drawable.baseline_search_24, 0, 0, 0);
-        searchInput.setCompoundDrawablePadding((int) (8 * activity.getResources().getDisplayMetrics().density));
-        searchInput.setPadding(pad, (int) (8 * activity.getResources().getDisplayMetrics().density), pad, (int) (8 * activity.getResources().getDisplayMetrics().density));
-        searchInput.setVisibility(View.GONE);
-        root.addView(searchInput);
+        TextInputLayout filterField = MpFields.outlinedText(
+                dialogContext, activity.getString(R.string.filter), null, false);
+        EditText searchInput = filterField.getEditText();
+        filterField.setStartIconDrawable(R.drawable.baseline_search_24);
+        filterField.setPadding(pad, 0, pad, 0);
+        filterField.setVisibility(View.GONE);
+        root.addView(filterField);
 
         filterBtn.setOnClickListener(v -> {
-            if (searchInput.getVisibility() == View.VISIBLE) {
-                searchInput.setVisibility(View.GONE);
+            if (filterField.getVisibility() == View.VISIBLE) {
+                filterField.setVisibility(View.GONE);
                 searchInput.setText("");
             } else {
-                searchInput.setVisibility(View.VISIBLE);
+                filterField.setVisibility(View.VISIBLE);
                 searchInput.requestFocus();
             }
         });
 
-        RecyclerView list = new RecyclerView(activity);
-        list.setLayoutManager(new LinearLayoutManager(activity));
+        RecyclerView list = new RecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(activity, false);
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, false);
 
         MaterialButton actionLeftBtn = UiButtons.create(
-                activity, activity.getString(R.string.empty_recycle_bin), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+                dialogContext, activity.getString(R.string.empty_recycle_bin), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
         android.content.res.ColorStateList defaultLeftText = actionLeftBtn.getTextColors();
         android.content.res.ColorStateList defaultLeftStroke = actionLeftBtn.getStrokeColor();
         UiButtons.applyErrorStyle(actionLeftBtn, true);
         bottomBar.addView(actionLeftBtn);
 
         MaterialButton actionRightBtn = UiButtons.create(
-                activity, activity.getString(R.string.close), 0, UiButtons.Variant.TONAL);
+                dialogContext, activity.getString(R.string.close), 0, UiButtons.Variant.TONAL);
         android.content.res.ColorStateList defaultRightText = actionRightBtn.getTextColors();
         bottomBar.addView(actionRightBtn);
 
         root.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setView(root)
                 .create();
 
@@ -1445,18 +1448,15 @@ public class SidebarController {
             sortAndRefresh.run();
         });
 
-        sortBtn.setOnClickListener(v -> {
-            androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(activity, sortBtn);
-            popup.getMenu().add(0, 0, 0, activity.getString(R.string.sort_by_deletion_time));
-            popup.getMenu().add(0, 1, 1, activity.getString(R.string.sort_by_modified_time));
-            popup.getMenu().add(0, 2, 2, activity.getString(R.string.sort_by_name));
-            popup.setOnMenuItemClickListener(item -> {
-                recycleBinSortMode = item.getItemId();
-                sortAndRefresh.run();
-                return true;
-            });
-            popup.show();
-        });
+        sortBtn.setOnClickListener(v -> PopupMenus.show(sortBtn, menu -> {
+            menu.add(0, 0, 0, activity.getString(R.string.sort_by_deletion_time));
+            menu.add(0, 1, 1, activity.getString(R.string.sort_by_modified_time));
+            menu.add(0, 2, 2, activity.getString(R.string.sort_by_name));
+        }, item -> {
+            recycleBinSortMode = item.getItemId();
+            sortAndRefresh.run();
+            return true;
+        }));
 
         actionLeftBtn.setOnClickListener(v -> {
             if (!selectedEntries.isEmpty()) {
@@ -1473,7 +1473,7 @@ public class SidebarController {
                 Extensions.showMessage(activity, R.string.restored);
             } else {
                 // Empty bin
-                new MaterialAlertDialogBuilder(activity)
+                DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.empty_recycle_bin)
                         .setMessage(R.string.empty_recycle_bin_confirm)
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -1489,15 +1489,14 @@ public class SidebarController {
                                 }
                             });
                         })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
             }
         });
 
         actionRightBtn.setOnClickListener(v -> {
             if (!selectedEntries.isEmpty()) {
                 // Delete selected
-                new MaterialAlertDialogBuilder(activity)
+                DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.delete_forever)
                         .setMessage(activity.getString(R.string.confirm_delete_f, selectedEntries.size() + " items"))
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -1511,8 +1510,7 @@ public class SidebarController {
                                 Extensions.showMessage(activity, R.string.item_deleted);
                             });
                         })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
             } else {
                 dialog.dismiss();
             }
@@ -1522,38 +1520,44 @@ public class SidebarController {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(activity);
+                LinearLayout row = new LinearLayout(dialogContext);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, (int) (8 * activity.getResources().getDisplayMetrics().density), pad, (int) (8 * activity.getResources().getDisplayMetrics().density));
+                row.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
 
-                CheckBox cb = new CheckBox(activity);
+                MaterialCheckBox cb = MpFields.checkBox(dialogContext, null, false, null);
+                // The row owns selection; the checkbox only reflects that state.
+                cb.setClickable(false);
+                cb.setFocusable(false);
+                cb.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cb.setVisibility(View.GONE);
                 row.addView(cb);
 
-                ImageView icon = new ImageView(activity);
+                ImageView icon = new ImageView(dialogContext);
                 LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                        (int) (32 * activity.getResources().getDisplayMetrics().density),
-                        (int) (32 * activity.getResources().getDisplayMetrics().density));
+                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density),
+                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density));
                 icon.setLayoutParams(iconLp);
                 row.addView(icon);
 
-                LinearLayout textCol = new LinearLayout(activity);
+                LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 textLp.setMarginStart(pad);
                 textCol.setLayoutParams(textLp);
 
-                TextView title = new TextView(activity);
+                TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(title);
 
-                TextView sub = new TextView(activity);
+                TextView sub = new TextView(dialogContext);
                 sub.setTextSize(11);
+                AppFont.applyTo(sub);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(sub);
@@ -1566,7 +1570,7 @@ public class SidebarController {
             public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
                 RecycleBin.Entry entry = filteredEntries.get(position);
                 LinearLayout row = (LinearLayout) holder.itemView;
-                CheckBox cb = (CheckBox) row.getChildAt(0);
+                MaterialCheckBox cb = (MaterialCheckBox) row.getChildAt(0);
                 ImageView icon = (ImageView) row.getChildAt(1);
                 LinearLayout textCol = (LinearLayout) row.getChildAt(2);
                 TextView title = (TextView) textCol.getChildAt(0);
@@ -1574,23 +1578,28 @@ public class SidebarController {
 
                 title.setText(entry.displayName());
 
-                // Subtitle: modified date in white, deleted date in red (#FF5252)
+                // Subtitle: modified date in supporting text color, deleted date in error color.
                 String modStr = recycleDateFormat.format(new Date(entry.lastModified));
                 String delStr = recycleDateFormat.format(new Date(entry.deletedAt));
                 SpannableStringBuilder ssb = new SpannableStringBuilder();
                 int modStart = 0;
                 ssb.append(modStr);
-                ssb.setSpan(new ForegroundColorSpan(Color.WHITE), modStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, sub.getCurrentTextColor())),
+                        modStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 ssb.append("    ");
                 int delStart = ssb.length();
                 ssb.append(delStr);
-                ssb.setSpan(new ForegroundColorSpan(0xFFFF5252), delStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorError, sub.getCurrentTextColor())),
+                        delStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sub.setText(ssb);
 
                 icon.setColorFilter(null);
                 icon.setImageDrawable(FileIconSpec.forPath(
                         entry.displayName(), entry.file.isDirectory(), activity.theme).drawable(activity));
 
+                row.setSelected(selectedEntries.contains(entry));
                 if (!selectedEntries.isEmpty()) {
                     cb.setVisibility(View.VISIBLE);
                     cb.setChecked(selectedEntries.contains(entry));
