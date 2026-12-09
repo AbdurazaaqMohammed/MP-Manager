@@ -1244,12 +1244,49 @@ public class FileOpener {
                 });
 
                 TextView meta = new TextView(dialogContext);
-                meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length()));
                 meta.setTextColor(MaterialColors.getColor(dialogContext,
                         com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
-                meta.setTextSize(13);
+                meta.setTextSize(12);
                 AppFont.applyTo(meta);
                 root.addView(meta);
+
+                final FontMetricsHelper.SfntInfo[] sfntHolder = {null};
+                final float[] currentSp = {20f};
+                final String fileSizeSummary = fileName + " · " + Formatter.formatFileSize(context, readable.length());
+                final String previewFmt = context.rss.getString(R.string.font_metrics_preview_fmt);
+                final String sfntFmt = context.rss.getString(R.string.font_metrics_sfnt_fmt);
+                final Runnable updateMeta = () -> {
+                    android.graphics.Paint.FontMetrics fm = sample.getPaint().getFontMetrics();
+                    meta.setText(fileSizeSummary + "\n" + FontMetricsHelper.formatPaintAndSfntMetrics(
+                            sfntHolder[0], previewFmt, sfntFmt,
+                            currentSp[0], fm.top, fm.ascent, fm.descent, fm.bottom, fm.leading));
+                };
+                updateMeta.run();
+
+                android.widget.SeekBar sizeSeek = new android.widget.SeekBar(dialogContext);
+                sizeSeek.setMax(36);
+                sizeSeek.setProgress(10); // 10 + 10 = 20sp
+                sizeSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                        currentSp[0] = 10f + progress;
+                        sample.setTextSize(currentSp[0]);
+                        updateMeta.run();
+                    }
+                    @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+                    @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+                });
+                root.addView(sizeSeek);
+
+                AppExecutors.io().execute(() -> {
+                    FontMetricsHelper.SfntInfo parsed = FontMetricsHelper.readSfntInfo(readable);
+                    if (parsed != null) {
+                        AppExecutors.runOnUiIfAlive(context, () -> {
+                            sfntHolder[0] = parsed;
+                            updateMeta.run();
+                        });
+                    }
+                });
 
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(root);

@@ -3086,4 +3086,6 @@
     <string name="editor_status_jump_title">الانتقال إلى سطر</string>
     <string name="editor_status_jump_hint">السطر أو السطر:العمود (مثل 42 أو 42:10)</string>
     <string name="editor_status_jump_invalid">رقم سطر غير صالح</string>
+    <string name="font_metrics_preview_fmt">معاينة %1$dsp | أعلى: %2$.1f  صعود: %3$.1f  هبوط: %4$.1f  أسفل: %5$.1f  تباعد: %6$.1f</string>
+    <string name="font_metrics_sfnt_fmt">%1$s · %2$d جدول · %3$d UPM · hhea(%4$d / %5$d / فراغ %6$d)</string>
 </resources>
