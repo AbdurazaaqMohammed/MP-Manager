@@ -1,0 +1,929 @@
+package io.github.abdurazaaqmohammed.feature.sqlite;
+
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
+import android.database.sqlite.SQLiteStatement;
+
+import androidx.annotation.Nullable;
+
+import java.io.Closeable;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+
+/**
+ * Read/write access to a single SQLite database file.
+ *
+ * <p>The layer is intentionally independent from the UI: it resolves the real
+ * row identity (rowid or primary-key tuple), keeps identifiers quoted, and
+ * reports typed cells instead of flattening everything to text. Callers run
+ * these methods off the main thread.</p>
+ */
+public final class SqliteEditor implements Closeable {
+
+    public static final int PAGE_SIZE = 100;
+    public static final int MAX_RESULT_ROWS = 500;
+
+    private final File file;
+    private SQLiteDatabase db;
+    private boolean readOnly;
+    private boolean writeAheadLog;
+
+    public SqliteEditor(File file) {
+        if (file == null) throw new IllegalArgumentException("file == null");
+        this.file = file;
+    }
+
+    public File file() {
+        return file;
+    }
+
+    public boolean isOpen() {
+        return db != null && db.isOpen();
+    }
+
+    public boolean isReadOnly() {
+        return readOnly;
+    }
+
+    public boolean isWriteAheadLog() {
+        return writeAheadLog;
+    }
+
+    /** Opens read-write when possible and falls back to a read-only inspection. */
+    public void open() {
+        try {
+            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+            readOnly = false;
+        } catch (SQLiteException first) {
+            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            readOnly = true;
+        }
+        writeAheadLog = "wal".equalsIgnoreCase(journalMode());
+    }
+
+    @Nullable
+    private String journalMode() {
+        if (db == null) return null;
+        try (Cursor c = db.rawQuery("PRAGMA journal_mode", null)) {
+            if (c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /** Forces WAL pages back into the main file. Returns false when busy. */
+    public boolean checkpoint() {
+        if (db == null || readOnly) return true;
+        try (Cursor c = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null)) {
+            if (c.moveToFirst() && c.getColumnCount() >= 3) {
+                return c.getInt(0) == 0;
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not checkpoint the database: " + message(e), e);
+        }
+        return true;
+    }
+
+    /** Runs SQLite's fast consistency check on the open connection. */
+    public void quickCheck() {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        List<String> problems = new ArrayList<>();
+        try (Cursor c = db.rawQuery("PRAGMA quick_check", null)) {
+            while (c.moveToNext() && problems.size() < 3) {
+                String value = c.getString(0);
+                if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Database integrity check failed: "
+                    + android.text.TextUtils.join("; ", problems));
+        }
+    }
+
+    @Override
+    public void close() {
+        if (db != null) {
+            try {
+                db.close();
+            } catch (Exception ignored) {
+            }
+            db = null;
+        }
+    }
+
+    // ---------------------------------------------------------------- schema
+
+    public static final class Column {
+        public final String name;
+        public final String declaredType;
+        public final boolean notNull;
+        public final int primaryKey;
+        public final String defaultValue;
+        public final boolean generated;
+        public final boolean hidden;
+
+        Column(String name, String declaredType, boolean notNull, int primaryKey,
+               String defaultValue, boolean generated, boolean hidden) {
+            this.name = name;
+            this.declaredType = declaredType == null ? "" : declaredType;
+            this.notNull = notNull;
+            this.primaryKey = primaryKey;
+            this.defaultValue = defaultValue;
+            this.generated = generated;
+            this.hidden = hidden;
+        }
+
+        /** SQLite treats only an exact INTEGER PRIMARY KEY as the rowid alias. */
+        public boolean isIntegerPrimaryKey() {
+            return primaryKey == 1 && "INTEGER".equalsIgnoreCase(declaredType.trim());
+        }
+
+        public String typeLabel() {
+            if (declaredType.isEmpty()) return "ANY";
+            return declaredType.toUpperCase(Locale.ROOT);
+        }
+
+        public boolean isBlobType() {
+            return typeLabel().contains("BLOB");
+        }
+
+        public String describe() {
+            StringBuilder sb = new StringBuilder(typeLabel());
+            if (primaryKey > 0) sb.append(" · PRIMARY KEY");
+            if (notNull) sb.append(" · NOT NULL");
+            if (generated) sb.append(" · GENERATED");
+            if (defaultValue != null) sb.append(" · DEFAULT ").append(defaultValue);
+            return sb.toString();
+        }
+    }
+
+    public static final class TableInfo {
+        public final String name;
+        public final String type;
+        public final String sql;
+        public final boolean view;
+        public final boolean virtual;
+        public final boolean withoutRowId;
+        public final List<Column> columns;
+        public final List<Column> primaryKeyColumns;
+        public final String rowIdAlias;
+        public final boolean editable;
+
+        TableInfo(String name, String type, String sql, boolean view, boolean virtual,
+                  boolean withoutRowId, List<Column> columns, List<Column> primaryKeyColumns,
+                  String rowIdAlias, boolean editable) {
+            this.name = name;
+            this.type = type;
+            this.sql = sql;
+            this.view = view;
+            this.virtual = virtual;
+            this.withoutRowId = withoutRowId;
+            this.columns = Collections.unmodifiableList(columns);
+            this.primaryKeyColumns = Collections.unmodifiableList(primaryKeyColumns);
+            this.rowIdAlias = rowIdAlias;
+            this.editable = editable;
+        }
+
+        public boolean insertable() {
+            return editable;
+        }
+
+        public Column column(String columnName) {
+            if (columnName == null) return null;
+            for (Column c : columns) {
+                if (c.name.equals(columnName)) return c;
+            }
+            return null;
+        }
+    }
+
+    public List<TableInfo> loadTables() {
+        List<TableInfo> result = new ArrayList<>();
+        if (db == null) return result;
+        try (Cursor c = db.rawQuery(
+                "SELECT name, type, sql FROM sqlite_master"
+                        + " WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'"
+                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
+                        + " CASE type WHEN 'table' THEN 0 ELSE 1 END, name COLLATE NOCASE",
+                null)) {
+            while (c.moveToNext()) {
+                String name = c.getString(0);
+                try {
+                    result.add(loadTable(name));
+                } catch (Exception ignored) {
+                    // A malformed object must not hide every other table.
+                }
+            }
+        }
+        return result;
+    }
+
+    public TableInfo loadTable(String name) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        String type = "table";
+        String sql = null;
+        try (Cursor c = db.rawQuery(
+                "SELECT type, sql FROM sqlite_master WHERE name = ? LIMIT 1",
+                new String[]{name})) {
+            if (!c.moveToFirst()) throw new IllegalArgumentException("Table not found: " + name);
+            type = c.getString(0);
+            sql = c.isNull(1) ? null : c.getString(1);
+        }
+        boolean view = "view".equalsIgnoreCase(type);
+        String upper = sql == null ? "" : sql.toUpperCase(Locale.ROOT);
+        boolean virtual = upper.startsWith("CREATE VIRTUAL TABLE");
+        boolean withoutRowId = !view && upper.contains("WITHOUT ROWID");
+
+        List<Column> all = readColumns(name);
+        List<Column> visible = new ArrayList<>();
+        List<Column> pk = new ArrayList<>();
+        for (Column column : all) {
+            if (!column.hidden) visible.add(column);
+            if (column.primaryKey > 0) pk.add(column);
+        }
+        pk.sort((a, b) -> Integer.compare(a.primaryKey, b.primaryKey));
+
+        String rowIdAlias = null;
+        if (!view && !withoutRowId) rowIdAlias = chooseRowIdAlias(all);
+        boolean hasIdentity = rowIdAlias != null || !pk.isEmpty();
+        boolean editable = !view && !readOnly && hasIdentity;
+        return new TableInfo(name, type, sql, view, virtual, withoutRowId,
+                visible, pk, rowIdAlias, editable);
+    }
+
+    private List<Column> readColumns(String name) {
+        List<Column> columns = new ArrayList<>();
+        Cursor c = null;
+        boolean hasHidden = true;
+        try {
+            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+        } catch (Exception e) {
+            hasHidden = false;
+            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+        }
+        try {
+            int nameIdx = c.getColumnIndexOrThrow("name");
+            int typeIdx = c.getColumnIndexOrThrow("type");
+            int notNullIdx = c.getColumnIndexOrThrow("notnull");
+            int defaultIdx = c.getColumnIndexOrThrow("dflt_value");
+            int pkIdx = c.getColumnIndexOrThrow("pk");
+            int hiddenIdx = hasHidden ? c.getColumnIndex("hidden") : -1;
+            while (c.moveToNext()) {
+                int hidden = hiddenIdx >= 0 ? c.getInt(hiddenIdx) : 0;
+                columns.add(new Column(
+                        c.getString(nameIdx),
+                        c.isNull(typeIdx) ? "" : c.getString(typeIdx),
+                        c.getInt(notNullIdx) != 0,
+                        c.getInt(pkIdx),
+                        c.isNull(defaultIdx) ? null : c.getString(defaultIdx),
+                        hidden == 2 || hidden == 3,
+                        hidden == 1));
+            }
+        } finally {
+            c.close();
+        }
+        return columns;
+    }
+
+    private static String chooseRowIdAlias(List<Column> columns) {
+        String[] candidates = {"rowid", "_rowid_", "oid"};
+        for (String candidate : candidates) {
+            boolean shadowed = false;
+            for (Column column : columns) {
+                if (column.name.equalsIgnoreCase(candidate)) {
+                    shadowed = true;
+                    break;
+                }
+            }
+            if (!shadowed) return candidate;
+        }
+        return null;
+    }
+
+    public static final class SchemaObject {
+        public final String type;
+        public final String name;
+        public final String tableName;
+        public final String sql;
+        public final List<Column> columns;
+
+        SchemaObject(String type, String name, String tableName, String sql, List<Column> columns) {
+            this.type = type;
+            this.name = name;
+            this.tableName = tableName;
+            this.sql = sql;
+            this.columns = columns;
+        }
+    }
+
+    public List<SchemaObject> loadSchemaObjects() {
+        List<SchemaObject> result = new ArrayList<>();
+        if (db == null) return result;
+        try (Cursor c = db.rawQuery(
+                "SELECT type, name, tbl_name, sql FROM sqlite_master"
+                        + " WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
+                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
+                        + " CASE type"
+                        + " WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END,"
+                        + " name COLLATE NOCASE",
+                null)) {
+            while (c.moveToNext()) {
+                String type = c.getString(0);
+                String name = c.getString(1);
+                String tableName = c.getString(2);
+                String sql = c.getString(3);
+                List<Column> columns = Collections.emptyList();
+                if ("table".equals(type) || "view".equals(type)) {
+                    try {
+                        List<Column> all = readColumns(name);
+                        List<Column> visible = new ArrayList<>();
+                        for (Column column : all) if (!column.hidden) visible.add(column);
+                        columns = visible;
+                    } catch (Exception ignored) {
+                    }
+                }
+                result.add(new SchemaObject(type, name, tableName, sql, columns));
+            }
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------ data
+
+    public static final class Cell {
+        public final int type;
+        public final String text;
+        public final boolean numeric;
+
+        Cell(int type, String text, boolean numeric) {
+            this.type = type;
+            this.text = text;
+            this.numeric = numeric;
+        }
+
+        public boolean isNull() {
+            return type == Cursor.FIELD_TYPE_NULL;
+        }
+
+        public boolean isBlob() {
+            return type == Cursor.FIELD_TYPE_BLOB;
+        }
+    }
+
+    /** Identifies one row either by SQLite rowid or by a primary-key tuple. */
+    public static final class RowKey {
+        public final long rowId;
+        public final Object[] primaryKeyValues;
+
+        RowKey(long rowId, Object[] primaryKeyValues) {
+            this.rowId = rowId;
+            this.primaryKeyValues = primaryKeyValues;
+        }
+
+        public boolean usesRowId() {
+            return primaryKeyValues == null;
+        }
+    }
+
+    public static final class Page {
+        public final TableInfo table;
+        public final List<String> columnNames;
+        public final List<Cell[]> rows;
+        public final List<RowKey> keys;
+        /** Rows matching the active search, or every row when no search is active. */
+        public final int totalRows;
+        /** Rows in the table before the search filter is applied. */
+        public final int baseRows;
+        public final int pageIndex;
+        public final int pageCount;
+
+        Page(TableInfo table, List<String> columnNames, List<Cell[]> rows,
+             List<RowKey> keys, int totalRows, int baseRows, int pageIndex, int pageCount) {
+            this.table = table;
+            this.columnNames = columnNames;
+            this.rows = rows;
+            this.keys = keys;
+            this.totalRows = totalRows;
+            this.baseRows = baseRows;
+            this.pageIndex = pageIndex;
+            this.pageCount = pageCount;
+        }
+    }
+
+    public Page loadPage(TableInfo table, String filter, @Nullable String sortColumn,
+                         boolean sortAscending, int requestedPage) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        Filter where = buildFilter(table, filter);
+        int total = count(table, where);
+        int base = where.sql.isEmpty() ? total : count(table, buildFilter(table, ""));
+        int pageCount = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
+        int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
+
+        String ridAlias = null;
+        if (table.rowIdAlias != null) {
+            ridAlias = "_mp_rowid_" + table.name.hashCode();
+            while (hasColumn(table, ridAlias)) ridAlias += "_";
+        }
+
+        StringBuilder sql = new StringBuilder("SELECT ");
+        if (ridAlias != null) {
+            sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
+                    .append(" AS ").append(SqliteSqlUtils.quoteIdentifier(ridAlias)).append(", ");
+        }
+        sql.append("* FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
+        if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
+        appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
+        sql.append(" LIMIT ").append(PAGE_SIZE).append(" OFFSET ").append(page * PAGE_SIZE);
+
+        List<String> names = new ArrayList<>();
+        List<Cell[]> rows = new ArrayList<>();
+        List<RowKey> keys = new ArrayList<>();
+        try (Cursor c = db.rawQuery(sql.toString(), where.args)) {
+            String[] cursorNames = c.getColumnNames();
+            int start = ridAlias == null ? 0 : 1;
+            for (int i = start; i < cursorNames.length; i++) names.add(cursorNames[i]);
+            while (c.moveToNext()) {
+                RowKey key = readRowKey(c, table, ridAlias);
+                Cell[] cells = new Cell[names.size()];
+                for (int i = 0; i < names.size(); i++) {
+                    int index = i + start;
+                    cells[i] = readCell(c, index);
+                }
+                keys.add(key);
+                rows.add(cells);
+            }
+        }
+        return new Page(table, names, rows, keys, total, base, page, pageCount);
+    }
+
+    private static boolean hasColumn(TableInfo table, String name) {
+        for (Column c : table.columns) if (c.name.equalsIgnoreCase(name)) return true;
+        return false;
+    }
+
+    private static final class Filter {
+        final String sql;
+        final String[] args;
+
+        Filter(String sql, String[] args) {
+            this.sql = sql;
+            this.args = args;
+        }
+    }
+
+    private Filter buildFilter(TableInfo table, String filter) {
+        if (filter == null || filter.trim().isEmpty() || table.columns.isEmpty()) {
+            return new Filter("", null);
+        }
+        String pattern = SqliteSqlUtils.containsPattern(filter.trim());
+        List<Column> searchable = new ArrayList<>();
+        for (Column column : table.columns) {
+            // CASTing image blobs to text is expensive and never matches text.
+            if (!column.isBlobType()) searchable.add(column);
+        }
+        if (searchable.isEmpty()) return new Filter("0", null);
+        StringBuilder sql = new StringBuilder();
+        String[] args = new String[searchable.size()];
+        for (int i = 0; i < searchable.size(); i++) {
+            if (i > 0) sql.append(" OR ");
+            sql.append("CAST(").append(SqliteSqlUtils.quoteIdentifier(searchable.get(i).name))
+                    .append(" AS TEXT) LIKE ? ESCAPE '\\'");
+            args[i] = pattern;
+        }
+        return new Filter(sql.toString(), args);
+    }
+
+    private int count(TableInfo table, Filter filter) {
+        String sql = "SELECT count(*) FROM " + SqliteSqlUtils.quoteIdentifier(table.name)
+                + (filter.sql.isEmpty() ? "" : " WHERE " + filter.sql);
+        try (Cursor c = db.rawQuery(sql, filter.args)) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    private static void appendOrder(StringBuilder sql, TableInfo table, @Nullable String sortColumn,
+                                    boolean asc, @Nullable String ridAlias) {
+        List<String> identity = new ArrayList<>();
+        if (ridAlias != null) {
+            identity.add(SqliteSqlUtils.quoteIdentifier(ridAlias));
+        } else {
+            for (Column column : table.primaryKeyColumns) {
+                identity.add(SqliteSqlUtils.quoteIdentifier(column.name));
+            }
+        }
+        boolean sorted = false;
+        if (sortColumn != null && table.column(sortColumn) != null) {
+            sql.append(" ORDER BY ").append(SqliteSqlUtils.quoteIdentifier(sortColumn))
+                    .append(asc ? " ASC" : " DESC");
+            sorted = true;
+        }
+        if (!identity.isEmpty()) {
+            sql.append(sorted ? ", " : " ORDER BY ");
+            for (int i = 0; i < identity.size(); i++) {
+                if (i > 0) sql.append(", ");
+                sql.append(identity.get(i)).append(" ASC");
+            }
+        }
+    }
+
+    private RowKey readRowKey(Cursor c, TableInfo table, @Nullable String ridAlias) {
+        if (ridAlias != null) return new RowKey(c.getLong(0), null);
+        if (table.primaryKeyColumns.isEmpty()) return null;
+        Object[] values = new Object[table.primaryKeyColumns.size()];
+        for (int i = 0; i < table.primaryKeyColumns.size(); i++) {
+            Column column = table.primaryKeyColumns.get(i);
+            int index = c.getColumnIndexOrThrow(column.name);
+            values[i] = readObject(c, index);
+        }
+        return new RowKey(0L, values);
+    }
+
+    private static Object readObject(Cursor c, int index) {
+        switch (c.getType(index)) {
+            case Cursor.FIELD_TYPE_INTEGER:
+                return c.getLong(index);
+            case Cursor.FIELD_TYPE_FLOAT:
+                return c.getDouble(index);
+            case Cursor.FIELD_TYPE_BLOB:
+                return c.getBlob(index);
+            case Cursor.FIELD_TYPE_NULL:
+                return null;
+            case Cursor.FIELD_TYPE_STRING:
+            default:
+                return c.getString(index);
+        }
+    }
+
+    private static Cell readCell(Cursor c, int index) {
+        int type = c.getType(index);
+        switch (type) {
+            case Cursor.FIELD_TYPE_NULL:
+                return new Cell(type, null, false);
+            case Cursor.FIELD_TYPE_INTEGER:
+                return new Cell(type, String.valueOf(c.getLong(index)), true);
+            case Cursor.FIELD_TYPE_FLOAT:
+                return new Cell(type, String.valueOf(c.getDouble(index)), true);
+            case Cursor.FIELD_TYPE_BLOB: {
+                byte[] blob = c.getBlob(index);
+                int length = blob == null ? 0 : blob.length;
+                return new Cell(type, "[BLOB · " + SqliteSqlUtils.formatBytes(length) + "]", false);
+            }
+            case Cursor.FIELD_TYPE_STRING:
+            default:
+                return new Cell(type, c.getString(index), false);
+        }
+    }
+
+    // -------------------------------------------------------------- mutation
+
+    public void updateCell(TableInfo table, RowKey key, String columnName, @Nullable String value) {
+        updateCell(table, key, columnName, (Object) value);
+    }
+
+    /**
+     * Updates one cell with a typed value: {@code Long}, {@code Double},
+     * {@code byte[]}, {@code String} or {@code null}. Passing a String keeps
+     * SQLite affinity conversion, which is what an untouched text field wants.
+     */
+    public void updateCell(TableInfo table, RowKey key, String columnName, @Nullable Object value) {
+        requireEditable(table, key);
+        Column column = table.column(columnName);
+        if (column == null) throw new IllegalArgumentException("Unknown column: " + columnName);
+        if (column.generated) throw new IllegalArgumentException("Generated columns cannot be edited");
+        runUpdate(table, key, column, value);
+    }
+
+    /** Applies several column changes in one transaction; null values store NULL. */
+    public void updateRow(TableInfo table, RowKey key, Map<String, Object> values) {
+        requireEditable(table, key);
+        if (values == null || values.isEmpty()) return;
+        db.beginTransaction();
+        try {
+            for (Map.Entry<String, Object> entry : values.entrySet()) {
+                Column column = table.column(entry.getKey());
+                if (column == null) {
+                    throw new IllegalArgumentException("Unknown column: " + entry.getKey());
+                }
+                if (column.generated) {
+                    throw new IllegalArgumentException("Generated columns cannot be edited");
+                }
+                runUpdate(table, key, column, entry.getValue());
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void runUpdate(TableInfo table, RowKey key, Column column, @Nullable Object value) {
+        StringBuilder sql = new StringBuilder("UPDATE ")
+                .append(SqliteSqlUtils.quoteIdentifier(table.name))
+                .append(" SET ").append(SqliteSqlUtils.quoteIdentifier(column.name)).append(" = ?");
+        Object[] identity = identityArguments(table, key);
+        appendIdentityWhere(sql, table, key);
+        Object[] args = new Object[identity.length + 1];
+        args[0] = value;
+        System.arraycopy(identity, 0, args, 1, identity.length);
+        db.execSQL(sql.toString(), args);
+    }
+
+    /** @return inserted rowid when available, otherwise 1 for success. */
+    public long insertRow(TableInfo table, Map<String, String> values, Set<String> nullColumns) {
+        LinkedHashMap<String, Object> bound = new LinkedHashMap<>();
+        for (Column column : table.columns) {
+            if (column.generated) continue;
+            if (nullColumns != null && nullColumns.contains(column.name)) {
+                bound.put(column.name, null);
+            } else if (values != null && values.containsKey(column.name)) {
+                bound.put(column.name, values.get(column.name));
+            }
+        }
+        return insertRowTyped(table, bound);
+    }
+
+    /**
+     * Inserts a row using typed values. Only keys present in {@code values}
+     * are written, so absent columns keep their DEFAULT; a key mapped to
+     * {@code null} stores an explicit NULL.
+     */
+    public long insertRowTyped(TableInfo table, Map<String, Object> values) {
+        if (table == null || !table.insertable()) throw new IllegalArgumentException("Table is read-only");
+        LinkedHashMap<String, Object> bound = new LinkedHashMap<>();
+        for (Column column : table.columns) {
+            if (column.generated) continue;
+            if (values != null && values.containsKey(column.name)) {
+                bound.put(column.name, values.get(column.name));
+            }
+        }
+        String sql;
+        if (bound.isEmpty()) {
+            sql = "INSERT INTO " + SqliteSqlUtils.quoteIdentifier(table.name) + " DEFAULT VALUES";
+        } else {
+            StringBuilder columns = new StringBuilder();
+            StringBuilder placeholders = new StringBuilder();
+            for (String column : bound.keySet()) {
+                if (columns.length() > 0) {
+                    columns.append(", ");
+                    placeholders.append(", ");
+                }
+                columns.append(SqliteSqlUtils.quoteIdentifier(column));
+                placeholders.append('?');
+            }
+            sql = "INSERT INTO " + SqliteSqlUtils.quoteIdentifier(table.name)
+                    + " (" + columns + ") VALUES (" + placeholders + ")";
+        }
+        SQLiteStatement statement = db.compileStatement(sql);
+        try {
+            int index = 1;
+            for (Object value : bound.values()) {
+                bindValue(statement, index++, value);
+            }
+            if (table.rowIdAlias != null) return statement.executeInsert();
+            statement.execute();
+            return 1L;
+        } finally {
+            statement.close();
+        }
+    }
+
+    public int deleteRow(TableInfo table, RowKey key) {
+        requireEditable(table, key);
+        StringBuilder sql = new StringBuilder("DELETE FROM ")
+                .append(SqliteSqlUtils.quoteIdentifier(table.name));
+        appendIdentityWhere(sql, table, key);
+        SQLiteStatement statement = db.compileStatement(sql.toString());
+        try {
+            bindIdentity(statement, table, key);
+            return statement.executeUpdateDelete();
+        } finally {
+            statement.close();
+        }
+    }
+
+    /** Copies a row in place, omitting an INTEGER PRIMARY KEY so it auto-assigns. */
+    public long duplicateRow(TableInfo table, RowKey key) {
+        requireEditable(table, key);
+        if (table.rowIdAlias == null) {
+            throw new IllegalArgumentException("Rows without a rowid cannot be duplicated");
+        }
+        List<String> columns = new ArrayList<>();
+        for (Column column : table.columns) {
+            if (column.generated) continue;
+            if (column.isIntegerPrimaryKey()) continue;
+            columns.add(SqliteSqlUtils.quoteIdentifier(column.name));
+        }
+        String sql;
+        if (columns.isEmpty()) {
+            sql = "INSERT INTO " + SqliteSqlUtils.quoteIdentifier(table.name) + " DEFAULT VALUES";
+        } else {
+            String list = android.text.TextUtils.join(", ", columns);
+            sql = "INSERT INTO " + SqliteSqlUtils.quoteIdentifier(table.name)
+                    + " (" + list + ") SELECT " + list + " FROM "
+                    + SqliteSqlUtils.quoteIdentifier(table.name)
+                    + " WHERE " + SqliteSqlUtils.quoteIdentifier(table.rowIdAlias) + " = ?";
+        }
+        SQLiteStatement statement = db.compileStatement(sql);
+        try {
+            if (!columns.isEmpty()) statement.bindLong(1, key.rowId);
+            return statement.executeInsert();
+        } finally {
+            statement.close();
+        }
+    }
+
+    private void requireEditable(TableInfo table, RowKey key) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (table == null || !table.editable) throw new IllegalArgumentException("This object is read-only");
+        if (key == null) throw new IllegalArgumentException("Row has no stable identity");
+    }
+
+    private static void appendIdentityWhere(StringBuilder sql, TableInfo table, RowKey key) {
+        if (key.usesRowId()) {
+            sql.append(" WHERE ").append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias)).append(" = ?");
+            return;
+        }
+        sql.append(" WHERE ");
+        for (int i = 0; i < table.primaryKeyColumns.size(); i++) {
+            if (i > 0) sql.append(" AND ");
+            sql.append(SqliteSqlUtils.quoteIdentifier(table.primaryKeyColumns.get(i).name))
+                    .append(" IS ?");
+        }
+    }
+
+    private static Object[] identityArguments(TableInfo table, RowKey key) {
+        if (key.usesRowId()) return new Object[]{key.rowId};
+        Object[] values = new Object[table.primaryKeyColumns.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = i < key.primaryKeyValues.length ? key.primaryKeyValues[i] : null;
+        }
+        return values;
+    }
+
+    private static void bindIdentity(SQLiteStatement statement, TableInfo table, RowKey key) {
+        Object[] values = identityArguments(table, key);
+        for (int i = 0; i < values.length; i++) {
+            bindValue(statement, i + 1, values[i]);
+        }
+    }
+
+    private static void bindValue(SQLiteStatement statement, int index, @Nullable Object value) {
+        if (value == null) {
+            statement.bindNull(index);
+        } else if (value instanceof Long) {
+            statement.bindLong(index, (Long) value);
+        } else if (value instanceof Integer) {
+            statement.bindLong(index, (Integer) value);
+        } else if (value instanceof Double) {
+            statement.bindDouble(index, (Double) value);
+        } else if (value instanceof Float) {
+            statement.bindDouble(index, (Float) value);
+        } else if (value instanceof byte[]) {
+            statement.bindBlob(index, (byte[]) value);
+        } else {
+            statement.bindString(index, String.valueOf(value));
+        }
+    }
+
+    // ------------------------------------------------------------------- SQL
+
+    public static final class SqlResult {
+        public final List<String> columns;
+        public final List<String[]> rows;
+        public final int affectedRows;
+        public final boolean changed;
+        public final String message;
+
+        SqlResult(List<String> columns, List<String[]> rows, int affectedRows,
+                  boolean changed, String message) {
+            this.columns = columns;
+            this.rows = rows;
+            this.affectedRows = affectedRows;
+            this.changed = changed;
+            this.message = message;
+        }
+
+        public boolean hasRows() {
+            return columns != null && !columns.isEmpty();
+        }
+    }
+
+    /**
+     * Executes one or more statements. Result rows from the last SELECT are
+     * returned; DML/DDL reports an affected-row count instead.
+     */
+    public SqlResult executeSql(String script) {
+        if (db == null) throw new IllegalStateException("Database is not open");
+        if (readOnly) throw new IllegalStateException("This database is read-only");
+        List<String> statements = SqliteSqlUtils.splitStatements(script);
+        if (statements.isEmpty()) throw new IllegalArgumentException("Enter a statement to run");
+
+        SqlResult last = null;
+        boolean changed = false;
+        int index = 0;
+        for (String statement : statements) {
+            index++;
+            String keyword = SqliteSqlUtils.firstKeyword(statement);
+            boolean resultStatement = SqliteSqlUtils.isResultStatement(keyword);
+            try {
+                if (resultStatement || "WITH".equals(keyword)) {
+                    SqlResult result = runQuery(statement, keyword);
+                    if (!resultStatement) changed |= result.changed;
+                    else changed = false;
+                    last = result;
+                } else {
+                    int affected = runMutation(statement, keyword);
+                    changed = true;
+                    last = new SqlResult(Collections.emptyList(), Collections.emptyList(),
+                            affected, true, describeMutation(keyword, affected));
+                }
+            } catch (Exception e) {
+                String message = message(e);
+                if (statements.size() > 1) message = "Statement " + index + ": " + message;
+                throw new IllegalStateException(message, e);
+            }
+        }
+        if (last == null) {
+            last = new SqlResult(Collections.emptyList(), Collections.emptyList(), 0,
+                    changed, statements.size() + " statements executed");
+        } else if (changed && last.affectedRows > 0 && !last.hasRows()) {
+            last = new SqlResult(last.columns, last.rows, last.affectedRows, true,
+                    last.affectedRows + (last.affectedRows == 1 ? " row affected" : " rows affected"));
+        }
+        return new SqlResult(last.columns, last.rows, last.affectedRows, changed, last.message);
+    }
+
+    private SqlResult runQuery(String statement, String keyword) {
+        List<String> columns = new ArrayList<>();
+        List<String[]> rows = new ArrayList<>();
+        boolean changed = false;
+        int rowCount = 0;
+        try (Cursor c = db.rawQuery(statement, null)) {
+            String[] names = c.getColumnNames();
+            Collections.addAll(columns, names);
+            if (names.length == 0 && "WITH".equals(keyword)) {
+                // WITH may wrap INSERT/UPDATE/DELETE. Stepping executes it.
+                c.moveToFirst();
+                changed = true;
+            } else {
+                while (c.moveToNext() && rows.size() < MAX_RESULT_ROWS) {
+                    String[] row = new String[names.length];
+                    for (int i = 0; i < names.length; i++) {
+                        Cell cell = readCell(c, i);
+                        row[i] = cell.isNull() ? "NULL" : cell.text;
+                    }
+                    rows.add(row);
+                    rowCount++;
+                }
+            }
+        }
+        String message;
+        if (columns.isEmpty()) {
+            message = changed ? "Statement executed" : "Done";
+        } else if (rows.size() >= MAX_RESULT_ROWS) {
+            message = "Showing the first " + MAX_RESULT_ROWS + " rows";
+        } else {
+            message = rowCount + (rowCount == 1 ? " row" : " rows");
+        }
+        return new SqlResult(columns, rows, 0, changed, message);
+    }
+
+    private int runMutation(String statement, String keyword) {
+        if ("INSERT".equals(keyword) || "REPLACE".equals(keyword)
+                || "UPDATE".equals(keyword) || "DELETE".equals(keyword)) {
+            SQLiteStatement compiled = db.compileStatement(statement);
+            try {
+                return compiled.executeUpdateDelete();
+            } finally {
+                compiled.close();
+            }
+        }
+        db.execSQL(statement);
+        return 0;
+    }
+
+    private static String describeMutation(String keyword, int affected) {
+        if ("INSERT".equals(keyword) || "REPLACE".equals(keyword)
+                || "UPDATE".equals(keyword) || "DELETE".equals(keyword)) {
+            return affected + (affected == 1 ? " row affected" : " rows affected");
+        }
+        return "Statement executed";
+    }
+
+    private static String message(Throwable t) {
+        String m = t.getMessage();
+        if (m == null || m.trim().isEmpty()) return t.getClass().getSimpleName();
+        return m;
+    }
+}
