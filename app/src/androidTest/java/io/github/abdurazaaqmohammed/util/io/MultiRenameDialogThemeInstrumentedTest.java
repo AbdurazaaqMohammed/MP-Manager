@@ -172,13 +172,17 @@ public class MultiRenameDialogThemeInstrumentedTest {
             }
 
             List<CheckBox> checks = all(formRoot, CheckBox.class);
-            assertEquals("Regex and case options are Material checkboxes", 2, checks.size());
+            assertEquals("Regex, case, and natural-order options are Material checkboxes", 3, checks.size());
             for (CheckBox check : checks) {
                 assertTrue(check instanceof MaterialCheckBox);
                 assertEquals(MaterialColors.getColor(check,
                                 com.google.android.material.R.attr.colorOnSurface),
                         check.getCurrentTextColor());
             }
+            View naturalSort = formRoot.findViewById(R.id.natural_sort_checkbox);
+            assertNotNull("Natural numeric order option is present", naturalSort);
+            assertTrue("Natural numeric order is enabled by default",
+                    ((CheckBox) naturalSort).isChecked());
             int[] tokenButtonIds = {
                     R.id.btn_insert_empty,
                     R.id.btn_insert_prefix,
