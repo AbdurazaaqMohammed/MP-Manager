@@ -130,6 +130,7 @@ import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
 import modder.hub.dexeditor.views.SmaliInstructionsDialog;
 import modder.hub.dexeditor.views.TextActionWindow;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -519,6 +520,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             });
         }
         textviewLeft = view.findViewById(R.id.textview_left);
+        setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
         editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
@@ -664,6 +666,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 positionManager.savePosition(className, position, editor.getCursor().getLeftColumn());
             }
             isReload = false;
+            updateInteractiveStatusStrip();
             if (callback != null) {
                 callback.onContentModified(className);
                 callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
@@ -674,6 +677,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
         editor.subscribeEvent(SelectionChangeEvent.class, (event, unsubscribe) -> {
             updateUndoRedoButtons();
+            updateInteractiveStatusStrip();
             if (callback != null) callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
             if (!isNavigating) {
                 recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
@@ -696,6 +700,82 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 loadSmaliInBackground();
             }
         });
+    }
+
+    private TextView statusCursorBtn;
+    private TextView statusEolBtn;
+    private TextView statusCharsetBtn;
+
+    private void setupInteractiveStatusStrip(@NonNull View root) {
+        statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
+        statusEolBtn = root.findViewById(R.id.status_eol_btn);
+        statusCharsetBtn = root.findViewById(R.id.status_charset_btn);
+        if (statusCursorBtn != null) {
+            statusCursorBtn.setContentDescription(getString(R.string.editor_status_cursor_description));
+            statusCursorBtn.setOnClickListener(v -> showJumpToLineDialog());
+        }
+        if (statusEolBtn != null) {
+            statusEolBtn.setContentDescription(getString(R.string.editor_status_eol_description));
+            statusEolBtn.setOnClickListener(v -> toggleLineEndings());
+        }
+        if (statusCharsetBtn != null) {
+            statusCharsetBtn.setContentDescription(getString(R.string.editor_status_charset_description));
+            // Reuse the encoding-aware dialog instead of a second charset list.
+            // Smali/Java tabs have no TextFileEncoding and hide the control.
+            statusCharsetBtn.setOnClickListener(v -> showCharsetDialog(false));
+            statusCharsetBtn.setOnLongClickListener(v -> {
+                showCharsetDialog(true);
+                return true;
+            });
+        }
+        updateInteractiveStatusStrip();
+    }
+
+    private static String eolLabel(@NonNull LineSeparator separator) {
+        return separator == LineSeparator.CRLF ? "CRLF"
+                : separator == LineSeparator.CR ? "CR" : "LF";
+    }
+
+    private void updateInteractiveStatusStrip() {
+        if (editor == null) return;
+        if (statusCursorBtn != null) {
+            int line = editor.getCursor().getLeftLine();
+            int col = editor.getCursor().getLeftColumn();
+            statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(line, col));
+        }
+        if (statusEolBtn != null) {
+            // O(1): Sora tracks the separator used when the file was loaded
+            // (and updated by setLineSeparator), so cursor movement on this
+            // path never scans the document.
+            LineSeparator separator = editor.getLineSeparator();
+            statusEolBtn.setText(eolLabel(separator != null ? separator : LineSeparator.LF));
+        }
+        if (statusCharsetBtn != null) {
+            Activity activity = getActivity();
+            TextFileEncoding encoding = !isSmali && type == TYPE_TEXT
+                    && activity instanceof TextEditorActivity
+                    ? ((TextEditorActivity) activity).getTextFileEncoding() : null;
+            if (encoding == null) {
+                statusCharsetBtn.setVisibility(View.GONE);
+            } else {
+                statusCharsetBtn.setVisibility(View.VISIBLE);
+                statusCharsetBtn.setText(encoding.displayName());
+            }
+        }
+    }
+
+    private void toggleLineEndings() {
+        if (editor == null || !isAdded()) return;
+        // Same mechanism as the existing linebreak menu (showLinebreakDialog):
+        // Sora joins lines with its configured separator when the text is
+        // saved, so switching it changes saved line endings without touching
+        // the buffer — undo history and cursor position are preserved, and
+        // no rescan or whole-document rewrite is needed.
+        LineSeparator target = editor.getLineSeparator() == LineSeparator.CRLF
+                ? LineSeparator.LF : LineSeparator.CRLF;
+        editor.setLineSeparator(target);
+        updateInteractiveStatusStrip();
+        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
     }
 
     private void loadSmaliInBackground() {
@@ -1211,6 +1291,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // The vendored Sora overload's boolean means reuse Content, not copy.
                 editor.setText(text, text instanceof Content, null);
                 applyWordWrapPreference();
+                updateInteractiveStatusStrip();
             } finally {
                 isInitializing = false;
             }
@@ -2729,22 +2810,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void showJumpToLineDialog() {
         EditText input = new EditText(requireContext());
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.jump_to_line)
                 .setView(UiFields.wrap(requireContext(), input, getString(R.string.jump_to_line), 16))
                 .setPositiveButton(R.string.go, (dialog, which) -> {
-                    CharSequence val = input.getText();
-                    if (!TextUtils.isEmpty(val)) {
-                        try {
-                            int line = Integer.parseInt(val.toString().trim()) - 1;
-                            if (line >= 0 && line < editor.getLineCount()) {
-                                recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
-                                editor.setSelection(line, 0);
-                            }
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
+                    int[] target = EditorStatusHelper.parseJumpTarget(
+                            input.getText().toString(), editor.getLineCount());
+                    if (target == null) return;
+                    int col = Math.min(target[1], editor.getText().getColumnCount(target[0]));
+                    recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
+                    editor.setSelection(target[0], col, true);
+                    editor.ensureSelectionVisible();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
