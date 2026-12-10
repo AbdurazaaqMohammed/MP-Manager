@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_axml_structure"
+        android:icon="@drawable/code_24px"
+        android:title="@string/axml_structure"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_axml_text"
+        android:icon="@drawable/baseline_text_snippet_24"
+        android:title="@string/axml_text_diff"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_axml_copy"
+        android:icon="@drawable/baseline_content_copy_24"
+        android:title="@string/axml_copy_report"
+        app:showAsAction="ifRoom" />
+</menu>

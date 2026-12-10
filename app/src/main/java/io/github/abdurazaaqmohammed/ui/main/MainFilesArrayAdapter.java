@@ -65,6 +65,7 @@ import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareArscDialog;
+import io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareDexOptionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.CompareZipDialog;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -1232,6 +1233,8 @@ final View.OnClickListener originalClickListener;
             boolean isArsc2 = ext2.equals("arsc") || ext2.equals("apk");
             if (isZip1 && isZip2) visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_ZIP, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_ZIP, direction)));
             if (isArsc1 && isArsc2) visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_ARSC, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_ARSC, direction)));
+            if (isAxmlComparable(name1, ext1) && isAxmlComparable(name2, ext2))
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_AXML, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_AXML, direction)));
             if (!isZip1 && !isZip2 && !ext1.equals("arsc") && !ext2.equals("arsc")) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_TEXT, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_TEXT, direction)));
                 if (o1 instanceof File && o2 instanceof File
@@ -1385,6 +1388,53 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.CMP_HASH:
                     checksumDialogs.showCompareHashesDialog((File) s.finalCompareFile1, (File) s.finalCompareFile2);
                     return;
+                case FileMenuOrder.CMP_AXML: {
+                    Object axml1 = s.finalCompareFile1;
+                    Object axml2 = s.finalCompareFile2;
+                    if (needsAxmlStaging(axml1) || needsAxmlStaging(axml2)) {
+                        // A nested APK/ZIP/JAR entry is an archive, not an XML
+                        // document: stage it to a real file (like the hex
+                        // comparator does) so the activity opens it as an
+                        // archive instead of reading it as XML text.
+                        String label1 = axml1 instanceof File
+                                ? ((File) axml1).getName() : ((ZipEntryInfo) axml1).getName();
+                        String label2 = axml2 instanceof File
+                                ? ((File) axml2).getName() : ((ZipEntryInfo) axml2).getName();
+                        AppExecutors.io().execute(() -> {
+                            try {
+                                File f1 = resolveAxmlCompareFile(axml1);
+                                File f2 = resolveAxmlCompareFile(axml2);
+                                if (f1 != null && f2 != null) {
+                                    AppExecutors.runOnUiIfAlive(context, () ->
+                                            context.startActivity(new Intent(context, CompareAxmlActivity.class)
+                                                    .putExtra("file1", f1.getAbsolutePath())
+                                                    .putExtra("file2", f2.getAbsolutePath())
+                                                    .putExtra("label1", label1)
+                                                    .putExtra("label2", label2)));
+                                }
+                            } catch (Exception e) {
+                                if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                }
+                            }
+                        });
+                        return;
+                    }
+                    context.startActivity(new Intent(context, CompareAxmlActivity.class)
+                            .putExtra("file1", axml1 instanceof File
+                                    ? ((File) axml1).getAbsolutePath()
+                                    : ((ZipEntryInfo) axml1).getFullPath())
+                            .putExtra("file2", axml2 instanceof File
+                                    ? ((File) axml2).getAbsolutePath()
+                                    : ((ZipEntryInfo) axml2).getFullPath())
+                            .putExtra("isZip1", axml1 instanceof ZipEntryInfo)
+                            .putExtra("isZip2", axml2 instanceof ZipEntryInfo)
+                            .putExtra("zip1", axml1 instanceof ZipEntryInfo
+                                    ? ((ZipEntryInfo) axml1).getZipFile().getAbsolutePath() : null)
+                            .putExtra("zip2", axml2 instanceof ZipEntryInfo
+                                    ? ((ZipEntryInfo) axml2).getZipFile().getAbsolutePath() : null));
+                    return;
+                }
                 case FileMenuOrder.CHECK:
                     if (isInZip) {
                         if (multi) {
@@ -1903,6 +1953,48 @@ final View.OnClickListener originalClickListener;
         }
         if (hasApk && items.size() != 1) return null;
         return items;
+    }
+
+    /** True when both sides expose an Android binary XML document worth comparing. */
+    private static boolean isAxmlComparable(String name, String ext) {
+        String original = BackupOpenPolicy.originalName(name);
+        if ("AndroidManifest.xml".equalsIgnoreCase(original)) return true;
+        if ("axml".equals(ext)) return true;
+        return isArchiveExtension(ext);
+    }
+
+    private static boolean isArchiveExtension(String ext) {
+        return "apk".equals(ext) || "zip".equals(ext) || "jar".equals(ext);
+    }
+
+    private static String extensionOf(String name) {
+        return FilenameUtils.getExtension(BackupOpenPolicy.originalName(name))
+                .toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * True for a nested archive entry: it must be extracted to a file before
+     * the AXML comparator opens it, unlike a manifest entry inside a zip,
+     * which the comparator can read in place.
+     */
+    private static boolean needsAxmlStaging(Object item) {
+        if (!(item instanceof ZipEntryInfo z)) return false;
+        return isArchiveExtension(extensionOf(z.getName()));
+    }
+
+    private File resolveAxmlCompareFile(Object o) throws Exception {
+        if (o instanceof File f) return f;
+        if (o instanceof ZipEntryInfo z) {
+            String ext = extensionOf(z.getName());
+            // The temp suffix carries only a sanitized extension: entry paths
+            // contain '/' separators that createTempFile would reject.
+            String suffix = ext.matches("[a-z0-9]{1,8}") ? "." + ext : ".tmp";
+            File tmp = File.createTempFile("cmp_axml_", suffix, context.getCacheDir());
+            io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt.extractEntry(
+                    context, z.getZipFile(), z.getFullPath(), tmp);
+            return tmp;
+        }
+        return null;
     }
 
     private boolean isComparableEntry(Object o) {

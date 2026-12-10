@@ -490,6 +490,12 @@
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
+            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity
             android:name="io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
