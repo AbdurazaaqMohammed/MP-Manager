@@ -1,0 +1,468 @@
+# MP Manager — Reverse-Engineering & APK-Analysis Roadmap
+
+Status date: 2026-12-10. This document is the working plan for turning MP Manager into a
+reverse-engineering and APK-modification tool first, and a file manager second. It was
+produced by reading the current source tree (`origin/main` @ `0b234ba7` plus the open PRs
+listed below), not from the feature wish-list alone.
+
+Method: every item in the operator's 30-feature list was checked against real classes and
+entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
+**Done** (implemented and exercised), **Partial** (some part exists, a named part does not),
+**Missing** (no working implementation).
+
+---
+
+## 1. Current implementation status
+
+### 1.1 In-flight work (open PRs, all CLEAN)
+
+| PR | Branch | Feature |
+| --- | --- | --- |
+| #175 | `feat/archive-password-manager` | Saved archive-password vault, silent autofill, manager screen |
+| #176 | `feat/nine-patch-editor` | Nine-patch chunk editor (stretch regions of compiled `.9.png`) |
+| #177 | `feat/formatter-registry` | `FormatterRegistry` + brace-language re-indenting |
+| #178 | `feat/svg-vector-export` | SVG → PNG (512/1024/2048) or Android vector XML |
+| #180 | `feat/comic-vertical-scroll` | Continuous comic reading mode |
+| #181 | `feat/video-pip` | Picture-in-picture for video (API 26+) |
+
+Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), native RE
+(#165), paged IO (#166), diff kernel (#170), credential vault (#171), archive integrity
+(#172), network protocol registry (#173), cross-feature test harness (#174).
+
+### 1.2 The 30-feature audit
+
+| # | Feature | Status | Evidence / gap |
+| --- | --- | --- | --- |
+| 1 | SQLite editor with save | **Done** | `feature/sqlite/`: `SqliteEditor`, `SqliteSave`, `SqliteViewerActivity`, `SqliteQueryActivity`, `SqliteSchemaActivity`, `CipherSqliteSession` (SQLCipher 4.21), H2/Realm/LevelDB/RocksDB viewers in `feature/database/`. |
+| 2 | AXML diff | **Done** | `ui/editor/CompareAxmlActivity`, `feature/diff/AxmlDiffEngine`, ARSCLib-decoded `ArscLibAxmlTextSource`; manifest + `res/**/*.xml`, CRC/size prefilter. |
+| 3 | ARSC diff | **Done** | `ui/editor/CompareArscDialog` + `feature/apk/ArscData`. |
+| 4 | Hex diff | **Done** | `ui/editor/CompareHexActivity`, `feature/diff/HexDiffEngine`, `util/diff/ByteRangeDiffer`, `util/misc/HexPageCache`, paged sources. |
+| 5 | Log injection | **Missing** | No dex/smali instrumentation. Only Frida gadget patching (`feature/apk/JiaguDumpEngine`, payload tools) — different mechanism. |
+| 6 | Smooth + paginated editing | **Partial** | `UnifiedEditorFragment.setLargeFileMode()`, auto-wrap guard, `PagedLineReader`/`PagedSource` exist — but text editing still loads the whole document; pages are used by hex/diff only. |
+| 7 | Formatting + minification | **Partial** | `ui/editor/CodeFormatter` handles JSON, XML, Smali, plain text, both directions. PR #177 adds brace languages. No Java/JS/HTML/CSS/TS/Lua/Python formatters on `main`. |
+| 8 | APK resource shrinking | **Done** | `feature/apk/deepopt/`: `ApkDeepOptimizer`, `ResourceSweeper`, `ResourceRootScanner`, `ResourceTableIndex` (reachability, keep sets, stable IDs). |
+| 9 | Nine-patch editor | **PR #176** | `util/ninepatch/NinePatchChunk`, `NinePatchEditorDialog`; edits only `npTc`, preserves padding/colours. Not on `main` yet. |
+| 10 | HTTP remote file management | **Missing** | MCP HTTP server (`mcp/McpHttpServer`) is JSON-RPC tooling, not a browser file manager. |
+| 11 | Quick LAN file/text transfer | **Missing** | No device-to-device send/receive. `NetworkDiscovery`/`NetBiosNames` only feed SMB/WebDAV profiles. |
+| 12 | Terminal extension pack | **Missing** | `feature/system/shell/CommandShellActivity` runs the device shell and hands off to Termux. No bundled Bash/curl/wget/OpenSSL. |
+| 13 | Archive password manager | **PR #175** | `CredentialVault` (#171) and `ArchivePasswordSession` exist on `main`; saved-password autofill UI is in PR #175. |
+| 14 | Archive integrity test | **Done** | `util/archive/ArchiveIntegrityChecker`, `ui/main/ArchiveIntegrityDialog` (#172): per-entry CRC + size, cancellation, capped rows. |
+| 15 | Splitter + merger | **Done** | `feature/files/SplitDialog`, `util/archive/SplitArchiveUtil` (by size/count, merge, CRC check). |
+| 16 | SVG → PNG / Android XML | **PR #178** | `ui/viewer/SvgRenderer` renders only; conversion pipeline is in PR #178. |
+| 17 | S3 / R2 object storage | **Missing** | `NetworkProfile` supports webdav/smb/sftp; FTP is separate. No S3. |
+| 18 | SFTP jump host + quick SSH | **Missing** | `Jsch` SFTP client exists; no ProxyJump/bastion chaining and no SSH shell channel. |
+| 19 | Smali flow-chart export | **Missing** | No CFG builder or image export. |
+| 20 | Jasm class-file editing | **Missing** | DEX/dex2jar/jadx only; no class-file textual IR. |
+| 21 | Hash diff | **Done** | `ui/main/ChecksumDialogs`: MD5/SHA/CRC32, expected-hash verify, `.sfv`/`.md5` manifests, two-file compare. |
+| 22 | BKS keystore generation | **Done** | `BouncyCastleKeystoreGenerator` (`.jks`, `.bks`, `.pk8`+`.pem`), `KeyStoreMakerDialog`, `SignWrapper`. |
+| 23 | Cloud data backup | **Missing** | No settings/bookmarks/themes export+restore. |
+| 24 | Signing key manager + cloud backup | **Partial** | Key path + password in prefs (`SignatureKeyDialog`); no vault, alias list, or encrypted export. |
+| 25 | App protection / hardening | **Partial** | Detection only (`ApkProtectionDetector`); `ResGuardObfuscator` and `DexAntiConfuse` give building blocks, no pipeline. |
+| 26 | Video PiP / DLNA / HLS | **Partial** | PiP done in PR #181 (`PipSupport`, toolbar button, auto-enter, configChanges fix). DLNA and HLS missing — deprioritised per operator direction. |
+| 27 | MIUI backup direct open | **Done** | `ArchiveUtil.isMiuiOrAndroidBackup()`, `extractBackupArchive()`, `BackupOpenPolicy`. |
+| 28 | Manually hide files | **Done** | `ListPrefs.manuallyHidden()`, `hide()`, `unhide()`, `showManualHidden`; filters in `SortFilterController`, `MainFilesArrayAdapter`. |
+| 29 | Continuous vertical scrolling | **PR #180** | Comic mode (`ComicLayoutPlanner`, `ImageViewerActivity`) — not on `main` yet. |
+| 30 | Multi-device account login | **Missing** | No account system or sync backend. Out of scope until everything else ships. |
+
+### 1.3 Reverse-engineering assets already in the tree
+
+- **DEX**: `feature/dex/` — `DexAnalyzer`, `DexBrowserActivity`, `DexCompareEngine`,
+  `DexStringDecryptor`, `DexAntiConfuse`, `DexDebugStripper`, `DexRepairEngine`,
+  `FastDexPatch`, `JadxLoader` (Jadx 1.4.7), dex2jar 2.4.28.
+- **Native**: `feature/re/` (ELF analysis, Capstone disassembly, pseudocode),
+  `feature/arm64/` (ARM32/ARM64 decoders, ELF32 support), `feature/apk/Il2CppDumperUtil`.
+- **APK**: `feature/apk/` — 100+ classes covering AAPT2 optimization, ARSC editing,
+  signature preservation, overlay injection, framework extraction, jiagu unpacking,
+  coexistence cloning, permission analysis, protection detection.
+- **AXML/ARSC**: `com.apk.axml.*`, `apkkit` (ARSCLib + smali/baksmali + dexlib2 sources).
+- **Editors**: hex, text (Sora), diff (text/AXML/ARSC/DEX/ZIP/folder/hash), nine-patch (PR).
+
+The RE foundation is strong. The gap is not parsers — it is workflows that turn parsers
+into MT-style actions (instrumentation, graphics, remote transports, vault/backup).
+
+---
+
+## 2. Missing features compared with MT Manager
+
+Grouped by what blocks the "RE tool" goal, not by the original list order.
+
+### 2.1 Blocks core modding workflows
+
+1. **Log injection** — MT's most-used debugging feature: inject `Log.d`/field-access
+   logging into selected methods, rebuild, sign. Nothing equivalent; Frida is a runtime
+   workaround, not a patch workflow.
+2. **Jasm class-file editing** — round-trip editing of `.class` files. Needed for Java
+   (non-Android) jars and for people who prefer JVM bytecode over Smali.
+3. **Smali control-flow diagrams** — MT exports per-method CFG images. We have Smali
+   syntax and formatter, but no graph.
+4. **Smooth/paginated editing of huge Smali/text** — MT opens 50 MB Smali smoothly.
+   We load the whole document; large files degrade or require the "large file" warning.
+5. **Full language formatters** — Java/JS/HTML/CSS/TS/Lua/Python. PR #177 covers brace
+   languages; Python/Lua need indentation-aware tokenizers.
+
+### 2.2 Blocks APK-analysis infra
+
+6. **Signing-key manager + encrypted cloud backup** — one vault for JKS/BKS/PK8, alias
+   listing, export/import, optional WebDAV/S3 sync.
+7. **App hardening pipeline** — manifest tightening, resource name obfuscation, string
+   encryption, log stripping, re-sign, verify. We have the parts, not the assembly.
+8. **Cloud settings backup** — export/restore preferences, bookmarks, themes, signing
+   profiles. Prerequisite for any multi-device story.
+
+### 2.3 Transport / remote workflows
+
+9. **HTTP browser file manager** — serve a pane over HTTP with upload/download/delete and
+   a PIN, discoverable on LAN.
+10. **Quick LAN file/text transfer** — NSD + HTTP peer transfer between two MP Manager
+    installs, with clipboard text transfer.
+11. **S3/R2 object storage** — list/get/put/delete with SigV4, presigned URLs.
+12. **SFTP jump host (ProxyJump)** — bastion chaining for the existing JSch client.
+13. **Quick SSH terminal** — PTY shell over JSch with a minimal VT100 renderer.
+
+### 2.4 Lower-priority parity items
+
+14. **Terminal tool pack** — bundled curl/wget/OpenSSL/Bash-class binaries. Licensing and
+    16 KB page alignment make this the riskiest packaging item.
+15. **DLNA casting + M3U8/HLS** — media features, explicitly deprioritised by operator.
+16. **Multi-device login/sync** — requires a backend; deferred.
+
+### 2.5 Already at parity or ahead (do not rebuild)
+
+SQLite/H2/Realm/LevelDB/RocksDB viewers, AXML/ARSC/hex/DEX/ZIP/folder/hash diffs,
+APK shrinking, BKS signing, split/merge, archive integrity, MIUI backup open, manual hide,
+PiP, native ELF RE, Jadx, Frida/jiagu tooling, MCP server, boot/partition tools, OCR/PDF.
+
+---
+
+## 3. Prioritized implementation roadmap
+
+Guiding rule: every new feature must either (a) make a modding action faster inside MP
+Manager, or (b) extend analysis coverage. Multimedia convenience work is frozen except
+bug fixes.
+
+### Phase R1 — Core RE workflow (next, in order)
+
+| Order | Feature | Why first | Effort | Depends on |
+| --- | --- | --- | --- | --- |
+| 1 | Log injection | Highest practical value for modding/debugging; uses existing dexlib2 + signing | M | apkkit dexlib2, `SignWrapper` |
+| 2 | Smali CFG export | Pure local parser + Canvas; no deps; high visual value | S–M | Smali parser (apkkit) |
+| 3 | Paged/smooth text editing | Unblocks 50 MB+ Smali/text; `PagedSource` already exists | M | Sora editor, `PagedLineReader` |
+| 4 | Formatter completion (Python/Lua/HTML) | Completes PR #177 scope | S | PR #177 registry |
+| 5 | Jasm editing | Completes DEX + class-file coverage | M–L | ASM 9.x (new) |
+
+### Phase R2 — Signing & hardening
+
+| Order | Feature | Why | Effort | Depends on |
+| --- | --- | --- | --- | --- |
+| 6 | Signing-key vault | Central place for JKS/BKS/PK8, aliases, export | M | `CredentialVault`/`AesGcmSecretCodec` |
+| 7 | Hardening pipeline | Turns existing obfuscators into one action | M | ResGuard, DexAntiConfuse, SignWrapper |
+| 8 | Cloud settings/key backup | Export/restore; reuses WebDAV now, S3 later | S–M | WebDAV client, vault |
+
+### Phase R3 — Remote analysis transports
+
+| Order | Feature | Why | Effort | Depends on |
+| --- | --- | --- | --- | --- |
+| 9 | HTTP file manager | Fastest way to move APKs/logs between PC and device | M | `SftpServer` patterns, NSD |
+| 10 | Quick LAN transfer | Peer text/file between devices | M | HTTP server module |
+| 11 | S3/R2 client | Standard object storage for builds/backups | M | OkHttp, `NetworkProtocolRegistry` |
+| 12 | SFTP jump host + quick SSH | Enterprise/remote targets via bastion | M | JSch (already present) |
+| 13 | Terminal tool pack | Nice-to-have; packaging/licensing risk | L | ABI binaries, 16 KB alignment |
+
+### Phase R4 — Deferred media / parity
+
+14. HLS via Media3 (only if media work resumes); DLNA via jUPnP; multi-device login
+    (backend-dependent). Not scheduled.
+
+### Explicitly out of scope now
+
+New photo/video editors, DLNA/HLS until R1–R3 are done, account systems, cloud sync
+beyond file-based backup.
+
+---
+
+## 4. Technical implementation plans
+
+### 4.1 Log injection (DEX)
+
+**Goal**: select classes/methods (or all) in an APK, inject entry logging plus optional
+field read/write logging, rebuild and sign without breaking verification.
+
+**Approach**
+1. Load `classes*.dex` with `apkkit` dexlib2 (`DexFileFactory.loadDexFile`).
+2. Create a synthetic helper class in the first dex:
+   `Lmpmanager/inject/AutoLog;` with `d(String, String)V` that calls `android.util.Log.d`.
+   Ship its compiled form as an asset dex and merge with `DexMergeUtil` to avoid hand-writing
+   bytecode; alternatively emit it directly with dexlib2 `ImmutableClassDef`.
+3. For each selected method: bump `registerCount` by one, insert
+   `invoke-static {vTag, vMsg}, Lmpmanager/inject/AutoLog;->d(...)V` at entry. Tag =
+   class descriptor; message = `methodName + params`. Build strings as const-string in the
+   new registers. Constructors: first valid instruction after `invoke-direct {p0}` super call.
+4. Optional field logging: inject at the start of existing getters/setters; if none exist,
+   skip rather than generate accessors (keeps semantics).
+5. Write dexes back with `DexFileFactory.writeDexFile`, repack with `ZipCompat` preserving
+   compression/alignment, align, sign with `SignWrapper`.
+6. Report: methods injected, skipped (abstract/native), bytes added.
+
+**Edge cases**: try/catch ranges must not start before the injected instruction; debug info
+may reference shifted offsets — rebuild debug info or drop it for injected methods; multi-dex
+dispatch; register limit 65535 (fail method, continue); `<clinit>` injection is allowed
+only at valid instruction boundaries.
+
+**Tests**: fixture APK (small Compose-free app) → inject → baksmali and assert
+`invoke-static` count; load output in emulator and grep logcat for tag; verify signature;
+DEX verifier pass via `dexdump`/`dalvikvm` install.
+
+### 4.2 Smali CFG export
+
+**Goal**: per-method flowchart as PNG, shareable.
+
+**Approach**: parse Smali with apkkit baksmali model (already available). Build basic blocks
+by splitting on labels targeted by branches and after `return`/`throw`/`goto`. Edges: fall-through,
+`goto`, `if-*`, `packed/sparse-switch`, `try` handlers. Layout: rank by BFS depth, one column
+per rank, vertical stacking; colour blocks by terminator kind. Render with `Canvas` at
+1.5–2× density to a `Bitmap`, save to cache, share via `FileProvider`.
+**Tests**: loop fixture (back edge), try/catch, switch; assert block/edge counts; PNG non-empty.
+
+### 4.3 Paged / smooth text editing
+
+**Goal**: edit arbitrarily large text/Smali with bounded memory.
+
+**Approach**: new `PagedTextModel` over `PagedLineReader`: a window of ~5,000 lines
+(`SpannableStringBuilder`) plus a page index (line number → byte offset). Edits mark ranges;
+pages flush to a temp journal. Navigation: line jump, page up/down, search via line index.
+Save: stream journal + unchanged pages into the target file, then atomic rename. Threshold
+switch at ~8 MB or 50k lines; below it keep current Sora path.
+**Risks**: undo across pages, syntax highlighting scope resets, save interruption. Mitigate
+with journal replay and "save failed, original untouched" atomic rename.
+**Tests**: model unit tests (CRLF/LF, empty lines, boundary edits), save round-trip byte
+equality, golden smoke on 30 MB Smali on emulator.
+
+### 4.4 Formatter completion
+
+Finish PR #177: `FormatterRegistry` scope→operator. Add:
+- HTML: tag-stack indenter preserving `<pre>`, inline text.
+- Python: indentation tokenizer (strings, comments, brackets across lines), no AST.
+- Lua: keyword/`end` block tracker with long-bracket strings.
+- Java/JS/TS/CSS already covered by brace formatter; add comment/string-aware minifier
+  (strip line/block comments, collapse whitespace outside literals, keep `++`/`--` safe).
+Not shipped: full semantic parsers (no ANTLR grammar maintenance).
+**Tests**: per-language before/after fixtures, idempotence, string-literal preservation.
+
+### 4.5 Jasm (class-file) editing
+
+**Goal**: open `.class`/`.jar` entries as textual JVM bytecode, edit, recompile.
+
+**Approach**: add `org.ow2.asm:asm:9.7.1` + `asm-util` (BSD-3). Decode with `ClassReader`
+into a custom text model: constant pool + fields + methods with instruction mnemonics
+(ASM `Textifier` output as baseline). Parse edits, emit with `ClassWriter` (COMPUTE_FRAMES
+where safe, COMPUTE_MAXS otherwise). For the first release restrict edits to constants,
+method bodies, and annotations; structural edits (new methods/fields) later.
+**Tests**: round-trip a set of javac classes, run `CheckClassAdapter`, load with a URL
+classloader in JVM tests.
+
+### 4.6 HTTP file server + LAN transfer
+
+New package `feature/files/http/`:
+- `HttpFileServer`: ServerSocket + cached thread pool; routes: `GET /` listing HTML,
+  `GET /f?path=` download with Range, `PUT /f?path=` upload, `DELETE`, `POST /text`.
+  Token auth (`?k=`) bound to non-loopback interfaces; path canonicalisation must stay
+  inside the served root.
+- `LanTransferService` (foreground): NSD register `_mpman._tcp` + QR payload
+  `ip:port:pin`; receiver scans QR or NSD list, uploads via PUT.
+**Tests**: JVM protocol tests over a temp dir (listing, range, traversal rejection);
+emulator smoke with desktop browser; two-emulator transfer if available.
+
+### 4.7 S3 / R2
+
+`feature/files/network/S3Client` over OkHttp 5:
+- SigV4: canonical request → HMAC-SHA256 chain; support session tokens.
+- Operations: ListObjectsV2 (XML parse via kxml2), GetObject (stream), PutObject (stream,
+  `UNSIGNED-PAYLOAD` or hashed), DeleteObject, presigned GET.
+- `NetworkProfile` gains protocol `s3` (endpoint, region, bucket, path-style flag); secret
+  key stored via `CredentialVault`.
+**Tests**: AWS SigV4 known vectors; MockWebServer for listing/put; live test optional with
+env credentials (skipped by default).
+
+### 4.8 SFTP jump host + quick SSH terminal
+
+**Jump**: JSch cannot chain natively. Connect bastion session, open
+`session.openChannel("direct-tcpip")`, then create target session with a `SocketFactory`
+whose socket reads/writes the channel streams (implement `Socket` adapter). Store hop list
+in `NetworkProfile`; pin both host keys.
+**Terminal**: `ChannelShell` with `setPty(true)`, xterm-256 TERM. Minimal screen model:
+80×24 char grid + scrollback, ANSI CSI subset (SGR, cursor, erase, scroll), hardware key row
+(Ctrl/Esc/Tab/arrows). Reuse editor font size/theme prefs. No dependency.
+**Tests**: JVM Apache MINA sshd server (already a dependency for SFTP server) with a bastion
+fixture; assert direct-tcpip chaining and shell echo/ANSI handling.
+
+### 4.9 Signing-key vault + cloud backup
+
+`feature/apk/KeyVault`: encrypted store under `filesDir/keys` using
+`AesGcmSecretCodec`/Keystore master key. Metadata: alias, type (JKS/BKS/PK8), created,
+SHA-256 of cert. Export `.mpkey` = header + PBKDF2 salt/iterations + AES-GCM payload.
+Import validates password and key type before storing. `SignWrapper` resolves keys by alias.
+Cloud backup: WebDAV upload/download of `.mpkey`; S3 later via 4.7.
+**Tests**: create/unlock/export/import, wrong password, tampered payload, alias collision.
+
+### 4.10 App hardening pipeline
+
+`feature/apk/hardening/HardeningPipeline` with ordered, individually toggleable steps:
+1. Manifest: `debuggable=false`, `allowBackup=false` (optional), `usesCleartextTraffic=false`,
+   strip test-only providers.
+2. Resource names: existing `ResGuardObfuscator` mapping; keep resource IDs stable.
+3. Strings: `DexAntiConfuse`-style string encryption with generated key, exclude framework
+   strings and reflection-sensitive names.
+4. Log stripping: remove `Log.*` invokes, keep `Log.e` optionally.
+5. Sign + zipalign + verify; report size delta and changed entries.
+**Risks**: reflection by name, ContentProvider authority changes, signature verification
+inside apps. Keep transforms conservative and show a diff report; never claim tamper-proofing.
+**Tests**: fixture app installs and launches after pipeline; resource IDs unchanged; signature
+verifies; unit tests for manifest transforms.
+
+### 4.11 Settings/bookmark/theme cloud backup
+
+Snapshot object (Gson): prefs allow-list, bookmarks, sidebar pins, themes (JSON), signing
+key metadata (not secrets). Zip + AES-GCM with user passphrase, schema version, timestamp.
+Upload via WebDAV (S3 later). Restore validates version and shows a preview before writing.
+**Tests**: JVM round trip, version mismatch rejection, partial restore behaviour.
+
+### 4.12 Deferred: HLS / DLNA
+
+- HLS: Media3 `exoplayer-hls` behind a feature flag; route only `.m3u8` URIs; reuse
+  `PipSupport`; keep `MediaPlayer` path for local files. Adds ~1.5 MB and a second player
+  lifecycle — schedule only after R1–R3.
+- DLNA: jUPnP core/support + SSDP; cast local files by URL; mock SSDP tests.
+- Multi-device login: requires backend; not planned in this repository phase.
+
+---
+
+## 5. Dependencies and compatibility
+
+### 5.1 Existing dependencies used by this roadmap
+
+| Library | Version | License | Used for |
+| --- | --- | --- | --- |
+| apkkit (in-repo) | — | Apache-2.0 (+ upstream notices) | ARSCLib, smali/baksmali, dexlib2 |
+| jadx-core | 1.4.7 | Apache-2.0 | Java decompilation |
+| dex2jar | 2.4.28 | Apache-2.0 | DEX → JAR |
+| zip4j | 2.11.6 | Apache-2.0 | Encrypted ZIP |
+| commons-compress | 1.27.1 | Apache-2.0 | TAR/XZ/7z-class formats |
+| junrar | 8.1.2 | UnRAR | RAR |
+| jsch (mwiede) | 2.28.8 | BSD-3 | SFTP/SSH |
+| sshd-core/sftp/mina | 2.20.1 | Apache-2.0 | SFTP server, test fixtures |
+| smbj | 0.14.0 | Apache-2.0 | SMB |
+| commons-net | 3.11.1 | Apache-2.0 | FTP/FTPS |
+| okhttp | 5.5.0 | Apache-2.0 | HTTP transports, S3, MCP |
+| BouncyCastle | 1.86 | MIT-style | BKS, crypto |
+| androidsvg | 1.4 | Apache-2.0 | SVG rendering |
+| sqlcipher-android | 4.21.0 | BSD-style | Encrypted SQLite |
+| h2 / realm / leveldb / rocksdb | 1.4.200 / 10.19 / 0.9 / 11.14 | MPL/EPL/Apache | Non-SQLite DB viewers |
+| Sora editor | 0.23.6 | Apache-2.0 | Text editing |
+
+### 5.2 Planned additions (pin + license check before merge)
+
+| Library | Version | License | Feature | Note |
+| --- | --- | --- | --- | --- |
+| org.ow2.asm:asm + asm-util | 9.7.1 | BSD-3 | Jasm (4.5) | Verify Android compatibility (plain Java bytecode, no android.*) |
+| Media3 exoplayer-hls | latest stable at implementation | Apache-2.0 | HLS (deferred) | Adds player lifecycle; behind flag |
+| jUPnP core/support | 3.0.x | Apache-2.0 | DLNA (deferred) | Check Android desugaring needs |
+
+No new dependency for: log injection (apkkit dexlib2), CFG (Canvas), paged editor
+(Sora + existing IO), HTTP server (JDK sockets), LAN transfer (NSD), S3 (OkHttp + JCA),
+jump host/terminal (JSch), vault/backup (BouncyCastle + existing crypto), hardening
+(existing obfuscators).
+
+### 5.3 Platform compatibility
+
+- **minSdk 23 / target 37**. API gates: PiP 26+, NSD 16+, `PipSupport` already gates 26+.
+  Keystore AES-GCM requires API 23 — exactly minSdk, no fallback needed.
+- **Storage**: SAF + Shizuku paths already abstract IO; new features must accept
+  `ContentResolver` streams, not raw `File`, where the app already does.
+- **Signature schemes**: v1 for API 23, v2/v3 default via `SignWrapper`; never silently drop
+  existing signatures when repacking.
+- **Native binaries** (terminal pack): must be PIE, 16 KB page aligned, shipped per ABI
+  (arm64-v8a, armeabi-v7a, x86_64), with license texts. This is why it is last in R3.
+- **No GMS dependency**; avoid Play Services APIs. WorkManager/Firebase not present.
+- **Memory**: 50 MB text windows, CFG bitmaps capped (e.g. 4096 px), uploads streamed.
+
+---
+
+## 6. Testing and verification strategy
+
+### 6.1 Test layers
+
+1. **JVM unit tests** (`app/src/test`): parsers, formatters, diff engines, SigV4 vectors,
+   vault crypto, paged model, CFG builder, HTTP routes (MockWebServer/sockets).
+2. **Fixture integration**: small fixture APK/DEX/class checked into test resources or
+   generated by a script; assert structural outcomes (injected invoke count, rewritten
+   manifest, signature verify).
+3. **Cross-feature harness** (#174): golden flow that opens, edits, saves, diffs and
+   re-signs an APK through real controllers.
+4. **Emulator smoke** (API 35, 1080×2340): install debug APK, exercise the UI path, capture
+   logcat, screenshots; verify disk artifacts.
+5. **Regression gate**: full `:app:testFullDebugUnitTest` must show only the six known
+   host-only failures (see 6.4). Anything else blocks the PR.
+
+### 6.2 Per-feature acceptance criteria (examples)
+
+| Feature | Accept when |
+| --- | --- |
+| Log injection | Fixture APK injects N methods, installs, logcat shows entry lines; uninjected methods unchanged byte-for-byte after re-dex where possible |
+| CFG export | Loop/try/switch fixtures produce expected block/edge counts; PNG opens |
+| Paged editor | 30 MB Smali opens < 2 s, page navigation smooth, save round-trips byte-equal |
+| S3 | SigV4 known-answer tests pass; MockWebServer list/put/get succeed; streamed 100 MB upload has flat heap |
+| Jump host | JVM bastion fixture chains to target; SFTP listing works through hop |
+| Vault | Export/import round trip; wrong password and tamper rejected; no plaintext key on disk |
+| Hardening | Fixture app installs, launches, resources resolve; signature verifies; report lists every transform |
+
+### 6.3 Performance budgets
+
+- Open 30 MB text: < 2 s to first page; page turn < 100 ms.
+- Log injection: 5 MB dex < 10 s on emulator; memory < 256 MB.
+- CFG render: 1,000-block method < 2 s, bitmap capped.
+- HTTP server: 50 MB download > 20 MB/s on local Wi-Fi (emulator measurement advisory).
+- S3 upload: 1 MB buffer, no full-file allocation.
+
+### 6.4 Known baseline (do not treat as regressions)
+
+Full suite currently: **1208 tests, 6 host-only failures** that fail identically on `main`:
+`DirSizeCacheTest`, `SftpServerIntegrationTest`, `MpioServeProtocolTest`,
+`ShizukuDirStatParseTest`, `ShizukuListingCacheTest`, `ParallelDeleteTreeTest`.
+Gradle sometimes exits 1 while printing `BUILD SUCCESSFUL` — check the marker line, not the
+exit code.
+
+### 6.5 PR discipline
+
+- One feature per PR, rebased on current `origin/main`; diff contains only that feature
+  (docs for the feature included).
+- Never touch `CONTRIBUTORS_CHANGELOG.txt`, `app/src/androidTest/.../database/`, or
+  `docs/screenshots/` from feature branches.
+- Every PR body lists: what changed, tests run (with counts), emulator evidence, and
+  dependency/license notes when a library is added.
+- Update `MT-vs-MP-Manager-Comparison.md` status rows in the same PR that changes status.
+
+---
+
+## Appendix A — Suggested commit/PR sequence
+
+1. `feat/log-injection` — DEX instrumentation + helper dex + tests + docs.
+2. `feat/smali-cfg` — block builder, renderer, share intent, tests.
+3. `feat/paged-text-editing` — model + editor switch + save journal + tests.
+4. `feat/formatters-complete` — HTML/Python/Lua + minifiers (on top of #177).
+5. `feat/jasm-editor` — ASM-based class text model + round trip.
+6. `feat/signing-key-vault` — encrypted store + export/import + SignWrapper alias.
+7. `feat/hardening-pipeline` — ordered transforms + report + tests.
+8. `feat/http-file-server` — routes + PIN + NSD + UI.
+9. `feat/lan-transfer` — peer send/receive + text.
+10. `feat/s3-client` — SigV4 + protocol registry entry.
+11. `feat/ssh-jump-terminal` — direct-tcpip hop + PTY terminal.
+12. `feat/cloud-backup` — encrypted settings export/restore.
+13. `feat/terminal-pack` — ABI binaries + licensing (last).
+
+## Appendix B — Non-goals for this phase
+
+- No new multimedia editors or players beyond bug fixes.
+- No account/backend, no telemetry.
+- No rewrite of the existing architecture: new features attach to
+  `feature/*`, `NetworkProtocolRegistry`, `CredentialVault`, `SignWrapper`, and the
+  existing editor/controller seams.
