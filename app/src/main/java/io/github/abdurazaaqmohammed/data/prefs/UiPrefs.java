@@ -353,9 +353,9 @@ public final class UiPrefs {
     public static int folderSizeMode(Context context) {
         try {
             return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(FOLDER_SIZE_KEY, FOLDER_SIZE_USER);
+                    .getInt(FOLDER_SIZE_KEY, FOLDER_SIZE_NONE);
         } catch (Exception ignored) {
-            return FOLDER_SIZE_USER;
+            return FOLDER_SIZE_NONE;
         }
     }
 
