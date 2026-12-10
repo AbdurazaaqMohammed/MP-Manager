@@ -21,6 +21,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -57,6 +60,15 @@ public class PagedTextEditorActivity extends BaseActivity
     private static final String STATE_DIRTY = "paged_dirty";
 
     private static final String CACHE_DIR = "paged_editor";
+
+    /**
+     * Dirty-page writes scheduled from {@code onSaveInstanceState}, keyed by
+     * session dir (§8.123). Static because a recreate's new instance must be
+     * able to await the old instance's in-flight write before reopening the
+     * session; entries are removed as their writes complete.
+     */
+    private static final ConcurrentHashMap<String, CountDownLatch> PENDING_PAGE_WRITES =
+            new ConcurrentHashMap<>();
 
     private File sourceFile;
     private String rootOriginalPath;
@@ -160,6 +172,12 @@ public class PagedTextEditorActivity extends BaseActivity
             Exception failure = null;
             try {
                 if (reuseExisting) {
+                    // A predecessor instance may have posted its dirty-page
+                    // write from onSaveInstanceState just before destruction
+                    // (§8.123); let it land before reading the session.
+                    CountDownLatch pending =
+                            PENDING_PAGE_WRITES.remove(sessionDir.getAbsolutePath());
+                    if (pending != null) awaitQuietly(pending);
                     loaded = PagedTextFile.openIfFresh(sourceFile, sessionDir);
                 }
                 if (loaded == null) {
@@ -402,20 +420,53 @@ public class PagedTextEditorActivity extends BaseActivity
         // Commit the page being edited so a later restore (theme recreate or
         // process death) reopens the session with the in-flight text intact.
         // Untouched pages are not rewritten (§8.121): the on-disk page file
-        // already holds them byte-for-byte, line endings included.
-        if (dirty) {
-            String text = editorText();
-            if (text != null) {
-                try {
-                    paged.writePage(currentPage, text);
-                } catch (Exception ignored) {
-                    // The saved instance still restores the previous page state.
-                }
-            }
-        }
+        // already holds them byte-for-byte, line endings included. The dirty
+        // write itself is posted to the IO executor (§8.123) — never disk IO
+        // on the main thread here; the restore path awaits its latch.
+        scheduleDirtyPageWrite();
         outState.putString(STATE_SESSION, sessionDir.getAbsolutePath());
         outState.putInt(STATE_PAGE, currentPage);
         outState.putBoolean(STATE_DIRTY, dirty);
+    }
+
+    /**
+     * Posts the dirty page's write to the IO executor, chained behind any
+     * earlier still-pending write for the same session (page writes are not
+     * thread-safe). The latch lets a restoring instance await this write
+     * before reopening the session (§8.123). Trade-off vs the old synchronous
+     * write: if the process is killed before the IO thread runs, the
+     * in-flight edits are lost (the session still reopens consistently with
+     * the last completed page state); theme/rotation recreates in-process
+     * are covered by the latch.
+     */
+    private void scheduleDirtyPageWrite() {
+        if (paged == null || !dirty || sessionDir == null) return;
+        String text = editorText();
+        if (text == null) return;
+        final PagedTextFile target = paged;
+        final int page = currentPage;
+        final String key = sessionDir.getAbsolutePath();
+        final CountDownLatch latch = new CountDownLatch(1);
+        final CountDownLatch previous = PENDING_PAGE_WRITES.put(key, latch);
+        AppExecutors.io().execute(() -> {
+            try {
+                if (previous != null) awaitQuietly(previous);
+                target.writePage(page, text);
+            } catch (Exception ignored) {
+                // The restore reopens the last completed page state.
+            } finally {
+                latch.countDown();
+                PENDING_PAGE_WRITES.remove(key, latch);
+            }
+        });
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override
