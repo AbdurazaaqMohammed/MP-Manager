@@ -20,7 +20,6 @@ import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -31,7 +30,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -43,6 +41,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -133,6 +132,9 @@ public class SqliteQueryActivity extends BaseActivity {
         toolbar.setSubtitle(TextUtils.isEmpty(name) ? dbFile.getName() : name);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> close());
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         root.addView(toolbar, matchWrap());
 
         LinearLayout body = new LinearLayout(this);
@@ -159,6 +161,7 @@ public class SqliteQueryActivity extends BaseActivity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setBaselineAligned(false);
         LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(match(), wrap());
         actionsLp.topMargin = dp(8);
         body.addView(actions, actionsLp);
@@ -166,12 +169,18 @@ public class SqliteQueryActivity extends BaseActivity {
         runButton = UiButtons.create(this, getString(R.string.sqlite_run),
                 R.drawable.play_24px, UiButtons.Variant.PRIMARY);
         UiButtons.configureCompactPill(runButton);
+        runButton.setMinHeight(dp(48));
+        runButton.setMinimumHeight(dp(48));
+        AppFont.applyTo(runButton);
         runButton.setOnClickListener(v -> run());
         actions.addView(runButton);
 
         historyButton = UiButtons.create(this, getString(R.string.sqlite_history),
                 UiButtons.Variant.OUTLINED);
         UiButtons.configureCompactPill(historyButton);
+        historyButton.setMinHeight(dp(48));
+        historyButton.setMinimumHeight(dp(48));
+        AppFont.applyTo(historyButton);
         historyButton.setOnClickListener(v -> showHistory());
         LinearLayout.LayoutParams historyLp = new LinearLayout.LayoutParams(wrap(), wrap());
         historyLp.leftMargin = dp(8);
@@ -185,6 +194,7 @@ public class SqliteQueryActivity extends BaseActivity {
         body.addView(progress, progressLp);
 
         resultInfo = new TextView(this);
+        AppFont.applyTo(resultInfo);
         resultInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         resultInfo.setTextColor(textColor);
         resultInfo.setAlpha(0.72f);
@@ -214,6 +224,7 @@ public class SqliteQueryActivity extends BaseActivity {
         frame.addView(resultScroll, matchMatch());
 
         emptyView = new TextView(this);
+        AppFont.applyTo(emptyView);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setPadding(dp(24), dp(24), dp(24), dp(24));
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -292,6 +303,7 @@ public class SqliteQueryActivity extends BaseActivity {
         for (int r = 0; r < result.rows.size(); r++) {
             int rowColor = r % 2 == 0 ? surface : alternate;
             TableRow row = new TableRow(this);
+            row.setBaselineAligned(false);
             row.setBackgroundColor(rowColor);
             String[] values = result.rows.get(r);
             for (int c = 0; c < values.length; c++) {
@@ -299,6 +311,7 @@ public class SqliteQueryActivity extends BaseActivity {
                 if ("NULL".equals(values[c])) {
                     cell.setAlpha(0.55f);
                     cell.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+                    AppFont.applyTo(cell);
                 } else {
                     cell.setTypeface(Typeface.MONOSPACE);
                 }
@@ -330,6 +343,7 @@ public class SqliteQueryActivity extends BaseActivity {
         view.setTextColor(textColor);
         if (header) {
             view.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(view);
             view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         }
         android.graphics.drawable.GradientDrawable backgroundDrawable =

@@ -8,31 +8,48 @@ import static org.junit.Assert.assertTrue;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.TableLayout;
+import android.widget.TableRow;
 import android.widget.TextView;
 
+import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * SQLite query console (§8.167, #162 query surface): MpFields outlined
@@ -41,10 +58,14 @@ import io.github.abdurazaaqmohammed.MPManager.R;
  * activity on a fixture database: SELECT renders a result row, history
  * picker restores the query, invalid SQL lands on the migrated error
  * dialog, and a garbage fixture lands on the migrated open-failure dialog.
+ * Also checks app-font chrome, intentional monospace SQL/data, and measured
+ * Run/History targets across light/dark/black with default and bundled fonts.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class SqliteQueryConsoleInstrumentedTest {
 
+    private static final String SELECT_SQL = "SELECT id, name, NULL AS note FROM people";
+    private static final String UPDATE_SQL = "UPDATE people SET name = 'grace' WHERE id = 1";
     private final Instrumentation instrumentation =
             InstrumentationRegistry.getInstrumentation();
     private Context context;
@@ -52,11 +73,15 @@ public class SqliteQueryConsoleInstrumentedTest {
     private File fixture;
     private File garbage;
     private File fixtureDir;
+    private SharedPreferences historyPrefs;
+    private Map<String, ?> historyBefore;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
+        historyPrefs = context.getSharedPreferences("sqlite_query_history", Context.MODE_PRIVATE);
+        historyBefore = new HashMap<>(historyPrefs.getAll());
         fixtureDir = new File(context.getCacheDir(), "sqlite-query-fixture");
         assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
         fixture = new File(fixtureDir, "people.db");
@@ -71,12 +96,14 @@ public class SqliteQueryConsoleInstrumentedTest {
                 "not a sqlite database at all, just bytes"
                         .getBytes(StandardCharsets.UTF_8));
         // Isolate history prefs from other suites' runs.
-        context.getSharedPreferences("sqlite_query_history", Context.MODE_PRIVATE)
-                .edit().clear().commit();
+        assertTrue("History preferences isolated", historyPrefs.edit().clear().commit());
     }
 
     @After public void tearDown() {
         finishHost();
+        if (historyPrefs != null && historyBefore != null) {
+            restorePreferences(historyPrefs, historyBefore);
+        }
         if (fixtureDir != null && fixtureDir.exists()) {
             File[] files = fixtureDir.listFiles();
             if (files != null) {
@@ -84,6 +111,356 @@ public class SqliteQueryConsoleInstrumentedTest {
             }
             fixtureDir.delete();
         }
+    }
+
+    @Test public void programmaticChromeFontsAndTargetsAcrossBuiltInThemes() throws Exception {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences packPrefs = context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE);
+        Map<String, ?> defaultsBefore = new HashMap<>(prefs.getAll());
+        Map<String, ?> packsBefore = new HashMap<>(packPrefs.getAll());
+        File fontFile = new File(fixtureDir, "chrome-font.ttf");
+        try {
+            instrumentation.runOnMainSync(() -> ThemePacks.deactivate(context));
+            try (java.io.InputStream in = context.getAssets().open("fonts/mono.ttf");
+                 java.io.OutputStream out = Files.newOutputStream(fontFile.toPath())) {
+                in.transferTo(out);
+            }
+            for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
+                    BuiltInThemes.BLACK_ID}) {
+                Map<String, Integer> defaultStyles = new HashMap<>();
+                for (boolean custom : new boolean[]{false, true}) {
+                    finishHost();
+                    assertTrue("History reset for appearance case", historyPrefs.edit().clear().commit());
+                    // Each case starts with the same real data, including the mutation below.
+                    try (SQLiteDatabase db = SQLiteDatabase.openDatabase(fixture.getAbsolutePath(),
+                            null, SQLiteDatabase.OPEN_READWRITE)) {
+                        db.execSQL("UPDATE people SET name = 'ada' WHERE id = 1");
+                    }
+                    SharedPreferences.Editor edit = prefs.edit().putString(ThemeRegistry.PREF_KEY, theme)
+                            .remove(ThemeRegistry.ACCENT_PREF_KEY)
+                            .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY);
+                    if (custom) edit.putString(AppFont.PREF_KEY, fontFile.getAbsolutePath());
+                    else edit.remove(AppFont.PREF_KEY);
+                    assertTrue("Appearance preferences saved", edit.commit());
+                    instrumentation.runOnMainSync(() -> {
+                        AppFont.invalidate();
+                        ThemeRegistry.reload(context);
+                    });
+                    launch(fixture);
+                    pollConsoleReady();
+                    Typeface regular = custom ? AppFont.typeface(host) : Typeface.DEFAULT;
+                    assertNotNull("Selected font loaded", regular);
+                    if (custom) {
+                        assertTrue("Bundled font differs from the system default", !Typeface.DEFAULT.equals(regular));
+                        assertTrue("Bundled font differs from the SQL/data font", !Typeface.MONOSPACE.equals(regular));
+                    }
+                    instrumentation.runOnMainSync(() -> {
+                        assertEquals("Requested built-in theme applied", theme, ThemeRegistry.appliedBaseId(host));
+                        assertEquals("Requested night mode applied",
+                                BuiltInThemes.LIGHT_ID.equals(theme)
+                                        ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES,
+                                host.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK);
+                        assertConsoleChrome(regular, custom, defaultStyles);
+                        TextView empty = queryField("emptyView", TextView.class);
+                        assertTrue("Initial query hint visible", empty.isShown());
+                        assertEquals("Initial hint retained", context.getString(R.string.sqlite_query_hint), empty.getText());
+                    });
+                    exerciseQueryAndHistory(regular);
+                }
+            }
+        } finally {
+            finishHost();
+            restorePreferences(prefs, defaultsBefore);
+            restorePreferences(packPrefs, packsBefore);
+            ThemePacks.invalidateCachedSnapshot();
+            instrumentation.runOnMainSync(() -> {
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+            //noinspection ResultOfMethodCallIgnored
+            fontFile.delete();
+        }
+    }
+
+    private void assertConsoleChrome(Typeface regular, boolean custom,
+                                     Map<String, Integer> defaultStyles) {
+        MaterialToolbar toolbar = find(host.getWindow().getDecorView(), MaterialToolbar.class);
+        assertNotNull("Console toolbar present", toolbar);
+        for (String text : new String[]{context.getString(R.string.sqlite_query_title), fixture.getName()}) {
+            TextView label = findTextExact(toolbar, text);
+            assertNotNull("Toolbar text retained: " + text, label);
+            assertThemedFont(text, label, regular, custom, defaultStyles);
+        }
+        for (String name : new String[]{"runButton", "historyButton"}) {
+            TextView action = queryField(name, TextView.class);
+            assertThemedFont(name, action, regular, custom, defaultStyles);
+            assertTargetFits(action);
+        }
+        assertEquals("Run label retained", context.getString(R.string.sqlite_run),
+                queryField("runButton", TextView.class).getText());
+        assertEquals("History label retained", context.getString(R.string.sqlite_history),
+                queryField("historyButton", TextView.class).getText());
+        assertEquals("Result info follows selected font", regular, queryField("resultInfo", TextView.class).getTypeface());
+        assertEquals("Empty state follows selected font", regular, queryField("emptyView", TextView.class).getTypeface());
+        TextInputEditText input = queryField("input", TextInputEditText.class);
+        assertSame("SQL input keeps monospace", Typeface.MONOSPACE, input.getTypeface());
+        assertTrue("Query min lines retained", input.getMinLines() >= 5);
+    }
+
+    private static void assertThemedFont(String name, TextView text, Typeface regular,
+                                        boolean custom, Map<String, Integer> defaultStyles) {
+        assertNotNull(name + " has a typeface", text.getTypeface());
+        if (custom) {
+            assertNotNull(name + " has a default-theme style", defaultStyles.get(name));
+            int style = defaultStyles.get(name);
+            assertEquals(name + " preserves theme emphasis", style, text.getTypeface().getStyle());
+            assertEquals(name + " follows selected font", Typeface.create(regular, style), text.getTypeface());
+        } else {
+            // Toolbar/button defaults come from their Material text appearances.
+            defaultStyles.put(name, text.getTypeface().getStyle());
+        }
+    }
+
+    private void exerciseQueryAndHistory(Typeface regular) throws Exception {
+        TextInputEditText input = queryField("input", TextInputEditText.class);
+        setQuery(input, SELECT_SQL);
+        // Touch the newly enlarged area, below the old compact action bounds.
+        tapBottomOf(queryField("runButton", View.class));
+        pollPeopleResult("ada");
+        assertResultFonts(regular, "ada");
+
+        restoreSelectFromHistory(input, SELECT_SQL);
+        setQuery(input, UPDATE_SQL);
+        tapBottomOf(queryField("runButton", View.class));
+        pollChangedResult();
+        instrumentation.runOnMainSync(() -> {
+            TextView empty = queryField("emptyView", TextView.class);
+            assertEquals("Visible changed state follows selected font", regular, empty.getTypeface());
+            assertEquals("Changed message retained", context.getString(R.string.sqlite_query_changed), empty.getText());
+            assertEquals("Affected-row info retained", "1 row affected", queryField("resultInfo", TextView.class).getText());
+            assertEquals("Affected-row info follows selected font", regular, queryField("resultInfo", TextView.class).getTypeface());
+            assertEquals("Mutation hides results", View.GONE, queryField("resultScroll", View.class).getVisibility());
+            assertTargetFits(queryField("runButton", View.class));
+            assertTargetFits(queryField("historyButton", View.class));
+        });
+
+        restoreSelectFromHistory(input, UPDATE_SQL, SELECT_SQL);
+        tapBottomOf(queryField("runButton", View.class));
+        pollPeopleResult("grace");
+        assertResultFonts(regular, "grace");
+        // Re-running a saved query moves it to the front without duplication.
+        restoreSelectFromHistory(input, SELECT_SQL, UPDATE_SQL);
+    }
+
+    private void restoreSelectFromHistory(TextInputEditText input, String... expected) throws Exception {
+        setQuery(input, "");
+        tapBottomOf(queryField("historyButton", View.class));
+        View history = pollDialog(context.getString(R.string.sqlite_history), 15_000);
+        assertNotNull("History target opens picker", history);
+        ListView list = find(history, ListView.class);
+        assertNotNull("History choices present", list);
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("History count reflects successful queries without duplicates", expected.length, list.getAdapter().getCount());
+            int selectIndex = -1;
+            for (int i = 0; i < expected.length; i++) {
+                assertEquals("Most recent queries come first", expected[i], String.valueOf(list.getAdapter().getItem(i)));
+                if (SELECT_SQL.equals(expected[i])) selectIndex = i;
+            }
+            assertTrue("SELECT history entry present", selectIndex >= 0);
+            assertTrue("History selection dispatched", list.performItemClick(
+                    list.getAdapter().getView(selectIndex, null, list), selectIndex,
+                    list.getAdapter().getItemId(selectIndex)));
+        });
+        instrumentation.waitForIdleSync();
+        pollInputText(input, SELECT_SQL, 15_000);
+        pollConsoleReady();
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("History selection moves caret to query end", SELECT_SQL.length(), input.getSelectionStart());
+            assertEquals("History selection has no selected range", SELECT_SQL.length(), input.getSelectionEnd());
+            assertTrue("History picker dismissed after selection", !history.isShown());
+            assertSame("Restored SQL keeps monospace", Typeface.MONOSPACE, input.getTypeface());
+        });
+    }
+
+    private void assertResultFonts(Typeface regular, String expectedName) {
+        instrumentation.runOnMainSync(() -> {
+            TableLayout results = queryField("resultTable", TableLayout.class);
+            assertEquals("Header plus one result row", 2, results.getChildCount());
+            TableRow header = (TableRow) results.getChildAt(0);
+            assertFullyVisible(header);
+            assertEquals("All result columns retained", 3, header.getChildCount());
+            String[] columns = {"id", "name", "note"};
+            for (int c = 0; c < columns.length; c++) {
+                TextView label = (TextView) header.getChildAt(c);
+                assertEquals("Column name retained", columns[c], label.getText());
+                assertEquals("Column heading follows bold selected font", Typeface.create(regular, Typeface.BOLD), label.getTypeface());
+                assertEquals("Column heading stays bold", Typeface.BOLD, label.getTypeface().getStyle());
+                assertFullyVisible(label);
+                assertTextFits(label);
+            }
+            TableRow row = (TableRow) results.getChildAt(1);
+            assertFullyVisible(row);
+            assertEquals("All result values retained", 3, row.getChildCount());
+            assertEquals("ID retained", "1", ((TextView) row.getChildAt(0)).getText());
+            assertEquals("Query reflects database contents", expectedName, ((TextView) row.getChildAt(1)).getText());
+            for (int c = 0; c < 2; c++) {
+                assertSame("Non-null data keeps monospace", Typeface.MONOSPACE, ((TextView) row.getChildAt(c)).getTypeface());
+            }
+            for (int c = 0; c < row.getChildCount(); c++) {
+                TextView value = (TextView) row.getChildAt(c);
+                assertFullyVisible(value);
+                assertTextFits(value);
+            }
+            TextView nullCell = (TextView) row.getChildAt(2);
+            assertEquals("NULL placeholder retained", "NULL", nullCell.getText());
+            assertEquals("NULL follows italic selected font", Typeface.create(regular, Typeface.ITALIC), nullCell.getTypeface());
+            assertEquals("NULL keeps italic emphasis", Typeface.ITALIC, nullCell.getTypeface().getStyle());
+            assertEquals("NULL stays muted", 0.55f, nullCell.getAlpha(), 0.001f);
+            assertEquals("Row-count info retained", "1 row", queryField("resultInfo", TextView.class).getText());
+            assertEquals("Row-count info follows selected font", regular, queryField("resultInfo", TextView.class).getTypeface());
+            assertEquals("Rows hide the empty state", View.GONE, queryField("emptyView", View.class).getVisibility());
+            assertTrue("Result scroller shown", queryField("resultScroll", View.class).isShown());
+            assertTargetFits(queryField("runButton", View.class));
+            assertTargetFits(queryField("historyButton", View.class));
+        });
+    }
+
+    private void pollConsoleReady() throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                View run = queryField("runButton", View.class);
+                View history = queryField("historyButton", View.class);
+                ready.set(host.hasWindowFocus() && run.isEnabled() && history.isEnabled()
+                        && run.isLaidOut() && !run.isLayoutRequested()
+                        && history.isLaidOut() && !history.isLayoutRequested());
+            });
+            if (ready.get()) return;
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Console actions did not become ready");
+    }
+
+    private void pollPeopleResult(String expectedName) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                TableLayout results = queryField("resultTable", TableLayout.class);
+                if (results.getChildCount() != 2 || results.isLayoutRequested()
+                        || !queryField("runButton", View.class).isEnabled()) return;
+                TableRow row = (TableRow) results.getChildAt(1);
+                ready.set(row.isLaidOut() && !row.isLayoutRequested() && row.getChildCount() == 3
+                        && expectedName.contentEquals(((TextView) row.getChildAt(1)).getText()));
+            });
+            if (ready.get()) return;
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Result did not show name " + expectedName);
+    }
+
+    private void pollChangedResult() throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                TextView empty = queryField("emptyView", TextView.class);
+                ready.set(empty.isShown() && empty.isLaidOut() && !empty.isLayoutRequested()
+                        && context.getString(R.string.sqlite_query_changed).contentEquals(empty.getText())
+                        && queryField("resultTable", TableLayout.class).getChildCount() == 0
+                        && queryField("runButton", View.class).isEnabled());
+            });
+            if (ready.get()) return;
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Changed result did not show its empty state");
+    }
+
+    private void assertTargetFits(View view) {
+        int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+        assertTrue("Measured target width is at least 48dp", view.getWidth() >= min48);
+        assertTrue("Measured target height is at least 48dp", view.getHeight() >= min48);
+        assertFullyVisible(view);
+        if (view instanceof TextView text) assertTextFits(text);
+    }
+
+    private static void assertFullyVisible(View view) {
+        assertTrue("View has measured width", view.getWidth() > 0);
+        assertTrue("View has measured height", view.getHeight() > 0);
+        Rect visible = new Rect();
+        assertTrue("View is visible", view.getGlobalVisibleRect(visible));
+        assertEquals("View fits without horizontal clipping", view.getWidth(), visible.width());
+        assertEquals("View fits without vertical clipping", view.getHeight(), visible.height());
+    }
+
+    private static void assertTextFits(TextView text) {
+        assertNotNull("Text laid out: " + text.getText(), text.getLayout());
+        for (int line = 0; line < text.getLineCount(); line++) {
+            assertEquals("Text fits without ellipsis: " + text.getText(), 0, text.getLayout().getEllipsisCount(line));
+        }
+        assertTrue("Text fits vertically: " + text.getText(), text.getLayout().getHeight()
+                <= text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom());
+    }
+
+    private void tapBottomOf(View view) {
+        float[] point = new float[2];
+        instrumentation.runOnMainSync(() -> {
+            assertTargetFits(view);
+            assertTrue("Action enabled before touch", view.isEnabled());
+            int[] at = new int[2];
+            view.getLocationOnScreen(at);
+            point[0] = at[0] + view.getWidth() / 2f;
+            point[1] = at[1] + view.getHeight() - 2 * host.getResources().getDisplayMetrics().density;
+        });
+        long downTime = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
+                    point[0], point[1], 0);
+            try { instrumentation.sendPointerSync(event); }
+            finally { event.recycle(); }
+        }
+        instrumentation.waitForIdleSync();
+    }
+
+    private <T> T queryField(String name, Class<T> type) {
+        try {
+            Field field = SqliteQueryActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return type.cast(field.get(host));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void restorePreferences(SharedPreferences preferences, Map<String, ?> values) {
+        SharedPreferences.Editor edit = preferences.edit().clear();
+        for (Map.Entry<String, ?> entry : values.entrySet()) {
+            Object value = entry.getValue();
+            String key = entry.getKey();
+            if (value instanceof String text) edit.putString(key, text);
+            else if (value instanceof Boolean flag) edit.putBoolean(key, flag);
+            else if (value instanceof Integer number) edit.putInt(key, number);
+            else if (value instanceof Long number) edit.putLong(key, number);
+            else if (value instanceof Float number) edit.putFloat(key, number);
+            else if (value instanceof Set<?> set) {
+                Set<String> strings = new HashSet<>();
+                for (Object item : set) strings.add((String) item);
+                edit.putStringSet(key, strings);
+            }
+        }
+        assertTrue("Preferences restored", edit.commit());
+    }
+
+    private static TextView findTextExact(View view, String text) {
+        if (view instanceof TextView label && text.contentEquals(label.getText())) return label;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextExact(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     @Test public void queryRunHistoryErrorAndOpenFailureDialogs() throws Exception {
