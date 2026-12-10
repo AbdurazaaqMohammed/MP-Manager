@@ -159,6 +159,28 @@ public final class ArchiveIntegrityChecker {
                     ZipEntry entry = all.nextElement();
                     if (!entry.isDirectory()) files.add(entry);
                 }
+                // AES entries (method 99) open cleanly at the central directory
+                // but the platform reader returns ciphertext garbage (stored
+                // CRC is 0), so route them to zip4j up front (§8.100).
+                for (ZipEntry entry : files) {
+                    if (entry.getMethod() == 99) {
+                        testZipEncrypted(archive, password);
+                        return;
+                    }
+                }
+                // Other encrypted entries throw on read; probe the first entry
+                // so they still route to the zip4j pass.
+                if (!files.isEmpty()) {
+                    try (InputStream probe = zip.getInputStream(files.get(0))) {
+                        probe.read();
+                    } catch (IOException e) {
+                        if (looksEncrypted(e)) {
+                            testZipEncrypted(archive, password);
+                            return;
+                        }
+                        throw e;
+                    }
+                }
                 int total = files.size();
                 for (int i = 0; i < total; i++) {
                     ZipEntry entry = files.get(i);
@@ -216,9 +238,14 @@ public final class ArchiveIntegrityChecker {
                         Read read = drain(in);
                         bytes += read.bytes;
                         String error = null;
+                        // AES entries carry CRC 0 in the header (the real CRC
+                        // lives in the AES extra field); decryption integrity
+                        // is still enforced by the size check + auth tag (§8.100).
+                        boolean aes = header.getEncryptionMethod()
+                                == net.lingala.zip4j.model.enums.EncryptionMethod.AES;
                         if (declared >= 0 && read.bytes != declared) {
                             error = "Expected " + declared + " bytes, read " + read.bytes;
-                        } else if (expectedCrc >= 0 && read.crc != expectedCrc) {
+                        } else if (!aes && expectedCrc >= 0 && read.crc != expectedCrc) {
                             error = String.format("CRC mismatch: expected %08x, read %08x",
                                     expectedCrc, read.crc);
                         }
@@ -239,9 +266,9 @@ public final class ArchiveIntegrityChecker {
         private static boolean looksEncrypted(Throwable error) {
             for (Throwable cause = error; cause != null; cause = cause.getCause()) {
                 String message = cause.getMessage();
-                if (message != null
-                        && message.toLowerCase(java.util.Locale.ROOT).contains("encrypted")) {
-                    return true;
+                if (message != null) {
+                    String lower = message.toLowerCase(java.util.Locale.ROOT);
+                    if (lower.contains("encrypt") || lower.contains("password")) return true;
                 }
             }
             return false;

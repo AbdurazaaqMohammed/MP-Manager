@@ -282,6 +282,139 @@ public class ArchiveIntegrityCheckerTest {
     }
 
     @Test
+    public void multiEntryPartialCorruptionIsIsolated() throws Exception {
+        File zip = folder.newFile("partial.zip");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
+            putStored(out, "a.txt", "alpha-alpha-alpha".getBytes(StandardCharsets.UTF_8));
+            putStored(out, "b.txt", "MARKER-bravo-bravo".getBytes(StandardCharsets.UTF_8));
+            putStored(out, "c.txt", "charlie-charlie".getBytes(StandardCharsets.UTF_8));
+        }
+        flipByteInPayload(zip, "MARKER-bravo-bravo".getBytes(StandardCharsets.UTF_8));
+        ArchiveIntegrityReport report = ArchiveIntegrityChecker.test(zip, null, null);
+        assertNull(report.fatalError);
+        assertFalse(report.isOk());
+        assertEquals(3, report.totalChecked);
+        assertEquals(1, report.failedCount());
+        assertEquals(3, report.entries.size());
+        assertTrue(report.entries.get(0).ok);
+        assertFalse(report.entries.get(1).ok);
+        assertTrue(report.entries.get(1).error.contains("CRC"));
+        assertTrue(report.entries.get(2).ok);
+    }
+
+    @Test
+    public void aesZipPassesWithPasswordAndFailsWrong() throws Exception {
+        File zip = aesZip("secret.txt", "aes payload text ".repeat(20), "hunter2");
+        StringBuilder methods = new StringBuilder();
+        try (java.util.zip.ZipFile probe = new java.util.zip.ZipFile(zip)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = probe.entries();
+            while (en.hasMoreElements()) {
+                methods.append(en.nextElement().getMethod()).append(',');
+            }
+        } catch (Exception openFailed) {
+            methods.append("open-throws");
+        }
+        ArchiveIntegrityReport ok = ArchiveIntegrityChecker.test(zip,
+                "hunter2".toCharArray(), null);
+        assertNull(ok.fatalError);
+        assertTrue("AES report ok (methods=" + methods + ", fatal=" + ok.fatalError
+                + ", failed=" + ok.failedCount()
+                + ", err=" + (ok.entries.isEmpty() ? null : ok.entries.get(0).error) + ")",
+                ok.isOk());
+        assertEquals(1, ok.entries.size());
+
+        ArchiveIntegrityReport wrong = ArchiveIntegrityChecker.test(zip,
+                "wrong".toCharArray(), null);
+        assertNull(wrong.fatalError);
+        assertFalse(wrong.isOk());
+        assertEquals(1, wrong.entries.size());
+        assertFalse(wrong.entries.get(0).ok);
+    }
+
+    @Test
+    public void singleStreamFormatsPass() throws Exception {
+        byte[] body = "single stream payload".repeat(50).getBytes(StandardCharsets.UTF_8);
+
+        File gz = folder.newFile("payload.txt.gz");
+        try (java.io.OutputStream out = new org.apache.commons.compress.compressors
+                .gzip.GzipCompressorOutputStream(new FileOutputStream(gz))) {
+            out.write(body);
+        }
+        ArchiveIntegrityReport gzReport = ArchiveIntegrityChecker.test(gz, null, null);
+        assertNull(gzReport.fatalError);
+        assertTrue("gzip stream verifies", gzReport.isOk());
+        assertEquals(1, gzReport.entries.size());
+
+        File bz2 = folder.newFile("payload.txt.bz2");
+        try (java.io.OutputStream out = new org.apache.commons.compress.compressors
+                .bzip2.BZip2CompressorOutputStream(new FileOutputStream(bz2))) {
+            out.write(body);
+        }
+        ArchiveIntegrityReport bzReport = ArchiveIntegrityChecker.test(bz2, null, null);
+        assertNull(bzReport.fatalError);
+        assertTrue("bzip2 stream verifies", bzReport.isOk());
+        assertEquals(1, bzReport.entries.size());
+
+        File xz = folder.newFile("payload.txt.xz");
+        try (java.io.OutputStream out = new org.apache.commons.compress.compressors
+                .xz.XZCompressorOutputStream(new FileOutputStream(xz))) {
+            out.write(body);
+        }
+        ArchiveIntegrityReport xzReport = ArchiveIntegrityChecker.test(xz, null, null);
+        assertNull(xzReport.fatalError);
+        assertTrue("xz stream verifies", xzReport.isOk());
+        assertEquals(1, xzReport.entries.size());
+    }
+
+    @Test
+    public void corruptSingleStreamGzipDoesNotPass() throws Exception {
+        byte[] body = "stream payload that will be damaged".repeat(20)
+                .getBytes(StandardCharsets.UTF_8);
+        File gz = folder.newFile("damaged.txt.gz");
+        try (java.io.OutputStream out = new org.apache.commons.compress.compressors
+                .gzip.GzipCompressorOutputStream(new FileOutputStream(gz))) {
+            out.write(body);
+        }
+        byte[] all = Files.readAllBytes(gz.toPath());
+        all[all.length / 2] ^= 0xFF;
+        Files.write(gz.toPath(), all);
+        ArchiveIntegrityReport report = ArchiveIntegrityChecker.test(gz, null, null);
+        assertFalse(report.isOk());
+        assertTrue(report.fatalError != null || report.failedCount() > 0);
+    }
+
+    @Test
+    public void splitZipProducesDefinitiveReport() throws Exception {
+        File base = new File(folder.getRoot(), "split-fixture.zip");
+        byte[] payload = new byte[2 * 1024 * 1024];
+        new java.util.Random(42).nextBytes(payload);
+        File fileA = folder.newFile("a.bin");
+        Files.write(fileA.toPath(), payload);
+        net.lingala.zip4j.ZipFile zf = new net.lingala.zip4j.ZipFile(base);
+        net.lingala.zip4j.model.ZipParameters params =
+                new net.lingala.zip4j.model.ZipParameters();
+        params.setCompressionMethod(net.lingala.zip4j.model.enums.CompressionMethod.STORE);
+        zf.createSplitZipFile(java.util.List.of(fileA), params, true, 65536);
+        assertTrue("split actually produced multiple parts; dir="
+                        + java.util.Arrays.toString(folder.getRoot().list()),
+                new File(folder.getRoot(), "split-fixture.z01").isFile());
+
+        ArchiveIntegrityReport report = ArchiveIntegrityChecker.test(base, null, null);
+        assertNotNull(report);
+        // Current behavior is pinned by the run: either the spanning zip reads
+        // fully through the platform reader, or it surfaces as a fatal
+        // container error. It must never pass silently with missing entries.
+        assertTrue("split zip either verifies fully or fails loudly",
+                report.isOk() ? report.totalChecked == 1 : report.fatalError != null);
+
+        File firstPart = new File(folder.getRoot(), "split-fixture.z01");
+        ArchiveIntegrityReport partReport = ArchiveIntegrityChecker.test(firstPart, null, null);
+        assertNotNull(partReport);
+        assertFalse("first split part alone must not pass as a whole archive",
+                partReport.isOk());
+    }
+
+    @Test
     public void validTarPassesThroughGenericPath() throws Exception {        File tar = folder.newFile("sample.tar");
         try (TarArchiveOutputStream out = new TarArchiveOutputStream(new FileOutputStream(tar))) {
             byte[] body = "tar payload".getBytes(StandardCharsets.UTF_8);
@@ -296,6 +429,21 @@ public class ArchiveIntegrityCheckerTest {
         assertTrue(report.isOk());
         assertEquals(1, report.entries.size());
         assertEquals("inside.txt", report.entries.get(0).path);
+    }
+
+    /** Builds an AES-256 encrypted deflated zip entry via zip4j. */
+    private File aesZip(String entryName, String text, String password) throws Exception {
+        File zip = folder.newFile("aes.zip");
+        net.lingala.zip4j.model.ZipParameters params =
+                new net.lingala.zip4j.model.ZipParameters();
+        params.setFileNameInZip(entryName);
+        params.setEncryptFiles(true);
+        params.setEncryptionMethod(net.lingala.zip4j.model.enums.EncryptionMethod.AES);
+        params.setAesKeyStrength(net.lingala.zip4j.model.enums.AesKeyStrength.KEY_STRENGTH_256);
+        params.setCompressionMethod(net.lingala.zip4j.model.enums.CompressionMethod.DEFLATE);
+        new net.lingala.zip4j.ZipFile(zip, password.toCharArray()).addStream(
+                new java.io.ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), params);
+        return zip;
     }
 
     /**

@@ -27,7 +27,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Locale;
 
 /**
  * Runs {@link ArchiveIntegrityChecker} for one archive behind a cancellable
@@ -164,7 +163,9 @@ public class ArchiveIntegrityDialog {
             }
             if (failed > shown) {
                 TextView more = new TextView(builder.getContext());
-                more.setText(context.getString(R.string.archive_integrity_more_failed, failed - shown));
+                int moreFailed = failed - shown;
+                more.setText(context.getResources().getQuantityString(
+                        R.plurals.archive_integrity_more_failed, moreFailed, moreFailed));
                 more.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
                 AppFont.applyTo(more);
                 more.setTextColor(MaterialColors.getColor(builder.getContext(),
@@ -215,18 +216,22 @@ public class ArchiveIntegrityDialog {
     private String summaryText(ArchiveIntegrityReport report) {
         int total = report.totalChecked;
         int failed = report.failedCount();
-        String duration = String.format(Locale.getDefault(), "%.1fs", report.durationMs / 1000.0);
+        String duration = context.getString(R.string.archive_integrity_duration,
+                report.durationMs / 1000.0);
         String size = FileSize.getHumanReadableFileSize(report.bytesChecked);
         if (report.fatalError != null) {
             return context.getString(R.string.archive_integrity_summary_fatal, report.format);
         }
         if (report.cancelled) {
-            return context.getString(R.string.archive_integrity_summary_cancelled, total);
+            return context.getResources().getQuantityString(
+                    R.plurals.archive_integrity_summary_cancelled, total, total);
         }
         if (failed == 0) {
-            return context.getString(R.string.archive_integrity_summary_ok, total, size, duration);
+            return context.getResources().getQuantityString(
+                    R.plurals.archive_integrity_summary_ok, total, total, size, duration);
         }
-        return context.getString(R.string.archive_integrity_summary_bad, failed, total, size, duration);
+        return context.getResources().getQuantityString(
+                R.plurals.archive_integrity_summary_bad, total, failed, total, size, duration);
     }
 
     private String reportText(ArchiveIntegrityReport report) {
@@ -237,14 +242,17 @@ public class ArchiveIntegrityDialog {
             sb.append(report.fatalError).append('\n');
         }
         for (ArchiveIntegrityReport.Entry entry : report.entries) {
-            sb.append(entry.ok ? "OK   " : "FAIL ").append(entry.path);
+            sb.append(entry.ok
+                            ? context.getString(R.string.archive_integrity_report_ok)
+                            : context.getString(R.string.archive_integrity_report_failed))
+                    .append(entry.path);
             if (!entry.ok && entry.error != null) sb.append(" — ").append(entry.error);
             sb.append('\n');
         }
         if (report.entriesTruncated) {
-            sb.append("... report truncated: showing ").append(report.entries.size())
-                    .append(" of ").append(report.totalChecked).append(" entries (")
-                    .append(report.failedCount()).append(" failed).\n");
+            sb.append(context.getResources().getQuantityString(
+                    R.plurals.archive_integrity_report_truncated, report.totalChecked,
+                    report.entries.size(), report.totalChecked, report.failedCount()));
         }
         return sb.toString();
     }
