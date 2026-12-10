@@ -1,0 +1,206 @@
+package io.github.abdurazaaqmohammed.feature.re.ui;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Function inspector dialog: disassembly with basic-block labels plus the
+ * structural pseudocode view derived from those instructions. Honest labeling:
+ * the second tab is never presented as decompiler output.
+ */
+public final class FunctionDetailDialog {
+
+    private FunctionDetailDialog() {
+    }
+
+    public static void show(Activity activity, NativeAnalyzer.Function function,
+                            NativeAnalyzer.Result result, Runnable openDisassembler,
+                            Runnable openHex) {
+        if (activity == null || function == null) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        int pad = dp(density, 18);
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, dp(density, 8), pad, 0);
+
+        TextView title = new TextView(activity);
+        title.setText(function.displayName);
+        title.setTextSize(16);
+        title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        int titleColor = MaterialColors.getColor(title, android.R.attr.textColorPrimary, 0xFFFFFFFF);
+        title.setTextColor(titleColor);
+        root.addView(title);
+
+        TextView meta = new TextView(activity);
+        meta.setText(activity.getString(R.string.native_re_function_meta,
+                function.address, function.size, function.blocks.size(),
+                function.instructionCount,
+                function.jni ? activity.getString(R.string.native_re_jni_suffix) : ""));
+        meta.setTextSize(11);
+        meta.setTextColor(MaterialColors.getColor(meta, android.R.attr.textColorSecondary, 0xFF9E9E9E));
+        root.addView(meta);
+
+        String disassembly = renderDisassembly(function, result);
+        String pseudocode = Pseudocode.render(function, result == null ? null : result.byAddress);
+
+        LinearLayout tabs = new LinearLayout(activity);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setPadding(0, dp(density, 10), 0, dp(density, 4));
+        MaterialButton disasmTab = tab(activity, activity.getString(R.string.native_re_disassembly));
+        MaterialButton pseudoTab = tab(activity, activity.getString(R.string.native_re_pseudocode));
+        tabs.addView(disasmTab);
+        tabs.addView(pseudoTab);
+        root.addView(tabs);
+
+        TextView note = new TextView(activity);
+        note.setText(R.string.native_re_pseudocode_note);
+        note.setTextSize(10);
+        note.setTextColor(MaterialColors.getColor(note, android.R.attr.textColorSecondary, 0xFF9E9E9E));
+        note.setVisibility(View.GONE);
+        root.addView(note);
+
+        ScrollView scroll = new ScrollView(activity);
+        TextView code = new TextView(activity);
+        code.setTextSize(11);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setTextIsSelectable(true);
+        code.setTextColor(titleColor);
+        code.setHorizontallyScrolling(true);
+        code.setPadding(0, dp(density, 8), 0, dp(density, 8));
+        HorizontalScrollView horizontal = new HorizontalScrollView(activity);
+        horizontal.addView(code, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.addView(horizontal, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        actions.setPadding(0, dp(density, 4), 0, 0);
+        if (openHex != null) actions.addView(action(activity, activity.getString(R.string.native_re_hex), openHex));
+        if (openDisassembler != null) {
+            actions.addView(action(activity, activity.getString(R.string.native_re_disassembler), openDisassembler));
+        }
+        actions.addView(action(activity, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
+        root.addView(actions);
+
+        final boolean[] pseudo = {false};
+        Runnable selectDisasm = () -> {
+            pseudo[0] = false;
+            code.setText(disassembly);
+            note.setVisibility(View.GONE);
+            styleTab(activity, disasmTab, true);
+            styleTab(activity, pseudoTab, false);
+        };
+        Runnable selectPseudo = () -> {
+            pseudo[0] = true;
+            code.setText(pseudocode);
+            note.setVisibility(View.VISIBLE);
+            styleTab(activity, disasmTab, false);
+            styleTab(activity, pseudoTab, true);
+        };
+        disasmTab.setOnClickListener(v -> selectDisasm.run());
+        pseudoTab.setOnClickListener(v -> selectPseudo.run());
+        selectDisasm.run();
+
+        new MaterialAlertDialogBuilder(activity)
+                .setView(root)
+                .setPositiveButton(R.string.native_re_close, null)
+                .create()
+                .show();
+    }
+
+    private static String renderDisassembly(NativeAnalyzer.Function function,
+                                            NativeAnalyzer.Result result) {
+        StringBuilder sb = new StringBuilder(4096);
+        sb.append(String.format(Locale.US, "0x%x  %s\n", function.address, function.displayName));
+        sb.append('\n');
+        Map<Long, NativeAnalyzer.Function> byAddress = result == null ? null : result.byAddress;
+        List<NativeAnalyzer.BasicBlock> blocks = function.blocks;
+        for (NativeAnalyzer.BasicBlock block : blocks) {
+            sb.append(String.format(Locale.US, "L_%x:\n", block.start));
+            for (io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn insn : block.instructions) {
+                sb.append("  ").append(String.format(Locale.US, "%08x  ", insn.address))
+                        .append(insn.text.replace('\t', ' '));
+                String mnemonic = NativeAnalyzer.mnemonic(insn.text);
+                if (NativeAnalyzer.isCall(mnemonic) || "b".equals(mnemonic)) {
+                    long target = NativeAnalyzer.branchTarget(insn.text);
+                    NativeAnalyzer.Function callee = target > 0 && byAddress != null
+                            ? byAddress.get(target) : null;
+                    if (callee != null) sb.append("  ; ").append(callee.displayName);
+                }
+                sb.append('\n');
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static MaterialButton tab(Context context, String text) {
+        MaterialButton b = UiButtons.create(context, text, UiButtons.Variant.TEXT);
+        b.setAllCaps(false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(dp(context.getResources().getDisplayMetrics().density, 4));
+        b.setLayoutParams(lp);
+        styleTab(context, b, false);
+        return b;
+    }
+
+    private static void styleTab(Context context, MaterialButton button, boolean selected) {
+        int color = MaterialColors.getColor(button,
+                selected ? com.google.android.material.R.attr.colorPrimary
+                        : android.R.attr.textColorSecondary,
+                selected ? 0xFF22C55E : 0xFF9E9E9E);
+        button.setTextColor(color);
+        button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    private static MaterialButton action(Context context, String text, Runnable run) {
+        MaterialButton b = UiButtons.create(context, text, UiButtons.Variant.TEXT);
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> run.run());
+        return b;
+    }
+
+    private static void copy(Context context, String text) {
+        if (TextUtils.isEmpty(text)) return;
+        ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
+            Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static int dp(float density, int value) {
+        return Math.round(value * density);
+    }
+}

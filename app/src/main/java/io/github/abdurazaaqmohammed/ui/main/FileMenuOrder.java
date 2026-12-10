@@ -42,6 +42,7 @@ public final class FileMenuOrder {
     public static final String CMP_ARSC = "cmp_arsc";
     public static final String CMP_AXML = "cmp_axml";
     public static final String CMP_TEXT = "cmp_text";
+    public static final String CMP_HEX = "cmp_hex";
     public static final String CMP_HASH = "cmp_hash";
     public static final String CMP_APK = "cmp_apk";
     public static final String CMP_DEX = "cmp_dex";
@@ -64,7 +65,7 @@ public final class FileMenuOrder {
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, SYMLINK, BATCH_CHMOD, PROPERTIES,
             RESTORE, CMD, CHECK, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
-            CMP_ZIP, CMP_ARSC, CMP_AXML, CMP_TEXT, CMP_HASH, CMP_APK, CMP_DEX,
+            CMP_ZIP, CMP_ARSC, CMP_AXML, CMP_TEXT, CMP_HEX, CMP_HASH, CMP_APK, CMP_DEX,
             BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META
     };
 
@@ -201,6 +202,7 @@ public final class FileMenuOrder {
             case CMP_ARSC -> context.getString(R.string.compare_arsc);
             case CMP_AXML -> context.getString(R.string.compare_axml);
             case CMP_TEXT -> context.getString(R.string.compare_text);
+            case CMP_HEX -> context.getString(R.string.compare_hex);
             case CMP_HASH -> context.getString(R.string.compare_hashes);
             case CMP_APK -> context.getString(R.string.compare_apks);
             case CMP_DEX -> context.getString(R.string.compare_dex);
@@ -258,6 +260,7 @@ public final class FileMenuOrder {
             case MERGE_SPLIT -> R.drawable.baseline_compress_24;
             case CMP_ZIP, CMP_ARSC -> R.drawable.baseline_swap_horiz_24;
             case CMP_TEXT, CMP_HASH, CMP_APK, CMP_DEX -> R.drawable.baseline_swap_horiz_24;
+            case CMP_HEX -> R.drawable.hex_keyboard_24px;
             case BATCH_CROP -> R.drawable.edit_24px;
             case BATCH_EXIF -> R.drawable.baseline_text_snippet_24;
             case BATCH_STRIP_META -> R.drawable.baseline_delete_24;

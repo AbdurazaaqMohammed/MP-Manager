@@ -47,6 +47,8 @@ public final class ToolRegistry {
                     R.drawable.code_24px, R.string.cat_network, "plugins", true, false),
             new Definition("sqlite_editor", R.string.sqlite_viewer, R.string.tool_sqlite_subtitle,
                     R.drawable.ic_disk_drive_24px, R.string.cat_storage, "tools", false, false),
+            new Definition("native_re", R.string.native_re_title, R.string.native_re_subtitle,
+                    R.drawable.ic_inspect, R.string.cat_device, "tools", false, false),
             new Definition("partition_dumper", R.string.tool_partition_dumper, R.string.tool_partition_dumper_subtitle,
                     R.drawable.ic_disk_drive_24px, R.string.cat_device, "tools", false, false),
             new Definition("app_ops", R.string.app_ops, R.string.app_ops_subtitle,

@@ -97,6 +97,7 @@ public final class EditorTasks {
                 || "io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.CompareHexActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity".equals(name)

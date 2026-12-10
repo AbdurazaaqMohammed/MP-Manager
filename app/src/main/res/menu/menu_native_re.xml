@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_search"
+        android:title="@string/native_re_search_hint"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
+        app:showAsAction="ifRoom|collapseActionView" />
+
+    <item
+        android:id="@+id/action_open"
+        android:title="@string/native_re_open_file"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reanalyze"
+        android:title="@string/native_re_reanalyze"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_disassembler"
+        android:title="@string/native_re_open_disassembler"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_goto_address"
+        android:title="@string/native_re_goto_address"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_hex_view"
+        android:title="@string/native_re_hex_view"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_copy_report"
+        android:title="@string/native_re_copy_report"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_export_report"
+        android:title="@string/native_re_export_report"
+        app:showAsAction="never" />
+
+</menu>
