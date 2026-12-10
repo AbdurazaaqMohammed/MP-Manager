@@ -171,6 +171,16 @@
             android:contentDescription="@string/lock_controls" />
 
         <ImageButton
+            android:id="@+id/btnPip"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_picture_in_picture_24"
+            android:visibility="gone"
+            android:contentDescription="@string/picture_in_picture" />
+
+        <ImageButton
             android:id="@+id/btnSettings"
             android:layout_width="40dp"
             android:layout_height="40dp"
