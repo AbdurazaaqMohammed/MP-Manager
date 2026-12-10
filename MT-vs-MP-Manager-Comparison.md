@@ -316,8 +316,11 @@ foundations. Do not start a phase until the previous one builds and passes its t
 15. **Video PiP + HLS + DLNA** — PiP via Android API 26+ with lifecycle handling; HLS via
     Media3 ExoPlayer; DLNA via a maintained UPnP library with device discovery and
     casting. Tests: PiP enter/exit, HLS playlist, DLNA discovery on local network.
-16. **Comic vertical mode** — vertical continuous RecyclerView with prefetch, fit-width/
-    fit-height toggle, page gap. Tests: 100-image folder, rotation, memory.
+16. **Comic vertical mode** — vertical continuous RecyclerView with fit-width rows,
+    viewport-centre page tracking, a mode switch that keeps the current page, a
+    persisted preference, and a 64-viewport height cap; rows measure per layout
+    pass so rotation cannot leave stale heights. Still missing: fit-height toggle,
+    configurable page gap, 100-image memory test. See `docs/IMAGE_VIEWER_MODES.md`.
 
 ### Phase 5 — Security, sync, hardening
 
@@ -397,7 +400,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 25 | Video PiP/DLNA/M3U8 | Missing | Phase 4.15 |
 | 26 | MIUI backup direct open | Done | None (verified `ArchiveUtil`) |
 | 27 | Manually hide files | Done | None (verified `ListPrefs` + filter) |
-| 28 | Comic vertical scrolling | Missing | Phase 4.16 |
+| 28 | Comic vertical scrolling | Partial | Phase 4.16 |
 | 29 | Multi-device account | Missing | Phase 5.21 |
 
 Note: the supplied mission says "30 features" but the list contains 29 numbered

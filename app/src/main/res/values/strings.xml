@@ -61,6 +61,10 @@
     <string name="redo">Redo</string>
     <string name="save">Save</string>
     <string name="edit">Edit</string>
+    <string name="reading_mode_paged">Page by page</string>
+    <string name="reading_mode_comic">Continuous scroll</string>
+    <string name="reading_mode_switched_comic">Continuous scroll</string>
+    <string name="reading_mode_switched_paged">Page by page</string>
     <string name="file_options">File Options</string>
     <string name="public_xml">(optional) Select resource ids XML file (public.xml)</string>
     <string name="clean_meta">Cleans META-INF directory along with signature block</string>
