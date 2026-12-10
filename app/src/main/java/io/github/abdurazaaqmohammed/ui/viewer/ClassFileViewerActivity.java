@@ -36,6 +36,8 @@ public class ClassFileViewerActivity extends BaseActivity {
 
     private TextView content;
     private String displayText = "";
+    @Nullable private String classPath;
+    @Nullable private String classLabel;
 
     public static Intent intent(Context context, File file, @Nullable String label) {
         Intent intent = new Intent(context, ClassFileViewerActivity.class);
@@ -84,6 +86,8 @@ public class ClassFileViewerActivity extends BaseActivity {
         if (label == null || label.isEmpty()) {
             label = path == null ? getString(R.string.class_viewer) : new File(path).getName();
         }
+        classPath = path;
+        classLabel = label;
         toolbar.setTitle(label);
         content.setText(R.string.class_file_loading);
         parseAsync(path);
@@ -91,6 +95,11 @@ public class ClassFileViewerActivity extends BaseActivity {
 
     private boolean onToolbarAction(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.action_edit_class) {
+            if (classPath == null) return false;
+            startActivity(ClassMethodEditActivity.intent(this, new File(classPath), classLabel));
+            return true;
+        }
         if (id == R.id.action_copy_class) {
             ClipboardManager clipboard =
                     (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
