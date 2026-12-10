@@ -103,7 +103,7 @@ and entry points.
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
 | Log injection (method/field access logging) | ✓ | **Missing** | No smali/dex instrumentation that injects logging calls. Frida gadget patching is a different mechanism. |
 | Smali flow-chart export as image | ✓ | **Missing** | No control-flow graph generator or image export. |
-| Jasm class-file editing | ✓ | **Missing** | No Jasm parser/writer. Class handling is DEX/dex2jar/jadx only. |
+| Jasm class-file editing | ✓ | **Partial** | PR #187 adds a class-file parser and read-only viewer (`.class` files and archive entries). ASM-backed editing still missing. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
 | DEX string decryption (custom functions) | ✓ | **Done** | `DexStringDecryptor`. |
 

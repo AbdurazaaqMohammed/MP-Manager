@@ -29,6 +29,7 @@ entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
 | #184 | `feat/smali-cfg-export` | PNG export of the Smali flowchart |
 | #185 | `feat/paged-text-editing` | Paginated editor for very large text files |
 | #186 | `feat/signing-key-vault` | Vault-backed signing profiles + keystore alias picker |
+| #187 | `feat/jasm-class-browser` | Read-only class-file viewer (Jasm part 1) |
 
 Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), native RE
 (#165), paged IO (#166), diff kernel (#170), credential vault (#171), archive integrity
@@ -57,7 +58,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 17 | S3 / R2 object storage | **Missing** | `NetworkProfile` supports webdav/smb/sftp; FTP is separate. No S3. |
 | 18 | SFTP jump host + quick SSH | **Missing** | `Jsch` SFTP client exists; no ProxyJump/bastion chaining and no SSH shell channel. |
 | 19 | Smali flow-chart export | **Done** | PR #184: existing `DrawFlowDiagram` DOT + Viz.js WebView, new `GraphDot/GraphImageExporter` rasterizes the rendered SVG (AndroidSVG, 2400 px cap) and shares the PNG via FileProvider. See `docs/CFG_EXPORT.md`. |
-| 20 | Jasm class-file editing | **Missing** | DEX/dex2jar/jadx only; no class-file textual IR. |
+| 20 | Jasm class-file editing | **Partial** | PR #187 adds the dependency-free class-file browser (`feature/jasm/ClassFileParser`, `ClassFileViewerActivity`) for `.class` files and archive entries. ASM-backed editing is the next PR. |
 | 21 | Hash diff | **Done** | `ui/main/ChecksumDialogs`: MD5/SHA/CRC32, expected-hash verify, `.sfv`/`.md5` manifests, two-file compare. |
 | 22 | BKS keystore generation | **Done** | `BouncyCastleKeystoreGenerator` (`.jks`, `.bks`, `.pk8`+`.pem`), `KeyStoreMakerDialog`, `SignWrapper`. |
 | 23 | Cloud data backup | **Missing** | No settings/bookmarks/themes export+restore. |
@@ -268,10 +269,10 @@ Not shipped: full semantic parsers (no ANTLR grammar maintenance).
 
 ### 4.5 Jasm (class-file) editing
 
-**Status**: split into two PRs — (a) class-file/`.jar` browser and entry picker on top of
-the existing archive extractor, no new dependency; (b) the ASM text model and round trip
-below, which adds `asm`/`asm-util`. The browser comes first so the editor is usable and
-testable without the new library.
+**Status**: part 1 shipped in PR #187 — dependency-free class-file browser
+(`feature/jasm/ClassFileParser` + `ClassFileInfo`, `ClassFileViewerActivity`) reachable from
+file lists, archive entries and the open-with grid; malformed files show a parser error.
+Part 2 is the ASM text model and round trip below, which adds `asm`/`asm-util`.
 
 **Goal**: open `.class`/`.jar` entries as textual JVM bytecode, edit, recompile.
 
@@ -477,7 +478,7 @@ exit code.
 2. `feat/smali-cfg-export` — SVG→PNG export of the existing Viz.js flowchart (PR #184).
 3. `feat/paged-text-editing` — model + editor switch + save journal + tests.
 4. `feat/formatters-complete` — HTML/Python/Lua + minifiers (on top of #177).
-5. `feat/jasm-editor` — split: class-file browser first, then ASM-based text model + round trip.
+5. `feat/jasm-editor` — part 1 (class-file browser) is PR #187; part 2 adds the ASM-based text model + round trip.
 6. `feat/signing-key-vault` — management half in PR #186; export/import + cloud backup next.
 7. `feat/hardening-pipeline` — ordered transforms + report + tests.
 8. `feat/http-file-server` — routes + PIN + NSD + UI.
