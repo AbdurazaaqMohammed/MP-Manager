@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdurazaaqmohammed.util.security.Credential;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
@@ -81,6 +82,7 @@ public class SigningMultiAliasInstrumentedTest {
     private File pemFixture;
     private SigningKeyStore store;
     private final List<String> seededProfileIds = new ArrayList<>();
+    private String debugPath;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -241,6 +243,12 @@ public class SigningMultiAliasInstrumentedTest {
         // Saved-profile application test (§8.133) seeds vault profiles via
         // this store; opened here so setUp/tearDown share one instance.
         store = callOffMain(() -> SigningKeyStore.open(context));
+
+        // Debug-keystore branch (§8.134): the asset copy at
+        // filesDir/debug.keystore (password "android", sole alias below).
+        debugPath = callOffMain(() -> FileUtils.getDebugKeystore(context))
+                .getAbsolutePath();
+        assertTrue("Debug keystore must exist", new File(debugPath).isFile());
 
         // Each test seeds its own starting alias before showing the dialog.
         prefs.edit().remove("keyAlias").commit();
@@ -769,6 +777,89 @@ public class SigningMultiAliasInstrumentedTest {
         String pref = prefs.getString("keyAlias", null);
         assertTrue("keyAlias pref cleared, was: " + pref,
                 pref == null || pref.isEmpty());
+    }
+
+    /**
+     * debugKey empty-password branch (§8.132 residue, §8.134): a path ending
+     * in {@code debug.keystore} probes even with an empty passphrase (using
+     * {@code "android"} as the effective password), unlike any other
+     * keystore (§8.132). Phase 1 clears path+password, then points at the
+     * debug keystore: the stale alias is cleared and the sole real alias
+     * autofills field+pref. Phase 2 keeps the password empty and points at
+     * the multi-alias fixture: the empty-password early return leaves the
+     * debug probe's adapter and alias untouched, proving the exemption is
+     * keyed on the debug path.
+     */
+    @Test public void debugKeyEmptyPasswordProbesWithDefaultPassword() throws Exception {
+        final String debugAlias = "androiddebugkey";
+        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+        assertEquals("Stale alias seeded into the field", STALE_ALIAS,
+                aliasInput.getText().toString());
+
+        // Deterministic starting point regardless of seeded prefs: no path,
+        // no password. The resulting empty-path probe nulls the adapter.
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText("");
+            pathInput.setText("", false);
+        });
+        pollAdapterNull(aliasInput, 15_000);
+        assertEquals("Stale alias retained with empty path/password", STALE_ALIAS,
+                textOf(aliasInput));
+
+        // Debug path + empty password: probes with "android", sole alias
+        // autofills after the stale alias is cleared.
+        instrumentation.runOnMainSync(() -> pathInput.setText(debugPath, false));
+        pollText(aliasInput, debugAlias, 30_000);
+        assertEquals("Sole debug alias autofilled into pref", debugAlias,
+                prefs.getString("keyAlias", null));
+        assertAdapterIsSingle(aliasInput, debugAlias, 15_000);
+
+        // Contrast: same empty password, non-debug path — early return, so
+        // the debug adapter/alias/helper all stay as the debug probe left them.
+        instrumentation.runOnMainSync(() -> pathInput.setText(fixturePath, false));
+        Thread.sleep(2_500);
+        assertEquals("Alias untouched by non-debug empty-password return",
+                debugAlias, textOf(aliasInput));
+        assertEquals("Pref untouched by non-debug empty-password return",
+                debugAlias, prefs.getString("keyAlias", null));
+        assertAdapterIsSingle(aliasInput, debugAlias, 15_000);
+        assertEquals("Helper still cleared", null, helperText(aliasLayout));
+    }
+
+    private void assertAdapterIsSingle(AutoCompleteTextView aliasInput, String expected,
+                                       long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        List<String> seen = new ArrayList<>();
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<List<String>> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                if (aliasInput.getAdapter() == null) return;
+                List<String> names = new ArrayList<>();
+                for (int i = 0; i < aliasInput.getAdapter().getCount(); i++) {
+                    names.add(String.valueOf(aliasInput.getAdapter().getItem(i)));
+                }
+                found.set(names);
+            });
+            if (found.get() != null) {
+                seen = found.get();
+                if (seen.size() == 1 && expected.equals(seen.get(0))) return;
+            }
+            Thread.sleep(250);
+        }
+        assertEquals("Alias dropdown holds only the debug alias",
+                Collections.singletonList(expected), seen);
     }
 
     private String seedProfile(String label, String alias) throws Exception {
