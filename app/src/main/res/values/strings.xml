@@ -3470,4 +3470,15 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="class_file_unreadable">Cannot read class file: %1$s</string>
     <string name="class_menu_copy">Copy class info</string>
     <string name="class_menu_share">Share class info</string>
+    <string name="hardening_title">Harden APK</string>
+    <string name="hardening_intro">Writes a tightened copy next to the original. The source APK is not modified. Unchecked rules are left as they are.</string>
+    <string name="hardening_rule_debuggable">Drop android:debuggable when it is true</string>
+    <string name="hardening_rule_test_only">Drop android:testOnly when it is true</string>
+    <string name="hardening_rule_allow_backup">Force android:allowBackup to false</string>
+    <string name="hardening_rule_cleartext">Force android:usesCleartextTraffic to false</string>
+    <string name="hardening_sign_after">Sign the hardened APK</string>
+    <string name="hardening_apply">Harden</string>
+    <string name="hardening_working">Hardening the APK…</string>
+    <string name="hardening_no_changes">Nothing to change with the selected rules</string>
+    <string name="hardening_done">Wrote %1$s (%2$d changes)</string>
 </resources>

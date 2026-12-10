@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.frida.FridaGadgetDialog;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuCustomizer;
+import io.github.abdurazaaqmohammed.feature.hardening.HardeningDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureTools;
@@ -1104,6 +1105,10 @@ public class ApkInfoDialogs {
             signatures.showSignatureHealthDialog(file);
         } else if (ApkMoreMenuOrder.MANIFEST_TOGGLES.equals(actionId)) {
             manifestEditor.showManifestTogglesDialog(file);
+        } else if (ApkMoreMenuOrder.HARDEN.equals(actionId)) {
+            HardeningDialog.show(context, file, () -> {
+                try { context.refreshAllPanes(); } catch (Exception ignored) {}
+            });
         } else if (ApkMoreMenuOrder.PERMISSIONS.equals(actionId)) {
             manifestEditor.showPermissionsDialog(file);
         } else if (ApkMoreMenuOrder.XPOSED_PATCH.equals(actionId)) {
