@@ -3481,4 +3481,17 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="hardening_working">Hardening the APK…</string>
     <string name="hardening_no_changes">Nothing to change with the selected rules</string>
     <string name="hardening_done">Wrote %1$s (%2$d changes)</string>
+    <string name="nine_patch_title">Nine-patch regions</string>
+    <string name="nine_patch_edit_regions">Edit stretch regions</string>
+    <string name="nine_patch_edit_image">Crop / adjust image</string>
+    <string name="nine_patch_hint">Tap the image to add a stretch line; tap near a line to remove it.</string>
+    <string name="nine_patch_axis_x">X stretch</string>
+    <string name="nine_patch_axis_y">Y stretch</string>
+    <string name="nine_patch_summary">X divs: %1$d · Y divs: %2$d</string>
+    <string name="nine_patch_save">Save</string>
+    <string name="nine_patch_odd">Stretch regions need complete pairs; add or remove one more line.</string>
+    <string name="nine_patch_saved">Nine-patch regions saved</string>
+    <string name="nine_patch_no_chunk">This PNG has no nine-patch chunk. Only .9.png resources compiled with aapt can be edited here.</string>
+    <string name="nine_patch_open_failed">Could not read the PNG: %1$s</string>
+    <string name="nine_patch_write_failed">Could not write the PNG: %1$s</string>
 </resources>

@@ -14,6 +14,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.util.Log;
 import android.util.LruCache;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,6 +53,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.editor.NinePatchEditorDialog;
+import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
 public class ImageViewerActivity extends BaseActivity {
 
@@ -563,8 +566,47 @@ public class ImageViewerActivity extends BaseActivity {
             showError("Only JPEG and PNG supported");
             return;
         }
+        if (!jpeg && isPngFile(path)) {
+            AppExecutors.io().execute(() -> {
+                boolean compiled;
+                try {
+                    byte[] bytes = java.nio.file.Files.readAllBytes(new File(path).toPath());
+                    compiled = NinePatchPng.isNinePatch(bytes);
+                } catch (Exception e) {
+                    Log.w("NinePatch", "chunk check failed for " + path, e);
+                    compiled = false;
+                }
+                boolean hasNinePatch = compiled;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (hasNinePatch) showNinePatchChooser(path);
+                    else openImageEditor(path);
+                });
+            });
+            return;
+        }
+        openImageEditor(path);
+    }
+
+    private void openImageEditor(String path) {
         ImageEditActivity.sessionPath = path;
         startActivityForResult(new Intent(this, ImageEditActivity.class), REQ_EDIT_IMAGE);
+    }
+
+    private void showNinePatchChooser(String path) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.nine_patch_title)
+                .setItems(new CharSequence[]{
+                        getString(R.string.nine_patch_edit_regions),
+                        getString(R.string.nine_patch_edit_image)
+                }, (dialog, which) -> {
+                    if (which == 0) {
+                        NinePatchEditorDialog.show(this, new File(path), this::refreshCurrentImage);
+                    } else {
+                        openImageEditor(path);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override
