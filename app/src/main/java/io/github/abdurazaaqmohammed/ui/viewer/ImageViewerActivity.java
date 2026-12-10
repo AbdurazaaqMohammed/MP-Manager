@@ -63,6 +63,7 @@ public class ImageViewerActivity extends BaseActivity {
 
     private static final String PREFS_NAME = "image_viewer";
     private static final String PREF_COMIC_MODE = "comic_mode";
+    private static final String STATE_CURRENT_INDEX = "comic_current_index";
 
     private RecyclerView pager;
     private TextView titleText, subtitleText, counterText;
@@ -75,6 +76,8 @@ public class ImageViewerActivity extends BaseActivity {
     private String stagedImagePath;
     private int currentIndex;
     private int pagerPage;
+    // Page to restore after recreation, consumed by the async sibling scan.
+    private int restoredIndex = -1;
     private final Set<Integer> checkedPositions = new HashSet<>();
 
     interface PageProvider {
@@ -187,6 +190,10 @@ public class ImageViewerActivity extends BaseActivity {
         imagePaths = new ArrayList<>();
         imagePaths.add(startPath);
         currentIndex = 0;
+        if (savedInstanceState != null) {
+            restoredIndex = savedInstanceState.getInt(STATE_CURRENT_INDEX, -1);
+            if (restoredIndex >= 0) currentIndex = restoredIndex;
+        }
 
         btnBack.setOnClickListener(v -> finish());
         btnInfo.setOnClickListener(v -> showProperties(currentIndex));
@@ -315,6 +322,10 @@ public class ImageViewerActivity extends BaseActivity {
                 imagePaths.addAll(scanned);
                 int idx = imagePaths.indexOf(startPath);
                 if (idx < 0) idx = 0;
+                if (restoredIndex >= 0) {
+                    idx = Math.min(restoredIndex, scanned.size() - 1);
+                    restoredIndex = -1;
+                }
                 currentIndex = idx;
                 pagerPage = idx;
                 pagerAdapter.notifyDataSetChanged();
@@ -333,6 +344,15 @@ public class ImageViewerActivity extends BaseActivity {
             // rows have different heights, so pin the page that was on screen.
             pager.post(() -> pager.scrollToPosition(page));
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Recreation (theme change etc.) must reopen on the page being read;
+        // the comic scroll position is not derivable elsewhere (§8.101).
+        int page = comicMode ? getCurrentPage() : currentIndex;
+        outState.putInt(STATE_CURRENT_INDEX, page >= 0 ? page : currentIndex);
     }
 
     @Override
