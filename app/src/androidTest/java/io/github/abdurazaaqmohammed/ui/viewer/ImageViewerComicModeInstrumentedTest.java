@@ -48,6 +48,7 @@ public class ImageViewerComicModeInstrumentedTest {
     private SharedPreferences viewerPrefs;
     private Boolean comicBefore;
     private String savedTheme;
+    private String savedFontScale;
     private int min48Px;
     private ImageViewerActivity current;
 
@@ -57,6 +58,7 @@ public class ImageViewerComicModeInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         min48Px = (int) (48 * context.getResources().getDisplayMetrics().density + 0.5f);
         savedTheme = ThemeRegistry.getCurrentId(context);
+        savedFontScale = shellRead("settings get system font_scale").trim();
         viewerPrefs = context.getSharedPreferences("image_viewer", Context.MODE_PRIVATE);
         comicBefore = viewerPrefs.contains("comic_mode")
                 ? viewerPrefs.getBoolean("comic_mode", false) : null;
@@ -91,12 +93,87 @@ public class ImageViewerComicModeInstrumentedTest {
         });
         for (File fixture : fixtures) fixture.delete();
         deleteDir(fixtureDir);
+        // Always restore the system font scale changed by the §8.68 phase.
+        String restore = (savedFontScale == null || savedFontScale.isEmpty()
+                || "null".equals(savedFontScale)) ? "1.0" : savedFontScale;
+        shellRead("settings put system font_scale " + restore);
     }
 
     @Test public void comicToggleAcrossThemesAndRecreation() throws Exception {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             verifyTheme(theme);
+        }
+        verifyLargeFont();
+    }
+
+    /**
+     * Large-font verification (§8.68/§8.101 residue, §8.117): at system
+     * font scale 1.3 the reading-mode header target stays ≥48dp and the
+     * toggle still flips labels/state; settled capture reviewed.
+     */
+    private void verifyLargeFont() throws Exception {
+        shellRead("settings put system font_scale 1.3");
+        try {
+            instrumentation.runOnMainSync(() ->
+                    ThemeRegistry.setCurrentId(context, BuiltInThemes.DARK_ID));
+            current = launch();
+            long deadline = SystemClock.uptimeMillis() + 15_000;
+            float fontScale = 0f;
+            while (SystemClock.uptimeMillis() < deadline) {
+                AtomicReference<Float> scale = new AtomicReference<>(0f);
+                instrumentation.runOnMainSync(() -> {
+                    android.util.DisplayMetrics dm =
+                            current.getResources().getDisplayMetrics();
+                    scale.set(dm.scaledDensity / dm.density);
+                });
+                fontScale = scale.get();
+                if (fontScale >= 1.29f) break;
+                Thread.sleep(200);
+            }
+            assertTrue("Activity picked up font scale 1.3, got " + fontScale,
+                    fontScale >= 1.29f);
+
+            View button = pollButton(15_000);
+            assertNotNull("Reading-mode button at font scale 1.3", button);
+            assertTrue("Button width >= 48dp at 1.3x: " + button.getWidth(),
+                    button.getWidth() >= min48Px);
+            assertTrue("Button height >= 48dp at 1.3x: " + button.getHeight(),
+                    button.getHeight() >= min48Px);
+            assertEquals("Starts paged at 1.3x",
+                    context.getString(R.string.reading_mode_paged),
+                    button.getContentDescription().toString());
+            capture("largefont", button);
+
+            instrumentation.runOnMainSync(button::performClick);
+            instrumentation.waitForIdleSync();
+            assertEquals("Comic label at 1.3x after tap",
+                    context.getString(R.string.reading_mode_comic),
+                    button.getContentDescription().toString());
+            assertTrue("Comic state at 1.3x", button.isSelected());
+        } finally {
+            if (current != null) finishCurrent();
+            instrumentation.runOnMainSync(() ->
+                    viewerPrefs.edit().putBoolean("comic_mode", false).commit());
+            String restore = (savedFontScale == null || savedFontScale.isEmpty()
+                    || "null".equals(savedFontScale)) ? "1.0" : savedFontScale;
+            shellRead("settings put system font_scale " + restore);
+            instrumentation.waitForIdleSync();
+        }
+    }
+
+    private String shellRead(String command) {
+        try (android.os.ParcelFileDescriptor descriptor =
+                     instrumentation.getUiAutomation().executeShellCommand(command);
+             java.io.InputStream input =
+                     new android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int read;
+            while ((read = input.read(buffer)) != -1) out.write(buffer, 0, read);
+            return out.toString(java.nio.charset.StandardCharsets.UTF_8.name());
+        } catch (Exception e) {
+            throw new AssertionError("shell command failed: " + command, e);
         }
     }
 
