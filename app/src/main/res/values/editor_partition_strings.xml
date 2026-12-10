@@ -81,6 +81,7 @@
     <string name="paged_editor_jump_invalid">Enter a page between 1 and %1$d</string>
     <string name="paged_editor_reload">Reload page from disk</string>
     <string name="paged_editor_reloaded">Page reloaded</string>
+    <string name="paged_editor_reload_discard_message">Reloading discards unsaved edits to this page. Continue?</string>
     <string name="paged_editor_loading">Splitting file into pages…</string>
     <string name="paged_editor_loading_page">Loading page…</string>
     <string name="paged_editor_open_failed">Cannot open file: %1$s</string>

@@ -151,6 +151,48 @@ public class PagedTextFileTest {
     }
 
     @Test
+    public void nonAsciiSourcePathSurvivesSessionReopen() throws IOException {
+        // Regression: session.properties is stored with a UTF-8 Writer but was
+        // loaded as ISO-8859-1, mojibaking non-ASCII paths so openIfFresh
+        // rejected the session and committed page edits were discarded.
+        File dir = new File(root, "caf\u00e9-\u65e5\u672c\u8a9e");
+        assertTrue(dir.mkdirs());
+        File source = new File(dir, "fichier-\u00e9.txt");
+        try (FileOutputStream out = new FileOutputStream(source)) {
+            out.write("bonjour\n".getBytes(StandardCharsets.UTF_8));
+        }
+        File session = sessionDir("h");
+        PagedTextFile.create(source, session, PAGE);
+
+        PagedTextFile reopened = PagedTextFile.openIfFresh(source, session);
+        assertTrue("session with non-ASCII source path must reopen as fresh",
+                reopened != null);
+        assertEquals("bonjour\n", reopened.readPage(0));
+    }
+
+    @Test
+    public void invalidUtf8AfterFirstPageLeavesNoOrphanSession() throws IOException {
+        File source = new File(root, "partial.txt");
+        try (FileOutputStream out = new FileOutputStream(source)) {
+            byte[] valid = new byte[20000];
+            java.util.Arrays.fill(valid, (byte) 'a');
+            out.write(valid);
+            out.write(0xFF);
+            out.write(valid, 0, 100);
+        }
+        File session = sessionDir("i");
+        boolean failed = false;
+        try {
+            PagedTextFile.create(source, session, PAGE);
+        } catch (IOException expected) {
+            failed = true;
+        }
+        assertTrue(failed);
+        assertFalse("partial session (a copy of the text) must be cleaned up",
+                session.exists());
+    }
+
+    @Test
     public void bomIsRemovedFromPagesAndRestoredOnSave() throws IOException {
         File source = write("bom.txt",
                 new String(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF},

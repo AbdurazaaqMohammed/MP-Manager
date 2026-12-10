@@ -202,6 +202,10 @@ public class PagedTextEditorActivity extends BaseActivity
     }
 
     private void loadPageText(final int page, final boolean keepDirty) {
+        loadPageText(page, keepDirty, null);
+    }
+
+    private void loadPageText(final int page, final boolean keepDirty, final Runnable onLoaded) {
         if (paged == null) return;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
@@ -231,6 +235,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = keepDirty;
                 updateSubtitle();
                 updateControls();
+                if (onLoaded != null) onLoaded.run();
             });
         });
     }
@@ -278,8 +283,19 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void reloadCurrentPage() {
         if (busy || saving || paged == null) return;
-        loadPageText(currentPage, dirty);
-        Extensions.showMessage(this, getString(R.string.paged_editor_reloaded));
+        Runnable reload = () -> loadPageText(currentPage, false,
+                () -> Extensions.showMessage(this, getString(R.string.paged_editor_reloaded)));
+        if (!dirty) {
+            reload.run();
+            return;
+        }
+        // Reloading replaces the in-memory page text; never discard edits silently.
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.paged_editor_unsaved_title)
+                .setMessage(R.string.paged_editor_reload_discard_message)
+                .setPositiveButton(R.string.paged_editor_discard, (d, w) -> reload.run())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     // ---------------------------------------------------------------------
@@ -393,10 +409,17 @@ public class PagedTextEditorActivity extends BaseActivity
     private void cleanupSessionIfDiscarded() {
         // A finishing activity has already handled its session; anything else
         // (rotation is handled by configChanges) keeps the session for restore.
-        if (!isFinishing() || paged == null || sessionCleanedUp) return;
-        PagedTextFile toDelete = paged;
+        // paged is null when opening failed before a session loaded — the
+        // partial session directory must still be removed on finish.
+        if (!isFinishing() || sessionCleanedUp) return;
         sessionCleanedUp = true;
-        AppExecutors.io().execute(toDelete::deleteSession);
+        if (paged != null) {
+            PagedTextFile toDelete = paged;
+            AppExecutors.io().execute(toDelete::deleteSession);
+        } else if (sessionDir != null) {
+            File dirToDelete = sessionDir;
+            AppExecutors.io().execute(() -> PagedTextFile.deleteRecursively(dirToDelete));
+        }
     }
 
     private void cleanupSessionAndFinish() {

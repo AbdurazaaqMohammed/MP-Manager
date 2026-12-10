@@ -131,14 +131,25 @@ public final class PagedTextFile {
                 pageCount++;
             }
         } catch (CharacterCodingException e) {
+            // Pages written before the bad input must not linger as an
+            // orphaned partial session (a copy of the user's text).
+            deleteRecursively(sessionDir);
             throw new IOException("File is not valid UTF-8: " + source, e);
+        } catch (IOException e) {
+            deleteRecursively(sessionDir);
+            throw e;
         }
 
         int[] lineArray = new int[lines.size()];
         for (int i = 0; i < lineArray.length; i++) lineArray[i] = lines.get(i);
         PagedTextFile paged = new PagedTextFile(sessionDir, source.getAbsolutePath(),
                 size, sawBom[0], source.length(), source.lastModified(), lineArray);
-        paged.writeInfo();
+        try {
+            paged.writeInfo();
+        } catch (IOException e) {
+            deleteRecursively(sessionDir);
+            throw e;
+        }
         return paged;
     }
 
@@ -150,8 +161,12 @@ public final class PagedTextFile {
         File info = new File(sessionDir, INFO_FILE);
         if (!info.isFile()) throw new IOException("No paged session in " + sessionDir);
         Properties props = new Properties();
-        try (InputStream in = new BufferedInputStream(new FileInputStream(info))) {
-            props.load(in);
+        // writeInfo stores with a UTF-8 Writer; load(InputStream) would decode
+        // as ISO-8859-1 and mojibake non-ASCII source paths, making
+        // openIfFresh reject (and the caller discard) a live session.
+        try (Reader reader = new InputStreamReader(
+                new BufferedInputStream(new FileInputStream(info)), StandardCharsets.UTF_8)) {
+            props.load(reader);
         }
         int pages = parseInt(props.getProperty(KEY_PAGES), 0);
         int pageChars = parseInt(props.getProperty(KEY_PAGE_CHARS), DEFAULT_PAGE_CHARS);
