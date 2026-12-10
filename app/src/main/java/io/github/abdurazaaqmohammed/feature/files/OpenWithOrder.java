@@ -42,6 +42,7 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 public final class OpenWithOrder {
 
     public static final String BUILTIN_TEXT = "text";
+    public static final String BUILTIN_PAGED_TEXT = "paged_text";
     public static final String BUILTIN_ARCHIVE = "archive";
     public static final String BUILTIN_IMAGE = "image";
     public static final String BUILTIN_IMAGE_EDITOR = "image_editor";
@@ -60,6 +61,7 @@ public final class OpenWithOrder {
     public static final String BUILTIN_BOOT = "boot";
     public static final String BUILTIN_DRAWABLE = "drawable_preview";
     public static final String BUILTIN_SIG = "sig";
+    public static final String BUILTIN_CLASS = "class_info";
     public static final String BUILTIN_DEX_COMPARE = "dex_compare";
 
     private static final String PREF_FILE = "open_with_prefs";
@@ -80,6 +82,7 @@ public final class OpenWithOrder {
 
     private static final List<Option> ALL_OPTIONS = Arrays.asList(
             new Option(BUILTIN_TEXT, R.string.text_editor, R.drawable.baseline_text_snippet_24),
+            new Option(BUILTIN_PAGED_TEXT, R.string.paged_editor_title, R.drawable.baseline_insert_drive_file_24),
             new Option(BUILTIN_ARCHIVE, R.string.archive_viewer, R.drawable.baseline_folder_zip_24),
             new Option(BUILTIN_IMAGE, R.string.image_viewer, R.drawable.image_24px),
             new Option(BUILTIN_IMAGE_EDITOR, R.string.image_editor, R.drawable.edit_24px),
@@ -98,6 +101,7 @@ public final class OpenWithOrder {
             new Option(BUILTIN_BOOT, R.string.boot_image_inspector, R.drawable.ic_disk_drive_24px),
             new Option(BUILTIN_DRAWABLE, R.string.drawable_preview, R.drawable.image_24px),
             new Option(BUILTIN_SIG, R.string.import_signature, R.drawable.lock_24px),
+            new Option(BUILTIN_CLASS, R.string.class_viewer, R.drawable.code_24px),
             new Option(BUILTIN_DEX_COMPARE, R.string.compare_dex, R.drawable.baseline_compare_24)
     );
 

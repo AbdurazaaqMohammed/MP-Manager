@@ -4,11 +4,13 @@ import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.frida.FridaGadgetDialog;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuCustomizer;
+import io.github.abdurazaaqmohammed.feature.hardening.HardeningDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.feature.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.feature.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.feature.apk.loginjection.LogInjectionDialog;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
@@ -1098,12 +1100,18 @@ public class ApkInfoDialogs {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
             overlay.showRemoveAllToastsDialog(file);
+        } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
+            LogInjectionDialog.show(context, file);
         } else if (ApkMoreMenuOrder.REMOVE_SIG.equals(actionId)) {
             signatures.removeSignature(file);
         } else if (ApkMoreMenuOrder.SIG_HEALTH.equals(actionId)) {
             signatures.showSignatureHealthDialog(file);
         } else if (ApkMoreMenuOrder.MANIFEST_TOGGLES.equals(actionId)) {
             manifestEditor.showManifestTogglesDialog(file);
+        } else if (ApkMoreMenuOrder.HARDEN.equals(actionId)) {
+            HardeningDialog.show(context, file, () -> {
+                try { context.refreshAllPanes(); } catch (Exception ignored) {}
+            });
         } else if (ApkMoreMenuOrder.PERMISSIONS.equals(actionId)) {
             manifestEditor.showPermissionsDialog(file);
         } else if (ApkMoreMenuOrder.XPOSED_PATCH.equals(actionId)) {

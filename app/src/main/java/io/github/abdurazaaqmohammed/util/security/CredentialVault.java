@@ -124,6 +124,7 @@ public final class CredentialVault {
             if (credential.id == null || credential.id.isEmpty()) {
                 stored = new Credential(kind, label, trim(credential.username),
                         credential.secret, trim(credential.note));
+                stored.target = trim(credential.target);
                 stored.id = UUID.randomUUID().toString();
                 stored.createdAt = now;
                 stored.updatedAt = now;
@@ -133,6 +134,7 @@ public final class CredentialVault {
                 Credential previous = index >= 0 ? entries.get(index) : null;
                 stored = new Credential(kind, label, trim(credential.username),
                         credential.secret, trim(credential.note));
+                stored.target = trim(credential.target);
                 stored.id = credential.id;
                 stored.createdAt = previous != null ? previous.createdAt : now;
                 stored.updatedAt = now;

@@ -3,7 +3,7 @@
     <string name="partition_invalid_filename">Enter a file name, not a path.</string>
     <string name="hex_atomic_save_failed">Could not replace the file safely. The original file has not been overwritten.</string>
     <string name="editor_large_file_title">Large text file</string>
-    <string name="editor_large_file_warning">This file is %1$s. Opening it as text may take time and use considerable memory. It will open read-only with syntax highlighting and line wrapping disabled. You can enable editing from the editor menu. The hex editor uses less memory for large files.</string>
+    <string name="editor_large_file_warning">This file is %1$s. Opening it as text may take time and use considerable memory. It will open read-only with syntax highlighting and line wrapping disabled. You can enable editing from the editor menu. The hex editor uses less memory for large files, and Open with → Paged text editor edits very large UTF-8 files one page at a time.</string>
     <string name="editor_open_text_anyway">Open as text anyway</string>
     <string name="editor_large_read_only">Large file opened read-only. Choose Enable editing to make changes.</string>
     <string name="editor_enable_editing">Enable editing</string>
@@ -70,4 +70,27 @@
     <string name="partition_desc_userdata">User applications and internal storage. May contain encrypted data.</string>
     <string name="partition_desc_bootloader">Low-level bootloader component.</string>
     <string name="partition_desc_other">Device storage partition.</string>
+
+    <!-- Paged text editor: huge UTF-8 files loaded one page at a time. -->
+    <string name="paged_editor_title">Paged text editor</string>
+    <string name="paged_editor_previous_page">Previous page</string>
+    <string name="paged_editor_next_page">Next page</string>
+    <string name="paged_editor_page_counter">Page %1$d / %2$d</string>
+    <string name="paged_editor_jump">Go to page</string>
+    <string name="paged_editor_jump_hint">Page number (1–%1$d)</string>
+    <string name="paged_editor_jump_invalid">Enter a page between 1 and %1$d</string>
+    <string name="paged_editor_reload">Reload page from disk</string>
+    <string name="paged_editor_reloaded">Page reloaded</string>
+    <string name="paged_editor_reload_discard_message">Reloading discards unsaved edits to this page. Continue?</string>
+    <string name="paged_editor_loading">Splitting file into pages…</string>
+    <string name="paged_editor_loading_page">Loading page…</string>
+    <string name="paged_editor_open_failed">Cannot open file: %1$s</string>
+    <string name="paged_editor_utf8_required">Paged editing needs a UTF-8 text file. Use the regular text editor for this file.</string>
+    <string name="paged_editor_saved">Saved</string>
+    <string name="paged_editor_saving">Saving…</string>
+    <string name="paged_editor_save_failed">Cannot save: %1$s</string>
+    <string name="paged_editor_unsaved_title">Unsaved changes</string>
+    <string name="paged_editor_unsaved_message">Save changes to %1$s before closing?</string>
+    <string name="paged_editor_discard">Close without saving</string>
+    <string name="paged_editor_modified_marker">•</string>
 </resources>

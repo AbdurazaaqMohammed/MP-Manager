@@ -1,0 +1,342 @@
+package io.github.abdurazaaqmohammed.feature.apk.loginjection;
+
+import com.android.tools.smali.dexlib2.DexFileFactory;
+import com.android.tools.smali.dexlib2.Opcode;
+import com.android.tools.smali.dexlib2.Opcodes;
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
+import com.android.tools.smali.dexlib2.iface.ClassDef;
+import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+import com.android.tools.smali.smali.Smali;
+import com.android.tools.smali.smali.SmaliOptions;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+public class LogInjectorTest {
+
+    private File dir;
+
+    private static final String SAMPLE_SMALI =
+            ".class public Lcom/example/Sample;\n"
+            + ".super Ljava/lang/Object;\n"
+            + "\n"
+            + ".method public constructor <init>()V\n"
+            + "    .locals 0\n"
+            + "\n"
+            + "    invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public add(II)I\n"
+            + "    .locals 1\n"
+            + "\n"
+            + "    add-int v0, p1, p2\n"
+            + "\n"
+            + "    return v0\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static wide(J)V\n"
+            + "    .locals 0\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public exceptionPath()V\n"
+            + "    .locals 1\n"
+            + "\n"
+            + "    :try_start\n"
+            + "    const/4 v0, 0x0\n"
+            + "    :try_end\n"
+            + "    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :handler\n"
+            + "\n"
+            + "    return-void\n"
+            + "\n"
+            + "    :handler\n"
+            + "    return-void\n"
+            + ".end method\n";
+
+    @Before
+    public void setUp() throws Exception {
+        dir = Files.createTempDirectory("loginject-test").toFile();
+    }
+
+    @After
+    public void tearDown() {
+        deleteTree(dir);
+    }
+
+    @Test
+    public void scanCountsInjectableMethods() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.ScanResult scan = LogInjector.scan(apk, new LogInjector.Options());
+        assertEquals(1, scan.dexFiles);
+        assertEquals(2, scan.classes);
+        assertEquals(5, scan.methods);
+    }
+
+    @Test
+    public void injectsEntryLoggingWithParametersAndConstructorAfterSuper() throws Exception {
+        File apk = buildFixtureApk();
+        File work = new File(dir, "work");
+        LogInjector.Result result = LogInjector.inject(apk, work, new LogInjector.Options(), null);
+
+        assertNotNull(result.apk);
+        assertTrue(result.apk.isFile());
+        assertEquals(1, result.dexFilesPatched);
+        assertEquals(2, result.classesPatched);
+        assertEquals(5, result.methodsPatched);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef sample = findClass(dex, "Lcom/example/Sample;");
+        assertNotNull(sample);
+        assertNotNull(findClass(dex, LogInjector.HELPER_TYPE));
+
+        Method add = findMethod(sample, "add");
+        assertNotNull(add);
+        MethodImplementation addImpl = add.getImplementation();
+        assertNotNull(addImpl);
+        List<Instruction> addInsns = new ArrayList<>();
+        for (Instruction instruction : addImpl.getInstructions()) addInsns.add(instruction);
+        assertEquals("injection goes before original body", Opcode.CONST_STRING_JUMBO,
+                addInsns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, addInsns.get(1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, addInsns.get(2).getOpcode());
+        assertEquals(LogInjector.HELPER_TYPE + "->d(Ljava/lang/String;Ljava/lang/String;)V",
+                ((MethodReference) ((ReferenceInstruction) addInsns.get(2)).getReference())
+                        .getDefiningClass() + "->d(Ljava/lang/String;Ljava/lang/String;)V");
+        assertEquals(Opcode.ADD_INT, addInsns.get(3).getOpcode());
+
+        Method constructor = findMethod(sample, "<init>");
+        assertNotNull(constructor);
+        List<Instruction> ctorInsns = new ArrayList<>();
+        for (Instruction instruction : constructor.getImplementation().getInstructions()) {
+            ctorInsns.add(instruction);
+        }
+        assertEquals(Opcode.INVOKE_DIRECT, ctorInsns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, ctorInsns.get(1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, ctorInsns.get(3).getOpcode());
+
+        Method exceptionPath = findMethod(sample, "exceptionPath");
+        assertNotNull(exceptionPath);
+        assertTrue(exceptionPath.getImplementation().getTryBlocks().size() > 0);
+        assertEquals(Opcode.CONST_STRING_JUMBO,
+                firstInstruction(exceptionPath.getImplementation()).getOpcode());
+    }
+
+    @Test
+    public void scanHonorsConstructorFilter() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.includeConstructors = false;
+        LogInjector.ScanResult scan = LogInjector.scan(apk, options);
+        assertEquals(4, scan.methods);
+    }
+
+    @Test(expected = IOException.class)
+    public void secondRunRefusesAlreadyInjectedApk() throws Exception {
+        File apk = buildFixtureApk();
+        File work = new File(dir, "work");
+        LogInjector.Result first = LogInjector.inject(apk, work, new LogInjector.Options(), null);
+        LogInjector.inject(first.apk, new File(dir, "work2"), new LogInjector.Options(), null);
+    }
+
+    /**
+     * Regression: baksmali emits annotated parameters as
+     * {@code .param pN} + nested {@code .annotation} block + {@code .end param};
+     * the injection anchor must land after the whole block, not after the
+     * {@code .param} line (injection inside the block fails assembly and the
+     * whole run aborts). Mirrors the shape in DexParamAnnotationRegressionTest.
+     */
+    @Test
+    public void injectsIntoMethodsWithAnnotatedAndPlainParameters() throws Exception {
+        File apk = buildAnnotatedFixtureApk();
+        LogInjector.ScanResult scan = LogInjector.scan(apk, new LogInjector.Options());
+        assertEquals(1, scan.classes);
+        assertEquals(2, scan.methods);
+
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                new LogInjector.Options(), null);
+        assertNotNull(result.apk);
+        assertEquals(2, result.methodsPatched);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef annotated = findClass(dex, "Lcom/example/Annotated;");
+        assertNotNull(annotated);
+
+        Method greet = findMethod(annotated, "greet");
+        assertNotNull(greet);
+        assertEquals(Opcode.CONST_STRING_JUMBO,
+                firstInstruction(greet.getImplementation()).getOpcode());
+
+        Method plain = findMethod(annotated, "plain");
+        assertNotNull(plain);
+        assertEquals(Opcode.CONST_STRING_JUMBO,
+                firstInstruction(plain.getImplementation()).getOpcode());
+    }
+
+    private File buildAnnotatedFixtureApk() throws Exception {
+        File smaliDir = new File(dir, "annotated-smali");
+        File annotated = new File(smaliDir, "com/example/Annotated.smali");
+        assertTrue(annotated.getParentFile().mkdirs());
+        String smali =
+                ".class public Lcom/example/Annotated;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".method public greet(Ljava/lang/String;)Ljava/lang/String;\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    .param p1, \"name\"    # Ljava/lang/String;\n"
+                + "        .annotation runtime Lretrofit2/http/Query;\n"
+                + "            value = \"name\"\n"
+                + "        .end annotation\n"
+                + "    .end param\n"
+                + "\n"
+                + "    return-object p1\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public plain(Ljava/lang/String;)Ljava/lang/String;\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    .param p1, \"s\"    # Ljava/lang/String;\n"
+                + "\n"
+                + "    return-object p1\n"
+                + ".end method\n";
+        Files.write(annotated.toPath(), smali.getBytes(StandardCharsets.UTF_8));
+
+        File dex = new File(dir, "annotated-classes.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.apiLevel = 28;
+        options.jobs = 1;
+        options.outputDexFile = dex.getPath();
+        assertTrue("annotated fixture assembly failed",
+                Smali.assemble(options, smaliDir.getPath()));
+
+        File apk = new File(dir, "annotated-fixture.apk");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(apk))) {
+            out.putNextEntry(new ZipEntry("classes.dex"));
+            try (InputStream in = new FileInputStream(dex)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            out.closeEntry();
+        }
+        return apk;
+    }
+
+    private static Instruction firstInstruction(MethodImplementation implementation) {
+        for (Instruction instruction : implementation.getInstructions()) return instruction;
+        throw new AssertionError("no instructions");
+    }
+
+    private File buildFixtureApk() throws Exception {
+        File smaliDir = new File(dir, "smali");
+        File sample = new File(smaliDir, "com/example/Sample.smali");
+        File extra = new File(smaliDir, "com/example/Other.smali");
+        assertTrue(sample.getParentFile().mkdirs());
+        Files.write(sample.toPath(), SAMPLE_SMALI.getBytes(StandardCharsets.UTF_8));
+        Files.write(extra.toPath(), (
+                ".class public Lcom/example/Other;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".method public static run()V\n"
+                + "    .locals 0\n"
+                + "\n"
+                + "    return-void\n"
+                + ".end method\n").getBytes(StandardCharsets.UTF_8));
+
+        File dex = new File(dir, "classes.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.apiLevel = 28;
+        options.jobs = 1;
+        options.outputDexFile = dex.getPath();
+        assertTrue("fixture assembly failed", Smali.assemble(options, smaliDir.getPath()));
+
+        File apk = new File(dir, "fixture.apk");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(apk))) {
+            out.putNextEntry(new ZipEntry("classes.dex"));
+            try (InputStream in = new FileInputStream(dex)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            out.closeEntry();
+        }
+        return apk;
+    }
+
+    private static DexBackedDexFile readClassesDex(File apk) throws IOException {
+        try (ZipInputStream in = new ZipInputStream(new FileInputStream(apk))) {
+            ZipEntry entry;
+            while ((entry = in.getNextEntry()) != null) {
+                if (!"classes.dex".equals(entry.getName())) continue;
+                byte[] bytes = readAll(in);
+                File tmp = File.createTempFile("terminal-fixture", ".dex");
+                try {
+                    try (FileOutputStream out = new FileOutputStream(tmp)) {
+                        out.write(bytes);
+                    }
+                    return DexFileFactory.loadDexFile(tmp, Opcodes.getDefault());
+                } finally {
+                    tmp.delete();
+                }
+            }
+        }
+        throw new IOException("no classes.dex");
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int n;
+        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+        return out.toByteArray();
+    }
+
+    private static ClassDef findClass(DexBackedDexFile dex, String type) {
+        for (ClassDef classDef : dex.getClasses()) {
+            if (type.equals(classDef.getType())) return classDef;
+        }
+        return null;
+    }
+
+    private static Method findMethod(ClassDef classDef, String name) {
+        for (Method method : classDef.getMethods()) {
+            if (name.equals(method.getName())) return method;
+        }
+        return null;
+    }
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteTree(child);
+        }
+        file.delete();
+    }
+}

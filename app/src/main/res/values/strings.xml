@@ -61,6 +61,21 @@
     <string name="redo">Redo</string>
     <string name="save">Save</string>
     <string name="edit">Edit</string>
+    <string name="reading_mode_paged">Page by page</string>
+    <string name="reading_mode_comic">Continuous scroll</string>
+    <string name="reading_mode_switched_comic">Continuous scroll</string>
+    <string name="reading_mode_switched_paged">Page by page</string>
+    <string name="svg_export_title">Export SVG</string>
+    <string name="svg_export_png_512">PNG · 512 px</string>
+    <string name="svg_export_png_1024">PNG · 1024 px</string>
+    <string name="svg_export_png_2048">PNG · 2048 px</string>
+    <string name="svg_export_vector">Vector drawable XML</string>
+    <string name="svg_export_saved">Saved %1$s</string>
+    <string name="svg_export_saved_warn">Saved %1$s (%2$d conversion warnings)</string>
+    <string name="svg_export_failed">Export failed: %1$s</string>
+    <string name="svg_export_no_shapes">No shapes could be converted: %1$s</string>
+    <string name="svg_render_failed">Could not render the SVG</string>
+    <string name="svg_write_failed">Could not write the PNG</string>
     <string name="file_options">File Options</string>
     <string name="public_xml">(optional) Select resource ids XML file (public.xml)</string>
     <string name="clean_meta">Cleans META-INF directory along with signature block</string>
@@ -118,6 +133,23 @@
     <string name="extracting_to_folder">Extracting to %1$s</string>
     <string name="password">Password</string>
     <string name="wrong_unzip_password">Wrong password</string>
+    <string name="archive_saved_passwords">Saved passwords</string>
+    <string name="archive_password_remember">Remember this password for %1$s</string>
+    <string name="archive_passwords_empty">No saved archive passwords yet.</string>
+    <string name="archive_password_add">Add password</string>
+    <string name="archive_password_name">Name</string>
+    <string name="archive_password_note">Note (optional)</string>
+    <string name="archive_password_save">Save</string>
+    <string name="archive_password_saved">Password saved</string>
+    <string name="archive_password_delete">Delete</string>
+    <string name="archive_password_delete_title">Delete saved password?</string>
+    <string name="archive_password_deleted">Password deleted</string>
+    <string name="archive_password_copy">Copy</string>
+    <string name="archive_password_copied">Password copied</string>
+    <string name="archive_password_saved_entry">Saved password</string>
+    <string name="archive_password_name_required">Enter a name</string>
+    <string name="archive_password_password_required">Enter a password</string>
+    <string name="archive_passwords_unavailable">Saved passwords are unavailable. The encrypted vault could not be opened.</string>
     <string name="archive_format">Archive format</string>
     <string name="back">Back</string>
     <string name="forward">Forward</string>
@@ -604,6 +636,9 @@
     <string name="kres">1000+ results found so far. Are you sure you wish to continue?</string>
     <string name="cont">Continue</string>
     <string name="generating_flowchart">Generating flowchart…</string>
+    <string name="export_flowchart_image">Export flowchart image</string>
+    <string name="flowchart_not_ready">The graph is still rendering. Try again in a moment.</string>
+    <string name="flowchart_export_failed">Could not export the flowchart: %1$s</string>
     <string name="generating">Generating…</string>
 
     <!--
@@ -853,6 +888,7 @@ Layout Inspector
     <string name="rep_curr">Replace in current results</string>
     <string name="clear_search_results">Clear search results</string>
     <string name="minimize">Minimize</string>
+    <string name="picture_in_picture">Picture in picture</string>
     <string name="minimized_processes">Minimized Processes</string>
     <string name="minimized_close_all">Close all</string>
     <string name="installed_successfully">%1$s installed successfully</string>
@@ -1565,6 +1601,25 @@ Strings are sent to the external service you configured.</string>
     <string name="sig_invalid_password">Invalid password</string>
     <string name="sig_enter_password_first">Enter password first to enable biometrics</string>
     <string name="sig_no_password">No password entered</string>
+    <string name="signing_profile_hint">Saved signing profile</string>
+    <string name="signing_profiles_manage">Manage</string>
+    <string name="signing_profile_save">Save current key as profile</string>
+    <string name="signing_profile_name">Profile name</string>
+    <string name="signing_profile_saved">Signing profile saved</string>
+    <string name="signing_profile_save_failed">Could not save profile: %1$s</string>
+    <string name="signing_profile_deleted">Signing profile deleted</string>
+    <string name="signing_profile_delete_failed">Could not delete profile: %1$s</string>
+    <string name="signing_profile_missing_key">Key file no longer exists: %1$s</string>
+    <string name="signing_profiles_title">Signing profiles</string>
+    <string name="signing_profiles_empty">No saved signing profiles</string>
+    <string name="signing_profiles_unavailable">Signing profiles unavailable: %1$s</string>
+    <string name="signing_profile_use">Use</string>
+    <string name="signing_profile_delete">Delete</string>
+    <string name="key_alias_hint">Keystore alias (optional)</string>
+    <string name="key_alias_empty">Keystore has no private-key entries</string>
+    <string name="key_alias_unreadable">Could not read aliases: %1$s</string>
+    <string name="signing_profile_key_missing">Choose an existing key file first</string>
+    <string name="signing_profile_not_saved">Profile is not saved yet</string>
     <string name="sig_auth_error">Authentication error: %1$s</string>
     <string name="sig_auth_ok">Authentication succeeded!</string>
     <string name="sig_auth_failed">Authentication failed</string>
@@ -2170,6 +2225,22 @@ Run Tools Hub → Jiagu Dumper first: launch the protected app, let it unpack, a
 Dump: %2$s
 
 The stub application is replaced with the real one found in the dump and all injected hook calls are removed. The result must be signed before install.</string>
+    <string name="log_inject_title">Log injection</string>
+    <string name="log_inject_scanning">Scanning %1$s for injectable methods\u2026</string>
+    <string name="log_inject_summary">%1$d classes and %2$d methods across %3$d DEX files can receive entry logging.
+
+Each method gets two constants and one call: tag MP/ClassName, message -&gt;method(params), then android.util.Log.d. The helper class is bundled into the APK, so the result has no runtime dependency on MP Manager.</string>
+    <string name="log_inject_nothing">No methods matched the current filters. Enable library or synthetic methods, or pick another APK.</string>
+    <string name="log_inject_constructors">Log constructors</string>
+    <string name="log_inject_static_init">Log static initializers</string>
+    <string name="log_inject_skip_libraries">Skip platform and library packages</string>
+    <string name="log_inject_synthetic">Include synthetic and bridge methods</string>
+    <string name="log_inject_run">Inject</string>
+    <string name="log_inject_docs">Details</string>
+    <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>
+    <string name="log_inject_running">Injecting logs into %1$s\u2026</string>
+    <string name="log_inject_done">%1$s: %2$d methods in %3$d classes. Run the app and filter logcat by MP/.</string>
+    <string name="log_inject_unsigned">Output is unsigned (patching invalidates the original signature) — sign it before installing.</string>
     <string name="settings_editor_title">Settings Editor</string>
     <string name="global_settings">Global</string>
     <string name="secure_settings">Secure</string>
@@ -3438,4 +3509,33 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="editor_status_jump_invalid">Invalid line number</string>
     <string name="font_metrics_preview_fmt">Preview %1$dsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f  leading: %6$.1f</string>
     <string name="font_metrics_sfnt_fmt">%1$s · %2$d tables · %3$d UPM · hhea(%4$d / %5$d / gap %6$d)</string>
+    <string name="class_viewer">Class viewer</string>
+    <string name="class_file_loading">Reading class file…</string>
+    <string name="class_file_unreadable">Cannot read class file: %1$s</string>
+    <string name="class_menu_copy">Copy class info</string>
+    <string name="class_menu_share">Share class info</string>
+    <string name="hardening_title">Harden APK</string>
+    <string name="hardening_intro">Writes a tightened copy next to the original. The source APK is not modified. Unchecked rules are left as they are.</string>
+    <string name="hardening_rule_debuggable">Drop android:debuggable when it is true</string>
+    <string name="hardening_rule_test_only">Drop android:testOnly when it is true</string>
+    <string name="hardening_rule_allow_backup">Force android:allowBackup to false</string>
+    <string name="hardening_rule_cleartext">Force android:usesCleartextTraffic to false</string>
+    <string name="hardening_sign_after">Sign the hardened APK</string>
+    <string name="hardening_apply">Harden</string>
+    <string name="hardening_working">Hardening the APK…</string>
+    <string name="hardening_no_changes">Nothing to change with the selected rules</string>
+    <string name="hardening_done">Wrote %1$s (%2$d changes)</string>
+    <string name="nine_patch_title">Nine-patch regions</string>
+    <string name="nine_patch_edit_regions">Edit stretch regions</string>
+    <string name="nine_patch_edit_image">Crop / adjust image</string>
+    <string name="nine_patch_hint">Tap the image to add a stretch line; tap near a line to remove it.</string>
+    <string name="nine_patch_axis_x">X stretch</string>
+    <string name="nine_patch_axis_y">Y stretch</string>
+    <string name="nine_patch_summary">X divs: %1$d · Y divs: %2$d</string>
+    <string name="nine_patch_save">Save</string>
+    <string name="nine_patch_odd">Stretch regions need complete pairs; add or remove one more line.</string>
+    <string name="nine_patch_saved">Nine-patch regions saved</string>
+    <string name="nine_patch_no_chunk">This PNG has no nine-patch chunk. Only .9.png resources compiled with aapt can be edited here.</string>
+    <string name="nine_patch_open_failed">Could not read the PNG: %1$s</string>
+    <string name="nine_patch_write_failed">Could not write the PNG: %1$s</string>
 </resources>

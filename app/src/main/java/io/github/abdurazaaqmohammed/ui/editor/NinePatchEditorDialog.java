@@ -1,0 +1,365 @@
+package io.github.abdurazaaqmohammed.ui.editor;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
+import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
+
+/**
+ * Editor for the stretch regions of a compiled nine-patch PNG.
+ *
+ * <p>Shows the bitmap with the current x/y divs overlaid. Tap inside the image
+ * to add a div on the selected axis; long-press near a div to remove it. Divs
+ * define the stretchable bands: lines pair up in order, so a region needs an
+ * even number of divs - Save reports an incomplete pair instead of writing an
+ * invalid chunk.
+ *
+ * <p>Only the {@code npTc} chunk is changed. The padding colors and every other
+ * PNG chunk are preserved byte-for-byte. Loose .9.png files that were never
+ * compiled through {@code aapt} have no chunk and are rejected with a message.
+ */
+public final class NinePatchEditorDialog {
+
+    private NinePatchEditorDialog() {
+    }
+
+    /** Opens the editor for {@code pngFile}; {@code onSaved} runs after a successful write. */
+    public static void show(Activity activity, File pngFile, Runnable onSaved) {
+        if (activity == null || pngFile == null || activity.isFinishing()
+                || activity.isDestroyed()) return;
+        AppExecutors.io().execute(() -> {
+            final byte[] original;
+            final NinePatchChunk chunk;
+            final Bitmap bitmap;
+            try {
+                original = Files.readAllBytes(pngFile.toPath());
+                if (!NinePatchPng.isPng(original)) throw new IOException("Not a PNG");
+                chunk = NinePatchPng.chunkOf(original);
+                if (chunk == null) {
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            new MaterialAlertDialogBuilder(activity)
+                                    .setTitle(R.string.nine_patch_title)
+                                    .setMessage(R.string.nine_patch_no_chunk)
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show());
+                    return;
+                }
+                bitmap = BitmapFactory.decodeByteArray(original, 0, original.length);
+                if (bitmap == null) throw new IOException("Image could not be decoded");
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(activity, () ->
+                        Toast.makeText(activity, activity.getString(R.string.nine_patch_open_failed,
+                                e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                Toast.LENGTH_LONG).show());
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(activity, () ->
+                    showEditor(activity, pngFile, onSaved, original, chunk, bitmap));
+        });
+    }
+
+    private static void showEditor(Activity activity, File pngFile, Runnable onSaved,
+                                   byte[] original, NinePatchChunk chunk, Bitmap bitmap) {
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
+        int pad = dp(context, 16);
+
+        LinearLayout body = new LinearLayout(context);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(pad, dp(context, 8), pad, 0);
+
+        TextView hint = new TextView(context);
+        hint.setText(R.string.nine_patch_hint);
+        hint.setTextSize(13);
+        hint.setAlpha(0.7f);
+        body.addView(hint);
+
+        MaterialButtonToggleGroup axisGroup = new MaterialButtonToggleGroup(context);
+        axisGroup.setSingleSelection(true);
+        axisGroup.setSelectionRequired(true);
+        MaterialButton axisX = new MaterialButton(context, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        axisX.setText(R.string.nine_patch_axis_x);
+        axisX.setId(View.generateViewId());
+        MaterialButton axisY = new MaterialButton(context, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        axisY.setText(R.string.nine_patch_axis_y);
+        axisY.setId(View.generateViewId());
+        axisGroup.addView(axisX);
+        axisGroup.addView(axisY);
+        axisGroup.check(axisX.getId());
+        LinearLayout.LayoutParams axisParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        axisParams.topMargin = dp(context, 8);
+        body.addView(axisGroup, axisParams);
+
+        PreviewView preview = new PreviewView(context, bitmap, chunk);
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 280));
+        previewParams.topMargin = dp(context, 8);
+        body.addView(preview, previewParams);
+
+        TextView summary = new TextView(context);
+        summary.setTextSize(13);
+        summary.setPadding(0, dp(context, 6), 0, 0);
+        body.addView(summary);
+        Runnable updateSummary = () -> summary.setText(context.getString(R.string.nine_patch_summary,
+                preview.xDivCount(), preview.yDivCount()));
+        preview.onChanged = updateSummary;
+        updateSummary.run();
+
+        axisGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            preview.setAxis(checkedId == axisX.getId() ? PreviewView.Axis.X : PreviewView.Axis.Y);
+        });
+
+        AlertDialog dialog = builder
+                .setTitle(R.string.nine_patch_title)
+                .setView(body)
+                .setPositiveButton(R.string.nine_patch_save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    int[][] axes = preview.divsForSave();
+                    if (axes == null) {
+                        Toast.makeText(activity, R.string.nine_patch_odd, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    v.setEnabled(false);
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            NinePatchChunk updated = chunk
+                                    .withXDivs(axes[0])
+                                    .withYDivs(axes[1]);
+                            writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
+                        } catch (Exception e) {
+                            AppExecutors.runOnUiIfAlive(activity, () -> {
+                                v.setEnabled(true);
+                                Toast.makeText(activity, activity.getString(R.string.nine_patch_write_failed,
+                                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                        Toast.LENGTH_LONG).show();
+                            });
+                            return;
+                        }
+                        AppExecutors.runOnUiIfAlive(activity, () -> {
+                            dialog.dismiss();
+                            Toast.makeText(activity, R.string.nine_patch_saved, Toast.LENGTH_SHORT).show();
+                            if (onSaved != null) onSaved.run();
+                        });
+                    });
+                }));
+        dialog.setOnDismissListener(d -> bitmap.recycle());
+        dialog.show();
+    }
+
+    private static void writeAtomic(File target, byte[] data) throws IOException {
+        File parent = target.getAbsoluteFile().getParentFile();
+        File temp = Files.createTempFile(parent.toPath(), target.getName() + ".", ".tmp").toFile();
+        boolean moved = false;
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(data);
+                out.getFD().sync();
+            }
+            if (!temp.renameTo(target)) {
+                throw new IOException("Could not replace " + target.getName());
+            }
+            moved = true;
+        } finally {
+            if (!moved) {
+                try {
+                    Files.deleteIfExists(temp.toPath());
+                } catch (IOException ignored) {
+                    // Best-effort cleanup; the target was never touched.
+                }
+            }
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /**
+     * Bitmap plus div overlay. Divs are kept sorted so the same chunk on disk
+     * always loads into the same order, and the overlay does not flicker while
+     * lines are added.
+     */
+    private static final class PreviewView extends View {
+
+        enum Axis { X, Y }
+
+        private static final int COLOR_X = 0xFFE53935;
+        private static final int COLOR_Y = 0xFF1E88E5;
+
+        private final Bitmap bitmap;
+        private final List<Integer> xDivs = new ArrayList<>();
+        private final List<Integer> yDivs = new ArrayList<>();
+        private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bandPaint = new Paint();
+        private final int touchSlop;
+        private Axis axis = Axis.X;
+        Runnable onChanged;
+
+        PreviewView(Context context, Bitmap bitmap, NinePatchChunk chunk) {
+            super(context);
+            this.bitmap = bitmap;
+            for (int value : chunk.xDivs()) xDivs.add(value);
+            for (int value : chunk.yDivs()) yDivs.add(value);
+            Collections.sort(xDivs);
+            Collections.sort(yDivs);
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 2f);
+            bandPaint.setStyle(Paint.Style.FILL);
+            touchSlop = (int) (context.getResources().getDisplayMetrics().density * 12);
+            setBackgroundColor(0xFF202124);
+        }
+
+        void setAxis(Axis axis) {
+            this.axis = axis;
+            invalidate();
+        }
+
+        int xDivCount() {
+            return xDivs.size();
+        }
+
+        int yDivCount() {
+            return yDivs.size();
+        }
+
+        /**
+         * Div arrays with consecutive duplicates collapsed (a file on disk may
+         * carry them, and a tap can land on an existing div's coordinate), or
+         * {@code null} when either axis has an unpaired line after collapsing.
+         */
+        int[][] divsForSave() {
+            int[] x = dedupeSorted(xDivs);
+            int[] y = dedupeSorted(yDivs);
+            if ((x.length & 1) != 0 || (y.length & 1) != 0) return null;
+            return new int[][]{x, y};
+        }
+
+        private static int[] dedupeSorted(List<Integer> values) {
+            int[] out = new int[values.size()];
+            int count = 0;
+            for (int value : values) {
+                if (count == 0 || out[count - 1] != value) out[count++] = value;
+            }
+            return count == out.length ? out : java.util.Arrays.copyOf(out, count);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float scale = Math.min(getWidth() / (float) bitmap.getWidth(),
+                    getHeight() / (float) bitmap.getHeight());
+            float dx = (getWidth() - bitmap.getWidth() * scale) / 2f;
+            float dy = (getHeight() - bitmap.getHeight() * scale) / 2f;
+            canvas.save();
+            canvas.translate(dx, dy);
+            canvas.scale(scale, scale);
+            canvas.drawBitmap(bitmap, 0, 0, bitmapPaint);
+            drawBands(canvas, xDivs, true);
+            drawBands(canvas, yDivs, false);
+            drawLines(canvas, xDivs, true);
+            drawLines(canvas, yDivs, false);
+            canvas.restore();
+        }
+
+        private void drawBands(Canvas canvas, List<Integer> divs, boolean vertical) {
+            bandPaint.setColor(vertical ? 0x33E53935 : 0x331E88E5);
+            for (int i = 0; i + 1 < divs.size(); i += 2) {
+                float start = divs.get(i);
+                float end = divs.get(i + 1);
+                if (vertical) canvas.drawRect(start, 0, end, bitmap.getHeight(), bandPaint);
+                else canvas.drawRect(0, start, bitmap.getWidth(), end, bandPaint);
+            }
+        }
+
+        private void drawLines(Canvas canvas, List<Integer> divs, boolean vertical) {
+            linePaint.setColor(vertical ? COLOR_X : COLOR_Y);
+            for (int value : divs) {
+                if (vertical) canvas.drawLine(value, 0, value, bitmap.getHeight(), linePaint);
+                else canvas.drawLine(0, value, bitmap.getWidth(), value, linePaint);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() != MotionEvent.ACTION_UP) return true;
+            float scale = Math.min(getWidth() / (float) bitmap.getWidth(),
+                    getHeight() / (float) bitmap.getHeight());
+            float dx = (getWidth() - bitmap.getWidth() * scale) / 2f;
+            float dy = (getHeight() - bitmap.getHeight() * scale) / 2f;
+            float imageX = (event.getX() - dx) / scale;
+            float imageY = (event.getY() - dy) / scale;
+            if (imageX < 0 || imageY < 0 || imageX >= bitmap.getWidth()
+                    || imageY >= bitmap.getHeight()) return true;
+
+            List<Integer> divs = axis == Axis.X ? xDivs : yDivs;
+            int limit = axis == Axis.X ? bitmap.getWidth() : bitmap.getHeight();
+            int coordinate = clamp(Math.round(axis == Axis.X ? imageX : imageY), 1, limit - 2);
+
+            int nearest = -1;
+            int nearestDistance = Integer.MAX_VALUE;
+            for (int i = 0; i < divs.size(); i++) {
+                int distance = Math.abs(divs.get(i) - coordinate);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = i;
+                }
+            }
+            if (nearest >= 0 && nearestDistance * scale <= touchSlop) {
+                divs.remove(nearest);
+            } else {
+                divs.add(coordinate);
+                Collections.sort(divs);
+            }
+            if (onChanged != null) onChanged.run();
+            invalidate();
+            return true;
+        }
+
+        private static int clamp(int value, int min, int max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        private static int[] toArray(List<Integer> values) {
+            int[] out = new int[values.size()];
+            for (int i = 0; i < out.length; i++) out[i] = values.get(i);
+            return out;
+        }
+    }
+}

@@ -21,13 +21,8 @@ public final class StructuredCodeFormatter {
 
     /** Creates an {@link AsyncFormatter} for the given TextMate scope, or {@code null} if unsupported. */
     public static AsyncFormatter forScope(String scope) {
-        if ("source.smali".equals(scope)) {
-            return new TransformFormatter(SmaliIndentFormatter::format);
-        }
-        if ("source.json".equals(scope)) {
-            return new TransformFormatter(StructuredCodeFormatter::formatJson);
-        }
-        return null;
+        UnaryOperator<String> transform = FormatterRegistry.forScope(scope);
+        return transform == null ? null : new TransformFormatter(transform);
     }
 
     /**

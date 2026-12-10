@@ -16,6 +16,8 @@
     <string name="tool_recycle_subtitle">Restore or remove deleted files</string>
     <string name="tool_ftp_subtitle">Share files over your local network</string>
     <string name="tool_network_subtitle">FTP, WebDAV and SMB connections</string>
+    <string name="archive_passwords_tool_title">Archive passwords</string>
+    <string name="archive_passwords_tool_subtitle">Saved passwords for encrypted archives</string>
     <string name="tool_layout_subtitle">Inspect the app and layout on screen</string>
     <string name="tool_color_subtitle">Pick colors from any screen</string>
     <string name="screen_ocr_title">Copy text on screen</string>

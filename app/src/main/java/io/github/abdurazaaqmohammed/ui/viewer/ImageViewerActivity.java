@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
@@ -13,6 +14,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.util.Log;
 import android.util.LruCache;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,15 +51,23 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.editor.NinePatchEditorDialog;
+import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
 public class ImageViewerActivity extends BaseActivity {
+
+    private static final String PREFS_NAME = "image_viewer";
+    private static final String PREF_COMIC_MODE = "comic_mode";
 
     private RecyclerView pager;
     private TextView titleText, subtitleText, counterText;
     private CheckBox batchCheck;
     private ImagePagerAdapter pagerAdapter;
+    private PagerSnapHelper snapHelper;
+    private boolean comicMode;
 
     private List<String> imagePaths;
     private String stagedImagePath;
@@ -88,8 +98,9 @@ public class ImageViewerActivity extends BaseActivity {
                 if (attachedPager != null && pageProvider != null) {
                     RecyclerView.ViewHolder holder =
                             attachedPager.findViewHolderForAdapterPosition(pageProvider.getPage());
-                    if (holder != null && holder.itemView instanceof ZoomableImageView) {
-                        if (((ZoomableImageView) holder.itemView).getCurrentScale() > 1.01f) return false;
+                    if (holder instanceof ImagePagerAdapter.ViewHolder) {
+                        ZoomableImageView image = ((ImagePagerAdapter.ViewHolder) holder).imageView;
+                        if (image != null && image.getCurrentScale() > 1.01f) return false;
                     }
                 }
             } catch (Exception ignored) {
@@ -200,7 +211,7 @@ public class ImageViewerActivity extends BaseActivity {
             if (!isChecked) checkedPositions.clear();
         });
 
-        PagerSnapHelper snapHelper = new PagerSnapHelper();
+        snapHelper = new PagerSnapHelper();
         snapHelper.attachToRecyclerView(pager);
 
         ZoomPagerLayoutManager pagerLayout = new ZoomPagerLayoutManager(this);
@@ -212,22 +223,68 @@ public class ImageViewerActivity extends BaseActivity {
         pagerPage = currentIndex;
         findViewById(R.id.btnEdit).setOnClickListener(v -> showEditMenu(currentIndex));
 
+        findViewById(R.id.btnReadingMode).setOnClickListener(v -> {
+            applyReadingMode(!comicMode);
+            showError(getString(comicMode
+                    ? R.string.reading_mode_switched_comic
+                    : R.string.reading_mode_switched_paged));
+        });
+
         pager.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 pagerPage = getCurrentPage();
+                if (comicMode && pagerPage >= 0 && pagerPage != currentIndex) {
+                    updateForPosition(pagerPage);
+                }
             }
 
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    updateForPosition(getCurrentPage());
+                    int page = getCurrentPage();
+                    if (page >= 0) updateForPosition(page);
                 }
             }
         });
 
         updateForPosition(currentIndex);
+        applyReadingMode(getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(PREF_COMIC_MODE, false));
         loadImagePathsAsync(new File(startPath));
+    }
+
+    /**
+     * Switches between the horizontal pager and continuous vertical scrolling.
+     * The current page is kept on screen across the switch.
+     */
+    private void applyReadingMode(boolean comic) {
+        int page = getCurrentPage();
+        if (page >= 0) currentIndex = page;
+        comicMode = comic;
+        if (comic) {
+            if (snapHelper != null) snapHelper.attachToRecyclerView(null);
+            pager.setLayoutManager(new LinearLayoutManager(this, RecyclerView.VERTICAL, false));
+        } else {
+            ZoomPagerLayoutManager layout = new ZoomPagerLayoutManager(this);
+            layout.bind(pager, () -> pagerPage);
+            pager.setLayoutManager(layout);
+            if (snapHelper != null) snapHelper.attachToRecyclerView(pager);
+        }
+        pagerAdapter.setComicMode(comic);
+        pagerAdapter.notifyDataSetChanged();
+        pager.scrollToPosition(currentIndex);
+        pagerPage = currentIndex;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putBoolean(PREF_COMIC_MODE, comic).apply();
+        View btn = findViewById(R.id.btnReadingMode);
+        if (btn != null) {
+            btn.setSelected(comic);
+            btn.setAlpha(comic ? 1f : 0.55f);
+            btn.setContentDescription(getString(comic
+                    ? R.string.reading_mode_comic
+                    : R.string.reading_mode_paged));
+        }
     }
 
     private void loadImagePathsAsync(File startFile) {
@@ -266,6 +323,17 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        int page = comicMode ? getCurrentPage() : -1;
+        super.onConfigurationChanged(newConfig);
+        if (comicMode && page >= 0 && pagerAdapter != null) {
+            // Row heights are derived from the viewport. After the rotation the
+            // rows have different heights, so pin the page that was on screen.
+            pager.post(() -> pager.scrollToPosition(page));
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (isFinishing() && stagedImagePath != null) {
             final File stagedFile = new File(stagedImagePath);
@@ -288,7 +356,16 @@ public class ImageViewerActivity extends BaseActivity {
         if (lm == null) return currentIndex;
         int first = lm.findFirstVisibleItemPosition();
         int last = lm.findLastVisibleItemPosition();
+        if (first == RecyclerView.NO_POSITION) return currentIndex;
         if (first == last) return first;
+        if (lm.getOrientation() == LinearLayoutManager.VERTICAL) {
+            int mid = pager.getHeight() / 2;
+            for (int i = first; i <= last; i++) {
+                View view = lm.findViewByPosition(i);
+                if (view != null && view.getTop() <= mid && view.getBottom() > mid) return i;
+            }
+            return first;
+        }
         View firstView = lm.findViewByPosition(first);
         View lastView = lm.findViewByPosition(last);
         if (firstView == null || lastView == null) return currentIndex;
@@ -485,13 +562,116 @@ public class ImageViewerActivity extends BaseActivity {
     private void showEditMenu(int pos) {
         if (pos < 0 || pos >= imagePaths.size()) return;
         String path = imagePaths.get(pos);
+        if (SvgRenderer.isSvgName(path)) {
+            showSvgExportDialog(path);
+            return;
+        }
         boolean jpeg = isJpegFile(path);
         if (!jpeg && !isPngFile(path)) {
             showError("Only JPEG and PNG supported");
             return;
         }
+        if (!jpeg && isPngFile(path)) {
+            AppExecutors.io().execute(() -> {
+                boolean compiled;
+                try {
+                    byte[] bytes = java.nio.file.Files.readAllBytes(new File(path).toPath());
+                    compiled = NinePatchPng.isNinePatch(bytes);
+                } catch (Exception e) {
+                    Log.w("NinePatch", "chunk check failed for " + path, e);
+                    compiled = false;
+                }
+                boolean hasNinePatch = compiled;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (hasNinePatch) showNinePatchChooser(path);
+                    else openImageEditor(path);
+                });
+            });
+            return;
+        }
+        openImageEditor(path);
+    }
+
+    private void openImageEditor(String path) {
         ImageEditActivity.sessionPath = path;
         startActivityForResult(new Intent(this, ImageEditActivity.class), REQ_EDIT_IMAGE);
+    }
+
+    private void showNinePatchChooser(String path) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.nine_patch_title)
+                .setItems(new CharSequence[]{
+                        getString(R.string.nine_patch_edit_regions),
+                        getString(R.string.nine_patch_edit_image)
+                }, (dialog, which) -> {
+                    if (which == 0) {
+                        NinePatchEditorDialog.show(this, new File(path), this::refreshCurrentImage);
+                    } else {
+                        openImageEditor(path);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static final int[] SVG_PNG_SIZES = {512, 1024, 2048};
+
+    private void showSvgExportDialog(String path) {
+        String[] items = {
+                getString(R.string.svg_export_png_512),
+                getString(R.string.svg_export_png_1024),
+                getString(R.string.svg_export_png_2048),
+                getString(R.string.svg_export_vector)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.svg_export_title)
+                .setItems(items, (dialog, which) -> {
+                    if (which == items.length - 1) exportSvgVector(path);
+                    else exportSvgPng(path, SVG_PNG_SIZES[which]);
+                })
+                .show();
+    }
+
+    private void exportSvgPng(String path, int size) {
+        AppExecutors.io().execute(() -> {
+            String message;
+            try (FileInputStream in = new FileInputStream(path)) {
+                Bitmap bitmap = SvgRenderer.decodeStream(in, size, size, false);
+                if (bitmap == null) throw new IOException(getString(R.string.svg_render_failed));
+                File target = SvgVectorConverter.uniqueSibling(new File(path), ".png");
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+                        throw new IOException(getString(R.string.svg_write_failed));
+                } finally {
+                    bitmap.recycle();
+                }
+                message = getString(R.string.svg_export_saved, target.getName());
+            } catch (Exception e) {
+                message = getString(R.string.svg_export_failed, String.valueOf(e.getMessage()));
+            }
+            String finalMessage = message;
+            AppExecutors.runOnUiIfAlive(this, () -> showError(finalMessage));
+        });
+    }
+
+    private void exportSvgVector(String path) {
+        AppExecutors.io().execute(() -> {
+            String message;
+            try {
+                SvgVectorConverter.Result result = SvgVectorConverter.convertFile(new File(path));
+                if (!result.hasPaths())
+                    throw new IOException(getString(R.string.svg_export_no_shapes,
+                            result.warnings().isEmpty() ? "0" : result.warnings().get(0)));
+                File target = SvgVectorConverter.writeVectorBeside(new File(path), result);
+                message = result.warnings().isEmpty()
+                        ? getString(R.string.svg_export_saved, target.getName())
+                        : getString(R.string.svg_export_saved_warn, target.getName(), result.warnings().size());
+            } catch (Exception e) {
+                message = getString(R.string.svg_export_failed, String.valueOf(e.getMessage()));
+            }
+            String finalMessage = message;
+            AppExecutors.runOnUiIfAlive(this, () -> showError(finalMessage));
+        });
     }
 
     @Override
@@ -635,16 +815,22 @@ public class ImageViewerActivity extends BaseActivity {
     private static class ImagePagerAdapter extends RecyclerView.Adapter<ImagePagerAdapter.ViewHolder> {
         private final List<String> paths;
         private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(4);
+        private boolean comicMode;
 
-        ImagePagerAdapter(List<String> paths) { this.paths = paths; }
+        ImagePagerAdapter(List<String> paths) {
+            this.paths = paths;
+        }
+
+        void setComicMode(boolean comic) { comicMode = comic; }
 
         @NonNull @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            ComicRow row = new ComicRow(parent.getContext());
             ZoomableImageView imageView = new ZoomableImageView(parent.getContext());
-            imageView.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             imageView.setScaleType(ImageView.ScaleType.MATRIX);
-            return new ViewHolder(imageView);
+            row.addView(imageView, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return new ViewHolder(row, imageView);
         }
 
         @Override
@@ -660,6 +846,21 @@ public class ImageViewerActivity extends BaseActivity {
             } else {
                 holder.imageView.setImageResource(android.R.drawable.ic_menu_gallery);
             }
+            holder.row.setComicMode(comicMode);
+            holder.row.setImageSize(
+                    bitmap != null ? bitmap.getWidth() : 0,
+                    bitmap != null ? bitmap.getHeight() : 0);
+            int height = comicMode
+                    ? ViewGroup.LayoutParams.WRAP_CONTENT
+                    : ViewGroup.LayoutParams.MATCH_PARENT;
+            ViewGroup.LayoutParams lp = holder.itemView.getLayoutParams();
+            if (lp == null) {
+                lp = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height);
+            } else {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = height;
+            }
+            holder.itemView.setLayoutParams(lp);
             holder.imageView.resetZoom();
         }
 
@@ -708,8 +909,58 @@ public class ImageViewerActivity extends BaseActivity {
         @Override public int getItemCount() { return paths.size(); }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
+            final ComicRow row;
             final ZoomableImageView imageView;
-            ViewHolder(ZoomableImageView v) { super(v); imageView = v; }
+            ViewHolder(ComicRow row, ZoomableImageView imageView) {
+                super(row);
+                this.row = row;
+                this.imageView = imageView;
+            }
+        }
+
+        /**
+         * One row of the pager. In continuous mode the row measures itself from
+         * the real available width each layout pass, so a rotation or a split
+         * screen change cannot leave a stale pixel height behind.
+         */
+        static class ComicRow extends android.widget.FrameLayout {
+            private boolean comicMode;
+            private int imageWidth;
+            private int imageHeight;
+
+            ComicRow(Context context) {
+                super(context);
+            }
+
+            void setComicMode(boolean comic) {
+                if (comicMode != comic) {
+                    comicMode = comic;
+                    requestLayout();
+                }
+            }
+
+            void setImageSize(int width, int height) {
+                if (imageWidth != width || imageHeight != height) {
+                    imageWidth = width;
+                    imageHeight = height;
+                    requestLayout();
+                }
+            }
+
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                if (!comicMode) {
+                    super.onMeasure(widthSpec, heightSpec);
+                    return;
+                }
+                int width = MeasureSpec.getSize(widthSpec);
+                int viewportHeight = getParent() instanceof View
+                        ? ((View) getParent()).getHeight() : 0;
+                int height = ComicLayoutPlanner.rowHeight(
+                        imageWidth, imageHeight, width, viewportHeight);
+                super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            }
         }
     }
 }
