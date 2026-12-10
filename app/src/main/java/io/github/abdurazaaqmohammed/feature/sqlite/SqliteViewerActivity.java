@@ -913,24 +913,29 @@ public class SqliteViewerActivity extends BaseActivity {
     private void showDependencyProgress(String status, long bytes, long total) {
         if (isFinishing() || isDestroyed()) return;
         if (dependencyDialog == null) {
-            LinearLayout box = new LinearLayout(this);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+            Context dialogContext = builder.getContext();
+            LinearLayout box = new LinearLayout(dialogContext);
             box.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(24);
             box.setPadding(pad, dp(8), pad, 0);
-            dependencyLabel = new TextView(this);
+            dependencyLabel = new TextView(dialogContext);
             dependencyLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            AppFont.applyTo(dependencyLabel);
             box.addView(dependencyLabel, matchWrap());
-            dependencyBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            dependencyBar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
             dependencyBar.setIndeterminate(true);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             barParams.topMargin = dp(16);
             box.addView(dependencyBar, barParams);
-            dependencyDialog = new MaterialAlertDialogBuilder(this)
+            dependencyDialog = builder
                     .setTitle(R.string.sqlite_cipher_title)
                     .setView(box)
                     .setCancelable(false)
-                    .show();
+                    .create();
+            dependencyDialog.show();
+            DialogUtil.keepButtonsHorizontal(dependencyDialog);
         }
         if (dependencyLabel != null && status != null) dependencyLabel.setText(status);
         if (dependencyBar != null) {
