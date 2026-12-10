@@ -6,12 +6,12 @@ import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import java.io.File;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2ViewerActivity;
 import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueViewerActivity;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmViewerActivity;
@@ -131,11 +131,10 @@ public final class DatabaseOpen {
         if (!format.editable()) {
             body.append('\n').append(context.getString(R.string.database_read_only_format));
         }
-        new MaterialAlertDialogBuilder(context)
+        DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.database_inspector_title)
                 .setMessage(body.toString())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private static String formatSize(long bytes) {
@@ -150,10 +149,9 @@ public final class DatabaseOpen {
     }
 
     private static void showMessage(Context context, String message) {
-        new MaterialAlertDialogBuilder(context)
+        DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.database_inspector_title)
                 .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 }
