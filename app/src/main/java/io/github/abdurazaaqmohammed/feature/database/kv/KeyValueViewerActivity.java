@@ -52,6 +52,7 @@ import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Page;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -197,6 +198,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
         infoView.setAlpha(0.72f);
+        AppFont.applyTo(infoView);
         root.addView(infoView);
 
         readonlyView = new TextView(this);
@@ -205,6 +207,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         readonlyView.setText(R.string.database_read_only);
         readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
         readonlyView.setVisibility(View.GONE);
+        AppFont.applyTo(readonlyView);
         root.addView(readonlyView);
 
         MaterialCardView card = new MaterialCardView(this);
@@ -246,6 +249,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         emptyView.setTextColor(textColor);
         emptyView.setAlpha(0.7f);
+        AppFont.applyTo(emptyView);
         emptyView.setVisibility(View.GONE);
         frame.addView(emptyView);
 
@@ -320,11 +324,10 @@ public class KeyValueViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_kv_title)
                             .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                            .show();
+                            .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
                 });
             }
         });
@@ -404,12 +407,14 @@ public class KeyValueViewerActivity extends BaseActivity {
         TextView keyHeader = new TextView(this);
         keyHeader.setText(R.string.database_key);
         keyHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(keyHeader);
         keyHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         keyHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(keyHeader, new TableRow.LayoutParams(dp(220), wrap()));
         TextView valueHeader = new TextView(this);
         valueHeader.setText(R.string.database_value);
         valueHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(valueHeader);
         valueHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         valueHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(valueHeader, new TableRow.LayoutParams(dp(300), wrap()));
@@ -634,15 +639,17 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
         setBusy(true);
         final boolean backup = UiPrefs.genBackup(this);
-        ProgressBar dialogProgress = new ProgressBar(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        ProgressBar dialogProgress = new ProgressBar(builder.getContext());
         int pad = dp(24);
         dialogProgress.setPadding(pad, pad, pad, pad);
-        AlertDialog saving = new MaterialAlertDialogBuilder(this)
+        AlertDialog saving = builder
                 .setTitle(R.string.database_saving)
                 .setView(dialogProgress)
                 .setCancelable(false)
                 .create();
         saving.show();
+        DialogUtil.keepButtonsHorizontal(saving);
         KeyValueEditor active = editor;
         Engine engine = active.engine();
         dbExecutor.execute(() -> {
@@ -681,21 +688,19 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
-                            })
-                            .show();
+                            }));
                 } else {
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_kv_title)) : error)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
                 }
             });
         });
@@ -707,7 +712,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -715,8 +720,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     discardWorking();
                     finish();
                 })
-                .setNeutralButton(R.string.sqlite_keep_editing, null)
-                .show();
+                .setNeutralButton(R.string.sqlite_keep_editing, null));
     }
 
     private void closeAndFinish() {
@@ -756,11 +760,10 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_kv_title)
                 .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private static String text(EditText input) {
