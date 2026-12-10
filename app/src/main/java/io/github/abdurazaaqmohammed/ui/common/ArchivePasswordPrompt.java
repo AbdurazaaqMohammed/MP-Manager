@@ -113,9 +113,9 @@ public final class ArchivePasswordPrompt {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 final MaterialCheckBox remember;
                 if (saveLabel != null) {
-                    remember = new MaterialCheckBox(dialogContext);
-                    remember.setText(dialogContext.getString(R.string.archive_password_remember, saveLabel));
-                    remember.setChecked(false);
+                    remember = MpFields.checkBox(dialogContext,
+                            dialogContext.getString(R.string.archive_password_remember, saveLabel),
+                            false, null);
                     container.addView(remember, new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 } else {

@@ -6,12 +6,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -19,6 +19,10 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
@@ -45,7 +49,8 @@ public final class SigningProfilesDialog {
     public static void show(Activity activity, SigningKeyStore store, OnProfileChosen onChosen,
                             Runnable onClosed) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        Context context = BaseDialog.builder(activity).getContext();
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
 
         LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -60,7 +65,7 @@ public final class SigningProfilesDialog {
         body.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+        AlertDialog dialog = builder
                 .setTitle(R.string.signing_profiles_title)
                 .setView(body)
                 .setNegativeButton(android.R.string.ok, null)
@@ -70,6 +75,7 @@ public final class SigningProfilesDialog {
         dialog.setOnShowListener(d -> refresh[0].run());
         if (onClosed != null) dialog.setOnDismissListener(d -> onClosed.run());
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private static void reload(Activity activity, Context context, LinearLayout rows,
@@ -86,7 +92,9 @@ public final class SigningProfilesDialog {
         if (entries.isEmpty()) {
             TextView empty = new TextView(context);
             empty.setText(R.string.signing_profiles_empty);
-            empty.setAlpha(0.7f);
+            empty.setTextColor(MaterialColors.getColor(empty,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+            AppFont.applyTo(empty);
             rows.addView(empty);
             return;
         }
@@ -106,6 +114,7 @@ public final class SigningProfilesDialog {
         label.setText(entry.label);
         label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
         label.setTextSize(16);
+        AppFont.applyTo(label);
         row.addView(label);
 
         TextView meta = new TextView(context);
@@ -120,7 +129,9 @@ public final class SigningProfilesDialog {
             metaText.append(context.getString(R.string.signing_profile_not_saved));
         }
         meta.setText(metaText);
-        meta.setAlpha(0.7f);
+        meta.setTextColor(MaterialColors.getColor(meta,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(meta);
         row.addView(meta);
 
         LinearLayout actions = new LinearLayout(context);
@@ -135,9 +146,8 @@ public final class SigningProfilesDialog {
         use.setOnClickListener(v -> {
             File key = new File(SigningKeyStore.keyPathOf(entry));
             if (!key.isFile()) {
-                Toast.makeText(context,
-                        context.getString(R.string.signing_profile_missing_key, key.getPath()),
-                        Toast.LENGTH_LONG).show();
+                MpFeedback.show(activity,
+                        context.getString(R.string.signing_profile_missing_key, key.getPath()), null);
                 return;
             }
             onChosen.onChosen(entry);
@@ -149,7 +159,7 @@ public final class SigningProfilesDialog {
 
     private static void confirmDelete(Activity activity, Context context, SigningKeyStore store,
                                       Credential entry, Runnable refresh) {
-        new MaterialAlertDialogBuilder(context)
+        DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.signing_profile_delete)
                 .setMessage(entry.label)
                 .setPositiveButton(R.string.signing_profile_delete, (d, w) ->
@@ -163,31 +173,27 @@ public final class SigningProfilesDialog {
                             String message = error;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
                                 if (message == null) {
-                                    Toast.makeText(context, R.string.signing_profile_deleted, Toast.LENGTH_SHORT).show();
+                                    MpFeedback.show(activity,
+                                            activity.getString(R.string.signing_profile_deleted), null);
                                     refresh.run();
                                 } else {
-                                    Toast.makeText(context,
+                                    MpFeedback.show(activity,
                                             context.getString(R.string.signing_profile_delete_failed, message),
-                                            Toast.LENGTH_LONG).show();
+                                            null);
                                 }
                             });
                         }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static MaterialButton textButton(Context context, int text) {
-        MaterialButton button = new MaterialButton(context, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        button.setText(text);
-        button.setAllCaps(false);
-        return button;
+        return UiButtons.create(context, text, UiButtons.Variant.OUTLINED);
     }
 
     private static void unavailable(Activity activity, Exception error) {
         String message = error.getMessage() == null ? error.toString() : error.getMessage();
-        Toast.makeText(activity, activity.getString(R.string.signing_profiles_unavailable, message),
-                Toast.LENGTH_LONG).show();
+        MpFeedback.show(activity,
+                activity.getString(R.string.signing_profiles_unavailable, message), null);
     }
 
     private static int dp(Context context, int value) {
