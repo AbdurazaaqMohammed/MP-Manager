@@ -960,6 +960,85 @@ public class SigningMultiAliasInstrumentedTest {
                 prefs.getString("keyAlias", null));
     }
 
+    /**
+     * Empty-passphrase saved profile (§8.135 residue, §8.136): applying a
+     * profile with an empty stored passphrase plants path/alias and an empty
+     * password; against the non-debug multi-alias fixture the probe hits the
+     * empty-password early return, leaving the previously populated adapter,
+     * the cleared helper and the applied alias untouched. Phase 1 applies a
+     * correct profile (alias {@code alpha}) so there is populated state to
+     * observe; phase 3 types the correct passphrase into the field to prove
+     * the session's probe path is live.
+     */
+    @Test public void emptyPassphraseProfileRetainsAliasWithoutProbing()
+            throws Exception {
+        String validLabel = seedProfile("Multi Alias Alpha Valid", "alpha");
+        String emptyLabel = seedProfile("Multi Alias Empty Pass", "beta", "");
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+        assertNotNull("Alias layout present", aliasLayout);
+
+        // Baseline: correct profile populates the adapter, alpha kept.
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(aliasInput, "alpha", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        assertEquals("Helper cleared after baseline probe", null,
+                helperText(aliasLayout));
+
+        // Empty-passphrase profile: application plants beta + empty password;
+        // the early return must leave adapter/helper/alias as phase 1 left them.
+        applyProfileFromDropdown(profileActv, dialog, emptyLabel);
+        pollText(pathInput, fixturePath, 15_000);
+        pollText(passwordEt, "", 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        Thread.sleep(2_500);
+        assertEquals("Adapter untouched by empty-password early return",
+                new java.util.HashSet<>(java.util.Arrays.asList("alpha", "beta")),
+                new java.util.HashSet<>(adapterItems(aliasInput)));
+        assertEquals("Helper untouched by empty-password early return", null,
+                helperText(aliasLayout));
+        assertEquals("Applied alias retained, no probe clear", "beta",
+                textOf(aliasInput));
+        assertEquals("Applied alias retained in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        // Typing the correct passphrase proves the probe path is live in this
+        // session: it runs, lists both aliases, and keeps the valid beta.
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Alias kept after manual-password probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Helper still cleared after manual-password probe", null,
+                helperText(aliasLayout));
+    }
+
+    private List<String> adapterItems(AutoCompleteTextView aliasInput) {
+        AtomicReference<List<String>> found = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            if (aliasInput.getAdapter() == null) return;
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < aliasInput.getAdapter().getCount(); i++) {
+                names.add(String.valueOf(aliasInput.getAdapter().getItem(i)));
+            }
+            found.set(names);
+        });
+        return found.get() == null ? Collections.emptyList() : found.get();
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
