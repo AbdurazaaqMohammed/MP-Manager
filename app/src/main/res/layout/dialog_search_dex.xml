@@ -65,8 +65,8 @@
                     android:id="@+id/cb_use_exclude_list"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
+                    android:minWidth="48dp"
+                    android:minHeight="48dp"
                     android:padding="0dp" />
 
                 <TextView
@@ -115,7 +115,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:minHeight="40dp"
+            android:minHeight="48dp"
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:text="@string/search_subfolders" />
@@ -130,7 +130,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/match_case" />
@@ -140,7 +140,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/regex" />
@@ -156,7 +156,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/exactly_match" />
@@ -166,7 +166,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/hex"
