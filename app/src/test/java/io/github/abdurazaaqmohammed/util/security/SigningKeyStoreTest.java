@@ -98,6 +98,32 @@ public class SigningKeyStoreTest {
     }
 
     @Test
+    public void purgePassphrasesClearsSecretsButKeepsProfiles() throws Exception {
+        SigningKeyStore store = store();
+        Credential withPass = store.save("release", "/keys/app.jks", "app", "storepass");
+        Credential noPass = store.save("debug", "/keys/debug.keystore", "", "");
+
+        assertEquals(1, store.purgePassphrases());
+
+        List<Credential> all = store.saved();
+        assertEquals(2, all.size());
+        Credential purged = store.find("/keys/app.jks", "app");
+        assertNotNull(purged);
+        assertEquals(withPass.id, purged.id);
+        assertEquals("release", purged.label);
+        assertEquals("/keys/app.jks", SigningKeyStore.keyPathOf(purged));
+        assertEquals("app", SigningKeyStore.aliasOf(purged));
+        assertEquals("", SigningKeyStore.passphraseOf(purged));
+
+        Credential untouched = store.find("/keys/debug.keystore", "");
+        assertNotNull(untouched);
+        assertEquals(noPass.id, untouched.id);
+
+        // Idempotent: a second purge clears nothing more.
+        assertEquals(0, store.purgePassphrases());
+    }
+
+    @Test
     public void deletesProfile() throws Exception {
         SigningKeyStore store = store();
         Credential saved = store.save("release", "/keys/app.jks", "app", "pw");

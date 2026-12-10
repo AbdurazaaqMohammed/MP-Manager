@@ -178,6 +178,7 @@ public class SignatureKeyDialog {
             if (aliasInput != null) aliasInput.setText("", false);
             cbSavePassword.setChecked(false);
             cbBiometric.setChecked(false);
+            purgeVaultPassphrases(activity);
             updatePasswordUiForKeyAsync(activity, pickedPath[0], actv, passwordEt, cbBiometric);
             Extensions.showMessage(activity, R.string.signature_key_reset);
         });
@@ -613,11 +614,12 @@ public class SignatureKeyDialog {
         });
 
         view.findViewById(R.id.btn_reset_key).setOnClickListener(v -> {
-            prefs.edit().remove("keyPath").remove("keyPass").remove("useBiometrics").putBoolean("save_password", false).apply();
+            prefs.edit().remove("keyPath").remove("keyPass").remove("keyAlias").remove("useBiometrics").putBoolean("save_password", false).apply();
             actv.setText("", false);
             passwordEt.setText("");
             cbSavePassword.setChecked(false);
             cbBiometric.setChecked(false);
+            purgeVaultPassphrases(activity);
             updatePasswordUiForKeyAsync(activity, "", actv, passwordEt, cbBiometric);
             Extensions.showMessage(activity, R.string.signature_key_reset);
         });
@@ -890,6 +892,20 @@ public class SignatureKeyDialog {
         });
     }
 
+    /**
+     * Drops every vault-held signing passphrase (profiles themselves stay).
+     * Runs off the UI thread; vault failures are swallowed because Reset must
+     * still complete its preference cleanup (§8.71).
+     */
+    private static void purgeVaultPassphrases(AppCompatActivity activity) {
+        AppExecutors.io().execute(() -> {
+            try {
+                SigningKeyStore.open(activity).purgePassphrases();
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     /** Reads key entries from the chosen keystore and fills the alias dropdown. */
     private static void probeAliases(AppCompatActivity activity, AutoCompleteTextView pathActv,
                                      TextView passwordEt, AutoCompleteTextView aliasActv,
@@ -927,6 +943,15 @@ public class SignatureKeyDialog {
                 for (KeystoreInspector.KeyAlias alias : found) names.add(alias.alias);
                 aliasActv.setAdapter(new ArrayAdapter<>(activity,
                         android.R.layout.simple_dropdown_item_1line, names));
+                // A saved alias the probed keystore no longer contains is stale:
+                // clear the field and the global pref instead of letting the
+                // next signing run fail on an alias that does not exist (§8.71).
+                String currentAlias = text(aliasActv).trim();
+                if (!currentAlias.isEmpty() && !names.contains(currentAlias)) {
+                    aliasActv.setText("", false);
+                    PreferenceManager.getDefaultSharedPreferences(activity)
+                            .edit().remove("keyAlias").apply();
+                }
                 if (text(aliasActv).trim().isEmpty() && found.size() == 1) {
                     aliasActv.setText(found.get(0).alias, false);
                 }

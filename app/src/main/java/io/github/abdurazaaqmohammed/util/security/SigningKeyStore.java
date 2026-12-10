@@ -26,8 +26,11 @@ import java.util.Locale;
  *
  * <p>A profile is identified by key path plus alias, so saving the same key
  * again updates the stored passphrase and label instead of adding a duplicate.
- * Newest profiles come first and the list is capped, evicting the least
- * recently updated signing entry.
+ * Identity comparison trims and lower-cases both parts
+ * ({@link #normalize(String)}), so paths that differ only by letter case are
+ * the same profile even on a case-sensitive filesystem. Newest profiles come
+ * first and the list is capped at {@link #MAX_SAVED}, silently evicting the
+ * least recently updated signing entries beyond the cap.
  *
  * <p>The vault performs encryption, atomic writes and validation; this class
  * never touches the file format. All methods may throw {@link IOException}
@@ -109,6 +112,27 @@ public final class SigningKeyStore {
     /** Removes a profile by id; returns whether anything was removed. */
     public boolean delete(String id) throws IOException {
         return vault.remove(id);
+    }
+
+    /**
+     * Clears every stored passphrase while keeping profiles (labels, key
+     * paths, aliases) intact. Used by the signing dialog's Reset so resetting
+     * the active signing config also drops vault-held secrets (§8.71).
+     *
+     * @return how many profiles had a passphrase cleared
+     */
+    public int purgePassphrases() throws IOException {
+        int purged = 0;
+        for (Credential entry : saved()) {
+            if (passphraseOf(entry).isEmpty()) continue;
+            Credential cleared = new Credential(Credential.KIND_SIGNING, entry.label,
+                    aliasOf(entry), "", entry.note);
+            cleared.target = keyPathOf(entry);
+            cleared.id = entry.id;
+            vault.put(cleared);
+            purged++;
+        }
+        return purged;
     }
 
     /** Key file path of a profile; never {@code null}. */
