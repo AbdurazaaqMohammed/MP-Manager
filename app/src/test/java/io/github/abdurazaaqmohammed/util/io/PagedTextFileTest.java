@@ -248,6 +248,43 @@ public class PagedTextFileTest {
         assertEquals("payload\n", b.readPage(0));
     }
 
+    @Test
+    public void savePreservesPosixModeOfReplacedFile() throws IOException {
+        File source = write("mode-src.txt", "new content\n");
+        File target = write("mode-target.txt", "old\n");
+        java.util.Set<java.nio.file.attribute.PosixFilePermission> mode =
+                java.nio.file.attribute.PosixFilePermissions.fromString("rw-------");
+        try {
+            java.nio.file.Files.setPosixFilePermissions(target.toPath(), mode);
+        } catch (Exception e) {
+            // Non-POSIX host filesystem (e.g. Windows): identity copy is
+            // best-effort there; the device suite pins the behavior (§8.120).
+            return;
+        }
+        PagedTextFile paged = PagedTextFile.create(source, sessionDir("m"), PAGE);
+        paged.saveTo(target);
+        assertEquals("new content\n", new String(bytes(target), StandardCharsets.UTF_8));
+        assertEquals(mode,
+                java.nio.file.Files.getPosixFilePermissions(target.toPath()));
+    }
+
+    @Test
+    public void saveThroughSymlinkPreservesLinkAndDestination() throws IOException {
+        File real = write("real-target.txt", "old real\n");
+        File link = new File(root, "link-target.txt");
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), real.toPath());
+        } catch (Exception e) {
+            // Symlink creation unavailable/unprivileged on this host.
+            return;
+        }
+        File source = write("link-src.txt", "new real\n");
+        PagedTextFile paged = PagedTextFile.create(source, sessionDir("l"), PAGE);
+        paged.saveTo(link);
+        assertTrue("link preserved", java.nio.file.Files.isSymbolicLink(link.toPath()));
+        assertEquals("new real\n", new String(bytes(real), StandardCharsets.UTF_8));
+    }
+
     private File write(String name, String content) throws IOException {
         File file = new File(root, name);
         try (FileOutputStream out = new FileOutputStream(file)) {

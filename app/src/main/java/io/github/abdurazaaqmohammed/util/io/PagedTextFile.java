@@ -328,12 +328,17 @@ public final class PagedTextFile {
      * file with a backup so a failed write leaves the original intact.
      */
     public void saveTo(File target) throws IOException {
-        File parent = target.getParentFile();
+        // Write through a symlink to its destination (§8.120): replacing the
+        // link itself would silently turn the user's symlink into a regular
+        // file and orphan the real file. The temp file also lives beside the
+        // *effective* target so the final rename stays on one filesystem.
+        File effective = resolveEffectiveTarget(target);
+        File parent = effective.getParentFile();
         if (parent == null) parent = new File(".");
         if (!parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
             throw new IOException("Cannot create " + parent);
         }
-        File temp = new File(parent, target.getName() + ".paged-" + System.nanoTime() + ".tmp");
+        File temp = new File(parent, effective.getName() + ".paged-" + System.nanoTime() + ".tmp");
         try {
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(temp), 64 * 1024)) {
                 if (bom) out.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
@@ -349,8 +354,8 @@ public final class PagedTextFile {
                 }
                 out.flush();
             }
-            replaceWithBackup(temp, target);
-            if (target.getAbsolutePath().equals(sourcePath)) {
+            replaceWithBackup(temp, effective);
+            if (effective.getAbsolutePath().equals(sourcePath)) {
                 sourceSize = target.length();
                 sourceModified = target.lastModified();
                 try {
@@ -469,6 +474,24 @@ public final class PagedTextFile {
         }
     }
 
+    /**
+     * The file a save should actually replace: {@code target} itself, or —
+     * when it is a symlink — the (normalized, absolute) destination it
+     * points at, so the link and its identity survive the save (§8.120).
+     * A broken symlink resolves to its would-be destination, which the
+     * save then creates (the link becomes valid instead of being replaced).
+     */
+    static File resolveEffectiveTarget(File target) throws IOException {
+        java.nio.file.Path path = target.toPath();
+        if (!java.nio.file.Files.isSymbolicLink(path)) return target;
+        java.nio.file.Path link = java.nio.file.Files.readSymbolicLink(path);
+        java.nio.file.Path resolved = link.isAbsolute() ? link
+                : path.getParent().resolve(link);
+        java.nio.file.Path normalized = resolved.normalize();
+        return normalized.isAbsolute() ? normalized.toFile()
+                : normalized.toAbsolutePath().toFile();
+    }
+
     private static void replaceWithBackup(File temp, File target) throws IOException {
         File backup = null;
         if (target.isFile()) {
@@ -485,9 +508,41 @@ public final class PagedTextFile {
             }
             throw new IOException("Cannot replace " + target);
         }
+        // The replacement was created with default permissions; restore the
+        // original file's mode (and owner/group where the filesystem
+        // supports it) from the backup inode before discarding it (§8.120).
+        if (backup != null) copyIdentity(backup, target);
         if (backup != null && !backup.delete()) {
             //noinspection ResultOfMethodCallIgnored
             backup.deleteOnExit();
+        }
+    }
+
+    /** Best-effort POSIX identity copy; filesystems without POSIX views skip. */
+    private static void copyIdentity(File from, File to) {
+        try {
+            java.nio.file.attribute.PosixFileAttributeView fromView =
+                    java.nio.file.Files.getFileAttributeView(from.toPath(),
+                            java.nio.file.attribute.PosixFileAttributeView.class);
+            java.nio.file.attribute.PosixFileAttributeView toView =
+                    java.nio.file.Files.getFileAttributeView(to.toPath(),
+                            java.nio.file.attribute.PosixFileAttributeView.class);
+            if (fromView == null || toView == null) return;
+            java.nio.file.attribute.PosixFileAttributes attrs = fromView.readAttributes();
+            try {
+                toView.setPermissions(attrs.permissions());
+            } catch (Exception ignored) {
+            }
+            try {
+                toView.setOwner(attrs.owner());
+            } catch (Exception ignored) {
+            }
+            try {
+                toView.setGroup(attrs.group());
+            } catch (Exception ignored) {
+            }
+        } catch (Exception ignored) {
+            // Non-POSIX filesystem (e.g. Windows hosts): identity is best-effort.
         }
     }
 
