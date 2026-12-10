@@ -1535,24 +1535,24 @@ public class SqliteViewerActivity extends BaseActivity {
     private void showBlobDialog(RowKeyRef reference, SqliteEditor.Column column,
                                 @Nullable byte[] bytes) {
         int length = bytes == null ? 0 : bytes.length;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
         if (length > MAX_BLOB_EDIT) {
-            new MaterialAlertDialogBuilder(this)
+            DialogUtil.showHorizontal(builder
                     .setTitle(getString(R.string.sqlite_edit_cell, column.name))
                     .setMessage(getString(R.string.sqlite_blob_too_large,
                             SqliteSqlUtils.formatBytes(length),
                             SqliteSqlUtils.formatBytes(MAX_BLOB_EDIT)))
                     .setPositiveButton(R.string.sqlite_type_null,
                             (d, w) -> applyCell(reference, column, null))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
             return;
         }
 
-        TextInputLayout layout = new TextInputLayout(this);
-        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        layout.setHint(getString(R.string.sqlite_blob_hint,
-                SqliteSqlUtils.formatBytes(length)));
-        TextInputEditText input = new TextInputEditText(this);
+        TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                getString(R.string.sqlite_blob_hint,
+                        SqliteSqlUtils.formatBytes(length)), null, true);
+        TextInputEditText input = (TextInputEditText) layout.getEditText();
         input.setTypeface(Typeface.MONOSPACE);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setMinLines(4);
@@ -1560,12 +1560,11 @@ public class SqliteViewerActivity extends BaseActivity {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (length > 0) input.setText(SqliteSqlUtils.hex(bytes));
-        layout.addView(input);
         layout.setHelperText(getString(R.string.sqlite_blob_bytes, length));
         int pad = dp(20);
         layout.setPadding(pad, dp(8), pad, 0);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(getString(R.string.sqlite_edit_cell, column.name))
                 .setView(layout)
                 .setPositiveButton(R.string.save, null)
@@ -1585,6 +1584,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     applyCell(reference, column, parsed);
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     // ------------------------------------------------------------------ tools
