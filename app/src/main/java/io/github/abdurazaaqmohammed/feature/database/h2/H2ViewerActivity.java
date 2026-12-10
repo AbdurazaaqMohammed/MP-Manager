@@ -53,6 +53,9 @@ import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.SqlResult;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Table;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -350,11 +353,10 @@ public class H2ViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_h2_title)
                             .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                            .show();
+                            .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
                 });
             }
         });
@@ -548,24 +550,25 @@ public class H2ViewerActivity extends BaseActivity {
         boolean insert = existing == null;
         Object[] key = insert ? null : page.keys.get(rowIndex);
 
-        LinearLayout body = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(body);
         List<TextInputEditText> inputs = new ArrayList<>();
         List<Column> editableColumns = new ArrayList<>();
         for (Column column : table.columns) {
             boolean skip = !insert && column.primaryKey;
-            TextInputLayout layout = new TextInputLayout(this);
-            layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-            layout.setHint(column.name + " · " + column.type);
+            TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                    column.name + " · " + column.type, null, true);
             if (!column.nullable || column.primaryKey) {
                 layout.setHelperText(column.primaryKey ? getString(R.string.database_primary_key)
                         : getString(R.string.database_required));
             }
-            TextInputEditText input = new TextInputEditText(this);
+            TextInputEditText input = (TextInputEditText) layout.getEditText();
             input.setSingleLine(false);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
             if (!insert) {
@@ -575,7 +578,6 @@ public class H2ViewerActivity extends BaseActivity {
             } else if (column.defaultValue != null) {
                 layout.setHelperText(getString(R.string.database_default, column.defaultValue));
             }
-            layout.addView(input);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
             lp.bottomMargin = dp(8);
             body.addView(layout, lp);
@@ -583,8 +585,7 @@ public class H2ViewerActivity extends BaseActivity {
             editableColumns.add(column);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(insert ? R.string.sqlite_add_row : R.string.database_edit_row)
+        builder.setTitle(insert ? R.string.sqlite_add_row : R.string.database_edit_row)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, null);
@@ -607,6 +608,7 @@ public class H2ViewerActivity extends BaseActivity {
                     else updateRow(key, values);
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private void insertRow(Map<String, Object> values) {
