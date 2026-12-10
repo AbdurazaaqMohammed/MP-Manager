@@ -183,10 +183,10 @@ public final class NinePatchChunk {
     }
 
     /**
-     * Replaces the x divs. Values are sorted and de-duplicated; an odd count is
-     * rejected because a region needs both edges.
+     * Replaces the x divs. Values are sorted; duplicate values and an odd count
+     * are rejected because a region needs both edges.
      *
-     * @throws IllegalArgumentException when a value is negative or the count is odd
+     * @throws IllegalArgumentException when a value is negative, duplicated, or the count is odd
      */
     public NinePatchChunk withXDivs(int[] divs) {
         return new NinePatchChunk(wasDeserialized, modernLayout,

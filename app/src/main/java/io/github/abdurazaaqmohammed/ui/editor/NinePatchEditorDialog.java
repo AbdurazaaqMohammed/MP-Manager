@@ -29,6 +29,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
@@ -54,29 +55,39 @@ public final class NinePatchEditorDialog {
     public static void show(Activity activity, File pngFile, Runnable onSaved) {
         if (activity == null || pngFile == null || activity.isFinishing()
                 || activity.isDestroyed()) return;
-        final byte[] original;
-        final NinePatchChunk chunk;
-        final Bitmap bitmap;
-        try {
-            original = Files.readAllBytes(pngFile.toPath());
-            if (!NinePatchPng.isPng(original)) throw new IOException("Not a PNG");
-            chunk = NinePatchPng.chunkOf(original);
-            if (chunk == null) {
-                new MaterialAlertDialogBuilder(activity)
-                        .setTitle(R.string.nine_patch_title)
-                        .setMessage(R.string.nine_patch_no_chunk)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
+        AppExecutors.io().execute(() -> {
+            final byte[] original;
+            final NinePatchChunk chunk;
+            final Bitmap bitmap;
+            try {
+                original = Files.readAllBytes(pngFile.toPath());
+                if (!NinePatchPng.isPng(original)) throw new IOException("Not a PNG");
+                chunk = NinePatchPng.chunkOf(original);
+                if (chunk == null) {
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            new MaterialAlertDialogBuilder(activity)
+                                    .setTitle(R.string.nine_patch_title)
+                                    .setMessage(R.string.nine_patch_no_chunk)
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show());
+                    return;
+                }
+                bitmap = BitmapFactory.decodeByteArray(original, 0, original.length);
+                if (bitmap == null) throw new IOException("Image could not be decoded");
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(activity, () ->
+                        Toast.makeText(activity, activity.getString(R.string.nine_patch_open_failed,
+                                e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                Toast.LENGTH_LONG).show());
                 return;
             }
-            bitmap = BitmapFactory.decodeByteArray(original, 0, original.length);
-            if (bitmap == null) throw new IOException("Image could not be decoded");
-        } catch (Exception e) {
-            Toast.makeText(activity, activity.getString(R.string.nine_patch_open_failed,
-                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
+            AppExecutors.runOnUiIfAlive(activity, () ->
+                    showEditor(activity, pngFile, onSaved, original, chunk, bitmap));
+        });
+    }
+
+    private static void showEditor(Activity activity, File pngFile, Runnable onSaved,
+                                   byte[] original, NinePatchChunk chunk, Bitmap bitmap) {
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context context = builder.getContext();
@@ -144,34 +155,54 @@ public final class NinePatchEditorDialog {
                         Toast.makeText(activity, R.string.nine_patch_odd, Toast.LENGTH_LONG).show();
                         return;
                     }
-                    NinePatchChunk updated = chunk
-                            .withXDivs(axes[0])
-                            .withYDivs(axes[1]);
-                    try {
-                        writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
-                    } catch (Exception e) {
-                        Toast.makeText(activity, activity.getString(R.string.nine_patch_write_failed,
-                                e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
-                                Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    dialog.dismiss();
-                    Toast.makeText(activity, R.string.nine_patch_saved, Toast.LENGTH_SHORT).show();
-                    if (onSaved != null) onSaved.run();
+                    v.setEnabled(false);
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            NinePatchChunk updated = chunk
+                                    .withXDivs(axes[0])
+                                    .withYDivs(axes[1]);
+                            writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
+                        } catch (Exception e) {
+                            AppExecutors.runOnUiIfAlive(activity, () -> {
+                                v.setEnabled(true);
+                                Toast.makeText(activity, activity.getString(R.string.nine_patch_write_failed,
+                                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                        Toast.LENGTH_LONG).show();
+                            });
+                            return;
+                        }
+                        AppExecutors.runOnUiIfAlive(activity, () -> {
+                            dialog.dismiss();
+                            Toast.makeText(activity, R.string.nine_patch_saved, Toast.LENGTH_SHORT).show();
+                            if (onSaved != null) onSaved.run();
+                        });
+                    });
                 }));
+        dialog.setOnDismissListener(d -> bitmap.recycle());
         dialog.show();
     }
 
     private static void writeAtomic(File target, byte[] data) throws IOException {
-        File temp = new File(target.getParentFile(), target.getName() + ".tmp");
-        try (FileOutputStream out = new FileOutputStream(temp)) {
-            out.write(data);
-            out.getFD().sync();
-        }
-        if (!temp.renameTo(target)) {
-            Files.write(target.toPath(), data);
-            //noinspection ResultOfMethodCallIgnored
-            temp.delete();
+        File parent = target.getAbsoluteFile().getParentFile();
+        File temp = Files.createTempFile(parent.toPath(), target.getName() + ".", ".tmp").toFile();
+        boolean moved = false;
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(data);
+                out.getFD().sync();
+            }
+            if (!temp.renameTo(target)) {
+                throw new IOException("Could not replace " + target.getName());
+            }
+            moved = true;
+        } finally {
+            if (!moved) {
+                try {
+                    Files.deleteIfExists(temp.toPath());
+                } catch (IOException ignored) {
+                    // Best-effort cleanup; the target was never touched.
+                }
+            }
         }
     }
 
@@ -228,10 +259,25 @@ public final class NinePatchEditorDialog {
             return yDivs.size();
         }
 
-        /** Div arrays, or {@code null} when either axis has an unpaired line. */
+        /**
+         * Div arrays with consecutive duplicates collapsed (a file on disk may
+         * carry them, and a tap can land on an existing div's coordinate), or
+         * {@code null} when either axis has an unpaired line after collapsing.
+         */
         int[][] divsForSave() {
-            if ((xDivs.size() & 1) != 0 || (yDivs.size() & 1) != 0) return null;
-            return new int[][]{toArray(xDivs), toArray(yDivs)};
+            int[] x = dedupeSorted(xDivs);
+            int[] y = dedupeSorted(yDivs);
+            if ((x.length & 1) != 0 || (y.length & 1) != 0) return null;
+            return new int[][]{x, y};
+        }
+
+        private static int[] dedupeSorted(List<Integer> values) {
+            int[] out = new int[values.size()];
+            int count = 0;
+            for (int value : values) {
+                if (count == 0 || out[count - 1] != value) out[count++] = value;
+            }
+            return count == out.length ? out : java.util.Arrays.copyOf(out, count);
         }
 
         @Override
