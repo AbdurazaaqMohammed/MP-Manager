@@ -444,9 +444,10 @@ pick two APKs, list changed XML resources, tap a file, open the text comparator.
 - Verification updates the list once, at the end. Incremental rebuilds every 50
   files made rows move under the finger while scrolling; the verify status line
   stays visible instead.
-- Phase 0 (shared diff kernel, paged large-document IO, credential vault, network
-  protocol registry, cross-feature test harness) is **not** part of this branch.
-  AXML Diff is self-contained on the existing text comparator and `AxmlDiffEngine`.
+- Phase 0 foundations have since shipped as standalone work: paged large-document
+  IO, the diff kernel, the credential vault, the network protocol registry and the
+  cross-feature test harness (`docs/TEST_HARNESS.md`). AXML Diff remains
+  self-contained on the existing text comparator and `AxmlDiffEngine`.
 
 Measured on the API 35 x86_64 emulator, debug build (interpreted ART), two
 archives per run:
@@ -508,5 +509,7 @@ with match/mismatch state, over the existing `HashUtil` and checksum dialogs.
 - The comparison is source-verified for the 29 requested features and the major
   file-manager/editor/media/network areas; it is not a claim that every changelog
   line was executed in both apps.
-- No implementation work on the missing features has started. Phase 1 begins with
-  AXML Diff once this plan is accepted.
+- Phase 0 shipped (paged IO, diff kernel, credential vault, network protocol
+  registry, archive integrity, test harness). Phase 1 shipped AXML diff, hex
+  diff, the database editor and the native reverse-engineering inspector; the
+  remaining gaps above are the current backlog.
