@@ -63,6 +63,8 @@ public class SigningMultiAliasInstrumentedTest {
     private Map<String, ?> prefsBefore;
     private File fixture;
     private String fixturePath;
+    private File emptyFixture;
+    private String emptyFixturePath;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -105,6 +107,19 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
+        // Empty-alias fixture: a valid JKS with no entries at all (§8.127).
+        emptyFixture = new File(keysDir, "empty-alias-fixture.jks");
+        if (emptyFixture.exists()) emptyFixture.delete();
+        emptyFixturePath = emptyFixture.getAbsolutePath();
+        callOffMain(() -> {
+            KeyStore empty = BouncyCastleKeystoreGenerator.newKeyStore("JKS");
+            empty.load(null, PASSWORD.toCharArray());
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(emptyFixture)) {
+                empty.store(out, PASSWORD.toCharArray());
+            }
+            return null;
+        });
+
         // Each test seeds its own starting alias before showing the dialog.
         prefs.edit().remove("keyAlias").commit();
         host = (ComponentGalleryActivity) instrumentation.startActivitySync(
@@ -124,6 +139,7 @@ public class SigningMultiAliasInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         if (fixture != null && fixture.exists()) fixture.delete();
+        if (emptyFixture != null && emptyFixture.exists()) emptyFixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -240,6 +256,62 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid alias still kept", "beta", textOf(aliasInput));
         assertEquals("Valid alias pref still kept", "beta",
                 prefs.getString("keyAlias", null));
+    }
+
+    /**
+     * Empty-alias keystore (§8.127): a readable store with zero entries
+     * clears the stale saved alias and shows the {@code key_alias_empty}
+     * helper, with an empty dropdown and no autofill.
+     */
+    @Test public void emptyKeystoreClearsStaleAliasAndShowsEmptyHelper()
+            throws Exception {
+        prefs.edit().putString("keyAlias", "beta").commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Seeded alias in field", "beta", aliasInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(emptyFixturePath, false);
+        });
+
+        String expectedHelper = context.getString(R.string.key_alias_empty).trim();
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        String helper = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<String> seen = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                CharSequence h = aliasLayout.getHelperText();
+                seen.set(h == null ? null : h.toString());
+            });
+            helper = seen.get();
+            if (helper != null && helper.contains(expectedHelper)) break;
+            Thread.sleep(250);
+        }
+        assertNotNull("Empty-alias helper shown, was: " + helper, helper);
+        assertTrue("Helper is key_alias_empty: " + helper,
+                helper.contains(expectedHelper));
+
+        // Stale alias cleared (store readable, alias absent), nothing autofilled.
+        pollAliasState(aliasInput, "", true, 15_000);
+        Thread.sleep(2_000);
+        assertEquals("Alias field stays empty for empty store", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+        AtomicReference<Integer> count = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> count.set(aliasInput.getAdapter() == null
+                ? -1 : aliasInput.getAdapter().getCount()));
+        assertEquals("Alias dropdown empty for empty store", 0, (int) count.get());
     }
 
     private void pollAliasState(AutoCompleteTextView aliasInput, String expectedEmpty,
