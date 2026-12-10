@@ -1148,6 +1148,53 @@ public class SigningMultiAliasInstrumentedTest {
                 pref == null || pref.isEmpty());
     }
 
+    /**
+     * BKS saved-profile application (§8.138 residue, §8.139): the §8.138
+     * pattern against the BKS fixture — a profile carrying valid alias
+     * {@code beta} survives the extension-routed BKS probe through
+     * {@code applyProfile}; a stale-alias profile is planted by application,
+     * then cleared by the probe with no autofill.
+     */
+    @Test public void bksProfileAppliesToMultiAliasKeystore() throws Exception {
+        String validLabel = seedProfileOn(bksFixturePath, "BKS Valid", "beta", PASSWORD);
+        String staleLabel = seedProfileOn(bksFixturePath, "BKS Stale", STALE_ALIAS, PASSWORD);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(pathInput, bksFixturePath, 15_000);
+        pollText(passwordEt, PASSWORD, 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_500);
+        assertEquals("Valid BKS profile alias kept after probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Valid BKS profile alias kept in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        applyProfileFromDropdown(profileActv, dialog, staleLabel);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Stale BKS profile alias cleared, no autofill", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
