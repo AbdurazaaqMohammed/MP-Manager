@@ -1,8 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 
+import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -11,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.core.view.GestureDetectorCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 
@@ -96,6 +99,12 @@ public class SwipeTouchListener implements View.OnTouchListener {
                             int pos = resolvePosition();
                             if (live != null && live.isMultiSelectMode()) {
                                 if (pos != RecyclerView.NO_POSITION) live.handleMultiSelect(pos);
+                            } else if (live != null && pos > 0
+                                    && UiPrefs.iconTapTogglesSelection(context)
+                                    && isOverIcon(e)) {
+                                // Optional icon-tap selection: icon toggles, name opens.
+                                // Read at tap time so Settings changes apply immediately.
+                                live.handleMultiSelect(pos);
                             } else {
                                 originalClickListener.onClick(null);
                             }
@@ -117,6 +126,17 @@ public class SwipeTouchListener implements View.OnTouchListener {
                         }
                     }
                 });
+    }
+
+    /** True when the tap landed on the row's icon area (incl. badge/pin overlays). */
+    private boolean isOverIcon(MotionEvent e) {
+        View row = touchView;
+        if (row == null) return false;
+        View icon = row.findViewById(R.id.fileIcon);
+        if (icon == null) return false;
+        Rect rect = new Rect();
+        if (!icon.getGlobalVisibleRect(rect)) return false;
+        return rect.contains((int) e.getRawX(), (int) e.getRawY());
     }
 
     private int resolvePosition() {

@@ -1536,6 +1536,11 @@ public class SettingsController {
             refreshFileLists();
         });
 
+        CompoundButton iconTapToggle = root.findViewById(R.id.iconTapToggle);
+        iconTapToggle.setChecked(UiPrefs.iconTapTogglesSelection(activity));
+        iconTapToggle.setOnCheckedChangeListener((v, checked) ->
+                UiPrefs.setIconTapTogglesSelection(activity, checked));
+
         AutoCompleteTextView compressTv = root.findViewById(R.id.compressLevelTv);
         List<String> levels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) {

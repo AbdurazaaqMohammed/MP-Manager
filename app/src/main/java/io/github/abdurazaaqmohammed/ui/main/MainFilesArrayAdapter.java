@@ -2189,6 +2189,12 @@ final View.OnClickListener originalClickListener;
         } else {
             selectedPositions.add(position);
             updateFolderCountOnMainScreen(position);
+            if (!isMultiSelectMode) {
+                // Cold toggle (e.g. icon tap): enter selection mode like handleSwipe does.
+                isMultiSelectMode = true;
+                rangeStartPosition = position;
+                context.setMultiSelectModeUI(true);
+            }
         }
         notifyDataSetChanged();
     }

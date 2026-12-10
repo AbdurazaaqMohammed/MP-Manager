@@ -2989,6 +2989,7 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="compress_path_display">Compress path display</string>
     <string name="compress_path_display_summary">Overlong paths compress to head…/current folder, using as much of the bar as fits. Off keeps the scrolling marquee.</string>
     <string name="show_file_permissions">Show permissions instead of dates outside shared storage</string>
+    <string name="icon_tap_toggles_selection">Tap file icon to select/deselect (tap name to open)</string>
     <string name="checksum_generate_sfv">Generate .sfv (CRC32)</string>
     <string name="checksum_generate_md5">Generate .md5</string>
     <string name="checksum_generating">Generating %1$s…</string>
