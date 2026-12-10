@@ -93,7 +93,9 @@ its v1–v4/zipalign/password/biometric controls unchanged.
 
 Passphrases are only shown in the dialog's password field when a profile is
 applied and are never listed in the manager screen. Profile deletion asks for
-confirmation.
+confirmation. When the manager closes, the profile dropdown re-reads the
+vault; a selected label whose profile was deleted is cleared, so the dialog
+never shows a profile that no longer exists.
 
 ## Remaining work
 

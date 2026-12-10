@@ -751,10 +751,7 @@ public class SignatureKeyDialog {
                 List<Credential> saved = opened.saved();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     store[0] = opened;
-                    profiles[0] = saved;
-                    profileAdapter.clear();
-                    for (Credential entry : saved) profileAdapter.add(entry.label);
-                    profileAdapter.notifyDataSetChanged();
+                    applyProfileList(saved, profileAdapter, profiles, profileActv);
                 });
             } catch (Exception ignored) {
                 // Vault unavailable (no Keystore key, corrupt file): the dialog
@@ -776,14 +773,12 @@ public class SignatureKeyDialog {
         manageBtn.setOnClickListener(v -> AppExecutors.io().execute(() -> {
             try {
                 SigningKeyStore opened = store[0] != null ? store[0] : SigningKeyStore.open(activity);
-                List<Credential> saved = opened.saved();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     store[0] = opened;
-                    profiles[0] = saved;
                     SigningProfilesDialog.show(activity, opened, profile -> {
                         applyProfile(activity, profile, pathActv, passwordEt, aliasActv, cbBiometric);
                         profileActv.setText(profile.label, false);
-                    });
+                    }, () -> refreshProfilesAsync(activity, opened, profileAdapter, profiles, profileActv));
                 });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -817,10 +812,7 @@ public class SignatureKeyDialog {
                                 List<Credential> list = opened.saved();
                                 AppExecutors.runOnUiIfAlive(activity, () -> {
                                     store[0] = opened;
-                                    profiles[0] = list;
-                                    profileAdapter.clear();
-                                    for (Credential entry : list) profileAdapter.add(entry.label);
-                                    profileAdapter.notifyDataSetChanged();
+                                    applyProfileList(list, profileAdapter, profiles, profileActv);
                                     profileActv.setText(saved.label, false);
                                     Extensions.showMessage(activity, R.string.signing_profile_saved);
                                 });
@@ -846,6 +838,41 @@ public class SignatureKeyDialog {
         passwordEt.setText(SigningKeyStore.passphraseOf(profile));
         aliasActv.setText(SigningKeyStore.aliasOf(profile), false);
         updatePasswordUiForKeyAsync(activity, path, pathActv, passwordEt, cbBiometric);
+    }
+
+    /**
+     * Replaces the dropdown contents and clears the selected label when that
+     * profile no longer exists (deleted from the manager).
+     */
+    private static void applyProfileList(List<Credential> saved,
+                                         ArrayAdapter<String> profileAdapter,
+                                         List<Credential>[] profiles,
+                                         AutoCompleteTextView profileActv) {
+        String current = text(profileActv).trim();
+        boolean stillExists = false;
+        profiles[0] = saved;
+        profileAdapter.clear();
+        for (Credential entry : saved) {
+            profileAdapter.add(entry.label);
+            if (entry.label.equals(current)) stillExists = true;
+        }
+        profileAdapter.notifyDataSetChanged();
+        if (!current.isEmpty() && !stillExists) profileActv.setText("", false);
+    }
+
+    /** Re-reads profiles off the UI thread, e.g. after the manager closes. */
+    private static void refreshProfilesAsync(AppCompatActivity activity, SigningKeyStore opened,
+                                             ArrayAdapter<String> profileAdapter,
+                                             List<Credential>[] profiles,
+                                             AutoCompleteTextView profileActv) {
+        AppExecutors.io().execute(() -> {
+            try {
+                List<Credential> saved = opened.saved();
+                AppExecutors.runOnUiIfAlive(activity,
+                        () -> applyProfileList(saved, profileAdapter, profiles, profileActv));
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     /** Reads key entries from the chosen keystore and fills the alias dropdown. */

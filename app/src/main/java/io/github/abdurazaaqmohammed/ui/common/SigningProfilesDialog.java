@@ -42,7 +42,8 @@ public final class SigningProfilesDialog {
     private SigningProfilesDialog() {
     }
 
-    public static void show(Activity activity, SigningKeyStore store, OnProfileChosen onChosen) {
+    public static void show(Activity activity, SigningKeyStore store, OnProfileChosen onChosen,
+                            Runnable onClosed) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         Context context = BaseDialog.builder(activity).getContext();
 
@@ -67,6 +68,7 @@ public final class SigningProfilesDialog {
         final Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> reload(activity, context, rows, store, onChosen, dialog, refresh[0]);
         dialog.setOnShowListener(d -> refresh[0].run());
+        if (onClosed != null) dialog.setOnDismissListener(d -> onClosed.run());
         dialog.show();
     }
 
