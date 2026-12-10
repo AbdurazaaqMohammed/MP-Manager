@@ -27,6 +27,7 @@ public final class LogInjectionDialog {
     private static final String PREF_STATIC_INIT = "log_inject_static_init";
     private static final String PREF_SKIP_LIBRARIES = "log_inject_skip_libraries";
     private static final String PREF_SYNTHETIC = "log_inject_synthetic";
+    private static final String PREF_EXIT = "log_inject_exit";
 
     private LogInjectionDialog() {
     }
@@ -73,11 +74,14 @@ public final class LogInjectionDialog {
                 R.string.log_inject_skip_libraries, PREF_SKIP_LIBRARIES, true);
         MaterialSwitch synthetic = switchFor(context,
                 R.string.log_inject_synthetic, PREF_SYNTHETIC, false);
+        MaterialSwitch exit = switchFor(context,
+                R.string.log_inject_exit, PREF_EXIT, true);
 
         layout.addView(constructors);
         layout.addView(staticInit);
         layout.addView(skipLibraries);
         layout.addView(synthetic);
+        layout.addView(exit);
 
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.log_inject_title)
@@ -93,6 +97,7 @@ public final class LogInjectionDialog {
                     options.includeStaticInitializers = staticInit.isChecked();
                     options.skipLibraries = skipLibraries.isChecked();
                     options.includeSynthetic = synthetic.isChecked();
+                    options.logExit = exit.isChecked();
                     saveOptions(context, options);
                     run(context, file, options);
                 })
@@ -116,6 +121,10 @@ public final class LogInjectionDialog {
                     String done = context.getString(
                             R.string.log_inject_done, result.apk.getName(),
                             result.methodsPatched, result.classesPatched);
+                    if (options.logExit && result.returnSites > 0) {
+                        done += " " + context.getString(
+                                R.string.log_inject_exit_count, result.returnSites);
+                    }
                     if (!autosign) {
                         // rebuildApk copies the original META-INF verbatim, so
                         // without signing the output carries a stale signature.
@@ -168,6 +177,8 @@ public final class LogInjectionDialog {
                 .getBoolean(PREF_SKIP_LIBRARIES, true);
         options.includeSynthetic = PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(PREF_SYNTHETIC, false);
+        options.logExit = PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(PREF_EXIT, true);
         return options;
     }
 
@@ -177,6 +188,7 @@ public final class LogInjectionDialog {
                 .putBoolean(PREF_STATIC_INIT, options.includeStaticInitializers)
                 .putBoolean(PREF_SKIP_LIBRARIES, options.skipLibraries)
                 .putBoolean(PREF_SYNTHETIC, options.includeSynthetic)
+                .putBoolean(PREF_EXIT, options.logExit)
                 .apply();
     }
 

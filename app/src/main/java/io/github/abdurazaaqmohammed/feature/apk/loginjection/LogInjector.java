@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,7 +39,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
- * Injects entry logging calls into an APK's DEX files.
+ * Injects entry and exit logging calls into an APK's DEX files.
  *
  * <p>The pipeline matches the existing overlay injector: disassemble only affected
  * classes, edit Smali text, reassemble a mini DEX and merge it back. Text-level injection
@@ -107,6 +108,10 @@ public final class LogInjector {
         public boolean skipLibraries = true;
         /** Include compiler-generated synthetic and bridge methods. Off by default. */
         public boolean includeSynthetic = false;
+        /** Log method entry, after the locals/param directives. On by default. */
+        public boolean logEntry = true;
+        /** Log every normal return as well, using fresh high registers. On by default. */
+        public boolean logExit = true;
 
         public Options copy() {
             Options o = new Options();
@@ -114,6 +119,8 @@ public final class LogInjector {
             o.includeStaticInitializers = includeStaticInitializers;
             o.skipLibraries = skipLibraries;
             o.includeSynthetic = includeSynthetic;
+            o.logEntry = logEntry;
+            o.logExit = logExit;
             return o;
         }
     }
@@ -133,6 +140,8 @@ public final class LogInjector {
         public int dexFilesPatched;
         public int classesPatched;
         public int methodsPatched;
+        /** Number of {@code return} instructions that received an exit log. */
+        public int returnSites;
     }
 
     /** Counts injectable classes/methods without writing anything. */
@@ -200,11 +209,13 @@ public final class LogInjector {
 
                 int dexMethods = 0;
                 int dexClasses = 0;
+                int dexReturns = 0;
                 for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
                     try {
-                        int injected = patchClass(file.getValue(), opts);
-                        dexMethods += injected;
-                        if (injected > 0) dexClasses++;
+                        Patch patch = patchClass(file.getValue(), opts);
+                        dexMethods += patch.methods;
+                        dexReturns += patch.returns;
+                        if (patch.methods > 0 || patch.returns > 0) dexClasses++;
                         else file.getValue().delete();
                     } catch (IOException e) {
                         throw new IOException("While patching " + file.getKey()
@@ -214,7 +225,7 @@ public final class LogInjector {
                                 + ": " + e, e);
                     }
                 }
-                if (dexMethods == 0) continue;
+                if (dexMethods == 0 && dexReturns == 0) continue;
 
                 if (!helperEmitted) {
                     File helper = new File(patchDir, HELPER_PATH);
@@ -234,8 +245,10 @@ public final class LogInjector {
                 result.dexFilesPatched++;
                 result.classesPatched += dexClasses;
                 result.methodsPatched += dexMethods;
+                result.returnSites += dexReturns;
                 log(logger, "dex " + dexIndex + ": injected " + dexMethods
-                        + " methods in " + dexClasses + " classes");
+                        + " methods in " + dexClasses + " classes"
+                        + (dexReturns > 0 ? ", " + dexReturns + " return sites" : ""));
             }
 
             if (replacements.isEmpty()) {
@@ -331,19 +344,20 @@ public final class LogInjector {
     }
 
     /**
-     * Rewrites one Smali file. Returns the number of methods that received logging.
+     * Rewrites one Smali file. Returns the number of methods and return sites
+     * that received logging.
      */
-    private static int patchClass(File file, Options options) throws IOException {
+    private static Patch patchClass(File file, Options options) throws IOException {
         String content = new String(readBytes(file), StandardCharsets.UTF_8);
-        if (content.contains(HELPER_MARKER)) return 0;
+        if (content.contains(HELPER_MARKER)) return new Patch(0, 0);
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
         String tag = logTag(className);
 
         List<String> out = new ArrayList<>(lines.length + 32);
         boolean inMethod = false;
-        boolean changed = false;
         int injected = 0;
+        int returnSites = 0;
 
         String methodHeader = null;
         String methodName = null;
@@ -357,6 +371,10 @@ public final class LogInjector {
         boolean inParamBlock = false;
         boolean superCallSeen = false;
         List<String> block = new ArrayList<>();
+        List<Integer> returns = new ArrayList<>();
+        Set<String> handlerLabels = new HashSet<>();
+        String lastLabel = null;
+        boolean instructionSinceLabel = false;
 
         for (String line : lines) {
             String trimmed = line.trim();
@@ -374,6 +392,10 @@ public final class LogInjector {
                     annotationDepth = 0;
                     inParamBlock = false;
                     superCallSeen = false;
+                    returns.clear();
+                    handlerLabels.clear();
+                    lastLabel = null;
+                    instructionSinceLabel = false;
                     MethodHeader parsed = parseMethodHeader(methodHeader);
                     if (parsed != null) {
                         methodName = parsed.name;
@@ -393,14 +415,34 @@ public final class LogInjector {
                         && (!"<init>".equals(methodName) || superCallSeen)
                         && isEligible(methodName, flagsOf(methodHeader), options);
                 if (eligible) {
-                    int localStart = Math.max(0, localsCount);
-                    int newLocals = localsCount + 2;
-                    block.set(localsLine, "    .locals " + newLocals);
-                    List<String> inject = injectionLines(localStart, tag, methodName, methodDesc);
-                    int at = Math.min(insertAt + 1, block.size());
-                    block.addAll(at, inject);
-                    injected++;
-                    changed = true;
+                    boolean entry = options.logEntry;
+                    boolean exit = options.logExit && !returns.isEmpty();
+                    int first = Math.max(0, localsCount);
+                    int entryExtra = entry ? 2 : 0;
+                    int exitExtra = exit ? 2 : 0;
+                    if (entry || exit) {
+                        block.set(localsLine, "    .locals " + (first + entryExtra + exitExtra));
+                    }
+                    if (exit) {
+                        // Fresh high registers are unallocated at every program
+                        // point, so writing them before any return never
+                        // clobbers a live local. Insert bottom-up so earlier
+                        // indices stay valid.
+                        int exitRegister = first + entryExtra;
+                        for (int i = returns.size() - 1; i >= 0; i--) {
+                            int at = returns.get(i);
+                            block.addAll(at, injectionLines(exitRegister, tag,
+                                    "->" + methodName + "(" + prettyParams(methodDesc) + ") exit"));
+                            if (at <= insertAt) insertAt += 3;
+                            returnSites++;
+                        }
+                    }
+                    if (entry) {
+                        List<String> inject = injectionLines(first, tag, methodName, methodDesc);
+                        int at = Math.min(insertAt + 1, block.size());
+                        block.addAll(at, inject);
+                        injected++;
+                    }
                 }
                 out.addAll(block);
                 block.clear();
@@ -456,11 +498,37 @@ public final class LogInjector {
             } else if (!anchorSettled && (trimmed.startsWith(":") || isInstructionLine(trimmed))) {
                 anchorSettled = true;
             }
+
+            // Exit tracking runs for every code line, not just the anchor
+            // window: labels name catch handlers, and a handler whose very
+            // first instruction is a return must not receive a log line ahead
+            // of it (that would displace move-exception from the handler).
+            if (trimmed.startsWith(".catch")) {
+                int colon = trimmed.lastIndexOf(':');
+                if (colon >= 0) handlerLabels.add(trimmed.substring(colon + 1).trim());
+            } else if (trimmed.startsWith(":")) {
+                lastLabel = trimmed.substring(1).trim();
+                instructionSinceLabel = false;
+            } else if (isInstructionLine(trimmed)) {
+                if (isReturn(trimmed) && !(lastLabel != null && !instructionSinceLabel
+                        && handlerLabels.contains(lastLabel))) {
+                    returns.add(block.size() - 1);
+                }
+                instructionSinceLabel = true;
+            }
         }
 
-        if (!changed) return 0;
+        if (injected == 0 && returnSites == 0) return new Patch(0, 0);
         writeBytes(file, String.join("\n", out).getBytes(StandardCharsets.UTF_8));
-        return injected;
+        return new Patch(injected, returnSites);
+    }
+
+    private static boolean isReturn(String trimmed) {
+        return "return".equals(trimmed) || trimmed.startsWith("return ")
+                || trimmed.startsWith("return-");
+    }
+
+    private record Patch(int methods, int returns) {
     }
 
     private static int flagsOf(String methodHeader) {
@@ -518,7 +586,11 @@ public final class LogInjector {
 
     private static List<String> injectionLines(int firstRegister, String tag,
                                                String methodName, String methodDesc) {
-        String message = "->" + methodName + "(" + prettyParams(methodDesc) + ")";
+        return injectionLines(firstRegister, tag,
+                "->" + methodName + "(" + prettyParams(methodDesc) + ")");
+    }
+
+    private static List<String> injectionLines(int firstRegister, String tag, String message) {
         List<String> lines = new ArrayList<>(3);
         lines.add("    const-string/jumbo v" + firstRegister + ", \""
                 + escape(tag) + "\"");
