@@ -25,7 +25,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -253,24 +256,19 @@ public class CommandShellActivity extends BaseActivity {
                     return;
                 }
                 if (isProcessRunning) {
-                    if (userStopped) {
-                        new MaterialAlertDialogBuilder(CommandShellActivity.this)
-                                .setTitle(R.string.command_shell)
-                                .setMessage(R.string.shell_stop_confirm)
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .setPositiveButton(R.string.yes, (d, w) -> {
-                                    forceDetachRun(activeRunId);
-                                    finish();
-                                })
-                                .show();
-                        return;
-                    }
-                    new MaterialAlertDialogBuilder(CommandShellActivity.this)
+                    final boolean alreadyStopped = userStopped;
+                    DialogUtil.showHorizontal(BaseDialog.builder(CommandShellActivity.this)
                             .setTitle(R.string.command_shell)
                             .setMessage(R.string.shell_stop_confirm)
                             .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(R.string.yes, (d, w) -> stopActiveProcess())
-                            .show();
+                            .setPositiveButton(R.string.yes, (d, w) -> {
+                                if (alreadyStopped) {
+                                    forceDetachRun(activeRunId);
+                                    finish();
+                                } else {
+                                    stopActiveProcess();
+                                }
+                            }));
                     return;
                 }
                 finish();
@@ -384,14 +382,11 @@ public class CommandShellActivity extends BaseActivity {
     private void setupShellActions() {
         historyBtn.setOnClickListener(v -> showHistoryDialog());
         bookmarksBtn.setOnClickListener(v -> showBookmarksDialog());
-        clearBtn.setOnClickListener(v -> {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.clear_all)
-                    .setMessage(R.string.clear_all_message)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.yes, (d, w) -> clearOutput())
-                    .show();
-        });
+        clearBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.clear_all)
+                .setMessage(R.string.clear_all_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.yes, (d, w) -> clearOutput())));
         copyAllBtn.setOnClickListener(v -> copyAllOutput());
         searchBtn.setOnClickListener(v -> {
             searchCard.setVisibility(View.VISIBLE);
@@ -1906,7 +1901,8 @@ public class CommandShellActivity extends BaseActivity {
                     boolean readable = new File(TerminalKeyMapper.LOCAL_TMP_DIR).canRead();
                     AppExecutors.runOnUiIfAlive(this, () -> {
                         if (!privileged && !readable) {
-                            Toast.makeText(this, R.string.shell_tmp_requires_privilege, Toast.LENGTH_SHORT).show();
+                            MpFeedback.show(this,
+                                    getString(R.string.shell_tmp_requires_privilege), null);
                             return;
                         }
                         currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
@@ -2115,7 +2111,7 @@ public class CommandShellActivity extends BaseActivity {
         try {
             getPackageManager().getPackageInfo(TerminalKeyMapper.TERMUX_PACKAGE, 0);
         } catch (Exception e) {
-            Toast.makeText(this, R.string.shell_termux_not_installed, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.shell_termux_not_installed), null);
             return;
         }
         String cmd = getEnteredCommand();
@@ -2130,7 +2126,7 @@ public class CommandShellActivity extends BaseActivity {
             ActivityCompat.requestPermissions(this,
                     new String[]{"com.termux.permission.RUN_COMMAND"},
                     REQUEST_CODE_TERMUX_PERMISSION);
-            Toast.makeText(this, R.string.shell_termux_permission_requested, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.shell_termux_permission_requested), null);
             return;
         }
         dispatchTermuxCommand(cmd);
@@ -2152,11 +2148,10 @@ public class CommandShellActivity extends BaseActivity {
         intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         try {
             ContextCompat.startForegroundService(this, intent);
-            Toast.makeText(this, R.string.shell_termux_dispatched, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.shell_termux_dispatched), null);
         } catch (Exception ex) {
-            Toast.makeText(this,
-                    getString(R.string.shell_termux_error, ex.getMessage()),
-                    Toast.LENGTH_LONG).show();
+            MpFeedback.show(this,
+                    getString(R.string.shell_termux_error, ex.getMessage()), null);
         }
     }
 
