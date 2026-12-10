@@ -2010,12 +2010,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void confirmDeleteRow(RowKeyRef reference) {
         if (reference.key == null) return;
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_delete_row)
                 .setMessage(R.string.sqlite_delete_row_confirm)
                 .setPositiveButton(R.string.delete, (d, w) -> deleteRow(reference))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void deleteRow(RowKeyRef reference) {

@@ -246,6 +246,90 @@ public class SqliteRowFormInstrumentedTest {
         return false;
     }
 
+    /**
+     * Delete-row confirmation (§8.160): long-press menu → Delete row shows
+     * the shared-construction confirmation (title/message, ≥48dp Delete
+     * action); Cancel dismisses with the row intact; confirming deletes
+     * and the toolbar Save write-back persists the deletion to the fixture.
+     */
+    @Test public void deleteRowConfirmationCancelAndConfirm() throws Exception {
+        // Cancel path: row survives.
+        openDeleteConfirmation();
+        View confirm = pollDialog(context.getString(R.string.sqlite_delete_row), 15_000);
+        assertNotNull("Delete confirmation shown", confirm);
+        TextView message = confirm.findViewById(android.R.id.message);
+        assertNotNull("Delete confirmation message present", message);
+        assertEquals("Delete confirmation message",
+                context.getString(R.string.sqlite_delete_row_confirm),
+                message.getText().toString());
+        int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+        pollHeightAtLeast(confirm.findViewById(android.R.id.button1), min48, 10_000);
+        clickButton(confirm, android.R.id.button2);
+        assertTrue("Confirmation dismissed on Cancel",
+                pollDialog(context.getString(R.string.sqlite_delete_row), 5_000) == null);
+        assertNotNull("Row intact after Cancel", pollTextView("ada", 10_000));
+
+        // Confirm path: row deleted, write-back persists it.
+        openDeleteConfirmation();
+        View confirm2 = pollDialog(context.getString(R.string.sqlite_delete_row), 15_000);
+        assertNotNull("Delete confirmation shown again", confirm2);
+        clickButton(confirm2, android.R.id.button1);
+        assertTrue("Confirmation dismissed on Delete",
+                pollDialog(context.getString(R.string.sqlite_delete_row), 5_000) == null);
+        clickSaveButton();
+        pollDatabaseRowCount(0, 30_000);
+    }
+
+    private void openDeleteConfirmation() throws Exception {
+        TextView cell = pollTextView("ada", 30_000);
+        assertNotNull("Ada cell rendered", cell);
+        instrumentation.runOnMainSync(cell::performLongClick);
+        instrumentation.waitForIdleSync();
+        View menu = pollWindowContaining(
+                context.getString(R.string.sqlite_edit_row), 15_000);
+        assertNotNull("Row menu shown", menu);
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Row menu list present", menuList);
+        String deleteLabel = context.getString(R.string.sqlite_delete_row);
+        AtomicReference<Integer> deletePosition = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < menuList.getAdapter().getCount(); i++) {
+                if (deleteLabel.equals(String.valueOf(menuList.getAdapter().getItem(i)))) {
+                    deletePosition.set(i);
+                }
+            }
+        });
+        assertTrue("Delete item position found", deletePosition.get() >= 0);
+        int position = deletePosition.get();
+        instrumentation.runOnMainSync(() -> menuList.performItemClick(
+                menuList.getAdapter().getView(position, null, menuList), position,
+                menuList.getAdapter().getItemId(position)));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void pollDatabaseRowCount(int expected, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Integer count = callOffMain(() -> {
+                    SqliteEditor editor = new SqliteEditor(fixture);
+                    editor.open();
+                    try {
+                        SqliteEditor.TableInfo table = editor.loadTable("people");
+                        return editor.loadPage(table, "", null, true, 0).totalRows;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (count != null && count == expected) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Database row count did not become " + expected);
+    }
+
     private TextInputLayout fieldForColumn(View dialog, String columnNamePart) {
         TextView label = findLabel(dialog, columnNamePart);
         if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;
