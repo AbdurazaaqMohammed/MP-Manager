@@ -79,11 +79,11 @@ and entry points.
 | Format: JSON / XML / Smali / plain text | ✓ | **Done** | `CodeFormatter` (`SmaliIndentFormatter`, JSON, XML). |
 | Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Missing** | `CodeFormatter` detects only JSON/XML/Smali/text; no Java/JS/HTML/CSS/Python/Lua/TS formatters. |
 | Minify JSON/XML/Smali/text | ✓ | **Done** | `CodeFormatter.compress()`. |
-| Smooth mode + paginated mode for huge text | ✓ | **Partial** | `largeFileMode` and chunked word-wrap exist, but no explicit smooth/paginated page model like MT. |
+| Smooth mode + paginated mode for huge text | ✓ | **Done** | PR #185: `PagedTextEditorActivity` + `PagedTextFile` page 256K chars to cache files; `largeFileMode` and chunked word-wrap cover the rest. |
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
 | AXML decode/edit/re-encode | ✓ | **Done** | Text editor AXML path (`aXMLUtils`, `StringPoolChunk`). |
 | AXML code search/replace by code/string/ID/colour | ✓ | **Partial** | Binary XML scanner exists for search; replace across AXML not verified. |
-| ABX binary XML format | ✓ | **Missing** | No ABX reader/writer found. |
+| ABX binary XML format | ✓ | **Done** | `AbxUtil` decodes and encodes ABX (type-nibble tree, string pool, UTF-8/UTF-16), wired through the text editor's binary-XML path. |
 | Text diff side-by-side | ✓ | **Done** | `CompareTextActivity`, minimap, dual canvas. |
 | Hex editor (view/edit/goto/search) | ✓ | **Done** | `HexEditorActivity`, `HexDataDecoder`. |
 | Hex Diff (file-to-file, edit while comparing) | ✓ | **Missing** | No hex comparison activity; `HexEditorActivity` is single-file. |
@@ -115,7 +115,7 @@ and entry points.
 | APK resource shrinking | ✓ | **Done** | `DeepOptimizer` + `ResourceSweeper` with reachability analysis, keep sets, stable IDs. |
 | Nine-patch (.9.png) editor | ✓ | **Missing** | No nine-patch chunk editor; only drawable rendering (`ApkDrawableRenderer`). |
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
-| Signing key manager | ✓ | **Partial** | Key file + password prefs (`SignatureKeyDialog`, `SignWrapper`); no dedicated vault, aliases list, or backup. |
+| Signing key manager | ✓ | **Partial** | PR #186: vault-backed profiles (`SigningKeyStore`, `CredentialVault` kind `signing`), keystore alias picker (`KeystoreInspector`), profile dropdown + manager UI. Certificate export/import and cloud backup still missing. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
 | App protection / hardening add-on | ✓ | **Missing** | Protection *detection* exists (`ApkProtectionDetector`); no hardening pipeline. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
