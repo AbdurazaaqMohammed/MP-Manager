@@ -132,7 +132,7 @@ and entry points.
 | Network discovery | ✓ | **Done** | `NetworkDiscovery`, NetBIOS names. |
 | SSH jump host / bastion for SFTP | ✓ | **Missing** | No ProxyJump/bastion chaining in `SftpClient` or profiles. |
 | Quick SSH terminal | ✓ | **Missing** | No SSH shell channel; only local `CommandShellActivity` and Termux handoff. |
-| HTTP remote file management from a browser | ✓ | **Missing** | MCP HTTP server is JSON-RPC tooling, not a browser file manager. No HTTP file-serving UI. |
+| HTTP remote file management from a browser | ✓ | **Partial** | PR #189 adds `feature/httpserv`: PIN-gated read-only listing/download, `HEAD`, single-range `206`, canonical root containment, foreground service + notification stop. No upload/delete, TLS, or NSD yet. |
 | Quick LAN file/text transfer between devices | ✓ | **Missing** | No peer-to-peer send/receive flow; network discovery is for SMB/WebDAV profiles. |
 | AWS S3 / S3-compatible object storage (R2) | ✓ | **Missing** | `NetworkProfile` supports only webdav/smb/sftp (+ FTP controller). |
 | MCP server, plugins | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -393,7 +393,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
 | 7 | APK resource shrinking | Done | None |
 | 8 | Nine-patch editor | Done | None (padding colors read-only) |
-| 9 | HTTP remote management | Missing | Phase 3.9 |
+| 9 | HTTP remote management | Partial | Phase 3.9; read-only browse/download in PR #189 |
 | 10 | Quick LAN transfer | Missing | Phase 3.10 |
 | 11 | Terminal extension pack | Missing | Phase 3.14 |
 | 12 | Common passwords manager | Done | None (biometric gate pending) |

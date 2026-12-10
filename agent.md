@@ -36,6 +36,7 @@ entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
 | #186 | `feat/signing-key-vault` | Vault-backed signing profiles + keystore alias picker |
 | #187 | `feat/jasm-class-browser` | Read-only class-file viewer (Jasm part 1) |
 | #188 | `feat/apk-hardening` | Manifest tightening + hardened APK output (hardening slice 1) |
+| #189 | `feat/http-file-manager` | Read-only HTTP file server (browse/download slice) |
 
 Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), native RE
 (#165), paged IO (#166), diff kernel (#170), credential vault (#171), archive integrity
@@ -57,7 +58,7 @@ instead of packaging them).
 | 7 | Formatting + minification | **Partial** | `ui/editor/CodeFormatter` handles JSON, XML, Smali, plain text, both directions. PR #177 (merged) adds brace languages via `FormatterRegistry` + `BraceFormatter` (Java, JS/TS, CSS, C/C++, Kotlin, Go, Rust, Swift). Python and Lua remain open (semantic indentation needs a real tokenizer). |
 | 8 | APK resource shrinking | **Done** | `feature/apk/deepopt/`: `ApkDeepOptimizer`, `ResourceSweeper`, `ResourceRootScanner`, `ResourceTableIndex` (reachability, keep sets, stable IDs). |
 | 9 | Nine-patch editor | **Done** | `util/ninepatch/NinePatchChunk`, `NinePatchEditorDialog` (PR #176, merged); edits only `npTc`, preserves padding/colours. |
-| 10 | HTTP remote file management | **Missing** | MCP HTTP server (`mcp/McpHttpServer`) is JSON-RPC tooling, not a browser file manager. |
+| 10 | HTTP remote file management | **Partial** | PR #189 adds `feature/httpserv`: PIN-gated read-only browser listing/download, `HEAD`, single-range `206`, canonical root containment, foreground service + notification stop, **Tools → HTTP file server** entry. Upload/delete, TLS, NSD, and LAN transfer remain. |
 | 11 | Quick LAN file/text transfer | **Missing** | No device-to-device send/receive. `NetworkDiscovery`/`NetBiosNames` only feed SMB/WebDAV profiles. |
 | 12 | Terminal extension pack | **Missing** | `feature/system/shell/CommandShellActivity` runs the device shell and hands off to Termux. No bundled Bash/curl/wget/OpenSSL. |
 | 13 | Archive password manager | **Done** | `ArchivePasswordStore` (PR #175, merged) over `CredentialVault` (#171): saved passwords with silent autofill, remember-on-success prompt, and a standalone manager dialog. |
@@ -180,7 +181,7 @@ bug fixes.
 
 | Order | Feature | Why | Effort | Depends on |
 | --- | --- | --- | --- | --- |
-| 9 | HTTP file manager | Fastest way to move APKs/logs between PC and device | M | `SftpServer` patterns, NSD |
+| 9 | HTTP file manager | Fastest way to move APKs/logs between PC and device; read-only browse/download slice is PR #189 | M | `SftpServer` patterns, NSD |
 | 10 | Quick LAN transfer | Peer text/file between devices | M | HTTP server module |
 | 11 | S3/R2 client | Standard object storage for builds/backups | M | OkHttp, `NetworkProtocolRegistry` |
 | 12 | SFTP jump host + quick SSH | Enterprise/remote targets via bastion | M | JSch (already present) |
@@ -297,11 +298,19 @@ classloader in JVM tests.
 
 ### 4.6 HTTP file server + LAN transfer
 
-New package `feature/files/http/`:
-- `HttpFileServer`: ServerSocket + cached thread pool; routes: `GET /` listing HTML,
-  `GET /f?path=` download with Range, `PUT /f?path=` upload, `DELETE`, `POST /text`.
-  Token auth (`?k=`) bound to non-loopback interfaces; path canonicalisation must stay
-  inside the served root.
+**Shipped read-only slice (PR #189)** in `feature/httpserv/`:
+- `FileHttpServer`: dependency-free `ServerSocket` loop with a six-worker pool, 15 s
+  socket timeouts, 8 KiB request-line / 32 KiB combined-header caps. Routes
+  `GET|HEAD /` (login form or root listing), `/b?p=&pin=` (listing), and
+  `/f?p=&pin=` (download) with exact `Content-Length`, local MIME map, and single-range
+  `206`. Canonical root containment rejects `..` and symlinks that escape the root.
+- `HttpFileServerActivity` + foreground `HttpFileServerService`: port (default 8090),
+  folder, 4–12 digit PIN, live address, notification **Stop**. Registered in
+  `ToolRegistry`/`ToolLauncher` as **Tools → HTTP file server**.
+- Tests: `FileHttpServerTest` (16 loopback cases). Docs: `docs/HTTP_FILE_SERVER.md`.
+
+**Remaining for full browser management** in `feature/files/http/`:
+- `PUT /f?path=` upload, `DELETE`, `POST /text`; session PIN cookie; optional TLS.
 - `LanTransferService` (foreground): NSD register `_mpman._tcp` + QR payload
   `ip:port:pin`; receiver scans QR or NSD list, uploads via PUT.
 **Tests**: JVM protocol tests over a temp dir (listing, range, traversal rejection);
@@ -504,7 +513,7 @@ exit code.
 5. `feat/jasm-editor` — part 1 (class-file browser) is PR #187; part 2 adds the ASM-based text model + round trip.
 6. `feat/signing-key-vault` — management half in PR #186; export/import + cloud backup next.
 7. `feat/hardening-pipeline` — slice 1 (manifest tightening) is PR #188; remaining ordered transforms + report follow.
-8. `feat/http-file-server` — routes + PIN + NSD + UI.
+8. `feat/http-file-server` — read-only routes + PIN + UI in PR #189; upload/delete, TLS, NSD and LAN transfer next.
 9. `feat/lan-transfer` — peer send/receive + text.
 10. `feat/s3-client` — SigV4 + protocol registry entry.
 11. `feat/ssh-jump-terminal` — direct-tcpip hop + PTY terminal.
