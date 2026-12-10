@@ -68,6 +68,8 @@ public class SigningMultiAliasInstrumentedTest {
     private String emptyFixturePath;
     private File pk8Fixture;
     private File corruptFixture;
+    private File bksFixture;
+    private String bksFixturePath;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -123,6 +125,32 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
+        // BKS fixture: same two-alias minting through the generator's BKS path.
+        bksFixture = new File(keysDir, "multi-alias-fixture.bks");
+        if (bksFixture.exists()) bksFixture.delete();
+        bksFixturePath = bksFixture.getAbsolutePath();
+        callOffMain(() -> {
+            BouncyCastleKeystoreGenerator.ensureProviderRegistered();
+            for (String alias : new String[]{"alpha", "beta"}) {
+                BouncyCastleKeystoreGenerator.GenerationRequest req =
+                        new BouncyCastleKeystoreGenerator.GenerationRequest();
+                req.alias = alias;
+                req.storePass = PASSWORD;
+                req.keyPass = PASSWORD;
+                req.commonName = alias;
+                req.bksFile = bksFixture;
+                BouncyCastleKeystoreGenerator.generate(req);
+            }
+            KeyStore ks = BouncyCastleKeystoreGenerator.newKeyStore("BKS");
+            try (FileInputStream in = new FileInputStream(bksFixture)) {
+                ks.load(in, PASSWORD.toCharArray());
+            }
+            List<String> aliases = Collections.list(ks.aliases());
+            assertEquals("BKS fixture holds exactly alpha+beta", 2, aliases.size());
+            assertTrue(aliases.contains("alpha") && aliases.contains("beta"));
+            return null;
+        });
+
         pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
         java.nio.file.Files.write(pk8Fixture.toPath(),
                 "not a real pk8".getBytes(StandardCharsets.UTF_8));
@@ -152,6 +180,7 @@ public class SigningMultiAliasInstrumentedTest {
         if (emptyFixture != null && emptyFixture.exists()) emptyFixture.delete();
         if (pk8Fixture != null && pk8Fixture.exists()) pk8Fixture.delete();
         if (corruptFixture != null && corruptFixture.exists()) corruptFixture.delete();
+        if (bksFixture != null && bksFixture.exists()) bksFixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -423,6 +452,38 @@ public class SigningMultiAliasInstrumentedTest {
             seen.set(h == null ? null : h.toString());
         });
         return seen.get();
+    }
+
+    /**
+     * BKS probe branch (§8.71 residue, §8.129): the extension-routed BKS load
+     * lists both aliases; the stale saved alias is cleared with no autofill
+     * (same multi-alias semantics as JKS, different store type).
+     */
+    @Test public void bksProbeListsAliasesAndClearsStale() throws Exception {
+        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Stale alias seeded", STALE_ALIAS,
+                aliasInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(bksFixturePath, false);
+        });
+
+        assertAdapterHasAliases(aliasInput, 30_000);
+        pollAliasState(aliasInput, "", true, 15_000);
+        Thread.sleep(2_000);
+        assertEquals("No autofill for multi-alias BKS", "", textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
     }
 
     private void pollAliasState(AutoCompleteTextView aliasInput, String expectedEmpty,
