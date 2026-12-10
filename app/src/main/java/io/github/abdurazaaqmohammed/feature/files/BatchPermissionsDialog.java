@@ -5,16 +5,15 @@ import android.content.Context;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.List;
@@ -23,6 +22,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -46,7 +46,8 @@ public final class BatchPermissionsDialog {
                                                  @NonNull Runnable onSuccess) {
         if (selectedPaths.isEmpty()) return;
         if (!hasElevatedChannel(activity)) {
-            Toast.makeText(activity, R.string.tool_requires_root, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(activity,
+                    activity.getString(R.string.tool_requires_root), null);
             return;
         }
 
@@ -61,7 +62,7 @@ public final class BatchPermissionsDialog {
 
         TextInputLayout modeField = MpFields.outlinedText(context,
                 context.getString(R.string.batch_chmod_mode), null, false);
-        EditText modeInput = modeField.getEditText();
+        TextInputEditText modeInput = (TextInputEditText) modeField.getEditText();
         if (modeInput != null) {
             // No default mode: an explicit value from the user is required
             // before chmod runs against any selected path.
@@ -74,7 +75,7 @@ public final class BatchPermissionsDialog {
         TextInputLayout ownerField = MpFields.outlinedText(context,
                 context.getString(R.string.batch_chown_owner),
                 context.getString(R.string.batch_chown_owner_hint), false);
-        EditText ownerInput = ownerField.getEditText();
+        TextInputEditText ownerInput = (TextInputEditText) ownerField.getEditText();
         if (ownerInput != null) {
             ownerInput.setSingleLine(true);
             ownerInput.addTextChangedListener(clearErrorOnChange(ownerField));
@@ -174,12 +175,13 @@ public final class BatchPermissionsDialog {
             String errorMsg = err;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (success) {
-                    Toast.makeText(activity, R.string.batch_ops_success, Toast.LENGTH_SHORT).show();
+                    MpFeedback.show(activity,
+                            activity.getString(R.string.batch_ops_success), null);
                     onSuccess.run();
                 } else {
-                    Toast.makeText(activity,
-                            activity.getString(R.string.batch_ops_failed, errorMsg != null ? errorMsg : ""),
-                            Toast.LENGTH_LONG).show();
+                    MpFeedback.show(activity,
+                            activity.getString(R.string.batch_ops_failed,
+                                    errorMsg != null ? errorMsg : ""), null);
                 }
             });
         });
