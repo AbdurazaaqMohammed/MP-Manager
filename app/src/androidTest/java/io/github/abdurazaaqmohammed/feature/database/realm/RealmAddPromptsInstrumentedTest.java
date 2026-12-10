@@ -631,6 +631,176 @@ public class RealmAddPromptsInstrumentedTest {
         throw new AssertionError("Database name still present: " + expected);
     }
 
+    /**
+     * Save-flow dialogs (§8.178): dirty via row-form edit, toolbar Save shows
+     * the non-cancelable saving dialog (collector thread polls for its title
+     * during the fast save) then the migrated Saved dialog; write-back
+     * verified in DB. A second dirty edit + toolbar back shows the leave
+     * confirmation — Keep editing retains dirty state, Discard initiates
+     * finish.
+     */
+    @Test public void saveFlowProgressSavedAndDiscardConfirmation() throws Exception {
+        editNameCell("ada", "ada2");
+        assertTrue("Dirty save enabled after edit", pollSaveEnabled(15_000));
+
+        java.util.concurrent.atomic.AtomicBoolean seenSaving =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean stop =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        String savingTitle = context.getString(R.string.database_saving);
+        Thread collector = new Thread(() -> {
+            while (!stop.get()) {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (ownerActivity(root) != host) continue;
+                    View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                    if (titleView instanceof TextView textView
+                            && savingTitle.equals(textView.getText().toString())) {
+                        seenSaving.set(true);
+                    }
+                }
+                try {
+                    Thread.sleep(25);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }, "realm-saving-collector");
+        collector.start();
+        try {
+            clickSaveButton();
+            View saved = pollDialog(context.getString(R.string.database_saved), 30_000);
+            assertNotNull("Saved dialog shown", saved);
+            TextView savedMessage = saved.findViewById(android.R.id.message);
+            assertNotNull("Saved message present", savedMessage);
+            assertTrue("Saved message non-empty", savedMessage.getText().length() > 0);
+            clickButton(saved, android.R.id.button1);
+            assertTrue("Saved dialog dismissed on OK",
+                    pollDialog(context.getString(R.string.database_saved), 5_000) == null);
+        } finally {
+            stop.set(true);
+            collector.join(5_000);
+        }
+        assertTrue("Saving progress dialog appeared during save", seenSaving.get());
+        pollDatabaseName("ada2", 30_000);
+
+        // Dirty again → leave confirmation → Keep editing retains dirty.
+        editNameCell("ada2", "ada3");
+        assertTrue("Dirty save enabled after second edit", pollSaveEnabled(15_000));
+        clickToolbarBack();
+        View leave = pollDialog(context.getString(R.string.sqlite_leave_title), 30_000);
+        assertNotNull("Leave confirmation shown", leave);
+        TextView leaveMessage = leave.findViewById(android.R.id.message);
+        assertNotNull("Leave message present", leaveMessage);
+        assertEquals("Leave message",
+                context.getString(R.string.sqlite_leave_message),
+                leaveMessage.getText().toString());
+        clickButton(leave, android.R.id.button3);
+        assertTrue("Leave dialog dismissed on Keep editing",
+                pollDialog(context.getString(R.string.sqlite_leave_title), 5_000) == null);
+        assertTrue("Still dirty (save enabled) after Keep editing",
+                pollSaveEnabled(10_000));
+
+        // Back again → Discard → finish initiated.
+        clickToolbarBack();
+        View leave2 = pollDialog(context.getString(R.string.sqlite_leave_title), 30_000);
+        assertNotNull("Leave confirmation shown again", leave2);
+        clickButton(leave2, android.R.id.button2);
+        pollFinishingOrDestroyed(15_000);
+    }
+
+    private void editNameCell(String current, String replacement) throws Exception {
+        TextView cell = pollTextViewInDecor(current, 30_000);
+        assertNotNull("Name cell rendered: " + current, cell);
+        instrumentation.runOnMainSync(cell::performClick);
+        instrumentation.waitForIdleSync();
+        View dialog = pollDialog(context.getString(R.string.database_edit_row), 30_000);
+        assertNotNull("Edit-row dialog shown", dialog);
+        TextInputLayout nameField = findLayoutByHintContaining(dialog, "name ·");
+        assertNotNull("Name field present", nameField);
+        instrumentation.runOnMainSync(() -> nameField.getEditText().setText(replacement));
+        clickButton(dialog, android.R.id.button1);
+        assertTrue("Edit dialog dismissed on save",
+                pollDialog(context.getString(R.string.database_edit_row), 5_000) == null);
+    }
+
+    private boolean pollSaveEnabled(long timeoutMs) throws Exception {
+        String saveLabel = context.getString(R.string.save);
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                View button = findSaveButton(decor, saveLabel);
+                if (button != null && button.isEnabled()) found.set(button);
+            });
+            if (found.get() != null) return true;
+            Thread.sleep(250);
+        }
+        return false;
+    }
+
+    private void clickToolbarBack() throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                com.google.android.material.appbar.MaterialToolbar toolbar =
+                        find(decor, com.google.android.material.appbar.MaterialToolbar.class);
+                if (toolbar != null) {
+                    found.set(find(toolbar, android.widget.ImageButton.class));
+                }
+            });
+            if (found.get() != null) {
+                instrumentation.runOnMainSync(() -> found.get().performClick());
+                instrumentation.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Toolbar back affordance not found");
+    }
+
+    private void pollFinishingOrDestroyed(long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> done = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() ->
+                    done.set(host.isFinishing() || host.isDestroyed()));
+            if (Boolean.TRUE.equals(done.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Activity did not begin finishing after Discard");
+    }
+
+    private void pollDatabaseName(String expected, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    RealmEditor editor = new RealmEditor(fixture);
+                    editor.open();
+                    try {
+                        RealmEditor.Page page = editor.loadPage("Person", 0);
+                        int nameIdx = page.fieldNames.indexOf("name");
+                        for (String[] row : page.rows) {
+                            if (expected.equals(row[nameIdx])) return true;
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.TRUE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Database name not found: " + expected);
+    }
+
     private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
