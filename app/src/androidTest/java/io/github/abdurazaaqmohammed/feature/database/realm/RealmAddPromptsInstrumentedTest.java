@@ -1,0 +1,518 @@
+package io.github.abdurazaaqmohammed.feature.database.realm;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
+import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.ClassInfo;
+import io.realm.DynamicRealm;
+import io.realm.RealmConfiguration;
+
+/**
+ * Realm add-class/add-field prompts (§8.174, #162 Realm surface): shared
+ * BaseDialog construction with MpFields outlined fields and an exposed-
+ * select type picker in builder context. Drives the real viewer on a
+ * fixture Realm: schema dialog → Add class creates the class (verified
+ * after write-back), then class actions → Add field creates a STRING
+ * field through the exposed select (verified after write-back).
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class RealmAddPromptsInstrumentedTest {
+
+    private final Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private RealmViewerActivity host;
+    private File fixture;
+    private File fixtureDir;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        DatabaseRuntimeLibs.ensureRealmLoaded(context);
+        io.realm.Realm.init(context);
+        fixtureDir = new File(context.getCacheDir(), "realm-add-prompts-fixture");
+        deleteTree(fixtureDir);
+        assertTrue(fixtureDir.mkdirs());
+        fixture = new File(fixtureDir, "people.realm");
+        RealmConfiguration config = new RealmConfiguration.Builder()
+                .directory(fixtureDir)
+                .name("people.realm")
+                .schemaVersion(1)
+                .allowWritesOnUiThread(true)
+                .build();
+        try (DynamicRealm realm = DynamicRealm.getInstance(config)) {
+            realm.executeTransaction(r -> {
+                r.getSchema().create("Person")
+                        .addField("id", Long.class)
+                        .addField("name", String.class)
+                        .addPrimaryKey("id");
+                r.createObject("Person", 1L).set("name", "ada");
+            });
+        }
+        assertTrue("Realm fixture created", fixture.isFile());
+
+        Intent intent = new Intent(context, RealmViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(RealmViewerActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
+                .putExtra(RealmViewerActivity.EXTRA_ORIGINAL_PATH, fixture.getAbsolutePath());
+        host = (RealmViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+    }
+
+    @After public void tearDown() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        deleteTree(fixtureDir);
+    }
+
+    @Test public void addClassAndAddFieldPromptsCreateSchemaObjects()
+            throws Exception {
+        pollTextInDecor("ada", 30_000);
+
+        // --- Add class via schema dialog ---
+        View schemaButton = pollByContentDescription(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema button present", schemaButton);
+        instrumentation.runOnMainSync(schemaButton::performClick);
+        instrumentation.waitForIdleSync();
+        View schemaDialog = pollDialog(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema dialog shown", schemaDialog);
+
+        View addClassButton = findButtonByText(schemaDialog,
+                context.getString(R.string.database_add_class));
+        assertNotNull("Add-class button present", addClassButton);
+        instrumentation.runOnMainSync(addClassButton::performClick);
+        instrumentation.waitForIdleSync();
+
+        View addClassDialog = pollDialog(
+                context.getString(R.string.database_add_class), 30_000);
+        assertNotNull("Add-class prompt shown", addClassDialog);
+        TextInputLayout nameLayout = findLayoutByHint(addClassDialog,
+                context.getString(R.string.database_class_name));
+        assertNotNull("Class-name outlined field present", nameLayout);
+        assertEquals("Class-name field outlined",
+                TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                nameLayout.getBoxBackgroundMode());
+        instrumentation.runOnMainSync(() ->
+                nameLayout.getEditText().setText("Pet"));
+        clickButton(addClassDialog, android.R.id.button1);
+        assertTrue("Add-class prompt dismissed on save",
+                pollDialog(context.getString(R.string.database_add_class), 5_000) == null);
+        clickSaveButton();
+        dismissSavedDialogIfPresent();
+        // NOTE: do not open the fixture here — a read-write open between
+        // saves mutates its bytes and trips the next save's fingerprint
+        // check (cf. §8.168). The created class is verified from the
+        // reopened schema dialog below instead.
+
+        // --- Add field via class actions ---
+        // Schema dialog is still showing its stale snapshot; dismiss it and
+        // reopen so the class cards reflect current schema.
+        dismissDialog(schemaDialog);
+        assertTrue("Schema dialog dismissed before reopen",
+                pollDialog(context.getString(R.string.database_schema_action), 5_000) == null);
+        View schemaButton2 = pollByContentDescription(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema button present again", schemaButton2);
+        instrumentation.runOnMainSync(schemaButton2::performClick);
+        instrumentation.waitForIdleSync();
+        View schemaDialog2 = pollDialog(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema dialog shown again", schemaDialog2);
+        assertNotNull("Created Pet class card listed",
+                pollTextViewInWindow(schemaDialog2, "Pet", 15_000));
+
+        TextView personCardTitle = pollTextViewInWindow(schemaDialog2, "Person · PK", 15_000);
+        assertNotNull("Person card present", personCardTitle);
+        instrumentation.runOnMainSync(() -> {
+            View current = personCardTitle;
+            while (current != null && !(current instanceof com.google.android.material.card.MaterialCardView)) {
+                current = current.getParent() instanceof View parent ? parent : null;
+            }
+            assertNotNull("Person card ancestor", current);
+            current.performClick();
+        });
+        instrumentation.waitForIdleSync();
+        View actions = pollDialog("Person", 30_000);
+        assertNotNull("Class actions dialog shown", actions);
+        ListView actionsList = find(actions, ListView.class);
+        assertNotNull("Class actions list present", actionsList);
+        instrumentation.runOnMainSync(() -> actionsList.performItemClick(
+                actionsList.getAdapter().getView(0, null, actionsList), 0,
+                actionsList.getAdapter().getItemId(0)));
+        instrumentation.waitForIdleSync();
+
+        View addFieldDialog = pollDialog(
+                context.getString(R.string.database_add_field), 30_000);
+        assertNotNull("Add-field prompt shown", addFieldDialog);
+        TextInputLayout fieldNameLayout = findLayoutByHint(addFieldDialog,
+                context.getString(R.string.database_field_name));
+        assertNotNull("Field-name outlined field present", fieldNameLayout);
+        TextInputLayout typeLayout = findLayoutByHint(addFieldDialog,
+                context.getString(R.string.database_field_type));
+        assertNotNull("Field-type exposed select present", typeLayout);
+        android.widget.AutoCompleteTextView typeInput =
+                (android.widget.AutoCompleteTextView) typeLayout.getEditText();
+        assertEquals("Type defaults to first addable (INTEGER)", "INTEGER",
+                typeInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> {
+            fieldNameLayout.getEditText().setText("nickname");
+            typeInput.showDropDown();
+        });
+        instrumentation.waitForIdleSync();
+        View typePopup = pollDropdownPopup(addFieldDialog, 15_000);
+        assertNotNull("Type dropdown shown", typePopup);
+        ListView typeList = find(typePopup, ListView.class);
+        assertNotNull("Type dropdown list present", typeList);
+        AtomicReference<Integer> stringIndex = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < typeList.getAdapter().getCount(); i++) {
+                if ("STRING".equals(String.valueOf(typeList.getAdapter().getItem(i)))) {
+                    stringIndex.set(i);
+                }
+            }
+        });
+        assertTrue("STRING type offered", stringIndex.get() >= 0);
+        int stringPos = stringIndex.get();
+        instrumentation.runOnMainSync(() -> typeList.performItemClick(
+                typeList.getAdapter().getView(stringPos, null, typeList), stringPos,
+                typeList.getAdapter().getItemId(stringPos)));
+        instrumentation.waitForIdleSync();
+        assertEquals("Type selection applied", "STRING", typeInput.getText().toString());
+
+        MaterialCheckBox primaryBox = findCheckBoxByText(addFieldDialog,
+                context.getString(R.string.database_field_primary));
+        assertNotNull("Primary checkbox present", primaryBox);
+        assertTrue("Primary checkbox unchecked by default", !primaryBox.isChecked());
+
+        clickButton(addFieldDialog, android.R.id.button1);
+        assertTrue("Add-field prompt dismissed on save",
+                pollDialog(context.getString(R.string.database_add_field), 5_000) == null);
+        clickSaveButton();
+        dismissSavedDialogIfPresent();
+        pollDatabaseHasField("Person", "nickname", 30_000);
+    }
+
+
+    private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    RealmEditor editor = new RealmEditor(fixture);
+                    editor.open();
+                    try {
+                        for (ClassInfo info : editor.loadClasses()) {
+                            if (!className.equals(info.name)) continue;
+                            for (RealmEditor.Field field : info.fields) {
+                                if (fieldName.equals(field.name)) return true;
+                            }
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.TRUE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Field not found in DB: " + className + "." + fieldName);
+    }
+
+    private void dismissSavedDialogIfPresent() throws Exception {
+        View saved = pollDialog(context.getString(R.string.database_saved), 3_000);
+        if (saved != null) {
+            clickButton(saved, android.R.id.button1);
+        }
+    }
+
+    private void dismissDialog(View dialog) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            long now = SystemClock.uptimeMillis();
+            dialog.dispatchKeyEvent(new android.view.KeyEvent(
+                    now, now, android.view.KeyEvent.ACTION_DOWN,
+                    android.view.KeyEvent.KEYCODE_BACK, 0));
+            dialog.dispatchKeyEvent(new android.view.KeyEvent(
+                    now, now + 50, android.view.KeyEvent.ACTION_UP,
+                    android.view.KeyEvent.KEYCODE_BACK, 0));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private void clickSaveButton() throws Exception {
+        String saveLabel = context.getString(R.string.save);
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                View button = findSaveButton(decor, saveLabel);
+                if (button != null && button.isEnabled()) found.set(button);
+            });
+            if (found.get() != null) {
+                instrumentation.runOnMainSync(() -> found.get().performClick());
+                instrumentation.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Save button never enabled");
+    }
+
+    private static View findSaveButton(View view, String saveLabel) {
+        if (view instanceof android.widget.Button
+                && (saveLabel.equals(view.getContentDescription() == null
+                        ? "" : view.getContentDescription().toString())
+                        || (view instanceof TextView textView
+                                && saveLabel.equals(textView.getText().toString())))) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findSaveButton(group.getChildAt(i), saveLabel);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private View findButtonByText(View root, String text) {
+        if (root instanceof android.widget.Button button
+                && button.getText() != null
+                && text.contentEquals(button.getText())) {
+            return button;
+        }
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findButtonByText(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private MaterialCheckBox findCheckBoxByText(View root, String text) {
+        if (root instanceof MaterialCheckBox box && box.getText() != null
+                && text.contentEquals(box.getText())) {
+            return box;
+        }
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                MaterialCheckBox found = findCheckBoxByText(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void clickButton(View dialog, int id) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View button = dialog.findViewById(id);
+            assertNotNull("Button present: " + id, button);
+            button.performClick();
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollByContentDescription(String description, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                found.set(findByContentDescription(decor, description));
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static View findByContentDescription(View view, String description) {
+        if (description.contentEquals(
+                view.getContentDescription() == null ? "" : view.getContentDescription())) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void pollTextInDecor(String text, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> found = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                TextView candidate = findTextViewContaining(decor, text);
+                found.set(candidate != null && candidate.isShown());
+            });
+            if (Boolean.TRUE.equals(found.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Text not rendered: " + text);
+    }
+
+    private TextView pollTextViewInWindow(View root, String text, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<TextView> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() ->
+                    found.set(findTextViewContaining(root, text)));
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private View pollDialog(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host) continue;
+                View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (titleView instanceof TextView textView
+                        && title.equals(textView.getText().toString())) {
+                    return root;
+                }
+            }
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private View pollDropdownPopup(View dialogRoot, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root == dialogRoot || ownerActivity(root) != host) continue;
+                if (find(root, ListView.class) != null) return root;
+            }
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private static TextInputLayout findLayoutByHint(View view, String hint) {
+        if (view instanceof TextInputLayout layout && layout.getHint() != null
+                && hint.contentEquals(layout.getHint())) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextInputLayout found = findLayoutByHint(group.getChildAt(i), hint);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findTextViewExact(View view, String text) {
+        if (view instanceof TextView textView && text.equals(textView.getText().toString())) {
+            return textView;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextViewExact(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findTextViewContaining(View view, String needle) {
+        if (view instanceof TextView textView && textView.getText() != null
+                && textView.getText().toString().contains(needle)) {
+            return textView;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextViewContaining(group.getChildAt(i), needle);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static <T extends View> T find(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                T found = find(group.getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static android.app.Activity ownerActivity(View root) {
+        Context c = root.getContext();
+        while (c instanceof android.content.ContextWrapper wrapper) {
+            if (c instanceof android.app.Activity activity) return activity;
+            c = wrapper.getBaseContext();
+        }
+        return c instanceof android.app.Activity activity ? activity : null;
+    }
+
+    private <T> T callOffMain(java.util.concurrent.Callable<T> task) throws Exception {
+        FutureTask<T> future = new FutureTask<>(task);
+        Thread thread = new Thread(future, "realm-add-prompts-io");
+        thread.start();
+        return future.get(60, TimeUnit.SECONDS);
+    }
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteTree(child);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+    }
+}

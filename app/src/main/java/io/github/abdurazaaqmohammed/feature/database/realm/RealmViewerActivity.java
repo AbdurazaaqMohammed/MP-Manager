@@ -57,6 +57,9 @@ import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Field;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Page;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -824,67 +827,52 @@ public class RealmViewerActivity extends BaseActivity {
     }
 
     private void promptAddClass() {
-        TextInputLayout layout = new TextInputLayout(this);
-        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        layout.setHint(getString(R.string.database_class_name));
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                getString(R.string.database_class_name), null, false);
         int pad = dp(20);
         layout.setPadding(pad, dp(8), pad, 0);
-        TextInputEditText input = new TextInputEditText(this);
-        layout.addView(input, matchWrap());
-        new MaterialAlertDialogBuilder(this)
+        TextInputEditText input = (TextInputEditText) layout.getEditText();
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.database_add_class)
                 .setView(layout)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, (d, w) -> runSchemaTask(
                         () -> editor.createClass(text(input)),
-                        () -> getString(R.string.database_add_class)))
-                .show();
+                        () -> getString(R.string.database_add_class))));
     }
 
     private void promptAddField(ClassInfo info) {
-        LinearLayout body = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
 
-        TextInputLayout nameLayout = new TextInputLayout(this);
-        nameLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        nameLayout.setHint(getString(R.string.database_field_name));
-        TextInputEditText nameInput = new TextInputEditText(this);
-        nameLayout.addView(nameInput);
+        TextInputLayout nameLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.database_field_name), null, false);
+        TextInputEditText nameInput = (TextInputEditText) nameLayout.getEditText();
         body.addView(nameLayout, layoutParams(dp(8)));
 
-        TextInputLayout typeLayout = new TextInputLayout(this);
-        typeLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        typeLayout.setHint(getString(R.string.database_field_type));
-        EditText typeInput = new EditText(this);
-        typeInput.setFocusable(false);
-        typeInput.setClickable(true);
         List<RealmFieldType> types = RealmEditor.addableTypes();
-        typeInput.setText(types.get(0).name());
+        String[] typeLabels = new String[types.size()];
+        for (int i = 0; i < types.size(); i++) typeLabels[i] = types.get(i).name();
         final RealmFieldType[] chosen = {types.get(0)};
-        typeLayout.addView(typeInput);
-        typeInput.setOnClickListener(v -> {
-            String[] labels = new String[types.size()];
-            for (int i = 0; i < types.size(); i++) labels[i] = types.get(i).name();
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.database_field_type)
-                    .setItems(labels, (d, which) -> {
-                        chosen[0] = types.get(which);
-                        typeInput.setText(labels[which]);
-                    })
-                    .show();
-        });
+        TextInputLayout typeLayout = MpFields.exposedSelect(dialogContext,
+                getString(R.string.database_field_type), typeLabels, 0,
+                index -> chosen[0] = types.get(index));
         body.addView(typeLayout, layoutParams(dp(8)));
 
-        MaterialCheckBox primary = new MaterialCheckBox(this);
-        primary.setText(R.string.database_field_primary);
+        MaterialCheckBox primary = MpFields.checkBox(dialogContext,
+                getString(R.string.database_field_primary), false, null);
         body.addView(primary);
-        MaterialCheckBox required = new MaterialCheckBox(this);
-        required.setText(R.string.database_field_required);
+        MaterialCheckBox required = MpFields.checkBox(dialogContext,
+                getString(R.string.database_field_required), false, null);
         body.addView(required);
 
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.database_add_field)
                 .setView(body)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -894,8 +882,7 @@ public class RealmViewerActivity extends BaseActivity {
                             () -> editor.addField(info.name, fieldName, chosen[0],
                                     primary.isChecked(), required.isChecked()),
                             () -> getString(R.string.database_add_field));
-                })
-                .show();
+                }));
     }
 
     private void confirmClearClass(ClassInfo info) {
