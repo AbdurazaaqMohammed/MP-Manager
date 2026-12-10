@@ -1663,28 +1663,26 @@ public class SqliteViewerActivity extends BaseActivity {
         for (int i = 0; i < sizes.length; i++) {
             labels[i] = getString(R.string.sqlite_page_size_format, sizes[i]);
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_page_size_title)
                 .setItems(labels, (d, which) -> {
                     if (sizes[which] == pageSize) return;
                     pageSize = sizes[which];
                     pageIndex = 0;
                     loadPage();
-                })
-                .show();
+                }));
     }
 
     private void chooseDelimiter(Runnable next) {
         String[] options = {getString(R.string.sqlite_delimiter_comma),
                 getString(R.string.sqlite_delimiter_semicolon),
                 getString(R.string.sqlite_delimiter_tab)};
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_delimiter_title)
                 .setItems(options, (d, which) -> {
                     delimiter = which == 0 ? ',' : which == 1 ? ';' : '\t';
                     next.run();
-                })
-                .show();
+                }));
     }
 
     private void onExportUri(@Nullable android.net.Uri uri) {
