@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.feature.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.feature.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.feature.apk.loginjection.LogInjectionDialog;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
@@ -1098,6 +1099,8 @@ public class ApkInfoDialogs {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
             overlay.showRemoveAllToastsDialog(file);
+        } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
+            LogInjectionDialog.show(context, file);
         } else if (ApkMoreMenuOrder.REMOVE_SIG.equals(actionId)) {
             signatures.removeSignature(file);
         } else if (ApkMoreMenuOrder.SIG_HEALTH.equals(actionId)) {

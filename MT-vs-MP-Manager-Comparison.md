@@ -101,7 +101,7 @@ and entry points.
 | ZIP/APK entry compare | ✓ | **Done** | `CompareZipDialog`. |
 | Folder compare | ✓ | **Done** | `FolderDiffEngine`. |
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
-| Log injection (method/field access logging) | ✓ | **Missing** | No smali/dex instrumentation that injects logging calls. Frida gadget patching is a different mechanism. |
+| Log injection (method/field access logging) | ✓ | **Partial** | Entry logging into methods: `LogInjector` + `LogInjectionDialog`, see `docs/LOG_INJECTION.md`. Field read/write logging not implemented yet. |
 | Smali flow-chart export as image | ✓ | **Missing** | No control-flow graph generator or image export. |
 | Jasm class-file editing | ✓ | **Missing** | No Jasm parser/writer. Class handling is DEX/dex2jar/jadx only. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
@@ -372,7 +372,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 1 | AXML Diff | Done | File list + text diff + structure view; see 6.1. |
 | 2 | ARSC Diff | Done | None |
 | 3 | Hex Diff | Missing | Phase 1.2 |
-| 4 | Log Injection | Missing | Phase 1.3 |
+| 4 | Log Injection | Partial | Method entry shipped; field logging Phase 1.3. |
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
 | 6 | Code formatting/minification | Partial | Phase 2.5 |
 | 7 | APK resource shrinking | Done | None |
