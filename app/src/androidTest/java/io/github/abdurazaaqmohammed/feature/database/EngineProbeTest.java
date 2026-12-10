@@ -90,7 +90,7 @@ public class EngineProbeTest {
 
     @Test
     public void rocksDbCreatesReopensAndEdits() throws Exception {
-        RocksDB.loadLibrary();
+        DatabaseRuntimeLibs.ensureRocksDbLoaded(context);
         File dir = new File(root, "rocksprobe");
         try (Options options = new Options().setCreateIfMissing(true);
              RocksDB db = RocksDB.open(options, dir.getAbsolutePath())) {
@@ -106,6 +106,7 @@ public class EngineProbeTest {
 
     @Test
     public void realmCreatesReopensAndEdits() throws Exception {
+        DatabaseRuntimeLibs.ensureRealmLoaded(context);
         Realm.init(context);
         RealmConfiguration config = new RealmConfiguration.Builder()
                 .directory(root)

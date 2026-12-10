@@ -531,7 +531,7 @@ public class RightMenuController {
                         activity.getString(R.string.folder_size_none)
                 };
                 int currentMode = UiPrefs.folderSizeMode(activity);
-                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_USER;
+                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_NONE;
                 AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {

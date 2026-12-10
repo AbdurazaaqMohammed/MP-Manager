@@ -1773,8 +1773,10 @@ public class FileOpener {
     private void showShellScriptDialog(File readable, File original, String fileName) {
         boolean rootCapable = false;
         try {
+            // Only in Root mode (picked in Settings): opening a .sh must not
+            // trigger a su prompt just to offer the run-as-root checkbox.
             rootCapable = PrivilegeManager.Root.isRootMode(context)
-                    || PrivilegeManager.Root.isRootAvailable(context);
+                    && PrivilegeManager.Root.isRootAvailable(context);
         } catch (Exception ignored) {
         }
         MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
@@ -2760,16 +2762,50 @@ public class FileOpener {
     }
 
     private Intent rootAwareEditorIntent(File readable, File original) {
+        return rootAwareEditorIntent(readable, original, true);
+    }
+
+    private Intent rootAwareEditorIntent(File readable, File original, boolean announce) {
         Intent i = new Intent(context, TextEditorActivity.class);
         if (readable != null && original != null
                 && !readable.getAbsolutePath().equals(original.getAbsolutePath())) {
             i.putExtra("rootOriginalPath", original.getAbsolutePath());
             // The editor saves through PrivilegeManager.Staging.writeBack, which streams a
             // provider path back into its document; say so instead of "root".
-            Extensions.showMessage(context, stagedOpenedMessage(original));
+            if (announce) Extensions.showMessage(context, stagedOpenedMessage(original));
         }
         return i;
     }
+
+    /**
+     * Opens several files as tabs in the built-in text editor (singleTop
+     * routes each launch into the already-open editor). The first file is
+     * relaunched last so it ends up selected; the editor dedups by path /
+     * rootOriginalPath, so the relaunch never creates a duplicate tab.
+     */
+    public void openTextEditors(List<File> files) {
+        if (files == null || files.isEmpty()) return;
+        int count = Math.min(files.size(), MAX_TEXT_EDITORS_AT_ONCE);
+        for (int i = 0; i < count; i++) {
+            File f = files.get(i);
+            if (f == null) continue;
+            withReadableCopy(f, readable -> {
+                context.startActivity(rootAwareEditorIntent(readable, f, false)
+                        .putExtra("path", readable.getAbsolutePath()));
+                notifyFileOpened(readable);
+            });
+        }
+        if (count > 1 && files.get(0) != null) {
+            File first = files.get(0);
+            withReadableCopy(first, readable -> {
+                context.startActivity(rootAwareEditorIntent(readable, first, false)
+                        .putExtra("path", readable.getAbsolutePath()));
+                notifyFileOpened(readable);
+            });
+        }
+    }
+
+    private static final int MAX_TEXT_EDITORS_AT_ONCE = 50;
 
     private void openTextEditorRootAware(File file) {
         withReadableCopy(file, readable -> {

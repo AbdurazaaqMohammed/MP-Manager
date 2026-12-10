@@ -91,7 +91,10 @@ public final class ToolRegistry {
     }
 
     public static List<ToolItem> visibleTools(Context context) {
-        return visibleTools(context, PrivilegeManager.Root.isRootAvailable(context));
+        // Only probe su when the user already picked Root mode in Settings;
+        // listing tools must never trigger a first-launch root prompt.
+        return visibleTools(context, PrivilegeManager.Root.isRootMode(context)
+                && PrivilegeManager.Root.isRootAvailable(context));
     }
 
     /**
@@ -159,7 +162,8 @@ public final class ToolRegistry {
         String canonical = canonicalId(id);
         for (Definition definition : DEFINITIONS) {
             if (definition.id.equals(canonical)) {
-                return !definition.rootOnly || PrivilegeManager.Root.isRootAvailable(context);
+                return !definition.rootOnly || (PrivilegeManager.Root.isRootMode(context)
+                        && PrivilegeManager.Root.isRootAvailable(context));
             }
         }
         return false;

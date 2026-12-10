@@ -70,7 +70,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
  */
 public class MainSettingsActivity extends BaseActivity {
 
-    /** Preference for the single-page layout. Default true uses unified page; false keeps the tabs. */
+    /** Preference for the single-page layout. Absent/false keeps the tabs (the default); true uses the unified page. */
     public static final String PREF_UNIFIED_LAYOUT = "settings_unified_layout";
     private static final String STATE_SEARCH_QUERY = "settings_search_query";
     private static final String STATE_UNIFIED_SCROLL = "settings_unified_scroll";
@@ -141,7 +141,7 @@ public class MainSettingsActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, true);
+        unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         searchTopPaddingPx = Math.round(64 * getResources().getDisplayMetrics().density);
 

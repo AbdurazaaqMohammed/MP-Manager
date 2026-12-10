@@ -1786,6 +1786,9 @@ final View.OnClickListener originalClickListener;
                         case FileMenuOrder.OPEN_WITH:
                             if (isInZip) {
                                 fileOpener.openWithZipEntry(item, fileName);
+                            } else if (multi && openSelectedTextEditors()) {
+                                // Multiple text files selected: open them all as
+                                // editor tabs instead of a single-file chooser.
                             } else fileOpener.showOpenWithDialog(file, fileName);
                             break;
                         case FileMenuOrder.OPEN_DATABASE:
@@ -2189,8 +2192,41 @@ final View.OnClickListener originalClickListener;
         } else {
             selectedPositions.add(position);
             updateFolderCountOnMainScreen(position);
+            if (!isMultiSelectMode) {
+                // Cold toggle (e.g. icon tap): enter selection mode like handleSwipe does.
+                isMultiSelectMode = true;
+                rangeStartPosition = position;
+                context.setMultiSelectModeUI(true);
+            }
         }
         notifyDataSetChanged();
+    }
+
+    /**
+     * Opens every selected text file in the built-in text editor as its own
+     * tab. Returns false (and does nothing) when fewer than two selected
+     * entries are text files, so single-file Open With keeps its chooser.
+     */
+    private boolean openSelectedTextEditors() {
+        List<Integer> sorted = new ArrayList<>(selectedPositions);
+        Collections.sort(sorted);
+        List<File> textFiles = new ArrayList<>();
+        for (int bp : sorted) {
+            if (bp <= 0 || bp >= values.length) continue;
+            if (values[bp] instanceof File f && f.isFile() && isTextLikeName(f.getName())) {
+                textFiles.add(f);
+            }
+        }
+        if (textFiles.size() < 2) return false;
+        fileOpener.openTextEditors(textFiles);
+        return true;
+    }
+
+    private static boolean isTextLikeName(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        int dot = lower.lastIndexOf('.');
+        return dot >= 0 && FileUtils.matchExt(lower.substring(dot), FileUtils.TEXT_EXTS);
     }
 
     public List<Object> getSelectedFiles() {

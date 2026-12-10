@@ -117,8 +117,21 @@ android {
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/LICENSES/**")
         // SQLCipher's native library is provisioned at runtime by
-        // SqlCipherLibraries; only its Java API stays in the APK.
+        // SqlCipherLibraries; only its Java API stays in the APK. Realm and
+        // RocksDB native libraries (all ABIs ~37 MiB compressed) are likewise
+        // excluded and provisioned at runtime by DatabaseRuntimeLibs, which
+        // downloads the pinned AARs from Maven Central on first use and
+        // verifies them against embedded SHA-256 digests. The H2 jar is pure
+        // Java/JDBC and is downloaded the same way (test-only dependency).
         jniLibs.excludes.add("**/libsqlcipher.so")
+        jniLibs.excludes.add("**/librealm-jni.so")
+        jniLibs.excludes.add("**/librocksdb.so")
+        jniLibs.excludes.add("**/librocksdbjni.so")
+        jniLibs.excludes.add("**/libc++_shared.so")
+        jniLibs.excludes.add("**/libbz2.so")
+        jniLibs.excludes.add("**/liblz4.so")
+        jniLibs.excludes.add("**/libsnappy.so")
+        jniLibs.excludes.add("**/libzstd.so")
         // Android 10+ forbids executing binaries copied to writable app storage.
         // Bundle libmpio.so via jniLibs with legacy packaging so the installer
         // extracts it directly into nativeLibraryDir with executable permissions.
@@ -224,12 +237,15 @@ dependencies {
     implementation(platform("io.github.Rosemoe.sora-editor:bom:0.23.6"))
     implementation "androidx.biometric:biometric:1.1.0"
     implementation "androidx.window:window:1.5.1"
-    // Database engines. SQLCipher and Realm carry native code; H2 and
-    // LevelDB are pure Java; RocksDB has an NDK build published as an AAR.
+    // Database engines. Only the Java APIs are packaged: SQLCipher, Realm
+    // and RocksDB native libraries are excluded above and downloaded on first
+    // use (SqlCipherLibraries / DatabaseRuntimeLibs), and H2 (pure Java, used
+    // through JDBC only) is test-only here and downloaded the same way.
+    // LevelDB stays packaged — it is ~0.2 MiB and imported directly.
     implementation 'androidx.sqlite:sqlite:2.7.1'
     implementation 'net.zetetic:sqlcipher-android:4.21.0'
     implementation 'io.realm:realm-android-library:10.19.0'
-    implementation 'com.h2database:h2:1.4.200'
+    androidTestImplementation 'com.h2database:h2:1.4.200'
     implementation 'org.iq80.leveldb:leveldb:0.9'
     implementation 'org.iq80.snappy:snappy:0.4'
     implementation 'io.maryk.rocksdb:rocksdb-android:11.14.0'

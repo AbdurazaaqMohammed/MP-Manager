@@ -221,6 +221,66 @@ public class EditorRegressionTest {
         assertTrue(second.getEditor().canUndo());
     }
 
+    private File writeText(File dir, String name, String content) throws Exception {
+        File file = new File(dir, name);
+        Files.write(file.toPath(), content.getBytes(StandardCharsets.UTF_8));
+        files.add(file);
+        return file;
+    }
+
+    @Test public void openingTextFileAutoAddsSiblingTextFilesToTabList() throws Exception {
+        File dir = new File(application.getCacheDir(), "sibling-tabs-" + System.nanoTime());
+        assertTrue(dir.mkdirs());
+        File a = writeText(dir, "a.md", "alpha");
+        writeText(dir, "b.txt", "bravo");
+        writeText(dir, "c.ini", "charlie");
+        writeText(dir, "d.json", "delta");
+        File image = new File(dir, "image.png");
+        Files.write(image.toPath(), new byte[]{1, 2, 3});
+        files.add(image);
+        File dirNamedTxt = new File(dir, "notes.txt");
+        assertTrue(dirNamedTxt.mkdirs());
+        files.add(dirNamedTxt);
+        files.add(dir);
+
+        TextEditorActivity activity = (TextEditorActivity) open(TextEditorActivity.class, a);
+        loaded(activity, "alpha");
+
+        // The opened file is followed by the folder's other text files in
+        // natural order; non-text files and .txt directories are excluded.
+        List<String> titles = null;
+        long deadline = System.currentTimeMillis() + 20000;
+        while (titles == null && System.currentTimeMillis() < deadline) {
+            AtomicReference<List<String>> ref = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    List<String> found = new ArrayList<>();
+                    for (Object tab : (List<?>) field(activity, "tabs")) {
+                        found.add(String.valueOf(field(tab, "title")));
+                    }
+                    ref.set(found);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (ref.get() != null && ref.get().size() == 4) titles = ref.get();
+            else Thread.sleep(50);
+        }
+        assertEquals(Arrays.asList("a.md", "b.txt", "c.ini", "d.json"), titles);
+
+        // A sibling tab loads lazily when selected.
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Method select = TextEditorActivity.class.getDeclaredMethod("selectTab", int.class);
+                select.setAccessible(true);
+                select.invoke(activity, 1);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        loaded(activity, "bravo");
+    }
+
     @Test public void plainXmlExportFromArchiveWritesEditorSnapshotAndKeepsBinarySource() throws Exception {
         String xml = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"test.export\">"
                 + "<uses-permission android:name=\"android.permission.INTERNET\"/>"

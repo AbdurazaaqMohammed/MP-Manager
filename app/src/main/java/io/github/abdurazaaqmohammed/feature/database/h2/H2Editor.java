@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.database.h2;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
 import java.io.Closeable;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
 
 /**
@@ -35,12 +38,14 @@ public final class H2Editor implements Closeable {
     public static final int PAGE_SIZE = 100;
     public static final int MAX_RESULT_ROWS = 500;
 
+    private final Context appContext;
     private final File file;
     private Connection connection;
     private boolean readOnly;
 
-    public H2Editor(File file) {
+    public H2Editor(Context context, File file) {
         if (file == null) throw new IllegalArgumentException("file == null");
+        this.appContext = context == null ? null : context.getApplicationContext();
         this.file = file;
     }
 
@@ -57,7 +62,8 @@ public final class H2Editor implements Closeable {
     }
 
     public void open() throws Exception {
-        Class.forName("org.h2.Driver");
+        // H2 is not packaged; it is downloaded and registered on first use.
+        DatabaseRuntimeLibs.ensureH2Driver(appContext);
         String base = baseName(file);
         String url = "jdbc:h2:file:" + base + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE";
         try {

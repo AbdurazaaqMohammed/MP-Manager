@@ -81,7 +81,10 @@ public class RootPermissionHelper {
                 rm.autoEnableRootIfAvailable();
             } catch (Exception ignored) {
             }
-            return rm.isRootAvailable() && rm.getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT;
+            // Mode first (short-circuit): never exec su unless Root mode was
+            // selected in Settings. autoEnable above is pref-gated/default-off.
+            return rm.getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT
+                    && rm.isRootAvailable();
         } catch (Exception e) {
             return false;
         }

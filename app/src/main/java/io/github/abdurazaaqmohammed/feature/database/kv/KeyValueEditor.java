@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.database.kv;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
 import org.iq80.leveldb.DBIterator;
@@ -15,6 +17,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
+import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
 
 /**
  * Key-value access for LevelDB and RocksDB directories.
@@ -42,6 +46,7 @@ public final class KeyValueEditor implements Closeable {
     public static final int COUNT_CAP = 200_000;
     private static final int MAX_VALUE_BYTES = 512 * 1024;
 
+    private final Context appContext;
     private final File directory;
     private final Engine engine;
 
@@ -50,8 +55,9 @@ public final class KeyValueEditor implements Closeable {
     private org.rocksdb.Options rocksOptions;
     private boolean readOnly;
 
-    public KeyValueEditor(File directory, Engine engine) {
+    public KeyValueEditor(Context context, File directory, Engine engine) {
         if (directory == null) throw new IllegalArgumentException("directory == null");
+        this.appContext = context == null ? null : context.getApplicationContext();
         this.directory = directory;
         this.engine = engine;
     }
@@ -82,7 +88,9 @@ public final class KeyValueEditor implements Closeable {
     }
 
     private void openRocks(boolean readOnlyMode) throws IOException {
-        org.rocksdb.RocksDB.loadLibrary();
+        // Downloads + loads the RocksDB native libraries on first use
+        // (they are no longer packaged in the APK).
+        DatabaseRuntimeLibs.ensureRocksDbLoaded(appContext);
         rocksOptions = new org.rocksdb.Options().setCreateIfMissing(false);
         try {
             rocks = org.rocksdb.RocksDB.open(rocksOptions, directory.getAbsolutePath());

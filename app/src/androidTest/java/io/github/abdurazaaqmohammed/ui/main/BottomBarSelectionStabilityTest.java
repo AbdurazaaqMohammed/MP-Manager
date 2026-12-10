@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.Activity;
 import android.app.Application;
 import android.app.Instrumentation;
 import android.content.Intent;
@@ -88,7 +89,7 @@ public class BottomBarSelectionStabilityTest {
         originalSelectionBar = preferences.getString(SelectionBarItems.PREF_KEY, null);
 
         String[] keys = {"working_mode", "su_command", "startup_request_root", "root_file_ops",
-                "back_navigates_folders", "show_file_permissions"};
+                "back_navigates_folders", "show_file_permissions", "icon_tap_toggles_selection"};
         for (String key : keys) originalPrefs.put(key, preferences.getAll().get(key));
         preferences.edit()
                 .putString("working_mode", "non_root")
@@ -97,6 +98,7 @@ public class BottomBarSelectionStabilityTest {
                 .putBoolean("root_file_ops", false)
                 .putBoolean("back_navigates_folders", true)
                 .putBoolean("show_file_permissions", false)
+                .putBoolean("icon_tap_toggles_selection", false)
                 .commit();
         grantStorageForLaunch();
 
@@ -215,7 +217,11 @@ public class BottomBarSelectionStabilityTest {
     }
 
     private void await(String message, Callable<Boolean> condition) throws Exception {
-        long deadline = System.currentTimeMillis() + 30000;
+        await(message, condition, 30000);
+    }
+
+    private void await(String message, Callable<Boolean> condition, long timeoutMs) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             AtomicReference<Boolean> result = new AtomicReference<>(false);
             instrumentation.runOnMainSync(() -> {
@@ -345,6 +351,76 @@ public class BottomBarSelectionStabilityTest {
         }
         await("swiping a file should show selection controls in the bottom bar",
                 () -> adapter.isMultiSelectMode() && selectionExit() != null);
+    }
+
+    private void tapRowChild(int position, int childId) throws Exception {
+        // Sample the holder and dispatch in one main-thread pass: selection
+        // changes rebind rows async, so reading bounds in an earlier pass
+        // races the layout pass that follows notifyDataSetChanged.
+        // Pointer injection (sendPointerSync / UiAutomation) does not reach
+        // the rows on this AVD - the baseline swipe-by-pointer test fails
+        // the same way - so dispatch at the decor view, which applies the
+        // same hierarchy transforms as real input.
+        for (int attempt = 0; attempt < 20; attempt++) {
+            AtomicReference<Boolean> dispatched = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                RecyclerView pane = main.findViewById(R.id.listViewPane1);
+                RecyclerView.ViewHolder holder = pane.findViewHolderForAdapterPosition(position);
+                if (holder == null) return;
+                View child = holder.itemView.findViewById(childId);
+                if (child == null || child.getWidth() <= 0 || !child.isAttachedToWindow()) return;
+                Rect rect = screenBounds(child);
+                float x = rect.exactCenterX();
+                float y = rect.exactCenterY();
+                long down = SystemClock.uptimeMillis();
+                MotionEvent downEvent = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0);
+                MotionEvent upEvent = MotionEvent.obtain(down, down + 60, MotionEvent.ACTION_UP, x, y, 0);
+                View decor = main.getWindow().getDecorView();
+                decor.dispatchTouchEvent(downEvent);
+                decor.dispatchTouchEvent(upEvent);
+                downEvent.recycle();
+                upEvent.recycle();
+                dispatched.set(true);
+            });
+            if (Boolean.TRUE.equals(dispatched.get())) {
+                instrumentation.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(100);
+        }
+        fail("row child never became tappable at position " + position);
+    }
+
+    /** Taps until the expected state lands; a tap lost to a row rebind is a no-op. */
+    private void tapUntil(int position, int childId, String message, Callable<Boolean> condition)
+            throws Exception {
+        long deadline = System.currentTimeMillis() + 30000;
+        while (System.currentTimeMillis() < deadline) {
+            tapRowChild(position, childId);
+            try {
+                await(message, condition, 3000);
+                return;
+            } catch (AssertionError missed) {
+                // Tap was lost while rows rebound after the previous tap; retry.
+            }
+        }
+        fail(message);
+    }
+
+    private Activity tapRowChildOpensEditor(int position, int childId) throws Exception {
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                "io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity", null, false);
+        try {
+            Activity activity = null;
+            for (int attempt = 0; attempt < 6 && activity == null; attempt++) {
+                tapRowChild(position, childId);
+                activity = instrumentation.waitForMonitorWithTimeout(monitor, 8000);
+            }
+            assertNotNull("tapping a text file row should open the text editor", activity);
+            return activity;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
     }
 
     private void addSecondSelection() throws Exception {
@@ -479,6 +555,33 @@ public class BottomBarSelectionStabilityTest {
         exitSelection();
         assertStable("exit selection", before, 5);
         screenshot("five-restored");
+    }
+
+    @Test public void iconTapTogglesSelectionWhenEnabled() throws Exception {
+        preferences.edit().putBoolean("icon_tap_toggles_selection", true).commit();
+        launchWith(FIVE_BUTTONS);
+
+        tapUntil(1, R.id.fileIcon, "icon tap should enter selection mode with the tapped row",
+                () -> adapter.isMultiSelectMode() && adapter.selectedPositions.contains(1));
+
+        tapUntil(2, R.id.fileIcon, "a second icon tap should select a second row",
+                () -> adapter.selectedPositions.size() == 2 && adapter.selectedPositions.contains(2));
+
+        tapUntil(1, R.id.fileIcon, "tapping a selected icon should deselect only that row",
+                () -> adapter.selectedPositions.size() == 1 && !adapter.selectedPositions.contains(1));
+
+        tapUntil(2, R.id.fileName, "deselecting the last row should exit selection mode",
+                () -> !adapter.isMultiSelectMode() && adapter.selectedPositions.isEmpty());
+
+        Activity editor = tapRowChildOpensEditor(1, R.id.fileName);
+        instrumentation.runOnMainSync(editor::finish);
+    }
+
+    @Test public void iconTapOpensFileWhenDisabled() throws Exception {
+        launchWith(FIVE_BUTTONS);
+        Activity editor = tapRowChildOpensEditor(1, R.id.fileIcon);
+        instrumentation.runOnMainSync(editor::finish);
+        assertTrue("disabled icon tap must not enter selection mode", !adapter.isMultiSelectMode());
     }
 
     @Test public void sixButtonCopyWithSelectionKeepsPrimaryBounds() throws Exception {

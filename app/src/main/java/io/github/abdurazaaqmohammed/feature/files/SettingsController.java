@@ -1536,6 +1536,11 @@ public class SettingsController {
             refreshFileLists();
         });
 
+        CompoundButton iconTapToggle = root.findViewById(R.id.iconTapToggle);
+        iconTapToggle.setChecked(UiPrefs.iconTapTogglesSelection(activity));
+        iconTapToggle.setOnCheckedChangeListener((v, checked) ->
+                UiPrefs.setIconTapTogglesSelection(activity, checked));
+
         AutoCompleteTextView compressTv = root.findViewById(R.id.compressLevelTv);
         List<String> levels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) {
@@ -1651,6 +1656,9 @@ public class SettingsController {
         workingModeTv.setOnItemClickListener((parent, view, position, id) -> {
             String picked = modeLabels.get(position);
             if (picked.equals(labelRoot)) {
+                // Root is requested here when the user explicitly picks Root.
+                // Capture the prior mode so a denial restores it exactly.
+                final WorkingModePrefs.WorkingMode previousMode = WorkingModePrefs.get(activity);
                 workingModeTv.setText(labelRoot, false);
                 Extensions.showMessage(activity, "Checking root…");
                 AppExecutors.io().execute(() -> {
@@ -1663,9 +1671,13 @@ public class SettingsController {
                                 rootFileOpsToggle.setChecked(true);
                             }
                         } else {
+                            // Denied: persisted mode was never changed, so just
+                            // restore the dropdown to the previously selected mode.
                             Extensions.showMessage(activity, R.string.root_denied_msg);
-                            workingModeTv.setText(WorkingModePrefs.get(activity) == WorkingModePrefs.WorkingMode.SHIZUKU
-                                    ? labelShizuku : labelNonRoot, false);
+                            workingModeTv.setText(previousMode == WorkingModePrefs.WorkingMode.SHIZUKU
+                                    ? labelShizuku
+                                    : previousMode == WorkingModePrefs.WorkingMode.ROOT
+                                            ? labelRoot : labelNonRoot, false);
                         }
                         applyModeUi.run();
                     });
@@ -1762,7 +1774,10 @@ public class SettingsController {
             }
         });
 
-        rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops", false));
+        // Default on when unset (explicit user "off" is respected): selecting
+        // Root mode enables root file operations by default.
+        rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops",
+                !settings.contains("root_file_ops")));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_file_ops", checked).apply());
 
         shizukuFileOpsToggle.setChecked(settings.getBoolean("shizuku_file_ops", false));

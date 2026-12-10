@@ -307,6 +307,28 @@ public final class UiPrefs {
         }
     }
 
+    /** When on, tapping a file row's icon toggles its selection instead of opening it. */
+    public static final String ICON_TAP_TOGGLE_KEY = "icon_tap_toggles_selection";
+
+    public static boolean iconTapTogglesSelection(Context context) {
+        if (context == null) return false;
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(ICON_TAP_TOGGLE_KEY, false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static void setIconTapTogglesSelection(Context context, boolean value) {
+        if (context == null) return;
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().putBoolean(ICON_TAP_TOGGLE_KEY, value).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
     public static final String USE_3D_ICONS_KEY = "use_3d_icons";
 
     public static boolean use3dIcons(Context context) {
@@ -331,9 +353,9 @@ public final class UiPrefs {
     public static int folderSizeMode(Context context) {
         try {
             return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(FOLDER_SIZE_KEY, FOLDER_SIZE_USER);
+                    .getInt(FOLDER_SIZE_KEY, FOLDER_SIZE_NONE);
         } catch (Exception ignored) {
-            return FOLDER_SIZE_USER;
+            return FOLDER_SIZE_NONE;
         }
     }
 
