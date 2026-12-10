@@ -77,7 +77,7 @@ and entry points.
 | Syntax highlighting, custom syntax | ✓ | **Done** | Sora editor, `CustomSyntaxManager`, TextMate packs. |
 | Find/replace regex, whole word, jump to line | ✓ | **Done** | `TextEditorActivity`, `UnifiedEditorFragment`. |
 | Format: JSON / XML / Smali / plain text | ✓ | **Done** | `CodeFormatter` (`SmaliIndentFormatter`, JSON, XML). |
-| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Missing** | `CodeFormatter` detects only JSON/XML/Smali/text; no Java/JS/HTML/CSS/Python/Lua/TS formatters. |
+| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Partial** | Brace languages (Java, JS/JSX, TS/TSX, C/C++, CSS/SCSS/Less, Kotlin, Go, Rust, Swift) re-indent through `FormatterRegistry` + `BraceFormatter`; XML/HTML/JSON/Smali formatting already existed. Python and Lua are not shipped: their indentation is semantic and a whitespace trim dressed as a formatter would be worse than nothing. |
 | Minify JSON/XML/Smali/text | ✓ | **Done** | `CodeFormatter.compress()`. |
 | Smooth mode + paginated mode for huge text | ✓ | **Partial** | `largeFileMode` and chunked word-wrap exist, but no explicit smooth/paginated page model like MT. |
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
@@ -190,9 +190,10 @@ and dependency order. "Program #" is the requested 29-item list number.
 3. **Log Injection** (#4). Smali/dex instrumentation that inserts method/field access
    logging; requires dexlib2/smali editing, which the codebase already uses for patches.
    High RE value; distinct from Frida.
-4. **Full language formatting/minification** (#6). Java, JavaScript, HTML, CSS, Python,
-   Lua, TypeScript in addition to JSON/XML/Smali/text. Editor is a daily surface; MT's
-   formatter breadth is a visible gap.
+4. **Full language formatting/minification** (#6). Java, JavaScript, TypeScript,
+   HTML and CSS formatting now ships through `FormatterRegistry` (`BraceFormatter`
+   for brace languages); Python and Lua remain open because their indentation is
+   semantic and needs a real parser. Editor is a daily surface.
 5. **Smooth mode + paginated mode** (#5). Explicit page/chunk model for multi-hundred-MB
    text files; current large-file mode is a mitigation, not MT parity.
 6. **HTTP remote file management** (#9). Browser-based file manager with auth and
@@ -374,7 +375,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 3 | Hex Diff | Missing | Phase 1.2 |
 | 4 | Log Injection | Missing | Phase 1.3 |
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
-| 6 | Code formatting/minification | Partial | Phase 2.5 |
+| 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
 | 7 | APK resource shrinking | Done | None |
 | 8 | Nine-patch editor | Missing | Phase 2.7 |
 | 9 | HTTP remote management | Missing | Phase 3.9 |

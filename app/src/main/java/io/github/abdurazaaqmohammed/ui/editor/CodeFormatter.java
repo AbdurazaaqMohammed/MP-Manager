@@ -5,11 +5,13 @@ import java.util.Locale;
 import modder.hub.dexeditor.smali.SmaliIndentFormatter;
 
 /**
- * Fast, streaming formatter and minifier for code documents (JSON, XML, Smali, and general text).
+ * Fast, streaming formatter and minifier for code documents (JSON, XML,
+ * Smali, brace languages, and general text).
  * <p>
- * Operates in a single streaming pass without allocating heavy object trees, allowing
- * multi-megabyte files (e.g. 4MB+ JSON/XML) to be formatted or compressed in milliseconds
- * with virtually zero heap allocation overhead.
+ * Structured formats use single-pass scanners without allocating object trees,
+ * allowing multi-megabyte files (e.g. 4MB+ JSON/XML) to be formatted or
+ * compressed in milliseconds with virtually zero heap allocation overhead.
+ * Brace languages are re-indented line by line by {@link BraceFormatter}.
  */
 public final class CodeFormatter {
 
@@ -36,6 +38,9 @@ public final class CodeFormatter {
         }
         if (isXml(input, fileName, scope)) {
             return formatXml(input, indent);
+        }
+        if (isBraceLanguage(fileName, scope)) {
+            return BraceFormatter.format(input, indent);
         }
         return formatGeneral(input);
     }
@@ -79,6 +84,33 @@ public final class CodeFormatter {
         String trimmed = text.toString().trim();
         return trimmed.startsWith("<") && trimmed.endsWith(">");
     }
+
+    /**
+     * True for languages {@link BraceFormatter} can re-indent: the C family,
+     * JavaScript/TypeScript, CSS preprocessors and Kotlin. Scope names must
+     * match exactly because e.g. {@code source.json} contains the substring
+     * {@code source.js}.
+     */
+    public static boolean isBraceLanguage(String fileName, String scope) {
+        if (fileName != null) {
+            String n = fileName.toLowerCase(Locale.ROOT);
+            if (n.endsWith(".java") || n.endsWith(".kt") || n.endsWith(".kts")
+                    || n.endsWith(".js") || n.endsWith(".jsx") || n.endsWith(".mjs") || n.endsWith(".cjs")
+                    || n.endsWith(".ts") || n.endsWith(".tsx")
+                    || n.endsWith(".css") || n.endsWith(".scss") || n.endsWith(".less")
+                    || n.endsWith(".c") || n.endsWith(".h") || n.endsWith(".cc") || n.endsWith(".cpp")
+                    || n.endsWith(".hpp") || n.endsWith(".cs") || n.endsWith(".go") || n.endsWith(".rs")
+                    || n.endsWith(".swift")) {
+                return true;
+            }
+        }
+        return scope != null && BRACE_SCOPES.contains(scope);
+    }
+
+    private static final java.util.Set<String> BRACE_SCOPES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "source.java", "source.kotlin", "source.js", "source.jsx", "source.ts", "source.tsx",
+            "source.css", "source.scss", "source.less", "source.c", "source.cpp", "source.cs",
+            "source.go", "source.rust", "source.swift"));
 
     // ==========================================
     // JSON Fast Streaming Formatter & Compressor
