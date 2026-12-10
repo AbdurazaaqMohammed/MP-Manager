@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_hex_previous"
+        android:icon="@drawable/ic_arrow_up_mt"
+        android:title="@string/hex_diff_previous"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_hex_next"
+        android:icon="@drawable/ic_arrow_down_mt"
+        android:title="@string/hex_diff_next"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_hex_diff_only"
+        android:checkable="true"
+        android:icon="@drawable/baseline_filter_list_24"
+        android:title="@string/hex_diff_only" />
+    <item
+        android:id="@+id/action_hex_goto"
+        android:icon="@drawable/ic_jump_line_mt"
+        android:title="@string/hex_diff_goto" />
+</menu>
