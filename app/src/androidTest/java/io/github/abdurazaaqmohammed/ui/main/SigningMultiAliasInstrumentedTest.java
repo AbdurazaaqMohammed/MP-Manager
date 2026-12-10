@@ -105,7 +105,8 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
-        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
+        // Each test seeds its own starting alias before showing the dialog.
+        prefs.edit().remove("keyAlias").commit();
         host = (ComponentGalleryActivity) instrumentation.startActivitySync(
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -127,6 +128,7 @@ public class SigningMultiAliasInstrumentedTest {
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
             throws Exception {
+        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
         instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
         View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
         assertNotNull("Signing dialog shown", dialog);
@@ -167,6 +169,76 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid alias kept in field after re-probe", "beta",
                 textOf(aliasInput));
         assertEquals("Valid alias kept in pref after re-probe", "beta",
+                prefs.getString("keyAlias", null));
+    }
+
+    /**
+     * Unreadable-keystore retention (§8.108 residue, §8.126): a failed probe
+     * (wrong password) shows the unreadable helper error and keeps the saved
+     * alias in field + pref; correcting the password re-probes cleanly.
+     */
+    @Test public void unreadableProbeRetainsSavedAlias() throws Exception {
+        prefs.edit().putString("keyAlias", "beta").commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Alias layout present", aliasLayout);
+        assertEquals("Valid alias seeded into the field", "beta",
+                aliasInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText("wrong-password");
+            pathInput.setText(fixturePath, false);
+        });
+
+        // Probe fails to open the store: helper shows the unreadable error…
+        String unreadablePrefix = context.getString(R.string.key_alias_unreadable, "");
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        String helper = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<String> seen = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                CharSequence h = aliasLayout.getHelperText();
+                seen.set(h == null ? null : h.toString());
+            });
+            helper = seen.get();
+            if (helper != null && helper.contains(unreadablePrefix.trim())) break;
+            Thread.sleep(250);
+        }
+        assertNotNull("Unreadable helper shown after failed probe, was: " + helper, helper);
+        assertTrue("Helper names the failure: " + helper,
+                helper.contains(unreadablePrefix.trim()));
+
+        // …and the saved alias is retained, not cleared.
+        Thread.sleep(2_000);
+        assertEquals("Alias retained in field after failed probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Alias retained in pref after failed probe", "beta",
+                prefs.getString("keyAlias", null));
+
+        // Correcting the password re-probes: helper clears, alias kept.
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        assertAdapterHasAliases(aliasInput, 30_000);
+        deadline = SystemClock.uptimeMillis() + 15_000;
+        CharSequence helperAfter = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<CharSequence> seen = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> seen.set(aliasLayout.getHelperText()));
+            helperAfter = seen.get();
+            if (helperAfter == null) break;
+            Thread.sleep(250);
+        }
+        assertEquals("Helper cleared after successful re-probe", null,
+                helperAfter == null ? null : helperAfter.toString());
+        assertEquals("Valid alias still kept", "beta", textOf(aliasInput));
+        assertEquals("Valid alias pref still kept", "beta",
                 prefs.getString("keyAlias", null));
     }
 
