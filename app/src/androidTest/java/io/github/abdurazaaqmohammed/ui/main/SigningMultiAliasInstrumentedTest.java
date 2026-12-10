@@ -28,6 +28,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,6 +66,8 @@ public class SigningMultiAliasInstrumentedTest {
     private String fixturePath;
     private File emptyFixture;
     private String emptyFixturePath;
+    private File pk8Fixture;
+    private File corruptFixture;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -120,6 +123,13 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
+        pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
+        java.nio.file.Files.write(pk8Fixture.toPath(),
+                "not a real pk8".getBytes(StandardCharsets.UTF_8));
+        corruptFixture = new File(keysDir, "corrupt-fixture.jks");
+        java.nio.file.Files.write(corruptFixture.toPath(),
+                new byte[]{0x12, 0x34, 0x56, 0x78, 1, 2, 3, 4, 5, 6, 7, 8});
+
         // Each test seeds its own starting alias before showing the dialog.
         prefs.edit().remove("keyAlias").commit();
         host = (ComponentGalleryActivity) instrumentation.startActivitySync(
@@ -140,6 +150,8 @@ public class SigningMultiAliasInstrumentedTest {
         }
         if (fixture != null && fixture.exists()) fixture.delete();
         if (emptyFixture != null && emptyFixture.exists()) emptyFixture.delete();
+        if (pk8Fixture != null && pk8Fixture.exists()) pk8Fixture.delete();
+        if (corruptFixture != null && corruptFixture.exists()) corruptFixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -312,6 +324,105 @@ public class SigningMultiAliasInstrumentedTest {
         instrumentation.runOnMainSync(() -> count.set(aliasInput.getAdapter() == null
                 ? -1 : aliasInput.getAdapter().getCount()));
         assertEquals("Alias dropdown empty for empty store", 0, (int) count.get());
+    }
+
+    /**
+     * Probe early-return branches (§8.127 residue, §8.128): a .pk8 path and a
+     * nonexistent path clear helper + adapter but retain the saved alias;
+     * a corrupt .jks fails the load and shows the unreadable helper while
+     * also retaining the alias.
+     */
+    @Test public void earlyReturnAndCorruptProbeBranchesRetainAlias() throws Exception {
+        prefs.edit().putString("keyAlias", "beta").commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Seeded alias in field", "beta", aliasInput.getText().toString());
+
+        // Baseline: successful probe populates the dropdown, beta kept.
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(fixturePath, false);
+        });
+        assertAdapterHasAliases(aliasInput, 30_000);
+        assertEquals("Baseline alias kept", "beta", textOf(aliasInput));
+
+        // .pk8 path: early return — adapter nulled, helper cleared, alias kept.
+        instrumentation.runOnMainSync(() ->
+                pathInput.setText(pk8Fixture.getAbsolutePath(), false));
+        pollAdapterNull(aliasInput, 15_000);
+        assertEquals("Alias kept after pk8 early return", "beta", textOf(aliasInput));
+        assertEquals("Pref kept after pk8 early return", "beta",
+                prefs.getString("keyAlias", null));
+        assertEquals("Helper cleared after pk8 early return", null,
+                helperText(aliasLayout));
+
+        // Corrupt .jks: load fails — unreadable helper, alias kept.
+        instrumentation.runOnMainSync(() ->
+                pathInput.setText(corruptFixture.getAbsolutePath(), false));
+        String unreadablePrefix = context.getString(R.string.key_alias_unreadable, "")
+                .trim();
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        String helper = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            helper = helperText(aliasLayout);
+            if (helper != null && helper.contains(unreadablePrefix)) break;
+            Thread.sleep(250);
+        }
+        assertNotNull("Unreadable helper for corrupt store, was: " + helper, helper);
+        assertEquals("Alias kept after corrupt probe", "beta", textOf(aliasInput));
+        assertEquals("Pref kept after corrupt probe", "beta",
+                prefs.getString("keyAlias", null));
+
+        // Nonexistent path: early return clears the helper again, alias kept.
+        String missing = new File(pk8Fixture.getParentFile(), "no-such-key.jks")
+                .getAbsolutePath();
+        instrumentation.runOnMainSync(() -> pathInput.setText(missing, false));
+        deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (helperText(aliasLayout) == null) break;
+            Thread.sleep(250);
+        }
+        assertEquals("Helper cleared for nonexistent path", null,
+                helperText(aliasLayout));
+        assertEquals("Alias kept after nonexistent path", "beta", textOf(aliasInput));
+        assertEquals("Pref kept after nonexistent path", "beta",
+                prefs.getString("keyAlias", null));
+    }
+
+    private void pollAdapterNull(AutoCompleteTextView aliasInput, long timeoutMs) {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        AtomicReference<Boolean> isNull = new AtomicReference<>(false);
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() ->
+                    isNull.set(aliasInput.getAdapter() == null));
+            if (Boolean.TRUE.equals(isNull.get())) return;
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        assertTrue("Alias adapter nulled by early return",
+                Boolean.TRUE.equals(isNull.get()));
+    }
+
+    private String helperText(
+            com.google.android.material.textfield.TextInputLayout aliasLayout) {
+        AtomicReference<String> seen = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            CharSequence h = aliasLayout.getHelperText();
+            seen.set(h == null ? null : h.toString());
+        });
+        return seen.get();
     }
 
     private void pollAliasState(AutoCompleteTextView aliasInput, String expectedEmpty,
