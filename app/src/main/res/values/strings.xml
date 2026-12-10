@@ -65,6 +65,17 @@
     <string name="reading_mode_comic">Continuous scroll</string>
     <string name="reading_mode_switched_comic">Continuous scroll</string>
     <string name="reading_mode_switched_paged">Page by page</string>
+    <string name="svg_export_title">Export SVG</string>
+    <string name="svg_export_png_512">PNG · 512 px</string>
+    <string name="svg_export_png_1024">PNG · 1024 px</string>
+    <string name="svg_export_png_2048">PNG · 2048 px</string>
+    <string name="svg_export_vector">Vector drawable XML</string>
+    <string name="svg_export_saved">Saved %1$s</string>
+    <string name="svg_export_saved_warn">Saved %1$s (%2$d conversion warnings)</string>
+    <string name="svg_export_failed">Export failed: %1$s</string>
+    <string name="svg_export_no_shapes">No shapes could be converted: %1$s</string>
+    <string name="svg_render_failed">Could not render the SVG</string>
+    <string name="svg_write_failed">Could not write the PNG</string>
     <string name="file_options">File Options</string>
     <string name="public_xml">(optional) Select resource ids XML file (public.xml)</string>
     <string name="clean_meta">Cleans META-INF directory along with signature block</string>
