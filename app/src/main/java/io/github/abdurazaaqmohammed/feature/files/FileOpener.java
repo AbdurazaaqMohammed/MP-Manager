@@ -205,6 +205,10 @@ public class FileOpener {
             openElfFileDefault(file, fileName, file);
             return;
         }
+        if (isClassFileName(fileName)) {
+            openClassViewer(file, fileName);
+            return;
+        }
         showOpenWithDialog(file, fileName);
     }
 
@@ -234,6 +238,10 @@ public class FileOpener {
         }
         if (("payload.bin".equalsIgnoreCase(fileName) || (fileName != null && (fileName.endsWith(".bin") || fileName.endsWith(".payload")))) && io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(file)) {
             io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, file, pane1);
+            return;
+        }
+        if (isClassFileName(fileName)) {
+            openClassViewer(file, fileName);
             return;
         }
         showOpenWithDialog(file, fileName, zipFile, zipEntryPath);
@@ -439,6 +447,7 @@ public class FileOpener {
     private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
     private static final String BUILTIN_NATIVE_RE = OpenWithOrder.BUILTIN_NATIVE_RE;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
+    private static final String BUILTIN_CLASS = OpenWithOrder.BUILTIN_CLASS;
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
 
     public static boolean isCompareDiffName(String fileName) {
@@ -657,6 +666,10 @@ public class FileOpener {
                         Extensions.showMessage(context, R.string.cannot_open_item);
                     }
                 });
+                return;
+            case BUILTIN_CLASS:
+                if (file == null) return;
+                openClassViewer(file, fileName);
                 return;
             case BUILTIN_DEX_COMPARE:
                 if (file == null) return;
@@ -1457,6 +1470,28 @@ public class FileOpener {
         }
     }
 
+    /** True for JVM class-file names, including entries inside a jar. */
+    private static boolean isClassFileName(String fileName) {
+        return fileName != null
+                && fileName.toLowerCase(Locale.ROOT).endsWith(".class");
+    }
+
+    /**
+     * Opens the read-only Jasm class summary. The parser validates the magic,
+     * so a mislabeled file shows a parse error instead of garbage.
+     */
+    private void openClassViewer(File file, String fileName) {
+        if (file == null) {
+            Extensions.showMessage(context, R.string.cannot_open_item);
+            return;
+        }
+        withReadableCopy(file, readable -> {
+            context.startActivity(io.github.abdurazaaqmohammed.ui.viewer.ClassFileViewerActivity
+                    .intent(context, readable, fileName));
+            notifyFileOpened(readable);
+        });
+    }
+
     private void openArm64Disassembler(File file, File originalFile) {
         File orig = originalFile != null ? originalFile : file;
         File stagedArchive = DexTools.archiveForStagedFile(orig.getPath());
@@ -1822,6 +1857,8 @@ public class FileOpener {
             openTextEditorRootAware(file);
         } else if (FileUtils.isElf(fileName) || FileUtils.isElfFile(file)) {
             withReadableCopy(file, readable -> openElfFileDefault(readable, fileName, file));
+        } else if (isClassFileName(fileName)) {
+            openClassViewer(file, fileName);
         } else if (isKernelFile(file, fileName)) {
             withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
         } else if (fileName.endsWith(".img") || fileName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
