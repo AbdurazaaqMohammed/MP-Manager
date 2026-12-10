@@ -14,6 +14,8 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -152,6 +154,75 @@ public class ArchiveIntegrityCheckerTest {
         assertTrue(report.cancelled);
         assertFalse(report.isOk());
         assertTrue(report.entries.size() < 20);
+    }
+
+    /**
+     * B1: a single large stored entry must abort mid-drain — not only at the
+     * next entry — when the progress listener cancels from its per-buffer
+     * checkpoint. The aborted entry gets no completed row and the run
+     * returns promptly, well before the entry's buffers are exhausted.
+     */
+    @Test
+    public void cancellationDuringSingleLargeEntryDrainAbortsWithoutRow() throws Exception {
+        byte[] body = new byte[4 * 1024 * 1024];
+        for (int i = 0; i < body.length; i++) body[i] = (byte) (i % 251);
+        File zip = folder.newFile("big.zip");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
+            putStored(out, "big.bin", body);
+        }
+        AtomicBoolean cancel = new AtomicBoolean(false);
+        AtomicInteger checkpoints = new AtomicInteger(0);
+        long started = System.nanoTime();
+        ArchiveIntegrityReport report = ArchiveIntegrityChecker.test(zip, null,
+                new ArchiveIntegrityChecker.Listener() {
+                    @Override
+                    public boolean isCancelled() {
+                        return cancel.get();
+                    }
+
+                    @Override
+                    public void onProgress(int done, int total, String path) {
+                    }
+
+                    @Override
+                    public boolean checkpoint() {
+                        if (checkpoints.incrementAndGet() >= 3) cancel.set(true);
+                        return !cancel.get();
+                    }
+                });
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
+        assertTrue(report.cancelled);
+        assertFalse(report.isOk());
+        assertNull(report.fatalError);
+        // No completed (and no failed) row for the aborted entry.
+        assertEquals(0, report.entries.size());
+        assertEquals(0, report.totalChecked);
+        assertEquals(0, report.failedCount());
+        int totalBuffers = body.length / (128 * 1024);
+        assertTrue("checkpoint must fire mid-drain, got " + checkpoints.get(),
+                checkpoints.get() >= 3 && checkpoints.get() < totalBuffers);
+        assertTrue("mid-entry cancel must return promptly, took " + elapsedMs + "ms",
+                elapsedMs < 10_000L);
+    }
+
+    /** B4: retained rows are capped, but the report totals stay true. */
+    @Test
+    public void retainedEntriesAreCappedButTotalsTracked() throws Exception {
+        File zip = folder.newFile("many-ok.zip");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
+            for (int i = 0; i < 1005; i++) {
+                out.putNextEntry(new ZipEntry("f" + i));
+                out.write(("data" + i).getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        ArchiveIntegrityReport report = ArchiveIntegrityChecker.test(zip, null, null);
+        assertTrue(report.isOk());
+        assertEquals(1005, report.totalChecked);
+        assertEquals(0, report.failedCount());
+        assertTrue(report.entries.size() < report.totalChecked);
+        assertTrue(report.entries.size() <= 1000);
+        assertTrue(report.entriesTruncated);
     }
 
     @Test

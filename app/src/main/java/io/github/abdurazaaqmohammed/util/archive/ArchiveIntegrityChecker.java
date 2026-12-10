@@ -18,8 +18,8 @@ import java.util.zip.ZipFile;
 /**
  * Streams an archive and verifies every entry: CRC where the format exposes
  * one (ZIP, 7z) and declared size where it does not (TAR, RAR, single-stream
- * compressors). Designed for the archive integrity screen: bounded memory,
- * per-entry results, cancellable.
+ * compressors). Designed for the archive integrity screen: per-entry
+ * results, capped retained rows, and cancellation polled mid-entry.
  *
  * <p>ZIP and 7z are read directly, because both expose a stored CRC. Other
  * formats go through {@link ArchiveBrowseUtil#openEntry}, which already owns
@@ -32,14 +32,38 @@ import java.util.zip.ZipFile;
  */
 public final class ArchiveIntegrityChecker {
 
-    /** Called between entries; returning {@code true} requests cancellation. */
+    /**
+     * Progress / cancellation hook. {@link #onProgress} and
+     * {@link #isCancelled()} are consulted between entries, and
+     * {@link #checkpoint()} is polled while an entry drains.
+     */
     public interface Listener {
         boolean isCancelled();
 
         void onProgress(int done, int total, String path);
+
+        /**
+         * Poll point invoked at least once per buffer while an entry is being
+         * drained, so cancelling (or pausing) a single large entry still takes
+         * effect mid-entry instead of only at the next entry. Returning
+         * {@code false} aborts the entry being drained — no row is recorded
+         * for it — and stops the whole run as cancelled.
+         *
+         * <p>The default delegates to {@link #isCancelled()}. A pause-capable
+         * implementation parks here (for example by delegating to
+         * {@code TransferControl.checkpoint()}) and returns {@code false}
+         * once the operation is cancelled.
+         */
+        default boolean checkpoint() {
+            return !isCancelled();
+        }
     }
 
     private static final int BUFFER_BYTES = 128 * 1024;
+    /** Retained ok rows cap; totals are tracked separately in the report. */
+    private static final int MAX_RETAINED_OK_ENTRIES = 1000;
+    /** Retained failed rows cap; totals are tracked separately in the report. */
+    private static final int MAX_RETAINED_FAILED_ENTRIES = 1000;
 
     private ArchiveIntegrityChecker() {
     }
@@ -72,7 +96,8 @@ public final class ArchiveIntegrityChecker {
             run.fatal = messageOf(e);
         }
         return new ArchiveIntegrityReport(name, type.name(), run.entries,
-                run.fatal, run.cancelled, run.bytes, millisSince(started));
+                run.fatal, run.cancelled, run.bytes, millisSince(started),
+                run.checked, run.failed);
     }
 
     private static final class Run {
@@ -81,9 +106,36 @@ public final class ArchiveIntegrityChecker {
         long bytes;
         boolean cancelled;
         String fatal;
+        /** Completed entries (ok + failed), counted even when not retained. */
+        int checked;
+        /** Failed completed entries, counted even when not retained. */
+        int failed;
+        int retainedOk;
+        int retainedFailed;
 
         Run(Listener listener) {
             this.listener = listener;
+        }
+
+        /**
+         * Counts a completed entry and retains it only while its ok/failed
+         * retention cap lasts, so the report row list stays bounded on
+         * archives with 10^5+ entries while totals remain true.
+         */
+        void addEntry(ArchiveIntegrityReport.Entry entry) {
+            checked++;
+            if (entry.ok) {
+                if (retainedOk < MAX_RETAINED_OK_ENTRIES) {
+                    entries.add(entry);
+                    retainedOk++;
+                }
+            } else {
+                failed++;
+                if (retainedFailed < MAX_RETAINED_FAILED_ENTRIES) {
+                    entries.add(entry);
+                    retainedFailed++;
+                }
+            }
         }
 
         void testZip(File archive, char[] password) throws IOException {
@@ -123,10 +175,14 @@ public final class ArchiveIntegrityChecker {
                             error = String.format("CRC mismatch: expected %08x, read %08x",
                                     expectedCrc, read.crc);
                         }
-                        entries.add(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
+                        addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
                                 read.bytes, expectedCrc, read.crc, error == null, error));
+                    } catch (Cancelled e) {
+                        // Aborted mid-entry by the listener: no row for it.
+                        cancelled = true;
+                        return;
                     } catch (IOException | RuntimeException e) {
-                        entries.add(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
+                        addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
                                 -1, expectedCrc, -1, false, messageOf(e)));
                     }
                 }
@@ -143,31 +199,39 @@ public final class ArchiveIntegrityChecker {
             net.lingala.zip4j.ZipFile zip = password == null
                     ? new net.lingala.zip4j.ZipFile(archive)
                     : new net.lingala.zip4j.ZipFile(archive, password);
-            List<net.lingala.zip4j.model.FileHeader> files = new ArrayList<>();
-            for (net.lingala.zip4j.model.FileHeader header : zip.getFileHeaders()) {
-                if (!header.isDirectory()) files.add(header);
-            }
-            int total = files.size();
-            for (int i = 0; i < total; i++) {
-                net.lingala.zip4j.model.FileHeader header = files.get(i);
-                if (stopped(i, total, header.getFileName())) return;
-                long expectedCrc = header.getCrc();
-                long declared = header.getUncompressedSize();
-                try (InputStream in = new BufferedInputStream(zip.getInputStream(header))) {
-                    Read read = drain(in);
-                    bytes += read.bytes;
-                    String error = null;
-                    if (declared >= 0 && read.bytes != declared) {
-                        error = "Expected " + declared + " bytes, read " + read.bytes;
-                    } else if (expectedCrc >= 0 && read.crc != expectedCrc) {
-                        error = String.format("CRC mismatch: expected %08x, read %08x",
-                                expectedCrc, read.crc);
+            // zip4j streams read from the ZipFile handle, so it must stay open
+            // for the whole pass and close on every exit, including throws.
+            try (net.lingala.zip4j.ZipFile open = zip) {
+                List<net.lingala.zip4j.model.FileHeader> files = new ArrayList<>();
+                for (net.lingala.zip4j.model.FileHeader header : zip.getFileHeaders()) {
+                    if (!header.isDirectory()) files.add(header);
+                }
+                int total = files.size();
+                for (int i = 0; i < total; i++) {
+                    net.lingala.zip4j.model.FileHeader header = files.get(i);
+                    if (stopped(i, total, header.getFileName())) return;
+                    long expectedCrc = header.getCrc();
+                    long declared = header.getUncompressedSize();
+                    try (InputStream in = new BufferedInputStream(zip.getInputStream(header))) {
+                        Read read = drain(in);
+                        bytes += read.bytes;
+                        String error = null;
+                        if (declared >= 0 && read.bytes != declared) {
+                            error = "Expected " + declared + " bytes, read " + read.bytes;
+                        } else if (expectedCrc >= 0 && read.crc != expectedCrc) {
+                            error = String.format("CRC mismatch: expected %08x, read %08x",
+                                    expectedCrc, read.crc);
+                        }
+                        addEntry(new ArchiveIntegrityReport.Entry(header.getFileName(), declared,
+                                read.bytes, expectedCrc, read.crc, error == null, error));
+                    } catch (Cancelled e) {
+                        // Aborted mid-entry by the listener: no row for it.
+                        cancelled = true;
+                        return;
+                    } catch (IOException | RuntimeException e) {
+                        addEntry(new ArchiveIntegrityReport.Entry(header.getFileName(), declared,
+                                -1, expectedCrc, -1, false, messageOf(e)));
                     }
-                    entries.add(new ArchiveIntegrityReport.Entry(header.getFileName(), declared,
-                            read.bytes, expectedCrc, read.crc, error == null, error));
-                } catch (IOException | RuntimeException e) {
-                    entries.add(new ArchiveIntegrityReport.Entry(header.getFileName(), declared,
-                            -1, expectedCrc, -1, false, messageOf(e)));
                 }
             }
         }
@@ -209,10 +273,14 @@ public final class ArchiveIntegrityChecker {
                             error = String.format("CRC mismatch: expected %08x, read %08x",
                                     expectedCrc, read.crc);
                         }
-                        entries.add(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
+                        addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
                                 read.bytes, expectedCrc, read.crc, error == null, error));
+                    } catch (Cancelled e) {
+                        // Aborted mid-entry by the listener: no row for it.
+                        cancelled = true;
+                        return;
                     } catch (IOException | RuntimeException e) {
-                        entries.add(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
+                        addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
                                 -1, expectedCrc, -1, false, messageOf(e)));
                     }
                 }
@@ -236,10 +304,14 @@ public final class ArchiveIntegrityChecker {
                     if (entry.size() > 0 && read.bytes != entry.size()) {
                         error = "Expected " + entry.size() + " bytes, read " + read.bytes;
                     }
-                    entries.add(new ArchiveIntegrityReport.Entry(entry.path(), entry.size(),
+                    addEntry(new ArchiveIntegrityReport.Entry(entry.path(), entry.size(),
                             read.bytes, -1, -1, error == null, error));
+                } catch (Cancelled e) {
+                    // Aborted mid-entry by the listener: no row for it.
+                    cancelled = true;
+                    return;
                 } catch (IOException | RuntimeException e) {
-                    entries.add(new ArchiveIntegrityReport.Entry(entry.path(), entry.size(),
+                    addEntry(new ArchiveIntegrityReport.Entry(entry.path(), entry.size(),
                             -1, -1, -1, false, messageOf(e)));
                 }
             }
@@ -255,6 +327,36 @@ public final class ArchiveIntegrityChecker {
             }
             return false;
         }
+
+        /**
+         * Drains one entry, polling {@link Listener#checkpoint()} after every
+         * buffer so a cancel (or a pause park) lands mid-entry. When the
+         * checkpoint refuses, the entry is aborted via {@link Cancelled} and
+         * the caller records no row for it. There is no early bound against
+         * the declared size: a mismatch is only judged after the drain.
+         */
+        Read drain(InputStream in) throws IOException {
+            CRC32 crc = new CRC32();
+            byte[] buffer = new byte[BUFFER_BYTES];
+            long bytesRead = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                crc.update(buffer, 0, read);
+                bytesRead += read;
+                if (listener != null && !listener.checkpoint()) {
+                    cancelled = true;
+                    throw new Cancelled();
+                }
+            }
+            return new Read(bytesRead, crc.getValue());
+        }
+
+        /** Internal abort signal for a mid-entry checkpoint refusal. */
+        private static final class Cancelled extends RuntimeException {
+            Cancelled() {
+                super("cancelled", null, false, false);
+            }
+        }
     }
 
     private static final class Read {
@@ -265,18 +367,6 @@ public final class ArchiveIntegrityChecker {
             this.bytes = bytes;
             this.crc = crc;
         }
-    }
-
-    private static Read drain(InputStream in) throws IOException {
-        CRC32 crc = new CRC32();
-        byte[] buffer = new byte[BUFFER_BYTES];
-        long bytes = 0;
-        int read;
-        while ((read = in.read(buffer)) > 0) {
-            crc.update(buffer, 0, read);
-            bytes += read;
-        }
-        return new Read(bytes, crc.getValue());
     }
 
     private static ArchiveIntegrityReport failure(String name, String format, String error) {

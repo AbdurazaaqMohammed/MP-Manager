@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveIntegrityChecker;
@@ -9,6 +10,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveIntegrityReport;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -36,6 +38,9 @@ import java.util.Locale;
  */
 public class ArchiveIntegrityDialog {
 
+    /** Failed rows rendered on the UI thread; the rest collapse to one line. */
+    private static final int MAX_FAILED_ROWS_SHOWN = 100;
+
     private final MainActivity context;
     private final DialogUtil dialogUtil;
 
@@ -54,47 +59,75 @@ public class ArchiveIntegrityDialog {
         pm.setOperation(R.string.archive_integrity_title);
         pm.setText(context.getString(R.string.archive_integrity_testing, archive.getName()));
         AppExecutors.io().execute(() -> {
-            ArchiveIntegrityReport report;
-            char[] password = ArchiveBrowseUtil.getCachedPassword(archive);
+            ArchiveIntegrityReport report = null;
+            boolean passwordAborted = false;
             try {
-                if (password == null && ArchiveUtil.needsPassword(archive)) {
-                    boolean unlocked = ArchivePasswordPrompt.promptAndCache(context, archive);
-                    if (!unlocked) {
-                        context.handler.post(pm::dismiss);
-                        return;
+                char[] password = ArchiveBrowseUtil.getCachedPassword(archive);
+                try {
+                    if (password == null && ArchiveUtil.needsPassword(archive)) {
+                        boolean unlocked = ArchivePasswordPrompt.promptAndCache(context, archive);
+                        if (!unlocked) {
+                            passwordAborted = true;
+                        } else {
+                            password = ArchiveBrowseUtil.getCachedPassword(archive);
+                        }
                     }
-                    password = ArchiveBrowseUtil.getCachedPassword(archive);
+                } catch (IOException e) {
+                    // Not determinable as password-protected; the check itself will
+                    // surface the reason per entry or as a container error.
                 }
-            } catch (IOException e) {
-                // Not determinable as password-protected; the check itself will
-                // surface the reason per entry or as a container error.
-            }
-            try {
-                report = ArchiveIntegrityChecker.test(archive, password,
-                        new ArchiveIntegrityChecker.Listener() {
-                            @Override
-                            public boolean isCancelled() {
-                                return pm.isCancelling();
-                            }
+                if (!passwordAborted) {
+                    report = ArchiveIntegrityChecker.test(archive, password,
+                            new ArchiveIntegrityChecker.Listener() {
+                                @Override
+                                public boolean isCancelled() {
+                                    return pm.isCancelling();
+                                }
 
-                            @Override
-                            public void onProgress(int done, int total, String path) {
-                                pm.setText(context.getString(R.string.archive_integrity_checking_entry, path));
-                                if (total > 0) pm.setProgress(done, total);
-                            }
-                        });
-            } catch (RuntimeException e) {
-                report = null;
-            }
-            final ArchiveIntegrityReport result = report;
-            context.handler.post(() -> {
-                pm.dismiss();
-                if (result == null) {
-                    Extensions.showMessage(context, R.string.archive_integrity_failed_generic);
-                    return;
+                                @Override
+                                public void onProgress(int done, int total, String path) {
+                                    pm.setText(context.getString(R.string.archive_integrity_checking_entry, path));
+                                    if (total > 0) pm.setProgress(done, total);
+                                }
+
+                                @Override
+                                public boolean checkpoint() {
+                                    // Real pause/cancel: parks the worker while
+                                    // paused and refuses the entry once cancelled.
+                                    try {
+                                        pm.control().checkpoint();
+                                        return true;
+                                    } catch (TransferCancelledException e) {
+                                        return false;
+                                    }
+                                }
+                            });
                 }
-                showReport(result);
-            });
+            } catch (Throwable e) {
+                // Includes Error (e.g. OOM) escaping the checker; the finally
+                // below still dismisses the progress dialog instead of leaking it.
+                report = null;
+            } finally {
+                final ArchiveIntegrityReport result = passwordAborted ? null : report;
+                final boolean aborted = passwordAborted;
+                try {
+                    context.handler.post(() -> {
+                        pm.dismiss();
+                        if (aborted) return;
+                        if (result == null) {
+                            Extensions.showMessage(context, R.string.archive_integrity_failed_generic);
+                            return;
+                        }
+                        showReport(result);
+                    });
+                } catch (Throwable ignored) {
+                    try {
+                        pm.dismiss();
+                    } catch (Throwable ignoredAgain) {
+                        // Nothing more can be done to release the dialog.
+                    }
+                }
+            }
         });
     }
 
@@ -108,6 +141,7 @@ public class ArchiveIntegrityDialog {
         TextView summary = new TextView(builder.getContext());
         summary.setText(summaryText(report));
         summary.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        AppFont.applyTo(summary);
         summary.setTextColor(MaterialColors.getColor(builder.getContext(),
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         body.addView(summary, matchWrap());
@@ -122,9 +156,21 @@ public class ArchiveIntegrityDialog {
             ScrollView scroll = new ScrollView(builder.getContext());
             LinearLayout list = new LinearLayout(builder.getContext());
             list.setOrientation(LinearLayout.VERTICAL);
+            int shown = 0;
             for (ArchiveIntegrityReport.Entry entry : report.entries) {
-                if (entry.ok) continue;
+                if (entry.ok || shown >= MAX_FAILED_ROWS_SHOWN) continue;
                 list.addView(entryRow(builder.getContext(), entry));
+                shown++;
+            }
+            if (failed > shown) {
+                TextView more = new TextView(builder.getContext());
+                more.setText(context.getString(R.string.archive_integrity_more_failed, failed - shown));
+                more.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+                AppFont.applyTo(more);
+                more.setTextColor(MaterialColors.getColor(builder.getContext(),
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+                more.setPadding(0, dp(8), 0, 0);
+                list.addView(more);
             }
             scroll.addView(list, matchWrap());
             LinearLayout.LayoutParams params = matchWrap();
@@ -145,6 +191,7 @@ public class ArchiveIntegrityDialog {
         TextView view = new TextView(ctx);
         view.setText(message);
         view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        AppFont.applyTo(view);
         view.setTextColor(MaterialColors.getColor(ctx,
                 com.google.android.material.R.attr.colorError, Color.RED));
         view.setPadding(0, dp(8), 0, 0);
@@ -156,6 +203,7 @@ public class ArchiveIntegrityDialog {
         String detail = entry.error == null || entry.error.isEmpty() ? "" : "\n" + entry.error;
         view.setText(entry.path + detail);
         view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        AppFont.applyTo(view);
         view.setTypeface(Typeface.MONOSPACE);
         view.setTextColor(MaterialColors.getColor(ctx,
                 com.google.android.material.R.attr.colorOnSurface, Color.WHITE));
@@ -165,7 +213,7 @@ public class ArchiveIntegrityDialog {
     }
 
     private String summaryText(ArchiveIntegrityReport report) {
-        int total = report.entries.size();
+        int total = report.totalChecked;
         int failed = report.failedCount();
         String duration = String.format(Locale.getDefault(), "%.1fs", report.durationMs / 1000.0);
         String size = FileSize.getHumanReadableFileSize(report.bytesChecked);
@@ -185,10 +233,18 @@ public class ArchiveIntegrityDialog {
         StringBuilder sb = new StringBuilder();
         sb.append(report.archiveName).append(" (").append(report.format).append(")\n");
         sb.append(summaryText(report)).append('\n');
+        if (report.fatalError != null) {
+            sb.append(report.fatalError).append('\n');
+        }
         for (ArchiveIntegrityReport.Entry entry : report.entries) {
             sb.append(entry.ok ? "OK   " : "FAIL ").append(entry.path);
             if (!entry.ok && entry.error != null) sb.append(" — ").append(entry.error);
             sb.append('\n');
+        }
+        if (report.entriesTruncated) {
+            sb.append("... report truncated: showing ").append(report.entries.size())
+                    .append(" of ").append(report.totalChecked).append(" entries (")
+                    .append(report.failedCount()).append(" failed).\n");
         }
         return sb.toString();
     }

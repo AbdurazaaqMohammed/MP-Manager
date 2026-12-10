@@ -287,6 +287,7 @@
     <string name="archive_integrity_summary_cancelled">Check cancelled after %1$d entries.</string>
     <string name="archive_integrity_copy_report">Copy report</string>
     <string name="archive_integrity_failed_generic">The integrity check stopped unexpectedly.</string>
+    <string name="archive_integrity_more_failed">…and %1$d more failed entries</string>
     <string name="checksums_of">Checksums of %1$s</string>
     <string name="verify_checksum_title">Verify %1$s</string>
     <string name="verify_checksum_pass">Valid</string>
