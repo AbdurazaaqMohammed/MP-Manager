@@ -130,13 +130,6 @@ public class RenameUtil {
             root.addView(signRow);
         }
 
-        final MaterialCheckBox naturalSortCheck = new MaterialCheckBox(dialogContext);
-        naturalSortCheck.setText(R.string.batch_rename_natural_sort);
-        naturalSortCheck.setChecked(false);
-        if (view instanceof ViewGroup && ((ViewGroup) view).getChildAt(0) instanceof ViewGroup) {
-            ((ViewGroup) ((ViewGroup) view).getChildAt(0)).addView(naturalSortCheck);
-        }
-
         builder.setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
