@@ -39,10 +39,11 @@ CSS names. A gradient fill (`url(#id)`) borrows the first `<stop>` color so the
 shape keeps a representative tint.
 
 Transforms: `translate`, `scale`, `rotate` (with optional centre), `matrix`,
-`skewX` and `skewY`. A combined matrix is decomposed into the vector-group
-attributes `translateX/Y`, `rotation`, `scaleX/Y`. A matrix with shear cannot
-be expressed that way, so it is skipped with a warning instead of producing
-wrong geometry.
+`skewX` and `skewY` — on groups and on individual shapes alike. A combined
+matrix is decomposed into the vector-group attributes `translateX/Y`,
+`rotation`, `scaleX/Y`. A matrix with shear cannot be expressed that way, so
+the transform is skipped with a warning and the affected shapes are emitted
+untransformed, instead of vanishing or silently producing wrong geometry.
 
 Not converted, and reported in the result's warnings: `text`, `image`, `use`,
 `clipPath`, `mask`, `pattern`, `filter`, `marker`, `symbol`, and CSS class
@@ -54,13 +55,16 @@ with neither falls back to 24 × 24 dp with a warning.
 
 ## Tests
 
-`SvgVectorConverterTest` (23) — minimal deterministic document, px dimensions,
+`SvgVectorConverterTest` (29) — minimal deterministic document, px dimensions,
 viewBox fallback, 24 dp default, circle/ellipse/sharp-rect/rounded-rect to path
-data, line and polygon, translate group, rotation-matrix decomposition, sheared
-transform warning, `style` fill/alpha, opacity multiplication, short hex/named/
-rgb colors, gradient first stop, `display:none`, `fill-rule=evenodd`, viewBox
-origin group, text warning, malformed XML, non-SVG root, unique output naming,
-and vector write-back.
+data, line and polygon (including compact sign/dot-separated points), translate
+group, shape-level transforms, identity groups, rotation-matrix decomposition,
+sheared-group children kept untransformed with a warning, embedded
+`<style>`/clipPath/CSS-class warnings, `style` fill/alpha, opacity
+multiplication, short/alpha hex (`#RGBA`, `#RRGGBBAA`)/named/rgb colors,
+gradient first stop, `display:none`, `fill-rule=evenodd`, viewBox origin
+group, text warning, malformed XML, non-SVG root, unique output naming, and
+vector write-back.
 
 `SvgRendererTest` (3) continues to cover SVG/SVGZ detection and size scaling.
 
@@ -69,6 +73,6 @@ and vector write-back.
 - Text, images, clip paths, masks, filters, patterns and CSS classes are not
   converted.
 - Gradient fills become their first stop color, not a gradient.
-- A sheared transform is skipped rather than rebaked per path command.
+- A sheared transform is dropped (children emitted untransformed, with a warning) rather than rebaked per path command.
 - Vector drawable XML uses HRD (hardware-accelerated) attributes only through
   standard `android:` namespace attributes; no `fillType` beyond `evenOdd`.

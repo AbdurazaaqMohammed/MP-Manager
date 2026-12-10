@@ -134,12 +134,68 @@ public class SvgVectorConverterTest {
     }
 
     @Test
-    public void shearedTransformIsSkippedWithWarning() throws IOException {
+    public void shearedGroupChildrenAreKeptUntransformedWithWarning() throws IOException {
         SvgVectorConverter.Result result = convert(
                 "<g transform=\"skewX(20)\">"
                         + "<path d=\"M0 0h2v2z\" fill=\"#111111\"/></g>");
-        assertFalse(result.vectorXml().contains("<group"));
+        String xml = result.vectorXml();
+        assertFalse(xml.contains("<group"));
+        // The transform cannot be expressed, but the artwork must not vanish.
+        assertTrue(xml.contains("M0 0h2v2z"));
         assertTrue(result.warnings().toString().contains("shear"));
+    }
+
+    @Test
+    public void shapeTransformBecomesGroup() throws IOException {
+        SvgVectorConverter.Result result = convert(
+                "<rect x=\"1\" y=\"2\" width=\"10\" height=\"8\" fill=\"#0000FF\""
+                        + " transform=\"translate(4 6)\"/>");
+        String xml = result.vectorXml();
+        assertTrue(xml.contains("<group android:translateX=\"4\""));
+        assertTrue(xml.contains("android:translateY=\"6\">"));
+        assertTrue(xml.contains("M 1,2 h 10 v 8 h -10 Z"));
+        assertTrue(xml.contains("</group>"));
+    }
+
+    @Test
+    public void identityGroupKeepsChildrenWithoutGroup() throws IOException {
+        SvgVectorConverter.Result result = convert(
+                "<g transform=\"translate(0 0)\">"
+                        + "<path d=\"M0 0h2v2z\" fill=\"#111111\"/></g>");
+        String xml = result.vectorXml();
+        assertFalse(xml.contains("<group"));
+        assertTrue(xml.contains("M0 0h2v2z"));
+    }
+
+    @Test
+    public void alphaHexColorsRotateToAndroidOrder() throws IOException {
+        // SVG #RRGGBBAA -> Android #AARRGGBB; CSS #RGBA -> #AARRGGBB.
+        SvgVectorConverter.Result eight = convert("<path d=\"M0 0h1v1z\" fill=\"#FF0000FF\"/>");
+        assertTrue(eight.vectorXml().contains("android:fillColor=\"#FFFF0000\""));
+        SvgVectorConverter.Result four = convert("<path d=\"M0 0h1v1z\" fill=\"#F008\"/>");
+        assertTrue(four.vectorXml().contains("android:fillColor=\"#88FF0000\""));
+    }
+
+    @Test
+    public void styleClipPathAndClassesWarn() throws IOException {
+        SvgVectorConverter.Result result = convert(
+                "<style>.accent{fill:#FF0000}</style>"
+                        + "<clipPath id=\"c\"><rect width=\"5\" height=\"5\"/></clipPath>"
+                        + "<path class=\"accent\" d=\"M0 0h2v2z\" fill=\"#111111\"/>");
+        String warnings = result.warnings().toString();
+        assertTrue(warnings, warnings.contains("CSS"));
+        assertTrue(warnings, warnings.contains("clipPath"));
+    }
+
+    @Test
+    public void compactSignedPointsParse() throws IOException {
+        // Sign-as-separator and dot-as-separator forms must not drop the shape.
+        SvgVectorConverter.Result result = convert(
+                "<polygon points=\"0-5 10-5 10 10\" fill=\"#111111\"/>");
+        assertTrue(result.vectorXml().contains("M 0,-5 L 10,-5 L 10,10 Z"));
+        SvgVectorConverter.Result dots = convert(
+                "<line x1=\".5\" y1=\".5\" x2=\"5.5\" y2=\"5\" stroke=\"#111111\"/>");
+        assertTrue(dots.vectorXml().contains("M 0.5,0.5 L 5.5,5"));
     }
 
     @Test

@@ -10,6 +10,7 @@ import org.xml.sax.SAXException;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,9 @@ import javax.xml.parsers.ParserConfigurationException;
  *   <li>{@code rect}, {@code circle}, {@code ellipse}, {@code line},
  *       {@code polyline}, {@code polygon} — converted to path data, including
  *       rounded rectangle corners;</li>
- *   <li>{@code g}, {@code a}, nested {@code svg} — recursed, with the
- *       cumulative transform emitted as a wrapping {@code <group>}.</li>
+ *   <li>{@code g}, {@code a}, nested {@code svg} and transformed shapes —
+ *       recursed/wrapped, with the transform emitted as a wrapping
+ *       {@code <group>}.</li>
  * </ul>
  *
  * <p>Supported presentation: {@code fill}, {@code fill-opacity},
@@ -44,7 +46,8 @@ import javax.xml.parsers.ParserConfigurationException;
  * {@code scale}, {@code rotate} (with optional centre), {@code matrix} and
  * {@code skewX}/{@code skewY} — the last three only when the combined matrix
  * has no shear; a sheared matrix would need a per-point rebake of every path
- * command, so it is skipped with a warning instead of producing wrong
+ * command, so the transform is skipped with a warning and the affected
+ * shapes are emitted untransformed instead of silently producing wrong
  * geometry.
  *
  * <p>Not converted, with a warning: text, images, patterns, filters, masks,
@@ -58,6 +61,9 @@ public final class SvgVectorConverter {
 
     /** Marker written when the source fell back to a default size. */
     public static final String WARNING_DEFAULT_SIZE = "svg has no width/height or viewBox; using 24dp";
+
+    /** Refuses {@code .svgz} content larger than this after decompression. */
+    public static final int MAX_SVG_BYTES = 32 * 1024 * 1024;
 
     private static final Map<String, String> NAMED_COLORS = namedColors();
 
@@ -137,7 +143,7 @@ public final class SvgVectorConverter {
             java.io.InputStream in = (b0 == 0x1F && b1 == 0x8B)
                     ? new java.util.zip.GZIPInputStream(buffered) : buffered;
             try (java.io.InputStream content = in) {
-                data = readAll(content);
+                data = readAll(content, MAX_SVG_BYTES);
             }
         }
         return convert(new String(data, java.nio.charset.StandardCharsets.UTF_8));
@@ -169,11 +175,18 @@ public final class SvgVectorConverter {
         return candidate;
     }
 
-    private static byte[] readAll(java.io.InputStream in) throws IOException {
+    private static byte[] readAll(java.io.InputStream in, int maxBytes) throws IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(8192);
         byte[] buffer = new byte[8192];
+        long total = 0;
         int read;
-        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+        while ((read = in.read(buffer)) != -1) {
+            total += read;
+            if (total > maxBytes) {
+                throw new IOException("SVG exceeds " + maxBytes + " bytes after decompression");
+            }
+            out.write(buffer, 0, read);
+        }
         return out.toByteArray();
     }
 
@@ -186,9 +199,21 @@ public final class SvgVectorConverter {
             trySetFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
             trySetFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
             trySetFeature(factory, "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            // JAXP accessExternal* properties (XMLConstants.ACCESS_EXTERNAL_*
+            // are absent from Android's stub, hence the literal names).
+            trySetAttribute(factory, "http://www.oracle.com/xml/jaxp/properties/accessExternalDTD", "");
+            trySetAttribute(factory, "http://www.oracle.com/xml/jaxp/properties/accessExternalSchema", "");
             return factory.newDocumentBuilder();
         } catch (ParserConfigurationException e) {
             throw new IOException("XML parser unavailable: " + e.getMessage(), e);
+        }
+    }
+
+    private static void trySetAttribute(DocumentBuilderFactory factory, String name, Object value) {
+        try {
+            factory.setAttribute(name, value);
+        } catch (IllegalArgumentException ignored) {
+            // Optional JAXP hardening; feature flags above still apply.
         }
     }
 
@@ -302,21 +327,38 @@ public final class SvgVectorConverter {
 
         private void walk(Element element, Style inherited) {
             String name = localName(element);
+            if (!attr(element, "class").isEmpty()) {
+                warnOnce("svg", "CSS class selectors are not applied");
+            }
             switch (name) {
                 case "title":
                 case "desc":
                 case "metadata":
                 case "defs":
-                case "style":
                 case "linearGradient":
                 case "radialGradient":
-                case "clipPath":
-                case "mask":
-                case "pattern":
-                case "filter":
-                case "marker":
-                case "symbol":
                 case "script":
+                    return;
+                case "style":
+                    warnOnce("svg", "embedded <style>/CSS is not applied; presentation attributes only");
+                    return;
+                case "clipPath":
+                    warnOnce("svg", "clipPath clipping is not applied");
+                    return;
+                case "mask":
+                    warnOnce("svg", "mask effects are not applied");
+                    return;
+                case "pattern":
+                    warnOnce("svg", "pattern fills are approximated with a flat colour");
+                    return;
+                case "filter":
+                    warnOnce("svg", "filter effects are not applied");
+                    return;
+                case "marker":
+                    warnOnce("svg", "markers are not converted");
+                    return;
+                case "symbol":
+                    warnOnce("svg", "symbol definitions are not converted (no <use> instantiation)");
                     return;
                 case "g":
                 case "a":
@@ -341,18 +383,26 @@ public final class SvgVectorConverter {
                 }
                 return;
             }
+            // Shape-level transforms wrap the emitted path in a group, like
+            // group transforms; identity/shear fall back to untransformed.
+            String transform = attr(element, "transform");
+            boolean grouped = !transform.isEmpty() && openGroup(transform, element);
+            if (grouped) indent++;
             emitPath(element, style, pathData);
+            if (grouped) {
+                indent--;
+                closeGroup();
+            }
         }
 
         private void walkGroup(Element element, Style inherited) {
             Style style = style(element, inherited);
             if (style.hidden) return;
             String transform = attr(element, "transform");
-            boolean grouped = !transform.isEmpty();
-            if (grouped) {
-                if (!openGroup(transform, element)) return;
-                indent++;
-            }
+            // Identity/shear/unparseable transforms emit no group, but the
+            // children are still walked (untransformed) rather than dropped.
+            boolean grouped = !transform.isEmpty() && openGroup(transform, element);
+            if (grouped) indent++;
             walkChildren(element, style);
             if (grouped) {
                 indent--;
@@ -363,13 +413,13 @@ public final class SvgVectorConverter {
         private boolean openGroup(String transform, Element source) {
             float[] m = parseTransform(transform);
             if (m == null) {
-                warn(source, "unparseable transform \"" + transform + "\"; skipped");
+                warn(source, "unparseable transform \"" + transform + "\"; children emitted untransformed");
                 return false;
             }
             if (isIdentity(m)) return false;
             float[] trs = decompose(m);
             if (trs == null) {
-                warn(source, "transform with shear cannot be expressed as a vector group; skipped");
+                warn(source, "transform with shear cannot be expressed as a vector group; children emitted untransformed");
                 return false;
             }
             pad();
@@ -524,17 +574,9 @@ public final class SvgVectorConverter {
 
     private static float[] points(String raw) {
         if (raw == null || raw.trim().isEmpty()) return null;
-        String[] parts = raw.trim().split("[\\s,]+");
-        if (parts.length < 4) return null;
-        float[] out = new float[parts.length - (parts.length % 2)];
-        for (int i = 0; i < out.length; i++) {
-            try {
-                out[i] = Float.parseFloat(parts[i]);
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-        return out;
+        float[] values = numbers(raw);
+        if (values.length < 4) return null;
+        return (values.length & 1) != 0 ? Arrays.copyOf(values, values.length - 1) : values;
     }
 
     // ---------------------------------------------------------------------
@@ -641,7 +683,21 @@ public final class SvgVectorConverter {
                 }
                 return "#" + expanded.toString().toUpperCase(Locale.ROOT);
             }
-            if (hex.length() == 6 || hex.length() == 8) return "#" + hex.toUpperCase(Locale.ROOT);
+            if (hex.length() == 4) {
+                // CSS #RGBA -> Android #AARRGGBB (alpha nibble first, doubled).
+                StringBuilder expanded = new StringBuilder(8);
+                expanded.append(hex.charAt(3)).append(hex.charAt(3));
+                for (int i = 0; i < 3; i++) {
+                    char c = hex.charAt(i);
+                    expanded.append(c).append(c);
+                }
+                return "#" + expanded.toString().toUpperCase(Locale.ROOT);
+            }
+            if (hex.length() == 6) return "#" + hex.toUpperCase(Locale.ROOT);
+            if (hex.length() == 8) {
+                // SVG #RRGGBBAA -> Android #AARRGGBB (alpha moves to the front).
+                return "#" + (hex.substring(6) + hex.substring(0, 6)).toUpperCase(Locale.ROOT);
+            }
             return fill ? "#000000" : null;
         }
         String named = NAMED_COLORS.get(value.toLowerCase(Locale.ROOT));
@@ -835,23 +891,56 @@ public final class SvgVectorConverter {
         return m[0] == 1f && m[1] == 0f && m[2] == 0f && m[3] == 1f && m[4] == 0f && m[5] == 0f;
     }
 
+    /**
+     * Tokenizes an SVG number list. Separators are whitespace/commas, but a
+     * sign or a second decimal point also starts a new number, so compact
+     * forms like {@code "10-5"} and {@code ".5.5"} parse correctly instead of
+     * failing the whole list. Any other character invalidates the list.
+     */
     private static float[] numbers(String raw) {
-        if (raw.trim().isEmpty()) return new float[0];
-        String[] parts = raw.trim().split("[\\s,]+");
-        float[] out = new float[parts.length];
-        int count = 0;
-        for (String part : parts) {
-            if (part.isEmpty()) continue;
+        List<Float> values = new ArrayList<>();
+        int i = 0;
+        int len = raw.length();
+        while (i < len) {
+            char c = raw.charAt(i);
+            if (c == ',' || Character.isWhitespace(c)) {
+                i++;
+                continue;
+            }
+            int start = i;
+            if (c == '+' || c == '-') i++;
+            boolean anyDigit = false;
+            boolean anyDot = false;
+            while (i < len) {
+                char ch = raw.charAt(i);
+                if (Character.isDigit(ch)) {
+                    anyDigit = true;
+                    i++;
+                } else if (ch == '.' && !anyDot) {
+                    anyDot = true;
+                    i++;
+                } else {
+                    break;
+                }
+            }
+            if (!anyDigit) return new float[0];
+            if (i < len && (raw.charAt(i) == 'e' || raw.charAt(i) == 'E')) {
+                int j = i + 1;
+                if (j < len && (raw.charAt(j) == '+' || raw.charAt(j) == '-')) j++;
+                int expStart = j;
+                while (j < len && Character.isDigit(raw.charAt(j))) j++;
+                if (j == expStart) return new float[0];
+                i = j;
+            }
             try {
-                out[count++] = Float.parseFloat(part);
+                values.add(Float.parseFloat(raw.substring(start, i)));
             } catch (NumberFormatException e) {
                 return new float[0];
             }
         }
-        if (count == out.length) return out;
-        float[] trimmed = new float[count];
-        System.arraycopy(out, 0, trimmed, 0, count);
-        return trimmed;
+        float[] out = new float[values.size()];
+        for (int k = 0; k < out.length; k++) out[k] = values.get(k);
+        return out;
     }
 
     private static float[] parseViewBox(String raw) {
@@ -866,11 +955,17 @@ public final class SvgVectorConverter {
         if (raw == null) return fallback;
         String value = raw.trim();
         if (value.isEmpty()) return fallback;
-        int end = value.length();
-        while (end > 0 && (Character.isLetter(value.charAt(end - 1)) || value.charAt(end - 1) == '%')) end--;
-        if (end == 0) return fallback;
+        // Only plain numbers and px are user units. Other units (cm, %, …)
+        // must not be silently reinterpreted as dp; use the fallback instead.
+        if (value.endsWith("px")) {
+            value = value.substring(0, value.length() - 2).trim();
+            if (value.isEmpty()) return fallback;
+        } else {
+            char last = value.charAt(value.length() - 1);
+            if (Character.isLetter(last) || last == '%') return fallback;
+        }
         try {
-            return Float.parseFloat(value.substring(0, end));
+            return Float.parseFloat(value);
         } catch (NumberFormatException e) {
             return fallback;
         }
