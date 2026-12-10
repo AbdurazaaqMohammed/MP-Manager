@@ -15,6 +15,9 @@ import io.github.abdurazaaqmohammed.feature.apk.loginjection.LogInjectionDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
@@ -29,6 +32,8 @@ import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -89,6 +94,7 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -533,6 +539,93 @@ public class ApkInfoDialogs {
                 .show();
     }
 
+    /**
+     * REFACTOR dialog OK dispatch (§8.151). Returns {@code true} when the dialog
+     * should dismiss (validation passed and work launched); {@code false} keeps
+     * it open on a validation failure so the draft is not lost.
+     */
+    private boolean onRefactorOk(SharedPreferences settings,
+                                  MaterialRadioButton obfuscateMode,
+                                  MaterialRadioButton restoreMode,
+                                  TextInputEditText prefixInput,
+                                  String[] mappingPath, String[] publicXmlPath,
+                                  File file, File outputFile, String fileName) {
+        final boolean obfuscate = obfuscateMode.isChecked();
+        final boolean restore = restoreMode.isChecked();
+        final String prefix = prefixInput.getText() != null
+                ? prefixInput.getText().toString() : "r";
+        final String chosenMapping = mappingPath[0];
+        final boolean clean = settings.getBoolean("cleanMeta", true);
+        final boolean force = settings.getBoolean("flagForce", false);
+        if (obfuscate) {
+            try {
+                ResGuardObfuscator.validateResRootPrefix(prefix);
+            } catch (IllegalArgumentException e) {
+                Extensions.showMessage(context, e.getMessage());
+                return false;
+            }
+        }
+        settings.edit().putString("resguardPrefix", prefix).apply();
+        if (restore && TextUtils.isEmpty(chosenMapping)) {
+            Extensions.showMessage(context, R.string.resguard_mapping_missing);
+            return false;
+        }
+        ProgressManager pm = new ProgressManager(context, true).show();
+        APKLogger logger = pm.getLogger();
+        AppExecutors.io().execute(() -> {
+            try {
+                if (obfuscate) {
+                    ResGuardObfuscator.ObfuscationReport report = obfuscateResourceNames(
+                            file, outputFile, prefix, clean, force, logger);
+                    File mappingFile = mappingFileFor(outputFile);
+                    logger.close();
+                    pm.dismiss();
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        Extensions.showMessage(context, context.getString(
+                                R.string.resguard_obfuscated, fileName,
+                                report.renamedEntries, report.renamedPaths,
+                                mappingFile.getName()));
+                        context.refreshAllPanes();
+                    });
+                } else if (restore) {
+                    int restored = restoreResourceNames(file, outputFile,
+                            new File(chosenMapping), clean, force, logger);
+                    logger.close();
+                    pm.dismiss();
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        Extensions.showMessage(context, context.getString(
+                                R.string.resguard_restored, fileName, restored));
+                        context.refreshAllPanes();
+                    });
+                } else {
+                    RefactorOptions options = new RefactorOptions();
+                    options.inputFile = file;
+                    options.outputFile = outputFile;
+                    options.cleanMeta = clean;
+                    options.fixTypeNames = settings.getBoolean("fixTypes", true);
+                    options.force = force;
+                    if (!options.force && options.outputFile.exists()) {
+                        throw new IOException("Output already exists: " + options.outputFile.getName());
+                    }
+                    String pXmlFilePath = publicXmlPath[0];
+                    if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
+                    options.newCommandExecutor(logger).runCommand();
+                    logger.close();
+                    pm.dismiss();
+                    AppExecutors.runOnUiIfAlive(context, () -> {
+                        Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
+                        context.refreshAllPanes();
+                    });
+                }
+            } catch (Exception e) {
+                pm.dismiss();
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                logger.close();
+            }
+        });
+        return true;
+    }
+
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
         View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_apk_more_menu, null);
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
@@ -778,24 +871,33 @@ public class ApkInfoDialogs {
 
             final String[] publicXmlPath = {null};
             final String[] mappingPath = {null};
-            LinearLayout layout = new LinearLayout(context);
+            MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+            Context dialogContext = builder.getContext();
+            LinearLayout layout = new LinearLayout(dialogContext);
             layout.setOrientation(LinearLayout.VERTICAL);
+            layout.setPadding(UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8),
+                    UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8));
 
-            RadioGroup modeGroup = new RadioGroup(context);
+            RadioGroup modeGroup = new RadioGroup(dialogContext);
             modeGroup.setOrientation(RadioGroup.VERTICAL);
-            RadioButton repairMode = new RadioButton(context);
+            MaterialRadioButton repairMode = new MaterialRadioButton(dialogContext);
             repairMode.setText(R.string.refactor_mode_repair);
             repairMode.setChecked(true);
-            RadioButton obfuscateMode = new RadioButton(context);
+            MaterialRadioButton obfuscateMode = new MaterialRadioButton(dialogContext);
+            MaterialRadioButton restoreMode = new MaterialRadioButton(dialogContext);
             obfuscateMode.setText(R.string.refactor_mode_obfuscate);
-            RadioButton restoreMode = new RadioButton(context);
             restoreMode.setText(R.string.refactor_mode_restore);
+            for (MaterialRadioButton radio : new MaterialRadioButton[]{
+                    repairMode, obfuscateMode, restoreMode}) {
+                radio.setMinimumHeight(UiButtons.dp(dialogContext, 48));
+                AppFont.applyTo(radio);
+            }
             modeGroup.addView(repairMode);
             modeGroup.addView(obfuscateMode);
             modeGroup.addView(restoreMode);
 
             MaterialButton publicXmlInputView = new MaterialButton(
-                    context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                    dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String publiXmlText = context.rss.getString(R.string.public_xml);
             publicXmlInputView.setText(publiXmlText);
             publicXmlInputView.setOnClickListener(v5 -> {
@@ -817,14 +919,14 @@ public class ApkInfoDialogs {
                 fpd.show();
             });
 
-            TextInputLayout prefixLayout = new TextInputLayout(context);
-            prefixLayout.setHint(context.getString(R.string.resguard_prefix_hint));
-            TextInputEditText prefixInput = new TextInputEditText(context);
+            TextInputLayout prefixLayout = MpFields.outlinedText(dialogContext,
+                    dialogContext.getString(R.string.resguard_prefix_hint), null, false);
+            TextInputEditText prefixInput =
+                    (TextInputEditText) prefixLayout.getEditText();
             prefixInput.setText(settings.getString("resguardPrefix", "r"));
-            prefixLayout.addView(prefixInput);
 
             MaterialButton mappingInputView = new MaterialButton(
-                    context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                    dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String mappingPickText = context.getString(R.string.resguard_mapping_pick);
             mappingInputView.setText(mappingPickText);
             mappingInputView.setOnClickListener(v5 -> {
@@ -846,18 +948,15 @@ public class ApkInfoDialogs {
                 fpd.show();
             });
 
-            MaterialSwitch cleanMetaSwitch = new MaterialSwitch(context);
-            cleanMetaSwitch.setText(context.rss.getString(R.string.clean_meta));
-            cleanMetaSwitch.setChecked(cleanMeta);
-            cleanMetaSwitch.setOnCheckedChangeListener((buttonView, isChecked2) -> settings.edit().putBoolean("cleanMeta", isChecked2).apply());
-            MaterialSwitch fixTypesSwitch = new MaterialSwitch(context);
-            fixTypesSwitch.setText(R.string.fix_types);
-            fixTypesSwitch.setChecked(fixTypes);
-            fixTypesSwitch.setOnCheckedChangeListener((buttonView, isChecked2) -> settings.edit().putBoolean("fixTypes", isChecked2).apply());
-            MaterialSwitch forceSwitch = new MaterialSwitch(context);
-            forceSwitch.setText(context.rss.getString(R.string.force_delete_output_path));
-            forceSwitch.setChecked(forceDeleteOutputPath);
-            forceSwitch.setOnCheckedChangeListener((buttonView, isChecked2) -> settings.edit().putBoolean("flagForce", isChecked2).apply());
+            MaterialSwitch cleanMetaSwitch = MpFields.switchControl(dialogContext,
+                    context.rss.getString(R.string.clean_meta), cleanMeta,
+                    isChecked2 -> settings.edit().putBoolean("cleanMeta", isChecked2).apply());
+            MaterialSwitch fixTypesSwitch = MpFields.switchControl(dialogContext,
+                    context.getString(R.string.fix_types), fixTypes,
+                    isChecked2 -> settings.edit().putBoolean("fixTypes", isChecked2).apply());
+            MaterialSwitch forceSwitch = MpFields.switchControl(dialogContext,
+                    context.rss.getString(R.string.force_delete_output_path), forceDeleteOutputPath,
+                    isChecked2 -> settings.edit().putBoolean("flagForce", isChecked2).apply());
 
             Runnable updateModeVisibility = () -> {
                 boolean repair = repairMode.isChecked();
@@ -877,83 +976,19 @@ public class ApkInfoDialogs {
             layout.addView(fixTypesSwitch);
             layout.addView(forceSwitch);
 
-            dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder().setView(layout)
+            AlertDialog ad = builder.setView(layout)
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.refactor, (dialog2, which3) -> {
-                        final boolean obfuscate = obfuscateMode.isChecked();
-                        final boolean restore = restoreMode.isChecked();
-                        final String prefix = prefixInput.getText() != null
-                                ? prefixInput.getText().toString() : "r";
-                        final String chosenMapping = mappingPath[0];
-                        final boolean clean = settings.getBoolean("cleanMeta", true);
-                        final boolean force = settings.getBoolean("flagForce", false);
-                        if (obfuscate) {
-                            try {
-                                ResGuardObfuscator.validateResRootPrefix(prefix);
-                            } catch (IllegalArgumentException e) {
-                                Extensions.showMessage(context, e.getMessage());
-                                return;
-                            }
+                    .setPositiveButton(R.string.refactor, null)
+                    .create();
+            // Keep-open OK (§8.151): dismiss only when validation passes.
+            ad.setOnShowListener(d -> ad.getButton(DialogInterface.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
+                        if (onRefactorOk(settings, obfuscateMode, restoreMode, prefixInput,
+                                mappingPath, publicXmlPath, file, outputFile, fileName)) {
+                            ad.dismiss();
                         }
-                        settings.edit().putString("resguardPrefix", prefix).apply();
-                        if (restore && TextUtils.isEmpty(chosenMapping)) {
-                            Extensions.showMessage(context, R.string.resguard_mapping_missing);
-                            return;
-                        }
-                        ProgressManager pm = new ProgressManager(context, true).show();
-                        APKLogger logger = pm.getLogger();
-                        AppExecutors.io().execute(() -> {
-                            try {
-                                if (obfuscate) {
-                                    ResGuardObfuscator.ObfuscationReport report = obfuscateResourceNames(
-                                            file, outputFile, prefix, clean, force, logger);
-                                    File mappingFile = mappingFileFor(outputFile);
-                                    logger.close();
-                                    pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        Extensions.showMessage(context, context.getString(
-                                                R.string.resguard_obfuscated, fileName,
-                                                report.renamedEntries, report.renamedPaths,
-                                                mappingFile.getName()));
-                                        context.refreshAllPanes();
-                                    });
-                                } else if (restore) {
-                                    int restored = restoreResourceNames(file, outputFile,
-                                            new File(chosenMapping), clean, force, logger);
-                                    logger.close();
-                                    pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        Extensions.showMessage(context, context.getString(
-                                                R.string.resguard_restored, fileName, restored));
-                                        context.refreshAllPanes();
-                                    });
-                                } else {
-                                    RefactorOptions options = new RefactorOptions();
-                                    options.inputFile = file;
-                                    options.outputFile = outputFile;
-                                    options.cleanMeta = clean;
-                                    options.fixTypeNames = settings.getBoolean("fixTypes", true);
-                                    options.force = force;
-                                    if (!options.force && options.outputFile.exists()) {
-                                        throw new IOException("Output already exists: " + options.outputFile.getName());
-                                    }
-                                    String pXmlFilePath = publicXmlPath[0];
-                                    if (!TextUtils.isEmpty(pXmlFilePath)) options.publicXml = new File(pXmlFilePath);
-                                    options.newCommandExecutor(logger).runCommand();
-                                    logger.close();
-                                    pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        Extensions.showMessage(context, context.getString(R.string.refactored, fileName));
-                                        context.refreshAllPanes();
-                                    });
-                                }
-                            } catch (Exception e) {
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
-                                logger.close();
-                            }
-                        });
-                    }).create());
+                    }));
+            dialogUtil.styleAlertDialog(ad);
         } else if (ApkMoreMenuOrder.PROTECT.equals(actionId)) {
             SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
             boolean skipManifest = settings.getBoolean("skipManifest", false);
