@@ -1,4 +1,5 @@
 <resources>
+    <string name="hex_diff_cancelled">Comparison cancelled</string>
     <string name="app_name" translatable="false">MP Manager</string>
     <string name="success_saved">File saved successfully to %s</string>
     <string name="enable_logs" >Save logs</string>

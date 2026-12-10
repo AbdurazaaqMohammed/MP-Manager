@@ -198,7 +198,10 @@ public class CompareHexActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     dismissProgress(progress);
                     progressBar.setVisibility(View.GONE);
-                    if (!TransferCancelledException.isCancellation(e)) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        emptyView.setText(R.string.hex_diff_cancelled);
+                        emptyView.setVisibility(View.VISIBLE);
+                    } else {
                         new ErrorUtil(this).showError(e);
                     }
                 });
