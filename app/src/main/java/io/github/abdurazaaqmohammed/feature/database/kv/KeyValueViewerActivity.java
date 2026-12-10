@@ -320,11 +320,10 @@ public class KeyValueViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_kv_title)
                             .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                            .show();
+                            .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
                 });
             }
         });
@@ -755,11 +754,10 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_kv_title)
                 .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private static String text(EditText input) {

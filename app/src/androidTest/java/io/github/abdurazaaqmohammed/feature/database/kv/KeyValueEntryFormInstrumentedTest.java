@@ -341,6 +341,14 @@ public class KeyValueEntryFormInstrumentedTest {
                 pollDialog(context.getString(R.string.database_delete_entry_title), 5_000) == null);
         pollTextAbsentInDecor("beta", 15_000);
         clickSaveButton();
+        // Wait for the Saved confirmation before reading the fixture back:
+        // polling during write-back races the LevelDB lock/swap and can
+        // trip the save fingerprint check (cf. §8.168).
+        View saved = pollDialog(context.getString(R.string.database_saved), 30_000);
+        assertNotNull("Saved dialog shown after delete save", saved);
+        clickButton(saved, android.R.id.button1);
+        assertTrue("Saved dialog dismissed on OK",
+                pollDialog(context.getString(R.string.database_saved), 5_000) == null);
         pollDatabaseEntryAbsent("beta", 30_000);
         pollDatabaseEntry("alpha", "one", 15_000);
     }
@@ -420,6 +428,34 @@ public class KeyValueEntryFormInstrumentedTest {
         View leave2 = pollDialog(context.getString(R.string.sqlite_leave_title), 30_000);
         assertNotNull("Leave confirmation shown again", leave2);
         clickButton(leave2, android.R.id.button2);
+        pollFinishingOrDestroyed(15_000);
+    }
+
+    /**
+     * Open-failure + shared error dialog (§8.184): a missing store folder
+     * lands on the migrated open-failure dialog (OK initiates finish);
+     * the entry-form empty-key error (§8.180 test, same class) exercises
+     * the migrated {@code showError} construction.
+     */
+    @Test public void openFailureDialogFinishesOnOk() throws Exception {
+        instrumentation.runOnMainSync(() -> host.finish());
+        instrumentation.waitForIdleSync();
+        pollFinishingOrDestroyed(15_000);
+        File missing = new File(fixtureDir, "missing-level");
+        Intent intent = new Intent(context, KeyValueViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(KeyValueViewerActivity.EXTRA_DB_PATH, missing.getAbsolutePath())
+                .putExtra(KeyValueViewerActivity.EXTRA_ORIGINAL_PATH, missing.getAbsolutePath());
+        host = (KeyValueViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+
+        View dialog = pollDialog(context.getString(R.string.database_kv_title), 30_000);
+        assertNotNull("Open-failure dialog shown", dialog);
+        TextView message = dialog.findViewById(android.R.id.message);
+        assertNotNull("Open-failure message present", message);
+        assertTrue("Open-failure message names the missing folder: " + message.getText(),
+                message.getText().toString().contains("Store folder not found"));
+        clickButton(dialog, android.R.id.button1);
         pollFinishingOrDestroyed(15_000);
     }
 
