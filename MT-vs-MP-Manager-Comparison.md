@@ -65,7 +65,7 @@ and entry points.
 | ZIP/7z/RAR/TAR/GZ/XZ open/extract/create | ✓ | **Done** | `bin-zip`, `commons-compress`, `xz`, `junrar`, `zip4j`. |
 | Browse archive without extracting | ✓ | **Done** | `ArchiveBrowseUtil`, `BackupOpenPolicy`. |
 | Encrypted archives (password) | ✓ | **Done** | zip4j / 7z paths; password prompt exists. |
-| Common passwords manager for archives | ✓ | **Missing** | Only signing-key password fields; no saved archive-password vault. |
+| Common passwords manager for archives | ✓ | **Done** | `ArchivePasswordStore` over `CredentialVault`, `SavedPasswordAutofill`, `ArchivePasswordsDialog`; remember checkbox on the password prompt; standalone entry at Tools Hub → Archive passwords. |
 | Archive integrity test | ✓ | **Missing** | See 2.1. |
 | Split/merge archives | ✓ | **Done** | `SplitArchiveUtil`. |
 | MIUI/Android backup direct open + extract | ✓ | **Done** | `ArchiveUtil.isMiuiOrAndroidBackup()`, `extractBackupArchive()`, `BackupOpenPolicy`. |
@@ -214,8 +214,8 @@ and dependency order. "Program #" is the requested 29-item list number.
     usable Android resources; `androidsvg` already parses SVG.
 13. **Terminal extension pack** (#11). Bundled bash/curl/wget/OpenSSL where ABI permits;
     large APK-size cost, so rank below functional gaps.
-14. **Common passwords manager** (#12). Encrypted archive-password vault with autofill;
-    depends on the credential vault.
+14. **Common passwords manager** (#12) — **shipped**: encrypted archive-password
+    vault with silent autofill, remember checkbox, and a standalone manager dialog.
 15. **Jasm class-file editing** (#19). Niche but unique; requires class-file assembler
     work beyond DEX.
 16. **Smali flowchart image export** (#18). Shipped: the existing Viz.js graph now
@@ -331,9 +331,11 @@ foundations. Do not start a phase until the previous one builds and passes its t
 
 ### Phase 5 — Security, sync, hardening
 
-17. **Common passwords manager** — vault entries per archive, autofill in password
-    prompts, biometric gate, never log secrets. Tests: encrypt/decrypt round trip,
-    backup/restore, wrong biometric.
+17. **Common passwords manager** (#12) — **shipped** (`ArchivePasswordStore`,
+    `SavedPasswordAutofill`, `ArchivePasswordsDialog`): vault entries per archive,
+    silent autofill before prompting, remember checkbox, standalone manager at
+    Tools Hub → Archive passwords; secrets are never logged. Biometric gate is
+    still future work. Tests: `ArchivePasswordStoreTest`, `SavedPasswordAutofillTest`.
 18. **Signing key manager + cloud backup** — alias list, per-key metadata, encrypted
     export to WebDAV/S3, import with integrity check, forbid plaintext export.
     Shipped: vault-backed profiles, alias discovery/selection, alias-aware signing
@@ -394,7 +396,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 9 | HTTP remote management | Missing | Phase 3.9 |
 | 10 | Quick LAN transfer | Missing | Phase 3.10 |
 | 11 | Terminal extension pack | Missing | Phase 3.14 |
-| 12 | Common passwords manager | Missing | Phase 5.17 |
+| 12 | Common passwords manager | Done | None (biometric gate pending) |
 | 13 | Archive integrity test | Missing | Phase 3.11 |
 | 14 | File splitter/merger | Done | None |
 | 15 | SVG/vector converter | Missing | Phase 2.8 |
