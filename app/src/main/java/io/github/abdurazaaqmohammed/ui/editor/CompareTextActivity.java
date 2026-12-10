@@ -164,8 +164,8 @@ public class CompareTextActivity extends BaseActivity {
 
         setupSearchBar();
 
-        names1 = nameOf(getIntent().getStringExtra("file1"));
-        names2 = nameOf(getIntent().getStringExtra("file2"));
+        names1 = labelOf(getIntent(), "label1", getIntent().getStringExtra("file1"));
+        names2 = labelOf(getIntent(), "label2", getIntent().getStringExtra("file2"));
         ActionBar bar = getSupportActionBar();
         if (bar != null) {
             bar.setTitle(R.string.compare_text);
@@ -212,6 +212,16 @@ public class CompareTextActivity extends BaseActivity {
         if (path == null) return "";
         int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         return slash >= 0 ? path.substring(slash + 1) : path;
+    }
+
+    /**
+     * Subtitle label for one side. Callers that compare decoded cache files can
+     * pass a short label (for example the source APK name) so the subtitle does
+     * not ellipsize before reaching the second side.
+     */
+    private static String labelOf(Intent intent, String extra, String path) {
+        String label = intent.getStringExtra(extra);
+        return label != null && !label.isEmpty() ? label : nameOf(path);
     }
 
     // ==========================================

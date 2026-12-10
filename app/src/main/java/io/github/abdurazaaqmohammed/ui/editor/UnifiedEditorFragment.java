@@ -133,6 +133,7 @@ import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
 import modder.hub.dexeditor.views.SmaliInstructionsDialog;
 import modder.hub.dexeditor.views.TextActionWindow;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -694,7 +695,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 positionManager.savePosition(className, position, editor.getCursor().getLeftColumn());
             }
             isReload = false;
-            updateStatusCursor();
+            updateInteractiveStatusStrip();
             if (callback != null) {
                 callback.onContentModified(className);
                 callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
@@ -705,7 +706,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
         editor.subscribeEvent(SelectionChangeEvent.class, (event, unsubscribe) -> {
             updateUndoRedoButtons();
-            updateStatusCursor();
+            updateInteractiveStatusStrip();
             if (callback != null) callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
             if (!isNavigating) {
                 recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
@@ -741,87 +742,85 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         statusEolBtn = root.findViewById(R.id.status_eol_btn);
         statusCharsetBtn = root.findViewById(R.id.status_charset_btn);
         if (statusCursorBtn != null) {
-            statusCursorBtn.setOnClickListener(v -> showStatusJumpToLineDialog());
+            statusCursorBtn.setContentDescription(getString(R.string.editor_status_cursor_description));
+            statusCursorBtn.setOnClickListener(v -> showJumpToLineDialog());
         }
         if (statusEolBtn != null) {
-            statusEolBtn.setOnClickListener(v -> {
-                if (editor != null && editor.isEditable() && isAdded()) showLinebreakDialog();
+            statusEolBtn.setContentDescription(getString(R.string.editor_status_eol_description));
+            statusEolBtn.setOnClickListener(v -> toggleLineEndings());
+        }
+        if (statusCharsetBtn != null) {
+            statusCharsetBtn.setContentDescription(getString(R.string.editor_status_charset_description));
+            // Reuse the encoding-aware dialog instead of a second charset list.
+            // Smali/Java tabs have no TextFileEncoding and hide the control.
+            statusCharsetBtn.setOnClickListener(v -> showCharsetDialog(false));
+            statusCharsetBtn.setOnLongClickListener(v -> {
+                showCharsetDialog(true);
+                return true;
             });
         }
-        if (statusCharsetBtn != null) {
-            statusCharsetBtn.setOnClickListener(v -> openStatusCharsetPicker());
-        }
-        refreshStatusStrip();
+        updateInteractiveStatusStrip();
     }
 
-    private void updateStatusCursor() {
-        if (editor == null || statusCursorBtn == null) return;
-        Cursor cursor = editor.getCursor();
-        statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(cursor.getLeftLine(), cursor.getLeftColumn()));
+    private static String eolLabel(@NonNull LineSeparator separator) {
+        return separator == LineSeparator.CRLF ? "CRLF"
+                : separator == LineSeparator.CR ? "CR" : "LF";
     }
 
-    public void refreshStatusStrip() {
+    private void updateInteractiveStatusStrip() {
         if (editor == null) return;
-        updateStatusCursor();
+        if (statusCursorBtn != null) {
+            int line = editor.getCursor().getLeftLine();
+            int col = editor.getCursor().getLeftColumn();
+            statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(line, col));
+        }
         if (statusEolBtn != null) {
-            boolean editable = editor.isEditable();
-            statusEolBtn.setEnabled(editable);
-            statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
-            LineSeparator ls = editor.getLineSeparator();
-            statusEolBtn.setText(EditorStatusHelper.formatLineSeparatorName(ls != null ? ls.name() : null));
+            // O(1): Sora tracks the separator used when the file was loaded
+            // (and updated by setLineSeparator), so cursor movement on this
+            // path never scans the document.
+            LineSeparator separator = editor.getLineSeparator();
+            statusEolBtn.setText(eolLabel(separator != null ? separator : LineSeparator.LF));
         }
         if (statusCharsetBtn != null) {
-            if (getActivity() instanceof TextEditorActivity tea && tea.getTextFileEncoding() != null) {
-                statusCharsetBtn.setVisibility(View.VISIBLE);
-                statusCharsetBtn.setText(tea.getTextFileEncoding().displayName());
-            } else {
+            Activity activity = getActivity();
+            TextFileEncoding encoding = !isSmali && type == TYPE_TEXT
+                    && activity instanceof TextEditorActivity
+                    ? ((TextEditorActivity) activity).getTextFileEncoding() : null;
+            if (encoding == null) {
                 statusCharsetBtn.setVisibility(View.GONE);
+            } else {
+                statusCharsetBtn.setVisibility(View.VISIBLE);
+                statusCharsetBtn.setText(encoding.displayName());
             }
         }
     }
 
-    private void openStatusCharsetPicker() {
-        if (!(getActivity() instanceof TextEditorActivity tea) || tea.getTextFileEncoding() == null || !isAdded()) {
-            return;
-        }
-        if (tea.supportsReload()) {
-            String[] choices = new String[]{
-                    getString(R.string.set_encoding),
-                    getString(R.string.reload_with_charset)
-            };
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.set_encoding)
-                    .setItems(choices, (d, which) -> showCharsetDialog(which == 1))
-                    .show();
-        } else {
-            showCharsetDialog(false);
-        }
+    private void toggleLineEndings() {
+        if (editor == null || !isAdded()) return;
+        // Same mechanism as the existing linebreak menu (showLinebreakDialog):
+        // Sora joins lines with its configured separator when the text is
+        // saved, so switching it changes saved line endings without touching
+        // the buffer — undo history and cursor position are preserved, and
+        // no rescan or whole-document rewrite is needed.
+        LineSeparator target = editor.getLineSeparator() == LineSeparator.CRLF
+                ? LineSeparator.LF : LineSeparator.CRLF;
+        editor.setLineSeparator(target);
+        updateInteractiveStatusStrip();
+        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
     }
 
-    private void showStatusJumpToLineDialog() {
-        if (!isAdded() || editor == null) return;
-        EditText input = new EditText(requireContext());
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setHint(R.string.editor_status_jump_hint);
-        input.setSingleLine(true);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.editor_status_jump_title)
-                .setView(UiFields.wrap(requireContext(), input, getString(R.string.editor_status_jump_hint), 16))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    int[] target = EditorStatusHelper.parseJumpTarget(
-                            input.getText() != null ? input.getText().toString() : "",
-                            editor.getLineCount());
-                    if (target == null) {
-                        Extensions.showMessage(requireActivity(), R.string.editor_status_jump_invalid);
-                        return;
-                    }
-                    int col = Math.min(target[1], editor.getText().getColumnCount(target[0]));
-                    editor.setSelection(target[0], col, true);
-                    editor.ensureSelectionVisible();
-                    updateStatusCursor();
-                })
-                .show();
+    /**
+     * Refresh entry point used by TextEditorActivity after tab switches and
+     * encoding changes. Delegates to the interactive strip update and keeps
+     * the EOL control enabled state in sync with editor editability.
+     */
+    public void refreshStatusStrip() {
+        if (statusEolBtn != null && editor != null) {
+            boolean editable = editor.isEditable();
+            statusEolBtn.setEnabled(editable);
+            statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
+        }
+        updateInteractiveStatusStrip();
     }
 
     private void loadSmaliInBackground() {
@@ -1346,7 +1345,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // The vendored Sora overload's boolean means reuse Content, not copy.
                 editor.setText(text, text instanceof Content, null);
                 applyWordWrapPreference();
-                refreshStatusStrip();
+                updateInteractiveStatusStrip();
             } finally {
                 isInitializing = false;
             }
@@ -1920,6 +1919,39 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void formatCurrentDocument() {
         transformCurrentDocument(false);
+    }
+
+    /** Runs the Smali control-flow cleanup pass as one undoable batch edit. */
+    public void cleanControlFlow() {
+        if (editor == null || !isSmali || !isAdded()) return;
+        String original = editor.getText().toString();
+        Activity activity = getActivity();
+        AppExecutors.io().execute(() -> {
+            String cleaned = io.github.abdurazaaqmohammed.feature.dex.DexControlFlowCleaner
+                    .cleanSmaliControlFlow(original);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (!isAdded() || editor == null
+                        || !editor.isAttachedToWindow()
+                        || !editor.getText().toString().equals(original)) {
+                    Extensions.showMessage(activity, R.string.clean_control_flow_stale);
+                    return;
+                }
+                if (cleaned.equals(original)) {
+                    Extensions.showMessage(activity, R.string.clean_control_flow_none);
+                    return;
+                }
+                Content content = editor.getText();
+                int lastLine = content.getLineCount() - 1;
+                int lastColumn = content.getColumnCount(lastLine);
+                content.beginBatchEdit();
+                try {
+                    content.replace(0, 0, lastLine, lastColumn, cleaned);
+                } finally {
+                    content.endBatchEdit();
+                }
+                Extensions.showMessage(activity, R.string.clean_control_flow_applied);
+            });
+        });
     }
 
     public void compressCurrentDocument() {
@@ -2928,22 +2960,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void showJumpToLineDialog() {
         EditText input = new EditText(requireContext());
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.jump_to_line)
                 .setView(UiFields.wrap(requireContext(), input, getString(R.string.jump_to_line), 16))
                 .setPositiveButton(R.string.go, (dialog, which) -> {
-                    CharSequence val = input.getText();
-                    if (!TextUtils.isEmpty(val)) {
-                        try {
-                            int line = Integer.parseInt(val.toString().trim()) - 1;
-                            if (line >= 0 && line < editor.getLineCount()) {
-                                recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
-                                editor.setSelection(line, 0);
-                            }
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
+                    int[] target = EditorStatusHelper.parseJumpTarget(
+                            input.getText().toString(), editor.getLineCount());
+                    if (target == null) return;
+                    int col = Math.min(target[1], editor.getText().getColumnCount(target[0]));
+                    recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
+                    editor.setSelection(target[0], col, true);
+                    editor.ensureSelectionVisible();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

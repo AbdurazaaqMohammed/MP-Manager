@@ -1061,6 +1061,9 @@ public class DexEditorActivity extends BaseActivity {
             if (jumpToLine != null) jumpToLine.setVisible(!isGraph);
             if (resolveResItem != null) resolveResItem.setVisible(isSmali);
 
+            MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
+            if (cleanControlFlow != null) cleanControlFlow.setVisible(isSmali);
+
             // Same options the regular text editor offers, available for smali
             // and plain text tabs alike (graph tabs have no text cursor).
             int[] commonItems = {R.id.search, R.id.syntax, R.id.previous_position,
@@ -1082,8 +1085,10 @@ public class DexEditorActivity extends BaseActivity {
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             handleUndoRedo();
-        } else if (resolveResItem != null) {
-            resolveResItem.setVisible(false);
+        } else {
+            if (resolveResItem != null) resolveResItem.setVisible(false);
+            MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
+            if (cleanControlFlow != null) cleanControlFlow.setVisible(false);
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -1218,6 +1223,9 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             } else if (id == R.id.format_code) {
                 if (editorFragment != null) editorFragment.formatCurrentDocument();
+                return true;
+            } else if (id == R.id.clean_control_flow) {
+                if (editorFragment != null) editorFragment.cleanControlFlow();
                 return true;
             } else if (id == R.id.customize_edit_menu) {
                 startActivity(new Intent(DexEditorActivity.this, EditFloatingMenusActivity.class));

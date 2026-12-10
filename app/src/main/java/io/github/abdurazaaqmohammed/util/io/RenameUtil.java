@@ -99,6 +99,7 @@ public class RenameUtil {
         TextInputEditText replaceInput = view.findViewById(R.id.replace_input);
         MaterialCheckBox regexCheck = view.findViewById(R.id.regex_checkbox);
         MaterialCheckBox caseSensitiveCheck = view.findViewById(R.id.case_sensitive_checkbox);
+        MaterialCheckBox naturalSortCheck = view.findViewById(R.id.natural_sort_checkbox);
         patternInput.setText("{P}{S}");
 
         int[] quickButtonIds = {R.id.btn_insert_empty, R.id.btn_insert_prefix, R.id.btn_insert_suffix, R.id.btn_insert_number, R.id.btn_insert_padded_number};

@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Locale;
 
 /**
  * Pure-Java SFNT (TTF / OTF) header and {@code head} / {@code hhea} metrics reader.
@@ -91,41 +90,5 @@ public final class FontMetricsHelper {
         } catch (IOException ignored) {
             return null;
         }
-    }
-
-    @NonNull
-    public static String formatPaintAndSfntMetrics(@Nullable SfntInfo sfnt,
-                                                   float sizeSp,
-                                                   float top,
-                                                   float ascent,
-                                                   float descent,
-                                                   float bottom,
-                                                   float leading) {
-        return formatPaintAndSfntMetrics(
-                sfnt,
-                "Preview %1$dsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f  leading: %6$.1f",
-                "%1$s · %2$d tables · %3$d UPM · hhea(%4$d / %5$d / gap %6$d)",
-                sizeSp, top, ascent, descent, bottom, leading);
-    }
-
-    @NonNull
-    public static String formatPaintAndSfntMetrics(@Nullable SfntInfo sfnt,
-                                                   @NonNull String previewFmt,
-                                                   @NonNull String sfntFmt,
-                                                   float sizeSp,
-                                                   float top,
-                                                   float ascent,
-                                                   float descent,
-                                                   float bottom,
-                                                   float leading) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.format(Locale.US, previewFmt,
-                Math.round(sizeSp), top, ascent, descent, bottom, leading));
-        if (sfnt != null) {
-            sb.append('\n').append(String.format(Locale.US, sfntFmt,
-                    sfnt.format, sfnt.tableCount, sfnt.unitsPerEm,
-                    sfnt.hheaAscent, sfnt.hheaDescent, sfnt.hheaLineGap));
-        }
-        return sb.toString();
     }
 }

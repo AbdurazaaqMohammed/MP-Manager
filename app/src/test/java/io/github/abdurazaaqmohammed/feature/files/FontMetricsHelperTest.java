@@ -5,86 +5,166 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 public class FontMetricsHelperTest {
 
     @Rule
     public TemporaryFolder tempFolder = new TemporaryFolder();
 
-    private static byte[] buildMinimalSfnt(int version, int upm, short asc, short desc, short gap) {
-        int headerSize = 12;
-        int dirSize = 2 * 16;
-        int headOff = headerSize + dirSize;
-        int headLen = 54;
-        int hheaOff = headOff + headLen;
-        int hheaLen = 36;
-        ByteBuffer buf = ByteBuffer.allocate(hheaOff + hheaLen).order(ByteOrder.BIG_ENDIAN);
-
-        buf.putInt(version);
-        buf.putShort((short) 2);
-        buf.putShort((short) 32);
-        buf.putShort((short) 1);
-        buf.putShort((short) 0);
-
-        // 'head' directory record
-        buf.putInt(0x68656164);
-        buf.putInt(0);
-        buf.putInt(headOff);
-        buf.putInt(headLen);
-
-        // 'hhea' directory record
-        buf.putInt(0x68686561);
-        buf.putInt(0);
-        buf.putInt(hheaOff);
-        buf.putInt(hheaLen);
-
-        buf.putShort(headOff + 18, (short) upm);
-        buf.putShort(hheaOff + 4, asc);
-        buf.putShort(hheaOff + 6, desc);
-        buf.putShort(hheaOff + 8, gap);
-        return buf.array();
-    }
-
     @Test
-    public void parsesTtfAndOtfMetricsAndFormats() throws Exception {
-        File ttf = tempFolder.newFile("sample.ttf");
-        Files.write(ttf.toPath(), buildMinimalSfnt(0x00010000, 1000, (short) 900, (short) -200, (short) 50));
+    public void parsesMinimalTrueTypeHeadAndHheaTables() throws Exception {
+        File ttf = tempFolder.newFile("demo.ttf");
+        // 12-byte offset table + 2*16-byte directory + 20-byte 'head' + 10-byte 'hhea' = 74 bytes
+        ByteBuffer bb = ByteBuffer.allocate(74).order(ByteOrder.BIG_ENDIAN);
+        bb.putInt(0x00010000); // TTF
+        bb.putShort((short) 2);
+        bb.putShort((short) 32);
+        bb.putShort((short) 1);
+        bb.putShort((short) 0);
+
+        // 'head' at offset 44, length 20
+        bb.putInt(0x68656164);
+        bb.putInt(0);
+        bb.putInt(44);
+        bb.putInt(20);
+
+        // 'hhea' at offset 64, length 10
+        bb.putInt(0x68686561);
+        bb.putInt(0);
+        bb.putInt(64);
+        bb.putInt(10);
+
+        // head: unitsPerEm = 1000 at +18
+        bb.position(44 + 18);
+        bb.putShort((short) 1000);
+
+        // hhea: ascent=800, descent=-200, lineGap=50 at +4
+        bb.position(64 + 4);
+        bb.putShort((short) 800);
+        bb.putShort((short) -200);
+        bb.putShort((short) 50);
+
+        try (FileOutputStream fos = new FileOutputStream(ttf)) {
+            fos.write(bb.array());
+        }
 
         FontMetricsHelper.SfntInfo info = FontMetricsHelper.readSfntInfo(ttf);
         assertNotNull(info);
         assertEquals("TrueType (TTF)", info.format);
         assertEquals(2, info.tableCount);
         assertEquals(1000, info.unitsPerEm);
-        assertEquals(900, info.hheaAscent);
+        assertEquals(800, info.hheaAscent);
         assertEquals(-200, info.hheaDescent);
         assertEquals(50, info.hheaLineGap);
-
-        String formatted = FontMetricsHelper.formatPaintAndSfntMetrics(info, 20f, -24f, -18f, 6f, 8f, 0f);
-        assertTrue(formatted.contains("Preview 20sp"));
-        assertTrue(formatted.contains("1000 UPM"));
-        assertTrue(formatted.contains("hhea(900 / -200 / gap 50)"));
-
-        File otf = tempFolder.newFile("sample.otf");
-        Files.write(otf.toPath(), buildMinimalSfnt(0x4F54544F, 2048, (short) 1800, (short) -400, (short) 0));
-        FontMetricsHelper.SfntInfo otfInfo = FontMetricsHelper.readSfntInfo(otf);
-        assertNotNull(otfInfo);
-        assertEquals("OpenType CFF (OTF)", otfInfo.format);
-        assertEquals(2048, otfInfo.unitsPerEm);
     }
 
     @Test
-    public void returnsNullForInvalidFont() throws Exception {
-        File junk = tempFolder.newFile("bad.ttf");
-        Files.write(junk.toPath(), new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13});
-        assertNull(FontMetricsHelper.readSfntInfo(junk));
+    public void parsesOpenTypeCffAndTrueSfntVersions() throws Exception {
+        FontMetricsHelper.SfntInfo otf = FontMetricsHelper.readSfntInfo(
+                writeSyntheticFont("demo.otf", 0x4F54544F /* OTTO */, 2048, 1638, -410, 0, false));
+        assertNotNull(otf);
+        assertEquals("OpenType CFF (OTF)", otf.format);
+        assertEquals(2, otf.tableCount);
+        assertEquals(2048, otf.unitsPerEm);
+        assertEquals(1638, otf.hheaAscent);
+        assertEquals(-410, otf.hheaDescent);
+        assertEquals(0, otf.hheaLineGap);
+
+        FontMetricsHelper.SfntInfo trueType = FontMetricsHelper.readSfntInfo(
+                writeSyntheticFont("demo-true.ttf", 0x74727565 /* true */, 1000, 800, -200, 50, false));
+        assertNotNull(trueType);
+        assertEquals("TrueType (TTF)", trueType.format);
+        assertEquals(1000, trueType.unitsPerEm);
+    }
+
+    @Test
+    public void truncatedTableDirectoriesLeaveMetricsAtZero() throws Exception {
+        // Directory claims head/hhea far beyond EOF: format/tableCount still parse,
+        // but out-of-file tables must be ignored rather than read.
+        FontMetricsHelper.SfntInfo info = FontMetricsHelper.readSfntInfo(
+                writeSyntheticFont("truncated.ttf", 0x00010000, 1000, 800, -200, 50, true));
+        assertNotNull(info);
+        assertEquals("TrueType (TTF)", info.format);
+        assertEquals(2, info.tableCount);
+        assertEquals(0, info.unitsPerEm);
+        assertEquals(0, info.hheaAscent);
+        assertEquals(0, info.hheaDescent);
+        assertEquals(0, info.hheaLineGap);
+    }
+
+    @Test
+    public void returnsNullForUnknownSfntVersion() throws Exception {
+        File bad = tempFolder.newFile("unknown.ttf");
+        ByteBuffer bb = ByteBuffer.allocate(12).order(ByteOrder.BIG_ENDIAN);
+        bb.putInt(0x12345678);
+        bb.putShort((short) 0);
+        bb.putShort((short) 0);
+        bb.putShort((short) 0);
+        bb.putShort((short) 0);
+        try (FileOutputStream fos = new FileOutputStream(bad)) {
+            fos.write(bb.array());
+        }
+        assertNull(FontMetricsHelper.readSfntInfo(bad));
+    }
+
+    @Test
+    public void returnsNullForNullMissingAndDirectoryInputs() throws Exception {
         assertNull(FontMetricsHelper.readSfntInfo(null));
+        assertNull(FontMetricsHelper.readSfntInfo(new File(tempFolder.getRoot(), "missing.ttf")));
+        assertNull(FontMetricsHelper.readSfntInfo(tempFolder.getRoot()));
+    }
+
+    @Test
+    public void returnsNullForNonFontFile() throws Exception {
+        File txt = tempFolder.newFile("bad.ttf");
+        try (FileOutputStream fos = new FileOutputStream(txt)) {
+            fos.write("not a font".getBytes());
+        }
+        assertNull(FontMetricsHelper.readSfntInfo(txt));
+    }
+
+    private File writeSyntheticFont(String name, int sfntVersion, int unitsPerEm,
+                                    int ascent, int descent, int lineGap,
+                                    boolean truncateTables) throws Exception {
+        File font = tempFolder.newFile(name);
+        ByteBuffer bb = ByteBuffer.allocate(74).order(ByteOrder.BIG_ENDIAN);
+        bb.putInt(sfntVersion);
+        bb.putShort((short) 2);
+        bb.putShort((short) 32);
+        bb.putShort((short) 1);
+        bb.putShort((short) 0);
+
+        // 'head' directory entry at offset 12, table at 44 (or far beyond EOF when truncated).
+        bb.putInt(0x68656164); // head
+        bb.putInt(0);
+        bb.putInt(truncateTables ? 4096 : 44);
+        bb.putInt(20);
+
+        // 'hhea' directory entry at offset 28, table at 64 (or far beyond EOF when truncated).
+        bb.putInt(0x68686561); // hhea
+        bb.putInt(0);
+        bb.putInt(truncateTables ? 8192 : 64);
+        bb.putInt(10);
+
+        if (!truncateTables) {
+            bb.position(44 + 18);
+            bb.putShort((short) unitsPerEm);
+            bb.position(64 + 4);
+            bb.putShort((short) ascent);
+            bb.putShort((short) descent);
+            bb.putShort((short) lineGap);
+        }
+
+        try (FileOutputStream fos = new FileOutputStream(font)) {
+            fos.write(bb.array());
+        }
+        return font;
     }
 }
