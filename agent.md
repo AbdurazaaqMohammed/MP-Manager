@@ -30,6 +30,7 @@ entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
 | #185 | `feat/paged-text-editing` | Paginated editor for very large text files |
 | #186 | `feat/signing-key-vault` | Vault-backed signing profiles + keystore alias picker |
 | #187 | `feat/jasm-class-browser` | Read-only class-file viewer (Jasm part 1) |
+| #188 | `feat/apk-hardening` | Manifest tightening + hardened APK output (hardening slice 1) |
 
 Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), native RE
 (#165), paged IO (#166), diff kernel (#170), credential vault (#171), archive integrity
@@ -63,7 +64,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 22 | BKS keystore generation | **Done** | `BouncyCastleKeystoreGenerator` (`.jks`, `.bks`, `.pk8`+`.pem`), `KeyStoreMakerDialog`, `SignWrapper`. |
 | 23 | Cloud data backup | **Missing** | No settings/bookmarks/themes export+restore. |
 | 24 | Signing key manager + cloud backup | **Partial** | PR #186 adds vault-backed profiles (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper`; certificate export/import and cloud backup still missing. |
-| 25 | App protection / hardening | **Partial** | Detection only (`ApkProtectionDetector`); `ResGuardObfuscator` and `DexAntiConfuse` give building blocks, no pipeline. |
+| 25 | App protection / hardening | **Partial** | Detection only (`ApkProtectionDetector`); PR #188 adds the first pipeline slice: manifest tightening (debuggable/testOnly/allowBackup/cleartext) with `-hardened.apk` output and optional signing. Resource/string transforms still missing. |
 | 26 | Video PiP / DLNA / HLS | **Partial** | PiP done in PR #181 (`PipSupport`, toolbar button, auto-enter, configChanges fix). DLNA and HLS missing — deprioritised per operator direction. |
 | 27 | MIUI backup direct open | **Done** | `ArchiveUtil.isMiuiOrAndroidBackup()`, `extractBackupArchive()`, `BackupOpenPolicy`. |
 | 28 | Manually hide files | **Done** | `ListPrefs.manuallyHidden()`, `hide()`, `unhide()`, `showManualHidden`; filters in `SortFilterController`, `MainFilesArrayAdapter`. |
@@ -335,6 +336,10 @@ Cloud backup: WebDAV upload/download of `.mpkey`; S3 later via 4.7.
 
 ### 4.10 App hardening pipeline
 
+**Status**: slice 1 shipped in PR #188 (`ManifestHardening`, `ApkHardener`,
+`HardeningDialog`, `docs/HARDENING.md`). Manifest tightening only; the ordered pipeline
+below is the target.
+
 `feature/apk/hardening/HardeningPipeline` with ordered, individually toggleable steps:
 1. Manifest: `debuggable=false`, `allowBackup=false` (optional), `usesCleartextTraffic=false`,
    strip test-only providers.
@@ -480,7 +485,7 @@ exit code.
 4. `feat/formatters-complete` — HTML/Python/Lua + minifiers (on top of #177).
 5. `feat/jasm-editor` — part 1 (class-file browser) is PR #187; part 2 adds the ASM-based text model + round trip.
 6. `feat/signing-key-vault` — management half in PR #186; export/import + cloud backup next.
-7. `feat/hardening-pipeline` — ordered transforms + report + tests.
+7. `feat/hardening-pipeline` — slice 1 (manifest tightening) is PR #188; remaining ordered transforms + report follow.
 8. `feat/http-file-server` — routes + PIN + NSD + UI.
 9. `feat/lan-transfer` — peer send/receive + text.
 10. `feat/s3-client` — SigV4 + protocol registry entry.

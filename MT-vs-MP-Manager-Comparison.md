@@ -117,7 +117,7 @@ and entry points.
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
 | Signing key manager | ✓ | **Partial** | PR #186: vault-backed profiles (`SigningKeyStore`, `CredentialVault` kind `signing`), keystore alias picker (`KeystoreInspector`), profile dropdown + manager UI. Certificate export/import and cloud backup still missing. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
-| App protection / hardening add-on | ✓ | **Missing** | Protection *detection* exists (`ApkProtectionDetector`); no hardening pipeline. |
+| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus PR #188 manifest tightening (debuggable/testOnly dropped, allowBackup/cleartext forced false, `-hardened.apk` output, optional signing). Resource-name and string transforms still missing. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
 
 ### 2.6 Network, transfer, remote access
