@@ -18,14 +18,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
@@ -47,6 +45,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.io.File;
 import java.io.IOException;
@@ -1408,10 +1410,12 @@ public class SqliteViewerActivity extends BaseActivity {
             return;
         }
 
-        Field field = field(column.name + " · " + column.typeLabel(),
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        Field field = field(dialogContext, column.name + " · " + column.typeLabel(),
                 cell.isNull() ? "" : cell.text, true);
 
-        Spinner mode = new Spinner(this);
         String[] modes = {
                 getString(R.string.sqlite_type_auto),
                 getString(R.string.sqlite_type_text),
@@ -1419,26 +1423,21 @@ public class SqliteViewerActivity extends BaseActivity {
                 getString(R.string.sqlite_type_real),
                 getString(R.string.sqlite_type_null)
         };
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, modes);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        mode.setAdapter(adapter);
+        int[] selectedMode = {0};
+        TextInputLayout modeSelect = MpFields.exposedSelect(dialogContext,
+                getString(R.string.sqlite_store_as), modes, 0,
+                index -> selectedMode[0] = index);
 
-        LinearLayout content = new LinearLayout(this);
+        LinearLayout content = new LinearLayout(dialogContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(8), dp(24), 0);
 
-        TextView modeLabel = new TextView(this);
-        modeLabel.setText(R.string.sqlite_store_as);
-        modeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        modeLabel.setAlpha(0.75f);
-        content.addView(modeLabel, matchWrap());
-        content.addView(mode, matchWrap());
+        content.addView(modeSelect, matchWrap());
         LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(match(), wrap());
         fieldLp.topMargin = dp(10);
         content.addView(field.layout, fieldLp);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(getString(R.string.sqlite_edit_cell, column.name))
                 .setView(content)
                 .setPositiveButton(R.string.save, null)
@@ -1448,7 +1447,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
-                    int selected = mode.getSelectedItemPosition();
+                    int selected = selectedMode[0];
                     if (selected == 4) {
                         dialog.dismiss();
                         applyCell(reference, column, null);
@@ -1464,6 +1463,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     applyCell(reference, column, value);
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private void applyCell(RowKeyRef reference, SqliteEditor.Column column, @Nullable Object value) {
@@ -2475,15 +2475,17 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private Field field(String hint, String value, boolean multiline) {
+        return field(this, hint, value, multiline);
+    }
+
+    private Field field(Context context, String hint, String value, boolean multiline) {
         Field field = new Field();
-        field.layout = new TextInputLayout(this);
-        field.layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        if (!hint.isEmpty()) field.layout.setHint(hint);
-        field.input = new TextInputEditText(this);
+        field.layout = MpFields.outlinedText(context,
+                hint.isEmpty() ? null : hint, null, multiline);
+        field.input = (TextInputEditText) field.layout.getEditText();
         field.input.setText(value);
         field.input.setSingleLine(!multiline);
         if (multiline) field.input.setMinLines(2);
-        field.layout.addView(field.input, matchWrap());
         return field;
     }
 
