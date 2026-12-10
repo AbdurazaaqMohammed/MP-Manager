@@ -40,6 +40,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.text.format.Formatter;
@@ -48,7 +49,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
-import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -62,6 +62,7 @@ import androidx.appcompat.app.AlertDialog;
 import java.nio.charset.StandardCharsets;
 import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -264,39 +265,133 @@ public class FileOpener {
         final List<String> actionNames = new ArrayList<>();
         final List<Integer> actionIcons = new ArrayList<>();
 
-        GridView gridView = new GridView(context);
-        gridView.setNumColumns(3);
+        final float density = context.getResources().getDisplayMetrics().density;
+        TypedValue onSurfaceTv = new TypedValue();
+        context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, onSurfaceTv, true);
+        final int onSurfaceColor = onSurfaceTv.data;
+
+        TypedValue rippleTv = new TypedValue();
+        final boolean hasRipple = context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleTv, true);
+
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+
+        RecyclerView gridView = new RecyclerView(context) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int maxH = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.70f);
+                int mode = MeasureSpec.getMode(heightSpec);
+                int size = MeasureSpec.getSize(heightSpec);
+                if (mode == MeasureSpec.UNSPECIFIED || size > maxH) {
+                    heightSpec = MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST);
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
+        gridView.setLayoutManager(new GridLayoutManager(context, 3));
+        gridView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        gridView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        int gridHPad = (int) (12 * density + 0.5f);
+        int gridVPad = (int) (4 * density + 0.5f);
+        gridView.setPadding(gridHPad, gridVPad, gridHPad, gridVPad);
+        gridView.setClipToPadding(false);
         gridView.setBackgroundColor(Color.TRANSPARENT);
-        gridView.setPadding(16, 16, 16, 16);
-        gridView.setVerticalSpacing(24);
-        ArrayAdapter<String> gridAdapter = new ArrayAdapter<>(context, 0, actionNames) {
+
+        class TileHolder extends RecyclerView.ViewHolder {
+            final ImageView icon;
+            final TextView label;
+
+            TileHolder(View itemView, ImageView icon, TextView label) {
+                super(itemView);
+                this.icon = icon;
+                this.label = label;
+            }
+        }
+
+        RecyclerView.Adapter<TileHolder> gridAdapter = new RecyclerView.Adapter<>() {
             @NonNull
             @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
+            public TileHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
                 LinearLayout item = new LinearLayout(context);
+                item.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 item.setOrientation(LinearLayout.VERTICAL);
-                item.setGravity(Gravity.CENTER);
+                item.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                int tileHPad = (int) (6 * density + 0.5f);
+                int tileVPad = (int) (8 * density + 0.5f);
+                item.setPadding(tileHPad, tileVPad, tileHPad, tileVPad);
+                if (hasRipple) item.setBackgroundResource(rippleTv.resourceId);
+                item.setClickable(true);
+                item.setFocusable(true);
 
                 ImageView iconView = new ImageView(context);
-                iconView.setImageResource(actionIcons.get(position));
-                int iconSize = (int) (40 * context.getResources().getDisplayMetrics().density + 0.5f);
-                iconView.setLayoutParams(new ViewGroup.LayoutParams(iconSize, iconSize));
-                TypedValue typedValue = new TypedValue();
-                context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, typedValue, true);
-                ColorUtil.changeImageColor(iconView.getDrawable(), typedValue.data);
+                int iconSize = (int) (40 * density + 0.5f);
+                iconView.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
 
                 TextView labelView = new TextView(context);
+                LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                labelLp.topMargin = (int) (4 * density + 0.5f);
+                labelView.setLayoutParams(labelLp);
+                labelView.setTextSize(12);
+                labelView.setGravity(Gravity.CENTER_HORIZONTAL);
+                labelView.setMaxLines(2);
+                labelView.setEllipsize(TextUtils.TruncateAt.END);
+                labelView.setTextColor(onSurfaceColor);
+
+                item.addView(iconView);
+                item.addView(labelView);
+
+                TileHolder holder = new TileHolder(item, iconView, labelView);
+                item.setOnClickListener(v -> {
+                    int pos = holder.getBindingAdapterPosition();
+                    if (pos < 0 || pos >= actionIds.size()) return;
+                    if (dialogRef[0] != null) dialogRef[0].dismiss();
+                    try {
+                        runBuiltinTool(actionIds.get(pos), file, fileName, zipFile, zipEntryPath, originalFile);
+                    } catch (Exception e) {
+                        new ErrorUtil(context).showError(e);
+                    }
+                });
+                item.setOnLongClickListener(v -> {
+                    int pos = holder.getBindingAdapterPosition();
+                    if (pos < 0 || pos >= actionIds.size()) return true;
+                    PopupMenu popup = new PopupMenu(context, v);
+                    String key = builtinDefaultKey(fileName);
+                    SharedPreferences longPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+                    String current = longPrefs.getString(key, null);
+                    String id = actionIds.get(pos);
+                    boolean isDef = id.equals(current);
+                    popup.getMenu().add(context.getString(isDef ? R.string.clear_default : R.string.set_as_default));
+                    popup.setOnMenuItemClickListener(menuItem -> {
+                        if (isDef) longPrefs.edit().remove(key).apply();
+                        else longPrefs.edit().putString(key, id).apply();
+                        notifyDataSetChanged();
+                        return true;
+                    });
+                    popup.show();
+                    return true;
+                });
+                return holder;
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull TileHolder holder, int position) {
+                holder.icon.setImageResource(actionIcons.get(position));
+                if (holder.icon.getDrawable() != null) {
+                    holder.icon.getDrawable().mutate();
+                    ColorUtil.changeImageColor(holder.icon.getDrawable(), onSurfaceColor);
+                }
                 String defId = PreferenceManager.getDefaultSharedPreferences(context)
                         .getString(builtinDefaultKey(fileName), null);
                 String label = actionNames.get(position);
                 if (defId != null && defId.equals(actionIds.get(position))) label += " ✓";
-                labelView.setText(label);
-                labelView.setTextSize(12);
-                labelView.setGravity(Gravity.CENTER);
+                holder.label.setText(label);
+            }
 
-                item.addView(iconView);
-                item.addView(labelView);
-                return item;
+            @Override
+            public int getItemCount() {
+                return actionIds.size();
             }
         };
 
@@ -317,7 +412,6 @@ public class FileOpener {
         populateOptions.run();
         gridView.setAdapter(gridAdapter);
 
-        float density = context.getResources().getDisplayMetrics().density;
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -330,10 +424,8 @@ public class FileOpener {
         titleView.setTextSize(16);
         titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
         titleView.setSingleLine(true);
-        titleView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        TypedValue titleColor = new TypedValue();
-        context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, titleColor, true);
-        titleView.setTextColor(titleColor.data);
+        titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        titleView.setTextColor(onSurfaceColor);
         header.addView(titleView);
 
         android.widget.ImageButton editButton = new android.widget.ImageButton(context);
@@ -346,18 +438,24 @@ public class FileOpener {
         editButton.setBackgroundResource(bgTv.resourceId);
         editButton.setImageResource(R.drawable.edit_24px);
         editButton.setContentDescription(context.getString(R.string.edit));
-        ColorUtil.changeImageColor(editButton.getDrawable(), titleColor.data);
+        ColorUtil.changeImageColor(editButton.getDrawable(), onSurfaceColor);
         editButton.setOnClickListener(v -> OpenWithOrder.showCustomizer(context, populateOptions));
         header.addView(editButton);
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
+
+        int mimeHPad = (int) (24 * density + 0.5f);
+        LinearLayout mimeHeader = new LinearLayout(context);
+        mimeHeader.setOrientation(LinearLayout.VERTICAL);
+        mimeHeader.setPadding(mimeHPad, 0, mimeHPad, (int) (4 * density + 0.5f));
+
         TextView reportedView = new TextView(context);
         reportedView.setTextSize(12);
         TextView actualView = new TextView(context);
         actualView.setTextSize(12);
-        content.addView(reportedView);
-        content.addView(actualView);
+        mimeHeader.addView(reportedView);
+        mimeHeader.addView(actualView);
         String initialReported = null;
         try {
             initialReported = MimeUtil.getReportedMimeType(context, file);
@@ -366,8 +464,15 @@ public class FileOpener {
         }
         SwitchMaterial useActualSwitch = new SwitchMaterial(context);
         useActualSwitch.setText(R.string.use_actual_mime);
-        useActualSwitch.setChecked(MimeUtil.shouldAutoDetectMime(initialReported, fileName));
-        content.addView(useActualSwitch);
+        SharedPreferences openWithPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean initialUseActual = openWithPrefs.contains(PREF_OPEN_WITH_USE_ACTUAL_MIME)
+                ? openWithPrefs.getBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, false)
+                : MimeUtil.shouldAutoDetectMime(initialReported, fileName);
+        useActualSwitch.setChecked(initialUseActual);
+        useActualSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                openWithPrefs.edit().putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked).apply());
+        mimeHeader.addView(useActualSwitch);
+        content.addView(mimeHeader);
         content.addView(gridView);
         AppExecutors.io().execute(() -> {
             String real = MimeUtil.getRealMimeType(file);
@@ -385,36 +490,11 @@ public class FileOpener {
                 .setNeutralButton(context.rss.getString(R.string.more), (d, w) -> withReadableCopy(file,
                         readable -> showAppsForMime(readable, fileName, useActualSwitch.isChecked())))
                 .create();
-
-        gridView.setOnItemClickListener((parent1, view1, position1, id1) -> {
-            dialog.dismiss();
-            try {
-                if (position1 >= 0 && position1 < actionIds.size()) {
-                    runBuiltinTool(actionIds.get(position1), file, fileName, zipFile, zipEntryPath, originalFile);
-                }
-            } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
-            }
-        });
-        gridView.setOnItemLongClickListener((parent1, view1, position1, id1) -> {
-            PopupMenu popup = new PopupMenu(context, view1);
-            String key = builtinDefaultKey(fileName);
-            SharedPreferences longPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String current = longPrefs.getString(key, null);
-            String id = actionIds.get(position1);
-            boolean isDef = id.equals(current);
-            popup.getMenu().add(context.getString(isDef ? R.string.clear_default : R.string.set_as_default));
-            popup.setOnMenuItemClickListener(item -> {
-                if (isDef) longPrefs.edit().remove(key).apply();
-                else longPrefs.edit().putString(key, id).apply();
-                gridAdapter.notifyDataSetChanged();
-                return true;
-            });
-            popup.show();
-            return true;
-        });
+        dialogRef[0] = dialog;
         dialogUtil.styleAlertDialog(dialog);
     }
+
+    private static final String PREF_OPEN_WITH_USE_ACTUAL_MIME = "openwith_use_actual_mime";
 
     private static String defaultAppKey(String mime) {
         return MimeUtil.defaultAppKey(mime);
