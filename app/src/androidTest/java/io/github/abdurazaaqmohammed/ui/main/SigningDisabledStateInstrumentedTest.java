@@ -130,8 +130,21 @@ public class SigningDisabledStateInstrumentedTest {
         assertTrue("Password+biometric disabled for PK8 (dark)",
                 pollEnabled(passwordEt, cbBiometric, false, 15_000));
         capture("signing-disabled-dark");
+        dismissDialog(dialog);
 
-        // Keystore maker: RSA chips meet 48dp.
+        // Black: PK8 disabled appearance (§8.71 residue, §8.124).
+        dialog = openSigningDialog(BuiltInThemes.BLACK_ID);
+        pathInput = dialog.findViewById(R.id.actv_signature_key);
+        passwordEt = dialog.findViewById(R.id.et_password);
+        cbBiometric = dialog.findViewById(R.id.cb_biometric);
+        selectPathFromDropdown(pathInput, pk8Fixture.getAbsolutePath(), dialog);
+        assertTrue("Password+biometric disabled for PK8 (black)",
+                pollEnabled(passwordEt, cbBiometric, false, 15_000));
+        capture("signing-disabled-black");
+        dismissDialog(dialog);
+
+        // Keystore maker: RSA chips meet 48dp (reopen in dark).
+        dialog = openSigningDialog(BuiltInThemes.DARK_ID);
         View neutral = dialog.findViewById(android.R.id.button3);
         assertNotNull("New-key neutral action present", neutral);
         instrumentation.runOnMainSync(neutral::performClick);
