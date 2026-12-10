@@ -313,6 +313,8 @@ public class SqliteViewerActivity extends BaseActivity {
         tableButton = UiButtons.create(this, getString(R.string.sqlite_choose_table),
                 R.drawable.ic_database_24px, UiButtons.Variant.TONAL);
         UiButtons.configureCompactPill(tableButton);
+        tableButton.setMinHeight(dp(48));
+        tableButton.setMinimumHeight(dp(48));
         tableButton.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         tableButton.setOnClickListener(v -> showTablePicker());
         if (narrow) {
@@ -345,9 +347,8 @@ public class SqliteViewerActivity extends BaseActivity {
 
         controls.addView(pickerRow, matchWrap());
 
-        searchLayout = new TextInputLayout(this);
-        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        searchLayout.setHint(getString(R.string.sqlite_search_hint));
+        searchLayout = MpFields.outlinedText(this,
+                getString(R.string.sqlite_search_hint), null, false);
         searchLayout.setStartIconDrawable(R.drawable.search_24px);
         searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
         searchLayout.setEndIconContentDescription(getString(R.string.sqlite_search_hint));
@@ -355,7 +356,7 @@ public class SqliteViewerActivity extends BaseActivity {
         searchLp.topMargin = dp(10);
         controls.addView(searchLayout, searchLp);
 
-        searchInput = new TextInputEditText(this);
+        searchInput = (TextInputEditText) searchLayout.getEditText();
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
         searchInput.setText(restoreFilter);
@@ -373,7 +374,6 @@ public class SqliteViewerActivity extends BaseActivity {
                 scheduleSearch(s.toString());
             }
         });
-        searchLayout.addView(searchInput, matchWrap());
 
         dataPage.addView(controls, matchWrap());
 
@@ -383,6 +383,7 @@ public class SqliteViewerActivity extends BaseActivity {
         dataPage.addView(progress, new LinearLayout.LayoutParams(match(), dp(3)));
 
         infoView = new TextView(this);
+        AppFont.applyTo(infoView);
         infoView.setPadding(dp(16), dp(6), dp(16), 0);
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
@@ -390,6 +391,7 @@ public class SqliteViewerActivity extends BaseActivity {
         dataPage.addView(infoView, matchWrap());
 
         readonlyView = new TextView(this);
+        AppFont.applyTo(readonlyView);
         readonlyView.setPadding(dp(16), dp(4), dp(16), 0);
         readonlyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         readonlyView.setText(R.string.sqlite_read_only_notice);
@@ -436,6 +438,7 @@ public class SqliteViewerActivity extends BaseActivity {
         frame.addView(dataScroll, matchMatch());
 
         emptyView = new TextView(this);
+        AppFont.applyTo(emptyView);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setPadding(dp(24), dp(24), dp(24), dp(24));
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -465,6 +468,7 @@ public class SqliteViewerActivity extends BaseActivity {
         pageView.setGravity(Gravity.CENTER);
         pageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         pageView.setTypeface(Typeface.MONOSPACE);
+        pageView.setMinimumHeight(dp(48));
         pageView.setText(getString(R.string.sqlite_page_info, 0, 0));
         pageView.setClickable(true);
         pageView.setOnClickListener(v -> choosePageSize());
@@ -491,6 +495,8 @@ public class SqliteViewerActivity extends BaseActivity {
         saveButton = UiButtons.create(this, getString(R.string.save),
                 R.drawable.save_24px, UiButtons.Variant.PRIMARY);
         UiButtons.configureCompactPill(saveButton);
+        saveButton.setMinHeight(dp(48));
+        saveButton.setMinimumHeight(dp(48));
         if (narrow) {
             saveButton.setText(null);
             saveButton.setContentDescription(getString(R.string.save));
@@ -550,6 +556,7 @@ public class SqliteViewerActivity extends BaseActivity {
             return;
         }
         TextView summary = new TextView(this);
+        AppFont.applyTo(summary);
         summary.setText(getResources().getQuantityString(
                 R.plurals.sqlite_structure_summary, table.columns.size(), table.columns.size()));
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -589,10 +596,13 @@ public class SqliteViewerActivity extends BaseActivity {
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         label.setTextColor(textColor);
         label.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(label);
         definitionHead.addView(label, new LinearLayout.LayoutParams(0, wrap(), 1f));
         MaterialButton copy = UiButtons.create(this, getString(R.string.sqlite_copy_sql),
                 R.drawable.baseline_content_copy_24, UiButtons.Variant.TONAL);
         UiButtons.configureCompactPill(copy);
+        copy.setMinHeight(dp(48));
+        copy.setMinimumHeight(dp(48));
         definitionHead.addView(copy);
         structureBody.addView(definitionHead, matchWrap());
 
@@ -664,11 +674,13 @@ public class SqliteViewerActivity extends BaseActivity {
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, dp(8), 0, dp(8));
         TextView name = new TextView(this);
+        AppFont.applyTo(name);
         name.setText(label);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         name.setTextColor(muted);
         row.addView(name, matchWrap());
         TextView content = new TextView(this);
+        AppFont.applyTo(content);
         content.setText(value);
         content.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         content.setTextColor(textColor);
@@ -682,6 +694,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private TextView emptyNote(int text) {
         TextView note = new TextView(this);
+        AppFont.applyTo(note);
         note.setText(text);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         note.setAlpha(0.7f);
@@ -695,6 +708,7 @@ public class SqliteViewerActivity extends BaseActivity {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         view.setTextColor(textColor);
         view.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(view);
         view.setPadding(dp(6), dp(8), dp(6), dp(8));
         view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
         return view;
@@ -702,6 +716,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private TextView cellValue(String label, int textColor) {
         TextView view = new TextView(this);
+        AppFont.applyTo(view);
         view.setText(label == null ? "\u2014" : label);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         view.setTextColor(textColor);
@@ -1197,6 +1212,7 @@ public class SqliteViewerActivity extends BaseActivity {
         int[] widths = columnWidths(names, page == null ? Collections.emptyList() : page.rows);
 
         TableRow row = new TableRow(this);
+        row.setBaselineAligned(false);
         row.setBackgroundColor(surfaceVariant);
         addIndexHeader(row, textColor);
         for (int c = 0; c < names.size(); c++) {
@@ -1208,6 +1224,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setMinimumHeight(dp(48));
             cell.setPadding(dp(10), dp(8), dp(10), dp(8));
             cell.setBackground(headerBackground(surfaceVariant));
 
@@ -1215,12 +1232,14 @@ public class SqliteViewerActivity extends BaseActivity {
             title.setText(name);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             title.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(title);
             title.setTextColor(textColor);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             cell.addView(title, matchWrap());
 
             TextView subtitle = new TextView(this);
+            AppFont.applyTo(subtitle);
             subtitle.setText(type);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             subtitle.setTextColor(textColor);
@@ -1250,6 +1269,8 @@ public class SqliteViewerActivity extends BaseActivity {
         index.setGravity(Gravity.CENTER);
         index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         index.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(index);
+        index.setMinimumHeight(dp(48));
         index.setTextColor(textColor);
         index.setBackground(headerBackground(color(com.google.android.material.R.attr.colorSurfaceVariant, 0xFF2A2A2A)));
         row.addView(index, new TableRow.LayoutParams(dp(52), wrap()));
@@ -1270,6 +1291,9 @@ public class SqliteViewerActivity extends BaseActivity {
             int rowColor = r % 2 == 0 ? surface : alternate;
 
             TableRow row = new TableRow(this);
+            // These full-height targets use different font metrics; baseline
+            // alignment can shift the index below the row and clip its target.
+            row.setBaselineAligned(false);
             row.setBackgroundColor(rowColor);
 
             TextView index = new TextView(this);
@@ -1277,6 +1301,7 @@ public class SqliteViewerActivity extends BaseActivity {
             index.setGravity(Gravity.CENTER);
             index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             index.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            index.setMinimumHeight(dp(48));
             index.setTextColor(textColor);
             index.setContentDescription(getString(R.string.sqlite_row_actions));
             index.setBackground(cellBackground(rowColor));
@@ -1293,6 +1318,8 @@ public class SqliteViewerActivity extends BaseActivity {
                 view.setSingleLine(true);
                 view.setEllipsize(TextUtils.TruncateAt.END);
                 view.setPadding(dp(10), dp(10), dp(10), dp(10));
+                view.setMinimumHeight(dp(48));
+                view.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                 view.setTextColor(textColor);
                 view.setBackground(cellBackground(rowColor));

@@ -7,7 +7,8 @@ manager second. It was originally produced by reading the source tree at `origin
 @ `0b234ba7` plus the then-open PRs, not from the feature wish-list alone; statuses below
 describe `main` as of this refresh (rebased on `5d345429`). UI/theme work is governed
 separately by `docs/UI_THEME_CONSISTENCY_PLAN.md`: proposals in §3/§4 that add screens
-enter that plan's §8 inventory only when implemented.
+enter its adoption inventory only when implemented. Historical §8 evidence is preserved
+in `docs/UI_THEME_CONSISTENCY_HISTORY.md`.
 
 Method: every item in the operator's 30-feature list was checked against real classes and
 entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
@@ -487,7 +488,7 @@ exit code.
   database-runtime work (`DatabaseRuntimeLibs` changed their provisioning); feature PRs
   must not alter them.
 - UI/theme changes follow `docs/UI_THEME_CONSISTENCY_PLAN.md`: new screens/dialogs enter
-  its §8 inventory in the same PR that adds them, using shared `MpFields` / builder-context
+  its adoption inventory in the same PR that adds them, using shared `MpFields` / builder-context
   construction where applicable.
 - Every PR body lists: what changed, tests run (with counts), emulator evidence, and
   dependency/license notes when a library is added.
