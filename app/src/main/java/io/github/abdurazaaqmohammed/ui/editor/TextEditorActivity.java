@@ -70,7 +70,11 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -80,6 +84,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.GlobalEditorP
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
+import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -145,6 +150,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private final List<EditorTab> tabs = new ArrayList<>();
     private int currentIndex = -1;
+
+    /** Folders already scanned for auto-opened sibling text files (once per activity). */
+    private final Set<String> siblingScannedFolders = new HashSet<>();
+    private static final int MAX_AUTO_SIBLINGS = 50;
 
     private UnifiedEditorFragment editorFragment;
     private final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
@@ -435,7 +444,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     // by the fragment's deferred init, which left the tab
                     // permanently blank and never re-read the file from disk.
                     t.pendingDecoded = savedContent;
-                } else if (t.file == null && t.fileUri == null) {
+                } else if (t.file == null && t.fileUri == null && t.rootOriginalPath == null) {
                     continue; // nothing restorable for this tab
                 }
                 // An empty content record ("") is dropped on purpose: it only
@@ -681,6 +690,98 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         persistSession();
     }
 
+    /**
+     * Opens the other text files in the same folder as silent tabs in the
+     * left file list, so switching between e.g. a.md / b.txt / c.ini / d.json
+     * is one tap. Runs once per folder per activity; elevated (root/Shizuku)
+     * siblings are added as lazy root tabs and staged only when selected.
+     */
+    private void maybeAutoOpenSiblings(EditorTab source) {
+        if (source == null || source.axml || source.abx || source.pendingDecoded != null) return;
+        if (source.zipFilePath != null && !source.zipFilePath.isEmpty()) return;
+        boolean elevated = source.rootOriginalPath != null && !source.rootOriginalPath.isEmpty()
+                && source.rootOriginalPath.startsWith("/");
+        File logicalFile;
+        if (elevated) {
+            logicalFile = new File(source.rootOriginalPath);
+        } else {
+            if (source.file == null) return;
+            try {
+                if (PrivilegeManager.Staging.isStagingFile(this, source.file)) return;
+            } catch (Exception ignored) {
+                return;
+            }
+            logicalFile = source.file;
+        }
+        File parent = logicalFile.getParentFile();
+        if (parent == null) return;
+        String folderKey = (elevated ? "elevated:" : "plain:") + parent.getAbsolutePath();
+        if (!siblingScannedFolders.add(folderKey)) return;
+
+        final boolean isElevated = elevated;
+        final String parentPath = parent.getAbsolutePath();
+        final String sourceName = logicalFile.getName();
+        final android.content.Context appCtx = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            List<EditorTab> siblings = new ArrayList<>();
+            try {
+                File[] kids = isElevated
+                        ? PrivilegeManager.Files.listWithStat(appCtx, parentPath)
+                        : new File(parentPath).listFiles();
+                if (kids == null || kids.length == 0) return;
+                Arrays.sort(kids, (a, b) -> FileSorting.compareNaturalIgnoreCase(a.getName(), b.getName()));
+                for (File kid : kids) {
+                    if (siblings.size() >= MAX_AUTO_SIBLINGS) break;
+                    if (kid == null || kid.getName().equals(sourceName)) continue;
+                    String lowerName = kid.getName().toLowerCase(Locale.ROOT);
+                    int dot = lowerName.lastIndexOf('.');
+                    if (dot < 0 || !FileUtils.matchExt(lowerName.substring(dot), FileUtils.TEXT_EXTS)) continue;
+                    boolean regular;
+                    long length;
+                    try {
+                        regular = kid.isFile();
+                        length = kid.length();
+                    } catch (Exception ignored) {
+                        continue;
+                    }
+                    if (!regular || length > MAX_TEXT_OPEN_BYTES) continue;
+                    EditorTab t = new EditorTab();
+                    if (isElevated) {
+                        t.rootOriginalPath = kid.getAbsolutePath();
+                        t.title = kid.getName() + " (root)";
+                    } else {
+                        t.file = kid;
+                        t.fileUri = Uri.fromFile(kid);
+                        t.title = kid.getName();
+                    }
+                    siblings.add(t);
+                }
+            } catch (Exception ignored) {
+                return;
+            }
+            if (siblings.isEmpty()) return;
+            AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                int added = 0;
+                for (EditorTab t : siblings) {
+                    // Re-check on the UI thread: a sibling may have been opened
+                    // (or auto-added) while the scan was running.
+                    if (t.rootOriginalPath != null) {
+                        if (findExistingRootTab(t.rootOriginalPath) != null) continue;
+                    } else if (findExistingTab(t.file, t.fileUri) != null) {
+                        continue;
+                    }
+                    tabs.add(t);
+                    added++;
+                }
+                if (added > 0) {
+                    updateTabsList();
+                    persistSession();
+                }
+            });
+        });
+    }
+
     private void handleIntent(Intent intent) {
         String action = intent.getAction();
         UnifiedEditorFragment f = getFragment();
@@ -835,6 +936,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             tab.pendingDecoded = extraText;
         }
         addTabAndOpen(tab);
+        maybeAutoOpenSiblings(tab);
     }
 
     private String resolveTitle(File file, Uri uri) {
@@ -873,7 +975,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         final int token = ++tab.loadToken;
         AppExecutors.io().execute(() -> {
             try {
-                if (tab.pendingDecoded == null && (tab.file != null || tab.fileUri != null) && !ensureReadableFile(tab)) {
+                if (tab.pendingDecoded == null && (tab.file != null || tab.fileUri != null
+                        || tab.rootOriginalPath != null) && !ensureReadableFile(tab)) {
                     markLoadFailed(tab, null, token);
                     return;
                 }
