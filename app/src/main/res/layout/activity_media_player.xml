@@ -65,6 +65,10 @@
             android:shadowRadius="3"
             android:visibility="gone" />
 
+        <!-- F6 triage (§8.111): translucent-black scrim + white/#CCCCCC text
+             sit over arbitrary video frames in every theme — intentional,
+             theme-independent literals, not tokens (a surface/on-surface
+             token would break contrast over bright video in light themes). -->
         <LinearLayout
             android:id="@+id/seekOverlay"
             android:layout_width="wrap_content"
@@ -150,7 +154,7 @@
 
         android:minHeight="?attr/actionBarSize"
         app:titleTextColor="?attr/colorOnSurface"
-        app:subtitleTextColor="@android:color/darker_gray">
+        app:subtitleTextColor="?attr/colorOnSurfaceVariant">
 
         <ImageButton
             android:id="@+id/btnMinimize"

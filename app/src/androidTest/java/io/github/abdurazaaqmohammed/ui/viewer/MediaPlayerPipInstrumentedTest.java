@@ -9,7 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.util.TypedValue;
 import android.graphics.Bitmap;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -122,6 +124,7 @@ public class MediaPlayerPipInstrumentedTest {
                 pipButton.getHeight() >= min48Px);
         assertEquals(context.getString(R.string.picture_in_picture),
                 pipButton.getContentDescription().toString());
+        verifyF6Triage(theme);
         capture("pip-paged-" + theme, pipButton);
 
         instrumentation.runOnMainSync(pipButton::performClick);
@@ -144,6 +147,59 @@ public class MediaPlayerPipInstrumentedTest {
         }
         instrumentation.waitForIdleSync();
         current = null;
+    }
+
+    /**
+     * F6 triage (§8.69/§8.111): the toolbar subtitle uses the
+     * {@code colorOnSurfaceVariant} token (theme-dependent), while the seek
+     * overlay keeps its intentional translucent-black scrim and dimmed-white
+     * text over arbitrary video frames in every theme.
+     */
+    private void verifyF6Triage(String theme) {
+        AtomicReference<String> failure = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            androidx.appcompat.widget.Toolbar toolbar =
+                    current.findViewById(R.id.toolbar);
+            TypedValue variant = new TypedValue();
+            current.getTheme().resolveAttribute(
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, variant, true);
+            toolbar.setSubtitle("f6-probe");
+            android.widget.TextView subtitleView = findTextView(toolbar, "f6-probe");
+            if (subtitleView == null || subtitleView.getCurrentTextColor() != variant.data) {
+                failure.set("subtitle color "
+                        + (subtitleView == null ? "<none>"
+                                : Integer.toHexString(subtitleView.getCurrentTextColor()))
+                        + " != colorOnSurfaceVariant " + Integer.toHexString(variant.data));
+                return;
+            }
+            toolbar.setSubtitle(null);
+            View overlay = current.findViewById(R.id.seekOverlay);
+            if (!(overlay.getBackground() instanceof ColorDrawable scrim)
+                    || scrim.getColor() != 0xB3000000) {
+                failure.set("seek overlay scrim is not intentional #B3000000");
+                return;
+            }
+            android.widget.TextView seekTarget = current.findViewById(R.id.seekTargetText);
+            if (seekTarget.getCurrentTextColor() != 0xFFCCCCCC) {
+                failure.set("seek target text is not intentional #CCCCCC: "
+                        + Integer.toHexString(seekTarget.getCurrentTextColor()));
+            }
+        });
+        assertTrue("F6 triage in " + theme + ": " + failure.get(), failure.get() == null);
+    }
+
+    private static android.widget.TextView findTextView(View view, String text) {
+        if (view instanceof android.widget.TextView textView
+                && text.contentEquals(textView.getText())) {
+            return textView;
+        }
+        if (view instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.TextView found = findTextView(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private View pollPipButtonVisible(long timeoutMs) throws InterruptedException {
