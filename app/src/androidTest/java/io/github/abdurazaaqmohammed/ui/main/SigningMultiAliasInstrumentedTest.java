@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -11,6 +12,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.sun.security.provider.JavaKeyStoreProvider;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -26,12 +28,15 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import com.android.apksig.ApkVerifier;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +45,9 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.security.Security;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -84,6 +91,7 @@ public class SigningMultiAliasInstrumentedTest {
     private SigningKeyStore store;
     private final List<String> seededProfileIds = new ArrayList<>();
     private String debugPath;
+    private File signingInput;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -293,6 +301,14 @@ public class SigningMultiAliasInstrumentedTest {
             probeKeystoreFixture.delete();
         }
         if (pemFixture != null && pemFixture.exists()) pemFixture.delete();
+        if (signingInput != null) {
+            File[] siblings = signingInput.getParentFile().listFiles(
+                    (dir, name) -> name.startsWith("signing-fixture"));
+            if (siblings != null) {
+                for (File sibling : siblings) sibling.delete();
+            }
+            signingInput = null;
+        }
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -1523,6 +1539,115 @@ public class SigningMultiAliasInstrumentedTest {
                 textOf(aliasInput));
         assertEquals("Helper still cleared after manual-password probe", null,
                 helperText(aliasLayout));
+    }
+
+    /**
+     * Real signing run (§8.144 residue, §8.145): sign a copy of the shared
+     * {@code aapt2-fixture.apk} test asset through the signing dialog itself
+     * (OK button with the multi-alias fixture, alias {@code beta}, correct
+     * password; deterministic v1/v2/v3 prefs, zipalign/biometric off) and
+     * verify the produced {@code _signed.apk} with the platform
+     * {@code ApkVerifier}: verified, signer certificate subject carries the
+     * fixture's {@code beta} CN, v1 signature entries present, input bytes
+     * unchanged.
+     */
+    @Test public void realSigningRunWithMultiAliasFixtureVerifies() throws Exception {
+        File keysDir = UiPrefs.keysDir(context);
+        signingInput = new File(keysDir, "signing-fixture.apk");
+        if (signingInput.exists()) signingInput.delete();
+        try (InputStream in = instrumentation.getContext().getAssets()
+                .open("aapt2-fixture.apk");
+             java.io.FileOutputStream out = new java.io.FileOutputStream(signingInput)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+        }
+        assertTrue("Signing input fixture exists", signingInput.isFile());
+        byte[] inputBefore = java.nio.file.Files.readAllBytes(signingInput.toPath());
+        // Remove any stale signed outputs so the poll below is unambiguous.
+        File[] stale = keysDir.listFiles((dir, name) ->
+                name.startsWith("signing-fixture_signed"));
+        if (stale != null) {
+            for (File f : stale) f.delete();
+        }
+
+        prefs.edit()
+                .putBoolean("v1", true).putBoolean("v2", true)
+                .putBoolean("v3", true).putBoolean("v4", false)
+                .putBoolean("zipalign", false)
+                .putBoolean("useBiometrics", false)
+                .putBoolean("save_password", false)
+                .putString("keyAlias", "beta")
+                .commit();
+        Security.addProvider(new JavaKeyStoreProvider());
+
+        instrumentation.runOnMainSync(() ->
+                SignatureKeyDialog.show(host, signingInput, false));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(fixturePath, false);
+            aliasInput.setText("beta", false);
+        });
+        // Let the probe complete (adapter populated) so the alias pref the
+        // OK handler hands to SignWrapper is the probed state, then sign.
+        assertAdapterHasAliases(aliasInput, 30_000);
+        pollText(aliasInput, "beta", 15_000);
+
+        instrumentation.runOnMainSync(() -> {
+            View ok = dialog.findViewById(android.R.id.button1);
+            assertNotNull("OK button present", ok);
+            ok.performClick();
+        });
+
+        File signedOutput = new File(keysDir, "signing-fixture_signed.apk");
+        long deadline = SystemClock.uptimeMillis() + 60_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (signedOutput.isFile() && signedOutput.length() > 0) break;
+            Thread.sleep(250);
+        }
+        assertTrue("Signed output produced, dir has: "
+                        + Arrays.toString(keysDir.list((d, n) ->
+                        n.startsWith("signing-fixture"))),
+                signedOutput.isFile() && signedOutput.length() > 0);
+        Thread.sleep(1_500);
+
+        assertArrayEquals("Input APK untouched by signing",
+                inputBefore, java.nio.file.Files.readAllBytes(signingInput.toPath()));
+
+        ApkVerifier.Result result = callOffMain(() ->
+                new ApkVerifier.Builder(signedOutput).build().verify());
+        assertTrue("Signed output verifies: " + result.getErrors(),
+                result.isVerified());
+        boolean betaSigner = false;
+        for (java.security.cert.X509Certificate cert : result.getSignerCertificates()) {
+            if (cert.getSubjectX500Principal().getName().contains("beta")) {
+                betaSigner = true;
+            }
+        }
+        assertTrue("A signer certificate carries the beta CN", betaSigner);
+
+        try (ZipFile zip = new ZipFile(signedOutput)) {
+            boolean hasSignatureFile = false;
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries =
+                    zip.entries();
+            while (entries.hasMoreElements()) {
+                String name = entries.nextElement().getName();
+                if (name.startsWith("META-INF/") && name.endsWith(".SF")) {
+                    hasSignatureFile = true;
+                }
+            }
+            assertTrue("v1 signature block present", hasSignatureFile);
+        }
     }
 
     private String seedProfile(String label, String alias) throws Exception {
