@@ -459,6 +459,112 @@ public class KeyValueEntryFormInstrumentedTest {
         pollFinishingOrDestroyed(15_000);
     }
 
+    /**
+     * Programmatic chrome text (§8.185): the viewer's info/readonly/empty
+     * status views and key/value headers are created in Java and bypass
+     * the app-font inflater factory, so they take the app font via
+     * {@code AppFont.applyTo} (bold headers keep their style; pager digits
+     * and data cells intentionally stay monospace). With no custom app
+     * font the views keep the system default; with one selected they
+     * take it (host relaunched per phase, pref cleared afterwards).
+     */
+    @Test public void programmaticChromeTextUsesAppFont() throws Exception {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().remove(io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY)
+                .commit();
+        relaunchFixtureHost();
+        pollTextInDecor("alpha", 30_000);
+        assertSame("Info view default typeface without custom font",
+                Typeface.DEFAULT, textViewField("infoView").getTypeface());
+        assertSame("Readonly view default typeface without custom font",
+                Typeface.DEFAULT, textViewField("readonlyView").getTypeface());
+        assertSame("Empty view default typeface without custom font",
+                Typeface.DEFAULT, textViewField("emptyView").getTypeface());
+        assertSame("Key header keeps default bold without custom font",
+                Typeface.DEFAULT_BOLD, headerTextView(0).getTypeface());
+
+        File fontFile = new File(fixtureDir, "chrome-font.ttf");
+        try (java.io.InputStream in = context.getAssets().open("fonts/mono.ttf");
+             java.io.OutputStream out = java.nio.file.Files.newOutputStream(fontFile.toPath())) {
+            in.transferTo(out);
+        }
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putString(
+                        io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY,
+                        fontFile.getAbsolutePath())
+                .commit();
+        try {
+            relaunchFixtureHost();
+            pollTextInDecor("alpha", 30_000);
+            assertTrue("Info view uses custom app font",
+                    textViewField("infoView").getTypeface() != Typeface.DEFAULT);
+            assertTrue("Readonly view uses custom app font",
+                    textViewField("readonlyView").getTypeface() != Typeface.DEFAULT);
+            assertTrue("Empty view uses custom app font",
+                    textViewField("emptyView").getTypeface() != Typeface.DEFAULT);
+            TextView keyHeader = headerTextView(0);
+            assertEquals("Key header keeps bold style with custom font",
+                    Typeface.BOLD, keyHeader.getTypeface().getStyle());
+            assertTrue("Key header uses custom app font",
+                    keyHeader.getTypeface() != Typeface.DEFAULT_BOLD);
+            TextView valueHeader = headerTextView(1);
+            assertEquals("Value header keeps bold style with custom font",
+                    Typeface.BOLD, valueHeader.getTypeface().getStyle());
+            assertTrue("Value header uses custom app font",
+                    valueHeader.getTypeface() != Typeface.DEFAULT_BOLD);
+        } finally {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().remove(
+                            io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY)
+                    .commit();
+            fontFile.delete();
+        }
+    }
+
+    private void relaunchFixtureHost() throws Exception {
+        instrumentation.runOnMainSync(() -> host.finish());
+        instrumentation.waitForIdleSync();
+        pollFinishingOrDestroyed(15_000);
+        Intent intent = new Intent(context, KeyValueViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(KeyValueViewerActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
+                .putExtra(KeyValueViewerActivity.EXTRA_ORIGINAL_PATH, fixture.getAbsolutePath());
+        host = (KeyValueViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+    }
+
+    private TextView textViewField(String name) throws Exception {
+        AtomicReference<TextView> value = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Field field =
+                        KeyValueViewerActivity.class.getDeclaredField(name);
+                field.setAccessible(true);
+                value.set((TextView) field.get(host));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
+    }
+
+    private TextView headerTextView(int index) throws Exception {
+        AtomicReference<TextView> value = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Field field =
+                        KeyValueViewerActivity.class.getDeclaredField("headerTable");
+                field.setAccessible(true);
+                ViewGroup table = (ViewGroup) field.get(host);
+                ViewGroup row = (ViewGroup) table.getChildAt(0);
+                value.set((TextView) row.getChildAt(index));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
+    }
+
     private void editBetaValue(String newValue) throws Exception {
         TextView betaCell = pollTextView("beta", 30_000);
         assertNotNull("Beta cell rendered", betaCell);

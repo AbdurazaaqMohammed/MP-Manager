@@ -52,6 +52,7 @@ import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Page;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -197,6 +198,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
         infoView.setAlpha(0.72f);
+        AppFont.applyTo(infoView);
         root.addView(infoView);
 
         readonlyView = new TextView(this);
@@ -205,6 +207,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         readonlyView.setText(R.string.database_read_only);
         readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
         readonlyView.setVisibility(View.GONE);
+        AppFont.applyTo(readonlyView);
         root.addView(readonlyView);
 
         MaterialCardView card = new MaterialCardView(this);
@@ -246,6 +249,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         emptyView.setTextColor(textColor);
         emptyView.setAlpha(0.7f);
+        AppFont.applyTo(emptyView);
         emptyView.setVisibility(View.GONE);
         frame.addView(emptyView);
 
@@ -403,12 +407,14 @@ public class KeyValueViewerActivity extends BaseActivity {
         TextView keyHeader = new TextView(this);
         keyHeader.setText(R.string.database_key);
         keyHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(keyHeader);
         keyHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         keyHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(keyHeader, new TableRow.LayoutParams(dp(220), wrap()));
         TextView valueHeader = new TextView(this);
         valueHeader.setText(R.string.database_value);
         valueHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(valueHeader);
         valueHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         valueHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(valueHeader, new TableRow.LayoutParams(dp(300), wrap()));
