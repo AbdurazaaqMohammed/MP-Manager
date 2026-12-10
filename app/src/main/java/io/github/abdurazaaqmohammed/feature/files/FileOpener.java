@@ -464,7 +464,13 @@ public class FileOpener {
         }
         SwitchMaterial useActualSwitch = new SwitchMaterial(context);
         useActualSwitch.setText(R.string.use_actual_mime);
-        useActualSwitch.setChecked(MimeUtil.shouldAutoDetectMime(initialReported, fileName));
+        SharedPreferences openWithPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean initialUseActual = openWithPrefs.contains(PREF_OPEN_WITH_USE_ACTUAL_MIME)
+                ? openWithPrefs.getBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, false)
+                : MimeUtil.shouldAutoDetectMime(initialReported, fileName);
+        useActualSwitch.setChecked(initialUseActual);
+        useActualSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                openWithPrefs.edit().putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked).apply());
         mimeHeader.addView(useActualSwitch);
         content.addView(mimeHeader);
         content.addView(gridView);
@@ -487,6 +493,8 @@ public class FileOpener {
         dialogRef[0] = dialog;
         dialogUtil.styleAlertDialog(dialog);
     }
+
+    private static final String PREF_OPEN_WITH_USE_ACTUAL_MIME = "openwith_use_actual_mime";
 
     private static String defaultAppKey(String mime) {
         return MimeUtil.defaultAppKey(mime);
