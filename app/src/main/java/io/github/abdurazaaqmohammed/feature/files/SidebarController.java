@@ -1255,6 +1255,9 @@ public class SidebarController {
             case "recycle_bin": showRecycleBinDialog(); break;
             case "ftp_server": activity.showFtpServerDialog(); break;
             case "network_client": activity.getNetwork().showConnections(); break;
+            case "archive_passwords":
+                io.github.abdurazaaqmohammed.ui.common.ArchivePasswordsDialog.show(activity);
+                break;
             case "color_picker": activity.openColorPickerTool(); break;
             case "layout": activity.openLayoutInspectorTool(); break;
             default: return false;
