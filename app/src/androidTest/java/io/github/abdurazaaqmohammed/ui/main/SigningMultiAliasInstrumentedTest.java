@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.AutoCompleteTextView;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -44,6 +45,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
+import io.github.abdurazaaqmohammed.util.security.Credential;
+import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
 /**
@@ -76,6 +79,8 @@ public class SigningMultiAliasInstrumentedTest {
     private File probeP12Fixture;
     private File probeBksFixture;
     private File pemFixture;
+    private SigningKeyStore store;
+    private final List<String> seededProfileIds = new ArrayList<>();
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -233,6 +238,10 @@ public class SigningMultiAliasInstrumentedTest {
         java.nio.file.Files.write(corruptFixture.toPath(),
                 new byte[]{0x12, 0x34, 0x56, 0x78, 1, 2, 3, 4, 5, 6, 7, 8});
 
+        // Saved-profile application test (§8.133) seeds vault profiles via
+        // this store; opened here so setUp/tearDown share one instance.
+        store = callOffMain(() -> SigningKeyStore.open(context));
+
         // Each test seeds its own starting alias before showing the dialog.
         prefs.edit().remove("keyAlias").commit();
         host = (ComponentGalleryActivity) instrumentation.startActivitySync(
@@ -247,6 +256,12 @@ public class SigningMultiAliasInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
+        if (store != null) {
+            for (String id : seededProfileIds) {
+                callOffMain(() -> store.delete(id));
+            }
+            seededProfileIds.clear();
+        }
         if (prefsBefore != null) {
             instrumentation.runOnMainSync(() -> restore(prefs, prefsBefore));
             instrumentation.waitForIdleSync();
@@ -702,6 +717,141 @@ public class SigningMultiAliasInstrumentedTest {
         String pref = prefs.getString("keyAlias", null);
         assertTrue("keyAlias pref cleared after extension-less " + phase
                 + ", was: " + pref, pref == null || pref.isEmpty());
+    }
+
+    /**
+     * Saved-profile application (§8.130/§8.132 residue, §8.133): a vault
+     * profile for the multi-alias fixture is applied through the dialog's
+     * real profile dropdown ({@code applyProfile} sets path/password/alias,
+     * then the watchers schedule the probe). A profile carrying the valid
+     * alias {@code beta} survives the multi-alias probe; a profile carrying
+     * a stale alias has it cleared by the probe with no autofill.
+     */
+    @Test public void savedProfileAppliesToMultiAliasKeystore() throws Exception {
+        String validLabel = seedProfile("Multi Alias Valid", "beta");
+        String staleLabel = seedProfile("Multi Alias Stale", STALE_ALIAS);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        // Valid-alias profile: applied path/password/alias all land, then
+        // the triggered probe lists both aliases and keeps beta.
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(pathInput, fixturePath, 15_000);
+        pollText(passwordEt, PASSWORD, 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_500);
+        assertEquals("Valid profile alias kept after multi-alias probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Valid profile alias kept in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        // Stale-alias profile: application plants the stale alias, then the
+        // probe clears it (field + pref) and autofills nothing.
+        applyProfileFromDropdown(profileActv, dialog, staleLabel);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Stale profile alias cleared, no autofill", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
+    private String seedProfile(String label, String alias) throws Exception {
+        Credential saved = callOffMain(() ->
+                store.save(label, fixturePath, alias, PASSWORD));
+        seededProfileIds.add(saved.id);
+        return saved.label;
+    }
+
+    private void applyProfileFromDropdown(AutoCompleteTextView profileActv, View dialog,
+                                          String label) throws Exception {
+        // Profile labels load asynchronously into the adapter; wait for ours.
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        int position = -1;
+        while (SystemClock.uptimeMillis() < deadline && position < 0) {
+            AtomicReference<Integer> found = new AtomicReference<>(-1);
+            instrumentation.runOnMainSync(() -> {
+                if (profileActv.getAdapter() == null) return;
+                for (int i = 0; i < profileActv.getAdapter().getCount(); i++) {
+                    if (label.equals(profileActv.getAdapter().getItem(i))) {
+                        found.set(i);
+                        break;
+                    }
+                }
+            });
+            position = found.get();
+            if (position < 0) Thread.sleep(200);
+        }
+        assertTrue("Profile loaded into dropdown adapter: " + label, position >= 0);
+
+        // Clear any applied label first so dropdown filtering cannot hide
+        // the other profile, then tap the row for real.
+        instrumentation.runOnMainSync(() -> {
+            profileActv.setText("", false);
+            profileActv.showDropDown();
+        });
+        instrumentation.waitForIdleSync();
+        View popup = pollDropdownPopup(dialog, 15_000);
+        assertNotNull("Profile dropdown shown", popup);
+        ListView list = find(popup, ListView.class);
+        assertNotNull("Profile list present", list);
+        final int pos = position;
+        instrumentation.runOnMainSync(() -> list.performItemClick(
+                list.getAdapter().getView(pos, null, list), pos,
+                list.getAdapter().getItemId(pos)));
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollDropdownPopup(View dialogRoot, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root == dialogRoot || ownerActivity(root) != host) continue;
+                if (find(root, ListView.class) != null) return root;
+            }
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private void pollText(TextView view, String expected, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        String seen = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<String> current = new AtomicReference<>();
+            instrumentation.runOnMainSync(() ->
+                    current.set(view.getText() == null ? "" : view.getText().toString()));
+            seen = current.get();
+            if (expected.equals(seen)) return;
+            Thread.sleep(200);
+        }
+        assertEquals("Field reaches expected text", expected, seen);
+    }
+
+    private static <T extends View> T find(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                T found = find(group.getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void pollAliasState(AutoCompleteTextView aliasInput, String expectedEmpty,
