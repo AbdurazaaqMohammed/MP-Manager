@@ -58,8 +58,8 @@ import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.GraphDot.GraphImageExporter;
 import modder.hub.dexeditor.activity.DexEditorActivity;
 
@@ -74,6 +74,10 @@ Expat https://libexpat.github.io
 */
 
 public class GraphFragment extends Fragment {
+
+    /** One export at a time: double-taps must not spawn competing writers. */
+    private final java.util.concurrent.atomic.AtomicBoolean exportInFlight =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private String className;
     private String title;
@@ -256,37 +260,55 @@ public class GraphFragment extends Fragment {
      * whole document graph.
      */
     private void exportPng(WebView webView) {
-        webView.evaluateJavascript(
-                "(function(){var s=document.querySelector('#graph svg');"
-                        + "return s?s.outerHTML:'';})()",
-                value -> {
-                    String svg = GraphImageExporter.unescapeJsonString(value);
-                    if (!svg.contains("<svg")) {
-                        Extensions.showMessage(requireActivity(), R.string.flowchart_not_ready);
-                        return;
-                    }
-                    Activity activity = getActivity();
-                    if (activity == null) return;
-                    File cacheDir = new File(requireContext().getApplicationContext()
-                            .getCacheDir(), "flowcharts");
-                    AppExecutors.io().execute(() -> {
-                        try {
-                            Bitmap bitmap = GraphImageExporter.renderToBitmap(
-                                    svg, GraphImageExporter.MAX_LONG_EDGE);
-                            File out = new File(cacheDir, GraphImageExporter
-                                    .safeFileName(className, title));
-                            GraphImageExporter.savePng(bitmap, out);
-                            bitmap.recycle();
-                            AppExecutors.runOnUiIfAlive(activity,
-                                    () -> sharePng(activity, out));
-                        } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(activity, () ->
-                                    Extensions.showMessage(activity, activity.getString(
-                                            R.string.flowchart_export_failed,
-                                            String.valueOf(e.getMessage()))));
+        // Capture the host up front: the JS callback can fire after detach,
+        // where requireActivity()/requireContext() would throw (§8.70).
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!exportInFlight.compareAndSet(false, true)) return;
+        try {
+            webView.evaluateJavascript(
+                    "(function(){var s=document.querySelector('#graph svg');"
+                            + "return s?s.outerHTML:'';})()",
+                    value -> {
+                        String svg = GraphImageExporter.unescapeJsonString(value);
+                        if (!svg.contains("<svg")) {
+                            exportInFlight.set(false);
+                            MpFeedback.show(activity,
+                                    activity.getString(R.string.flowchart_not_ready), null);
+                            return;
                         }
+                        File cacheDir = new File(activity.getApplicationContext()
+                                .getCacheDir(), "flowcharts");
+                        AppExecutors.io().execute(() -> {
+                            Bitmap bitmap = null;
+                            try {
+                                bitmap = GraphImageExporter.renderToBitmap(
+                                        svg, GraphImageExporter.MAX_LONG_EDGE);
+                                File out = new File(cacheDir, GraphImageExporter
+                                        .safeFileName(className, title));
+                                GraphImageExporter.savePng(bitmap, out);
+                                final File shared = out;
+                                AppExecutors.runOnUiIfAlive(activity,
+                                        () -> sharePng(activity, shared));
+                            } catch (Throwable e) {
+                                // OutOfMemoryError from rasterizing a huge graph
+                                // is an Error, not an Exception: catch Throwable
+                                // so the busy guard and feedback still run.
+                                AppExecutors.runOnUiIfAlive(activity, () ->
+                                        MpFeedback.show(activity, activity.getString(
+                                                R.string.flowchart_export_failed,
+                                                String.valueOf(e.getMessage())), null));
+                            } finally {
+                                if (bitmap != null) bitmap.recycle();
+                                exportInFlight.set(false);
+                            }
+                        });
                     });
-                });
+        } catch (Throwable e) {
+            exportInFlight.set(false);
+            MpFeedback.show(activity, activity.getString(
+                    R.string.flowchart_export_failed, String.valueOf(e.getMessage())), null);
+        }
     }
 
     private static void sharePng(Activity activity, File file) {
