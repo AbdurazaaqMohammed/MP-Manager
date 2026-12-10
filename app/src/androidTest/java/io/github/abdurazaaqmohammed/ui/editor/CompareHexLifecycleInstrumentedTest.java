@@ -72,7 +72,10 @@ public class CompareHexLifecycleInstrumentedTest {
                 .putExtra("file2", right.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
-        instrumentation.runOnMainSync(() -> activity.finish());
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("comparison completed before lifecycle check", !ProgressManager.getLiveTasks().isEmpty());
+            activity.finish();
+        });
 
         long deadline = System.currentTimeMillis() + 30000;
         boolean destroyed = false;
