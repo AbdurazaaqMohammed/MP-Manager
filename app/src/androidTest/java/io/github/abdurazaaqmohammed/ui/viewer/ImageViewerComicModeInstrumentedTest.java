@@ -14,6 +14,7 @@ import android.graphics.Color;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -29,6 +30,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
@@ -105,6 +108,73 @@ public class ImageViewerComicModeInstrumentedTest {
             verifyTheme(theme);
         }
         verifyLargeFont();
+        verifyThemePack();
+    }
+
+    /**
+     * Theme-pack verification (§8.68/§8.101 residue, §8.118): with a local
+     * theme pack active, the viewer header (title `?attr/colorOnSurface`,
+     * reading-mode button) resolves pack slot colors while keeping its
+     * ≥48dp target and toggle behavior. Pack is deleted/deactivated in
+     * {@code finally} so no state leaks into other suites.
+     */
+    private void verifyThemePack() throws Exception {
+        final int packOnSurface = 0xFF69F0AE;
+        LocalThemes.Draft draft = LocalThemes.newDraft("ComicPack", false);
+        draft.colors.put("colorOnSurface", packOnSurface);
+        String packId = LocalThemes.saveAndApply(context, draft);
+        assertNotNull("Local pack saved+applied", packId);
+        assertNotNull("Pack active", ThemePacks.active(context));
+        try {
+            instrumentation.runOnMainSync(() ->
+                    ThemeRegistry.setCurrentId(context, BuiltInThemes.DARK_ID));
+            current = launch();
+
+            // Title text picks up the pack slot color (poll: palette
+            // application happens during activity creation).
+            long deadline = SystemClock.uptimeMillis() + 15_000;
+            int titleColor = 0;
+            while (SystemClock.uptimeMillis() < deadline) {
+                AtomicReference<Integer> color = new AtomicReference<>(0);
+                instrumentation.runOnMainSync(() -> {
+                    TextView title = current.findViewById(R.id.titleText);
+                    if (title != null) color.set(title.getCurrentTextColor());
+                });
+                titleColor = color.get();
+                if (titleColor == packOnSurface) break;
+                Thread.sleep(200);
+            }
+            assertEquals("Pack colorOnSurface reaches header title",
+                    packOnSurface, titleColor);
+
+            View button = pollButton(15_000);
+            assertNotNull("Reading-mode button under pack", button);
+            assertTrue("Button width >= 48dp under pack: " + button.getWidth(),
+                    button.getWidth() >= min48Px);
+            assertTrue("Button height >= 48dp under pack: " + button.getHeight(),
+                    button.getHeight() >= min48Px);
+            assertEquals("Starts paged under pack",
+                    context.getString(R.string.reading_mode_paged),
+                    button.getContentDescription().toString());
+            capture("themepack", button);
+
+            instrumentation.runOnMainSync(button::performClick);
+            instrumentation.waitForIdleSync();
+            assertEquals("Comic label under pack after tap",
+                    context.getString(R.string.reading_mode_comic),
+                    button.getContentDescription().toString());
+            assertTrue("Comic state under pack", button.isSelected());
+        } finally {
+            if (current != null) finishCurrent();
+            try {
+                LocalThemes.delete(context, packId);
+            } catch (Exception ignored) {
+            }
+            ThemePacks.deactivate(context);
+            instrumentation.runOnMainSync(() ->
+                    viewerPrefs.edit().putBoolean("comic_mode", false).commit());
+            instrumentation.waitForIdleSync();
+        }
     }
 
     /**
