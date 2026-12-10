@@ -121,6 +121,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     private final FileIconLoader iconLoader;
     private final ApkManifestEditor manifestEditor;
     private final ChecksumDialogs checksumDialogs;
+    private final ArchiveIntegrityDialog archiveIntegrityDialog;
     private final FilePropertiesDialog propertiesDialog;
     private final FileOperationsHelper fileOps;
     public FileOperationsHelper getFileOperations() {
@@ -508,6 +509,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         manifestEditor = new ApkManifestEditor(context, dialogUtil, uiHelper);
         listPrefs = new ListPrefs(context);
         checksumDialogs = new ChecksumDialogs(context, dialogUtil);
+        archiveIntegrityDialog = new ArchiveIntegrityDialog(context, dialogUtil);
         propertiesDialog = new FilePropertiesDialog(context, dialogUtil, checksumDialogs);
         fileOps = new FileOperationsHelper(context, dialogUtil, this);
         apkTools = new ApkToolsHandler(context, dialogUtil, uiHelper, pane1, manifestEditor);
@@ -1093,6 +1095,11 @@ final View.OnClickListener originalClickListener;
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BOOKMARK, FileMenuOrder.labelFor(context, FileMenuOrder.BOOKMARK, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMD, FileMenuOrder.labelFor(context, FileMenuOrder.CMD, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CHECK, FileMenuOrder.labelFor(context, FileMenuOrder.CHECK, direction)));
+        if (!isInZip && !multi && file != null && !(file instanceof SafFile) && !(file instanceof ShizukuFile)
+                && file.isFile() && ArchiveBrowseUtil.isBrowsable(file)) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.VERIFY_ARCHIVE,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.VERIFY_ARCHIVE, direction)));
+        }
 
         if (!isInZip) {
             boolean canRestore = false;
@@ -1486,6 +1493,12 @@ final View.OnClickListener originalClickListener;
                                     ? ((ZipEntryInfo) axml2).getZipFile().getAbsolutePath() : null));
                     return;
                 }
+                case FileMenuOrder.VERIFY_ARCHIVE:
+                    if (file != null && !(file instanceof SafFile) && !(file instanceof ShizukuFile)
+                            && file.isFile() && !isInZip) {
+                        archiveIntegrityDialog.show(file);
+                    }
+                    return;
                 case FileMenuOrder.CHECK:
                     if (isInZip) {
                         if (multi) {

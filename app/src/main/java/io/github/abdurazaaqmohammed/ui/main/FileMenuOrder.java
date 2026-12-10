@@ -34,6 +34,7 @@ public final class FileMenuOrder {
     public static final String BATCH_CHMOD = "batch_chmod";
     public static final String CMD = "cmd";
     public static final String CHECK = "check";
+    public static final String VERIFY_ARCHIVE = "verify_archive";
     public static final String BATCH_SIGN = "batch_sign";
     public static final String BATCH_OPT = "batch_opt";
     public static final String BATCH_INSTALL = "batch_install";
@@ -64,7 +65,7 @@ public final class FileMenuOrder {
             WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             COMPRESS, EXTRACT, SPLIT, MERGE_SPLIT, BOOKMARK, PIN_FOLDER, SYMLINK, BATCH_CHMOD, PROPERTIES,
-            RESTORE, CMD, CHECK, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
+            RESTORE, CMD, CHECK, VERIFY_ARCHIVE, HIDE, BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
             CMP_ZIP, CMP_ARSC, CMP_AXML, CMP_TEXT, CMP_HEX, CMP_HASH, CMP_APK, CMP_DEX,
             BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META
     };
@@ -194,6 +195,7 @@ public final class FileMenuOrder {
             case BATCH_CHMOD -> context.getString(R.string.batch_permissions);
             case CMD -> context.getString(R.string.command_helper);
             case CHECK -> context.getString(R.string.checksums);
+            case VERIFY_ARCHIVE -> context.getString(R.string.archive_integrity_title);
             case BATCH_SIGN -> context.getString(R.string.batch_sign);
             case BATCH_OPT -> context.getString(R.string.batch_optimize);
             case BATCH_INSTALL -> context.getString(R.string.batch_install);
@@ -254,6 +256,7 @@ public final class FileMenuOrder {
             case BATCH_CHMOD -> R.drawable.lock_24px;
             case CMD -> R.drawable.terminal_24px;
             case CHECK -> R.drawable.tag_24px;
+            case VERIFY_ARCHIVE -> R.drawable.baseline_check_circle_24;
             case BATCH_SIGN, BATCH_OPT, BATCH_INSTALL -> R.drawable.apk_document_24px;
             case EXTRACT -> R.drawable.baseline_compress_24;
             case SPLIT -> R.drawable.call_split_24px;
