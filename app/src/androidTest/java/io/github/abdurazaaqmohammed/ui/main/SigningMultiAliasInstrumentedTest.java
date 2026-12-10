@@ -1462,6 +1462,69 @@ public class SigningMultiAliasInstrumentedTest {
                 prefs.getString("keyAlias", null));
     }
 
+    /**
+     * Empty-passphrase extension-less profile (§8.143 residue, §8.144): the
+     * §8.136 flow against the extension-less BKS copy — a correct profile
+     * (alias {@code alpha}) first populates the adapter, then an
+     * empty-passphrase profile (alias {@code beta}) plants empty password +
+     * {@code beta} and the non-debug empty-password early return leaves
+     * adapter/helper/alias untouched; typing the correct passphrase then
+     * probes cleanly through the candidate chain to the BKS fallback.
+     */
+    @Test public void emptyPassphraseExtensionlessProfileRetainsAlias()
+            throws Exception {
+        String extlessBksPath = probeBksFixture.getAbsolutePath();
+        String validLabel = seedProfileOn(extlessBksPath, "Extless Alpha Valid",
+                "alpha", PASSWORD);
+        String emptyLabel = seedProfileOn(extlessBksPath, "Extless Empty Pass",
+                "beta", "");
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+        assertNotNull("Alias layout present", aliasLayout);
+
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(aliasInput, "alpha", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        assertEquals("Helper cleared after baseline probe", null,
+                helperText(aliasLayout));
+
+        applyProfileFromDropdown(profileActv, dialog, emptyLabel);
+        pollText(pathInput, extlessBksPath, 15_000);
+        pollText(passwordEt, "", 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        Thread.sleep(2_500);
+        assertEquals("Adapter untouched by empty-password early return",
+                new java.util.HashSet<>(java.util.Arrays.asList("alpha", "beta")),
+                new java.util.HashSet<>(adapterItems(aliasInput)));
+        assertEquals("Helper untouched by empty-password early return", null,
+                helperText(aliasLayout));
+        assertEquals("Applied alias retained, no probe clear", "beta",
+                textOf(aliasInput));
+        assertEquals("Applied alias retained in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Alias kept after manual-password probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Helper still cleared after manual-password probe", null,
+                helperText(aliasLayout));
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
