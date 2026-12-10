@@ -2756,6 +2756,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="sqlite_passphrase_hint">Passphrase</string>
     <string name="sqlite_passphrase_message">This file is encrypted with SQLCipher. Enter the passphrase used to create it. The key is only kept in memory for this session.</string>
     <string name="sqlite_unlock">Unlock</string>
+    <string name="sqlite_passphrase_empty">Enter the passphrase</string>
     <string name="sqlite_retry_password">Try again</string>
     <string name="sqlite_wrong_passphrase">The passphrase did not open this database.</string>
     <string name="sqlite_object_read_only">This object is read-only</string>

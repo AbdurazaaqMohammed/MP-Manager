@@ -805,11 +805,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     } else if (passphrase != null) {
                         showOpenFailure(message);
                     } else {
-                        new MaterialAlertDialogBuilder(this)
+                        DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.sqlite_viewer)
                                 .setMessage(message)
-                                .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                                .show();
+                                .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
                     }
                 });
             }
@@ -818,44 +817,51 @@ public class SqliteViewerActivity extends BaseActivity {
 
     /** Asks for the SQLCipher key; the working copy stays encrypted on disk. */
     private void promptPassphrase(@Nullable String error) {
-        TextInputLayout layout = new TextInputLayout(this);
-        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        layout.setHint(getString(R.string.sqlite_passphrase_hint));
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                getString(R.string.sqlite_passphrase_hint), null, false);
         layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
         int pad = dp(20);
         layout.setPadding(pad, dp(8), pad, 0);
-        EditText input = new EditText(this);
+        TextInputEditText input = (TextInputEditText) layout.getEditText();
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        layout.addView(input, matchWrap());
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.sqlite_passphrase_title)
+        builder.setTitle(R.string.sqlite_passphrase_title)
                 .setView(layout)
-                .setPositiveButton(R.string.sqlite_unlock, (d, w) -> {
-                    passphrase = input.getText().toString();
-                    openDatabase();
-                })
+                .setPositiveButton(R.string.sqlite_unlock, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
         if (error != null) builder.setMessage(error);
         else if (hintedEncrypted) builder.setMessage(R.string.sqlite_passphrase_message);
-        builder.show();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        // Keep-open on an empty passphrase so the draft entry is not lost (§8.157).
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String entered = input.getText().toString();
+            if (entered.isEmpty()) {
+                MpFields.setError(layout, getString(R.string.sqlite_passphrase_empty));
+                return;
+            }
+            MpFields.setError(layout, null);
+            passphrase = entered;
+            dialog.dismiss();
+            openDatabase();
+        });
     }
 
     private void showOpenFailure(String message) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_viewer)
                 .setMessage(message)
                 .setPositiveButton(R.string.sqlite_retry_password, (d, w) -> {
                     passphrase = null;
                     promptPassphrase(getString(R.string.sqlite_wrong_passphrase));
                 })
-                .setNegativeButton(android.R.string.cancel, (d, w) -> finish())
-                .show();
+                .setNegativeButton(android.R.string.cancel, (d, w) -> finish()));
     }
 
     private void showDependencyFailure(SqlCipherLibraries.UnavailableException failure) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_cipher_title)
                 .setMessage(messageOf(failure))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
@@ -864,7 +870,7 @@ public class SqliteViewerActivity extends BaseActivity {
         } else {
             builder.setPositiveButton(android.R.string.ok, (d, w) -> finish());
         }
-        builder.show();
+        DialogUtil.showHorizontal(builder);
     }
 
     private static Throwable causeOf(Throwable throwable) {
