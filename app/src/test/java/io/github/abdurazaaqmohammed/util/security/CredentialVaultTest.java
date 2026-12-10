@@ -8,11 +8,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -166,6 +168,79 @@ public class CredentialVaultTest {
         vault.put("archive", "a", "", "pw", "");
         assertFalse(new File(file.getAbsolutePath() + ".tmp").exists());
         assertNotNull(vault.list().get(0));
+    }
+
+    @Test
+    public void oversizeSaveRejectedAndPreviousVaultIntact() throws Exception {
+        SecretKey key = newKey();
+        File file = new File(folder.getRoot(), "credentials.bin");
+        CredentialVault vault = new CredentialVault(file, new AesGcmSecretCodec(key));
+        Credential saved = vault.put("archive", "small", "", "pw", "");
+        byte[] before = Files.readAllBytes(file.toPath());
+
+        char[] huge = new char[8 * 1024 * 1024 + 1024];
+        Arrays.fill(huge, 'x');
+        try {
+            vault.put("archive", "huge", "", new String(huge), "");
+            fail("oversize save must be rejected before writing");
+        } catch (java.io.IOException expected) {
+            // expected
+        }
+
+        // The rejected save must not have replaced or truncated the vault.
+        assertArrayEquals(before, Files.readAllBytes(file.toPath()));
+        assertFalse(new File(file.getAbsolutePath() + ".tmp").exists());
+        List<Credential> all = vault.list();
+        assertEquals(1, all.size());
+        assertEquals(saved, all.get(0));
+    }
+
+    @Test
+    public void oversizeLoadRejectedByLengthPrecheck() throws Exception {
+        File file = new File(folder.getRoot(), "oversize.bin");
+        writeOversize(file);
+        CredentialVault vault = new CredentialVault(file, new AesGcmSecretCodec(newKey()));
+        try {
+            vault.list();
+            fail("oversize vault must be rejected");
+        } catch (java.io.IOException expected) {
+            // expected
+        }
+    }
+
+    @Test
+    public void oversizeLoadRejectedWhileStreaming() throws Exception {
+        File file = new File(folder.getRoot(), "oversize-streaming.bin");
+        writeOversize(file);
+        // Stub length() so the precheck passes and the streaming guard is
+        // the branch that rejects the (really oversize) file.
+        File lyingLength = new File(file.getAbsolutePath()) {
+            @Override
+            public long length() {
+                return 1;
+            }
+        };
+        CredentialVault vault = new CredentialVault(lyingLength,
+                new AesGcmSecretCodec(newKey()));
+        try {
+            vault.list();
+            fail("streaming oversize vault must be rejected");
+        } catch (java.io.IOException expected) {
+            // expected
+        }
+    }
+
+    private static void writeOversize(File file) throws Exception {
+        long remaining = 8L * 1024 * 1024 + 1;
+        byte[] chunk = new byte[8192];
+        Arrays.fill(chunk, (byte) 'A');
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            while (remaining > 0) {
+                int count = (int) Math.min(chunk.length, remaining);
+                out.write(chunk, 0, count);
+                remaining -= count;
+            }
+        }
     }
 
     private CredentialVault vault(SecretKey key) {

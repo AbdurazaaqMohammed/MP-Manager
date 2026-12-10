@@ -19,6 +19,11 @@ import javax.crypto.SecretKey;
  * {@link KeyProperties#PURPOSE_ENCRYPT} / {@link KeyProperties#PURPOSE_DECRYPT},
  * GCM block mode and no padding, which is the configuration Android supports
  * for Keystore-backed AES-GCM.
+ *
+ * <p>Randomised encryption stays required: {@link AesGcmSecretCodec#seal}
+ * initialises encryption without a caller-supplied IV and stores the
+ * cipher-generated IV, so this requirement is compatible with the codec
+ * (a caller-provided IV would be rejected by the Keystore).
  */
 public final class KeystoreSecretCodec {
 

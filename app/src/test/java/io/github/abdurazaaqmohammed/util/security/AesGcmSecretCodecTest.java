@@ -39,6 +39,12 @@ public class AesGcmSecretCodecTest {
         String second = codec.seal("same".getBytes(StandardCharsets.UTF_8));
         assertNotEquals(first, second);
         assertTrue(first.startsWith("v1:"));
+        // Cipher-generated IV (no caller-supplied IV, for Keystore keys):
+        // 12-byte IVs, distinct per seal.
+        String firstIv = first.split(":", -1)[1];
+        String secondIv = second.split(":", -1)[1];
+        assertNotEquals(firstIv, secondIv);
+        assertEquals(12, java.util.Base64.getDecoder().decode(firstIv).length);
     }
 
     @Test
@@ -80,6 +86,18 @@ public class AesGcmSecretCodecTest {
             } catch (GeneralSecurityException expected) {
                 // expected
             }
+        }
+    }
+
+    @Test
+    public void nullRandomRejected() throws Exception {
+        KeyGenerator generator = KeyGenerator.getInstance("AES");
+        generator.init(256);
+        try {
+            new AesGcmSecretCodec(generator.generateKey(), null);
+            fail("null random must be rejected");
+        } catch (NullPointerException expected) {
+            // expected
         }
     }
 

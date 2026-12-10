@@ -5,8 +5,11 @@ Foundation for the password/signing-key features in the MT parity roadmap
 `io.github.abdurazaaqmohammed.util.security`:
 
 - `SecretCodec` — seal/open contract.
-- `AesGcmSecretCodec` — AES-256-GCM, `v1:iv:ciphertext`, 12-byte IV per seal,
-  128-bit tag, fixed AAD.
+- `AesGcmSecretCodec` — AES-256-GCM, `v1:iv:ciphertext`, 12-byte
+  cipher-generated IV per seal (encryption is initialised without a
+  caller-supplied IV, as Keystore keys with randomised encryption required
+  reject one; decryption uses the stored IV), 128-bit tag, one fixed global
+  AAD for the whole sealed blob.
 - `KeystoreSecretCodec` — builds the codec over a non-exportable Android
   Keystore key (AES-256, GCM, no padding).
 - `CredentialVault` — encrypted file store with add/update/remove/list/find.
@@ -36,12 +39,15 @@ v1:<base64 iv>:<base64 ciphertext+tag>
 
 The plaintext inside the seal is a Gson list of `Credential` objects. Files
 over 8 MiB are rejected before reading, so a damaged or hostile file cannot
-exhaust the heap. A missing file means an empty vault; an unreadable file
+exhaust the heap. Saving likewise rejects a sealed payload over 8 MiB
+before writing anything, so the vault can never write a file its own load
+path would refuse. A missing file means an empty vault; an unreadable file
 throws and is never silently reset.
 
-Writes go to `<file>.tmp`, are flushed with `fsync`, and then renamed over the
-live file. A crash leaves either the old vault or the new one, never a
-half-written one.
+Writes go to `<file>.tmp`, are flushed with `fsync`, and then moved over the
+live file with `ATOMIC_MOVE` (falling back to a plain replacing move; the
+target is never deleted first). A crash leaves either the old vault or the
+new one, never a half-written one.
 
 ## API
 
@@ -58,8 +64,12 @@ vault.remove(entry.id);
 `put` without an id creates one with `UUID.randomUUID()` and timestamps.
 `put` with an existing id keeps `createdAt`, refreshes `updatedAt`, and
 replaces the fields. A blank label falls back to the username; both blank is
-rejected. All operations are synchronised and re-read the file, so two
-features cannot interleave a read-modify-write.
+rejected. All operations are guarded by a static lock shared by every
+`CredentialVault` instance in the process (like `NetworkProfileStore`) and
+re-read the file, so multiple instances in one process — including the fresh
+instance `AndroidCredentialVault.open()` returns per call — cannot
+interleave a read-modify-write or collide on the fixed temp file.
+Multi-process safety is not claimed.
 
 ## Why not SQLCipher
 
@@ -76,13 +86,21 @@ behind `CredentialVault` without changing the file format.
 
 ## Tests
 
-`AesGcmSecretCodecTest` (7): UTF-8 round trip, empty payload, unique IVs,
-wrong key, tampered payload, malformed inputs, null rejection.
+`AesGcmSecretCodecTest` (8): UTF-8 round trip, empty payload, unique IVs,
+wrong key, tampered payload, malformed inputs, null rejection (plaintext
+and random).
 
-`CredentialVaultTest` (9): add/find/remove, persistence across instances,
+`CredentialVaultTest` (12): add/find/remove, persistence across instances,
 on-disk plaintext absence, update identity/timestamps, label fallback and
 validation, sorted/filtered lists, wrong-key open failure, corrupt-file
-rejection without overwrite, no temp file after save.
+rejection without overwrite, no temp file after save, oversize save
+rejected with the previous vault intact, oversize load rejected (length
+precheck and streaming guard).
+
+`AndroidCredentialVaultInstrumentedTest` (1, instrumented): the production
+Keystore-backed round trip on a real device/emulator — put, list/find
+(including through a freshly opened instance), remove, and no plaintext
+secret in the on-disk file. JVM tests cannot prove the Keystore path.
 
 ```bat
 gradlew.bat :app:testFullDebugUnitTest ^

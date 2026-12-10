@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Objects;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -11,12 +12,21 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * AES-256-GCM codec. Output is {@code v1:base64(iv):base64(ciphertext+tag)},
- * with a fresh 12-byte IV per seal call and a fixed associated-data string so
- * a sealed blob cannot be silently replayed into a different field.
+ * with a fresh 12-byte IV per seal call and one fixed global associated-data
+ * string for the whole sealed blob. The AAD is deliberately not per-field:
+ * the vault is sealed as a single blob, so the AAD binds that blob to this
+ * vault format/context rather than to any individual entry or field.
  *
  * <p>Pure JVM: the key comes from the caller, which lets the unit tests use a
  * generated key while production passes an Android Keystore key. GCM tags are
  * 128 bits; any modification fails {@link #open}.
+ *
+ * <p>Encryption initialises the cipher without a caller-supplied IV
+ * ({@code cipher.init(ENCRYPT_MODE, key)}) and stores {@code cipher.getIV()}.
+ * This mirrors {@code NetworkProfileStore} and is required on Android:
+ * a Keystore key created with randomised encryption required rejects
+ * caller-provided IVs, so supplying an IV here fails on every real device.
+ * Decryption keeps using the stored IV via {@link GCMParameterSpec}.
  */
 public final class AesGcmSecretCodec implements SecretCodec {
 
@@ -35,18 +45,23 @@ public final class AesGcmSecretCodec implements SecretCodec {
     public AesGcmSecretCodec(SecretKey key, SecureRandom random) {
         if (key == null) throw new NullPointerException("key");
         this.key = key;
-        this.random = random;
+        this.random = Objects.requireNonNull(random, "random");
     }
 
     @Override
     public String seal(byte[] plain) throws GeneralSecurityException {
         if (plain == null) throw new NullPointerException("plain");
-        byte[] iv = new byte[IV_BYTES];
-        random.nextBytes(iv);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+        // No caller-supplied IV: AndroidKeystore keys with randomised
+        // encryption required reject one. The cipher generates a fresh IV,
+        // which we persist alongside the ciphertext (see class javadoc).
+        cipher.init(Cipher.ENCRYPT_MODE, key);
         cipher.updateAAD(AAD);
         byte[] sealed = cipher.doFinal(plain);
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length != IV_BYTES) {
+            throw new GeneralSecurityException("Cipher did not generate a valid IV");
+        }
         Base64.Encoder encoder = Base64.getEncoder();
         return PREFIX + encoder.encodeToString(iv) + ":" + encoder.encodeToString(sealed);
     }
