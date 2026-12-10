@@ -862,9 +862,112 @@ public class SigningMultiAliasInstrumentedTest {
                 Collections.singletonList(expected), seen);
     }
 
+    /**
+     * Wrong-passphrase saved profile (§8.133 residue, §8.135): applying a
+     * profile whose stored passphrase does not open the multi-alias store
+     * plants path/password/alias, then the triggered probe fails unreadable
+     * — helper shown, alias adapter untouched, applied alias retained in
+     * field+pref (the {@code found == null} branch returns before clearing,
+     * as at field level in §8.126). Correcting the vault passphrase and
+     * re-applying the same profile after reopening the dialog (it caches
+     * the profile list at show time) then probes cleanly.
+     */
+    @Test public void wrongPassphraseProfileRetainsAliasUntilCorrected()
+            throws Exception {
+        String label = seedProfile("Multi Alias Wrong Pass", "beta", "wrong-password");
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Alias layout present", aliasLayout);
+
+        applyProfileFromDropdown(profileActv, dialog, label);
+        pollText(pathInput, fixturePath, 15_000);
+        pollText(passwordEt, "wrong-password", 15_000);
+        pollText(aliasInput, "beta", 15_000);
+
+        // Probe fails to open the store with the stored passphrase: helper
+        // shows the unreadable error once the probe completes.
+        String unreadablePrefix = context.getString(R.string.key_alias_unreadable, "")
+                .trim();
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        String helper = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            helper = helperText(aliasLayout);
+            if (helper != null && helper.contains(unreadablePrefix)) break;
+            Thread.sleep(250);
+        }
+        assertNotNull("Unreadable helper shown after failed profile probe, was: "
+                + helper, helper);
+
+        // Alias retained (not cleared), adapter never populated by this probe.
+        Thread.sleep(2_000);
+        assertEquals("Applied alias retained after failed probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Applied alias retained in pref after failed probe", "beta",
+                prefs.getString("keyAlias", null));
+        AtomicReference<Boolean> adapterNull = new AtomicReference<>(false);
+        final AutoCompleteTextView aliasForAdapter = aliasInput;
+        instrumentation.runOnMainSync(() ->
+                adapterNull.set(aliasForAdapter.getAdapter() == null));
+        assertTrue("Alias adapter untouched by failed probe",
+                Boolean.TRUE.equals(adapterNull.get()));
+
+        // Correct the stored passphrase (same path+alias identity updates the
+        // profile in place) and re-apply: probe succeeds, helper clears. The
+        // dialog caches its profile list at show time, so it must be reopened
+        // to pick up the corrected vault entry.
+        seedProfile(label, "beta", PASSWORD);
+        final View dialogForDismiss = dialog;
+        instrumentation.runOnMainSync(() -> {
+            View cancel = dialogForDismiss.findViewById(android.R.id.button2);
+            if (cancel != null) cancel.performClick();
+        });
+        instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog re-shown", dialog);
+        profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        passwordEt = dialog.findViewById(R.id.et_password);
+        aliasLayout = dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Profile field present after re-show", profileActv);
+        assertNotNull("Alias field present after re-show", aliasInput);
+        assertNotNull("Password field present after re-show", passwordEt);
+        assertNotNull("Alias layout present after re-show", aliasLayout);
+        applyProfileFromDropdown(profileActv, dialog, label);
+        pollText(passwordEt, PASSWORD, 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (helperText(aliasLayout) == null) break;
+            Thread.sleep(250);
+        }
+        assertEquals("Helper cleared after corrected re-application", null,
+                helperText(aliasLayout));
+        assertEquals("Alias still kept after corrected probe", "beta",
+                textOf(aliasInput));
+        assertEquals("Pref still kept after corrected probe", "beta",
+                prefs.getString("keyAlias", null));
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
+        return seedProfile(label, alias, PASSWORD);
+    }
+
+    private String seedProfile(String label, String alias, String passphrase)
+            throws Exception {
         Credential saved = callOffMain(() ->
-                store.save(label, fixturePath, alias, PASSWORD));
+                store.save(label, fixturePath, alias, passphrase));
         seededProfileIds.add(saved.id);
         return saved.label;
     }
