@@ -21,6 +21,18 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 public final class ApkIconHelper {
+    private static final int LOCK_STRIPES = 32;
+    private static final Object[] CACHE_LOCKS = new Object[LOCK_STRIPES];
+    static {
+        for (int i = 0; i < LOCK_STRIPES; i++) {
+            CACHE_LOCKS[i] = new Object();
+        }
+    }
+
+    private static Object lockFor(String key) {
+        return CACHE_LOCKS[(key.hashCode() & Integer.MAX_VALUE) % LOCK_STRIPES];
+    }
+
     private ApkIconHelper() {}
 
     public static boolean isApkLikeExt(String extWithDot) {
@@ -64,25 +76,35 @@ public final class ApkIconHelper {
         long size = 0;
         try { mtime = src.lastModified(); size = src.length(); } catch (Exception ignored) {}
         File cached = diskCacheFile(context, path, mtime, size);
-        if (cached != null && cached.isFile() && cached.length() > 0) {
-            try {
-                Bitmap bm = BitmapFactory.decodeFile(cached.getAbsolutePath());
-                if (bm != null) return new BitmapDrawable(context.getResources(), bm);
-            } catch (Exception ignored) {}
-        }
-        Drawable icon = null;
-        try {
-            String lower = path.toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".apk")) {
-                icon = loadFromPlainApk(context, path);
-            } else {
-                icon = loadFromSplitContainer(context, path);
+        String lockKey = cached != null ? cached.getAbsolutePath() : (path + "|" + mtime + "|" + size);
+        synchronized (lockFor(lockKey)) {
+            if (cached != null && cached.isFile() && cached.length() > 0) {
+                try {
+                    Bitmap bm = BitmapFactory.decodeFile(cached.getAbsolutePath());
+                    if (bm != null && bm.getWidth() > 0 && bm.getHeight() > 0) {
+                        return new BitmapDrawable(context.getResources(), bm);
+                    }
+                    cached.delete();
+                } catch (Exception ignored) {}
             }
-        } catch (Exception ignored) { icon = null; }
-        if (icon != null && cached != null) {
-            try { saveDrawableToFile(context, icon, cached); } catch (Exception ignored) {}
+            Drawable icon = null;
+            try {
+                String lower = path.toLowerCase(Locale.ROOT);
+                if (lower.endsWith(".apk")) {
+                    icon = loadFromPlainApk(context, path);
+                } else {
+                    icon = loadFromSplitContainer(context, path);
+                }
+            } catch (Exception ignored) { icon = null; }
+            if (icon != null) {
+                Bitmap bm = drawableToBitmap(icon);
+                if (bm != null && bm.getWidth() > 0 && bm.getHeight() > 0) {
+                    if (cached != null) saveBitmapAtomically(bm, cached);
+                    return new BitmapDrawable(context.getResources(), bm);
+                }
+            }
+            return icon;
         }
-        return icon;
     }
 
     private static Drawable loadFromPlainApk(Context context, String path) {
@@ -151,7 +173,7 @@ public final class ApkIconHelper {
             try {
                 File dir = new File(context.getCacheDir(), "apk_icon_tmp");
                 dir.mkdirs();
-                tmp = new File(dir, "inner_" + System.currentTimeMillis() + ".apk");
+                tmp = File.createTempFile("inner_", ".apk", dir);
                 InputStream is = null;
                 OutputStream os = null;
                 try {
@@ -186,16 +208,33 @@ public final class ApkIconHelper {
         } catch (Exception ignored) { return null; }
     }
 
-    private static void saveDrawableToFile(Context context, Drawable d, File out) {
-        Bitmap bm = drawableToBitmap(d);
-        if (bm == null) return;
-        FileOutputStream fos = null;
+    private static void saveBitmapAtomically(Bitmap bm, File out) {
+        if (bm == null || out == null) return;
+        File parent = out.getParentFile();
+        if (parent == null) return;
+        if (!parent.exists()) parent.mkdirs();
+        File tmp = null;
+        boolean committed = false;
         try {
-            fos = new FileOutputStream(out);
-            bm.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            tmp = File.createTempFile("icon_", ".tmp", parent);
+            boolean ok;
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                ok = bm.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                if (ok) fos.flush();
+            }
+            if (ok && tmp.length() > 0) {
+                if (tmp.renameTo(out)) {
+                    committed = true;
+                } else {
+                    out.delete();
+                    if (tmp.renameTo(out)) committed = true;
+                }
+            }
         } catch (Exception ignored) {
         } finally {
-            try { if (fos != null) fos.close(); } catch (Exception ignored) {}
+            if (!committed && tmp != null) {
+                try { tmp.delete(); } catch (Exception ignored) {}
+            }
         }
     }
 
@@ -204,13 +243,19 @@ public final class ApkIconHelper {
         try {
             if (d instanceof BitmapDrawable) {
                 Bitmap b = ((BitmapDrawable) d).getBitmap();
-                if (b != null) return b;
+                if (b != null && !b.isRecycled() && b.getWidth() > 0 && b.getHeight() > 0) return b;
             }
             int w = d.getIntrinsicWidth();
             int h = d.getIntrinsicHeight();
             if (w <= 0) w = 192;
             if (h <= 0) h = 192;
-            Bitmap bm = Bitmap.createBitmap(Math.min(w, 512), Math.min(h, 512), Bitmap.Config.ARGB_8888);
+            int maxDim = Math.max(w, h);
+            if (maxDim > 512) {
+                float scale = 512f / maxDim;
+                w = Math.max(1, Math.round(w * scale));
+                h = Math.max(1, Math.round(h * scale));
+            }
+            Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(bm);
             d.setBounds(0, 0, c.getWidth(), c.getHeight());
             d.draw(c);

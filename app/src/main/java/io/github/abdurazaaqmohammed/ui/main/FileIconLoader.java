@@ -1581,7 +1581,7 @@ public class FileIconLoader {
         if (!isInZip) {
             Drawable cached = iconCache.get(path);
             if (cached != null) {
-                fileIconView.setImageDrawable(cached);
+                fileIconView.setImageDrawable(cloneForView(cached));
                 return;
             }
         }
@@ -1779,18 +1779,32 @@ public class FileIconLoader {
                 || ".apkm".equals(extWithDot) || ".aspk".equals(extWithDot);
     }
 
+    private Drawable cloneForView(Drawable drawable) {
+        if (drawable == null) return null;
+        Drawable.ConstantState state = drawable.getConstantState();
+        return state != null ? state.newDrawable(context.getResources()) : drawable;
+    }
+
     private void loadApkIconAsync(String path, ImageView fileIconView) {
         fileIconView.setTag(path);
         int themeAtStart = iconThemeVersion;
         iconLoaderService.execute(() -> {
             if (!path.equals(fileIconView.getTag())) return;
             try {
-                Drawable icon = ApkIconHelper.getApkIcon(context, path);
+                Drawable icon = iconCache.get(path);
+                if (icon == null) {
+                    icon = ApkIconHelper.getApkIcon(context, path);
+                    if (icon != null && iconThemeVersion == themeAtStart) {
+                        iconCache.put(path, icon);
+                    }
+                }
                 if (icon != null && iconThemeVersion == themeAtStart) {
-                    iconCache.put(path, icon);
+                    final Drawable finalIcon = icon;
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         if (iconThemeVersion != themeAtStart) return;
-                        if (path.equals(fileIconView.getTag())) fileIconView.setImageDrawable(icon);
+                        if (path.equals(fileIconView.getTag())) {
+                            fileIconView.setImageDrawable(cloneForView(finalIcon));
+                        }
                     });
                 }
             } catch (Exception ignored) {}
@@ -1832,7 +1846,7 @@ public class FileIconLoader {
         iconCache.put(path, icon);
         AppExecutors.runOnUiIfAlive(context, () -> {
             if (iconThemeVersion != themeAtStart) return;
-            if (path.equals(fileIconView.getTag())) fileIconView.setImageDrawable(icon);
+            if (path.equals(fileIconView.getTag())) fileIconView.setImageDrawable(cloneForView(icon));
         });
     }
 
