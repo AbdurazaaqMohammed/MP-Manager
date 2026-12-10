@@ -111,6 +111,7 @@ public class UIHelper {
                 new AboutLibrary("Shizuku", "RikkaApps", "https://github.com/RikkaApps/Shizuku", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("ZXing", "zxing", "https://github.com/zxing/zxing", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("JCommander", "Cedric Beust", "https://github.com/cbeust/jcommander", "Apache-2.0", "Apache-2.0.txt"),
+                new AboutLibrary("ARSCLib", "REAndroid", "https://github.com/REAndroid/ARSCLib", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("Apache Commons Compress", "Apache Software Foundation", "https://commons.apache.org/proper/commons-compress", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("Zstandard (zstd, vendored)", "Meta Platforms", "https://github.com/facebook/zstd", "BSD-3-Clause", "zstd-LICENSE.txt"),
                 new AboutLibrary("Apache Commons Net", "Apache Software Foundation", "https://commons.apache.org/proper/commons-net", "Apache-2.0", "Apache-2.0.txt"),
