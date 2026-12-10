@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -11,6 +12,8 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.sun.security.provider.JavaKeyStoreProvider;
@@ -33,6 +36,7 @@ import com.android.apksig.ApkVerifier;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
@@ -41,6 +45,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -51,8 +56,14 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
@@ -1789,6 +1800,226 @@ public class SigningMultiAliasInstrumentedTest {
             }
         }
         return false;
+    }
+
+    /**
+     * Signing dialog under theme pack, dynamic/system palette, RTL and
+     * 1.3x font scale (§8.145 residue, §8.147) — the last §8.71 dialog
+     * review item. Each phase relaunches the gallery host (theme/locale
+     * apply at creation), opens the signing dialog, drives the standard
+     * probe (password + fixture path + {@code beta} kept), asserts the
+     * phase-specific rendering, and captures a settled screenshot:
+     * pack {@code colorOnSurface} reaches the dialog title; system/dynamic
+     * title resolves the live {@code colorOnSurface} token; RTL decor +
+     * dialog fields flip direction; at 1.3x the OK action stays ≥48dp.
+     * Pack deleted/deactivated and review configuration cleared in
+     * {@code finally} blocks so no state leaks.
+     */
+    @Test public void signingDialogUnderPackDynamicRtlAndLargeFont() throws Exception {
+        verifySigningDialogThemePack();
+        verifySigningDialogSystemDynamic();
+        verifySigningDialogRtl();
+        verifySigningDialogLargeFont();
+    }
+
+    private void verifySigningDialogThemePack() throws Exception {
+        final int packOnSurface = 0xFF69F0AE;
+        LocalThemes.Draft draft = LocalThemes.newDraft("SigningPack", false);
+        draft.colors.put("colorOnSurface", packOnSurface);
+        String packId = LocalThemes.saveAndApply(context, draft);
+        assertNotNull("Local pack saved+applied", packId);
+        assertNotNull("Pack active", ThemePacks.active(context));
+        try {
+            // Finish first: setCurrentId notifies the alive host's theme
+            // listener and recreates it, which would orphan the instance
+            // captured in `host` (dialog owner mismatch).
+            finishHost();
+            instrumentation.runOnMainSync(() ->
+                    ThemeRegistry.setCurrentId(context, BuiltInThemes.DARK_ID));
+            startHost();
+            View dialog = showSigningDialog();
+            pollTitleColor(dialog, packOnSurface, 15_000);
+            driveSigningProbe(dialog);
+            captureSigning("pack");
+        } finally {
+            try {
+                LocalThemes.delete(context, packId);
+            } catch (Exception ignored) {
+            }
+            ThemePacks.deactivate(context);
+        }
+    }
+
+    private void verifySigningDialogSystemDynamic() throws Exception {
+        finishHost();
+        instrumentation.runOnMainSync(() ->
+                ThemeRegistry.setCurrentId(context, BuiltInThemes.SYSTEM_DEFAULT_ID));
+        startHost();
+        View dialog = showSigningDialog();
+        // Title resolves the live colorOnSurface token of the applied
+        // (system/dynamic-seeded on API 31+) palette — no hardcoded color.
+        TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+        assertNotNull("Dialog title present", title);
+        int expected = MaterialColors.getColor(title,
+                com.google.android.material.R.attr.colorOnSurface);
+        pollTitleColor(dialog, expected, 15_000);
+        driveSigningProbe(dialog);
+        captureSigning("dynamic");
+    }
+
+    private void verifySigningDialogRtl() throws Exception {
+        Configuration configuration =
+                new Configuration(context.getResources().getConfiguration());
+        configuration.fontScale = 1.0f;
+        configuration.setLocale(Locale.forLanguageTag("ar"));
+        try {
+            instrumentation.runOnMainSync(() ->
+                    ComponentGalleryActivity.setReviewConfiguration(configuration));
+            relaunchHost();
+            assertEquals("RTL decor under review configuration",
+                    View.LAYOUT_DIRECTION_RTL,
+                    host.getWindow().getDecorView().getLayoutDirection());
+            // Title is localized under the ar configuration, so match any
+            // titled host-owned dialog window instead of the en string.
+            View dialog = showSigningDialogAnyTitle();
+            AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+            assertNotNull("Path field present", pathInput);
+            // Raw getLayoutDirection() stays INHERIT on dialog content; the
+            // resolved direction comes from the locale configuration.
+            assertEquals("RTL resolved direction reaches dialog field",
+                    View.LAYOUT_DIRECTION_RTL,
+                    pathInput.getContext().getResources().getConfiguration()
+                            .getLayoutDirection());
+            driveSigningProbe(dialog);
+            captureSigning("rtl");
+        } finally {
+            instrumentation.runOnMainSync(() ->
+                    ComponentGalleryActivity.setReviewConfiguration(null));
+        }
+    }
+
+    private void verifySigningDialogLargeFont() throws Exception {
+        Configuration configuration =
+                new Configuration(context.getResources().getConfiguration());
+        configuration.fontScale = 1.3f;
+        configuration.setLocale(Locale.forLanguageTag("en"));
+        try {
+            instrumentation.runOnMainSync(() ->
+                    ComponentGalleryActivity.setReviewConfiguration(configuration));
+            relaunchHost();
+            assertEquals("Font scale 1.3 under review configuration", 1.3f,
+                    host.getResources().getConfiguration().fontScale, 0.01f);
+            View dialog = showSigningDialog();
+            driveSigningProbe(dialog);
+            int min48Px = Math.round(48 * host.getResources().getDisplayMetrics().density);
+            AtomicReference<Integer> okHeight = new AtomicReference<>(0);
+            instrumentation.runOnMainSync(() -> {
+                View ok = dialog.findViewById(android.R.id.button1);
+                if (ok != null) okHeight.set(ok.getHeight());
+            });
+            assertTrue("OK action height >= 48dp at 1.3x: " + okHeight.get(),
+                    okHeight.get() >= min48Px);
+            captureSigning("largefont");
+        } finally {
+            instrumentation.runOnMainSync(() ->
+                    ComponentGalleryActivity.setReviewConfiguration(null));
+        }
+    }
+
+    private View showSigningDialog() throws Exception {
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+        return dialog;
+    }
+
+    private View showSigningDialogAnyTitle() throws Exception {
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host) continue;
+                View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (titleView instanceof TextView textView
+                        && !textView.getText().toString().isEmpty()) {
+                    return root;
+                }
+            }
+            Thread.sleep(200);
+        }
+        fail("Signing dialog shown (any title)");
+        return null;
+    }
+
+    private void driveSigningProbe(View dialog) throws Exception {
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(fixturePath, false);
+            aliasInput.setText("beta", false);
+        });
+        assertAdapterHasAliases(aliasInput, 30_000);
+        pollText(aliasInput, "beta", 15_000);
+        Thread.sleep(1_500);
+        assertEquals("Alias kept after probe", "beta", textOf(aliasInput));
+    }
+
+    private void pollTitleColor(View dialog, int expected, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        int seen = 0;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Integer> color = new AtomicReference<>(0);
+            instrumentation.runOnMainSync(() -> {
+                TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (title != null) color.set(title.getCurrentTextColor());
+            });
+            seen = color.get();
+            if (seen == expected) return;
+            Thread.sleep(200);
+        }
+        assertEquals("Dialog title color", expected, seen);
+    }
+
+    private void finishHost() throws Exception {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+    }
+
+    private void startHost() throws Exception {
+        host = (ComponentGalleryActivity) instrumentation.startActivitySync(
+                new Intent(context, ComponentGalleryActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void relaunchHost() throws Exception {
+        finishHost();
+        startHost();
+    }
+
+    private void captureSigning(String name) throws Exception {
+        Thread.sleep(700);
+        instrumentation.waitForIdleSync();
+        Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
+        assertNotNull(screenshot);
+        try {
+            File directory = new File(context.getExternalFilesDir(null), "signing_theme");
+            assertTrue(directory.isDirectory() || directory.mkdirs());
+            try (FileOutputStream out = new FileOutputStream(new File(directory, name + ".png"))) {
+                assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, out));
+            }
+        } finally {
+            screenshot.recycle();
+        }
     }
 
     private String seedProfile(String label, String alias) throws Exception {
