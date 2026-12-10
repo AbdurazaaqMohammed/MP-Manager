@@ -153,6 +153,99 @@ public class SqliteRowFormInstrumentedTest {
         pollDatabaseRow("linus", "edited-note", 30_000);
     }
 
+    /**
+     * Row context menu (§8.155): long-pressing a cell shows the shared-
+     * construction menu with the expected item set/order; Copy JSON
+     * dispatches to the clipboard and dismisses, and Edit row dispatches
+     * into the migrated row form seeded from the cell row.
+     */
+    @Test public void rowMenuItemsCopyJsonAndEditDispatch() throws Exception {
+        TextView cell = pollTextView("hello", 30_000);
+        assertNotNull("Note cell rendered", cell);
+        instrumentation.runOnMainSync(cell::performLongClick);
+        instrumentation.waitForIdleSync();
+
+        View menu = pollWindowContaining(
+                context.getString(R.string.sqlite_edit_row), 15_000);
+        assertNotNull("Row menu shown", menu);
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Row menu list present", menuList);
+
+        java.util.List<String> items = new java.util.ArrayList<>();
+        AtomicReference<Integer> count = new AtomicReference<>(0);
+        instrumentation.runOnMainSync(() -> {
+            count.set(menuList.getAdapter().getCount());
+            for (int i = 0; i < menuList.getAdapter().getCount(); i++) {
+                items.add(String.valueOf(menuList.getAdapter().getItem(i)));
+            }
+        });
+        assertEquals("Menu items for editable rowId table",
+                java.util.Arrays.asList(
+                        context.getString(R.string.sqlite_edit_row),
+                        context.getString(R.string.sqlite_duplicate_row),
+                        context.getString(R.string.sqlite_delete_row),
+                        context.getString(R.string.sqlite_copy_json),
+                        context.getString(R.string.sqlite_copy_insert)),
+                items);
+
+        // Cancel action keeps the shared 48dp minimum height.
+        int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+        View cancel = menu.findViewById(android.R.id.button2);
+        assertNotNull("Menu Cancel button present", cancel);
+        pollHeightAtLeast(cancel, min48, 10_000);
+
+        // Copy JSON dispatch: clipboard receives the row JSON, menu dismisses.
+        int copyPosition = items.indexOf(context.getString(R.string.sqlite_copy_json));
+        instrumentation.runOnMainSync(() -> menuList.performItemClick(
+                menuList.getAdapter().getView(copyPosition, null, menuList),
+                copyPosition, menuList.getAdapter().getItemId(copyPosition)));
+        instrumentation.waitForIdleSync();
+        String clipped = callOffMain(() -> {
+            android.content.ClipboardManager clipboard =
+                    (android.content.ClipboardManager) context.getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+            android.content.ClipData clip = clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return "";
+            CharSequence text = clip.getItemAt(0).getText();
+            return text == null ? "" : text.toString();
+        });
+        assertTrue("Clipboard holds row JSON: " + clipped,
+                clipped.contains("\"hello\"") && clipped.contains("\"note\""));
+        Thread.sleep(1_000);
+        assertTrue("Menu dismissed after Copy JSON",
+                pollWindowContaining(
+                        context.getString(R.string.sqlite_copy_json), 2_000) == null
+                        || !isShowing(menu));
+
+        // Edit row dispatch reopens the migrated row form seeded from the row.
+        TextView cellAgain = pollTextView("hello", 30_000);
+        assertNotNull("Note cell rendered again", cellAgain);
+        instrumentation.runOnMainSync(cellAgain::performLongClick);
+        instrumentation.waitForIdleSync();
+        View menu2 = pollWindowContaining(
+                context.getString(R.string.sqlite_edit_row), 15_000);
+        assertNotNull("Row menu shown again", menu2);
+        ListView menuList2 = find(menu2, ListView.class);
+        assertNotNull("Row menu list present again", menuList2);
+        instrumentation.runOnMainSync(() -> menuList2.performItemClick(
+                menuList2.getAdapter().getView(0, null, menuList2), 0,
+                menuList2.getAdapter().getItemId(0)));
+        instrumentation.waitForIdleSync();
+        View editDialog = pollDialog(context.getString(R.string.sqlite_edit_row), 30_000);
+        assertNotNull("Edit-row form opened via menu dispatch", editDialog);
+        TextInputLayout noteField = fieldForColumn(editDialog, "note");
+        assertNotNull("Edit note field present", noteField);
+        assertEquals("Edit note seeded", "hello",
+                noteField.getEditText().getText().toString());
+    }
+
+    private boolean isShowing(View dialogRoot) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (root == dialogRoot) return true;
+        }
+        return false;
+    }
+
     private TextInputLayout fieldForColumn(View dialog, String columnNamePart) {
         TextView label = findLabel(dialog, columnNamePart);
         if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;

@@ -1952,7 +1952,7 @@ public class SqliteViewerActivity extends BaseActivity {
         String title = reference.key == null || !reference.key.usesRowId()
                 ? getString(R.string.sqlite_row_title_generic)
                 : getString(R.string.sqlite_row_title, String.valueOf(reference.key.rowId));
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(title)
                 .setItems(options.toArray(new String[0]), (dialog, which) -> {
                     String choice = options.get(which);
@@ -1970,8 +1970,7 @@ public class SqliteViewerActivity extends BaseActivity {
                                 getString(R.string.sqlite_copied_insert));
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void duplicateRow(RowKeyRef reference) {
