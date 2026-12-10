@@ -10,6 +10,9 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -130,6 +133,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -2750,8 +2754,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      */
     public void showBuildApkDialog(File folder, String buildType, boolean saveNextToFolder) {
         BuildOptions bo = new BuildOptions();
-        LayoutInflater inflater = LayoutInflater.from(this);
-        View content = inflater.inflate(R.layout.dialog_build_options_content, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
 
         RadioGroup rgExtract = content.findViewById(R.id.rg_extract_native_libs);
         RadioGroup rgDexLib = content.findViewById(R.id.rg_dex_lib);
@@ -2762,14 +2767,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         TextInputEditText etResDir = content.findViewById(R.id.et_res_dir);
 
-        rgExtract.addView(uiHelper.makeRadioButton("manifest", "Default"));
-        rgExtract.addView(uiHelper.makeRadioButton("none", "None"));
-        rgExtract.addView(uiHelper.makeRadioButton("false", "False"));
-        rgExtract.addView(uiHelper.makeRadioButton("true", "True"));
+        rgExtract.addView(makeBuildRadio(dialogContext, "manifest", R.string.build_extract_default));
+        rgExtract.addView(makeBuildRadio(dialogContext, "none", R.string.build_extract_none));
+        rgExtract.addView(makeBuildRadio(dialogContext, "false", R.string.build_false));
+        rgExtract.addView(makeBuildRadio(dialogContext, "true", R.string.build_true));
         UIHelper.selectRadioByValue(rgExtract, bo.extractNativeLibs != null ? bo.extractNativeLibs : "manifest");
 
-        rgDexLib.addView(uiHelper.makeRadioButton(BuildOptions.DEX_LIB_INTERNAL, "Internal (REAndroid)"));
-        rgDexLib.addView(uiHelper.makeRadioButton(BuildOptions.DEX_LIB_JF, "developer-krushna"));
+        rgDexLib.addView(makeBuildRadio(dialogContext, BuildOptions.DEX_LIB_INTERNAL, R.string.build_dex_lib_internal));
+        rgDexLib.addView(makeBuildRadio(dialogContext, BuildOptions.DEX_LIB_JF, R.string.build_dex_lib_developer));
         UIHelper.selectRadioByValue(rgDexLib, bo.dexLib != null ? bo.dexLib : BuildOptions.DEX_LIB_INTERNAL);
 
         cbVrd.setChecked(bo.validateResDir);
@@ -2784,7 +2789,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.build_options))
                 .setView(content)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -2823,7 +2828,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                 pm.dismiss();
                                 final String builtName = bo.outputFile.getName();
                                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
-                                    Extensions.showMessage(MainActivity.this, getString(R.string.saved) + ": " + builtName);
+                                    MpFeedback.show(MainActivity.this,
+                                            getString(R.string.saved) + ": " + builtName, null);
                                     reloadCurrentFolder();
                                 });
                             } catch (Exception e) {
@@ -2842,8 +2848,17 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         doBuild.run();
                     }); else doBuild.run();
                 })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .show();
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss()));
+    }
+
+    private static MaterialRadioButton makeBuildRadio(Context context, String value, int labelRes) {
+        MaterialRadioButton radio = new MaterialRadioButton(context);
+        radio.setText(labelRes);
+        radio.setId(View.generateViewId());
+        radio.setTag(value);
+        radio.setMinimumHeight((int) (48 * context.getResources().getDisplayMetrics().density + 0.5f));
+        AppFont.applyTo(radio);
+        return radio;
     }
 
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {

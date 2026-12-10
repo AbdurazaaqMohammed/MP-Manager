@@ -459,6 +459,12 @@
     <string name="file_modified">File modified</string>
     <string name="create">Create</string>
     <string name="build_options">Build Options</string>
+    <string name="build_extract_default">Default</string>
+    <string name="build_extract_none">None</string>
+    <string name="build_false">False</string>
+    <string name="build_true">True</string>
+    <string name="build_dex_lib_internal">Internal (REAndroid)</string>
+    <string name="build_dex_lib_developer">developer-krushna</string>
     <string name="root_mode_is_disabled">Root mode is disabled</string>
     <string name="reboot">Reboot</string>
     <string name="reboot_recovery">Reboot Recovery</string>
