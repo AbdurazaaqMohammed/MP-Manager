@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -50,6 +51,18 @@ public final class FileHttpServer implements Closeable {
     private static final int SOCKET_TIMEOUT_MS = 15_000;
     private static final int COPY_BUFFER_BYTES = 64 * 1024;
     private static final int WORKER_THREADS = 6;
+    /** Largest single PUT body; the browser UI is not expected to exceed this. */
+    static final long MAX_WRITE_BYTES = 2L * 1024 * 1024 * 1024;
+    /** Keep this much headroom on the volume after an upload. */
+    static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
+    /** Methods accepted by the dispatcher; anything else gets a 405. */
+    private static final Map<String, Boolean> ALLOWED_METHODS = Map.of(
+            "GET", Boolean.TRUE,
+            "HEAD", Boolean.TRUE,
+            "PUT", Boolean.TRUE,
+            "DELETE", Boolean.TRUE,
+            "MKCOL", Boolean.TRUE);
+    private static final String ALLOW_HEADER = "GET, HEAD, PUT, DELETE, MKCOL";
 
     private static final String CONTENT_TYPE_HTML = "text/html; charset=utf-8";
     private static final String CONTENT_TYPE_TEXT = "text/plain; charset=utf-8";
@@ -166,8 +179,9 @@ public final class FileHttpServer implements Closeable {
                 writeText(connection, null, 400, "Bad request");
                 return;
             }
-            if (!"GET".equals(request.method) && !"HEAD".equals(request.method)) {
-                writeText(connection, request, 405, "Method not allowed", "Allow", "GET, HEAD");
+            if (!ALLOWED_METHODS.containsKey(request.method)) {
+                writeText(connection, request, 405, "Method not allowed",
+                        "Allow", ALLOW_HEADER);
                 return;
             }
             try {
@@ -202,6 +216,18 @@ public final class FileHttpServer implements Closeable {
             return;
         }
 
+        if ("PUT".equals(request.method)) {
+            servePut(socket, request, query.get("p"));
+            return;
+        }
+        if ("DELETE".equals(request.method)) {
+            serveDelete(socket, request, query.get("p"));
+            return;
+        }
+        if ("MKCOL".equals(request.method)) {
+            serveMkcol(socket, request, query.get("p"));
+            return;
+        }
         if ("/".equals(route) || "/b".equals(route)) {
             serveListing(socket, request, query.get("p"));
         } else if ("/f".equals(route)) {
@@ -209,6 +235,144 @@ public final class FileHttpServer implements Closeable {
         } else {
             writeText(socket, request, 404, "Not found");
         }
+    }
+
+    /**
+     * PUT /f?p=path writes the request body to the file, replacing it when
+     * present. The body is streamed to a sibling temp file and moved into
+     * place only after the byte count matches the declared length.
+     */
+    private void servePut(Socket socket, Request request, String relative)
+            throws IOException {
+        if (!"/f".equals(request.path)) {
+            writeText(socket, request, 405, "PUT targets /f?p=path only",
+                    "Allow", "GET, HEAD, PUT, DELETE, MKCOL");
+            return;
+        }
+        if (request.headers.containsKey("transfer-encoding")) {
+            writeText(socket, request, 411, "Send Content-Length with the body");
+            return;
+        }
+        String lengthHeader = request.headers.get("content-length");
+        long length;
+        try {
+            length = Long.parseLong(lengthHeader == null ? "" : lengthHeader);
+        } catch (NumberFormatException e) {
+            writeText(socket, request, 411, "Send Content-Length with the body");
+            return;
+        }
+        if (length < 0) {
+            writeText(socket, request, 400, "Bad Content-Length");
+            return;
+        }
+        if (length > MAX_WRITE_BYTES) {
+            writeText(socket, request, 413,
+                    "Body larger than " + formatSize(MAX_WRITE_BYTES));
+            return;
+        }
+        File target = resolve(relative);
+        if (target.equals(root)) {
+            writeText(socket, request, 400, "Cannot replace the shared root");
+            return;
+        }
+        File parent = target.getParentFile();
+        if (parent == null || !parent.isDirectory()) {
+            writeText(socket, request, 409, "Parent folder does not exist");
+            return;
+        }
+        if (target.isDirectory()) {
+            writeText(socket, request, 409, "A folder exists at this path");
+            return;
+        }
+        if (parent.getUsableSpace() < length + FREE_SPACE_MARGIN) {
+            writeText(socket, request, 507, "Not enough free space");
+            return;
+        }
+        boolean existed = target.isFile();
+        File temp = File.createTempFile(".upload-", ".tmp", parent);
+        boolean moved = false;
+        try {
+            try (OutputStream out = new java.io.BufferedOutputStream(
+                    new FileOutputStream(temp), COPY_BUFFER_BYTES)) {
+                copyRequired(request.bodyStream(socket), out, length);
+            }
+            if (temp.length() != length) {
+                writeText(socket, request, 400, "Body shorter than Content-Length");
+                return;
+            }
+            java.nio.file.Files.move(temp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            moved = true;
+        } finally {
+            if (!moved) temp.delete();
+        }
+        writeHead(socket, existed ? 204 : 201, CONTENT_TYPE_TEXT, 0, false);
+        socket.getOutputStream().flush();
+    }
+
+    /** DELETE removes a file or an empty directory; the root is refused. */
+    private void serveDelete(Socket socket, Request request, String relative)
+            throws IOException {
+        if (!"/f".equals(request.path) && !"/b".equals(request.path)) {
+            writeText(socket, request, 404, "Not found");
+            return;
+        }
+        File target = resolve(relative);
+        if (target.equals(root)) {
+            writeText(socket, request, 400, "Cannot delete the shared root");
+            return;
+        }
+        if (target.isDirectory()) {
+            String[] children = target.list();
+            if (children != null && children.length > 0) {
+                writeText(socket, request, 409, "Folder is not empty");
+                return;
+            }
+            if (!target.delete()) {
+                writeText(socket, request, 409, "Could not delete folder");
+                return;
+            }
+        } else if (target.isFile()) {
+            if (!target.delete()) {
+                writeText(socket, request, 409, "Could not delete file");
+                return;
+            }
+        } else {
+            writeText(socket, request, 404, "Not found");
+            return;
+        }
+        writeHead(socket, 204, CONTENT_TYPE_TEXT, 0, false);
+        socket.getOutputStream().flush();
+    }
+
+    /** MKCOL creates one directory; the parent must already exist. */
+    private void serveMkcol(Socket socket, Request request, String relative)
+            throws IOException {
+        if (!"/b".equals(request.path)) {
+            writeText(socket, request, 405, "MKCOL targets /b?p=path only",
+                    "Allow", "GET, HEAD, PUT, DELETE, MKCOL");
+            return;
+        }
+        File target = resolve(relative);
+        if (target.equals(root)) {
+            writeText(socket, request, 405, "The shared root already exists");
+            return;
+        }
+        if (target.exists()) {
+            writeText(socket, request, 405, "Path already exists");
+            return;
+        }
+        File parent = target.getParentFile();
+        if (parent == null || !parent.isDirectory()) {
+            writeText(socket, request, 409, "Parent folder does not exist");
+            return;
+        }
+        if (!target.mkdir()) {
+            writeText(socket, request, 409, "Could not create folder");
+            return;
+        }
+        writeHead(socket, 201, CONTENT_TYPE_TEXT, 0, false);
+        socket.getOutputStream().flush();
     }
 
     private void serveListing(Socket socket, Request request, String relative) throws IOException {
@@ -435,13 +599,19 @@ public final class FileHttpServer implements Closeable {
     private static String reason(int status) {
         return switch (status) {
             case 200 -> "OK";
+            case 201 -> "Created";
+            case 204 -> "No Content";
             case 206 -> "Partial Content";
             case 400 -> "Bad Request";
             case 401 -> "Unauthorized";
             case 404 -> "Not Found";
             case 405 -> "Method Not Allowed";
+            case 409 -> "Conflict";
+            case 411 -> "Length Required";
+            case 413 -> "Payload Too Large";
             case 416 -> "Range Not Satisfiable";
             case 431 -> "Request Header Fields Too Large";
+            case 507 -> "Insufficient Storage";
             default -> "Error";
         };
     }
@@ -633,6 +803,19 @@ public final class FileHttpServer implements Closeable {
         }
     }
 
+    private static void copyRequired(InputStream input, OutputStream output, long bytes)
+            throws IOException {
+        byte[] buffer = new byte[COPY_BUFFER_BYTES];
+        long remaining = bytes;
+        while (remaining > 0) {
+            int requested = (int) Math.min(buffer.length, remaining);
+            int read = input.read(buffer, 0, requested);
+            if (read == -1) throw new IOException("Body ended before Content-Length");
+            output.write(buffer, 0, read);
+            remaining -= read;
+        }
+    }
+
     private static void closeQuietly(Socket socket) {
         try {
             socket.close();
@@ -646,6 +829,14 @@ public final class FileHttpServer implements Closeable {
         String path;
         String query;
         Map<String, String> headers;
+
+        /**
+         * Raw connection stream positioned at the first body byte. The head
+         * reader stops at the blank line, so the caller owns the body.
+         */
+        InputStream bodyStream(Socket socket) throws IOException {
+            return socket.getInputStream();
+        }
     }
 
     private static final class RequestException extends Exception {
