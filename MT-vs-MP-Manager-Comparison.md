@@ -7,7 +7,8 @@ and direct UI inspection on the emulator.
 
 MP Manager: source at `repo/`, branch `main` @ `13d8fa16` plus the open PRs
 #189 (HTTP read-only), #191 (log-injection exits), #192 (docs), #193 (bytecode
-listing), #194 (field logging) and #195 (Jasm method editing). Status in this
+listing), #194 (field logging), #195 (Jasm method editing) and #196 (HTTP
+writes). Status in this
 document is based on **actual source files and UI runs**, not README claims.
 `agent.md` is authoritative for current priority order and per-feature plans; this
 file keeps the long-form inventory and historical roadmap.
@@ -135,7 +136,7 @@ and entry points.
 | Network discovery | ✓ | **Done** | `NetworkDiscovery`, NetBIOS names. |
 | SSH jump host / bastion for SFTP | ✓ | **Missing** | No ProxyJump/bastion chaining in `SftpClient` or profiles. |
 | Quick SSH terminal | ✓ | **Missing** | No SSH shell channel; only local `CommandShellActivity` and Termux handoff. |
-| HTTP remote file management from a browser | ✓ | **Partial** | Read-only server in PR #189 (PIN gate, ranges, foreground service); upload/delete/mkdir/rename is P0.3. MCP remains JSON-RPC tooling. |
+| HTTP remote file management from a browser | ✓ | **Partial** | Read-only server #189 plus PUT/DELETE/MKCOL write routes #196 (both open). Browser write UI, session cookie and rename remain. MCP remains JSON-RPC tooling. |
 | Quick LAN file/text transfer between devices | ✓ | **Missing** | No peer-to-peer send/receive flow; network discovery is for SMB/WebDAV profiles. |
 | AWS S3 / S3-compatible object storage (R2) | ✓ | **Missing** | `NetworkProfile` supports only webdav/smb/sftp (+ FTP controller). |
 | MCP server, plugins | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -188,7 +189,7 @@ shipped since it was written. Current order:
 
 - **P0.1** Field read/write logging — done on `feat/log-injection-fields-io` (PR #194).
 - **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
-- **P0.3** HTTP file manager write slice — read-only server is PR #189; write slice next.
+- **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
 - **P1.1** Hardening slice 2 (string encryption, then anti-tamper).
 - **P1.2** Signing certificate/key export + import.
 - **P1.3** Python/Lua formatters via ANTLR grammars.
@@ -357,7 +358,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
 | 7 | APK resource shrinking | Done | None |
 | 8 | Nine-patch editor | Done | None (padding colors read-only) |
-| 9 | HTTP remote management | Partial | Read-only server in PR #189; write slice is P0.3. |
+| 9 | HTTP remote management | Partial | Server #189 (read) and #196 (write routes) open; browser write UI still missing. |
 | 10 | Quick LAN transfer | Missing | Phase 3.10 |
 | 11 | Terminal extension pack | Missing | Phase 3.14 |
 | 12 | Common passwords manager | Done | None (biometric gate pending) |

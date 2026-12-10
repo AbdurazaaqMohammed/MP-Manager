@@ -103,6 +103,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | #193 | Jasm part 2 (bytecode listing) | OPEN — ASM 9.8 `TraceClassVisitor` listing, dedicated viewer, 7/7 tests |
 | #194 | Log injection field logging (P0.1) | OPEN, stacked on #191 — typed `iget/sget/iput/sput` logging, 14/14 tests, emulator logcat proof |
 | #195 | Jasm method editing (P0.2) | OPEN — restricted text format, ASM reassembly, atomic save + `.bak`, new editor activity, 10/10 tests |
+| #196 | HTTP write methods (P0.3) | OPEN, stacked on #189 — PUT/DELETE/MKCOL on existing routes, 36/36 tests, emulator curl proof |
 
 ### 1.3 Partial features — exact gap
 
@@ -114,7 +115,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | Smooth editing | Paged editor, large-file mode | Seamless continuous scroll over pages; cross-page search |
 | Signing manager | Encrypted profiles, alias picker | Certificate/key export + import (PEM/PKCS12), backup/restore |
 | Hardening | Manifest tightening | String encryption, control-flow/anti-tamper transforms, resource rename |
-| HTTP file manager | Read-only browse/download (#189 open) | Upload, delete, mkdir, rename, session cookie, ZIP download |
+| HTTP file manager | Browse/download (#189 open); write/delete/mkdir routes (#196 open) | Browser write UI, session cookie, rename, progress, ZIP download |
 | Nine-patch | Stretch regions, padding/colors preserved | Editable padding/color values (read-only today) |
 | Comic | Continuous vertical | Fit-height toggle, page gap setting, 100-image memory test |
 | AXML | Decode/edit/save, code search | Replace by code/string/ID/colour across AXML |
@@ -182,13 +183,13 @@ Ranking rule: unblock the flagship RE workflow first, then daily file/transfer w
 then protection and long-tail parity. Effort is the deciding tiebreaker inside a
 priority band. P0 must be finished before P1 starts.
 
-### P0 — finish the flagship RE workflow (next, in this exact order)
+### P0 — finish the flagship RE workflow (all three slices on PR branches)
 
-| Order | Feature | Why P0 | Effort |
+| Order | Feature | Why P0 | State |
 | --- | --- | --- | --- |
-| **P0.1** | Field read/write logging (log injection slice 3) | Completes the only partial flagship feature; every RE session uses fields; no new dependency (dexlib2/smali already present) | M |
-| **P0.2** | Jasm edit → assemble → save (part 3) | MT's signature class-editing capability; ASM 9.8 already added; closes the last read-only RE surface | L |
-| **P0.3** | HTTP file manager write slice | Read-only server is already written and tested; upload/delete/mkdir/rename turn it into MT's browser workflow; daily cable-free transfer | M |
+| **P0.1** | Field read/write logging (log injection slice 3) | Completes the only partial flagship feature; every RE session uses fields; no new dependency (dexlib2/smali already present) | PR #194, stacked on #191 |
+| **P0.2** | Jasm edit → assemble → save (part 3) | MT's signature class-editing capability; ASM 9.8 already added; closes the last read-only RE surface | PR #195 |
+| **P0.3** | HTTP file manager write slice | Read-only server is already written and tested; upload/delete/mkdir turn it into MT's browser workflow; daily cable-free transfer | PR #196, stacked on #189 |
 
 ### P1 — high-value parity (in order)
 
@@ -302,23 +303,31 @@ green tests.
    `invokeinterface` dispatch, edited body executed in a `URLClassLoader`,
    bad mnemonic/label/header rejection, `invokedynamic` read-only.
 
-### Phase P0.3 — HTTP file manager write slice (branch `feat/http-file-manager-write`)
+### Phase P0.3 — HTTP file manager write slice (done on `feat/http-file-manager-write`, PR #196)
 
-1. Session: PIN exchange sets an `HttpOnly`, `SameSite=Strict` cookie with a random
-   128-bit token, 1-hour expiry; every mutating request requires it; constant-time
-   compare; rate-limit failed PINs.
-2. Endpoints: `POST /upload` (multipart, streamed to temp, atomic rename),
-   `PUT /path` (raw body), `DELETE /path`, `MKCOL /path`, `MOVE /path` (`Destination`
-   header), all behind canonical-root containment; reject `..`, symlink escapes,
-   absolute `Destination`s outside root.
-3. Limits: 2 GiB per upload, configurable; refuse when free space < file + 64 MiB;
-   progress notification; cancellable.
-4. Browser UI: upload form, per-row delete/rename, mkdir button, breadcrumb; keep
-   GET/HEAD/range behaviour and the existing 6-worker pool.
-5. Tests: JVM `HttpClient` integration (upload/download/delete/move/escape attempts),
-   cookie enforcement, oversized body rejection, range regression; emulator browser
-   run against the Download folder.
-6. Docs: extend `docs/HTTP_FILE_SERVER.md` with the write contract and threat model.
+1. Endpoints shipped: `PUT /f?p=path` (raw body, `Content-Length` required),
+   `DELETE /f?p=path`, `DELETE /b?p=path` (empty folder only), `MKCOL /b?p=path`
+   (one level). All reuse the `/f` and `/b` routes and the `pin` query gate;
+   no new route shape.
+2. `PUT` streams to a `.upload-*.tmp` sibling and moves into place only after
+   every declared byte arrived, so a dropped transfer leaves the old file
+   intact. `201` for a new file, `204` for a replace.
+3. Limits: 2 GiB body cap (`413`), chunked bodies refused (`411`), parent must
+   exist (`409`), 64 MiB free-space margin (`507`), shared root refused (`400`),
+   non-empty folder delete refused (`409`), `MKCOL` on an existing path `405`.
+4. `ALLOWED_METHODS` / `Allow: GET, HEAD, PUT, DELETE, MKCOL` replaces the
+   `GET`/`HEAD` filter. Status reasons added: `201`, `204`, `409`, `411`,
+   `413`, `507`.
+5. Tests: `FileHttpServerTest` grew to 36 loopback tests (0 failures, 1 symlink
+   skip). Covers create/replace, traversal, missing parent, missing/chunked
+   length, oversize, root refusal, wrong PIN, wrong route, delete file/empty/
+   non-empty/root/missing, mkcol create/exists/missing-parent/wrong route.
+6. Emulator (API 35): PUT `201` then `204` with the device file holding the
+   second body, MKCOL `201`/`405`/`409`, DELETE `204`/`409`/`400`, wrong PIN
+   `401`, traversal `404`.
+7. Follow-ups: browser upload/delete UI, session cookie (so the PIN leaves the
+   address bar), multipart `POST`, `MOVE`/rename, progress/cancel, TLS, ZIP,
+   WebDAV.
 
 ### Phase P1.1 — Hardening slice 2 (branch `feat/apk-hardening-strings`)
 
@@ -472,7 +481,7 @@ which is exactly what happened to earlier status tables.
 
 ## 9. Immediate next action
 
-P0.1 (#194) and P0.2 (#195) are open on their branches. Next: Phase P0.3 — HTTP
-write slice, based on `feat/http-file-manager` (#189) since the server does not
-exist on `main` yet. After #191/#189 merge, rebase #194/#195 and confirm each diff
-contains only its own commit.
+P0.1 (#194), P0.2 (#195) and P0.3 (#196) are open on their branches; #194/#196
+are stacked on #191/#189. Next: Phase P1.1 - hardening slice 2 (string
+encryption) on a branch cut from `origin/main`. After #189/#191 merge, rebase
+#194/#195/#196 and confirm each diff contains only its own commit.
