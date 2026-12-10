@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -53,7 +54,6 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.Toast;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -1097,44 +1097,49 @@ public class FileOpener {
         PackageManager pm = context.getPackageManager();
         List<ResolveInfo> apps = new ArrayList<>();
 
-        LinearLayout wrapper = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout wrapper = new LinearLayout(dialogContext);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        android.widget.ProgressBar loadingBar = new android.widget.ProgressBar(context);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        android.widget.ProgressBar loadingBar = new android.widget.ProgressBar(dialogContext);
+        int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
         loadingBar.setPadding(0, pad, 0, pad);
         wrapper.addView(loadingBar);
 
-        RecyclerView list = new RecyclerView(context);
-        list.setLayoutManager(new LinearLayoutManager(context));
+        RecyclerView list = new RecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
         list.setVisibility(View.GONE);
         wrapper.addView(list);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(context.rss.getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
                 .setView(wrapper)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
+                .setNegativeButton(android.R.string.cancel, null));
         RecyclerView.Adapter<RecyclerView.ViewHolder> adapter = new RecyclerView.Adapter<>() {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(context);
+                LinearLayout row = new LinearLayout(dialogContext);
                 row.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int rowPad = (int) (12 * context.getResources().getDisplayMetrics().density + 0.5f);
+                int rowPad = (int) (12 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
                 row.setPadding(rowPad, rowPad, rowPad, rowPad);
-                ImageView icon = new ImageView(context);
-                int s = (int) (40 * context.getResources().getDisplayMetrics().density + 0.5f);
+                row.setMinimumHeight((int) (48 * dialogContext.getResources().getDisplayMetrics().density + 0.5f));
+                ImageView icon = new ImageView(dialogContext);
+                int s = (int) (40 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
                 icon.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-                LinearLayout texts = new LinearLayout(context);
+                LinearLayout texts = new LinearLayout(dialogContext);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 tp.leftMargin = rowPad;
-                TextView name = new TextView(context);
+                TextView name = new TextView(dialogContext);
                 name.setTextSize(15);
-                TextView sub = new TextView(context);
+                AppFont.applyTo(name);
+                TextView sub = new TextView(dialogContext);
                 sub.setTextSize(12);
+                AppFont.applyTo(sub);
                 texts.addView(name);
                 texts.addView(sub);
                 row.addView(icon);
@@ -1177,6 +1182,7 @@ public class FileOpener {
                 boolean isDef = currentDef != null && currentDef.equals(
                         new ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString());
                 sub.setText(isDef ? context.getString(R.string.default_app, label) : info.activityInfo.packageName);
+                row.setContentDescription(label + ". " + sub.getText());
                 row.setOnClickListener(v -> {
                     dialog.dismiss();
                     try {
@@ -1186,25 +1192,21 @@ public class FileOpener {
                     }
                 });
                 row.setOnLongClickListener(v -> {
-                    PopupMenu popup = new PopupMenu(context, row);
                     String flat = new ComponentName(
                             info.activityInfo.packageName, info.activityInfo.name).flattenToString();
-                    if (isDef) {
-                        popup.getMenu().add(context.getString(R.string.clear_default));
-                    } else {
-                        popup.getMenu().add(context.getString(R.string.set_as_default));
-                    }
-                    popup.setOnMenuItemClickListener(item -> {
-                        if (isDef) prefs.edit().remove(defaultAppKey(chosenMime)).apply();
-                        // An external default only takes effect when it is not
-                        // shadowed by the built-in extension override (which
-                        // is checked first on every click), so clear it.
-                        else prefs.edit().putString(defaultAppKey(chosenMime), flat)
-                                .remove(builtinDefaultKey(fileName)).apply();
-                        notifyDataSetChanged();
-                        return true;
-                    });
-                    popup.show();
+                    PopupMenus.show(row,
+                            menu -> menu.add(context.getString(
+                                    isDef ? R.string.clear_default : R.string.set_as_default)),
+                            item -> {
+                                if (isDef) prefs.edit().remove(defaultAppKey(chosenMime)).apply();
+                                // An external default only takes effect when it is not
+                                // shadowed by the built-in extension override (which
+                                // is checked first on every click), so clear it.
+                                else prefs.edit().putString(defaultAppKey(chosenMime), flat)
+                                        .remove(builtinDefaultKey(fileName)).apply();
+                                notifyDataSetChanged();
+                                return true;
+                            });
                     return true;
                 });
             }
@@ -1215,7 +1217,6 @@ public class FileOpener {
             }
         };
         list.setAdapter(adapter);
-        dialogUtil.styleAlertDialog(dialog);
 
         AppExecutors.io().execute(() -> {
             List<ResolveInfo> queried = pm.queryIntentActivities(
@@ -1234,7 +1235,7 @@ public class FileOpener {
                 loadingBar.setVisibility(View.GONE);
                 if (sorted.isEmpty()) {
                     dialog.dismiss();
-                    Extensions.showMessage(context, R.string.no_apps_found);
+                    MpFeedback.show(context, context.getString(R.string.no_apps_found), null);
                     return;
                 }
                 list.setVisibility(View.VISIBLE);
