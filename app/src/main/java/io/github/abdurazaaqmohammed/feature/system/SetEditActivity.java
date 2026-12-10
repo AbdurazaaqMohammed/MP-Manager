@@ -15,31 +15,34 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -59,6 +62,12 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -146,12 +155,25 @@ public class SetEditActivity extends BaseActivity {
      * only gates the initial load so users read it before touching anything.
      */
     private void showOpeningWarning(SharedPreferences prefs) {
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_safety_warning, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_safety_warning);
         TextView tvMsg = view.findViewById(R.id.tvWarningMessage);
-        CheckBox cbDontShow = view.findViewById(R.id.cbDontShowAgain);
         tvMsg.setText(R.string.setedit_open_warning);
+        AppFont.applyTo(tvMsg);
 
-        new MaterialAlertDialogBuilder(this)
+        // Keep the shared warning layout and IDs, with the standard checkbox target.
+        View oldCheck = view.findViewById(R.id.cbDontShowAgain);
+        ViewGroup parent = (ViewGroup) oldCheck.getParent();
+        int checkIndex = parent.indexOfChild(oldCheck);
+        MaterialCheckBox cbDontShow = MpFields.checkBox(dialogContext,
+                getString(R.string.warning_dont_show_again), false, null);
+        cbDontShow.setId(R.id.cbDontShowAgain);
+        cbDontShow.setTextSize(14f);
+        parent.removeView(oldCheck);
+        parent.addView(cbDontShow, checkIndex, oldCheck.getLayoutParams());
+
+        showSettingDialog(builder
                 .setTitle(R.string.safety_warning_title)
                 .setView(view)
                 .setCancelable(false)
@@ -160,8 +182,7 @@ public class SetEditActivity extends BaseActivity {
                         prefs.edit().putBoolean(PREF_WARNED_SETEDIT, true).apply();
                     }
                     loadAllSettings();
-                })
-                .show();
+                }));
     }
 
     private void loadFavorites() {
@@ -517,84 +538,91 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void showEditDialog(SettingEntry entry) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
 
-        LinearLayout layout = new LinearLayout(this);
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (18 * getResources().getDisplayMetrics().density);
+        int pad = UiButtons.dp(dialogContext, 18);
         layout.setPadding(pad, pad, pad, pad / 2);
 
         // Header: Type Badge + Key
-        LinearLayout header = new LinearLayout(this);
+        LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setBaselineAligned(false);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(0, 0, 0, pad / 2);
 
-        TextView tvBadge = new TextView(this);
+        TextView tvBadge = new TextView(dialogContext);
         tvBadge.setText(entry.type.displayName);
         tvBadge.setTextSize(11);
         tvBadge.setTypeface(null, Typeface.BOLD);
-        tvBadge.setPadding((int)(8 * getResources().getDisplayMetrics().density), (int)(3 * getResources().getDisplayMetrics().density),
-                (int)(8 * getResources().getDisplayMetrics().density), (int)(3 * getResources().getDisplayMetrics().density));
-        SettingAdapter.setBadgeStyle(tvBadge, entry.type);
+        AppFont.applyTo(tvBadge);
+        tvBadge.setPadding(UiButtons.dp(dialogContext, 8), UiButtons.dp(dialogContext, 3),
+                UiButtons.dp(dialogContext, 8), UiButtons.dp(dialogContext, 3));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setCornerRadius(UiButtons.dp(dialogContext, 6));
+        badgeBg.setColor(MaterialColors.getColor(tvBadge, com.google.android.material.R.attr.colorSecondaryContainer));
+        tvBadge.setBackground(badgeBg);
+        tvBadge.setTextColor(MaterialColors.getColor(tvBadge, com.google.android.material.R.attr.colorOnSecondaryContainer));
         header.addView(tvBadge);
 
-        TextView tvKey = new TextView(this);
+        TextView tvKey = new TextView(dialogContext);
         tvKey.setText(" " + entry.key);
         tvKey.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tvKey.setTextSize(14f);
-        tvKey.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
+        tvKey.setTextColor(MaterialColors.getColor(tvKey, com.google.android.material.R.attr.colorOnSurface));
         tvKey.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tvKey.setPadding((int)(8 * getResources().getDisplayMetrics().density), 0, 0, 0);
+        tvKey.setPaddingRelative(UiButtons.dp(dialogContext, 8), 0, 0, 0);
         header.addView(tvKey);
 
         layout.addView(header);
 
-        // Quick action pills: Copy Key, Copy Value
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(0, 0, 0, (int)(12 * getResources().getDisplayMetrics().density));
+        ResponsiveButtonBar actions = UiButtons.createResponsiveBar(dialogContext, false);
+        actions.setFillRowWidth(false);
+        actions.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 12));
 
-        int primaryColor = MaterialColors.getColor(this, android.R.attr.colorPrimary, 0xFF64B5F6);
-
-        TextView btnCopyKey = createActionPill("📋 " + (isAr() ? "نسخ المفتاح" : "Copy Key"), primaryColor, () -> {
+        MaterialButton btnCopyKey = UiButtons.create(dialogContext,
+                "📋 " + (isAr() ? "نسخ المفتاح" : "Copy Key"), UiButtons.Variant.TONAL);
+        AppFont.applyTo(btnCopyKey);
+        btnCopyKey.setOnClickListener(v -> {
             copyToClipboard(entry.key);
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         });
-        TextView btnCopyVal = createActionPill("📋 " + (isAr() ? "نسخ القيمة" : "Copy Value"), primaryColor, () -> {
+        MaterialButton btnCopyVal = UiButtons.create(dialogContext,
+                "📋 " + (isAr() ? "نسخ القيمة" : "Copy Value"), UiButtons.Variant.TONAL);
+        AppFont.applyTo(btnCopyVal);
+        btnCopyVal.setOnClickListener(v -> {
             copyToClipboard(entry.value);
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         });
 
         actions.addView(btnCopyKey);
-        View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams((int)(8 * getResources().getDisplayMetrics().density), 1));
-        actions.addView(spacer);
         actions.addView(btnCopyVal);
         layout.addView(actions);
 
-        // Value Input Field
-        EditText etValue = new EditText(this);
+        TextInputLayout valueField = MpFields.outlinedText(dialogContext,
+                isAr() ? "أدخل القيمة…" : "Enter value…", null, true);
+        EditText etValue = valueField.getEditText();
         etValue.setText(entry.value);
         etValue.setTypeface(Typeface.MONOSPACE);
         etValue.setTextSize(13f);
-        etValue.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
-        etValue.setHint(isAr() ? "أدخل القيمة…" : "Enter value…");
-        etValue.setHintTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
-
-        GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setCornerRadius(10 * getResources().getDisplayMetrics().density);
-        inputBg.setColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHighest, 0xFF222734));
-        inputBg.setStroke((int)(1 * getResources().getDisplayMetrics().density),
-                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, 0x44888888));
-        etValue.setBackground(inputBg);
-        int inputPad = (int)(12 * getResources().getDisplayMetrics().density);
-        etValue.setPadding(inputPad, inputPad, inputPad, inputPad);
         etValue.setMaxLines(6);
+        etValue.setOnTouchListener((v, event) -> {
+            // Let overflowing values scroll inside the six-line editor.
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.getParent().requestDisallowInterceptTouchEvent(
+                        v.canScrollVertically(-1) || v.canScrollVertically(1));
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
 
-        layout.addView(etValue);
+        layout.addView(valueField);
 
-        builder.setView(layout);
+        builder.setView(scrollDialogBody(layout));
         builder.setTitle(isAr() ? "تعديل الإعداد" : "Edit Setting");
 
         // Save
@@ -606,38 +634,16 @@ public class SetEditActivity extends BaseActivity {
         // Delete (for non-prop)
         if (entry.type != SettingType.PROP) {
             builder.setNeutralButton(R.string.delete, (d, w) -> {
-                new MaterialAlertDialogBuilder(this)
+                showSettingDialog(BaseDialog.builder(this)
                         .setTitle(R.string.delete)
                         .setMessage(isAr() ? ("هل أنت متأكد من حذف الإعداد " + entry.key + "؟") : ("Delete setting " + entry.key + "?"))
                         .setPositiveButton(R.string.yes, (d2, w2) -> deleteSetting(entry))
-                        .setNegativeButton(android.R.string.no, null)
-                        .show();
+                        .setNegativeButton(android.R.string.no, null));
             });
         }
 
         builder.setNegativeButton(R.string.cancel, null);
-        builder.show();
-    }
-
-    private TextView createActionPill(String label, int color, Runnable onClick) {
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextSize(11f);
-        tv.setTextColor(color);
-        tv.setTypeface(null, Typeface.BOLD);
-
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(14 * getResources().getDisplayMetrics().density);
-        gd.setColor(0x1F64B5F6);
-        gd.setStroke((int)(1 * getResources().getDisplayMetrics().density), color & 0x66FFFFFF);
-        tv.setBackground(gd);
-
-        int hPad = (int)(10 * getResources().getDisplayMetrics().density);
-        int vPad = (int)(5 * getResources().getDisplayMetrics().density);
-        tv.setPadding(hPad, vPad, hPad, vPad);
-
-        tv.setOnClickListener(v -> onClick.run());
-        return tv;
+        showSettingDialog(builder);
     }
 
     private boolean isAr() {
@@ -645,56 +651,43 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void showAddDialog() {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
         builder.setTitle(R.string.add_setting);
 
-        LinearLayout layout = new LinearLayout(this);
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (18 * getResources().getDisplayMetrics().density);
+        int pad = UiButtons.dp(dialogContext, 18);
         layout.setPadding(pad, pad, pad, pad / 2);
 
-        // Spinner: Type
-        TextView tvType = new TextView(this);
-        tvType.setText(isAr() ? "نوع الإعداد:" : "Setting Type:");
-        tvType.setTextSize(12f);
-        tvType.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
-        layout.addView(tvType);
-
-        Spinner spType = new Spinner(this);
         String[] types = new String[]{"Global", "Secure", "System", "Prop (setprop)"};
-        ArrayAdapter<String> spAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, types);
-        spType.setAdapter(spAdapter);
-        layout.addView(spType);
+        final int[] selectedType = {0};
+        TextInputLayout typeField = MpFields.exposedSelect(dialogContext,
+                isAr() ? "نوع الإعداد:" : "Setting Type:", types, selectedType[0],
+                position -> selectedType[0] = position);
+        layout.addView(typeField);
 
-        // Key
-        TextView tvKey = new TextView(this);
-        tvKey.setText(isAr() ? "المفتاح (Key):" : "Key:");
-        tvKey.setTextSize(12f);
-        tvKey.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
-        tvKey.setPadding(0, (int)(8 * getResources().getDisplayMetrics().density), 0, 0);
-        layout.addView(tvKey);
-
-        EditText etKey = new EditText(this);
-        etKey.setHint(isAr() ? "اسم الإعداد" : "Setting name");
+        TextInputLayout keyField = MpFields.outlinedText(dialogContext,
+                isAr() ? "المفتاح (Key):" : "Key:", isAr() ? "اسم الإعداد" : "Setting name", false);
+        EditText etKey = keyField.getEditText();
         etKey.setTypeface(Typeface.MONOSPACE);
         etKey.setTextSize(13f);
-        layout.addView(etKey);
+        LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        keyParams.topMargin = UiButtons.dp(dialogContext, 8);
+        layout.addView(keyField, keyParams);
 
-        // Value
-        TextView tvVal = new TextView(this);
-        tvVal.setText(isAr() ? "القيمة (Value):" : "Value:");
-        tvVal.setTextSize(12f);
-        tvVal.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
-        tvVal.setPadding(0, (int)(8 * getResources().getDisplayMetrics().density), 0, 0);
-        layout.addView(tvVal);
-
-        EditText etVal = new EditText(this);
-        etVal.setHint(isAr() ? "أدخل القيمة…" : "Enter value…");
+        TextInputLayout valueField = MpFields.outlinedText(dialogContext,
+                isAr() ? "القيمة (Value):" : "Value:", isAr() ? "أدخل القيمة…" : "Enter value…", true);
+        EditText etVal = valueField.getEditText();
         etVal.setTypeface(Typeface.MONOSPACE);
         etVal.setTextSize(13f);
-        layout.addView(etVal);
+        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        valueParams.topMargin = UiButtons.dp(dialogContext, 8);
+        layout.addView(valueField, valueParams);
 
-        builder.setView(layout);
+        builder.setView(scrollDialogBody(layout));
         builder.setPositiveButton(R.string.save, (d, w) -> {
             String key = etKey.getText().toString().trim();
             String val = etVal.getText().toString();
@@ -702,7 +695,7 @@ public class SetEditActivity extends BaseActivity {
                 Toast.makeText(this, isAr() ? "المفتاح لا يمكن أن يكون فارغاً" : "Key cannot be empty", Toast.LENGTH_SHORT).show();
                 return;
             }
-            int pos = spType.getSelectedItemPosition();
+            int pos = selectedType[0];
             SettingType type;
             if (pos == 0) type = SettingType.GLOBAL;
             else if (pos == 1) type = SettingType.SECURE;
@@ -713,7 +706,7 @@ public class SetEditActivity extends BaseActivity {
             confirmAndSave(newEntry, val);
         });
         builder.setNegativeButton(R.string.cancel, null);
-        builder.show();
+        showSettingDialog(builder);
     }
 
     /**
@@ -722,12 +715,29 @@ public class SetEditActivity extends BaseActivity {
      */
     private void confirmAndSave(SettingEntry entry, String newValue) {
         String typeLabel = entry.type == SettingType.PROP ? "Prop (setprop)" : entry.type.displayName;
-        new MaterialAlertDialogBuilder(this)
+        showSettingDialog(BaseDialog.builder(this)
                 .setTitle(R.string.setedit_write_confirm_title)
                 .setMessage(getString(R.string.setedit_write_confirm_msg, typeLabel, entry.key, newValue))
                 .setPositiveButton(R.string.yes, (d, w) -> saveSetting(entry, newValue))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private ScrollView scrollDialogBody(LinearLayout body) {
+        ScrollView scroll = new ScrollView(body.getContext());
+        scroll.setFillViewport(true);
+        scroll.addView(body, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    private void showSettingDialog(MaterialAlertDialogBuilder builder) {
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE,
+                AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            AppFont.applyTo(dialog.getButton(which));
+        }
     }
 
     private void saveSetting(SettingEntry entry, String newValue) {

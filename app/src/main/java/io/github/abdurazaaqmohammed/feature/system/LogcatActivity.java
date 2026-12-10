@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
@@ -26,7 +27,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -34,12 +34,14 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -59,8 +61,13 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
@@ -493,27 +500,31 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private void showSettingsDialog() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        LinearLayout box = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        box.setPadding(pad, dp(8), pad, 0);
-        CheckBox keepRunning = new CheckBox(this);
-        keepRunning.setText(R.string.logcat_keep_running);
-        keepRunning.setChecked(prefs.getBoolean(LogcatService.PREF_KEEP_RUNNING, true));
+        int pad = UiButtons.dp(dialogContext, 20);
+        box.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        MaterialCheckBox keepRunning = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.logcat_keep_running),
+                prefs.getBoolean(LogcatService.PREF_KEEP_RUNNING, true), null);
         box.addView(keepRunning);
-        CheckBox autoStart = new CheckBox(this);
-        autoStart.setText(R.string.logcat_auto_start);
-        autoStart.setChecked(prefs.getBoolean(LogcatService.PREF_AUTO_START, false));
+        MaterialCheckBox autoStart = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.logcat_auto_start),
+                prefs.getBoolean(LogcatService.PREF_AUTO_START, false), null);
         box.addView(autoStart);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.logcat_settings)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (d, w) -> prefs.edit()
                         .putBoolean(LogcatService.PREF_KEEP_RUNNING, keepRunning.isChecked())
                         .putBoolean(LogcatService.PREF_AUTO_START, autoStart.isChecked())
                         .apply())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     @Override
