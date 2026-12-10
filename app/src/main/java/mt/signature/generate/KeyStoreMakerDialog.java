@@ -191,13 +191,16 @@ public class KeyStoreMakerDialog extends DialogFragment {
 
         ChipGroup rsaGroup = new ChipGroup(requireContext());
         rsaGroup.setSingleSelection(true);
+        float chipMinHeight = 48 * requireContext().getResources().getDisplayMetrics().density;
         Chip rsa2048 = new Chip(requireContext());
         rsa2048.setText(R.string.keystore_rsa_2048);
         rsa2048.setCheckable(true);
+        rsa2048.setChipMinHeight(chipMinHeight);
         rsa2048.setOnClickListener(v -> keySize.setText("2048"));
         Chip rsa4096 = new Chip(requireContext());
         rsa4096.setText(R.string.keystore_rsa_4096);
         rsa4096.setCheckable(true);
+        rsa4096.setChipMinHeight(chipMinHeight);
         rsa4096.setOnClickListener(v -> keySize.setText("4096"));
         rsaGroup.addView(rsa2048);
         rsaGroup.addView(rsa4096);
