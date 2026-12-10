@@ -1663,13 +1663,12 @@ public class SigningMultiAliasInstrumentedTest {
     }
 
     /**
-     * Wrong-password OK gate (§8.145 residue, §8.146): with the multi-alias
-     * fixture path, alias {@code beta} and a wrong password, clicking OK
-     * must not sign — the invalid-password message shows and no
-     * {@code _signed} output appears. (Observed: unlike the neutral button,
-     * the positive button has no keep-open override, so the dialog dismisses
-     * on the failed validation.) Reopening with the correct password then
-     * signs successfully (verified output).
+     * Wrong-password OK gate (§8.145 residue, §8.146; keep-open fix
+     * §8.148): with the multi-alias fixture path, alias {@code beta} and a
+     * wrong password, clicking OK must not sign — the invalid-password
+     * message shows, no {@code _signed} output appears, and the dialog
+     * stays open (§8.148 keep-open override). Correcting the password in
+     * the same dialog then signs successfully (verified output).
      */
     @Test public void wrongPasswordOkGateBlocksSigningUntilCorrected()
             throws Exception {
@@ -1726,36 +1725,21 @@ public class SigningMultiAliasInstrumentedTest {
             ok.performClick();
         });
 
-        // Gate: invalid-password message shows, dialog dismisses (no
-        // keep-open override on the positive button), no signed output.
+        // Gate: invalid-password message shows, dialog stays open
+        // (keep-open override, §8.148), no signed output.
         String invalidMessage = context.getString(R.string.sig_invalid_password);
         pollWindowText(invalidMessage, 10_000);
+        View stillOpen = pollDialog(context.getString(R.string.signature_key), 10_000);
+        assertNotNull("Dialog stays open after wrong-password OK (§8.148)", stillOpen);
         Thread.sleep(3_000);
         assertFalse("No signed output after wrong-password OK",
                 signedOutput.exists());
-        assertTrue("Dialog dismissed after failed validation (no keep-open)",
-                pollDialog(context.getString(R.string.signature_key), 3_000) == null);
 
-        // Reopen with the correct password and sign for real.
-        instrumentation.runOnMainSync(() ->
-                SignatureKeyDialog.show(host, signingInput, false));
-        View dialog2 = pollDialog(context.getString(R.string.signature_key), 30_000);
-        assertNotNull("Signing dialog re-shown", dialog2);
-        AutoCompleteTextView aliasInput2 = dialog2.findViewById(R.id.actv_key_alias);
-        AutoCompleteTextView pathInput2 = dialog2.findViewById(R.id.actv_signature_key);
-        TextView passwordEt2 = dialog2.findViewById(R.id.et_password);
-        assertNotNull("Alias field present after re-show", aliasInput2);
-        assertNotNull("Path field present after re-show", pathInput2);
-        assertNotNull("Password field present after re-show", passwordEt2);
+        // Correct the password in the same dialog and sign for real.
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        Thread.sleep(2_000);
         instrumentation.runOnMainSync(() -> {
-            passwordEt2.setText(PASSWORD);
-            pathInput2.setText(fixturePath, false);
-            aliasInput2.setText("beta", false);
-        });
-        assertAdapterHasAliases(aliasInput2, 30_000);
-        pollText(aliasInput2, "beta", 15_000);
-        instrumentation.runOnMainSync(() -> {
-            View ok = dialog2.findViewById(android.R.id.button1);
+            View ok = stillOpen.findViewById(android.R.id.button1);
             assertNotNull("OK button present after correction", ok);
             ok.performClick();
         });
