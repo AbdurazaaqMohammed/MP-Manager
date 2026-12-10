@@ -1195,6 +1195,70 @@ public class SigningMultiAliasInstrumentedTest {
                 pref == null || pref.isEmpty());
     }
 
+    /**
+     * Extension-less saved-profile application (§8.139 residue, §8.140): the
+     * §8.131 extension-less copies driven through {@code applyProfile} — a
+     * valid profile on the extension-less BKS copy survives the candidate
+     * probe (JKS and PKCS12 candidates fail first), a valid profile on the
+     * extension-less JKS copy survives the first candidate, and a stale
+     * profile on the BKS copy is planted then cleared with no autofill.
+     */
+    @Test public void extensionlessProfileAppliesThroughCandidateProbe()
+            throws Exception {
+        String bksValid = seedProfileOn(probeBksFixture.getAbsolutePath(),
+                "Extless BKS Valid", "beta", PASSWORD);
+        String jksValid = seedProfileOn(probeJksFixture.getAbsolutePath(),
+                "Extless JKS Valid", "beta", PASSWORD);
+        String bksStale = seedProfileOn(probeBksFixture.getAbsolutePath(),
+                "Extless BKS Stale", STALE_ALIAS, PASSWORD);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        // BKS fallback position: only reachable after JKS+PKCS12 candidates fail.
+        applyProfileFromDropdown(profileActv, dialog, bksValid);
+        pollText(pathInput, probeBksFixture.getAbsolutePath(), 15_000);
+        pollText(passwordEt, PASSWORD, 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_500);
+        assertEquals("Valid extension-less BKS profile alias kept", "beta",
+                textOf(aliasInput));
+        assertEquals("Valid extension-less BKS profile alias kept in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        // JKS first candidate.
+        applyProfileFromDropdown(profileActv, dialog, jksValid);
+        pollText(pathInput, probeJksFixture.getAbsolutePath(), 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Valid extension-less JKS profile alias kept", "beta",
+                textOf(aliasInput));
+
+        // Stale alias on the BKS copy: planted, then cleared, no autofill.
+        applyProfileFromDropdown(profileActv, dialog, bksStale);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Stale extension-less profile alias cleared, no autofill", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
