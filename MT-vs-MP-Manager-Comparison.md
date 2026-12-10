@@ -146,7 +146,7 @@ and entry points.
 | SVG/vector → PNG / Android XML conversion | ✓ | **Missing** | Rendering only; no conversion/export pipeline. |
 | Comic-style vertical continuous scrolling | ✓ | **Missing** | `ImageViewerActivity` is a horizontal `PagerSnapHelper` pager; no vertical continuous mode. |
 | Audio/video player | ✓ | **Done** | `MediaPlayerActivity`, `PlayerManager`, subtitles. |
-| Video PiP | ✓ | **Missing** | No `enterPictureInPicture` usage. |
+| Video PiP | ✓ | **Partial** | `PipSupport` + toolbar button and Home/Recents auto-enter for videos; API 26+ only, aspect clamped to the platform range. DLNA and HLS remain missing. See `docs/VIDEO_PIP.md`. |
 | DLNA casting | ✓ | **Missing** | No UPnP/DLNA stack. |
 | M3U8/HLS streaming | ✓ | **Missing** | No HLS support in player. |
 | PDF viewer, OCR | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -225,8 +225,8 @@ and dependency order. "Program #" is the requested 29-item list number.
     credential vault and cloud backup transport.
 20. **Cloud data backup** (#22). Settings/bookmarks/themes export and restore; can reuse
     WebDAV/S3 transports once available.
-21. **Video PiP / DLNA / M3U8** (#25). Three media features; PiP is small, HLS needs a new
-    player engine, DLNA needs a UPnP stack.
+21. **Video PiP / DLNA / M3U8** (#25). PiP is done (`PipSupport`, toolbar button, auto-enter
+    on Home/Recents); HLS still needs a player engine, DLNA still needs a UPnP stack.
 22. **Comic-style vertical continuous scrolling** (#28). UX mode; moderate effort,
     contained to image viewer.
 23. **Multi-device account login** (#29). Requires a backend/account model; highest
@@ -312,9 +312,10 @@ foundations. Do not start a phase until the previous one builds and passes its t
 
 ### Phase 4 — Media and reading modes
 
-15. **Video PiP + HLS + DLNA** — PiP via Android API 26+ with lifecycle handling; HLS via
-    Media3 ExoPlayer; DLNA via a maintained UPnP library with device discovery and
-    casting. Tests: PiP enter/exit, HLS playlist, DLNA discovery on local network.
+15. **Video PiP + HLS + DLNA** — PiP shipped via `enterPictureInPictureMode` for API 26+
+    with lifecycle handling, a toolbar button and Home/Recents auto-enter; aspect clamped
+    into the platform range (`PipSupport`, `docs/VIDEO_PIP.md`). Missing: HLS via Media3
+    ExoPlayer, DLNA via a maintained UPnP library.
 16. **Comic vertical mode** — vertical continuous RecyclerView with prefetch, fit-width/
     fit-height toggle, page gap. Tests: 100-image folder, rotation, memory.
 
@@ -393,7 +394,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 22 | Cloud data backup | Missing | Phase 5.19 |
 | 23 | Signing key manager + cloud backup | Partial | Phase 5.18 |
 | 24 | App hardening | Missing | Phase 5.20 |
-| 25 | Video PiP/DLNA/M3U8 | Missing | Phase 4.15 |
+| 25 | Video PiP/DLNA/M3U8 | Partial | Phase 4.15 |
 | 26 | MIUI backup direct open | Done | None (verified `ArchiveUtil`) |
 | 27 | Manually hide files | Done | None (verified `ListPrefs` + filter) |
 | 28 | Comic vertical scrolling | Missing | Phase 4.16 |

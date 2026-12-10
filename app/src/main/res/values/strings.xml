@@ -853,6 +853,7 @@ Layout Inspector
     <string name="rep_curr">Replace in current results</string>
     <string name="clear_search_results">Clear search results</string>
     <string name="minimize">Minimize</string>
+    <string name="picture_in_picture">Picture in picture</string>
     <string name="minimized_processes">Minimized Processes</string>
     <string name="minimized_close_all">Close all</string>
     <string name="installed_successfully">%1$s installed successfully</string>
