@@ -3509,6 +3509,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="dex_rename_no_classes">No classes found under this package</string>
     <string name="dex_rename_exists">Target class already exists: %1$s</string>
     <string name="dex_rename_processing">Renaming...</string>
+    <string name="dex_add_package_name">Package name</string>
+    <string name="dex_add_class_name">Class name</string>
+    <string name="dex_class_name_empty">Class name cannot be empty</string>
+    <string name="dex_browse_smali">Browse Smali</string>
+    <string name="dex_select_smali_title">Select Smali File, Folder, or Zip</string>
+    <string name="dex_adding_class">Adding class...</string>
     <string name="dex_rename_result_fmt">Total replaced %1$d times in %2$d classes.</string>
     <string name="dex_rename_target_failed">Rename aborted because renamed class failed to assemble:\n%1$s</string>
     <string name="editor_status_jump_title">Jump to line</string>
