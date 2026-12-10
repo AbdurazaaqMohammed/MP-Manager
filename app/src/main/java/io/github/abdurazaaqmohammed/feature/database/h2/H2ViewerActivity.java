@@ -230,6 +230,7 @@ public class H2ViewerActivity extends BaseActivity {
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
         infoView.setAlpha(0.72f);
+        AppFont.applyTo(infoView);
         root.addView(infoView);
 
         readonlyView = new TextView(this);
@@ -237,6 +238,7 @@ public class H2ViewerActivity extends BaseActivity {
         readonlyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         readonlyView.setText(R.string.database_read_only);
         readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
+        AppFont.applyTo(readonlyView);
         readonlyView.setVisibility(View.GONE);
         root.addView(readonlyView);
 
@@ -279,6 +281,7 @@ public class H2ViewerActivity extends BaseActivity {
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         emptyView.setTextColor(textColor);
         emptyView.setAlpha(0.7f);
+        AppFont.applyTo(emptyView);
         emptyView.setVisibility(View.GONE);
         frame.addView(emptyView);
 
@@ -465,6 +468,7 @@ public class H2ViewerActivity extends BaseActivity {
             TextView cell = new TextView(this);
             cell.setText(loaded.columnNames.get(i));
             cell.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(cell);
             cell.setPadding(dp(12), dp(10), dp(12), dp(10));
             cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             header.addView(cell, new TableRow.LayoutParams(widths[i], wrap()));

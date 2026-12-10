@@ -6,6 +6,8 @@ Latest Wave C continuation: KeyValue programmatic chrome app-font conformance (�
 
 Latest (2026-12-10): PRs #175–#181, #182 and #183–#188 all merged after review; their new UI surfaces are inventoried in §8.67–§8.78 as **pending migration** — a merged feature is not a completed theme migration. The six initially-held PRs (#175, #176, #178, #182, #183, #185) merged after pre-merge blocker fixes on the integration branch (recorded per-section in §8.74–§8.78 and in §10); #182 merged with its `agent.md` refresh. #177 and #182 add no UI.
 
+Current continuation (2026-12-10): H2 programmatic chrome app-font conformance (§8.187, #162); verification status and remaining screen-level scope are recorded in that section.
+
 ### First milestone boundary
 
 - **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
@@ -545,6 +547,14 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - **Build:** `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild` (compiles app + instrumentation APKs), exit 0.
 - **Device run (connected, medium_phone_2 AVD, API 31):** direct instrumentation `-e class io.github.abdurazaaqmohammed.feature.sqlite.SqliteRowFormInstrumentedTest`: **OK (3 tests), 37.156s** (new delete test 16.525s; §8.154/§8.155 row-form/menu tests re-run green in the same class).
 - Scope limits: save-flow dialogs (save progress/discard confirmation), tools/export/import dialogs, schema/query activities, and H2/Realm/key-value viewers remain pending per §8.152; §10 Wave D/F inventories remain open.
+
+### 8.187 Wave D — #162: H2 programmatic chrome app-font conformance (2026-12-10)
+
+- Scope: continues the H2 screen-chrome residue recorded in §8.173. The programmatic info, read-only and empty-state labels and bold column headers adopt the existing `AppFont.applyTo` helper (§5.2). Pager digits and data cells retain their intentional monospace face. No preference keys, database formats or callbacks change.
+- **Build:** `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0, `BUILD SUCCESSFUL in 11s` after the test-race repair. Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\h2-chrome-final-build.log`. The added font test covers default/custom app-font relaunches, bold headers, filter-driven header rebuilding, visible empty state and intentional monospace exceptions; it restores the previous font preference and removes its copied font fixture.
+- Initial validation: isolated lite APK assembly passed; the first three-test device run passed font/filter coverage but failed the pre-existing delete/write-back test. That test opened the original fixture read-write immediately after Save; logcat showed the save-failure dialog (`H2ViewerActivity.java` save failure branch). The test now awaits the Saved confirmation before database inspection, avoiding the §8.168/§8.184 write-back race.
+- **Settled device run (API 31, emulator-5554):** `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.feature.database.h2.H2RowMenuInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (3 tests), 34.003s**, adb/wrapper exit 0. Covers default/custom fonts, filtering/clear restoration and delete Cancel/Confirm with persisted write-back. Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\h2-chrome-final-device.log`. `git diff --check` passed.
+- Scope limits: the read-only label's font is asserted while the label is hidden (no noneditable-table fixture). Toolbar/tabs/pager structure still awaits screen-level scaffold adoption; this slice does not establish the full theme, font-scale or accessibility matrix.
 
 ### 8.185 Wave D — #162: KeyValue programmatic chrome app-font conformance (2026-12-10)
 
@@ -1846,6 +1856,7 @@ The emulator was used for focused lifecycle/native/clone smoke checks during con
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-10 | H2 programmatic chrome app-font conformance (#162) | Status labels and bold column headers adopt AppFont; pager/data cells retain monospace. Validation and remaining scope recorded in §8.187. |
 | 2026-12-10 | KeyValue programmatic chrome app-font conformance (#162) | info/readonly/empty status views + bold key/value headers now AppFont.applyTo per §5.2 (pager/cells stay monospace); instrumented default-vs-custom font phases via relaunch, bold preserved; device OK (6 tests in class) (§8.185) |
 | 2026-12-10 | Migrated KeyValue open-failure + error dialogs to shared construction (#162) | BaseDialog+DialogUtil for openDatabase failure and showError (last raw-builder sites); instrumented missing-folder open-failure drive + §8.180 empty-key showError drive; entry-menu DB-poll race fixed (wait-for-Saved, §8.168); device OK (5 tests in class) (§8.184) |
 | 2026-12-10 | Migrated KeyValue save-flow dialogs to shared construction (#162) | Retained BaseDialog saving-progress (builder-context bar) + DialogUtil.showHorizontal for Saved/save-failed/leave dialogs; instrumented dirty-edit → saving collector → Saved write-back + Keep-editing/Discard drives; device OK (4 tests in class) (§8.183) |

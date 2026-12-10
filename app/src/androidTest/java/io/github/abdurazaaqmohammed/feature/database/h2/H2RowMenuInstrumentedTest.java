@@ -2,19 +2,24 @@ package io.github.abdurazaaqmohammed.feature.database.h2;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
 
+import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -34,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * H2 row context menu (§8.172, #162 H2 remainder): shared BaseDialog
@@ -114,8 +120,9 @@ public class H2RowMenuInstrumentedTest {
         assertTrue("Confirmation dismissed on Delete",
                 pollDialog(context.getString(R.string.database_delete_row_title), 5_000) == null);
         pollTextAbsent("grace", 15_000);
-        dismissSavedDialogIfPresent();
         clickSaveButton();
+        // Reopening the fixture read-write during save can invalidate its fingerprint.
+        awaitSavedDialogAndDismiss();
         pollDatabaseNameAbsent("grace", 30_000);
         pollDatabaseNamePresent("ada", 15_000);
     }
@@ -154,6 +161,106 @@ public class H2RowMenuInstrumentedTest {
         instrumentation.runOnMainSync(() -> search.getEditText().setText(""));
         pollTextInDecor("ada", 15_000);
         pollTextInDecor("grace", 15_000);
+    }
+
+    /** H2 chrome (§8.187): selected app font reaches status text and freshly rendered headers. */
+    @Test public void programmaticChromeTextUsesAppFont() throws Exception {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String originalFont = prefs.getString(AppFont.PREF_KEY, null);
+        File fontFile = new File(fixtureDir, "chrome-font.ttf");
+        try {
+            prefs.edit().remove(AppFont.PREF_KEY).commit();
+            relaunchFixtureHost();
+            pollTextInDecor("ada", 30_000);
+            pollTextInDecor("grace", 15_000);
+            assertChromeTypefaces(Typeface.DEFAULT, Typeface.DEFAULT_BOLD);
+
+            try (java.io.InputStream in = context.getAssets().open("fonts/mono.ttf");
+                 java.io.OutputStream out = java.nio.file.Files.newOutputStream(fontFile.toPath())) {
+                in.transferTo(out);
+            }
+            prefs.edit().putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit();
+            relaunchFixtureHost();
+            pollTextInDecor("ada", 30_000);
+            pollTextInDecor("grace", 15_000);
+            Typeface selected = AppFont.typeface(host);
+            assertNotNull("Fixture app font loaded", selected);
+            assertTrue("Fixture font differs from system default",
+                    !Typeface.DEFAULT.equals(selected));
+            Typeface selectedBold = Typeface.create(selected, Typeface.BOLD);
+            assertChromeTypefaces(selected, selectedBold);
+
+            // A filter rebuilds the headers and makes the empty-state text visible.
+            com.google.android.material.textfield.TextInputLayout search = pollSearchLayout(10_000);
+            assertNotNull("Search field present", search);
+            instrumentation.runOnMainSync(() -> search.getEditText().setText("zzz-no-match"));
+            pollTextInDecor(context.getString(R.string.database_no_rows), 15_000);
+            assertChromeTypefaces(selected, selectedBold);
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Filtered grid has no rows",
+                        0, viewerField("dataTable", TableLayout.class).getChildCount());
+                assertTrue("Empty state shown", viewerField("emptyView", TextView.class).isShown());
+            });
+
+            instrumentation.runOnMainSync(() -> search.getEditText().setText(""));
+            pollTextInDecor("ada", 15_000);
+            pollTextInDecor("grace", 15_000);
+            assertChromeTypefaces(selected, selectedBold);
+        } finally {
+            if (originalFont == null) prefs.edit().remove(AppFont.PREF_KEY).commit();
+            else prefs.edit().putString(AppFont.PREF_KEY, originalFont).commit();
+            //noinspection ResultOfMethodCallIgnored
+            fontFile.delete();
+        }
+    }
+
+    private void assertChromeTypefaces(Typeface regular, Typeface bold) {
+        instrumentation.runOnMainSync(() -> {
+            for (String name : new String[]{"infoView", "readonlyView", "emptyView"}) {
+                assertEquals(name + " follows selected app font",
+                        regular, viewerField(name, TextView.class).getTypeface());
+            }
+            TableLayout headers = viewerField("headerTable", TableLayout.class);
+            assertEquals("Header row rendered", 1, headers.getChildCount());
+            TableRow header = (TableRow) headers.getChildAt(0);
+            assertEquals("Both column headers rendered", 2, header.getChildCount());
+            for (int i = 0; i < header.getChildCount(); i++) {
+                Typeface actual = ((TextView) header.getChildAt(i)).getTypeface();
+                assertEquals("Column header follows selected bold font", bold, actual);
+                assertEquals("Column header keeps bold style", Typeface.BOLD, actual.getStyle());
+            }
+            assertSame("Pager keeps intentional monospace",
+                    Typeface.MONOSPACE, viewerField("pageView", TextView.class).getTypeface());
+            TableLayout data = viewerField("dataTable", TableLayout.class);
+            for (int r = 0; r < data.getChildCount(); r++) {
+                TableRow row = (TableRow) data.getChildAt(r);
+                for (int c = 0; c < row.getChildCount(); c++) {
+                    assertSame("Data cell keeps intentional monospace",
+                            Typeface.MONOSPACE, ((TextView) row.getChildAt(c)).getTypeface());
+                }
+            }
+        });
+    }
+
+    private <T extends View> T viewerField(String name, Class<T> type) {
+        try {
+            java.lang.reflect.Field field = H2ViewerActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return type.cast(field.get(host));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void relaunchFixtureHost() {
+        instrumentation.runOnMainSync(() -> host.finish());
+        instrumentation.waitForIdleSync();
+        Intent intent = new Intent(context, H2ViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(H2ViewerActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
+                .putExtra(H2ViewerActivity.EXTRA_ORIGINAL_PATH, fixture.getAbsolutePath());
+        host = (H2ViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
     }
 
     private com.google.android.material.textfield.TextInputLayout pollSearchLayout(
@@ -231,11 +338,12 @@ public class H2RowMenuInstrumentedTest {
         return confirm;
     }
 
-    private void dismissSavedDialogIfPresent() throws Exception {
-        View saved = pollDialog(context.getString(R.string.database_saved), 3_000);
-        if (saved != null) {
-            clickButton(saved, android.R.id.button1);
-        }
+    private void awaitSavedDialogAndDismiss() throws Exception {
+        String title = context.getString(R.string.database_saved);
+        View saved = pollDialog(title, 30_000);
+        assertNotNull("Saved confirmation shown after delete save", saved);
+        clickButton(saved, android.R.id.button1);
+        assertTrue("Saved confirmation dismissed on OK", pollDialog(title, 5_000) == null);
     }
 
     private void pollDatabaseNamePresent(String expected, long timeoutMs)
