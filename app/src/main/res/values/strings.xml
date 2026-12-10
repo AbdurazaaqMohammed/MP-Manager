@@ -3542,6 +3542,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="font_metrics_preview_fmt">Preview %1$dsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f  leading: %6$.1f</string>
     <string name="font_metrics_sfnt_fmt">%1$s · %2$d tables · %3$d UPM · hhea(%4$d / %5$d / gap %6$d)</string>
     <string name="class_viewer">Class viewer</string>
+    <string name="class_file_text_truncated">… (output truncated for preview)</string>
     <string name="class_file_loading">Reading class file…</string>
     <string name="class_file_unreadable">Cannot read class file: %1$s</string>
     <string name="class_menu_copy">Copy class info</string>

@@ -151,6 +151,117 @@ public class ClassFileParserTest {
         }
     }
 
+    // --- Synthetic coverage (§8.72): tag kinds the javac fixture may not emit.
+
+    private static byte[] syntheticClass(byte[][] poolEntries, int poolCount,
+                                         int thisClass, int superClass) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+            out.writeInt(0xCAFEBABE);
+            out.writeShort(0);
+            out.writeShort(52);
+            out.writeShort(poolCount);
+            for (byte[] entry : poolEntries) out.write(entry);
+            out.writeShort(0x0021);
+            out.writeShort(thisClass);
+            out.writeShort(superClass);
+            out.writeShort(0);
+            out.writeShort(0);
+            out.writeShort(0);
+            out.writeShort(0);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static byte[] utf8Entry(String value) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(1);
+            out.writeUTF(value);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static byte[] classEntry(int nameIndex) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(7);
+            out.writeShort(nameIndex);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static byte[] taggedEntry(int tag, byte[] payload) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(tag);
+            out.write(payload);
+        }
+        return bytes.toByteArray();
+    }
+
+    @Test
+    public void syntheticTwoSlotAndModernTagsParse() throws Exception {
+        // Pool: 1 Utf8(name) 2 Class 3-4 Long 5 InvokeDynamic 6 MethodHandle
+        // 7 Module 8 Utf8(super) 9 Class -> poolCount 10.
+        byte[][] pool = {
+                utf8Entry("com/example/Foo"),
+                classEntry(1),
+                taggedEntry(5, new byte[8]),
+                taggedEntry(18, new byte[4]),
+                taggedEntry(15, new byte[3]),
+                taggedEntry(19, new byte[]{0, 1}),
+                utf8Entry("java/lang/Object"),
+                classEntry(8),
+        };
+        ClassFileInfo info = ClassFileParser.parse(syntheticClass(pool, 10, 2, 9));
+        assertEquals("com.example.Foo", info.className);
+        assertEquals("java.lang.Object", info.superName);
+        assertEquals(10, info.constantPoolCount);
+    }
+
+    @Test
+    public void syntheticUnknownTagRejected() throws Exception {
+        byte[][] pool = {taggedEntry(99, new byte[0])};
+        try {
+            ClassFileParser.parse(syntheticClass(pool, 2, 1, 0));
+            fail("expected unknown-tag rejection");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Unknown constant-pool tag 99"));
+        }
+    }
+
+    @Test
+    public void syntheticOutOfRangeClassIndexRejected() throws Exception {
+        byte[][] pool = {
+                utf8Entry("com/example/Foo"),
+                classEntry(1),
+                utf8Entry("java/lang/Object"),
+                classEntry(3),
+        };
+        try {
+            ClassFileParser.parse(syntheticClass(pool, 5, 99, 4));
+            fail("expected out-of-range rejection");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("out of range"));
+        }
+    }
+
+    @Test
+    public void syntheticClassIndexPointingAtUtf8Rejected() throws Exception {
+        byte[][] pool = {
+                utf8Entry("com/example/Foo"),
+                classEntry(1),
+        };
+        try {
+            // this_class -> slot 1 (Utf8, not a Class entry)
+            ClassFileParser.parse(syntheticClass(pool, 3, 1, 0));
+            fail("expected class-entry rejection");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("is not Class"));
+        }
+    }
+
     @Test
     public void objectHasNoSuperName() throws Exception {
         // java.lang.Object ships with the JVM; parse it when the runtime makes

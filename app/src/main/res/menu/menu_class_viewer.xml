@@ -6,11 +6,13 @@
         android:id="@+id/action_copy_class"
         android:icon="@drawable/baseline_content_copy_24"
         android:title="@string/class_menu_copy"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_share_class"
         android:icon="@drawable/baseline_share_24"
         android:title="@string/class_menu_share"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="ifRoom" />
 </menu>

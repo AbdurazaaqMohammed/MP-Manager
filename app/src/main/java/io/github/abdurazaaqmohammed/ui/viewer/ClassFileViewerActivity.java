@@ -4,16 +4,13 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.MenuItem;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import java.io.File;
 
@@ -34,6 +31,9 @@ public class ClassFileViewerActivity extends BaseActivity {
     public static final String EXTRA_PATH = "class_file_path";
     public static final String EXTRA_LABEL = "class_file_label";
 
+    /** Display/clipboard/sharing cap: a pathological class render must not freeze layout or blow the ~1MB binder limit (§8.72). */
+    static final int MAX_DISPLAY_CHARS = 512_000;
+
     private TextView content;
     private String displayText = "";
 
@@ -47,37 +47,16 @@ public class ClassFileViewerActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_class_file_viewer);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        Toolbar toolbar = new Toolbar(this);
-        toolbar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dpPx(56)));
+        MaterialToolbar toolbar = findViewById(R.id.classFileToolbar);
         toolbar.setNavigationIcon(R.drawable.ic_back);
         toolbar.setNavigationContentDescription(R.string.close);
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.inflateMenu(R.menu.menu_class_viewer);
         toolbar.setOnMenuItemClickListener(this::onToolbarAction);
-        root.addView(toolbar);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        scroll.setFillViewport(true);
-
-        content = new TextView(this);
-        content.setLayoutParams(new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        content.setPadding(dpPx(16), dpPx(12), dpPx(16), dpPx(24));
-        content.setTextIsSelectable(true);
-        content.setTypeface(Typeface.MONOSPACE);
-        content.setTextSize(12);
-        scroll.addView(content);
-        root.addView(scroll);
-        setContentView(root);
+        content = findViewById(R.id.classFileContent);
 
         String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PATH);
         String label = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_LABEL);
@@ -110,6 +89,13 @@ public class ClassFileViewerActivity extends BaseActivity {
         return false;
     }
 
+    /** Bounds the single selectable TextView and clipboard/share payloads. */
+    String capForDisplay(String text) {
+        if (text == null || text.length() <= MAX_DISPLAY_CHARS) return text == null ? "" : text;
+        return text.substring(0, MAX_DISPLAY_CHARS) + "\n"
+                + getString(R.string.class_file_text_truncated);
+    }
+
     private void parseAsync(@Nullable String path) {
         if (path == null) {
             content.setText(getString(R.string.class_file_unreadable,
@@ -127,8 +113,8 @@ public class ClassFileViewerActivity extends BaseActivity {
             }
             String finalText = text;
             AppExecutors.runOnUiIfAlive(this, () -> {
-                displayText = finalText;
-                content.setText(finalText);
+                displayText = capForDisplay(finalText);
+                content.setText(displayText);
             });
         });
     }
