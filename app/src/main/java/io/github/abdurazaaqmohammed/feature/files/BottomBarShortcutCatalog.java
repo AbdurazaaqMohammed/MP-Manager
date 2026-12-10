@@ -397,10 +397,11 @@ public final class BottomBarShortcutCatalog {
                 categoryLabel(context, Category.LEFT_MENU),
                 R.drawable.keyboard_double_arrow_right_24px);
 
-        // 1. Tools Hub + all visible built-in tools
+        // 1. Tools Hub + all visible built-in tools. Cached visibility only:
+        // building this catalog must never exec su to probe for root.
         addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + "tools",
                 context.getString(R.string.sidebar_tools), subTool, R.drawable.tools_24px);
-        for (ToolRegistry.ToolItem tool : ToolRegistry.visibleTools(context)) {
+        for (ToolRegistry.ToolItem tool : ToolRegistry.visibleToolsCached(context)) {
             addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + tool.id(),
                     tool.title(), subTool + " · " + tool.category(), tool.iconRes());
         }
