@@ -120,6 +120,75 @@ public class H2RowMenuInstrumentedTest {
         pollDatabaseNamePresent("ada", 15_000);
     }
 
+    /**
+     * Search field (§8.173): MpFields outlined construction preserves hint,
+     * start search icon and clear-text end icon; typing filters the grid
+     * (no-match hides rows) and clearing restores them.
+     */
+    @Test public void searchFieldFiltersRowsAndPreservesIcons() throws Exception {
+        com.google.android.material.textfield.TextInputLayout search =
+                pollSearchLayout(30_000);
+        assertNotNull("Search field present", search);
+        assertEquals("Search hint",
+                context.getString(R.string.sqlite_search_hint),
+                search.getHint() == null ? null : search.getHint().toString());
+        assertEquals("Search field outlined",
+                com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                search.getBoxBackgroundMode());
+        assertNotNull("Search start icon preserved", search.getStartIconDrawable());
+        assertEquals("Clear-text end icon preserved",
+                com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT,
+                search.getEndIconMode());
+        assertTrue("Search edit is TextInputEditText",
+                search.getEditText() instanceof
+                        com.google.android.material.textfield.TextInputEditText);
+
+        pollTextInDecor("ada", 15_000);
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("grace"));
+        pollTextInDecor("grace", 15_000);
+        pollTextAbsent("ada", 15_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("zzz-no-match"));
+        pollTextAbsent("grace", 15_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText(""));
+        pollTextInDecor("ada", 15_000);
+        pollTextInDecor("grace", 15_000);
+    }
+
+    private com.google.android.material.textfield.TextInputLayout pollSearchLayout(
+            long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        String hint = context.getString(R.string.sqlite_search_hint);
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<com.google.android.material.textfield.TextInputLayout> found =
+                    new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                found.set(findLayoutByHint(decor, hint));
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static com.google.android.material.textfield.TextInputLayout findLayoutByHint(
+            View view, String hint) {
+        if (view instanceof com.google.android.material.textfield.TextInputLayout layout
+                && layout.getHint() != null && hint.contentEquals(layout.getHint())) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                com.google.android.material.textfield.TextInputLayout found =
+                        findLayoutByHint(group.getChildAt(i), hint);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private View openDeleteConfirmation() throws Exception {
         TextView cell = pollTextView("grace", 30_000);
         assertNotNull("Grace cell rendered", cell);

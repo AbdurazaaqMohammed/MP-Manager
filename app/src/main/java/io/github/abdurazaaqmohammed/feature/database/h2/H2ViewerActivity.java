@@ -193,12 +193,11 @@ public class H2ViewerActivity extends BaseActivity {
         controls.addView(pickerRow, wrap());
         root.addView(controls, wrap());
 
-        searchLayout = new TextInputLayout(this);
-        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        searchLayout.setHint(getString(R.string.sqlite_search_hint));
+        searchLayout = MpFields.outlinedText(this,
+                getString(R.string.sqlite_search_hint), null, false);
         searchLayout.setStartIconDrawable(R.drawable.search_24px);
         searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
-        searchInput = new TextInputEditText(this);
+        searchInput = (TextInputEditText) searchLayout.getEditText();
         searchInput.setSingleLine(true);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -216,7 +215,6 @@ public class H2ViewerActivity extends BaseActivity {
                 loadPage();
             }
         });
-        searchLayout.addView(searchInput);
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
                 match(), ViewGroup.LayoutParams.WRAP_CONTENT);
         searchLp.setMargins(dp(16), dp(4), dp(16), 0);
