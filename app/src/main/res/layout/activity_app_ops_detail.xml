@@ -452,7 +452,7 @@
                             android:padding="14dp"
                             android:text="@string/app_ops_action_clear_data"
                             android:textSize="14sp"
-                            android:textColor="#F44336"
+                            android:textColor="?attr/colorError"
                             android:background="?attr/selectableItemBackground" />
 
                         <TextView
@@ -462,7 +462,7 @@
                             android:padding="14dp"
                             android:text="@string/app_ops_action_uninstall"
                             android:textSize="14sp"
-                            android:textColor="#F44336"
+                            android:textColor="?attr/colorError"
                             android:background="?attr/selectableItemBackground" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

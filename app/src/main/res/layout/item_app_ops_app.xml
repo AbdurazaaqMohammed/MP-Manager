@@ -74,11 +74,14 @@
                 android:paddingTop="1dp"
                 android:paddingBottom="1dp"
                 android:textSize="10.5sp"
-                android:background="#33F44336"
-                android:textColor="#F44336"
+                android:background="?attr/colorErrorContainer"
+                android:textColor="?attr/colorError"
                 android:text="@string/app_ops_chip_disabled"
                 android:visibility="gone" />
 
+            <!-- F6 triage (§8.114): warning orange has no Material 3 role;
+                 kept as an intentional semantic literal (cf. error above
+                 now tokenized to colorError/colorErrorContainer). -->
             <TextView
                 android:id="@+id/tag_hidden"
                 android:layout_width="wrap_content"
