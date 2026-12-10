@@ -2,8 +2,11 @@ package io.github.abdurazaaqmohammed.ui.common;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
+import android.os.PersistableBundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -142,8 +145,15 @@ public final class ArchivePasswordsDialog {
         copy.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard == null) return;
-            clipboard.setPrimaryClip(ClipData.newPlainText(
-                    context.getString(R.string.password), entry.secret));
+            ClipData clip = ClipData.newPlainText(
+                    context.getString(R.string.password), entry.secret);
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Keep the secret out of clipboard-history previews on API 33+.
+                PersistableBundle sensitive = new PersistableBundle();
+                sensitive.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                clip.getDescription().setExtras(sensitive);
+            }
+            clipboard.setPrimaryClip(clip);
             Toast.makeText(context, R.string.archive_password_copied, Toast.LENGTH_SHORT).show();
         });
         delete.setOnClickListener(v -> confirmDelete(activity, context, store, entry, refresh));

@@ -19,6 +19,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -169,16 +170,22 @@ public final class ArchivePasswordPrompt {
                 if (preCheckNeedsPassword && (password == null || password.length == 0)
                         && ArchiveUtil.needsPassword(archive)) {
                     if (beforePromptUi != null) beforePromptUi.run();
-                    char[] saved = trySavedPasswords(activity, task);
+                    // Verify saved candidates read-only; the task itself runs
+                    // exactly once below with the winner. Running the task per
+                    // candidate would repeat its side effects (e.g. moving
+                    // existing destination files to the recycle bin) for every
+                    // wrong saved password.
+                    char[] saved = trySavedPasswordsForArchive(activity, archive);
                     if (saved != null) {
+                        password = saved;
                         ArchiveBrowseUtil.putCachedPassword(archive, saved);
-                        return;
+                    } else {
+                        PromptResult choice = prompt(activity, false, archive.getName());
+                        if (choice == null) throw new TransferCancelledException();
+                        password = choice.password;
+                        remember = choice.remember;
+                        ArchiveBrowseUtil.putCachedPassword(archive, password);
                     }
-                    PromptResult choice = prompt(activity, false, archive.getName());
-                    if (choice == null) throw new TransferCancelledException();
-                    password = choice.password;
-                    remember = choice.remember;
-                    ArchiveBrowseUtil.putCachedPassword(archive, password);
                 }
                 task.run(password);
                 if (password != null && password.length > 0) {
@@ -197,20 +204,25 @@ public final class ArchivePasswordPrompt {
                     throw new IOException(e);
                 }
                 boolean wasRetry = password != null && password.length > 0;
+                char[] failedPassword = password;
                 ArchiveBrowseUtil.clearCachedPassword(archive);
                 if (beforePromptUi != null) beforePromptUi.run();
-                // A saved password may fit even though the last typed one did not.
+                // A saved password may fit even though the last typed one did
+                // not. Verification is read-only; the task re-runs once at the
+                // top of the loop with the winner (unless it is the password
+                // that just failed, which would loop without prompting).
                 char[] saved;
                 try {
-                    saved = trySavedPasswords(activity, task);
+                    saved = trySavedPasswordsForArchive(activity, archive);
                 } catch (Exception savedFailure) {
                     if (savedFailure instanceof IOException io) throw io;
                     if (savedFailure instanceof RuntimeException re) throw re;
                     throw new IOException(savedFailure);
                 }
-                if (saved != null) {
+                if (saved != null && !Arrays.equals(saved, failedPassword)) {
+                    password = saved;
                     ArchiveBrowseUtil.putCachedPassword(archive, saved);
-                    return;
+                    continue;
                 }
                 PromptResult choice = prompt(activity, wasRetry, archive.getName());
                 if (choice == null) throw new TransferCancelledException();
@@ -240,8 +252,7 @@ public final class ArchivePasswordPrompt {
      */
     public static boolean promptAndCache(Activity activity, File archive) throws IOException {
         try {
-            char[] saved = trySavedPasswords(activity,
-                    pw -> ArchiveBrowseUtil.verifyPassword(archive, pw));
+            char[] saved = trySavedPasswordsForArchive(activity, archive);
             if (saved != null) {
                 ArchiveBrowseUtil.putCachedPassword(archive, saved);
                 return true;
@@ -279,17 +290,26 @@ public final class ArchivePasswordPrompt {
     }
 
     /**
-     * Tries saved archive passwords against {@code task} without showing UI.
+     * Tries saved archive passwords against {@code archive} by read-only
+     * verification (never by running the caller's task), without showing UI.
      * Returns the working password, or {@code null} when none fit. Vault
      * failures are non-fatal: autofill is an optimisation, not a requirement.
      */
     @Nullable
-    private static char[] trySavedPasswords(Activity activity, ArchiveTask task) throws Exception {
+    private static char[] trySavedPasswordsForArchive(Activity activity, File archive)
+            throws Exception {
+        return trySavedPasswords(activity, archive.getName(),
+                pw -> ArchiveBrowseUtil.verifyPassword(archive, pw));
+    }
+
+    @Nullable
+    private static char[] trySavedPasswords(Activity activity, @Nullable String label,
+                                            ArchiveTask task) throws Exception {
         ArchivePasswordStore store = archivePasswordStore(activity);
         if (store == null) return null;
         List<String> candidates;
         try {
-            candidates = store.candidates();
+            candidates = label != null ? store.candidatesFor(label) : store.candidates();
         } catch (Exception e) {
             Log.w(TAG, "Saved archive passwords could not be read", e);
             return null;

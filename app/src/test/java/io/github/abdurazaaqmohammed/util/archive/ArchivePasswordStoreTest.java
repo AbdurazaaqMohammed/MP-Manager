@@ -86,6 +86,30 @@ public class ArchivePasswordStoreTest {
     }
 
     @Test
+    public void candidatesForPutsMatchingLabelFirstAndDedupesSecrets() throws Exception {
+        ArchivePasswordStore store = new ArchivePasswordStore(vault(newKey()));
+        store.remember("old.zip", "shared", "");
+        Thread.sleep(10);
+        store.remember("target.zip", "targetpw", "");
+        Thread.sleep(10);
+        store.remember("newer.zip", "shared", "");
+        Thread.sleep(10);
+        store.remember("newest.zip", "newestpw", "");
+
+        // Matching label (case-insensitive) wins even though it is not newest,
+        // and the duplicated "shared" secret appears only once.
+        List<String> forTarget = store.candidatesFor("TARGET.zip");
+        assertEquals("targetpw", forTarget.get(0));
+        assertEquals(1, java.util.Collections.frequency(forTarget, "shared"));
+        assertTrue(forTarget.indexOf("newestpw") < forTarget.indexOf("shared"));
+
+        // Unknown label: newest-first, still de-duplicated.
+        List<String> global = store.candidatesFor("missing.zip");
+        assertEquals("newestpw", global.get(0));
+        assertEquals(1, java.util.Collections.frequency(global, "shared"));
+    }
+
+    @Test
     public void everythingPersistsAcrossReopen() throws Exception {
         SecretKey key = newKey();
         File file = new File(folder.getRoot(), "vault/credentials.bin");

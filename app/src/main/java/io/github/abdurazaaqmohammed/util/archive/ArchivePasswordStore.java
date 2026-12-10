@@ -74,6 +74,34 @@ public final class ArchivePasswordStore {
     }
 
     /**
+     * Saved passwords for autofill against the archive named {@code label}:
+     * the matching label's password first (case-insensitive), then the rest
+     * newest first. Secrets are de-duplicated across labels so the same
+     * password saved for several archives does not burn multiple attempts.
+     * A null/blank label yields the plain newest-first order (de-duplicated).
+     */
+    public List<String> candidatesFor(String label) throws IOException {
+        List<Credential> entries = saved();
+        List<String> passwords = new ArrayList<>();
+        if (label != null && !label.trim().isEmpty()) {
+            String wanted = label.trim();
+            for (Credential entry : entries) {
+                addCandidate(passwords, entry, wanted);
+            }
+        }
+        for (Credential entry : entries) {
+            addCandidate(passwords, entry, null);
+        }
+        return Collections.unmodifiableList(passwords);
+    }
+
+    private static void addCandidate(List<String> passwords, Credential entry, String wantedLabel) {
+        if (entry.secret == null || entry.secret.isEmpty()) return;
+        if (wantedLabel != null && !wantedLabel.equalsIgnoreCase(entry.label)) return;
+        if (!passwords.contains(entry.secret)) passwords.add(entry.secret);
+    }
+
+    /**
      * Stores {@code password} under {@code label}, replacing an existing entry
      * with the same label (case-insensitive).
      *
