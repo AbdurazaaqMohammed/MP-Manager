@@ -368,6 +368,7 @@ public class SidebarController {
             MarqueeTextHelper.configure(title);
             title.setText(R.string.minimized_processes);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            AppFont.applyTo(title);
             title.setTextColor(colorOnSurface);
             MarqueeTextHelper.setActive(title, drawerVisible);
             minimizedMarqueeViews.add(title);
@@ -379,6 +380,7 @@ public class SidebarController {
             countTv.setText(String.valueOf(items.size()));
             countTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             countTv.setTypeface(null, Typeface.BOLD);
+            AppFont.applyTo(countTv);
             countTv.setTextColor(colorOnSurfaceVariant);
             countTv.setPadding((int) (8 * density), 0, (int) (4 * density), 0);
             row.addView(countTv);
@@ -401,6 +403,7 @@ public class SidebarController {
         headerTitle.setText(R.string.minimized_processes);
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         headerTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(headerTitle);
         headerTitle.setTextColor(colorPrimary);
         header.addView(headerTitle);
 
@@ -409,8 +412,10 @@ public class SidebarController {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         closeAllTv.setText(R.string.minimized_close_all);
         closeAllTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        AppFont.applyTo(closeAllTv);
         closeAllTv.setTextColor(colorOnSurfaceVariant);
-        closeAllTv.setPadding((int) (6 * density), (int) (2 * density), (int) (4 * density), (int) (2 * density));
+        closeAllTv.setMinimumHeight((int) (48 * density));
+        closeAllTv.setPadding((int) (12 * density), (int) (2 * density), (int) (12 * density), (int) (2 * density));
         if (ripple.resourceId != 0) closeAllTv.setBackgroundResource(ripple.resourceId);
         closeAllTv.setOnClickListener(v -> {
             MinimizedEditors.closeAll();
@@ -425,7 +430,7 @@ public class SidebarController {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight((int) (44 * density));
+            row.setMinimumHeight((int) (48 * density));
             row.setPadding(pad12, (int) (4 * density), (int) (4 * density), (int) (4 * density));
             if (ripple.resourceId != 0) row.setBackgroundResource(ripple.resourceId);
 
@@ -443,14 +448,17 @@ public class SidebarController {
             MarqueeTextHelper.configure(title);
             title.setText(item.title);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            AppFont.applyTo(title);
             title.setTextColor(colorOnSurface);
             MarqueeTextHelper.setActive(title, drawerVisible);
             minimizedMarqueeViews.add(title);
             row.addView(title);
 
             ImageButton closeBtn = new ImageButton(activity);
-            int btnSize = (int) (36 * density);
+            int btnSize = (int) (48 * density);
             closeBtn.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
+            int btnPad = (int) (12 * density);
+            closeBtn.setPadding(btnPad, btnPad, btnPad, btnPad);
             closeBtn.setImageResource(R.drawable.close_24px);
             closeBtn.setImageTintList(ColorStateList.valueOf(colorOnSurfaceVariant));
             closeBtn.setContentDescription(activity.getString(R.string.close));

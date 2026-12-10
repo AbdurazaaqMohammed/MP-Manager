@@ -669,8 +669,8 @@
             <ImageButton
                 android:id="@+id/rightMenuRefreshButton"
                 style="@style/Widget.MPManager.IconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:contentDescription="@string/menu_refresh"
                 android:src="@drawable/baseline_refresh_24"
                 app:tint="?attr/colorOnSurface" />
@@ -678,8 +678,8 @@
             <ImageButton
                 android:id="@+id/rightMenuEditButton"
                 style="@style/Widget.MPManager.IconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:contentDescription="@string/edit"
                 android:src="@drawable/edit_24px"
                 app:tint="?attr/colorOnSurface" />
@@ -749,11 +749,11 @@
 
                 <ImageButton
                     android:id="@+id/rightMenuPreferencesHideButton"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/hide"
-                    android:padding="2dp"
+                    android:padding="12dp"
                     android:src="@drawable/visibility_off_24px"
                     android:visibility="gone"
                     app:tint="?attr/colorOnSurfaceVariant" />

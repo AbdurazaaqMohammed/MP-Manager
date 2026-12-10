@@ -47,37 +47,38 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
             android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/rightOptionCloseButton"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/close"
-            android:padding="4dp"
+            android:padding="12dp"
             android:src="@drawable/close_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
         <ImageButton
             android:id="@+id/rightOptionHideButton"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/hide"
-            android:padding="2dp"
+            android:padding="12dp"
             android:src="@drawable/visibility_off_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
         <ImageView
             android:id="@+id/rightOptionDragHandle"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="4dp"
+            android:padding="12dp"
             android:contentDescription="@string/drag_to_reorder"
             android:src="@drawable/drag_handle_24px"
             android:visibility="gone"

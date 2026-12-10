@@ -2,6 +2,9 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -374,16 +377,15 @@ public class RightMenuController {
     }
 
     private void showResetConfirmDialog() {
-        new MaterialAlertDialogBuilder(activity)
+        DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.customize_right_menu)
                 .setMessage(R.string.right_menu_reset_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.reset, (d, w) -> {
                     RightMenuOrder.resetAll(activity);
                     build();
-                    Extensions.showMessage(activity, R.string.menu_order_reset);
-                })
-                .show();
+                    MpFeedback.show(activity, activity.getString(R.string.menu_order_reset), null);
+                }));
     }
 
     /** (Re)builds every drawer row via DiffUtil; called on open and once after startup. */
@@ -532,16 +534,14 @@ public class RightMenuController {
                 };
                 int currentMode = UiPrefs.folderSizeMode(activity);
                 if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_NONE;
-                AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
                             prefs.edit().putInt(UiPrefs.FOLDER_SIZE_KEY, which).apply();
                             d.dismiss();
                             activity.reloadCurrentFolder();
-                        })
-                        .create();
+                        }));
                 dialog.setCanceledOnTouchOutside(true);
-                dialog.show();
                 Window win = dialog.getWindow();
                 if (win != null) {
                     DisplayMetrics dm = activity.getResources().getDisplayMetrics();
