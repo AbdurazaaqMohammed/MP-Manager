@@ -72,6 +72,9 @@ public class SigningMultiAliasInstrumentedTest {
     private String bksFixturePath;
     private File p12Fixture;
     private String p12FixturePath;
+    private File probeJksFixture;
+    private File probeP12Fixture;
+    private File probeBksFixture;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -206,6 +209,19 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
+        // Extension-less copies of each store type (§8.131): unknown/no
+        // extension routes listKeyAliases through the JKS->PKCS12->BKS
+        // candidate probe instead of a single extension-routed type.
+        probeJksFixture = new File(keysDir, "probe-jks-fixture");
+        probeP12Fixture = new File(keysDir, "probe-p12-fixture");
+        probeBksFixture = new File(keysDir, "probe-bks-fixture");
+        java.nio.file.Files.copy(fixture.toPath(), probeJksFixture.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        java.nio.file.Files.copy(p12Fixture.toPath(), probeP12Fixture.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        java.nio.file.Files.copy(bksFixture.toPath(), probeBksFixture.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
         pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
         java.nio.file.Files.write(pk8Fixture.toPath(),
                 "not a real pk8".getBytes(StandardCharsets.UTF_8));
@@ -237,6 +253,9 @@ public class SigningMultiAliasInstrumentedTest {
         if (corruptFixture != null && corruptFixture.exists()) corruptFixture.delete();
         if (bksFixture != null && bksFixture.exists()) bksFixture.delete();
         if (p12Fixture != null && p12Fixture.exists()) p12Fixture.delete();
+        if (probeJksFixture != null && probeJksFixture.exists()) probeJksFixture.delete();
+        if (probeP12Fixture != null && probeP12Fixture.exists()) probeP12Fixture.delete();
+        if (probeBksFixture != null && probeBksFixture.exists()) probeBksFixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -571,6 +590,58 @@ public class SigningMultiAliasInstrumentedTest {
         String pref = prefs.getString("keyAlias", null);
         assertTrue("keyAlias pref cleared, was: " + pref,
                 pref == null || pref.isEmpty());
+    }
+
+    /**
+     * Extension-less probe chain (§8.130 residue, §8.131): with no known
+     * extension, {@code listKeyAliases} probes JKS -> PKCS12 -> BKS. One
+     * dialog session drives an extension-less copy of each store type in
+     * probe order; the PKCS12 copy can only load after the JKS candidate
+     * fails and the BKS copy only after both earlier candidates fail, so a
+     * listed dropdown per phase proves the fallback position. Each phase
+     * reseeds the stale alias and asserts it is cleared with no autofill.
+     */
+    @Test public void extensionlessProbeWalksCandidateOrder() throws Exception {
+        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Stale alias seeded", STALE_ALIAS,
+                aliasInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        assertExtensionlessPhaseListsAndClears(aliasInput, pathInput,
+                probeJksFixture.getAbsolutePath(), "JKS first candidate");
+        assertExtensionlessPhaseListsAndClears(aliasInput, pathInput,
+                probeP12Fixture.getAbsolutePath(), "PKCS12 after JKS fails");
+        assertExtensionlessPhaseListsAndClears(aliasInput, pathInput,
+                probeBksFixture.getAbsolutePath(), "BKS after JKS+PKCS12 fail");
+    }
+
+    private void assertExtensionlessPhaseListsAndClears(
+            AutoCompleteTextView aliasInput, AutoCompleteTextView pathInput,
+            String extensionlessPath, String phase) throws Exception {
+        // Reseed the stale alias so this phase's probe has something to clear;
+        // the field watcher mirrors it into the pref.
+        instrumentation.runOnMainSync(() -> aliasInput.setText(STALE_ALIAS, false));
+        instrumentation.runOnMainSync(() ->
+                pathInput.setText(extensionlessPath, false));
+
+        // Field+pref clearing happens in the same UI pass that installs the
+        // new adapter, so observing the clear also proves this phase's probe
+        // (not a previous phase's adapter) produced the dropdown below.
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("No autofill for extension-less " + phase, "", textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared after extension-less " + phase
+                + ", was: " + pref, pref == null || pref.isEmpty());
     }
 
     private void pollAliasState(AutoCompleteTextView aliasInput, String expectedEmpty,
