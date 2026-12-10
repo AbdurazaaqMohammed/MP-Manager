@@ -83,7 +83,7 @@ and entry points.
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
 | AXML decode/edit/re-encode | ✓ | **Done** | Text editor AXML path (`aXMLUtils`, `StringPoolChunk`). |
 | AXML code search/replace by code/string/ID/colour | ✓ | **Partial** | Binary XML scanner exists for search; replace across AXML not verified. |
-| ABX binary XML format | ✓ | **Missing** | No ABX reader/writer found. |
+| ABX binary XML format | ✓ | **Done** | `AbxUtil` decodes and encodes ABX (type-nibble tree, string pool, UTF-8/UTF-16), wired through the text editor's binary-XML path. |
 | Text diff side-by-side | ✓ | **Done** | `CompareTextActivity`, minimap, dual canvas. |
 | Hex editor (view/edit/goto/search) | ✓ | **Done** | `HexEditorActivity`, `HexDataDecoder`. |
 | Hex Diff (file-to-file, edit while comparing) | ✓ | **Missing** | No hex comparison activity; `HexEditorActivity` is single-file. |
@@ -103,7 +103,7 @@ and entry points.
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
 | Log injection (method/field access logging) | ✓ | **Partial** | Entry logging into methods: `LogInjector` + `LogInjectionDialog`, see `docs/LOG_INJECTION.md`. Field read/write logging not implemented yet. |
 | Smali flow-chart export as image | ✓ | **Done** | `DrawFlowDiagram` builds per-method DOT, Viz.js renders it in a WebView, and `GraphImageExporter` rasterizes the rendered SVG to a PNG (AndroidSVG, 2400 px long-edge cap, white background) shared through the FileProvider. See `docs/CFG_EXPORT.md`. |
-| Jasm class-file editing | ✓ | **Missing** | No Jasm parser/writer. Class handling is DEX/dex2jar/jadx only. |
+| Jasm class-file editing | ✓ | **Partial** | PR #187 adds a class-file parser and read-only viewer (`.class` files and archive entries). ASM-backed editing still missing. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
 | DEX string decryption (custom functions) | ✓ | **Done** | `DexStringDecryptor`. |
 
@@ -117,7 +117,7 @@ and entry points.
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
 | Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`); certificate export and cloud backup still missing. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
-| App protection / hardening add-on | ✓ | **Missing** | Protection *detection* exists (`ApkProtectionDetector`); no hardening pipeline. |
+| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus PR #188 manifest tightening (debuggable/testOnly dropped, allowBackup/cleartext forced false, `-hardened.apk` output, optional signing). Resource-name and string transforms still missing. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
 
 ### 2.6 Network, transfer, remote access
