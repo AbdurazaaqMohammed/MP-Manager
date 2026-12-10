@@ -70,6 +70,8 @@ public class SigningMultiAliasInstrumentedTest {
     private File corruptFixture;
     private File bksFixture;
     private String bksFixturePath;
+    private File p12Fixture;
+    private String p12FixturePath;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -151,6 +153,59 @@ public class SigningMultiAliasInstrumentedTest {
             return null;
         });
 
+        // PKCS12 fixture: generate() writes only PK8+PEM pairs (private key
+        // not returned), so read those back with platform APIs and append
+        // both entries to a PKCS12 store via writeKeyStore (§8.130).
+        p12Fixture = new File(keysDir, "multi-alias-fixture.p12");
+        if (p12Fixture.exists()) p12Fixture.delete();
+        p12FixturePath = p12Fixture.getAbsolutePath();
+        callOffMain(() -> {
+            BouncyCastleKeystoreGenerator.ensureProviderRegistered();
+            File tmpPk8 = new File(keysDir, "p12-mint.pk8");
+            File tmpPem = new File(keysDir, "p12-mint.pem");
+            try {
+                for (String alias : new String[]{"alpha", "beta"}) {
+                    BouncyCastleKeystoreGenerator.GenerationRequest req =
+                            new BouncyCastleKeystoreGenerator.GenerationRequest();
+                    req.alias = alias;
+                    req.storePass = PASSWORD;
+                    req.keyPass = PASSWORD;
+                    req.commonName = alias;
+                    req.pk8File = tmpPk8;
+                    req.pemFile = tmpPem;
+                    BouncyCastleKeystoreGenerator.generate(req);
+                    java.security.PrivateKey priv = java.security.KeyFactory
+                            .getInstance("RSA")
+                            .generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(
+                                    java.nio.file.Files.readAllBytes(tmpPk8.toPath())));
+                    String pem = new String(java.nio.file.Files.readAllBytes(tmpPem.toPath()),
+                            StandardCharsets.US_ASCII)
+                            .replaceAll("-----BEGIN CERTIFICATE-----", "")
+                            .replaceAll("-----END CERTIFICATE-----", "")
+                            .replaceAll("\\s", "");
+                    java.security.cert.X509Certificate cert =
+                            (java.security.cert.X509Certificate) java.security.cert
+                                    .CertificateFactory.getInstance("X.509")
+                                    .generateCertificate(new java.io.ByteArrayInputStream(
+                                            java.util.Base64.getDecoder().decode(pem)));
+                    BouncyCastleKeystoreGenerator.writeKeyStore(p12Fixture, "PKCS12",
+                            BouncyCastleKeystoreGenerator.bcProvider(), priv, cert, alias,
+                            PASSWORD.toCharArray(), PASSWORD.toCharArray());
+                }
+            } finally {
+                tmpPk8.delete();
+                tmpPem.delete();
+            }
+            KeyStore ks = BouncyCastleKeystoreGenerator.newKeyStore("PKCS12");
+            try (FileInputStream in = new FileInputStream(p12Fixture)) {
+                ks.load(in, PASSWORD.toCharArray());
+            }
+            List<String> aliases = Collections.list(ks.aliases());
+            assertEquals("PKCS12 fixture holds exactly alpha+beta", 2, aliases.size());
+            assertTrue(aliases.contains("alpha") && aliases.contains("beta"));
+            return null;
+        });
+
         pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
         java.nio.file.Files.write(pk8Fixture.toPath(),
                 "not a real pk8".getBytes(StandardCharsets.UTF_8));
@@ -181,6 +236,7 @@ public class SigningMultiAliasInstrumentedTest {
         if (pk8Fixture != null && pk8Fixture.exists()) pk8Fixture.delete();
         if (corruptFixture != null && corruptFixture.exists()) corruptFixture.delete();
         if (bksFixture != null && bksFixture.exists()) bksFixture.delete();
+        if (p12Fixture != null && p12Fixture.exists()) p12Fixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -481,6 +537,37 @@ public class SigningMultiAliasInstrumentedTest {
         pollAliasState(aliasInput, "", true, 15_000);
         Thread.sleep(2_000);
         assertEquals("No autofill for multi-alias BKS", "", textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
+    /**
+     * PKCS12 probe branch (§8.71 residue, §8.130): the extension-routed
+     * PKCS12 load lists both aliases; stale alias cleared, no autofill.
+     */
+    @Test public void pkcs12ProbeListsAliasesAndClearsStale() throws Exception {
+        prefs.edit().putString("keyAlias", STALE_ALIAS).commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Stale alias seeded", STALE_ALIAS,
+                aliasInput.getText().toString());
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(p12FixturePath, false);
+        });
+
+        assertAdapterHasAliases(aliasInput, 30_000);
+        pollAliasState(aliasInput, "", true, 15_000);
+        Thread.sleep(2_000);
+        assertEquals("No autofill for multi-alias PKCS12", "", textOf(aliasInput));
         String pref = prefs.getString("keyAlias", null);
         assertTrue("keyAlias pref cleared, was: " + pref,
                 pref == null || pref.isEmpty());
