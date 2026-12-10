@@ -1,3 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F6 triage (§8.113): this popup is a translucent TYPE_APPLICATION_OVERLAY
+     floating over arbitrary third-party screens (WindowManagerUtil). The
+     #FFFFFF text fill is intentional and theme-independent: OutlinedTextView
+     draws a black outline + shadow in code so white text stays legible over
+     light or dark content without an opaque box. A colorOnSurface token
+     would turn dark-on-black in light themes and break the overlay. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
