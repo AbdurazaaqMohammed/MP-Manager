@@ -102,7 +102,7 @@ and entry points.
 | Folder compare | ✓ | **Done** | `FolderDiffEngine`. |
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
 | Log injection (method/field access logging) | ✓ | **Missing** | No smali/dex instrumentation that injects logging calls. Frida gadget patching is a different mechanism. |
-| Smali flow-chart export as image | ✓ | **Missing** | No control-flow graph generator or image export. |
+| Smali flow-chart export as image | ✓ | **Done** | `DrawFlowDiagram` builds per-method DOT, Viz.js renders it in a WebView, and `GraphImageExporter` rasterizes the rendered SVG to a PNG (AndroidSVG, 2400 px long-edge cap, white background) shared through the FileProvider. See `docs/CFG_EXPORT.md`. |
 | Jasm class-file editing | ✓ | **Missing** | No Jasm parser/writer. Class handling is DEX/dex2jar/jadx only. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
 | DEX string decryption (custom functions) | ✓ | **Done** | `DexStringDecryptor`. |
@@ -215,8 +215,8 @@ and dependency order. "Program #" is the requested 29-item list number.
     depends on the credential vault.
 15. **Jasm class-file editing** (#19). Niche but unique; requires class-file assembler
     work beyond DEX.
-16. **Smali flowchart image export** (#18). Visual CFG export; valuable for analysis,
-    lower frequency.
+16. **Smali flowchart image export** (#18). Shipped: the existing Viz.js graph now
+    exports to PNG from the flowchart header.
 17. **Hash Diff file-to-file** (#20). Mostly UI over existing `HashUtil`; small effort,
     low risk, should be bundled with diff work.
 18. **App hardening add-on** (#24). Integrity checks, string encryption, anti-tamper;
@@ -386,7 +386,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 15 | SVG/vector converter | Missing | Phase 2.8 |
 | 16 | S3/object storage | Missing | Phase 3.12 |
 | 17 | SFTP jump host + quick SSH | Missing | Phase 3.13 |
-| 18 | Smali flowchart image export | Missing | Phase 1/4 (after log injection) |
+| 18 | Smali flowchart image export | Done | `GraphImageExporter` + header share icon; see `docs/CFG_EXPORT.md`. |
 | 19 | Jasm class editing | Missing | Phase 4 |
 | 20 | Hash Diff | Done | `CMP_HASH` → `ChecksumDialogs.showCompareHashesDialog`. |
 | 21 | BKS keystore generation | Done | None (verified `BouncyCastleKeystoreGenerator`) |
