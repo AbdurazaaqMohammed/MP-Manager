@@ -228,6 +228,96 @@ public class RealmAddPromptsInstrumentedTest {
     }
 
 
+    /**
+     * Schema sheet + class actions (§8.175): migrated shared construction —
+     * sheet shows version header + class cards, card opens actions with the
+     * exact item set, Add field dispatches into the §8.174 prompt (Cancel
+     * returns to the sheet), Delete class dispatches into its confirmation
+     * (Cancel leaves the class intact).
+     */
+    @Test public void schemaSheetAndClassActionsDispatch() throws Exception {
+        View schemaButton = pollByContentDescription(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema button present", schemaButton);
+        instrumentation.runOnMainSync(schemaButton::performClick);
+        instrumentation.waitForIdleSync();
+
+        View sheet = pollDialog(
+                context.getString(R.string.database_schema_action), 30_000);
+        assertNotNull("Schema sheet shown", sheet);
+        assertNotNull("Schema version header shown",
+                pollTextViewInWindow(sheet, "Schema version", 15_000));
+        TextView personTitle = pollTextViewInWindow(sheet, "Person · PK", 15_000);
+        assertNotNull("Person card present", personTitle);
+        assertNotNull("Person fields listed",
+                pollTextViewInWindow(sheet, "name", 15_000));
+
+        // Card → class actions (exact items) → Add field → prompt → Cancel.
+        clickCardAncestor(personTitle);
+        View actions = pollDialog("Person", 30_000);
+        assertNotNull("Class actions dialog shown", actions);
+        ListView actionsList = find(actions, ListView.class);
+        assertNotNull("Class actions list present", actionsList);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < actionsList.getAdapter().getCount(); i++) {
+                items.add(String.valueOf(actionsList.getAdapter().getItem(i)));
+            }
+        });
+        assertEquals("Class action items",
+                java.util.Arrays.asList(
+                        context.getString(R.string.database_add_field),
+                        context.getString(R.string.database_clear_class),
+                        context.getString(R.string.database_delete_class)),
+                items);
+        instrumentation.runOnMainSync(() -> actionsList.performItemClick(
+                actionsList.getAdapter().getView(0, null, actionsList), 0,
+                actionsList.getAdapter().getItemId(0)));
+        instrumentation.waitForIdleSync();
+        View addField = pollDialog(context.getString(R.string.database_add_field), 30_000);
+        assertNotNull("Add-field prompt opened via actions dispatch", addField);
+        clickButton(addField, android.R.id.button2);
+        assertTrue("Add-field prompt dismissed on Cancel",
+                pollDialog(context.getString(R.string.database_add_field), 5_000) == null);
+        assertNotNull("Schema sheet still showing underneath",
+                pollDialog(context.getString(R.string.database_schema_action), 10_000));
+
+        // Card → actions → Delete class → confirmation → Cancel.
+        TextView personTitle2 = pollTextViewInWindow(sheet, "Person · PK", 15_000);
+        assertNotNull("Person card present again", personTitle2);
+        clickCardAncestor(personTitle2);
+        View actions2 = pollDialog("Person", 30_000);
+        assertNotNull("Class actions dialog shown again", actions2);
+        ListView actionsList2 = find(actions2, ListView.class);
+        assertNotNull("Class actions list present again", actionsList2);
+        instrumentation.runOnMainSync(() -> actionsList2.performItemClick(
+                actionsList2.getAdapter().getView(2, null, actionsList2), 2,
+                actionsList2.getAdapter().getItemId(2)));
+        instrumentation.waitForIdleSync();
+        String deleteTitle = context.getString(R.string.database_delete_class_title, "Person");
+        View confirm = pollDialog(deleteTitle, 30_000);
+        assertNotNull("Delete-class confirmation shown", confirm);
+        clickButton(confirm, android.R.id.button2);
+        assertTrue("Delete confirmation dismissed on Cancel",
+                pollDialog(deleteTitle, 5_000) == null);
+        clickButton(sheet, android.R.id.button1);
+        assertTrue("Schema sheet dismissed on OK",
+                pollDialog(context.getString(R.string.database_schema_action), 5_000) == null);
+    }
+
+    private void clickCardAncestor(TextView title) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View current = title;
+            while (current != null
+                    && !(current instanceof com.google.android.material.card.MaterialCardView)) {
+                current = current.getParent() instanceof View parent ? parent : null;
+            }
+            assertNotNull("Card ancestor found", current);
+            current.performClick();
+        });
+        instrumentation.waitForIdleSync();
+    }
+
     private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
