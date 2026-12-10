@@ -1,0 +1,135 @@
+package io.github.abdurazaaqmohammed.feature.hardening;
+
+import android.content.Context;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Set;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+
+/**
+ * Hardening preview and runner for one APK. Shows the tightening rules with
+ * checkboxes, writes a {@code -hardened.apk} sibling on apply and offers the
+ * usual signing dialog for the result.
+ */
+public final class HardeningDialog {
+
+    private HardeningDialog() {}
+
+    public static void show(AppCompatActivity activity, File apk, Runnable onApplied) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        int pad = Math.round(20 * density);
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, Math.round(8 * density), pad, 0);
+
+        TextView intro = new TextView(activity);
+        intro.setText(R.string.hardening_intro);
+        intro.setTextSize(13);
+        root.addView(intro);
+
+        CheckBox debuggable = rule(activity, R.string.hardening_rule_debuggable);
+        CheckBox testOnly = rule(activity, R.string.hardening_rule_test_only);
+        CheckBox allowBackup = rule(activity, R.string.hardening_rule_allow_backup);
+        CheckBox cleartext = rule(activity, R.string.hardening_rule_cleartext);
+        root.addView(debuggable);
+        root.addView(testOnly);
+        root.addView(allowBackup);
+        root.addView(cleartext);
+
+        CheckBox sign = rule(activity, R.string.hardening_sign_after);
+        sign.setPadding(0, Math.round(8 * density), 0, 0);
+        root.addView(sign);
+
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.hardening_title)
+                .setView(root)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.hardening_apply, (dialog, which) -> {
+                    Set<ManifestHardening.Rule> rules = EnumSet.noneOf(ManifestHardening.Rule.class);
+                    if (debuggable.isChecked()) rules.add(ManifestHardening.Rule.DEBUGGABLE);
+                    if (testOnly.isChecked()) rules.add(ManifestHardening.Rule.TEST_ONLY);
+                    if (allowBackup.isChecked()) rules.add(ManifestHardening.Rule.ALLOW_BACKUP);
+                    if (cleartext.isChecked()) rules.add(ManifestHardening.Rule.CLEARTEXT);
+                    if (rules.isEmpty()) {
+                        Toast.makeText(activity, R.string.hardening_no_changes,
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    run(activity, apk, rules, sign.isChecked(), onApplied);
+                })
+                .show();
+    }
+
+    private static CheckBox rule(Context context, int labelRes) {
+        CheckBox box = new CheckBox(context);
+        box.setText(labelRes);
+        box.setChecked(true);
+        return box;
+    }
+
+    private static void run(AppCompatActivity activity, File apk, Set<ManifestHardening.Rule> rules,
+                            boolean signAfter, Runnable onApplied) {
+        File output = hardenedSibling(apk);
+        ProgressManager progress = new ProgressManager(activity, true)
+                .setText(activity.getString(R.string.hardening_working))
+                .show();
+        AppExecutors.io().execute(() -> {
+            try {
+                ApkHardener.Result result = ApkHardener.apply(activity, apk, rules, output);
+                String message;
+                if (result.output() == null) {
+                    message = activity.getString(R.string.hardening_no_changes);
+                } else {
+                    message = activity.getString(R.string.hardening_done,
+                            result.output().getName(), result.plan().changes().size());
+                }
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    progress.dismiss();
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+                    if (result.output() != null) {
+                        if (onApplied != null) onApplied.run();
+                        if (signAfter) {
+                            SignatureKeyDialog.show(activity, result.output(), false);
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    progress.dismiss();
+                    new ErrorUtil(activity).showError(e);
+                });
+            }
+        });
+    }
+
+    /** {@code name.apk} becomes {@code name-hardened.apk}, with a counter if taken. */
+    static File hardenedSibling(File apk) {
+        String name = apk.getName();
+        String base = name.toLowerCase(Locale.ROOT).endsWith(".apk")
+                ? name.substring(0, name.length() - 4) : name;
+        File dir = apk.getParentFile();
+        File candidate = new File(dir, base + "-hardened.apk");
+        int counter = 1;
+        while (candidate.exists()) {
+            candidate = new File(dir, base + "-hardened-" + counter + ".apk");
+            counter++;
+        }
+        return candidate;
+    }
+}
