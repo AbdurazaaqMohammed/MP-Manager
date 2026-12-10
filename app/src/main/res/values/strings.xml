@@ -3435,5 +3435,4 @@ The stub application is replaced with the real one found in the dump and all inj
     <string name="editor_status_jump_invalid">Invalid line number</string>
     <string name="font_metrics_preview_fmt">Preview %1$dsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f  leading: %6$.1f</string>
     <string name="font_metrics_sfnt_fmt">%1$s · %2$d tables · %3$d UPM · hhea(%4$d / %5$d / gap %6$d)</string>
-    <string name="batch_rename_natural_sort">Natural numeric order (1, 2, …, 10)</string>
 </resources>
