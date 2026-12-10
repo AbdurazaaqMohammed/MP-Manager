@@ -50,6 +50,9 @@ import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Engine;
 import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Entry;
 import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Page;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -455,32 +458,30 @@ public class KeyValueViewerActivity extends BaseActivity {
         boolean insert = index < 0;
         Entry existing = insert ? null : page.entries.get(index);
 
-        LinearLayout body = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
 
-        TextInputLayout keyLayout = new TextInputLayout(this);
-        keyLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        keyLayout.setHint(getString(R.string.database_key));
-        TextInputEditText keyInput = new TextInputEditText(this);
+        TextInputLayout keyLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.database_key), null, false);
+        TextInputEditText keyInput = (TextInputEditText) keyLayout.getEditText();
         keyInput.setSingleLine(true);
-        keyLayout.addView(keyInput);
         body.addView(keyLayout, layoutParams(dp(8)));
 
-        TextInputLayout valueLayout = new TextInputLayout(this);
-        valueLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        valueLayout.setHint(getString(R.string.database_value));
-        TextInputEditText valueInput = new TextInputEditText(this);
+        TextInputLayout valueLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.database_value), null, true);
+        TextInputEditText valueInput = (TextInputEditText) valueLayout.getEditText();
         valueInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         valueInput.setMinLines(3);
         valueInput.setGravity(Gravity.TOP | Gravity.START);
         valueInput.setTypeface(Typeface.MONOSPACE);
-        valueLayout.addView(valueInput);
         body.addView(valueLayout, layoutParams(dp(8)));
 
-        MaterialCheckBox hex = new MaterialCheckBox(this);
-        hex.setText(R.string.database_hex);
+        MaterialCheckBox hex = MpFields.checkBox(dialogContext,
+                getString(R.string.database_hex), false, null);
         body.addView(hex);
 
         if (existing != null) {
@@ -493,8 +494,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             }
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(insert ? R.string.database_add_entry : R.string.database_edit_entry)
+        builder.setTitle(insert ? R.string.database_add_entry : R.string.database_edit_entry)
                 .setView(body)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, null);
@@ -522,6 +522,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     else updateEntry(existing.key, keyBytes, valueBytes);
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private void showEntryMenu(int index) {
