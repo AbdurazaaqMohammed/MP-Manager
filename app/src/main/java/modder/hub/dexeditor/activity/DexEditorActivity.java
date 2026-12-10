@@ -84,6 +84,9 @@ import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.SwitchCompat;
@@ -105,6 +108,7 @@ import androidx.lifecycle.ViewModel;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -3974,13 +3978,18 @@ public class DexEditorActivity extends BaseActivity {
         final float density = getResources().getDisplayMetrics().density;
         int pad = (int) (16 * density + 0.5f);
 
-        LinearLayout layout = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(pad, pad / 2, pad, 0);
 
-        TextInputLayout nameBox = UiFields.box(this, null);
-        EditText etName = UiFields.field(nameBox,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        TextInputLayout nameBox = MpFields.outlinedText(dialogContext, null, null, false);
+        nameBox.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        EditText etName = (TextInputEditText) nameBox.getEditText();
+        etName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         etName.setSingleLine(true);
         etName.setText(oldSlash);
         etName.setSelection(etName.getText().length());
@@ -3993,7 +4002,7 @@ public class DexEditorActivity extends BaseActivity {
         });
         layout.addView(nameBox);
 
-        LinearLayout optRow = new LinearLayout(this);
+        LinearLayout optRow = new LinearLayout(dialogContext);
         optRow.setOrientation(LinearLayout.HORIZONTAL);
         optRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
@@ -4001,38 +4010,37 @@ public class DexEditorActivity extends BaseActivity {
         rowLp.topMargin = (int) (6 * density + 0.5f);
         optRow.setLayoutParams(rowLp);
 
-        MaterialCheckBox cbModifyStrings = new MaterialCheckBox(this);
-        cbModifyStrings.setText(R.string.dex_rename_modify_strings);
-        cbModifyStrings.setChecked(true);
+        MaterialCheckBox cbModifyStrings = MpFields.checkBox(dialogContext,
+                getString(R.string.dex_rename_modify_strings), true, null);
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
         cbModifyStrings.setLayoutParams(cbLp);
         optRow.addView(cbModifyStrings);
 
-        TextView helpBtn = new TextView(this);
+        TextView helpBtn = new TextView(dialogContext);
         helpBtn.setText("?");
         helpBtn.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(helpBtn);
         helpBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         helpBtn.setTextColor(onSurfaceColor());
         helpBtn.setGravity(Gravity.CENTER);
-        int helpSize = (int) (36 * density + 0.5f);
+        int helpSize = (int) (48 * density + 0.5f);
         LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(helpSize, helpSize);
         helpLp.setMarginStart((int) (4 * density + 0.5f));
         helpBtn.setLayoutParams(helpLp);
         TypedValue outValue = new TypedValue();
-        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
+        if (dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
             helpBtn.setBackgroundResource(outValue.resourceId);
         }
         helpBtn.setContentDescription(getString(R.string.dex_rename_modify_strings));
-        helpBtn.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        helpBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.dex_rename_modify_strings)
                 .setMessage(R.string.dex_rename_modify_strings_help)
-                .setPositiveButton(android.R.string.ok, null)
-                .show());
+                .setPositiveButton(android.R.string.ok, null)));
         optRow.addView(helpBtn);
         layout.addView(optRow);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(R.string.rename)
                 .setView(layout)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -4074,6 +4082,7 @@ public class DexEditorActivity extends BaseActivity {
             });
         });
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private void executeRename(String oldSlash, String newSlash, boolean isPackage, boolean modifyCommonStrings) {

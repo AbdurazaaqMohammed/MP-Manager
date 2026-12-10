@@ -303,6 +303,7 @@
     <string name="goto_offset">Go to offset</string>
     <string name="revert_changes">Revert changes</string>
     <string name="search">Search</string>
+    <string name="copy">Copy</string>
     <string name="select_for_batch">Select for batch</string>
     <string name="resolution">Resolution</string>
     <string name="properties">Properties</string>
