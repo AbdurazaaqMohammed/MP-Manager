@@ -1373,14 +1373,13 @@ public class SqliteViewerActivity extends BaseActivity {
                     R.plurals.sqlite_structure_summary, info.columns.size(), info.columns.size());
             if (table != null && info.name.equals(table.name)) checked = i;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_choose_table)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     selectTable(tables.get(which));
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void selectTable(TableInfo selected) {
