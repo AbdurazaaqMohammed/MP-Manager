@@ -113,9 +113,15 @@ public final class LogInjectionDialog {
                 boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
                         .getBoolean("autosign", true);
                 context.handler.post(() -> {
-                    Extensions.showMessage(context, context.getString(
+                    String done = context.getString(
                             R.string.log_inject_done, result.apk.getName(),
-                            result.methodsPatched, result.classesPatched));
+                            result.methodsPatched, result.classesPatched);
+                    if (!autosign) {
+                        // rebuildApk copies the original META-INF verbatim, so
+                        // without signing the output carries a stale signature.
+                        done += " " + context.getString(R.string.log_inject_unsigned);
+                    }
+                    Extensions.showMessage(context, done);
                     refresh(context);
                     if (autosign) {
                         SignWrapper.requireAuth(context, wrapper -> {

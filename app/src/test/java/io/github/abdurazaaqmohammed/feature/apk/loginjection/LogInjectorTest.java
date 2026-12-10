@@ -164,6 +164,90 @@ public class LogInjectorTest {
         LogInjector.inject(first.apk, new File(dir, "work2"), new LogInjector.Options(), null);
     }
 
+    /**
+     * Regression: baksmali emits annotated parameters as
+     * {@code .param pN} + nested {@code .annotation} block + {@code .end param};
+     * the injection anchor must land after the whole block, not after the
+     * {@code .param} line (injection inside the block fails assembly and the
+     * whole run aborts). Mirrors the shape in DexParamAnnotationRegressionTest.
+     */
+    @Test
+    public void injectsIntoMethodsWithAnnotatedAndPlainParameters() throws Exception {
+        File apk = buildAnnotatedFixtureApk();
+        LogInjector.ScanResult scan = LogInjector.scan(apk, new LogInjector.Options());
+        assertEquals(1, scan.classes);
+        assertEquals(2, scan.methods);
+
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                new LogInjector.Options(), null);
+        assertNotNull(result.apk);
+        assertEquals(2, result.methodsPatched);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef annotated = findClass(dex, "Lcom/example/Annotated;");
+        assertNotNull(annotated);
+
+        Method greet = findMethod(annotated, "greet");
+        assertNotNull(greet);
+        assertEquals(Opcode.CONST_STRING_JUMBO,
+                firstInstruction(greet.getImplementation()).getOpcode());
+
+        Method plain = findMethod(annotated, "plain");
+        assertNotNull(plain);
+        assertEquals(Opcode.CONST_STRING_JUMBO,
+                firstInstruction(plain.getImplementation()).getOpcode());
+    }
+
+    private File buildAnnotatedFixtureApk() throws Exception {
+        File smaliDir = new File(dir, "annotated-smali");
+        File annotated = new File(smaliDir, "com/example/Annotated.smali");
+        assertTrue(annotated.getParentFile().mkdirs());
+        String smali =
+                ".class public Lcom/example/Annotated;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".method public greet(Ljava/lang/String;)Ljava/lang/String;\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    .param p1, \"name\"    # Ljava/lang/String;\n"
+                + "        .annotation runtime Lretrofit2/http/Query;\n"
+                + "            value = \"name\"\n"
+                + "        .end annotation\n"
+                + "    .end param\n"
+                + "\n"
+                + "    return-object p1\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public plain(Ljava/lang/String;)Ljava/lang/String;\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    .param p1, \"s\"    # Ljava/lang/String;\n"
+                + "\n"
+                + "    return-object p1\n"
+                + ".end method\n";
+        Files.write(annotated.toPath(), smali.getBytes(StandardCharsets.UTF_8));
+
+        File dex = new File(dir, "annotated-classes.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.apiLevel = 28;
+        options.jobs = 1;
+        options.outputDexFile = dex.getPath();
+        assertTrue("annotated fixture assembly failed",
+                Smali.assemble(options, smaliDir.getPath()));
+
+        File apk = new File(dir, "annotated-fixture.apk");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(apk))) {
+            out.putNextEntry(new ZipEntry("classes.dex"));
+            try (InputStream in = new FileInputStream(dex)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            out.closeEntry();
+        }
+        return apk;
+    }
+
     private static Instruction firstInstruction(MethodImplementation implementation) {
         for (Instruction instruction : implementation.getInstructions()) return instruction;
         throw new AssertionError("no instructions");

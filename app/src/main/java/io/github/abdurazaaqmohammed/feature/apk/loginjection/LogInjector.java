@@ -4,6 +4,11 @@ import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+import com.android.tools.smali.dexlib2.iface.reference.Reference;
 import com.reandroid.apk.APKLogger;
 
 import net.lingala.zip4j.ZipFile;
@@ -286,12 +291,32 @@ public final class LogInjector {
     }
 
     private static int countEligibleMethods(ClassDef classDef, Options options) {
+        // Classes already referencing the helper were injected by an earlier
+        // run; patchClass skips them wholesale (HELPER_MARKER), so scan and
+        // patch selection must agree or the dialog summary overstates.
+        if (classReferencesHelper(classDef)) return 0;
         int count = 0;
         for (Method method : classDef.getMethods()) {
             if (method.getImplementation() == null) continue;
             if (isEligible(method.getName(), method.getAccessFlags(), options)) count++;
         }
         return count;
+    }
+
+    private static boolean classReferencesHelper(ClassDef classDef) {
+        for (Method method : classDef.getMethods()) {
+            MethodImplementation implementation = method.getImplementation();
+            if (implementation == null) continue;
+            for (Instruction instruction : implementation.getInstructions()) {
+                if (!(instruction instanceof ReferenceInstruction)) continue;
+                Reference reference = ((ReferenceInstruction) instruction).getReference();
+                if (reference instanceof MethodReference
+                        && HELPER_TYPE.equals(((MethodReference) reference).getDefiningClass())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isEligible(String name, int flags, Options options) {
@@ -328,6 +353,8 @@ public final class LogInjector {
         boolean registersDirective = false;
         int insertAt = -1;
         boolean anchorSettled = false;
+        int annotationDepth = 0;
+        boolean inParamBlock = false;
         boolean superCallSeen = false;
         List<String> block = new ArrayList<>();
 
@@ -344,6 +371,8 @@ public final class LogInjector {
                     methodDesc = null;
                     registersDirective = false;
                     anchorSettled = false;
+                    annotationDepth = 0;
+                    inParamBlock = false;
                     superCallSeen = false;
                     MethodHeader parsed = parseMethodHeader(methodHeader);
                     if (parsed != null) {
@@ -388,13 +417,40 @@ public final class LogInjector {
                 localsLine = block.size() - 1;
                 localsCount = parseInt(trimmed.substring(".registers ".length()).trim(), 0);
                 registersDirective = true;
+            } else if (!anchorSettled && trimmed.startsWith(".annotation")) {
+                // Annotation blocks (method-level, or nested inside .param)
+                // must be skipped whole: injecting inside one breaks assembly.
+                // Baksmali emits e.g. `.param p1` + nested `.annotation …`
+                // + `.end param` for annotated parameters.
+                annotationDepth++;
+            } else if (!anchorSettled && annotationDepth > 0) {
+                if (trimmed.startsWith(".end annotation")) {
+                    annotationDepth--;
+                    if (annotationDepth == 0 && !inParamBlock) insertAt = block.size() - 1;
+                }
+                // Lines inside an annotation (values, nested blocks) never
+                // move or settle the anchor.
+            } else if (!anchorSettled && trimmed.startsWith(".param")) {
+                // Provisional anchor after the .param line (single-line form);
+                // advanced again at .end param when annotations nest inside.
+                inParamBlock = true;
+                insertAt = block.size() - 1;
+            } else if (!anchorSettled && inParamBlock) {
+                if (trimmed.startsWith(".end param")) {
+                    inParamBlock = false;
+                    insertAt = block.size() - 1;
+                }
+                // Other lines here are inside the .param block; the anchor
+                // stays where the .param/.end param lines put it.
             } else if ("<init>".equals(methodName) && trimmed.startsWith("invoke-direct")
-                    && trimmed.contains("-><init>(") && trimmed.contains("{p0")) {
-                // Constructors must log after the super/this call, wherever it sits.
+                    && trimmed.contains("-><init>(")) {
+                // Constructors must log after the super/this call, wherever it
+                // sits. Any invoke-direct <init> here is that call (nothing may
+                // invoke on `this` before it), in range or register form.
                 insertAt = block.size() - 1;
                 anchorSettled = true;
                 superCallSeen = true;
-            } else if (!anchorSettled && (trimmed.isEmpty() || trimmed.startsWith(".param"))) {
+            } else if (!anchorSettled && trimmed.isEmpty()) {
                 // Keep the entry anchor after locals/param directives, before labels.
                 insertAt = block.size() - 1;
             } else if (!anchorSettled && (trimmed.startsWith(":") || isInstructionLine(trimmed))) {
@@ -410,8 +466,13 @@ public final class LogInjector {
     private static int flagsOf(String methodHeader) {
         if (methodHeader == null) return 0;
         int flags = 0;
-        if (methodHeader.contains(" synthetic")) flags |= 0x1000;
-        if (methodHeader.contains(" bridge")) flags |= 0x0040;
+        // Access flags are whole tokens before the name(descriptor) token;
+        // substring matching would false-positive on names like bridgeWork.
+        for (String token : methodHeader.trim().split("\\s+")) {
+            if (token.contains("(")) break;
+            if (token.equals("synthetic")) flags |= 0x1000;
+            else if (token.equals("bridge")) flags |= 0x0040;
+        }
         return flags;
     }
 

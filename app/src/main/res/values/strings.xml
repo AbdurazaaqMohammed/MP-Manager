@@ -2212,6 +2212,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>
     <string name="log_inject_running">Injecting logs into %1$s\u2026</string>
     <string name="log_inject_done">%1$s: %2$d methods in %3$d classes. Run the app and filter logcat by MP/.</string>
+    <string name="log_inject_unsigned">Output is unsigned (patching invalidates the original signature) — sign it before installing.</string>
     <string name="settings_editor_title">Settings Editor</string>
     <string name="global_settings">Global</string>
     <string name="secure_settings">Secure</string>
