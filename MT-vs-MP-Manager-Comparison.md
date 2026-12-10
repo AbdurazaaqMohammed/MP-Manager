@@ -113,7 +113,7 @@ and entry points.
 | --- | --- | --- | --- |
 | APK/DEX/ARSC editing, rebuild, sign | ✓ | **Done** | `feature/apk`, `SignWrapper`, ARSC editor plus. |
 | APK resource shrinking | ✓ | **Done** | `DeepOptimizer` + `ResourceSweeper` with reachability analysis, keep sets, stable IDs. |
-| Nine-patch (.9.png) editor | ✓ | **Missing** | No nine-patch chunk editor; only drawable rendering (`ApkDrawableRenderer`). |
+| Nine-patch (.9.png) editor | ✓ | **Done** | `NinePatchChunk` + `NinePatchPng` parse/rewrite the compiled `npTc` chunk; `NinePatchEditorDialog` edits stretch divs with live overlay; entry from the image viewer. |
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
 | Signing key manager | ✓ | **Partial** | Key file + password prefs (`SignatureKeyDialog`, `SignWrapper`); no dedicated vault, aliases list, or backup. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
@@ -201,8 +201,9 @@ and dependency order. "Program #" is the requested 29-item list number.
    discovery; MT's fastest workflow for moving files between phone and PC.
 8. **Archive integrity testing** (#13). Full CRC pass over ZIP/7z entries and clear
    corruption report; safety feature before extraction.
-9. **Nine-patch editor** (#8). Stretch/content region editing with preview; required for
-   Android theme/resource work.
+9. **Nine-patch editor** (#8) — **shipped**: compiled `npTc` chunk editing with
+   overlay preview; see `docs/NINE_PATCH_EDITOR.md`. Required for Android
+   theme/resource work.
 10. **S3 / S3-compatible object storage** (#16). Adds a whole storage class; Cloudflare R2
     compatibility explicitly requested. Builds on the network profile layer.
 11. **SSH jump host + quick SSH terminal** (#17). Bastion chaining for SFTP and an
@@ -282,9 +283,12 @@ foundations. Do not start a phase until the previous one builds and passes its t
 6. **Smooth + paginated text mode** — page window over the paged reader; explicit page
    navigation, current-page indicator, memory ceiling; keep Sora for normal files.
    Tests: 100 MB file open/scroll/jump/save, memory measurement.
-7. **Nine-patch editor** — parse 1-px border markers into stretch/content regions,
-   draggable handles, live preview over background/content, write-back preserving
-   chunk data. Tests: round-trip known .9.png, invalid borders.
+7. **Nine-patch editor** — **shipped** (`NinePatchChunk`, `NinePatchPng`,
+   `NinePatchEditorDialog`): parses the compiled `npTc` chunk (divs + padding
+   colors), tap-to-add/tap-to-remove divs with an X/Y axis toggle, band overlay
+   preview, atomic write that recomputes only the `npTc` CRC. Loose `.9.png`
+   files without a chunk are rejected with a message. Tests:
+   `NinePatchChunkTest` (9) — round-trip, CRC, insertion, malformed streams.
 8. **SVG/vector converter** — SVG→PNG (multiple densities) and SVG→Android vector XML;
    preserve viewBox, paths, gradients where supported; report unsupported features.
    Tests: path-only icon, gradient icon, text element (expected reject).
@@ -376,7 +380,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
 | 6 | Code formatting/minification | Partial | Phase 2.5 |
 | 7 | APK resource shrinking | Done | None |
-| 8 | Nine-patch editor | Missing | Phase 2.7 |
+| 8 | Nine-patch editor | Done | None (padding colors read-only) |
 | 9 | HTTP remote management | Missing | Phase 3.9 |
 | 10 | Quick LAN transfer | Missing | Phase 3.10 |
 | 11 | Terminal extension pack | Missing | Phase 3.14 |
