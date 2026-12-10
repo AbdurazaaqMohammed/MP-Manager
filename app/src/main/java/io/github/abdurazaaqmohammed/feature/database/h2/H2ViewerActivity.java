@@ -525,15 +525,14 @@ public class H2ViewerActivity extends BaseActivity {
         if (tables.isEmpty()) return;
         String[] labels = new String[tables.size()];
         for (int i = 0; i < tables.size(); i++) labels[i] = tables.get(i).label();
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_choose_table)
                 .setItems(labels, (d, which) -> {
                     table = tables.get(which);
                     pageIndex = 0;
                     updateTableButton();
                     loadPage();
-                })
-                .show();
+                }));
     }
 
     private void updateTableButton() {
