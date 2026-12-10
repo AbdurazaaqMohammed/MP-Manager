@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -71,7 +72,9 @@ public final class SigningProfilesDialog {
                 .setNegativeButton(android.R.string.ok, null)
                 .create();
         final Runnable[] refresh = new Runnable[1];
-        refresh[0] = () -> reload(activity, context, rows, store, onChosen, dialog, refresh[0]);
+        final AtomicInteger loadGeneration = new AtomicInteger(0);
+        refresh[0] = () -> reload(activity, context, rows, store, onChosen, dialog, refresh[0],
+                loadGeneration);
         dialog.setOnShowListener(d -> refresh[0].run());
         if (onClosed != null) dialog.setOnDismissListener(d -> onClosed.run());
         dialog.show();
@@ -80,27 +83,38 @@ public final class SigningProfilesDialog {
 
     private static void reload(Activity activity, Context context, LinearLayout rows,
                                SigningKeyStore store, OnProfileChosen onChosen,
-                               AlertDialog dialog, Runnable refresh) {
-        rows.removeAllViews();
-        List<Credential> entries;
-        try {
-            entries = store.saved();
-        } catch (Exception e) {
-            unavailable(activity, e);
-            return;
-        }
-        if (entries.isEmpty()) {
-            TextView empty = new TextView(context);
-            empty.setText(R.string.signing_profiles_empty);
-            empty.setTextColor(MaterialColors.getColor(empty,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant));
-            AppFont.applyTo(empty);
-            rows.addView(empty);
-            return;
-        }
-        for (Credential entry : entries) {
-            rows.addView(row(activity, context, store, entry, onChosen, dialog, refresh));
-        }
+                               AlertDialog dialog, Runnable refresh,
+                               AtomicInteger loadGeneration) {
+        // Vault reads (decrypt + parse) run off the UI thread; only the newest
+        // load applies its rows. Mirrors ArchivePasswordsDialog (§8.97/§8.99).
+        final int generation = loadGeneration.incrementAndGet();
+        AppExecutors.io().execute(() -> {
+            final List<Credential> entries;
+            try {
+                entries = store.saved();
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (loadGeneration.get() == generation) unavailable(activity, e);
+                });
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (loadGeneration.get() != generation) return;
+                rows.removeAllViews();
+                if (entries.isEmpty()) {
+                    TextView empty = new TextView(context);
+                    empty.setText(R.string.signing_profiles_empty);
+                    empty.setTextColor(MaterialColors.getColor(empty,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant));
+                    AppFont.applyTo(empty);
+                    rows.addView(empty);
+                    return;
+                }
+                for (Credential entry : entries) {
+                    rows.addView(row(activity, context, store, entry, onChosen, dialog, refresh));
+                }
+            });
+        });
     }
 
     private static View row(Activity activity, Context context, SigningKeyStore store,
