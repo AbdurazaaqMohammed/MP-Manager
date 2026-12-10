@@ -278,6 +278,15 @@
     <string name="rename">Rename</string>
     <string name="rename_1">Rename %1$s</string>
     <string name="checksums">Checksums</string>
+    <string name="archive_integrity_title">Archive integrity</string>
+    <string name="archive_integrity_testing">Checking %1$s…</string>
+    <string name="archive_integrity_checking_entry">Checking %1$s…</string>
+    <string name="archive_integrity_summary_ok">%1$d entries verified, %2$s read in %3$s</string>
+    <string name="archive_integrity_summary_bad">%1$d of %2$d entries failed, %3$s read in %4$s</string>
+    <string name="archive_integrity_summary_fatal">The archive container could not be read (%1$s).</string>
+    <string name="archive_integrity_summary_cancelled">Check cancelled after %1$d entries.</string>
+    <string name="archive_integrity_copy_report">Copy report</string>
+    <string name="archive_integrity_failed_generic">The integrity check stopped unexpectedly.</string>
     <string name="checksums_of">Checksums of %1$s</string>
     <string name="verify_checksum_title">Verify %1$s</string>
     <string name="verify_checksum_pass">Valid</string>
