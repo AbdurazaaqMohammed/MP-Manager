@@ -493,6 +493,144 @@ public class RealmAddPromptsInstrumentedTest {
         return null;
     }
 
+    /**
+     * Row context menu (§8.177): shared construction, exact item set/order,
+     * Edit dispatch into the §8.176 row form, Delete dispatch into the
+     * migrated confirmation — Cancel keeps the row, confirming deletes it
+     * and the toolbar Save write-back persists the deletion.
+     */
+    @Test public void rowMenuEditAndDeleteDispatch() throws Exception {
+        // Edit dispatch: menu → Edit row → migrated form → Cancel.
+        View menu = openRowMenu("ada");
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Row menu list present", menuList);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < menuList.getAdapter().getCount(); i++) {
+                items.add(String.valueOf(menuList.getAdapter().getItem(i)));
+            }
+        });
+        assertEquals("Row menu items",
+                java.util.Arrays.asList(
+                        context.getString(R.string.database_edit_row),
+                        context.getString(R.string.database_delete_row)),
+                items);
+        clickListItem(menuList, 0);
+        View editDialog = pollDialog(context.getString(R.string.database_edit_row), 30_000);
+        assertNotNull("Edit-row form opened via menu dispatch", editDialog);
+        clickButton(editDialog, android.R.id.button2);
+        assertTrue("Edit form dismissed on Cancel",
+                pollDialog(context.getString(R.string.database_edit_row), 5_000) == null);
+
+        // Delete dispatch → confirmation → Cancel keeps the row.
+        View confirm = openDeleteConfirmation();
+        TextView message = confirm.findViewById(android.R.id.message);
+        assertNotNull("Delete confirmation message present", message);
+        assertEquals("Delete confirmation message",
+                context.getString(R.string.database_delete_row_message),
+                message.getText().toString());
+        clickButton(confirm, android.R.id.button2);
+        assertTrue("Confirmation dismissed on Cancel",
+                pollDialog(context.getString(R.string.database_delete_row_title), 5_000) == null);
+        pollTextInDecor("ada", 10_000);
+
+        // Delete dispatch → confirm → row gone, write-back persists.
+        View confirm2 = openDeleteConfirmation();
+        View deleteButton = confirm2.findViewById(android.R.id.button1);
+        assertNotNull("Delete button present", deleteButton);
+        assertEquals("Delete button label",
+                context.getString(R.string.database_delete_row),
+                ((TextView) deleteButton).getText().toString());
+        clickButton(confirm2, android.R.id.button1);
+        assertTrue("Confirmation dismissed on Delete",
+                pollDialog(context.getString(R.string.database_delete_row_title), 5_000) == null);
+        pollTextAbsentInDecor("ada", 15_000);
+        clickSaveButton();
+        pollDatabaseNameAbsent("ada", 30_000);
+    }
+
+    private View openDeleteConfirmation() throws Exception {
+        View menu = openRowMenu("ada");
+        ListView list = find(menu, ListView.class);
+        assertNotNull("Row menu list present", list);
+        clickListItem(list, 1);
+        View confirm = pollDialog(
+                context.getString(R.string.database_delete_row_title), 30_000);
+        assertNotNull("Delete confirmation shown", confirm);
+        return confirm;
+    }
+
+    private View openRowMenu(String cellText) throws Exception {
+        TextView cell = pollTextViewInDecor(cellText, 30_000);
+        assertNotNull("Cell rendered: " + cellText, cell);
+        AtomicReference<Boolean> longClicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            View current = cell;
+            while (current != null && !longClicked.get()) {
+                if (current instanceof android.widget.TableRow) {
+                    longClicked.set(current.performLongClick());
+                }
+                current = current.getParent() instanceof View parent ? parent : null;
+            }
+        });
+        assertTrue("Row long-click dispatched", Boolean.TRUE.equals(longClicked.get()));
+        instrumentation.waitForIdleSync();
+        View menu = pollDialog(context.getString(R.string.database_row_actions), 30_000);
+        assertNotNull("Row menu shown", menu);
+        return menu;
+    }
+
+    private void clickListItem(ListView list, int position) throws Exception {
+        instrumentation.runOnMainSync(() -> list.performItemClick(
+                list.getAdapter().getView(position, null, list), position,
+                list.getAdapter().getItemId(position)));
+        instrumentation.waitForIdleSync();
+    }
+
+
+    private void pollTextAbsentInDecor(String text, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> present = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                TextView candidate = findTextViewContaining(decor, text);
+                present.set(candidate != null && candidate.isShown());
+            });
+            if (Boolean.FALSE.equals(present.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Text still rendered: " + text);
+    }
+
+    private void pollDatabaseNameAbsent(String expected, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    RealmEditor editor = new RealmEditor(fixture);
+                    editor.open();
+                    try {
+                        RealmEditor.Page page = editor.loadPage("Person", 0);
+                        int nameIdx = page.fieldNames.indexOf("name");
+                        for (String[] row : page.rows) {
+                            if (expected.equals(row[nameIdx])) return true;
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.FALSE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Database name still present: " + expected);
+    }
+
     private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;

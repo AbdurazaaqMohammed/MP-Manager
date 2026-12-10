@@ -702,21 +702,20 @@ public class RealmViewerActivity extends BaseActivity {
 
     private void showRowMenu(int rowIndex) {
         if (page == null || rowIndex < 0 || rowIndex >= page.objects.size()) return;
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_row_actions)
                 .setItems(new String[]{getString(R.string.database_edit_row),
                         getString(R.string.database_delete_row)}, (d, which) -> {
                     if (which == 0) showRowForm(rowIndex);
                     else deleteRow(rowIndex);
-                })
-                .show();
+                }));
     }
 
     private void deleteRow(int rowIndex) {
         RealmEditor active = editor;
         if (active == null) return;
         DynamicRealmObject object = page.objects.get(rowIndex);
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_row_title)
                 .setMessage(R.string.database_delete_row_message)
                 .setPositiveButton(R.string.database_delete_row, (d, w) -> {
@@ -739,8 +738,7 @@ public class RealmViewerActivity extends BaseActivity {
                         }
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     // ---------------------------------------------------------------- schema
