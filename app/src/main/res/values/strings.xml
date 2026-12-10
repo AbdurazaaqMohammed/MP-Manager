@@ -3514,6 +3514,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="class_file_unreadable">Cannot read class file: %1$s</string>
     <string name="class_menu_copy">Copy class info</string>
     <string name="class_menu_share">Share class info</string>
+    <string name="class_menu_bytecode">Bytecode</string>
+    <string name="bytecode_viewer">Bytecode viewer</string>
+    <string name="bytecode_title">%1$s — bytecode</string>
+    <string name="bytecode_loading">Disassembling bytecode…</string>
+    <string name="bytecode_unreadable">Cannot disassemble class file: %1$s</string>
+    <string name="bytecode_menu_copy">Copy bytecode</string>
+    <string name="bytecode_menu_share">Share bytecode</string>
     <string name="hardening_title">Harden APK</string>
     <string name="hardening_intro">Writes a tightened copy next to the original. The source APK is not modified. Unchecked rules are left as they are.</string>
     <string name="hardening_rule_debuggable">Drop android:debuggable when it is true</string>

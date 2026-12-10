@@ -216,6 +216,13 @@ dependencies {
     implementation 'io.github.skylot:jadx-plugins-api:1.4.7'
     implementation 'io.github.skylot:jadx-dex-input:1.4.7'
     implementation 'io.github.skylot:jadx-java-input:1.4.7'
+    // Jasm part 2: JVM class-file disassembly. BSD-3-Clause. 9.8 is the
+    // version already pulled transitively by d2j-jasmin (dex2jar), so
+    // declaring it here keeps the whole graph on one line and supports
+    // class files through Java 25.
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
+    implementation 'org.ow2.asm:asm-util:9.8'
     implementation('de.femtopedia.dex2jar:dex2jar:2.4.28') {
         exclude group: 'de.femtopedia.dex2jar', module: 'd2j-external'
         exclude group: 'org.antlr', module: 'antlr-runtime'
@@ -289,3 +296,4 @@ dependencies {
     androidTestImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
 }
+
