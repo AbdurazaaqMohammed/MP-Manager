@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
+import android.content.Context;
 import android.widget.LinearLayout;
 
 import androidx.preference.PreferenceManager;
@@ -11,6 +12,10 @@ import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -52,26 +57,28 @@ public final class LogInjectionDialog {
 
     private static void showOptions(MainActivity context, File file, LogInjector.ScanResult scan) {
         if (scan.isEmpty()) {
-            new MaterialAlertDialogBuilder(context)
+            DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(R.string.log_inject_title)
                     .setMessage(R.string.log_inject_nothing)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
+                    .setPositiveButton(android.R.string.ok, null));
             return;
         }
 
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(context, 20);
-        layout.setPadding(pad, Extensions.dp2px(context, 8), pad, 0);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
 
-        MaterialSwitch constructors = switchFor(context,
+        LinearLayout layout = new LinearLayout(dialogContext);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 20);
+        layout.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        MaterialSwitch constructors = switchFor(dialogContext,
                 R.string.log_inject_constructors, PREF_CONSTRUCTORS, true);
-        MaterialSwitch staticInit = switchFor(context,
+        MaterialSwitch staticInit = switchFor(dialogContext,
                 R.string.log_inject_static_init, PREF_STATIC_INIT, false);
-        MaterialSwitch skipLibraries = switchFor(context,
+        MaterialSwitch skipLibraries = switchFor(dialogContext,
                 R.string.log_inject_skip_libraries, PREF_SKIP_LIBRARIES, true);
-        MaterialSwitch synthetic = switchFor(context,
+        MaterialSwitch synthetic = switchFor(dialogContext,
                 R.string.log_inject_synthetic, PREF_SYNTHETIC, false);
 
         layout.addView(constructors);
@@ -79,14 +86,14 @@ public final class LogInjectionDialog {
         layout.addView(skipLibraries);
         layout.addView(synthetic);
 
-        new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.log_inject_title)
+        builder.setTitle(R.string.log_inject_title)
                 .setMessage(context.getString(R.string.log_inject_summary,
                         scan.classes, scan.methods, scan.dexFiles))
                 .setView(layout)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.log_inject_docs, (d, w) ->
-                        Extensions.showMessage(context, R.string.log_inject_docs_message))
+                        MpFeedback.show(context,
+                                context.getString(R.string.log_inject_docs_message), null))
                 .setPositiveButton(R.string.log_inject_run, (d, w) -> {
                     LogInjector.Options options = new LogInjector.Options();
                     options.includeConstructors = constructors.isChecked();
@@ -95,8 +102,8 @@ public final class LogInjectionDialog {
                     options.includeSynthetic = synthetic.isChecked();
                     saveOptions(context, options);
                     run(context, file, options);
-                })
-                .show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
     private static void run(MainActivity context, File file, LogInjector.Options options) {
@@ -121,7 +128,7 @@ public final class LogInjectionDialog {
                         // without signing the output carries a stale signature.
                         done += " " + context.getString(R.string.log_inject_unsigned);
                     }
-                    Extensions.showMessage(context, done);
+                    MpFeedback.show(context, done, null);
                     refresh(context);
                     if (autosign) {
                         SignWrapper.requireAuth(context, wrapper -> {
@@ -148,12 +155,11 @@ public final class LogInjectionDialog {
         });
     }
 
-    private static MaterialSwitch switchFor(MainActivity context, int label,
+    private static MaterialSwitch switchFor(Context context, int label,
                                             String pref, boolean fallback) {
-        MaterialSwitch view = new MaterialSwitch(context);
-        view.setText(label);
-        view.setChecked(PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(pref, fallback));
+        MaterialSwitch view = MpFields.switchControl(context, context.getString(label),
+                PreferenceManager.getDefaultSharedPreferences(context)
+                        .getBoolean(pref, fallback), null);
         view.setPadding(0, Extensions.dp2px(context, 4), 0, Extensions.dp2px(context, 4));
         return view;
     }

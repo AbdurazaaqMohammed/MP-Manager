@@ -1,12 +1,14 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.EditText;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -15,6 +17,8 @@ import androidx.appcompat.app.ActionBar;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +27,11 @@ import java.security.MessageDigest;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -522,27 +531,36 @@ public class PagedTextEditorActivity extends BaseActivity
     private void showJumpDialog() {
         if (paged == null || busy) return;
         final int pages = paged.pageCount();
-        final EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.paged_editor_jump),
+                getString(R.string.paged_editor_jump_hint, pages), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setText(Integer.toString(currentPage + 1));
-        input.setHint(getString(R.string.paged_editor_jump_hint, pages));
         input.setSelectAllOnFocus(true);
+        AppFont.applyTo(input);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        input.setPadding(pad, pad, pad, pad);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.paged_editor_jump)
-                .setView(input)
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.paged_editor_jump)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    int page = parsePage(input.getText().toString(), pages);
+                    int page = parsePage(input.getText() == null ? "" : input.getText().toString(),
+                            pages);
                     if (page < 1) {
-                        Extensions.showMessage(this,
-                                getString(R.string.paged_editor_jump_invalid, pages));
+                        MpFeedback.show(this,
+                                getString(R.string.paged_editor_jump_invalid, pages), null);
                         return;
                     }
                     switchToPage(page - 1);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
     }
 
     private static int parsePage(String value, int pages) {

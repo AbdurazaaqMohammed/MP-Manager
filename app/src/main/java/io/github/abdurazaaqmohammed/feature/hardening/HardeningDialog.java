@@ -1,13 +1,15 @@
 package io.github.abdurazaaqmohammed.feature.hardening;
 
 import android.content.Context;
-import android.widget.CheckBox;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.widget.NestedScrollView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -16,6 +18,11 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -31,34 +38,42 @@ public final class HardeningDialog {
     private HardeningDialog() {}
 
     public static void show(AppCompatActivity activity, File apk, Runnable onApplied) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context context = builder.getContext();
         float density = activity.getResources().getDisplayMetrics().density;
         int pad = Math.round(20 * density);
 
-        LinearLayout root = new LinearLayout(activity);
+        LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, Math.round(8 * density), pad, 0);
 
-        TextView intro = new TextView(activity);
+        TextView intro = new TextView(context);
         intro.setText(R.string.hardening_intro);
         intro.setTextSize(13);
+        intro.setTextColor(MaterialColors.getColor(intro,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(intro);
         root.addView(intro);
 
-        CheckBox debuggable = rule(activity, R.string.hardening_rule_debuggable);
-        CheckBox testOnly = rule(activity, R.string.hardening_rule_test_only);
-        CheckBox allowBackup = rule(activity, R.string.hardening_rule_allow_backup);
-        CheckBox cleartext = rule(activity, R.string.hardening_rule_cleartext);
+        MaterialCheckBox debuggable = rule(context, R.string.hardening_rule_debuggable);
+        MaterialCheckBox testOnly = rule(context, R.string.hardening_rule_test_only);
+        MaterialCheckBox allowBackup = rule(context, R.string.hardening_rule_allow_backup);
+        MaterialCheckBox cleartext = rule(context, R.string.hardening_rule_cleartext);
         root.addView(debuggable);
         root.addView(testOnly);
         root.addView(allowBackup);
         root.addView(cleartext);
 
-        CheckBox sign = rule(activity, R.string.hardening_sign_after);
+        MaterialCheckBox sign = rule(context, R.string.hardening_sign_after);
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
 
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.hardening_title)
-                .setView(root)
+        NestedScrollView scroll = new NestedScrollView(context);
+        scroll.addView(root, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        builder.setTitle(R.string.hardening_title)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.hardening_apply, (dialog, which) -> {
                     Set<ManifestHardening.Rule> rules = EnumSet.noneOf(ManifestHardening.Rule.class);
@@ -67,20 +82,17 @@ public final class HardeningDialog {
                     if (allowBackup.isChecked()) rules.add(ManifestHardening.Rule.ALLOW_BACKUP);
                     if (cleartext.isChecked()) rules.add(ManifestHardening.Rule.CLEARTEXT);
                     if (rules.isEmpty()) {
-                        Toast.makeText(activity, R.string.hardening_no_changes,
-                                Toast.LENGTH_SHORT).show();
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.hardening_no_changes), null);
                         return;
                     }
                     run(activity, apk, rules, sign.isChecked(), onApplied);
-                })
-                .show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
 
-    private static CheckBox rule(Context context, int labelRes) {
-        CheckBox box = new CheckBox(context);
-        box.setText(labelRes);
-        box.setChecked(true);
-        return box;
+    private static MaterialCheckBox rule(Context context, int labelRes) {
+        return MpFields.checkBox(context, context.getString(labelRes), true, null);
     }
 
     private static void run(AppCompatActivity activity, File apk, Set<ManifestHardening.Rule> rules,
@@ -101,7 +113,7 @@ public final class HardeningDialog {
                 }
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+                    MpFeedback.show(activity, message, null);
                     if (result.output() != null) {
                         if (onApplied != null) onApplied.run();
                         if (signAfter) {

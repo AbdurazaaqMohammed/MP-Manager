@@ -26,6 +26,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
@@ -598,7 +600,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void showNinePatchChooser(String path) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.nine_patch_title)
                 .setItems(new CharSequence[]{
                         getString(R.string.nine_patch_edit_regions),
@@ -610,8 +612,7 @@ public class ImageViewerActivity extends BaseActivity {
                         openImageEditor(path);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static final int[] SVG_PNG_SIZES = {512, 1024, 2048};
@@ -623,13 +624,12 @@ public class ImageViewerActivity extends BaseActivity {
                 getString(R.string.svg_export_png_2048),
                 getString(R.string.svg_export_vector)
         };
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.svg_export_title)
                 .setItems(items, (dialog, which) -> {
                     if (which == items.length - 1) exportSvgVector(path);
                     else exportSvgPng(path, SVG_PNG_SIZES[which]);
-                })
-                .show();
+                }));
     }
 
     private void exportSvgPng(String path, int size) {
