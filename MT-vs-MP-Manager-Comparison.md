@@ -6,7 +6,8 @@ up to 2026-12-03), the decoded MT APK resources in `%TEMP%\opencode\mt\decoded`,
 and direct UI inspection on the emulator.
 
 MP Manager: source at `repo/`, branch `main` @ `13d8fa16` plus the open PRs
-#189 (HTTP read-only), #190 (docs) and #191 (log-injection exits). Status in this
+#189 (HTTP read-only), #191 (log-injection exits), #192 (docs), #193 (bytecode
+listing), #194 (field logging) and #195 (Jasm method editing). Status in this
 document is based on **actual source files and UI runs**, not README claims.
 `agent.md` is authoritative for current priority order and per-feature plans; this
 file keeps the long-form inventory and historical roadmap.
@@ -103,9 +104,9 @@ and entry points.
 | ZIP/APK entry compare | ✓ | **Done** | `CompareZipDialog`. |
 | Folder compare | ✓ | **Done** | `FolderDiffEngine`. |
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
-| Log injection (method/field access logging) | ✓ | **Partial** | Entry logging #183; exit logging in PR #191. Field read/write logging is P0.1 in `agent.md`. |
+| Log injection (method/field access logging) | ✓ | **Partial** | Entry logging #183; exit logging #191; field read/write logging #194 (all open). Argument/return dump remains. |
 | Smali flow-chart export as image | ✓ | **Done** | `DrawFlowDiagram` builds per-method DOT, Viz.js renders it in a WebView, and `GraphImageExporter` rasterizes the rendered SVG to a PNG (AndroidSVG, 2400 px long-edge cap, white background) shared through the FileProvider. See `docs/CFG_EXPORT.md`. |
-| Jasm class-file editing | ✓ | **Partial** | Parser + viewer (#187); ASM 9.8 bytecode listing on the Jasm branch; edit → assemble → save is P0.2. |
+| Jasm class-file editing | ✓ | **Partial** | Parser + viewer #187; ASM 9.8 bytecode listing #193; method-body edit → assemble → save #195 (all open). Method/field creation and header edits remain. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
 | DEX string decryption (custom functions) | ✓ | **Done** | `DexStringDecryptor`. |
 
@@ -185,9 +186,9 @@ items #1 AXML diff, #3 hex diff, #8 nine-patch, #12 passwords, #13 archive
 integrity, #14 split/merge, #18 CFG export, #20 hash diff and #28 comic mode have
 shipped since it was written. Current order:
 
-- **P0.1** Field read/write logging — completes log injection (entry #183, exits PR #191).
-- **P0.2** Jasm edit → assemble → save — after read-only viewer #187 + bytecode bench.
-- **P0.3** HTTP file manager write slice — read-only server is PR #189.
+- **P0.1** Field read/write logging — done on `feat/log-injection-fields-io` (PR #194).
+- **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
+- **P0.3** HTTP file manager write slice — read-only server is PR #189; write slice next.
 - **P1.1** Hardening slice 2 (string encryption, then anti-tamper).
 - **P1.2** Signing certificate/key export + import.
 - **P1.3** Python/Lua formatters via ANTLR grammars.
@@ -351,7 +352,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 1 | AXML Diff | Done | File list + text diff + structure view; see 6.1. |
 | 2 | ARSC Diff | Done | None |
 | 3 | Hex Diff | Done | Byte compare with synchronized scroll (#164) |
-| 4 | Log Injection | Partial | Entry #183 shipped; exits PR #191 open; field read/write is P0.1. |
+| 4 | Log Injection | Partial | Entry #183; exits #191 and field read/write #194 open. |
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
 | 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
 | 7 | APK resource shrinking | Done | None |
@@ -366,7 +367,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 16 | S3/object storage | Missing | Phase 3.12 |
 | 17 | SFTP jump host + quick SSH | Missing | Phase 3.13 |
 | 18 | Smali flowchart image export | Done | `GraphImageExporter` + header share icon; see `docs/CFG_EXPORT.md`. |
-| 19 | Jasm class editing | Partial | Viewer #187; bytecode listing on branch; editing is P0.2. |
+| 19 | Jasm class editing | Partial | Viewer #187; listing #193; method editing #195 — all open. |
 | 20 | Hash Diff | Done | `CMP_HASH` → `ChecksumDialogs.showCompareHashesDialog`. |
 | 21 | BKS keystore generation | Done | None (verified `BouncyCastleKeystoreGenerator`) |
 | 22 | Cloud data backup | N/A | Built once, scrapped by operator decision. |

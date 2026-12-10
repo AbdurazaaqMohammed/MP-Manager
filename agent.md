@@ -97,19 +97,19 @@ Open PRs (not on `main` yet, do not count as shipped):
 | PR | Feature | State |
 | --- | --- | --- |
 | #189 | HTTP file server (read-only) | OPEN, MERGEABLE/CLEAN — GET/HEAD, PIN gate, ranges, foreground service, browser UI |
-| #190 | Docs parity refresh | OPEN — `agent.md`/comparison bookkeeping for #189 |
+| #190 | Docs parity refresh | OPEN — superseded by #192; close after #192 lands |
 | #191 | Log injection exits | OPEN — logs every `return*`, fresh high locals, handler guard, dialog switch, 10/10 tests, on-device logcat proof |
-
-On the bench (branch `feat/jasm-asm-bytecode`, not yet PR): Jasm part 2 — ASM 9.8
-bytecode disassembly, `BytecodeDisassembler` (capped output), `BytecodeViewerActivity`,
-class-viewer toolbar action, 16 JVM tests green.
+| #192 | Docs audit | OPEN — this file + comparison refresh |
+| #193 | Jasm part 2 (bytecode listing) | OPEN — ASM 9.8 `TraceClassVisitor` listing, dedicated viewer, 7/7 tests |
+| #194 | Log injection field logging (P0.1) | OPEN, stacked on #191 — typed `iget/sget/iput/sput` logging, 14/14 tests, emulator logcat proof |
+| #195 | Jasm method editing (P0.2) | OPEN — restricted text format, ASM reassembly, atomic save + `.bak`, new editor activity, 10/10 tests |
 
 ### 1.3 Partial features — exact gap
 
 | Feature | Ships today | Missing part |
 | --- | --- | --- |
-| Log injection | Method entry (#183) + exits (#191 open) | Field read/write logging; argument/return-value dump; configurable level |
-| Jasm | Class summary (#187) + bytecode listing (bench) | Edit → assemble → save; per-method body editing |
+| Log injection | Method entry (#183); exits (#191 open); field reads/writes (#194 open) | Argument/return-value dump; configurable level |
+| Jasm | Class summary (#187); bytecode listing (#193 open); method-body editing (#195 open) | Method/field creation; header edits; switch/`invokedynamic` text forms; archive write-back |
 | Formatting | JSON/XML/Smali + brace languages | Python/Lua semantic indentation; minification only where safe |
 | Smooth editing | Paged editor, large-file mode | Seamless continuous scroll over pages; cross-page search |
 | Signing manager | Encrypted profiles, alias picker | Certificate/key export + import (PEM/PKCS12), backup/restore |
@@ -258,47 +258,49 @@ Every step ends with: tests → build → emulator run → one PR → docs updat
 refresh in this file. No step starts before the previous step's PR is opened with
 green tests.
 
-### Phase P0.1 — Field read/write logging (branch `feat/log-injection-fields-io`)
+### Phase P0.1 — Field read/write logging (done on `feat/log-injection-fields-io`, PR #194)
 
-1. Extend `LogInjector.Options` with `logFieldReads` and `logFieldWrites` (default
+1. `LogInjector.Options` gained `logFieldReads` and `logFieldWrites` (default
    off; dialog switches persisted as `log_inject_field_reads` / `..._writes`).
-2. Scan superclasses/interfaces? **No** — instrument only instructions present in the
-   patched DEX, matching MT's static behaviour.
-3. Emit typed helpers in `Lmpmanager/inject/AutoLog;`: `d(String, String)`,
+2. Only instructions present in the patched DEX are instrumented, matching MT's
+   static behaviour.
+3. Typed helpers in `Lmpmanager/inject/AutoLog;`: `d(String,String)`,
    `i(String,String,I)`, `j(String,String,J)`, `f(String,String,F)`,
-   `l(String,String,Object)`; message format `field Owner.name:type = <value>`.
-4. Reads (`iget*`, `sget*`): after the instruction, copy the destination register to
-   fresh high locals and invoke the typed helper. Writes (`iput*`, `sput*`): before
-   the instruction, copy the value register to fresh locals and log; the instruction
-   then writes normally.
-5. Register budget: grow `.locals` by 4 for the widest site in a method plus the
-   entry/exit pair; skip `.registers` methods; bottom-up insertion; never displace
-   `move-exception` handlers; keep try/catch ranges valid (insert inside the same
-   protected region as the original instruction).
-6. Skip `String`/primitive constants wider than one register pair without a typed
-   helper; arrays log their identity hash only, not contents.
-7. Tests: fixtures for int/long/float/object reads and writes, static vs instance,
-   reads inside try blocks, branchy methods, both switches off, idempotence.
-8. Emulator: patch a two-class fixture; run `app_process`; assert entry/exit/read/write
-   lines on logcat; verify `d8`/ART accepts the DEX.
+   `x(String,String,D)`, `l(String,String,Object)`; message format
+   `field Owner.name:type = <value>`.
+4. Reads (`iget*`, `sget*`): after the instruction, copy the destination register
+   to fresh high locals and invoke the typed helper. Writes (`iput*`, `sput*`):
+   before the instruction, copy the value register and log; the store then runs
+   normally.
+5. Register budget: grow `.locals` by 4 when a method has active field sites,
+   on top of the 2+2 for entry/exit; `.registers` methods skipped; insertions
+   applied bottom-up; `move-exception` handlers never displaced; try/catch ranges
+   keep the inserted block on the same side as the original instruction.
+6. Arrays log their identity string, not contents; primitives are never boxed.
+7. Tests: `LogInjectorTest` 14/14 (int/long/object reads and writes, static wide,
+   combined entry+field register separation, constructor, handlers, idempotence).
+8. Emulator: patched two-class fixture ran through `app_process`; logcat showed
+   entry, constructor write, read, write, static write, static read, exit.
 
-### Phase P0.2 — Jasm edit → assemble → save (branch `feat/jasm-editor`)
+### Phase P0.2 — Jasm edit → assemble → save (done on `feat/jasm-edit-assemble`, PR #195)
 
-1. Keep the class header and all non-code attributes from the original `ClassNode`;
-   only method bodies become editable text. This prevents attribute loss.
-2. `JasmTextWriter`: emit method bodies in Jasmin-compatible syntax (`.method`,
-   `.limit stack/locals`, labels, instructions, `.catch`, `.line`). One method per
-   section; header read-only.
-3. `JasmParser`: parse the emitted subset back into an ASM `MethodNode`; reject
-   unknown mnemonics with a line-numbered error instead of guessing.
-4. `ClassAssembler`: merge edited `MethodNode`s into the original `ClassNode`, then
-   `ClassWriter(COMPUTE_FRAMES | COMPUTE_MAXS)`; re-read the result with `ClassReader`
-   before returning; write temp file + atomic replace + `.bak`.
-5. UI: class viewer gains **Edit**; editor uses the existing Sora component with a
-   plain `jasm` highlighting mode; Save shows a diff-style confirmation (methods changed).
-6. Tests: roundtrip generated classes (constructor, branches, try/catch, wide ops),
-   reject bad mnemonics, preserve annotations/attributes, save/reload equality,
-   archive write-back path (staged temp, then replace entry).
+1. Class header and all non-code attributes stay untouched; only one method body
+   is replaced.
+2. `JasmMethodWriter`: restricted text format (`.method name desc`, `.locals`,
+   `.stack`, labels, `.catch`, javap-shaped operands). Authoring format is
+   lowercase mnemonics; parsing is case-insensitive.
+3. `JasmMethodParser`: rebuilds an ASM `MethodNode` body; line-numbered errors
+   for unknown mnemonics, bad labels, header renames. Switches and
+   `invokedynamic` are refused, and those methods are listed read-only.
+4. `ClassAssembler`: swaps the body, `ClassWriter(COMPUTE_FRAMES | COMPUTE_MAXS)`,
+   re-reads and counts instructions before writing, temp file + atomic replace,
+   `.bak` on first save. Interface call flags carried from the original body.
+5. UI: class viewer gains **Edit method body**; `ClassMethodEditActivity` has a
+   method spinner, monospace editor and save action. Syntax errors show in a
+   dialog with the line number. (No Sora highlighting component in this slice.)
+6. Tests: `ClassAssemblerTest` 10/10 — constructor, branch labels, try/catch,
+   `invokeinterface` dispatch, edited body executed in a `URLClassLoader`,
+   bad mnemonic/label/header rejection, `invokedynamic` read-only.
 
 ### Phase P0.3 — HTTP file manager write slice (branch `feat/http-file-manager-write`)
 
@@ -470,6 +472,7 @@ which is exactly what happened to earlier status tables.
 
 ## 9. Immediate next action
 
-Cut `feat/log-injection-fields-io` from `origin/main` **after #191 merges** (to avoid
-touching the same file), implement Phase P0.1, and ship it. If #191 is still open when
-work starts, base the branch on `feat/log-injection-fields` and rebase once #191 lands.
+P0.1 (#194) and P0.2 (#195) are open on their branches. Next: Phase P0.3 — HTTP
+write slice, based on `feat/http-file-manager` (#189) since the server does not
+exist on `main` yet. After #191/#189 merge, rebase #194/#195 and confirm each diff
+contains only its own commit.
