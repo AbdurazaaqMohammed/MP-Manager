@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
@@ -13,6 +14,9 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -43,7 +47,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -62,8 +65,11 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.android.material.textfield.TextInputLayout;
 
 
 import net.lingala.zip4j.ZipFile;
@@ -660,24 +666,11 @@ public class FileOpener {
 
     private void openSqliteViewer(File file) {
         withReadableCopy(file, readable -> {
-            if (readable == null || readable.length() < 16) {
+            if (readable == null || !readable.isFile()) {
                 Extensions.showMessage(context, R.string.cannot_open_item);
                 return;
             }
-            try (FileInputStream fis = new FileInputStream(readable)) {
-                byte[] header = new byte[16];
-                if (fis.read(header) != 16 || !new String(header, StandardCharsets.US_ASCII).startsWith("SQLite format 3")) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
-                    return;
-                }
-            } catch (Exception e) {
-                Extensions.showMessage(context, R.string.cannot_open_item);
-                return;
-            }
-            Intent intent = new Intent(context, SqliteViewerActivity.class)
-                    .putExtra(SqliteViewerActivity.EXTRA_DB_PATH, readable.getAbsolutePath())
-                    .putExtra(SqliteViewerActivity.EXTRA_ORIGINAL_PATH, file.getAbsolutePath());
-            context.startActivity(intent);
+            DatabaseOpen.openFile(context, readable, file);
         });
     }
 
@@ -1120,60 +1113,108 @@ public class FileOpener {
 
     private void showFontPreview(File file, String fileName) {
         withReadableCopy(file, readable -> {
-            try {
+            // Typeface parsing and SFNT table reads touch the whole font file; keep
+            // both off the main thread and only build the dialog on the UI thread.
+            AppExecutors.io().execute(() -> {
                 Typeface tf;
                 try {
                     tf = Typeface.createFromFile(readable);
                 } catch (RuntimeException e) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    AppExecutors.runOnUiIfAlive(context,
+                            () -> Extensions.showMessage(context, R.string.cannot_open_item));
                     return;
                 }
                 if (tf == null) {
-                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    AppExecutors.runOnUiIfAlive(context,
+                            () -> Extensions.showMessage(context, R.string.cannot_open_item));
                     return;
                 }
-                LinearLayout root = new LinearLayout(context);
-                root.setOrientation(LinearLayout.VERTICAL);
-                int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
-                root.setPadding(pad, pad, pad, pad);
-
-                EditText customInput = new EditText(context);
-                customInput.setHint("Type custom text here...");
-                customInput.setTextSize(16);
-                root.addView(customInput);
-
-                TextView sample = new TextView(context);
-                sample.setText("The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?@#$%^&*()");
-                sample.setTypeface(tf);
-                sample.setTextSize(20);
-                sample.setPadding(0, pad / 2, 0, pad / 2);
-                root.addView(sample);
-
-                customInput.addTextChangedListener(new TextWatcher() {
-                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        sample.setText(s.length() > 0 ? s : "The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?@#$%^&*()");
-                    }
-                    @Override public void afterTextChanged(Editable s) {}
-                });
-
-                TextView meta = new TextView(context);
-                meta.setText(fileName + " · " + Formatter.formatFileSize(context, readable.length()));
-                meta.setTextSize(13);
-                root.addView(meta);
-
-                ScrollView scroll = new ScrollView(context);
-                scroll.addView(root);
-
-                dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                        .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
-                        .setView(scroll)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .create());
-            } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
-            }
+                FontMetricsHelper.SfntInfo sfnt = FontMetricsHelper.readSfntInfo(readable);
+                AppExecutors.runOnUiIfAlive(context,
+                        () -> showFontPreviewDialog(readable, fileName, tf, sfnt));
+            });
         });
+    }
+
+    private void showFontPreviewDialog(File readable, String fileName, Typeface tf,
+                                       FontMetricsHelper.SfntInfo sfnt) {
+        try {
+            MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+            Context dialogContext = builder.getContext();
+            int onSurface = ThemeRegistry.onSurfaceColor(dialogContext,
+                    ThemeRegistry.elevatedSurfaceColor(dialogContext));
+            LinearLayout root = new LinearLayout(dialogContext);
+            root.setOrientation(LinearLayout.VERTICAL);
+            int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+            root.setPadding(pad, pad, pad, pad);
+
+            TextInputLayout customField = MpFields.outlinedText(dialogContext,
+                    dialogContext.getString(R.string.font_preview_custom_hint), null, true);
+            EditText customInput = customField.getEditText();
+            customInput.setMinLines(1);
+            customInput.setTextSize(16);
+            root.addView(customField);
+
+            TextView sample = new TextView(dialogContext);
+            sample.setText(R.string.font_preview_sample);
+            sample.setTypeface(tf);
+            sample.setTextColor(onSurface);
+            sample.setTextSize(20);
+            sample.setPadding(0, pad / 2, 0, pad / 2);
+            root.addView(sample);
+
+            customInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    sample.setText(s.length() > 0 ? s : dialogContext.getString(R.string.font_preview_sample));
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+
+            TextView meta = new TextView(dialogContext);
+            meta.setText(buildFontMetaText(fileName, readable, sfnt, 20f, sample.getPaint().getFontMetrics()));
+            meta.setTextColor(MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
+            meta.setTextSize(13);
+            AppFont.applyTo(meta);
+            root.addView(meta);
+
+            // Shared Material slider for preview size: 10sp..46sp, starting at 20sp.
+            root.addView(MpFields.integerSlider(dialogContext, 10, 46, 20, value -> {
+                float sp = value;
+                sample.setTextSize(sp);
+                meta.setText(buildFontMetaText(fileName, readable, sfnt, sp,
+                        sample.getPaint().getFontMetrics()));
+            }));
+
+            ScrollView scroll = new ScrollView(dialogContext);
+            scroll.addView(root);
+
+            dialogUtil.styleAlertDialog(builder
+                    .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
+                    .setView(scroll)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .create());
+        } catch (Exception e) {
+            new ErrorUtil(context).showError(e);
+        }
+    }
+
+    private String buildFontMetaText(String fileName, File readable,
+                                     FontMetricsHelper.SfntInfo sfnt, float sp,
+                                     android.graphics.Paint.FontMetrics fm) {
+        StringBuilder text = new StringBuilder(fileName)
+                .append(" · ")
+                .append(Formatter.formatFileSize(context, readable.length()))
+                .append('\n')
+                .append(context.getString(R.string.font_metrics_paint,
+                        sp, fm.top, fm.ascent, fm.descent, fm.bottom, fm.leading));
+        if (sfnt != null) {
+            text.append('\n').append(context.getString(R.string.font_metrics_sfnt,
+                    sfnt.format, sfnt.tableCount, sfnt.unitsPerEm,
+                    sfnt.hheaAscent, sfnt.hheaDescent, sfnt.hheaLineGap));
+        }
+        return text.toString();
     }
 
     private void showPdfViewer(File file, String fileName) {
@@ -1640,24 +1681,29 @@ public class FileOpener {
                     || PrivilegeManager.Root.isRootAvailable(context);
         } catch (Exception ignored) {
         }
-        LinearLayout root = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad, pad, pad);
 
-        TextView warning = new TextView(context);
+        TextView warning = new TextView(dialogContext);
         warning.setText(context.getString(R.string.sh_warning));
+        warning.setTextColor(ThemeRegistry.onSurfaceColor(dialogContext,
+                ThemeRegistry.elevatedSurfaceColor(dialogContext)));
+        AppFont.applyTo(warning);
         root.addView(warning);
 
-        CheckBox rootBox = null;
+        MaterialCheckBox rootBox = null;
         if (rootCapable) {
-            rootBox = new CheckBox(context);
-            rootBox.setText(R.string.sh_run_as_root);
+            rootBox = MpFields.checkBox(dialogContext,
+                    context.getString(R.string.sh_run_as_root), false, null);
             root.addView(rootBox);
         }
-        final CheckBox runAsRootBox = rootBox;
+        final MaterialCheckBox runAsRootBox = rootBox;
 
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        dialogUtil.styleAlertDialog(builder
                 .setTitle(context.getString(R.string.sh_select_action) + ": " + fileName)
                 .setView(root)
                 .setNegativeButton(R.string.edit, (dialog, which) ->
@@ -1843,6 +1889,7 @@ public class FileOpener {
             } else if (fileName.equals("libapp.so") || fileName.equals("libflutter.so")) {
                 withReadableCopy(file, readable -> FlutterToolsDialog.showForLibrary(context, readable, fileName));
             } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
+                    || fileName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
             } else if (isCompareDiffContent(file)) {

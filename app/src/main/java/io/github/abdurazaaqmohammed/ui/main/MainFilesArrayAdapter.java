@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 
@@ -71,6 +73,7 @@ import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.feature.files.BatchPermissionsDialog;
 import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.feature.files.SplitDialog;
@@ -1036,6 +1039,10 @@ final View.OnClickListener originalClickListener;
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
                     FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
         }
+        if (!isInZip && ((multi && !selectedPositions.isEmpty()) || file != null)) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BATCH_CHMOD,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.BATCH_CHMOD, direction)));
+        }
         if (isTargetFolder) {
             disabledIds.add(FileMenuOrder.OPEN_WITH);
         }
@@ -1049,6 +1056,7 @@ final View.OnClickListener originalClickListener;
             disabledIds.add(FileMenuOrder.BATCH_CROP);
             disabledIds.add(FileMenuOrder.BATCH_EXIF);
             disabledIds.add(FileMenuOrder.BATCH_STRIP_META);
+            disabledIds.add(FileMenuOrder.BATCH_CHMOD);
             disabledIds.add(FileMenuOrder.CMD);
         }
 
@@ -1068,6 +1076,15 @@ final View.OnClickListener originalClickListener;
         String shareLabel = isTargetFolder ? context.getString(R.string.share_zip) : FileMenuOrder.labelFor(context, FileMenuOrder.SHARE, direction);
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SHARE, shareLabel));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.OPEN_WITH, FileMenuOrder.labelFor(context, FileMenuOrder.OPEN_WITH, direction)));
+        if (!isInZip && !multi && file != null && file.isDirectory()) {
+            DatabaseFormat.Kind kind = DatabaseFormat.detect(file).kind;
+            if (kind == DatabaseFormat.Kind.REALM
+                    || kind == DatabaseFormat.Kind.LEVELDB
+                    || kind == DatabaseFormat.Kind.ROCKSDB) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.OPEN_DATABASE,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.OPEN_DATABASE, direction)));
+            }
+        }
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BOOKMARK, FileMenuOrder.labelFor(context, FileMenuOrder.BOOKMARK, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMD, FileMenuOrder.labelFor(context, FileMenuOrder.CMD, direction)));
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CHECK, FileMenuOrder.labelFor(context, FileMenuOrder.CHECK, direction)));
@@ -1652,6 +1669,11 @@ final View.OnClickListener originalClickListener;
                                 fileOpener.openWithZipEntry(item, fileName);
                             } else fileOpener.showOpenWithDialog(file, fileName);
                             break;
+                        case FileMenuOrder.OPEN_DATABASE:
+                            if (!isInZip && file != null && file.isDirectory()) {
+                                DatabaseOpen.openDirectory(context, file);
+                            }
+                            break;
                         case FileMenuOrder.BOOKMARK:
                             if (!isInZip) context.addBookmark(file);
                             break;
@@ -1667,6 +1689,20 @@ final View.OnClickListener originalClickListener;
                                 propertiesDialog.showCreateSymlinkDialog(file, pane1);
                             }
                             break;
+                        case FileMenuOrder.BATCH_CHMOD: {
+                            List<String> permPaths = new ArrayList<>();
+                            for (File selectedFile : s.pluginFiles) {
+                                permPaths.add(selectedFile.getAbsolutePath());
+                            }
+                            BatchPermissionsDialog.showBatchChmodChownDialog(context, permPaths, () -> {
+                                clearSelection();
+                                context.reloadCurrentFolder();
+                                if (context.isSameLocationInPanes()) {
+                                    context.reloadPane(!pane1, false);
+                                }
+                            });
+                            break;
+                        }
                     }
                     break;
             }

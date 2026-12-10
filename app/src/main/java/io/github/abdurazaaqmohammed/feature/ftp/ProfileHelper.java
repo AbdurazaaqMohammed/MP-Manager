@@ -1,16 +1,15 @@
 package io.github.abdurazaaqmohammed.feature.ftp;
 
 import io.github.abdurazaaqmohammed.ui.main.ProfileAdapter;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.PopupMenu;
 
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,9 +23,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 
@@ -135,19 +138,20 @@ public class ProfileHelper {
     }
 
     private void showProfileManagementDialog(boolean isServer) {
-        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
         builder.setTitle(context.rss.getString(R.string.manage_profiles));
 
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_profile_management, null);
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_profile_management);
         RecyclerView recyclerView = view.findViewById(R.id.profile_list);
-        recyclerView.setLayoutManager(new LinearLayoutManager(context));
+        recyclerView.setLayoutManager(new LinearLayoutManager(dialogContext));
 
         List<FtpProfile> profiles = profileManager.getProfiles().stream()
                 .filter(p -> p.isServerProfile() == isServer)
                 .toList();
 
         builder.setView(view).setPositiveButton(android.R.string.ok, null);
-        AlertDialog ad = builder.show();
+        AlertDialog ad = DialogUtil.showHorizontal(builder);
         ProfileAdapter adapter = new ProfileAdapter(profiles, profile -> {
             ad.dismiss();
             showEditProfileDialog(profiles.size() > 1, profile);
@@ -160,10 +164,8 @@ public class ProfileHelper {
             if (!isServer) {
                 String pin = SidebarPins.FTP_PREFIX + profile.getName();
                 boolean pinnedNow = SidebarPins.isPinned(context, pin);
-                PopupMenu menu = new PopupMenu(context, anchor);
-                menu.getMenu().add(context.rss.getString(pinnedNow
-                        ? R.string.unpin_from_sidebar : R.string.pin_to_sidebar));
-                menu.setOnMenuItemClickListener(item -> {
+                PopupMenus.show(anchor, menu -> menu.add(context.rss.getString(pinnedNow
+                                ? R.string.unpin_from_sidebar : R.string.pin_to_sidebar)), item -> {
                     if (pinnedNow) SidebarPins.remove(context, pin);
                     else SidebarPins.add(context, pin);
                     Toast.makeText(context, item.getTitle(), Toast.LENGTH_SHORT).show();
@@ -172,7 +174,6 @@ public class ProfileHelper {
                     if (main != null && !main.isFinishing()) main.refreshSidebar(main.getSidebarSectionOrder());
                     return true;
                 });
-                menu.show();
             }
         });
 
@@ -187,15 +188,16 @@ public class ProfileHelper {
         boolean isEdit = profile != null;
         String dialogTitle = context.rss.getString(isEdit ? R.string.edit_profile : R.string.add_profile);
 
-        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_profile_edit, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_profile_edit);
 
-        EditText nameInput = view.findViewById(R.id.profile_name);
-        EditText ipInput = view.findViewById(R.id.profile_ip);
+        TextInputEditText nameInput = view.findViewById(R.id.profile_name);
+        TextInputEditText ipInput = view.findViewById(R.id.profile_ip);
         if(isServer) ipInput.setVisibility(View.GONE);
-        EditText portInput = view.findViewById(R.id.profile_port);
-        EditText userInput = view.findViewById(R.id.profile_user);
-        EditText passInput = view.findViewById(R.id.profile_pass);
+        TextInputEditText portInput = view.findViewById(R.id.profile_port);
+        TextInputEditText userInput = view.findViewById(R.id.profile_user);
+        TextInputEditText passInput = view.findViewById(R.id.profile_pass);
         MaterialAutoCompleteTextView profileSecurity = view.findViewById(R.id.profile_security);
         String[] securityOptions = getSecurityOptions();
         profileSecurity.setSimpleItems(securityOptions);
@@ -258,6 +260,6 @@ public class ProfileHelper {
             } : null);
         }
 
-        builder.show().getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(allowDelete);
+        DialogUtil.showHorizontal(builder).getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(allowDelete);
     }
 }

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.files.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 
@@ -52,6 +53,9 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -87,12 +91,15 @@ public class RenameUtil {
             return;
         }
 
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_multi_rename, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_multi_rename);
         TextInputEditText patternInput = view.findViewById(R.id.rename_pattern_input);
         TextInputEditText findInput = view.findViewById(R.id.find_input);
         TextInputEditText replaceInput = view.findViewById(R.id.replace_input);
         MaterialCheckBox regexCheck = view.findViewById(R.id.regex_checkbox);
         MaterialCheckBox caseSensitiveCheck = view.findViewById(R.id.case_sensitive_checkbox);
+        MaterialCheckBox naturalSortCheck = view.findViewById(R.id.natural_sort_checkbox);
         patternInput.setText("{P}{S}");
 
         int[] quickButtonIds = {R.id.btn_insert_empty, R.id.btn_insert_prefix, R.id.btn_insert_suffix, R.id.btn_insert_number, R.id.btn_insert_padded_number};
@@ -112,7 +119,7 @@ public class RenameUtil {
         if (zipIsApk && view instanceof ViewGroup
                 && ((ViewGroup) view).getChildAt(0) instanceof ViewGroup) {
             ViewGroup root = (ViewGroup) ((ViewGroup) view).getChildAt(0);
-            View signRow = LayoutInflater.from(context).inflate(R.layout.dialog_sign_option, root, false);
+            View signRow = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_sign_option, root, false);
             MaterialCheckBox autosign = signRow.findViewById(R.id.autosign);
             autosign.setChecked(sign[0]);
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -123,19 +130,27 @@ public class RenameUtil {
             root.addView(signRow);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context).setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
+        builder.setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.preview, null)
                 .setPositiveButton(R.string.rename, null);
-        AlertDialog dialog = builder.show();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
 
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> showRenamePreview(context, items,
-                patternInput.getText().toString(), findInput.getText().toString(),
-                replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> executeRename(context, buildRenamePlan(items,
-                patternInput.getText().toString(), findInput.getText().toString(),
-                replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            List<Object> ordered = naturalSortCheck.isChecked()
+                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
+            showRenamePreview(context, ordered,
+                    patternInput.getText().toString(), findInput.getText().toString(),
+                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]);
+        });
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            List<Object> ordered = naturalSortCheck.isChecked()
+                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
+            executeRename(context, buildRenamePlan(ordered,
+                    patternInput.getText().toString(), findInput.getText().toString(),
+                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]);
+        });
     }
 
     private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign) {
@@ -147,19 +162,21 @@ public class RenameUtil {
         List<RenamePlan> plans = buildRenamePlan(items, pattern, find, replace, regex, caseSensitive);
         resolveConflicts(plans);
 
-        ListView listView = new ListView(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        ListView listView = new ListView(dialogContext);
         listView.setDivider(null);
-        listView.setAdapter(new RenamePreviewAdapter(context, plans));
-        LinearLayout container = new LinearLayout(context);
+        listView.setAdapter(new RenamePreviewAdapter(dialogContext, plans));
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (420 * context.getResources().getDisplayMetrics().density + 0.5f)));
         container.addView(listView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        new MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.rename_preview))
+        builder.setTitle(dialogContext.getString(R.string.rename_preview))
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(context.getString(R.string.rename),
-                        (d, w) -> executeRename(context, plans, pane1, currentZipPath, sign)).show();
+                .setPositiveButton(dialogContext.getString(R.string.rename),
+                        (d, w) -> executeRename(context, plans, pane1, currentZipPath, sign));
+        DialogUtil.showHorizontal(builder);
     }
 
     private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath) {
@@ -530,7 +547,7 @@ public class RenameUtil {
             super(context, R.layout.item_rename_preview, plans);
             this.ctx = context;
             this.plans = plans;
-            this.defaultColor = MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE);
+            this.defaultColor = MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, Color.WHITE);
         }
 
         @NonNull
@@ -539,11 +556,14 @@ public class RenameUtil {
             if (convertView == null) convertView = LayoutInflater.from(ctx).inflate(R.layout.item_rename_preview, parent, false);
             TextView oldView = convertView.findViewById(R.id.preview_old);
             TextView newView = convertView.findViewById(R.id.preview_new);
+            AppFont.applyTo(oldView);
+            AppFont.applyTo(newView);
             RenamePlan p = plans.get(position);
             oldView.setText(p.originalName);
             if (p.error != null) {
                 newView.setText(ctx.getString(R.string.error_x, p.error));
-                newView.setTextColor(0xFFE53935);
+                newView.setTextColor(MaterialColors.getColor(ctx,
+                        com.google.android.material.R.attr.colorError, Color.RED));
             } else if (p.noop) {
                 newView.setText(ctx.getString(R.string.x_unchanged, p.newName));
                 newView.setTextColor(defaultColor);

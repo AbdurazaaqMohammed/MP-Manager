@@ -86,6 +86,10 @@
                 android:icon="@drawable/ic_format_code_mt"
                 android:title="@string/format_code" />
             <item
+                android:id="@+id/clean_control_flow"
+                android:icon="@drawable/ic_compress_code_mt"
+                android:title="@string/clean_control_flow" />
+            <item
                 android:id="@+id/customize_edit_menu"
                 android:icon="@drawable/ic_setting_mt"
                 android:title="@string/customize" />
@@ -129,6 +133,10 @@
                 android:id="@+id/jumpToLine"
                 android:icon="@drawable/ic_jump_line_mt"
                 android:title="Jump to line" />
+            <item
+                android:id="@+id/resolve_resource_ids"
+                android:icon="@drawable/ic_instruction_query_mt"
+                android:title="@string/dex_resolve_res_ids" />
             <item
                 android:id="@+id/start_of_line"
                 android:icon="@drawable/text_select_jump_to_beginning_24px"
