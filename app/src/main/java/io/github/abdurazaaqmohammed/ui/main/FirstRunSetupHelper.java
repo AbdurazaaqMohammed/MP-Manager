@@ -2,20 +2,20 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.text.DateFormat;
 import java.util.Date;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Handles the first-run flow on fresh installs once storage permission is granted:
@@ -107,7 +107,7 @@ public final class FirstRunSetupHelper {
         String message = activity.getString(R.string.first_run_restore_message,
                 meta.file.getAbsolutePath(), formattedTime);
 
-        activeDialog = new MaterialAlertDialogBuilder(activity)
+        activeDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.first_run_restore_title)
                 .setMessage(message)
                 .setCancelable(false)
@@ -116,8 +116,7 @@ public final class FirstRunSetupHelper {
                 .setNegativeButton(R.string.first_run_skip_action, (d, w) -> {
                     SettingsAutoBackupManager.markFirstRunHandled(activity, true);
                     clearState();
-                })
-                .show();
+                }));
     }
 
     private static void applyRestore(MainActivity activity,
@@ -135,7 +134,7 @@ public final class FirstRunSetupHelper {
                 }
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     clearState();
-                    Extensions.showMessage(activity, activity.getString(R.string.settings_imported));
+                    MpFeedback.show(activity, activity.getString(R.string.settings_imported), null);
                     ThemeRegistry.reload(activity);
                     AppFont.invalidate();
                     boolean localeChanged = SettingsBackupHelper.applyAppLocalesIfNeeded(locales);
@@ -147,8 +146,8 @@ public final class FirstRunSetupHelper {
                 SettingsAutoBackupManager.markFirstRunHandled(activity, true);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     clearState();
-                    Extensions.showMessage(activity,
-                            activity.getString(R.string.import_settings_failed) + ": " + e.getMessage());
+                    MpFeedback.show(activity,
+                            activity.getString(R.string.import_settings_failed) + ": " + e.getMessage(), null);
                 });
             }
         });
