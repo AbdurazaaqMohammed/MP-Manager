@@ -5,8 +5,11 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.KeystoreInspector;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.SigningProfilesDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
 
@@ -14,6 +17,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -22,12 +26,12 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.TextUtils;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -42,6 +46,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.archive.ArchiveFile;
 import com.reandroid.archive.InputSource;
@@ -79,8 +84,9 @@ public class SignatureKeyDialog {
 
         List<String> signaturePaths = new ArrayList<>(getSavedPaths(prefs, PREF_SIGNATURE_PATHS));
         Collections.sort(signaturePaths);
-        LayoutInflater inflater = LayoutInflater.from(activity);
-        View view = inflater.inflate(R.layout.dialog_signature_key, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_signature_key);
 
         TextView signedBy = view.findViewById(R.id.signerInput);
         signedBy.setText(prefs.getString("signedBy", "Android Gradle 8.0.2"));
@@ -233,15 +239,14 @@ public class SignatureKeyDialog {
             fpd.show();
         });
 
-        ScrollView scrollView = new ScrollView(activity);
+        ScrollView scrollView = new ScrollView(dialogContext);
         scrollView.setFillViewport(true);
         // Full width: a plain addView() would let the content wrap, and the
         // dialog's first UNSPECIFIED-width measure pass then collapses weighted
         // rows to zero width (text renders one character per line in Russian).
         scrollView.addView(view, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog ad = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.signature_key)
+        builder.setTitle(R.string.signature_key)
                 .setView(scrollView)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
                     String selectedPath = actv.getText() != null ? actv.getText().toString() : null;
@@ -420,8 +425,8 @@ public class SignatureKeyDialog {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.new_key, null) // Note: Need to set it after otherwise the dialog auto close
-                .show();
+                .setNeutralButton(R.string.new_key, null); // Note: Need to set it after otherwise the dialog auto close
+        AlertDialog ad = DialogUtil.showHorizontal(builder);
         ad.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
             KeyStoreMakerDialog ksmd = KeyStoreMakerDialog.newInstance();
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {
@@ -782,8 +787,8 @@ public class SignatureKeyDialog {
                 });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.toString() : e.getMessage();
-                AppExecutors.runOnUiIfAlive(activity, () -> Extensions.showMessage(activity,
-                        activity.getString(R.string.signing_profiles_unavailable, message)));
+                AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
+                        activity.getString(R.string.signing_profiles_unavailable, message), null));
             }
         }));
 
@@ -791,17 +796,27 @@ public class SignatureKeyDialog {
             String path = text(pathActv).trim();
             File keyFile = new File(path);
             if (path.isEmpty() || !keyFile.isFile()) {
-                Extensions.showMessage(activity, R.string.signing_profile_key_missing);
+                MpFeedback.show(activity,
+                        activity.getString(R.string.signing_profile_key_missing), null);
                 return;
             }
             String usedAlias = text(aliasActv).trim();
             String passphrase = text(passwordEt);
-            android.widget.EditText nameInput = new android.widget.EditText(activity);
-            nameInput.setHint(R.string.signing_profile_name);
+            MaterialAlertDialogBuilder promptBuilder = BaseDialog.builder(activity);
+            Context promptContext = promptBuilder.getContext();
+            TextInputLayout nameField = MpFields.outlinedText(promptContext,
+                    promptContext.getString(R.string.signing_profile_name), null, false);
+            TextInputEditText nameInput = (TextInputEditText) nameField.getEditText();
             nameInput.setText(keyFile.getName() + (usedAlias.isEmpty() ? "" : " (" + usedAlias + ")"));
-            new MaterialAlertDialogBuilder(activity)
+            int padH = Math.round(20 * promptContext.getResources().getDisplayMetrics().density);
+            LinearLayout container = new LinearLayout(promptContext);
+            container.setOrientation(LinearLayout.VERTICAL);
+            container.setPadding(padH, padH / 2, padH, 0);
+            container.addView(nameField, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            DialogUtil.showHorizontal(promptBuilder
                     .setTitle(R.string.signing_profile_name)
-                    .setView(UiFields.wrap(activity, nameInput, null, 0))
+                    .setView(container)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         String label = nameInput.getText() == null
                                 ? "" : nameInput.getText().toString().trim();
@@ -814,17 +829,17 @@ public class SignatureKeyDialog {
                                     store[0] = opened;
                                     applyProfileList(list, profileAdapter, profiles, profileActv);
                                     profileActv.setText(saved.label, false);
-                                    Extensions.showMessage(activity, R.string.signing_profile_saved);
+                                    MpFeedback.show(activity,
+                                            activity.getString(R.string.signing_profile_saved), null);
                                 });
                             } catch (Exception e) {
                                 String message = e.getMessage() == null ? e.toString() : e.getMessage();
-                                AppExecutors.runOnUiIfAlive(activity, () -> Extensions.showMessage(activity,
-                                        activity.getString(R.string.signing_profile_save_failed, message)));
+                                AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
+                                        activity.getString(R.string.signing_profile_save_failed, message), null));
                             }
                         });
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
         });
 
         handler.postDelayed(aliasProbe, 300);
