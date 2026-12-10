@@ -24,6 +24,11 @@ entry points. Status vocabulary is the same as `MT-vs-MP-Manager-Comparison.md`:
 | #178 | `feat/svg-vector-export` | SVG → PNG (512/1024/2048) or Android vector XML |
 | #180 | `feat/comic-vertical-scroll` | Continuous comic reading mode |
 | #181 | `feat/video-pip` | Picture-in-picture for video (API 26+) |
+| #182 | `docs/agent-plan` | This audit and roadmap |
+| #183 | `feat/log-injection` | Method-entry logging via Smali instrumentation |
+| #184 | `feat/smali-cfg-export` | PNG export of the Smali flowchart |
+| #185 | `feat/paged-text-editing` | Paginated editor for very large text files |
+| #186 | `feat/signing-key-vault` | Vault-backed signing profiles + keystore alias picker |
 
 Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), native RE
 (#165), paged IO (#166), diff kernel (#170), credential vault (#171), archive integrity
@@ -56,7 +61,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 21 | Hash diff | **Done** | `ui/main/ChecksumDialogs`: MD5/SHA/CRC32, expected-hash verify, `.sfv`/`.md5` manifests, two-file compare. |
 | 22 | BKS keystore generation | **Done** | `BouncyCastleKeystoreGenerator` (`.jks`, `.bks`, `.pk8`+`.pem`), `KeyStoreMakerDialog`, `SignWrapper`. |
 | 23 | Cloud data backup | **Missing** | No settings/bookmarks/themes export+restore. |
-| 24 | Signing key manager + cloud backup | **Partial** | Key path + password in prefs (`SignatureKeyDialog`); no vault, alias list, or encrypted export. |
+| 24 | Signing key manager + cloud backup | **Partial** | PR #186 adds vault-backed profiles (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper`; certificate export/import and cloud backup still missing. |
 | 25 | App protection / hardening | **Partial** | Detection only (`ApkProtectionDetector`); `ResGuardObfuscator` and `DexAntiConfuse` give building blocks, no pipeline. |
 | 26 | Video PiP / DLNA / HLS | **Partial** | PiP done in PR #181 (`PipSupport`, toolbar button, auto-enter, configChanges fix). DLNA and HLS missing — deprioritised per operator direction. |
 | 27 | MIUI backup direct open | **Done** | `ArchiveUtil.isMiuiOrAndroidBackup()`, `extractBackupArchive()`, `BackupOpenPolicy`. |
@@ -263,6 +268,11 @@ Not shipped: full semantic parsers (no ANTLR grammar maintenance).
 
 ### 4.5 Jasm (class-file) editing
 
+**Status**: split into two PRs — (a) class-file/`.jar` browser and entry picker on top of
+the existing archive extractor, no new dependency; (b) the ASM text model and round trip
+below, which adds `asm`/`asm-util`. The browser comes first so the editor is usable and
+testable without the new library.
+
 **Goal**: open `.class`/`.jar` entries as textual JVM bytecode, edit, recompile.
 
 **Approach**: add `org.ow2.asm:asm:9.7.1` + `asm-util` (BSD-3). Decode with `ClassReader`
@@ -309,6 +319,11 @@ in `NetworkProfile`; pin both host keys.
 fixture; assert direct-tcpip chaining and shell echo/ANSI handling.
 
 ### 4.9 Signing-key vault + cloud backup
+
+**Status**: management half shipped in PR #186 (`SigningKeyStore`, `KeystoreInspector`,
+alias-aware `SignWrapper`, `docs/SIGNING_KEYS.md`). Profiles (name, key path, alias,
+passphrase) live in the credential vault; the alias picker reads JKS/BKS/PKCS12 stores.
+Export/import and cloud backup remain.
 
 `feature/apk/KeyVault`: encrypted store under `filesDir/keys` using
 `AesGcmSecretCodec`/Keystore master key. Metadata: alias, type (JKS/BKS/PK8), created,
@@ -462,8 +477,8 @@ exit code.
 2. `feat/smali-cfg-export` — SVG→PNG export of the existing Viz.js flowchart (PR #184).
 3. `feat/paged-text-editing` — model + editor switch + save journal + tests.
 4. `feat/formatters-complete` — HTML/Python/Lua + minifiers (on top of #177).
-5. `feat/jasm-editor` — ASM-based class text model + round trip.
-6. `feat/signing-key-vault` — encrypted store + export/import + SignWrapper alias.
+5. `feat/jasm-editor` — split: class-file browser first, then ASM-based text model + round trip.
+6. `feat/signing-key-vault` — management half in PR #186; export/import + cloud backup next.
 7. `feat/hardening-pipeline` — ordered transforms + report + tests.
 8. `feat/http-file-server` — routes + PIN + NSD + UI.
 9. `feat/lan-transfer` — peer send/receive + text.
