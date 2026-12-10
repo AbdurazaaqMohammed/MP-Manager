@@ -484,6 +484,75 @@ public class SqliteRowFormInstrumentedTest {
         return null;
     }
 
+    /**
+     * Tools menu (§8.162): shared construction, exact item set/order,
+     * Integrity-check dispatch lands on the migrated result dialog with
+     * the healthy-fixture OK message, and Export CSV dispatch reaches the
+     * delimiter picker.
+     */
+    @Test public void toolsMenuItemsAndIntegrityDispatch() throws Exception {
+        View toolsButton = pollByContentDescription(
+                context.getString(R.string.sqlite_tools), 30_000);
+        assertNotNull("Tools button present", toolsButton);
+        instrumentation.runOnMainSync(toolsButton::performClick);
+        instrumentation.waitForIdleSync();
+
+        View menu = pollDialog(context.getString(R.string.sqlite_tools), 30_000);
+        assertNotNull("Tools menu shown", menu);
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Tools list present", menuList);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < menuList.getAdapter().getCount(); i++) {
+                items.add(String.valueOf(menuList.getAdapter().getItem(i)));
+            }
+        });
+        assertEquals("Tools items",
+                java.util.Arrays.asList(
+                        context.getString(R.string.sqlite_integrity_check),
+                        context.getString(R.string.sqlite_export_csv),
+                        context.getString(R.string.sqlite_export_json),
+                        context.getString(R.string.sqlite_export_sql),
+                        context.getString(R.string.sqlite_import_csv),
+                        context.getString(R.string.sqlite_restore_backup)),
+                items);
+
+        // Integrity check dispatch → result dialog (healthy fixture).
+        instrumentation.runOnMainSync(() -> menuList.performItemClick(
+                menuList.getAdapter().getView(0, null, menuList), 0,
+                menuList.getAdapter().getItemId(0)));
+        instrumentation.waitForIdleSync();
+        View result = pollDialog(
+                context.getString(R.string.sqlite_integrity_check), 30_000);
+        assertNotNull("Integrity result dialog shown", result);
+        TextView resultMessage = result.findViewById(android.R.id.message);
+        assertNotNull("Integrity message present", resultMessage);
+        assertEquals("Healthy fixture integrity OK",
+                context.getString(R.string.sqlite_integrity_ok),
+                resultMessage.getText().toString());
+        clickButton(result, android.R.id.button1);
+        assertTrue("Integrity dialog dismissed on OK",
+                pollDialog(context.getString(R.string.sqlite_integrity_check), 5_000) == null);
+
+        // Export CSV dispatch reaches the delimiter picker (its own
+        // migration is pending; dispatch arrival is the assertion here).
+        View toolsButton2 = pollByContentDescription(
+                context.getString(R.string.sqlite_tools), 15_000);
+        assertNotNull("Tools button present again", toolsButton2);
+        instrumentation.runOnMainSync(toolsButton2::performClick);
+        instrumentation.waitForIdleSync();
+        View menu2 = pollDialog(context.getString(R.string.sqlite_tools), 30_000);
+        assertNotNull("Tools menu shown again", menu2);
+        ListView menuList2 = find(menu2, ListView.class);
+        assertNotNull("Tools list present again", menuList2);
+        instrumentation.runOnMainSync(() -> menuList2.performItemClick(
+                menuList2.getAdapter().getView(1, null, menuList2), 1,
+                menuList2.getAdapter().getItemId(1)));
+        instrumentation.waitForIdleSync();
+        assertNotNull("Delimiter picker reached via Export CSV",
+                pollDialog(context.getString(R.string.sqlite_delimiter_title), 15_000));
+    }
+
     private TextInputLayout fieldForColumn(View dialog, String columnNamePart) {
         TextView label = findLabel(dialog, columnNamePart);
         if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;

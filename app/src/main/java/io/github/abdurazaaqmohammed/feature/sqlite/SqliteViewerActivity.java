@@ -1597,7 +1597,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 getString(R.string.sqlite_export_sql),
                 getString(R.string.sqlite_import_csv),
                 getString(R.string.sqlite_restore_backup)};
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_tools)
                 .setItems(actions, (d, which) -> {
                     if (which == 0) runIntegrityCheck();
@@ -1606,8 +1606,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     else if (which == 3) startExport(EXPORT_SQL);
                     else if (which == 4) startImport();
                     else showRestorePoints();
-                })
-                .show();
+                }));
     }
 
     private void runIntegrityCheck() {
@@ -1621,15 +1620,14 @@ public class SqliteViewerActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     boolean ok = problems.isEmpty();
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.sqlite_integrity_check)
                             .setMessage(ok
                                     ? getString(R.string.sqlite_integrity_ok)
                                     : getString(R.string.sqlite_integrity_problems,
                                     problems.size(),
                                     android.text.TextUtils.join("\n", problems)))
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
                 });
             } catch (Exception e) {
                 String message = messageOf(e);
