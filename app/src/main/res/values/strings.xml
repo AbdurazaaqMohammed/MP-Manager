@@ -2227,9 +2227,9 @@ Dump: %2$s
 The stub application is replaced with the real one found in the dump and all injected hook calls are removed. The result must be signed before install.</string>
     <string name="log_inject_title">Log injection</string>
     <string name="log_inject_scanning">Scanning %1$s for injectable methods\u2026</string>
-    <string name="log_inject_summary">%1$d classes and %2$d methods across %3$d DEX files can receive entry and exit logging.
+    <string name="log_inject_summary">%1$d classes and %2$d methods across %3$d DEX files can receive entry, exit and field logging.
 
-Each method gets two constants and one call: tag MP/ClassName, message -&gt;method(params), then android.util.Log.d. The helper class is bundled into the APK, so the result has no runtime dependency on MP Manager.</string>
+Each method gets two constants and one call: tag MP/ClassName, message -&gt;method(params), then android.util.Log.d. Field reads and writes use typed helpers with a prefix that names the field. The helper class is bundled into the APK, so the result has no runtime dependency on MP Manager.</string>
     <string name="log_inject_nothing">No methods matched the current filters. Enable library or synthetic methods, or pick another APK.</string>
     <string name="log_inject_constructors">Log constructors</string>
     <string name="log_inject_static_init">Log static initializers</string>
@@ -2237,9 +2237,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="log_inject_synthetic">Include synthetic and bridge methods</string>
     <string name="log_inject_exit">Log method exits before each return</string>
     <string name="log_inject_exit_count">%1$d returns logged too.</string>
+    <string name="log_inject_field_reads">Log field reads (iget/sget)</string>
+    <string name="log_inject_field_writes">Log field writes (iput/sput)</string>
+    <string name="log_inject_field_count">%1$d field accesses logged too.</string>
     <string name="log_inject_run">Inject</string>
     <string name="log_inject_docs">Details</string>
-    <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. With exits on, the same call is added before every return. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>
+    <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. With exits on, the same call is added before every return. Field reads are logged after iget/sget, field writes before iput/sput, through typed AutoLog helpers; the value is copied to fresh high registers first. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>
     <string name="log_inject_running">Injecting logs into %1$s\u2026</string>
     <string name="log_inject_done">%1$s: %2$d methods in %3$d classes. Run the app and filter logcat by MP/.</string>
     <string name="log_inject_unsigned">Output is unsigned (patching invalidates the original signature) — sign it before installing.</string>

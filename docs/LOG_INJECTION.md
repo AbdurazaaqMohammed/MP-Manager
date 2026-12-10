@@ -1,9 +1,10 @@
 # Log Injection
 
-Entry and exit logging for APK methods, in the same family as MT Manager's log
-injection. The patch adds a call at the start of selected methods and, optionally,
-before every normal return, then reassembles the DEX, so the running app prints
-one line per entry and per exit to logcat.
+Entry, exit and field-access logging for APK methods, in the same family as MT
+Manager's log injection. The patch adds a call at the start of selected methods,
+optionally before every normal return, and optionally around field reads and
+writes, then reassembles the DEX, so the running app prints the accesses to
+logcat.
 
 ## Entry point
 
@@ -12,7 +13,7 @@ icon `code_24px`). The flow is scan first, options second, patch third:
 
 1. `LogInjector.scan` counts eligible classes, methods and DEX files without
    writing anything.
-2. The dialog shows the counts and five switches.
+2. The dialog shows the counts and seven switches.
 3. `LogInjector.inject` writes `name_logged.apk` next to the input and the
    normal autosign setting applies.
 
@@ -41,6 +42,28 @@ return, the exit block is not inserted there, because the DEX verifier requires
 the handler to start with `move-exception`. Returns reached by a normal path are
 always instrumented, including multiple return sites in one method.
 
+Field logging is opt-in and works on the four access families:
+
+```
+iget vA, vB, Lowner;->name:T      # read, logged after the load
+iput vA, vB, Lowner;->name:T      # write, logged before the store
+sget vA, Lowner;->name:T          # static read, logged after the load
+sput vA, Lowner;->name:T          # static write, logged before the store
+```
+
+Reads copy the destination register to a fresh high local after the access;
+writes copy the value register before the store. The message names the field:
+
+```
+field com.example.Sample.count:int = 42
+field com.example.Sample.name:java.lang.String = box
+field com.example.Sample.total:long = 6767
+```
+
+The value is passed to a typed helper (`i` int-like, `j` long, `f` float,
+`x` double, `l` object/array) so primitives are not boxed. Arrays print their
+identity string (`[I@...`), not their contents.
+
 The tag is `MP/` plus the simple class name, truncated to 23 characters so it
 stays legal on older devices. The message is the method name plus pretty-printed
 parameter types; array types get `[]` suffixes and inner classes use `.` instead
@@ -65,6 +88,8 @@ The filter switches:
 | Skip platform and library packages | on | Drop `android/`, `androidx/`, `kotlin/`, `java/`, Google, OkHttp, Apache, BouncyCastle, reandroid and other framework prefixes |
 | Include synthetic and bridge methods | off | Include compiler-generated methods and bridges |
 | Log method exits | on | Add the same log call before every `return*` |
+| Log field reads | off | Log `iget*`/`sget*` after the access |
+| Log field writes | off | Log `iput*`/`sput*` before the access |
 
 Entry logging can be turned off by setting `Options.logEntry = false` (the
 dialog keeps entry on; the engine supports exit-only patches for callers that
@@ -73,9 +98,11 @@ want them).
 ## Register safety
 
 The patch appends locals instead of guessing free registers. A method that
-declares `.locals N` is rewritten to `.locals N+2` for entry logging and
-`.locals N+4` when both entry and exit logging are on. Entry uses `vN` and
-`vN+1`; exit uses `vN+2` and `vN+3`, which exist only after the entry pair.
+declares `.locals N` is rewritten to `.locals N+2` for entry logging,
+`.locals N+4` when both entry and exit logging are on, and up to `.locals N+8`
+when field logging needs its four-register block. Entry uses `vN` and `vN+1`;
+exit uses the next pair; field sites use the four registers above those. A
+method whose count would exceed the format limit is left untouched.
 
 The exit registers are fresh locals that no existing instruction writes or
 reads, so writing them immediately before any return cannot clobber a live
@@ -93,7 +120,10 @@ at five register arguments; neither limit matters here.
 ## Helper class
 
 `Lmpmanager/inject/AutoLog` is assembled from Smali and merged into the first
-patched DEX. It contains a private constructor and one static method:
+patched DEX. It contains a private constructor, the entry/exit method `d`, and
+the typed field helpers `i`, `j`, `f`, `x`, `l`. Each field helper builds
+`prefix + value` through a `StringBuilder` and calls `Log.d`; the value is never
+boxed for primitive types.
 
 ```smali
 .method public static d(Ljava/lang/String;Ljava/lang/String;)V
@@ -116,8 +146,8 @@ The engine reuses the existing patch primitives:
 2. Load each DEX with dexlib2 and count eligible methods.
 3. Disassemble only the affected classes with `FastDexPatch.disassembleClasses`.
 4. Rewrite the Smali text of each file: bump `.locals`, insert three lines at
-   the entry anchor and, with exit logging on, three lines before every
-   eligible return.
+   the entry anchor, three lines before every eligible return, and four-line
+   blocks around every selected field access.
 5. Assemble the patch directory into a mini DEX, add the helper on first use.
 6. Merge the mini DEX into the original with `FastDexPatch.mergeDex`.
 7. Replace the DEX entries with `ApkZipAlignUtil.rebuildApk`, which keeps the
@@ -151,7 +181,11 @@ or in a logcat viewer, filter `tag:MP/`.
   the message;
 - a branching method with two returns gets two exit calls;
 - entry-only leaves returns untouched, exit-only leaves the body first;
-- disabling both directions is rejected;
+- field reads insert the typed helper after `iget`/`sget` and field writes
+  insert it before `iput`/`sput`, with the field name in the prefix;
+- object, long and static-wide sites pick the matching helper and move width;
+- field logging coexists with entry/exit without register overlap;
+- disabling all directions is rejected;
 - a second run refuses the already patched APK.
 
 The emulator smoke test pulls a real APK, injects, signs, installs, and checks
@@ -160,8 +194,10 @@ return.
 
 ## Limits
 
-- Field read/write logging is not implemented; method entry and exit are.
 - `.registers` methods are skipped by design.
+- Arrays log their identity string, not their contents.
+- Reads inside a try block keep their log call inside the same protected range;
+  an exception thrown by `Log.d` itself would be caught by the app handler.
 - Methods without debug info still work: the injection point is derived from
   the Smali directives, not from line tables.
 - Very large APKs take time proportional to the number of affected classes; the

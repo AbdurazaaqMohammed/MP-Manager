@@ -28,6 +28,8 @@ public final class LogInjectionDialog {
     private static final String PREF_SKIP_LIBRARIES = "log_inject_skip_libraries";
     private static final String PREF_SYNTHETIC = "log_inject_synthetic";
     private static final String PREF_EXIT = "log_inject_exit";
+    private static final String PREF_FIELD_READS = "log_inject_field_reads";
+    private static final String PREF_FIELD_WRITES = "log_inject_field_writes";
 
     private LogInjectionDialog() {
     }
@@ -76,12 +78,18 @@ public final class LogInjectionDialog {
                 R.string.log_inject_synthetic, PREF_SYNTHETIC, false);
         MaterialSwitch exit = switchFor(context,
                 R.string.log_inject_exit, PREF_EXIT, true);
+        MaterialSwitch fieldReads = switchFor(context,
+                R.string.log_inject_field_reads, PREF_FIELD_READS, false);
+        MaterialSwitch fieldWrites = switchFor(context,
+                R.string.log_inject_field_writes, PREF_FIELD_WRITES, false);
 
         layout.addView(constructors);
         layout.addView(staticInit);
         layout.addView(skipLibraries);
         layout.addView(synthetic);
         layout.addView(exit);
+        layout.addView(fieldReads);
+        layout.addView(fieldWrites);
 
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.log_inject_title)
@@ -98,6 +106,8 @@ public final class LogInjectionDialog {
                     options.skipLibraries = skipLibraries.isChecked();
                     options.includeSynthetic = synthetic.isChecked();
                     options.logExit = exit.isChecked();
+                    options.logFieldReads = fieldReads.isChecked();
+                    options.logFieldWrites = fieldWrites.isChecked();
                     saveOptions(context, options);
                     run(context, file, options);
                 })
@@ -124,6 +134,10 @@ public final class LogInjectionDialog {
                     if (options.logExit && result.returnSites > 0) {
                         done += " " + context.getString(
                                 R.string.log_inject_exit_count, result.returnSites);
+                    }
+                    if (result.fieldSites > 0) {
+                        done += " " + context.getString(
+                                R.string.log_inject_field_count, result.fieldSites);
                     }
                     if (!autosign) {
                         // rebuildApk copies the original META-INF verbatim, so
@@ -179,6 +193,10 @@ public final class LogInjectionDialog {
                 .getBoolean(PREF_SYNTHETIC, false);
         options.logExit = PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(PREF_EXIT, true);
+        options.logFieldReads = PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(PREF_FIELD_READS, false);
+        options.logFieldWrites = PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(PREF_FIELD_WRITES, false);
         return options;
     }
 
@@ -189,6 +207,8 @@ public final class LogInjectionDialog {
                 .putBoolean(PREF_SKIP_LIBRARIES, options.skipLibraries)
                 .putBoolean(PREF_SYNTHETIC, options.includeSynthetic)
                 .putBoolean(PREF_EXIT, options.logExit)
+                .putBoolean(PREF_FIELD_READS, options.logFieldReads)
+                .putBoolean(PREF_FIELD_WRITES, options.logFieldWrites)
                 .apply();
     }
 

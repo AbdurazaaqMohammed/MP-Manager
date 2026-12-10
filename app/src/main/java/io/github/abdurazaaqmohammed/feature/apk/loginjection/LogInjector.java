@@ -39,7 +39,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
- * Injects entry and exit logging calls into an APK's DEX files.
+ * Injects entry, exit and field-access logging calls into an APK's DEX files.
  *
  * <p>The pipeline matches the existing overlay injector: disassemble only affected
  * classes, edit Smali text, reassemble a mini DEX and merge it back. Text-level injection
@@ -53,9 +53,13 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
  *   invoke-static/range {vX .. vY}, Lmpmanager/inject/AutoLog;-&gt;d(...)V
  * </pre>
  *
+ * <p>Field reads are logged after the {@code iget*}/{@code sget*} instruction, field
+ * writes before the {@code iput*}/{@code sput*}. The value is copied into fresh high
+ * locals first, so the original register is never clobbered.</p>
+ *
  * <p>The helper class is assembled from Smali into the first patched DEX, so the output
- * APK has no runtime dependency on MP Manager; the helper is a plain
- * {@code android.util.Log.d} call.</p>
+ * APK has no runtime dependency on MP Manager; the helpers wrap
+ * {@code android.util.Log.d}.</p>
  */
 public final class LogInjector {
 
@@ -79,6 +83,76 @@ public final class LogInjector {
             + "    .locals 0\n"
             + "\n"
             + "    invoke-static {p0, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static i(Ljava/lang/String;Ljava/lang/String;I)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static j(Ljava/lang/String;Ljava/lang/String;J)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2, p3}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static f(Ljava/lang/String;Ljava/lang/String;F)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(F)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static x(Ljava/lang/String;Ljava/lang/String;D)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2, p3}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static l(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
             + "\n"
             + "    return-void\n"
             + ".end method\n";
@@ -112,6 +186,10 @@ public final class LogInjector {
         public boolean logEntry = true;
         /** Log every normal return as well, using fresh high registers. On by default. */
         public boolean logExit = true;
+        /** Log field reads ({@code iget*}, {@code sget*}) after the access. Off by default. */
+        public boolean logFieldReads = false;
+        /** Log field writes ({@code iput*}, {@code sput*}) before the access. Off by default. */
+        public boolean logFieldWrites = false;
 
         public Options copy() {
             Options o = new Options();
@@ -121,6 +199,8 @@ public final class LogInjector {
             o.includeSynthetic = includeSynthetic;
             o.logEntry = logEntry;
             o.logExit = logExit;
+            o.logFieldReads = logFieldReads;
+            o.logFieldWrites = logFieldWrites;
             return o;
         }
     }
@@ -142,6 +222,8 @@ public final class LogInjector {
         public int methodsPatched;
         /** Number of {@code return} instructions that received an exit log. */
         public int returnSites;
+        /** Number of field accesses that received a read/write log. */
+        public int fieldSites;
     }
 
     /** Counts injectable classes/methods without writing anything. */
@@ -210,12 +292,14 @@ public final class LogInjector {
                 int dexMethods = 0;
                 int dexClasses = 0;
                 int dexReturns = 0;
+                int dexFields = 0;
                 for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
                     try {
                         Patch patch = patchClass(file.getValue(), opts);
                         dexMethods += patch.methods;
                         dexReturns += patch.returns;
-                        if (patch.methods > 0 || patch.returns > 0) dexClasses++;
+                        dexFields += patch.fields;
+                        if (patch.changed()) dexClasses++;
                         else file.getValue().delete();
                     } catch (IOException e) {
                         throw new IOException("While patching " + file.getKey()
@@ -225,7 +309,7 @@ public final class LogInjector {
                                 + ": " + e, e);
                     }
                 }
-                if (dexMethods == 0 && dexReturns == 0) continue;
+                if (dexMethods == 0 && dexReturns == 0 && dexFields == 0) continue;
 
                 if (!helperEmitted) {
                     File helper = new File(patchDir, HELPER_PATH);
@@ -246,9 +330,11 @@ public final class LogInjector {
                 result.classesPatched += dexClasses;
                 result.methodsPatched += dexMethods;
                 result.returnSites += dexReturns;
+                result.fieldSites += dexFields;
                 log(logger, "dex " + dexIndex + ": injected " + dexMethods
                         + " methods in " + dexClasses + " classes"
-                        + (dexReturns > 0 ? ", " + dexReturns + " return sites" : ""));
+                        + (dexReturns > 0 ? ", " + dexReturns + " return sites" : "")
+                        + (dexFields > 0 ? ", " + dexFields + " field sites" : ""));
             }
 
             if (replacements.isEmpty()) {
@@ -344,12 +430,12 @@ public final class LogInjector {
     }
 
     /**
-     * Rewrites one Smali file. Returns the number of methods and return sites
-     * that received logging.
+     * Rewrites one Smali file. Returns the number of methods, return sites and
+     * field sites that received logging.
      */
     private static Patch patchClass(File file, Options options) throws IOException {
         String content = new String(readBytes(file), StandardCharsets.UTF_8);
-        if (content.contains(HELPER_MARKER)) return new Patch(0, 0);
+        if (content.contains(HELPER_MARKER)) return new Patch(0, 0, 0);
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
         String tag = logTag(className);
@@ -358,6 +444,7 @@ public final class LogInjector {
         boolean inMethod = false;
         int injected = 0;
         int returnSites = 0;
+        int fieldSites = 0;
 
         String methodHeader = null;
         String methodName = null;
@@ -372,9 +459,11 @@ public final class LogInjector {
         boolean superCallSeen = false;
         List<String> block = new ArrayList<>();
         List<Integer> returns = new ArrayList<>();
+        List<FieldAccess> fieldAccesses = new ArrayList<>();
         Set<String> handlerLabels = new HashSet<>();
         String lastLabel = null;
         boolean instructionSinceLabel = false;
+        boolean trackFields = options.logFieldReads || options.logFieldWrites;
 
         for (String line : lines) {
             String trimmed = line.trim();
@@ -393,6 +482,7 @@ public final class LogInjector {
                     inParamBlock = false;
                     superCallSeen = false;
                     returns.clear();
+                    fieldAccesses.clear();
                     handlerLabels.clear();
                     lastLabel = null;
                     instructionSinceLabel = false;
@@ -417,31 +507,62 @@ public final class LogInjector {
                 if (eligible) {
                     boolean entry = options.logEntry;
                     boolean exit = options.logExit && !returns.isEmpty();
+                    int effectiveFields = 0;
+                    for (FieldAccess access : fieldAccesses) {
+                        if (access.read ? options.logFieldReads : options.logFieldWrites) {
+                            effectiveFields++;
+                        }
+                    }
                     int first = Math.max(0, localsCount);
+                    if (first + 8 > 0xFFFF) {
+                        // Refuse rather than emit a .locals count the format
+                        // cannot address; the method is left untouched.
+                        out.addAll(block);
+                        block.clear();
+                        methodHeader = null;
+                        continue;
+                    }
                     int entryExtra = entry ? 2 : 0;
                     int exitExtra = exit ? 2 : 0;
-                    if (entry || exit) {
-                        block.set(localsLine, "    .locals " + (first + entryExtra + exitExtra));
+                    int fieldExtra = effectiveFields > 0 ? 4 : 0;
+                    if (entry || exit || effectiveFields > 0) {
+                        block.set(localsLine, "    .locals "
+                                + (first + entryExtra + exitExtra + fieldExtra));
+                    }
+                    // Fresh high registers are unallocated at every program
+                    // point, so writing them at a site never clobbers a live
+                    // local. Field sites use four (tag, prefix, value pair).
+                    int fieldBase = first + entryExtra + exitExtra;
+                    List<Insertion> inserts = new ArrayList<>();
+                    for (FieldAccess access : fieldAccesses) {
+                        if (access.read ? !options.logFieldReads : !options.logFieldWrites) {
+                            continue;
+                        }
+                        inserts.add(new Insertion(access.at, 2,
+                                fieldInjectionLines(fieldBase, tag, access)));
+                        fieldSites++;
                     }
                     if (exit) {
-                        // Fresh high registers are unallocated at every program
-                        // point, so writing them before any return never
-                        // clobbers a live local. Insert bottom-up so earlier
-                        // indices stay valid.
                         int exitRegister = first + entryExtra;
                         for (int i = returns.size() - 1; i >= 0; i--) {
                             int at = returns.get(i);
-                            block.addAll(at, injectionLines(exitRegister, tag,
-                                    "->" + methodName + "(" + prettyParams(methodDesc) + ") exit"));
-                            if (at <= insertAt) insertAt += 3;
+                            inserts.add(new Insertion(at, 1, injectionLines(exitRegister, tag,
+                                    "->" + methodName + "(" + prettyParams(methodDesc) + ") exit")));
                             returnSites++;
                         }
                     }
                     if (entry) {
-                        List<String> inject = injectionLines(first, tag, methodName, methodDesc);
-                        int at = Math.min(insertAt + 1, block.size());
-                        block.addAll(at, inject);
+                        inserts.add(new Insertion(Math.min(insertAt + 1, block.size()), 3,
+                                injectionLines(first, tag, methodName, methodDesc)));
                         injected++;
+                    }
+                    // Apply bottom-up so every recorded index stays valid.
+                    // Equal indices apply exit, then field, then entry, which
+                    // leaves entry first and exit closest to the return.
+                    inserts.sort(Comparator.comparingInt((Insertion i) -> i.at).reversed()
+                            .thenComparingInt(i -> i.order));
+                    for (Insertion insert : inserts) {
+                        block.addAll(Math.min(insert.at, block.size()), insert.lines);
                     }
                 }
                 out.addAll(block);
@@ -514,13 +635,115 @@ public final class LogInjector {
                         && handlerLabels.contains(lastLabel))) {
                     returns.add(block.size() - 1);
                 }
+                if (trackFields) {
+                    FieldAccess access = parseFieldAccess(trimmed, block.size() - 1);
+                    if (access != null) fieldAccesses.add(access);
+                }
                 instructionSinceLabel = true;
             }
         }
 
-        if (injected == 0 && returnSites == 0) return new Patch(0, 0);
+        if (injected == 0 && returnSites == 0 && fieldSites == 0) return new Patch(0, 0, 0);
         writeBytes(file, String.join("\n", out).getBytes(StandardCharsets.UTF_8));
-        return new Patch(injected, returnSites);
+        return new Patch(injected, returnSites, fieldSites);
+    }
+
+    /**
+     * Parses a field access instruction and records where its log block goes.
+     * Reads insert after the access (destination is live), writes insert before
+     * it (value is live). Instructions inside array payloads never match.
+     */
+    private static FieldAccess parseFieldAccess(String trimmed, int index) {
+        int comment = trimmed.indexOf('#');
+        String code = comment >= 0 ? trimmed.substring(0, comment).trim() : trimmed;
+        String[] parts = code.split("\\s+");
+        if (parts.length < 2) return null;
+        String op = parts[0];
+        boolean read;
+        if (op.startsWith("iget") || op.startsWith("sget")) {
+            read = true;
+        } else if (op.startsWith("iput") || op.startsWith("sput")) {
+            read = false;
+        } else {
+            return null;
+        }
+
+        String register = null;
+        String reference = null;
+        for (int i = 1; i < parts.length; i++) {
+            String token = parts[i];
+            if (token.endsWith(",")) token = token.substring(0, token.length() - 1);
+            if (token.isEmpty()) continue;
+            if (token.startsWith("L") && token.contains("->")) {
+                reference = token;
+                break;
+            }
+            if (register == null && (token.startsWith("v") || token.startsWith("p"))) {
+                register = token;
+            }
+        }
+        if (register == null || reference == null) return null;
+
+        int arrow = reference.indexOf("->");
+        int colon = reference.lastIndexOf(':');
+        int semi = reference.indexOf(';');
+        if (arrow <= 1 || colon <= arrow + 2 || semi <= 0 || semi > colon) return null;
+        String owner = reference.substring(1, semi).replace('/', '.');
+        String name = reference.substring(arrow + 2, colon);
+        String type = reference.substring(colon + 1).trim();
+        if (name.isEmpty() || type.isEmpty()) return null;
+
+        String message = "field " + owner + "." + name + ":" + prettyType(type) + " = ";
+        return new FieldAccess(read, read ? index + 1 : index, register, message, type);
+    }
+
+    private static List<String> fieldInjectionLines(int base, String tag, FieldAccess access) {
+        String type = access.type;
+        boolean wide = "J".equals(type) || "D".equals(type);
+        boolean object = type.startsWith("L") || type.startsWith("[");
+        List<String> lines = new ArrayList<>(4);
+        lines.add("    const-string/jumbo v" + base + ", \"" + escape(tag) + "\"");
+        lines.add("    const-string/jumbo v" + (base + 1) + ", \""
+                + escape(access.message) + "\"");
+        if (wide) {
+            lines.add("    move-wide/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 3) + "}, "
+                    + HELPER_TYPE + "->" + ("D".equals(type) ? "x" : "j")
+                    + "(Ljava/lang/String;Ljava/lang/String;" + type + ")V");
+        } else if (object) {
+            lines.add("    move-object/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 2) + "}, "
+                    + HELPER_TYPE + "->l(Ljava/lang/String;Ljava/lang/String;"
+                    + "Ljava/lang/Object;)V");
+        } else {
+            lines.add("    move/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 2) + "}, "
+                    + HELPER_TYPE + "->" + ("F".equals(type) ? "f" : "i")
+                    + "(Ljava/lang/String;Ljava/lang/String;"
+                    + ("F".equals(type) ? "F" : "I") + ")V");
+        }
+        return lines;
+    }
+
+    private static String prettyType(String desc) {
+        int arrays = 0;
+        int i = 0;
+        while (i < desc.length() && desc.charAt(i) == '[') {
+            arrays++;
+            i++;
+        }
+        String base;
+        if (i < desc.length() && desc.charAt(i) == 'L' && desc.endsWith(";")) {
+            base = desc.substring(i + 1, desc.length() - 1)
+                    .replace('/', '.').replace('$', '.');
+        } else if (i < desc.length()) {
+            base = primitiveName(desc.charAt(i));
+        } else {
+            base = desc;
+        }
+        StringBuilder out = new StringBuilder(base);
+        for (int a = 0; a < arrays; a++) out.append("[]");
+        return out.toString();
     }
 
     private static boolean isReturn(String trimmed) {
@@ -528,7 +751,17 @@ public final class LogInjector {
                 || trimmed.startsWith("return-");
     }
 
-    private record Patch(int methods, int returns) {
+    private record Patch(int methods, int returns, int fields) {
+        boolean changed() {
+            return methods > 0 || returns > 0 || fields > 0;
+        }
+    }
+
+    private record Insertion(int at, int order, List<String> lines) {
+    }
+
+    private record FieldAccess(boolean read, int at, String register,
+                               String message, String type) {
     }
 
     private static int flagsOf(String methodHeader) {
