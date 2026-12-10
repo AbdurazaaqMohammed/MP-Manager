@@ -856,6 +856,76 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - **Focused compile:** `& '.\gradlew.bat' :app:compileLiteDebugJavaWithJavac :app:compileLiteDebugAndroidTestJavaWithJavac -PeditorRegressionBuild --console=plain`, exit 0 (`BUILD SUCCESSFUL in 41s`; 103 actionable tasks, 4 executed). Log: `C:\Users\zaqas\AppData\Local\Temp\opencode\wave-c-ftp-profiles-compile.log`. Existing javac deprecated-API notes and Gradle deprecation warnings were emitted. No tests were added or executed.
 - Scope limits: `adb devices` reported no attached devices. No device tests were run; device rendering, profile interactions, popup interaction, IME behavior, broader palettes, older APIs, RTL/large fonts and accessibility remain unverified. Wave C remains partial.
 
+### 8.54 Wave B/C — #167 first-run setup dialog and unified-layout default (merged, migration pending)
+
+- Scope: PR #167 (merged `ab681ff2`) adds `dialog_first_run_setup.xml` + `FirstRunSetupHelper`: folder choice, Unified/Tabbed `MaterialButtonToggleGroup`, then custom-folder picker and restore-backup prompt. Settings default flipped to unified (`MainSettingsActivity.PREF_UNIFIED_LAYOUT` default true).
+- Pending migration: raw `MaterialAlertDialogBuilder(activity)` + Activity-context inflation (`FirstRunSetupHelper.java:114,138,237`); move to `BaseDialog`/`DialogUtil` builder-context content with 48dp responsive actions. One legacy `?android:attr/textColorSecondary` message color remains.
+- Validation gap: **no test references `FirstRunSetupHelper`/`first_run_*` at any level**, and all flow state is static (no `Bundle`): rotation/theme recreation mid-dialog or mid-picker dismisses the flow and resets an explicit Unified/Tabbed choice to the seeded pref; picker-cancel loops back to a non-cancelable dialog. Require an instrumented recreation test (rotate/theme-change mid-dialog and mid-picker, assert toggle + step restored) before closing this entry. Process death is safer (re-offers from persisted `first_run_handled`), which the test must not conflate with recreation.
+
+### 8.55 Wave B — #167 MainSettings rows: auto-backup and hide-section-header switches
+
+- Scope: `settings_page_other.xml` auto-backup `MaterialSwitch` + path summary (`SettingsAutoBackupManager`), `settings_page_behavior.xml` sidebar/right-menu hide-header switches. Strings localized en/ar; **missing in values-vi** (fallback only).
+- Pending: summary/path `TextView`s carry no `textColor` (siblings use `?attr/colorOnSurfaceVariant`); Backup card `2dp/12dp` elevation/corner disagrees with sibling `0dp/8dp` cards. These are XML rows, not `MpFields.switchControl` — consistent with existing settings rows, still unmigrated preference rows (§8.18).
+- Validation gap: `MainSettingsThemeInstrumentedTest` remains **tabbed-only** (setup forces `settings_unified_layout=false`, `:78`) and never references the three new controls; unified mode — now the default — plus draft persistence of the new `onSaveInstanceState` save (paused-relaunch recreation, the #167 merge blocker fixed in `82c87bff`) has no dedicated coverage. Add unified-mode + new-switch instrumentation before claiming §8.55.
+
+### 8.56 Wave C — #167 right-drawer redesign
+
+- Scope: `RightMenuAdapter` (new, 664 lines); right drawer becomes `RecyclerView#rightMenuList` (230→272dp) with pinned Preferences footer card, collapsible headers reusing `item_sidebar_header.xml`, new `item_right_menu_option.xml` (48dp row, `?attr` tints — good base).
+- Pending: checkbox `minWidth/minHeight=0dp`, 32dp close / 24dp hide / 24dp non-button drag handle, 24dp footer hide button, 40dp header edit/refresh buttons; reset-confirm and folder-size dialogs are raw builders (folder-size dialog hard-codes 280dp/75% width). Audit organize mode (drag, hide/restore, close-minimized) and header-collapse animation for focus/TalkBack.
+
+### 8.57 Wave C — #167 sidebar/bookmark refinements and minimized-editors card
+
+- Scope: `sidebarMinimizedCard` + programmatic minimized rows (`SidebarController`), compressed `item_storage.xml`, bookmark edit/delete buttons and drag handle (`item_bookmark.xml`), `drawable-ldrtl/bg_sidebar{,_right}.xml` (token drawables with correct RTL corners — verify LTR/RTL edge screenshots).
+- Pending: header regressed to `minHeight=32dp` with a bare 24dp toggle `ImageView`; bookmark edit/delete 32dp, drag 28dp; minimized rows 44dp with 36dp close and a small clickable "close all" `TextView`; no `AppFont.applyTo` on programmatic rows. Sidebar, bookmarks and right-menu now share one organize-mode pattern — track as a single conformance pass (see §8.56).
+
+### 8.58 Wave A — #167 `MarqueeTextView` shared widget
+
+- Scope: new `ui/common/views/MarqueeTextView` adopted in 7 layouts plus programmatic titles. Extends `AppCompatTextView`, theme-color inherited, RTL-aware, stops when detached/hidden — sound base.
+- Pending: no gallery samples (long labels, RTL text, 1.3× font); no animator-scale/reduced-motion gate; helper fallback for plain `TextView` flips ellipsize to native marquee + `setSelected(true)` (focus/TalkBack risk); programmatic instances skip `AppFont.applyTo`. TalkBack must announce full text while scrolling/paused.
+
+### 8.59 Wave A/E — #167 unified search-history dropdown
+
+- Scope: `SearchHistoryDropdown.attach()` (new, `TextInputLayout` end-icon) wired into editor/ARSC/DEX search fields (13 attach sites in tree); pin/unpin + FIFO eviction, pin tinted `?attr/colorPrimary` first.
+- Pending: still platform `PopupWindow`/`ListView`, not shared `PopupMenus` (F9); hard-coded divider `0x22000000`, transparent (tokenless) background, delete tint `0xFF888888`, pin fallback `0xFF2196F3`; 32dp delete target; row `TextView` has no textColor/`AppFont`; `Gravity.START` dropdown anchoring needs RTL verification; empty-history feedback should route via `MpFeedback` (F8).
+
+### 8.60 Wave E — #167 DEX class/package rename dialog
+
+- Scope: `DexClassRenamer` logic (763 lines, unit-tested) with UI in `DexEditorActivity.showRenameDialog` (name field with keep-open inline errors, "modify common strings" checkbox, help dialog, `AlertProgress` result), entered from a hard-coded `"Rename"` platform `PopupMenu` item.
+- Pending Wave-E migration: uses SDK `UiFields`, not `MpFields`; raw `MaterialCheckBox` and raw builder (no `BaseDialog`/`DialogUtil` builder-context); help is a 36dp hard-coded `"?"`; menu label needs localization; open-tab/tree restoration after rename needs review. Logic tests pass; dialog appearance is untested.
+
+### 8.61 Wave E — #167 `ApkEditorSwitcher` quick-switch rows
+
+- Scope: code-built drawer rows switching Dex↔ARSC for the same APK, a programmatic drawer panel in ARSC (`new MaterialToolbar`), multi-DEX multi-choice picker, minimized-editor park/restore plumbing.
+- Pending: rows are code-built `LinearLayout`/`TextView`/`ImageView` (~44dp, no `minHeight`, no focusable/contentDescription semantics, no `AppFont`); selected state hard-codes sky `Color.parseColor("#00B0FF")` (`ArscEditorPlusActivity.java:287,322`, `DexEditorActivity.java:4658`) with `Color.WHITE/BLACK` fallbacks — replace with theme tokens; picker should use `UiButtons.createMultiChoicePanel`.
+
+### 8.62 Wave C/E — #167 Compile entry points and extracted Build dialog
+
+- Scope: new `COMPILE` file-menu item (decompiled-APK folders only; the Open-With grid itself is **not** new in #167) and a click-only build FAB; the build dialog was extracted to `MainActivity.showBuildApkDialog`. No long-press FAB action exists.
+- Pending: dialog inflates via `LayoutInflater.from(this)` with a raw builder; radio labels are hard-coded strings (`"Default"`, `"None"`, `"False"`, `"True"`, `"Internal (REAndroid)"`, `"developer-krushna"`) over platform `RadioButton`s. Migrate to builder-context `MaterialRadioButton`s with localized labels; verify FAB + grid-cell appearance in all themes. Layout checkboxes are already `MaterialCheckBox`.
+
+### 8.63 Wave C — #167 signing/keystore dialogs
+
+- Scope: `key_store_maker.xml` gains a BKS `MaterialCheckBox` (replacing a programmatic platform `CheckBox` — improvement) and RSA `ChipGroup` margins; `SignatureKeyDialog` now enables/disables password and biometric controls asynchronously per key type (`SignWrapper.requiresPassword`, pk8/pem).
+- Pending: hint color uses `?attr/colorSurface` and one hard-coded `#607D8B`; hard-coded texts (`pk8 + pem/JKS/BKS`, copyright, `"Generate Key"`, `setError("Error")`); raw builder + `requireContext()` inflation; chip/checkbox 48dp assurance; **verify disabled password/biometric field appearance** (alpha/contrast) in light/dark/black — a visible state change with no current coverage.
+
+### 8.64 Wave E — #167 editor/DEX search-chrome deltas
+
+- Scope: the unified-editor status strip pre-exists on main from #145 (tracked in §10 Wave E) — #167 only adds the search-history attach and `refreshStatusStrip()` EOL sync. `dialog_search_dex.xml` find field goes multiline; option checkboxes raised 0→40dp (directionally right, still <48dp).
+- Pending: status-strip buttons have no `contentDescription`; hard-coded `android:text="UTF-8"` (gone visibility); Dex search option rows need 48dp; editor search panel belongs in the gallery/RTL review pass.
+
+### 8.65 Wave D — #167 touched minor surfaces; one completed token fix
+
+- No new layouts: `CommandShellActivity` gains duplicated raw stop-confirm and Termux `Toast`s — route via `MpFeedback` (F8) in Wave D; terminal LTR forcing (`activity_command_shell.xml`) is intentional and must be recorded, not "fixed" for RTL. `ProcessMonitorActivity` chip/`Toast` changes are logic-adjacent. `DeadManWarningDialog`/`ImageViewer`/`MediaPlayer`/`SharedEntry` diffs are async/logic only — reviewed, no new visual surface.
+- **Completed:** `bg_hex_search_input.xml` literal `#262629/#3d3d42` → `?attr/colorSurfaceContainer`/`?attr/colorOutlineVariant` (F6 closed for this drawable; screenshot-verify light theme). Hex inspector LTR forcing noted as intentional.
+- Cross-cutting for §8.54–§8.65: **no #167 surface uses `SettingsPageScaffold`, `MpFields`, `UiButtons`, `BaseDialog` or `DialogUtil`** (zero added references); every new dialog is a raw `MaterialAlertDialogBuilder`. That is the single migration sentence for this wave. PRs #170 (diff kernel, merged `ef5ec8a6`) and #171 (credential vault, merged `74a57b74`) add **no UI** — foundation only; their future consumer screens enter this plan when they land (hex-diff UI and archive/signing password autofill respectively).
+
+### 8.66 Wave C — #172 archive-integrity dialog (merged `b4687d5d`, migration pending)
+
+- Scope: `VERIFY_ARCHIVE` file-menu item → `ArchiveIntegrityDialog` over `ArchiveIntegrityChecker`/`ArchiveIntegrityReport`; ZIP/7z CRC+size verification, generic decode-only checks for other formats, encrypted-ZIP password flow via the shared `ArchivePasswordPrompt` (§8.15). Dialog construction follows shared patterns (`DialogUtil` builder-context, `styleAlertDialog`, `keepButtonsHorizontal`) — unlike §8.54–§8.65 surfaces it is *not* a raw-builder outlier, and the checker runs off the UI thread with a lifecycle-safe progress manager.
+- Logic blockers found at audit and fixed pre-merge (`05cdbf44`): cancel/pause were inert mid-entry (`drain()` never polled the listener; Pause offered but never parked) — now checkpointed per buffer via `ProgressManager` control with a mid-entry cancellation test; the encrypted-ZIP `zip4j` handle was never closed — now try-with-resources; the menu was offered for SAF/Shizuku wrapper files the checker cannot open — now excluded in add-condition and dispatch; failed-entry rows were unbounded on the main thread — retained rows capped (totals tracked), dialog renders ≤100 rows plus a "+N more" line.
+- Pending migration: checker/copy-report text hard-codes English ("OK/FAIL", duration format, always-plural count) and new strings exist only in English. (`AppFont.applyTo` on programmatic rows and fatal-error text in Copy report were fixed pre-merge.)
+- Validation gap remains: JVM tests (16, green at settled main) cover ZIP/7z/TAR + ZipCrypto passwords + mid-entry cancel + row caps. Still no coverage for multi-entry partial corruption, AES ZIP, single-stream gzip/bzip2/xz, split archives, or SAF/Shizuku panes; no instrumented test for password-prompt-over-progress or destroy/rotate mid-check. Require those before closing §8.66.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -871,8 +941,23 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 
 ## 10. Progress log
 
+### Open-PR UI inventory (reviewed 2026-12-09)
+
+These are **conditional, pending** surfaces from the reviewed PRs; a merged feature is not a completed theme migration. See [the PR review report](PR_REVIEW_2026-12-09.md) for exact reviewed heads, defects and merge decisions. Merged #146 and #157 add no UI. Do not advance the activity-monitor settings milestone (§8.20) because #156 changes its service.
+
+- [ ] **Wave C:** #148 font-preview metadata/size controls: preserve the §8.50 builder context, outlined custom-text field, app font and tokens; use the shared Material slider. #153 `BatchPermissionsDialog`: shared builder/context, outlined optional mode/owner fields, Material checkbox, responsive actions and keep-open validation; the directory-safe mode fix is merged but styling remains pending. #154 natural-sort checkbox: preserve §8.30 dialog construction and verify preview/execution order with checkbox on/off.
+- [ ] **Wave C / APK dialogs:** #151 REFACTOR mode radios, prefix and mapping picker: shared Material controls, outlined fields and builder context. **#152 is merged:** clone-name validation now keeps the shared dialog/draft open on invalid input; review the clone/signing flow's runtime appearance separately. Behavior/data-safety findings in the report must remain separate from styling.
+- [ ] **Wave D:** **#162 is merged with rollback/symlink fixes.** Its database inspector/open dialog, expanded SQLite viewer, schema/query activities, H2/Realm/key-value viewers and file-menu entry still need shared page/dialog structure, builder-context fields, an exposed cell-type dropdown instead of platform Spinner, shared outline/text tokens and restored edit drafts. Validate save/discard/recreation separately.
+- [ ] **Wave E:** **#145 and #150 are merged with review fixes; #163 and #164 are merged.** Review the editor status strip's jump/EOL/charset interactions, focus, TalkBack and saved EOL behavior. The Smali actions from #149/#150 still need editor-chrome review (first-ID-per-line behavior, stale-buffer/undo guards and cache invalidation). AXML comparison list/tree and semantic badges need triage colors (F6) and selection/scroll restoration. Hex comparison and go-to-offset need shared outlined fields/responsive actions and differences-only/scroll restoration; lifecycle cancellation was device-tested, but appearance remains pending.
+- [ ] **Wave F:** **#165 is merged with safety/build fixes.** Native inspector tabs/search, function disassembly/pseudocode and go-to-address still need Material toolbar/scaffold, localized row/status/progress strings, shared outlined fields/actions with 48dp targets, theme tokens and saved path/tab/search state. The picker guard and worker cancellation were tested; residual hard-coded labels, platform toolbar, function-dialog UI-thread rendering and light/dark/theme recreation remain follow-ups.
+- [ ] **#167 is merged (`ab681ff2`); theme migration pending (§8.54–§8.65):** first-run dialog, auto-backup/hide-header settings rows (unified mode is now the default; existing settings instrumentation is tabbed-only), right-drawer and sidebar/bookmark/minimized-editors redesigns, `MarqueeTextView`, unified search-history dropdown, DEX rename dialog, Dex↔ARSC quick-switch, Compile entries, and signing-dialog deltas. No #167 surface uses the shared factories yet, and none has rendered theme/accessibility coverage; do not claim coverage until the component-gallery pass lands. #170/#171 (now merged, `ef5ec8a6`/`74a57b74`) add no UI.
+
+The emulator was used for focused lifecycle/native/clone smoke checks during continuation, but none of these entries establishes complete rendered theme appearance or accessibility acceptance.
+
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-09 | Merged PR #167 omnibus (reconciled head `82c87bff`, merge `ab681ff2`); inventoried its new UI surfaces for the plan | §8.54–§8.65 added; migration and rendered coverage pending; 38 focused unit tests + 3 emulator settings tests pass on the merged head |
+| 2026-12-09 | Merged PRs #170–#174 (diff kernel, credential vault, archive integrity, network protocol registry, test harness) | No new production UI except #172's archive-integrity dialog (§8.66); #173's dialog change is pattern-preserving (no entry); remaining waves unchanged |
 | 2026-12-09 | Continued Wave C with FTP profile management and add/edit dialogs plus the sidebar pin popup | Scope and validation recorded in §8.53; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with FTP and remote-file rename prompts using shared outlined fields and dialog-context content | Scope and validation recorded in §8.52; Wave C remains partial |
 | 2026-12-08 | Continued Wave C with bookmark shortcut creation and icon/image/color dialogs | Scope and validation recorded in §8.51; Wave C remains partial |
