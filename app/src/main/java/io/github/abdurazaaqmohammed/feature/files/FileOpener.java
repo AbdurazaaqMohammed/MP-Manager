@@ -1693,8 +1693,10 @@ public class FileOpener {
     private void showShellScriptDialog(File readable, File original, String fileName) {
         boolean rootCapable = false;
         try {
+            // Only in Root mode (picked in Settings): opening a .sh must not
+            // trigger a su prompt just to offer the run-as-root checkbox.
             rootCapable = PrivilegeManager.Root.isRootMode(context)
-                    || PrivilegeManager.Root.isRootAvailable(context);
+                    && PrivilegeManager.Root.isRootAvailable(context);
         } catch (Exception ignored) {
         }
         MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();

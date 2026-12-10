@@ -1504,7 +1504,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
         boolean rootAvailable = false;
         try {
-            rootAvailable = PrivilegeManager.Root.isRootAvailable(this) && tab.file != null;
+            rootAvailable = PrivilegeManager.Root.isRootMode(this)
+                    && PrivilegeManager.Root.isRootAvailable(this) && tab.file != null;
         } catch (Exception ignored) {
         }
         boolean shizukuUsable = PrivilegeManager.shizuku().isGranted()

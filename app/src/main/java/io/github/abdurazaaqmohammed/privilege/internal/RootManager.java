@@ -190,8 +190,12 @@ public class RootManager {
     }
 
     public boolean isRootFileOpsEnabled() {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("root_file_ops", false) && isRootMode();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        // Unset means on (matching AccessManager): picking Root mode in
+        // Settings enables root file ops by default; an explicit user "off"
+        // is respected. Users who never pick Root stay gated by isRootMode().
+        boolean enabled = prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
+        return enabled && isRootMode();
     }
 
     public boolean isRootExtractorEnabled() {
@@ -467,6 +471,7 @@ public class RootManager {
     }
 
     public boolean prefersGlobalNs() {
+        if (!isRootMode()) return false;
         if (nsWinner == 2) return true;
         kickNsProbe();
         return false;

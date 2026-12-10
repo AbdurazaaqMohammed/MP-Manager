@@ -276,8 +276,11 @@ public class FileIconLoader {
         this.elevatedFileOps = elevated;
         // Ready checks are binder IPC on Shizuku (pingBinder + checkSelfPermission).
         // One loader serves one listing, so decide once rather than on every bind.
+        // Never exec su just to render a listing: root stats only count once
+        // root mode was picked in Settings (which probes) and confirmed there.
         this.elevatedStatsAvailable = elevated
-                || PrivilegeManager.Root.isRootAvailable(context)
+                || (PrivilegeManager.Root.isRootMode(context)
+                        && PrivilegeManager.Root.isRootAvailableCached(context))
                 || PrivilegeManager.Shizuku.ready();
         ensureCachedIcons(context, context.theme);
         this.loaderThemeVersion = iconThemeVersion;
@@ -1111,9 +1114,12 @@ public class FileIconLoader {
         }
         if (claimed.isEmpty()) return;
         try {
-            boolean needsElevatedProbe = PrivilegeManager.Root.isRootAvailableCached(context)
+            boolean needsElevatedProbe = (PrivilegeManager.Root.isRootMode(context)
+                        && PrivilegeManager.Root.isRootAvailableCached(context))
                     || PrivilegeManager.active(context) == PrivilegeManager.Backend.ROOT;
-            if (!needsElevatedProbe) {
+            // Unreadable/system dirs only justify a live su probe when the user
+            // already selected Root mode in Settings; never prompt on first launch.
+            if (!needsElevatedProbe && PrivilegeManager.Root.isRootMode(context)) {
                 for (File d : claimed) {
                     String p = d.getAbsolutePath();
                     if (!isUserStorage(p) || PrivilegeManager.Shizuku.isAndroidDataPath(p) || !d.canRead()) {
