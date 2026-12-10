@@ -1259,6 +1259,56 @@ public class SigningMultiAliasInstrumentedTest {
                 pref == null || pref.isEmpty());
     }
 
+    /**
+     * Extension-less PKCS12 saved-profile application (§8.140 residue,
+     * §8.141): a valid profile on the extension-less PKCS12 copy survives
+     * the candidate probe through {@code applyProfile} (the JKS candidate
+     * fails first; PKCS12 is the second fallback position) and a stale
+     * profile on the same copy is planted then cleared with no autofill.
+     */
+    @Test public void extensionlessPkcs12ProfileAppliesThroughCandidateProbe()
+            throws Exception {
+        String validLabel = seedProfileOn(probeP12Fixture.getAbsolutePath(),
+                "Extless P12 Valid", "beta", PASSWORD);
+        String staleLabel = seedProfileOn(probeP12Fixture.getAbsolutePath(),
+                "Extless P12 Stale", STALE_ALIAS, PASSWORD);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(pathInput, probeP12Fixture.getAbsolutePath(), 15_000);
+        pollText(passwordEt, PASSWORD, 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_500);
+        assertEquals("Valid extension-less PKCS12 profile alias kept", "beta",
+                textOf(aliasInput));
+        assertEquals("Valid extension-less PKCS12 profile alias kept in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        applyProfileFromDropdown(profileActv, dialog, staleLabel);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Stale extension-less PKCS12 alias cleared, no autofill", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
