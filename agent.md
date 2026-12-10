@@ -37,7 +37,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 2 | AXML diff | **Done** | `ui/editor/CompareAxmlActivity`, `feature/diff/AxmlDiffEngine`, ARSCLib-decoded `ArscLibAxmlTextSource`; manifest + `res/**/*.xml`, CRC/size prefilter. |
 | 3 | ARSC diff | **Done** | `ui/editor/CompareArscDialog` + `feature/apk/ArscData`. |
 | 4 | Hex diff | **Done** | `ui/editor/CompareHexActivity`, `feature/diff/HexDiffEngine`, `util/diff/ByteRangeDiffer`, `util/misc/HexPageCache`, paged sources. |
-| 5 | Log injection | **Missing** | No dex/smali instrumentation. Only Frida gadget patching (`feature/apk/JiaguDumpEngine`, payload tools) — different mechanism. |
+| 5 | Log injection | **Partial** | PR #183: `feature/apk/loginjection/LogInjector` + `LogInjectionDialog`, `ApkMoreMenuOrder.LOG_INJECT`; entry logging with constructor-after-super, library skip, `.registers` skip, bundled `Lmpmanager/inject/AutoLog`. Field read/write logging still missing. |
 | 6 | Smooth + paginated editing | **Partial** | `UnifiedEditorFragment.setLargeFileMode()`, auto-wrap guard, `PagedLineReader`/`PagedSource` exist — but text editing still loads the whole document; pages are used by hex/diff only. |
 | 7 | Formatting + minification | **Partial** | `ui/editor/CodeFormatter` handles JSON, XML, Smali, plain text, both directions. PR #177 adds brace languages. No Java/JS/HTML/CSS/TS/Lua/Python formatters on `main`. |
 | 8 | APK resource shrinking | **Done** | `feature/apk/deepopt/`: `ApkDeepOptimizer`, `ResourceSweeper`, `ResourceRootScanner`, `ResourceTableIndex` (reachability, keep sets, stable IDs). |
@@ -88,9 +88,9 @@ Grouped by what blocks the "RE tool" goal, not by the original list order.
 
 ### 2.1 Blocks core modding workflows
 
-1. **Log injection** — MT's most-used debugging feature: inject `Log.d`/field-access
-   logging into selected methods, rebuild, sign. Nothing equivalent; Frida is a runtime
-   workaround, not a patch workflow.
+1. **Log injection** — method entry logging shipped in PR #183 (`LogInjector`,
+   `LogInjectionDialog`). Remaining: field-access logging and method-exit logging in the
+   same patch pipeline.
 2. **Jasm class-file editing** — round-trip editing of `.class` files. Needed for Java
    (non-Android) jars and for people who prefer JVM bytecode over Smali.
 3. **Smali control-flow diagrams** — MT exports per-method CFG images. We have Smali
@@ -144,7 +144,7 @@ bug fixes.
 
 | Order | Feature | Why first | Effort | Depends on |
 | --- | --- | --- | --- | --- |
-| 1 | Log injection | Highest practical value for modding/debugging; uses existing dexlib2 + signing | M | apkkit dexlib2, `SignWrapper` |
+| 1 | Log injection | Shipped in PR #183 (method entry). Remaining: field read/write logging, exit logging | M | apkkit dexlib2, `SignWrapper` |
 | 2 | Smali CFG export | Pure local parser + Canvas; no deps; high visual value | S–M | Smali parser (apkkit) |
 | 3 | Paged/smooth text editing | Unblocks 50 MB+ Smali/text; `PagedSource` already exists | M | Sora editor, `PagedLineReader` |
 | 4 | Formatter completion (Python/Lua/HTML) | Completes PR #177 scope | S | PR #177 registry |
@@ -184,33 +184,34 @@ beyond file-based backup.
 
 ### 4.1 Log injection (DEX)
 
+**Status**: method entry logging shipped in PR #183 (`docs/LOG_INJECTION.md`). Field
+read/write logging remains.
+
 **Goal**: select classes/methods (or all) in an APK, inject entry logging plus optional
 field read/write logging, rebuild and sign without breaking verification.
 
-**Approach**
-1. Load `classes*.dex` with `apkkit` dexlib2 (`DexFileFactory.loadDexFile`).
-2. Create a synthetic helper class in the first dex:
-   `Lmpmanager/inject/AutoLog;` with `d(String, String)V` that calls `android.util.Log.d`.
-   Ship its compiled form as an asset dex and merge with `DexMergeUtil` to avoid hand-writing
-   bytecode; alternatively emit it directly with dexlib2 `ImmutableClassDef`.
-3. For each selected method: bump `registerCount` by one, insert
-   `invoke-static {vTag, vMsg}, Lmpmanager/inject/AutoLog;->d(...)V` at entry. Tag =
-   class descriptor; message = `methodName + params`. Build strings as const-string in the
-   new registers. Constructors: first valid instruction after `invoke-direct {p0}` super call.
-4. Optional field logging: inject at the start of existing getters/setters; if none exist,
-   skip rather than generate accessors (keeps semantics).
-5. Write dexes back with `DexFileFactory.writeDexFile`, repack with `ZipCompat` preserving
-   compression/alignment, align, sign with `SignWrapper`.
-6. Report: methods injected, skipped (abstract/native), bytes added.
+**Shipped approach**
+1. Enumerate `classes*.dex` with zip4j; load each with apkkit dexlib2.
+2. Disassemble only affected classes through `FastDexPatch.disassembleClasses`.
+3. Append two locals per method (`.locals N` → `N+2`); emit `const-string/jumbo` tag +
+   message and `invoke-static/range {vX .. vY}, Lmpmanager/inject/AutoLog;->d` at entry.
+   Constructors inject after the `invoke-direct {p0}` super/this call; `.registers`
+   methods are skipped so parameter mapping never shifts.
+4. Assemble a mini DEX from the patched Smali (helper class added once), merge with
+   `FastDexPatch.mergeDex`, repack via `ApkZipAlignUtil.rebuildApk`, autosign through
+   `SignWrapper.requireAuth`.
+5. Idempotency marker: helper type presence in the Smali text refuses re-injection.
 
-**Edge cases**: try/catch ranges must not start before the injected instruction; debug info
-may reference shifted offsets — rebuild debug info or drop it for injected methods; multi-dex
-dispatch; register limit 65535 (fail method, continue); `<clinit>` injection is allowed
-only at valid instruction boundaries.
+**Remaining (field logging)**: inject at the start of existing getters/setters; if none
+exist, skip rather than generate accessors. Entry-only methods stay unchanged.
 
-**Tests**: fixture APK (small Compose-free app) → inject → baksmali and assert
-`invoke-static` count; load output in emulator and grep logcat for tag; verify signature;
-DEX verifier pass via `dexdump`/`dalvikvm` install.
+**Edge cases handled**: try/catch ranges start after the injected code (anchor stays before
+labels); `.registers` methods skipped; multi-dex dispatch; helper emitted into the first
+patched DEX only.
+
+**Tests**: `LogInjectorTest` fixture DEX asserts scan counts, instruction order,
+constructor-after-super, try/catch preservation, second-run refusal; emulator smoke verifies
+logcat tags on a signed sample APK.
 
 ### 4.2 Smali CFG export
 
