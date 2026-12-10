@@ -525,14 +525,13 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     private void showEntryMenu(int index) {
         if (page == null || index < 0 || index >= page.entries.size()) return;
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_entry_actions)
                 .setItems(new String[]{getString(R.string.database_edit_entry),
                         getString(R.string.database_delete_entry)}, (d, which) -> {
                     if (which == 0) showEntryForm(index);
                     else deleteEntry(index);
-                })
-                .show();
+                }));
     }
 
     private void insertEntry(byte[] key, byte[] value) {
@@ -594,7 +593,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         if (active == null) return;
         byte[] key = page.entries.get(index).key;
         String label = KeyValueEditor.preview(key);
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_entry_title)
                 .setMessage(getString(R.string.database_delete_entry_message)
                         + (label == null ? "" : "\n\n" + label))
@@ -618,8 +617,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                         }
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     // ------------------------------------------------------------------ save

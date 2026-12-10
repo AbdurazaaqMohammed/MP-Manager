@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.test.filters.SdkSuppress;
@@ -26,6 +27,8 @@ import org.junit.Test;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -283,6 +286,140 @@ public class KeyValueEntryFormInstrumentedTest {
             Thread.sleep(250);
         }
         throw new AssertionError("Text still rendered: " + text);
+    }
+
+    /**
+     * Entry context menu (§8.182): shared construction, exact item set,
+     * Edit dispatch into the §8.180 entry form, Delete dispatch into the
+     * migrated confirmation — Cancel keeps the entry, confirming deletes
+     * it and the toolbar Save write-back persists the deletion.
+     */
+    @Test public void entryMenuEditAndDeleteDispatch() throws Exception {
+        // Edit dispatch: menu → Edit entry → form → Cancel.
+        View menu = openEntryMenu("beta");
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Entry menu list present", menuList);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < menuList.getAdapter().getCount(); i++) {
+                items.add(String.valueOf(menuList.getAdapter().getItem(i)));
+            }
+        });
+        assertEquals("Entry menu items",
+                java.util.Arrays.asList(
+                        context.getString(R.string.database_edit_entry),
+                        context.getString(R.string.database_delete_entry)),
+                items);
+        clickListItem(menuList, 0);
+        View editDialog = pollDialog(
+                context.getString(R.string.database_edit_entry), 30_000);
+        assertNotNull("Edit-entry form opened via menu dispatch", editDialog);
+        clickButton(editDialog, android.R.id.button2);
+        assertTrue("Edit form dismissed on Cancel",
+                pollDialog(context.getString(R.string.database_edit_entry), 5_000) == null);
+
+        // Delete dispatch → confirmation → Cancel keeps the entry.
+        View confirm = openDeleteConfirmation();
+        TextView message = confirm.findViewById(android.R.id.message);
+        assertNotNull("Delete confirmation message present", message);
+        assertTrue("Delete message names the key: " + message.getText(),
+                message.getText().toString().contains("beta"));
+        clickButton(confirm, android.R.id.button2);
+        assertTrue("Confirmation dismissed on Cancel",
+                pollDialog(context.getString(R.string.database_delete_entry_title), 5_000) == null);
+        pollTextInDecor("beta", 10_000);
+
+        // Delete dispatch → confirm → entry gone, write-back persists.
+        View confirm2 = openDeleteConfirmation();
+        View deleteButton = confirm2.findViewById(android.R.id.button1);
+        assertNotNull("Delete button present", deleteButton);
+        assertEquals("Delete button label",
+                context.getString(R.string.database_delete_entry),
+                ((TextView) deleteButton).getText().toString());
+        clickButton(confirm2, android.R.id.button1);
+        assertTrue("Confirmation dismissed on Delete",
+                pollDialog(context.getString(R.string.database_delete_entry_title), 5_000) == null);
+        pollTextAbsentInDecor("beta", 15_000);
+        clickSaveButton();
+        pollDatabaseEntryAbsent("beta", 30_000);
+        pollDatabaseEntry("alpha", "one", 15_000);
+    }
+
+    private View openDeleteConfirmation() throws Exception {
+        View menu = openEntryMenu("beta");
+        ListView list = find(menu, ListView.class);
+        assertNotNull("Entry menu list present", list);
+        clickListItem(list, 1);
+        View confirm = pollDialog(
+                context.getString(R.string.database_delete_entry_title), 30_000);
+        assertNotNull("Delete confirmation shown", confirm);
+        return confirm;
+    }
+
+    private View openEntryMenu(String cellText) throws Exception {
+        TextView cell = pollTextView(cellText, 30_000);
+        assertNotNull("Cell rendered: " + cellText, cell);
+        AtomicReference<Boolean> longClicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            View current = cell;
+            while (current != null && !longClicked.get()) {
+                if (current instanceof android.widget.TableRow) {
+                    longClicked.set(current.performLongClick());
+                }
+                current = current.getParent() instanceof View parent ? parent : null;
+            }
+        });
+        assertTrue("Row long-click dispatched", Boolean.TRUE.equals(longClicked.get()));
+        instrumentation.waitForIdleSync();
+        View menu = pollDialog(context.getString(R.string.database_entry_actions), 30_000);
+        assertNotNull("Entry menu shown", menu);
+        return menu;
+    }
+
+    private void clickListItem(ListView list, int position) throws Exception {
+        instrumentation.runOnMainSync(() -> list.performItemClick(
+                list.getAdapter().getView(position, null, list), position,
+                list.getAdapter().getItemId(position)));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void pollDatabaseEntryAbsent(String key, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    KeyValueEditor editor = new KeyValueEditor(
+                            context, fixture, KeyValueEditor.Engine.LEVELDB);
+                    editor.open();
+                    try {
+                        for (KeyValueEditor.Entry entry : editor.loadPage(0).entries) {
+                            if (key.equals(new String(entry.key, StandardCharsets.UTF_8))) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.FALSE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Entry still in DB: " + key);
+    }
+
+    private static <T extends View> T find(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                T found = find(group.getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void pollDatabaseEntry(String key, String value, long timeoutMs)
