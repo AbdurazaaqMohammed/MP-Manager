@@ -79,7 +79,7 @@ and entry points.
 | Format: JSON / XML / Smali / plain text | ✓ | **Done** | `CodeFormatter` (`SmaliIndentFormatter`, JSON, XML). |
 | Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Missing** | `CodeFormatter` detects only JSON/XML/Smali/text; no Java/JS/HTML/CSS/Python/Lua/TS formatters. |
 | Minify JSON/XML/Smali/text | ✓ | **Done** | `CodeFormatter.compress()`. |
-| Smooth mode + paginated mode for huge text | ✓ | **Partial** | `largeFileMode` and chunked word-wrap exist, but no explicit smooth/paginated page model like MT. |
+| Smooth mode + paginated mode for huge text | ✓ | **Partial** | Paged editor (`PagedTextEditorActivity`, `docs/PAGED_EDITOR.md`) edits huge UTF-8 files one 256K-char page at a time with page navigation, jump, and write-back. Smooth seamless scrolling over an unbounded document is still missing; `largeFileMode` remains for the tabbed editor. |
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
 | AXML decode/edit/re-encode | ✓ | **Done** | Text editor AXML path (`aXMLUtils`, `StringPoolChunk`). |
 | AXML code search/replace by code/string/ID/colour | ✓ | **Partial** | Binary XML scanner exists for search; replace across AXML not verified. |
@@ -193,8 +193,9 @@ and dependency order. "Program #" is the requested 29-item list number.
 4. **Full language formatting/minification** (#6). Java, JavaScript, HTML, CSS, Python,
    Lua, TypeScript in addition to JSON/XML/Smali/text. Editor is a daily surface; MT's
    formatter breadth is a visible gap.
-5. **Smooth mode + paginated mode** (#5). Explicit page/chunk model for multi-hundred-MB
-   text files; current large-file mode is a mitigation, not MT parity.
+5. **Smooth mode + paginated mode** (#5). Paginated mode shipped as the paged
+   editor; smooth seamless scrolling over one unbounded document is still the gap.
+   Current large-file mode in the tabbed editor stays as a mitigation.
 6. **HTTP remote file management** (#9). Browser-based file manager with auth and
    scoped root; high practical value for cable-free transfers. MCP is not equivalent.
 7. **Quick LAN file/text transfer** (#10). Direct device-to-device send/receive with
@@ -279,8 +280,9 @@ foundations. Do not start a phase until the previous one builds and passes its t
 5. **Language formatters/minifiers** — pluggable formatter registry; Java via a
    formatter library, JS/HTML/CSS via dedicated parsers, Python/Lua/TS best available;
    minification only where semantics permit. Tests: golden files per language.
-6. **Smooth + paginated text mode** — page window over the paged reader; explicit page
-   navigation, current-page indicator, memory ceiling; keep Sora for normal files.
+6. **Smooth text mode** — the paged editor covers navigation/jump/memory ceiling
+   (`docs/PAGED_EDITOR.md`); what remains is a smooth continuous scroll over the
+   paged reader without an explicit page bar. Keep Sora for normal files.
    Tests: 100 MB file open/scroll/jump/save, memory measurement.
 7. **Nine-patch editor** — parse 1-px border markers into stretch/content regions,
    draggable handles, live preview over background/content, write-back preserving
