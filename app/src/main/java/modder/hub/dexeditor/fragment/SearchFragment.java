@@ -68,6 +68,11 @@ import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -455,11 +460,13 @@ public class SearchFragment extends Fragment {
     }
 
     private void showSearchDialog(boolean searchInResults, String initialPath) {
-        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_search_dex, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        Context dialogContext = builder.getContext();
+        View dialogView = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_search_dex, null);
         AutoCompleteTextView etFind = dialogView.findViewById(R.id.et_find);
         ImageView historyBtn = dialogView.findViewById(R.id.btn_history_dropdown);
         EditText etPath = dialogView.findViewById(R.id.et_path);
-        Spinner spinnerSearchType = dialogView.findViewById(R.id.spinner_search_type);
+        ViewGroup spinnerContainer = dialogView.findViewById(R.id.spinner_search_type_container);
         CheckBox cbSearchSubfolders = dialogView.findViewById(R.id.cb_search_subfolders);
         CheckBox cbMatchCase = dialogView.findViewById(R.id.cb_match_case);
         CheckBox cbRegex = dialogView.findViewById(R.id.cb_regex);
@@ -509,10 +516,6 @@ public class SearchFragment extends Fragment {
         tvExcludeList.setOnClickListener(v -> showExcludeListDialog());
 
         String[] searchTypes = {"Smali", "Class name", "Field name", "Method name", "String", "Integer"};
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, searchTypes);
-        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerSearchType.setAdapter(typeAdapter);
-
         int typePos = 0;
         for (int i = 0; i < searchTypes.length; i++) {
             if (searchTypes[i].equals(lastSearchType)) {
@@ -520,35 +523,33 @@ public class SearchFragment extends Fragment {
                 break;
             }
         }
-        spinnerSearchType.setSelection(typePos);
+        final int[] selectedPos = {typePos};
+        java.util.function.Consumer<String> applyTypeVisibility = selected -> {
+            if (!searchInResults) cbSearchSubfolders.setVisibility(View.VISIBLE);
+            cbMatchCase.setVisibility(View.VISIBLE);
+            cbRegex.setVisibility(View.VISIBLE);
+            cbExactlyMatch.setVisibility(View.VISIBLE);
+            cbHex.setVisibility(View.GONE);
 
-        spinnerSearchType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selected = searchTypes[position];
-                if (!searchInResults) cbSearchSubfolders.setVisibility(View.VISIBLE);
-                cbMatchCase.setVisibility(View.VISIBLE);
-                cbRegex.setVisibility(View.VISIBLE);
-                cbExactlyMatch.setVisibility(View.VISIBLE);
-                cbHex.setVisibility(View.GONE);
-
-                if (selected.equals("Smali")) {
-                    cbExactlyMatch.setVisibility(View.GONE);
-                } else if (selected.equals("Integer")) {
-                    cbMatchCase.setVisibility(View.GONE);
-                    cbRegex.setVisibility(View.GONE);
-                    cbExactlyMatch.setVisibility(View.GONE);
-                    cbHex.setVisibility(View.VISIBLE);
-                }
+            if (selected.equals("Smali")) {
+                cbExactlyMatch.setVisibility(View.GONE);
+            } else if (selected.equals("Integer")) {
+                cbMatchCase.setVisibility(View.GONE);
+                cbRegex.setVisibility(View.GONE);
+                cbExactlyMatch.setVisibility(View.GONE);
+                cbHex.setVisibility(View.VISIBLE);
             }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
+        };
+        TextInputLayout typeBox = MpFields.exposedSelect(dialogContext, null, searchTypes,
+                typePos, pos -> {
+                    selectedPos[0] = pos;
+                    applyTypeVisibility.accept(searchTypes[pos]);
+                });
+        spinnerContainer.addView(typeBox);
+        applyTypeVisibility.accept(searchTypes[typePos]);
 
         int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = builder
                 .setBackgroundInsetTop(insetV)
                 .setBackgroundInsetBottom(insetV)
                 .setTitle(android.R.string.search_go)
@@ -562,9 +563,10 @@ public class SearchFragment extends Fragment {
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String rawQuery = etFind.getText().toString(), type = spinnerSearchType.getSelectedItem().toString(), path = searchInResults ? "" : etPath.getText().toString();
+            String rawQuery = etFind.getText().toString(), type = searchTypes[selectedPos[0]], path = searchInResults ? "" : etPath.getText().toString();
             boolean keepWhitespace = type.equals("Smali") || type.equals("String");
             String query = keepWhitespace ? rawQuery : rawQuery.trim();
             boolean isHex = cbHex.isChecked(), useExcludeList = cbUseExcludeList.isChecked();
@@ -613,11 +615,13 @@ public class SearchFragment extends Fragment {
 
     @SuppressLint("SetTextI18n")
     private void showReplaceDialog() {
-        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_search_dex, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        Context dialogContext = builder.getContext();
+        View dialogView = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_search_dex, null);
         AutoCompleteTextView etFind = dialogView.findViewById(R.id.et_find);
         ImageView historyBtn = dialogView.findViewById(R.id.btn_history_dropdown);
         EditText etReplaceWith = dialogView.findViewById(R.id.et_path);
-        Spinner spinnerSearchType = dialogView.findViewById(R.id.spinner_search_type);
+        ViewGroup spinnerContainer = dialogView.findViewById(R.id.spinner_search_type_container);
         CheckBox cbSearchSubfolders = dialogView.findViewById(R.id.cb_search_subfolders);
         CheckBox cbMatchCase = dialogView.findViewById(R.id.cb_match_case);
         CheckBox cbRegex = dialogView.findViewById(R.id.cb_regex);
@@ -645,28 +649,23 @@ public class SearchFragment extends Fragment {
         cbExactlyMatch.setChecked(lastExactlyMatch);
 
         String[] replaceTypes = {"Smali", "String"};
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, replaceTypes);
-        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerSearchType.setAdapter(typeAdapter);
-        spinnerSearchType.setSelection("String".equals(lastSearchType) ? 1 : 0);
-        cbExactlyMatch.setVisibility("String".equals(lastSearchType) ? View.VISIBLE : View.GONE);
-
-        spinnerSearchType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selected = replaceTypes[position];
-                cbExactlyMatch.setVisibility(selected.equals("String") ? View.VISIBLE : View.GONE);
-                cbRegex.setVisibility(selected.equals("Smali") || selected.equals("String") ? View.VISIBLE : View.GONE);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
+        int replacePos = "String".equals(lastSearchType) ? 1 : 0;
+        final int[] selectedPos = {replacePos};
+        java.util.function.Consumer<String> applyTypeVisibility = selected -> {
+            cbExactlyMatch.setVisibility(selected.equals("String") ? View.VISIBLE : View.GONE);
+            cbRegex.setVisibility(selected.equals("Smali") || selected.equals("String") ? View.VISIBLE : View.GONE);
+        };
+        TextInputLayout typeBox = MpFields.exposedSelect(dialogContext, null, replaceTypes,
+                replacePos, pos -> {
+                    selectedPos[0] = pos;
+                    applyTypeVisibility.accept(replaceTypes[pos]);
+                });
+        spinnerContainer.addView(typeBox);
+        applyTypeVisibility.accept(replaceTypes[replacePos]);
 
         // Setting up the replace dialog with options like regex and match case
         int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
-        AlertDialog replaceDialog = new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog replaceDialog = builder
                 .setBackgroundInsetTop(insetV)
                 .setBackgroundInsetBottom(insetV)
                 .setTitle(R.string.replace)
@@ -679,11 +678,12 @@ public class SearchFragment extends Fragment {
         KeyboardUtil.focusOnShow(replaceDialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         replaceDialog.show();
+        DialogUtil.keepButtonsHorizontal(replaceDialog);
 
         // Set after show() so an unusable pattern keeps the dialog open instead
         // of dismissing it and losing the typed query.
         replaceDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String find = etFind.getText().toString(), replace = etReplaceWith.getText().toString(), type = spinnerSearchType.getSelectedItem().toString();
+            String find = etFind.getText().toString(), replace = etReplaceWith.getText().toString(), type = replaceTypes[selectedPos[0]];
             if (find.isEmpty()) {
                 Extensions.showMessage(requireActivity(), "Find text cannot be empty");
                 return;

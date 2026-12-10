@@ -101,13 +101,11 @@
                 android:text="@string/search_type"
                 android:textSize="13sp" />
 
-            <Spinner
-                android:id="@+id/spinner_search_type"
+            <FrameLayout
+                android:id="@+id/spinner_search_type_container"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp" />
+                android:layout_weight="1" />
         </LinearLayout>
 
         <com.google.android.material.checkbox.MaterialCheckBox

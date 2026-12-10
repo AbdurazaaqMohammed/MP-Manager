@@ -66,6 +66,10 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.container.SpecTypePair;
@@ -460,11 +464,13 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     void openSearchDialog(String initialPath) {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_search_dex, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        View dialogView = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_search_dex, null);
         AutoCompleteTextView etFind = dialogView.findViewById(R.id.et_find);
         ImageView historyBtn = dialogView.findViewById(R.id.btn_history_dropdown);
         EditText etPath = dialogView.findViewById(R.id.et_path);
-        Spinner spinnerSearchType = dialogView.findViewById(R.id.spinner_search_type);
+        ViewGroup spinnerContainer = dialogView.findViewById(R.id.spinner_search_type_container);
         CheckBox cbSearchSubfolders = dialogView.findViewById(R.id.cb_search_subfolders);
         CheckBox cbMatchCase = dialogView.findViewById(R.id.cb_match_case);
         CheckBox cbRegex = dialogView.findViewById(R.id.cb_regex);
@@ -493,26 +499,21 @@ public class ArscEditorPlusActivity extends BaseActivity {
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
         final String[] SEARCH_TYPES = buildSearchTypes();
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, SEARCH_TYPES);
-        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerSearchType.setAdapter(typeAdapter);
         int typePos = findSearchTypePos(SEARCH_TYPES, lastSearchType);
-        spinnerSearchType.setSelection(typePos);
-        spinnerSearchType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                boolean textType = isTextSearchType(SEARCH_TYPES[position], SEARCH_TYPES);
-                cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
-                cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
-            }
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        boolean textType = isTextSearchType(SEARCH_TYPES[typePos], SEARCH_TYPES);
-        cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
-        cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        final int[] selectedPos = {typePos};
+        java.util.function.Consumer<String> applyTypeVisibility = selected -> {
+            boolean textType = isTextSearchType(selected, SEARCH_TYPES);
+            cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
+            cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
+        };
+        com.google.android.material.textfield.TextInputLayout typeBox =
+                MpFields.exposedSelect(dialogContext, null, SEARCH_TYPES, typePos, pos -> {
+                    selectedPos[0] = pos;
+                    applyTypeVisibility.accept(SEARCH_TYPES[pos]);
+                });
+        spinnerContainer.addView(typeBox);
+        applyTypeVisibility.accept(SEARCH_TYPES[typePos]);
+        AlertDialog dialog = builder
                 .setTitle(R.string.search_resources)
                 .setView(dialogView)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -523,9 +524,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String q = etFind.getText() == null ? "" : etFind.getText().toString();
-            String picked = spinnerSearchType.getSelectedItem() == null ? SEARCH_TYPES[0] : spinnerSearchType.getSelectedItem().toString();
+            String picked = SEARCH_TYPES[selectedPos[0]];
             if (!Arrays.asList(SEARCH_TYPES).contains(picked)) {
                 Extensions.showMessage(this, R.string.pick_a_search_type);
                 return;
