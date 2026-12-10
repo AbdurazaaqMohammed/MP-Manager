@@ -4,6 +4,8 @@
 
 Latest Wave C continuation: FTP profile management and add/edit dialogs adopt shared dialog construction, builder-context content and responsive actions, with the shared themed popup for sidebar pinning (§8.53), following FTP and remote-file rename prompts (§8.52), BookmarkShortcutDialog's creation, icon, image-source and color dialogs (§8.51), FileOpener's font-preview and shell-script dialogs (§8.50), the file-properties rename dialog (§8.49), owner chooser and MIME details dialogs (§8.48), symlink create/edit dialogs (§8.47), date editors (§8.46), permissions editor (§8.45), recycle-bin list (§8.44) and rename/options controls (§8.43). Remaining migrations and runtime review stay open.
 
+Latest (2026-12-10): PRs #177, #179–#181, #184, #186 and #187 merged after review; their new UI surfaces are inventoried in §8.67–§8.72 as **pending migration** — a merged feature is not a completed theme migration. PRs #175, #176, #178, #182, #183 and #185 were held open for the fixes recorded in §10 (2026-12-10 rows); their UI surfaces enter §8 only when they land. #177 adds no UI.
+
 ### First milestone boundary
 
 - **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
@@ -926,6 +928,38 @@ Successful API 31 execution establishes the preferred runtime-loader path, not d
 - Pending migration: checker/copy-report text hard-codes English ("OK/FAIL", duration format, always-plural count) and new strings exist only in English. (`AppFont.applyTo` on programmatic rows and fatal-error text in Copy report were fixed pre-merge.)
 - Validation gap remains: JVM tests (16, green at settled main) cover ZIP/7z/TAR + ZipCrypto passwords + mid-entry cancel + row caps. Still no coverage for multi-entry partial corruption, AES ZIP, single-stream gzip/bzip2/xz, split archives, or SAF/Shizuku panes; no instrumented test for password-prompt-over-progress or destroy/rotate mid-check. Require those before closing §8.66.
 
+### 8.67 Wave C — #179 Open With RecyclerView grid + persisted MIME toggle (merged `fc82ba00`, migration pending)
+
+- Scope: `FileOpener.showOpenWithDialog` replaces `GridView`/`ArrayAdapter` with a code-built `RecyclerView` + `GridLayoutManager(3)` of raw `LinearLayout`/`ImageView`/`TextView` tiles, a raw `android.widget.PopupMenu` long-press default-setter, and a persisted `SwitchMaterial` (`openwith_use_actual_mime` in default prefs). Tiles resolve `?attr/colorOnSurface` from the activity context, not the dialog builder context. The `ApkIconHelper`/`FileIconLoader` changes add no visual surface.
+- Pending: migrate tiles to dialog-builder context with `AppFont.applyTo` on programmatic labels, shared `PopupMenus` construction, 48dp/focus/`contentDescription` semantics; verify the fixed 3-column grid in split-screen, small-width, large-font and light/dark/black/theme-pack states. #179 ships no tests or docs — add instrumented Open With coverage (customizer repopulate, long-press default, MIME toggle surviving restart) before closing.
+
+### 8.68 Wave C — #180 image-viewer continuous comic mode (merged `b8a2eb5e`, migration pending)
+
+- Scope: `btnReadingMode` header `ImageButton` (48dp, `?attr/selectableItemBackgroundBorderless`) with `ic_vertical_reader_24` (white fills + `?attr/colorOnSurface` tint — intentional mask per §9, not an F6 defect); alpha/selected state and swapped `contentDescription` carry the mode. `ComicRow` is a programmatic `FrameLayout` measure/zoom wrapper, not a themed control. No literal colors added; F6 unchanged.
+- Pending: gallery-verify the header button and toggle states in light/dark/black, theme packs, RTL and large font; confirm 48dp target and TalkBack label semantics against `btnInfo`. Runtime review still needed for zoom-pan vs vertical scroll, rotation page restore, and 100-image scroll performance before this surface is counted as covered.
+
+### 8.69 Wave D — #181 media-player PiP button (merged `812748da`, migration pending)
+
+- Scope: `btnPip` raw `ImageButton` inside the existing (appcompat) `Toolbar` in `activity_media_player.xml` (`?attr/selectableItemBackgroundBorderless`, `gone` unless `PipSupport` reports API 26+ PiP feature and the item is video) with `ic_picture_in_picture_24` (white fills + `?attr/colorOnSurface` tint — intentional mask per §9). Consistent with sibling toolbar buttons; no `MpFields`/scaffold applies.
+- Pending: F6 triage unchanged — `activity_media_player.xml:75` (`#B3000000`), `:94` (`#CCCCCC`) and toolbar subtitle `darker_gray` remain pre-existing literals; #181 neither fixes nor worsens F6. Verify button visibility/tint/overflow in light/dark/black and packs, and capture PiP enter/expand/close states (chrome hidden) in the gallery pass. Device-verify PiP close-X and back behavior against the `isFinishing()` teardown gate before counting playback-stop as covered.
+
+### 8.70 Wave E — #184 flowchart PNG export icon (merged `861d23ba`, migration pending)
+
+- Scope: `fragment_graph_view.xml` adds a raw `ImageView` (`@+id/graph_export`, correctly using `?attr/selectableItemBackgroundBorderless`/`?attr/colorOnSurface`) inside the vendored `modder/hub/dexeditor` layout (§9 guarded tree — first-party chrome only).
+- Pending: replace with a Material icon button / shared toolbar action when the dex-editor wrapper is next touched, and route `Extensions.showMessage` results through `MpFeedback`. Robustness follow-ups from review: uncaught OOM is an `Error` not caught by `catch (Exception)` in the rasterize callback, and `requireActivity()` runs before the alive guard — fix both with the export path; add a busy state against double-tap writers.
+
+### 8.71 Wave C — #186 signing profiles (merged `0c0a1730`, migration pending)
+
+- Scope: `dialog_signature_key.xml` additions are compliant (outlined exposed-dropdown `TextInputLayout`s, `Widget.MPManager.Button.Outlined/Tonal`); `SigningProfilesDialog` mixes `BaseDialog.builder(activity).getContext()` with raw `new MaterialAlertDialogBuilder(context)`, raw `Toast.makeText` feedback (×4), and programmatic `TextView`s without `AppFont.applyTo`; the save-profile name prompt uses a raw `EditText` wrapped by sdk `UiFields.wrap` instead of `MpFields.outlinedText`. (Pre-existing §8.63 `SignatureKeyDialog` debt is unchanged by this merge.)
+- Pending: migrate all three surfaces to shared builder-context construction with `MpFields` fields and `MpFeedback`. Review follow-ups (not UI): clear/validate the global `keyAlias` pref when the probed keystore lacks it, purge vault passphrases on Reset, and document the case-insensitive path identity + silent 32-profile eviction in `SigningKeyStore.normalize`.
+
+### 8.72 Wave C/E — #187 class-file viewer (merged `cc01092f`, migration pending)
+
+- Scope: `ClassFileViewerActivity` builds its entire screen programmatically — raw `androidx.appcompat.widget.Toolbar` (not `MaterialToolbar`), `LinearLayout`/`ScrollView`, monospace `TextView` with no `?attr` colors, no layout XML or shared scaffold, and menu icons without `app:iconTint` (`menu_class_viewer.xml`); manifest theme placeholder matches neighbouring activities (F10 already tracked).
+- Pending: migrate to a layout/`MaterialToolbar` with themed text roles (and `AppFont` handling for programmatic text) when the viewer scaffold is next touched. Robustness follow-ups from review: clipboard/share of unbounded rendered text can hit Binder transaction limits, and a single selectable `TextView` holding a pathological class render risks layout freeze — add length guards; add synthetic parser coverage for invokedynamic/method-handle/module tags, long/double slots, OOB indices and unknown tags.
+
+Cross-cutting for §8.67–§8.72: PR #177 (formatter registry, merged `4f500204`) adds **no UI** — foundation only, no entry. None of the §8.67–§8.72 surfaces uses `MpFields`, `SettingsPageScaffold`, `BaseDialog` or `DialogUtil` for its new controls (the #186 layout additions excepted, above), and none has rendered theme/accessibility coverage yet; do not claim coverage until the component-gallery pass lands. Held PRs #175/#176/#178/#183/#185 add dialogs/activities (archive-password manager, nine-patch editor, log-injection dialog, paged editor) that enter this plan as §8 entries only when their fixes land and they merge.
+
 ## 9. Risks and constraints
 
 - **Single inheritance:** do not introduce another mandatory Activity base class; use composition with `BaseActivity`.
@@ -952,10 +986,21 @@ These are **conditional, pending** surfaces from the reviewed PRs; a merged feat
 - [ ] **Wave F:** **#165 is merged with safety/build fixes.** Native inspector tabs/search, function disassembly/pseudocode and go-to-address still need Material toolbar/scaffold, localized row/status/progress strings, shared outlined fields/actions with 48dp targets, theme tokens and saved path/tab/search state. The picker guard and worker cancellation were tested; residual hard-coded labels, platform toolbar, function-dialog UI-thread rendering and light/dark/theme recreation remain follow-ups.
 - [ ] **#167 is merged (`ab681ff2`); theme migration pending (§8.54–§8.65):** first-run dialog, auto-backup/hide-header settings rows (unified mode is now the default; existing settings instrumentation is tabbed-only), right-drawer and sidebar/bookmark/minimized-editors redesigns, `MarqueeTextView`, unified search-history dropdown, DEX rename dialog, Dex↔ARSC quick-switch, Compile entries, and signing-dialog deltas. No #167 surface uses the shared factories yet, and none has rendered theme/accessibility coverage; do not claim coverage until the component-gallery pass lands. #170/#171 (now merged, `ef5ec8a6`/`74a57b74`) add no UI.
 
+### Merged-PR UI inventory (2026-12-10, #177/#179–#181/#184/#186/#187)
+
+These PRs are **merged**; their new surfaces are inventoried in §8.67–§8.72 and theme migration remains pending. #177 adds no UI.
+
+- [ ] **Wave C:** #179 Open With RecyclerView grid + persisted MIME toggle (§8.67); #180 image-viewer comic-mode header button (§8.68); #186 signing-profile manager/prompt/signature-key deltas (§8.71); #187 class-file viewer activity (§8.72).
+- [ ] **Wave D:** #181 media-player PiP button; F6 literals in `activity_media_player.xml` unchanged (§8.69).
+- [ ] **Wave E:** #184 flowchart PNG export icon in the vendored dex-editor layout (§8.70).
+- [ ] **Held open 2026-12-10 (UI enters §8 only when landed):** #175 archive-password manager + prompt remember row, #176 nine-patch editor dialog, #178 Export-SVG chooser, #183 log-injection dialog, #185 paged-editor chrome, #182 `agent.md` roadmap (must not override this plan; its proposed screens enter the §8 inventory only when implemented, per §1/§5.2/§6).
+
 The emulator was used for focused lifecycle/native/clone smoke checks during continuation, but none of these entries establishes complete rendered theme appearance or accessibility acceptance.
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-10 | Reviewed all 13 open PRs (#175–#187); merged #177, #179–#181, #184, #186, #187; inventoried their new UI surfaces | Merges `4f500204` (#177), `fc82ba00` (#179), `b8a2eb5e` (#180), `812748da` (#181), `861d23ba` (#184), `0c0a1730` (#186), `cc01092f` (#187); only conflict was #180/#181 in `MT-vs-MP-Manager-Comparison.md` (both Phase-4 rows kept). `:app:compileLiteDebugJavaWithJavac` passed and 67 targeted lite unit tests (8 new classes: FormatterRegistry/BraceFormatter/ComicLayoutPlanner/PipSupport/GraphImageExporter/KeystoreInspector/SigningKeyStore/ClassFileParser) passed; §8.67–§8.72 added, migration and rendered coverage pending. #177 adds no UI |
+| 2026-12-10 | Held #175, #176, #178, #182, #183, #185 open for author fixes (hold reasons on each PR) | #175: autofill re-runs the whole task incl. destructive preambles — verify-then-run-once + label-first dedupe needed. #176: save-path crash on duplicate divs, unsafe fixed-name temp write, UI-thread IO. #178: shape-level transforms dropped, identity/shear groups drop subtrees, `#rrggbbaa` channel rotation, unwarned style/clipPath drops. #183: injection anchor lands inside `.param`/annotation blocks and aborts on annotated-parameter APKs. #185: Properties UTF-8/ISO-8859-1 mismatch loses edits on recreate for non-ASCII paths; partial sessions leak on open failure. #182: stale `agent.md` snapshot (base `0b234ba7`) contradicting merged neighbours — refresh after neighbours land. Held UI surfaces enter §8 only when they land |
 | 2026-12-09 | Merged PR #167 omnibus (reconciled head `82c87bff`, merge `ab681ff2`); inventoried its new UI surfaces for the plan | §8.54–§8.65 added; migration and rendered coverage pending; 38 focused unit tests + 3 emulator settings tests pass on the merged head |
 | 2026-12-09 | Merged PRs #170–#174 (diff kernel, credential vault, archive integrity, network protocol registry, test harness) | No new production UI except #172's archive-integrity dialog (§8.66); #173's dialog change is pattern-preserving (no entry); remaining waves unchanged |
 | 2026-12-09 | Continued Wave C with FTP profile management and add/edit dialogs plus the sidebar pin popup | Scope and validation recorded in §8.53; Wave C remains partial |
