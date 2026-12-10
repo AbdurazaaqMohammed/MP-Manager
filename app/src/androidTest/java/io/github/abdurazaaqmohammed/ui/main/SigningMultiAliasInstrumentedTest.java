@@ -75,6 +75,7 @@ public class SigningMultiAliasInstrumentedTest {
     private File probeJksFixture;
     private File probeP12Fixture;
     private File probeBksFixture;
+    private File pemFixture;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -225,6 +226,9 @@ public class SigningMultiAliasInstrumentedTest {
         pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
         java.nio.file.Files.write(pk8Fixture.toPath(),
                 "not a real pk8".getBytes(StandardCharsets.UTF_8));
+        pemFixture = new File(keysDir, "early-return-fixture.pem");
+        java.nio.file.Files.write(pemFixture.toPath(),
+                "not a real pem".getBytes(StandardCharsets.UTF_8));
         corruptFixture = new File(keysDir, "corrupt-fixture.jks");
         java.nio.file.Files.write(corruptFixture.toPath(),
                 new byte[]{0x12, 0x34, 0x56, 0x78, 1, 2, 3, 4, 5, 6, 7, 8});
@@ -256,6 +260,7 @@ public class SigningMultiAliasInstrumentedTest {
         if (probeJksFixture != null && probeJksFixture.exists()) probeJksFixture.delete();
         if (probeP12Fixture != null && probeP12Fixture.exists()) probeP12Fixture.delete();
         if (probeBksFixture != null && probeBksFixture.exists()) probeBksFixture.delete();
+        if (pemFixture != null && pemFixture.exists()) pemFixture.delete();
     }
 
     @Test public void staleAliasClearedWithoutAutofillForMultiAliasKeystore()
@@ -621,6 +626,61 @@ public class SigningMultiAliasInstrumentedTest {
                 probeP12Fixture.getAbsolutePath(), "PKCS12 after JKS fails");
         assertExtensionlessPhaseListsAndClears(aliasInput, pathInput,
                 probeBksFixture.getAbsolutePath(), "BKS after JKS+PKCS12 fail");
+    }
+
+    /**
+     * PEM and empty-password early returns (§8.128/§8.130 residue, §8.132):
+     * the last two {@code probeAliases} exits not yet driven. A buffered
+     * baseline probe populates the dropdown; clearing the password then
+     * hits the empty-passphrase return, which leaves adapter, helper and
+     * alias untouched; pointing at a .pem hits the non-keystore return,
+     * which nulls the adapter and clears the helper but keeps the alias.
+     */
+    @Test public void pemAndEmptyPasswordEarlyReturnsRetainAlias() throws Exception {
+        prefs.edit().putString("keyAlias", "beta").commit();
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Alias field present", aliasInput);
+        assertEquals("Seeded alias in field", "beta", aliasInput.getText().toString());
+
+        // Baseline: successful probe populates the dropdown, beta kept.
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText(PASSWORD);
+            pathInput.setText(fixturePath, false);
+        });
+        assertAdapterHasAliases(aliasInput, 30_000);
+        assertEquals("Baseline alias kept", "beta", textOf(aliasInput));
+
+        // Empty password: probe returns before any IO — adapter, helper and
+        // alias all untouched (settle past the 700ms debounce to observe).
+        instrumentation.runOnMainSync(() -> passwordEt.setText(""));
+        Thread.sleep(2_500);
+        assertAdapterHasAliases(aliasInput, 15_000);
+        assertEquals("Alias kept after empty-password early return", "beta",
+                textOf(aliasInput));
+        assertEquals("Pref kept after empty-password early return", "beta",
+                prefs.getString("keyAlias", null));
+        assertEquals("Helper still cleared after empty-password early return", null,
+                helperText(aliasLayout));
+
+        // .pem path: non-keystore early return — adapter nulled, helper
+        // cleared, alias kept (same branch as .pk8 in §8.128).
+        instrumentation.runOnMainSync(() -> passwordEt.setText(PASSWORD));
+        instrumentation.runOnMainSync(() ->
+                pathInput.setText(pemFixture.getAbsolutePath(), false));
+        pollAdapterNull(aliasInput, 15_000);
+        assertEquals("Alias kept after pem early return", "beta", textOf(aliasInput));
+        assertEquals("Pref kept after pem early return", "beta",
+                prefs.getString("keyAlias", null));
+        assertEquals("Helper cleared after pem early return", null,
+                helperText(aliasLayout));
     }
 
     private void assertExtensionlessPhaseListsAndClears(
