@@ -66,6 +66,7 @@ import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareArscDialog;
 import io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity;
+import io.github.abdurazaaqmohammed.ui.editor.CompareHexActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareDexOptionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.CompareZipDialog;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -1241,6 +1242,14 @@ final View.OnClickListener originalClickListener;
                         && !((File) o1).isDirectory() && !((File) o2).isDirectory())
                     visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_HASH, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_HASH, direction)));
             }
+            boolean hexFile1 = o1 instanceof File
+                    ? ((File) o1).isFile()
+                    : !((ZipEntryInfo) o1).isDirectory();
+            boolean hexFile2 = o2 instanceof File
+                    ? ((File) o2).isFile()
+                    : !((ZipEntryInfo) o2).isDirectory();
+            if (hexFile1 && hexFile2)
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_HEX, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_HEX, direction)));
             if (ext1.equals("apk") && ext2.equals("apk")
                     && o1 instanceof File && o2 instanceof File)
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_APK, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_APK, direction)));
@@ -1364,6 +1373,36 @@ final View.OnClickListener originalClickListener;
                             .putExtra("zip2", s.finalCompareFile2 instanceof ZipEntryInfo ? ((ZipEntryInfo) s.finalCompareFile2).getZipFile().getAbsolutePath() : null)
                     );
                     return;
+                case FileMenuOrder.CMP_HEX: {
+                    Object hexFile1 = s.finalCompareFile1;
+                    Object hexFile2 = s.finalCompareFile2;
+                    if (hexFile1 == null || hexFile2 == null) return;
+                    String hexName1 = hexFile1 instanceof File
+                            ? ((File) hexFile1).getName()
+                            : ((ZipEntryInfo) hexFile1).getName();
+                    String hexName2 = hexFile2 instanceof File
+                            ? ((File) hexFile2).getName()
+                            : ((ZipEntryInfo) hexFile2).getName();
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            File f1 = resolveCompareFile(hexFile1);
+                            File f2 = resolveCompareFile(hexFile2);
+                            if (f1 != null && f2 != null) {
+                                AppExecutors.runOnUiIfAlive(context, () ->
+                                        context.startActivity(new Intent(context, CompareHexActivity.class)
+                                                .putExtra("file1", f1.getAbsolutePath())
+                                                .putExtra("file2", f2.getAbsolutePath())
+                                                .putExtra("name1", hexName1)
+                                                .putExtra("name2", hexName2)));
+                            }
+                        } catch (Exception e) {
+                            if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                            }
+                        }
+                    });
+                    return;
+                }
                 case FileMenuOrder.CMP_ZIP:
                     new CompareZipDialog(context,
                             s.finalCompareFile1 instanceof File ? (File) s.finalCompareFile1 : ((ZipEntryInfo) s.finalCompareFile1).getZipFile(),
