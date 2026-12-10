@@ -1,0 +1,404 @@
+package io.github.abdurazaaqmohammed.feature.sqlite;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+
+/**
+ * SQLite row-form editor (§8.154, #162 row-form residue): builder-context
+ * construction with MpFields outlined fields and Material null checkboxes.
+ * Drives the real viewer on a fixture database: add-row via the toolbar
+ * button (fill name/note, save, write back, verify in DB), then edit-row
+ * via cell long-press menu (note reseeded, changed, saved, verified).
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class SqliteRowFormInstrumentedTest {
+
+    private final Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SqliteViewerActivity host;
+    private File fixture;
+    private File fixtureDir;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        fixtureDir = new File(context.getCacheDir(), "sqlite-row-form-fixture");
+        assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
+        fixture = new File(fixtureDir, "people.db");
+        if (fixture.exists()) fixture.delete();
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(fixture, null);
+        db.execSQL("CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT, note TEXT)");
+        db.execSQL("INSERT INTO people (id, name, note) VALUES (1, 'ada', 'hello')");
+        db.close();
+
+        Intent intent = new Intent(context, SqliteViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(SqliteViewerActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
+                .putExtra(SqliteViewerActivity.EXTRA_ORIGINAL_PATH, fixture.getAbsolutePath())
+                .putExtra(SqliteViewerActivity.EXTRA_ENCRYPTED, false);
+        host = (SqliteViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+    }
+
+    @After public void tearDown() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (fixtureDir != null && fixtureDir.exists()) {
+            File[] files = fixtureDir.listFiles();
+            if (files != null) {
+                for (File f : files) f.delete();
+            }
+            fixtureDir.delete();
+        }
+    }
+
+    @Test public void addAndEditRowThroughMigratedForm() throws Exception {
+        // --- Add row ---
+        View addButton = pollByContentDescription(
+                context.getString(R.string.sqlite_add_row), 30_000);
+        assertNotNull("Add-row button present", addButton);
+        instrumentation.runOnMainSync(addButton::performClick);
+        instrumentation.waitForIdleSync();
+
+        View dialog = pollDialog(context.getString(R.string.sqlite_add_row), 30_000);
+        assertNotNull("Add-row dialog shown", dialog);
+
+        TextInputLayout nameField = fieldForColumn(dialog, "name");
+        TextInputLayout noteField = fieldForColumn(dialog, "note");
+        assertNotNull("Name field present", nameField);
+        assertNotNull("Note field present", noteField);
+        assertEquals("Note field outlined",
+                TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                noteField.getBoxBackgroundMode());
+
+        MaterialCheckBox noteNullBox = findNullBox(dialog, "note");
+        assertNotNull("Note null checkbox present", noteNullBox);
+        assertEquals("Null checkbox label",
+                context.getString(R.string.sqlite_null_checkbox),
+                noteNullBox.getText().toString());
+        int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+        pollHeightAtLeast(noteNullBox, min48, 10_000);
+
+        instrumentation.runOnMainSync(() -> {
+            nameField.getEditText().setText("linus");
+            noteField.getEditText().setText("from-row-form");
+        });
+        clickButton(dialog, android.R.id.button1);
+        assertTrue("Add-row dialog dismissed on save",
+                pollDialog(context.getString(R.string.sqlite_add_row), 5_000) == null);
+        clickSaveButton();
+        pollDatabaseRow("linus", "from-row-form", 30_000);
+
+        // --- Edit row via long-press menu ---
+        TextView noteCell = pollTextView("from-row-form", 30_000);
+        assertNotNull("Inserted note cell rendered", noteCell);
+        instrumentation.runOnMainSync(() -> noteCell.performLongClick());
+        instrumentation.waitForIdleSync();
+        View menu = pollWindowContaining(
+                context.getString(R.string.sqlite_edit_row), 15_000);
+        assertNotNull("Row menu shown", menu);
+        ListView menuList = find(menu, ListView.class);
+        assertNotNull("Row menu list present", menuList);
+        instrumentation.runOnMainSync(() -> menuList.performItemClick(
+                menuList.getAdapter().getView(0, null, menuList), 0,
+                menuList.getAdapter().getItemId(0)));
+        instrumentation.waitForIdleSync();
+
+        View editDialog = pollDialog(context.getString(R.string.sqlite_edit_row), 30_000);
+        assertNotNull("Edit-row dialog shown", editDialog);
+        TextInputLayout editNoteField = fieldForColumn(editDialog, "note");
+        assertNotNull("Edit note field present", editNoteField);
+        assertEquals("Edit note seeded from cell", "from-row-form",
+                editNoteField.getEditText().getText().toString());
+        instrumentation.runOnMainSync(() ->
+                editNoteField.getEditText().setText("edited-note"));
+        clickButton(editDialog, android.R.id.button1);
+        assertTrue("Edit-row dialog dismissed on save",
+                pollDialog(context.getString(R.string.sqlite_edit_row), 5_000) == null);
+        clickSaveButton();
+        pollDatabaseRow("linus", "edited-note", 30_000);
+    }
+
+    private TextInputLayout fieldForColumn(View dialog, String columnNamePart) {
+        TextView label = findLabel(dialog, columnNamePart);
+        if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;
+        int labelIndex = form.indexOfChild(label);
+        if (labelIndex < 0 || labelIndex + 1 >= form.getChildCount()) return null;
+        return find(form.getChildAt(labelIndex + 1), TextInputLayout.class);
+    }
+
+    private MaterialCheckBox findNullBox(View dialog, String columnNamePart) {
+        TextView label = findLabel(dialog, columnNamePart);
+        if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;
+        int labelIndex = form.indexOfChild(label);
+        if (labelIndex < 0 || labelIndex + 1 >= form.getChildCount()) return null;
+        return find(form.getChildAt(labelIndex + 1), MaterialCheckBox.class);
+    }
+
+    private TextView findLabel(View dialog, String columnNamePart) {
+        return findTextViewStartingWith(dialog, columnNamePart + " ·");
+    }
+
+    private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        int seen = 0;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Integer> current = new AtomicReference<>(0);
+            instrumentation.runOnMainSync(() -> current.set(view.getHeight()));
+            seen = current.get();
+            if (seen >= minPx) return;
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Height " + seen + " < " + minPx);
+    }
+
+    private void pollDatabaseRow(String name, String note, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    SqliteEditor editor = new SqliteEditor(fixture);
+                    editor.open();
+                    try {
+                        SqliteEditor.TableInfo table = editor.loadTable("people");
+                        SqliteEditor.Page page = editor.loadPage(table, "", null, true, 0);
+                        int nameIdx = page.columnNames.indexOf("name");
+                        int noteIdx = page.columnNames.indexOf("note");
+                        for (SqliteEditor.Cell[] row : page.rows) {
+                            if (name.equals(row[nameIdx].text)
+                                    && note.equals(row[noteIdx].text)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.TRUE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Working-copy write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Row not found in DB: " + name + " / " + note);
+    }
+
+    private void clickSaveButton() throws Exception {
+        String saveLabel = context.getString(R.string.save);
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                View button = findSaveButton(decor, saveLabel);
+                if (button != null && button.isEnabled()) found.set(button);
+            });
+            if (found.get() != null) {
+                instrumentation.runOnMainSync(() -> found.get().performClick());
+                instrumentation.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Save button never enabled");
+    }
+
+    private static View findSaveButton(View view, String saveLabel) {
+        if (view instanceof android.widget.Button
+                && (saveLabel.equals(view.getContentDescription() == null
+                        ? "" : view.getContentDescription().toString())
+                        || (view instanceof TextView textView
+                                && saveLabel.equals(textView.getText().toString())))) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findSaveButton(group.getChildAt(i), saveLabel);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void clickButton(View dialog, int id) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View button = dialog.findViewById(id);
+            assertNotNull("Button present: " + id, button);
+            button.performClick();
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollByContentDescription(String description, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                found.set(findByContentDescription(decor, description));
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static View findByContentDescription(View view, String description) {
+        if (description.contentEquals(
+                view.getContentDescription() == null ? "" : view.getContentDescription())) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private TextView pollTextView(String text, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<TextView> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                TextView candidate = findTextViewContaining(decor, text);
+                if (candidate != null && candidate.isShown()) found.set(candidate);
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private View pollDialog(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            View found = windowContaining(title);
+            if (found != null) return found;
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private View pollWindowContaining(String text, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            View found = windowContaining(text);
+            if (found != null) return found;
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private View windowContaining(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host) continue;
+            View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
+            if (titleView instanceof TextView textView
+                    && text.equals(textView.getText().toString())) {
+                return root;
+            }
+            if (findTextViewContaining(root, text) != null && root != host.getWindow().getDecorView()) {
+                return root;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findTextViewStartingWith(View view, String prefix) {
+        if (view instanceof TextView textView && textView.getText() != null
+                && textView.getText().toString().startsWith(prefix)) {
+            return textView;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextViewStartingWith(group.getChildAt(i), prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findTextViewContaining(View view, String needle) {
+        if (view instanceof TextView textView && textView.getText() != null
+                && textView.getText().toString().contains(needle)) {
+            return textView;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextViewContaining(group.getChildAt(i), needle);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static <T extends View> T find(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                T found = find(group.getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static android.app.Activity ownerActivity(View root) {
+        Context c = root.getContext();
+        while (c instanceof android.content.ContextWrapper wrapper) {
+            if (c instanceof android.app.Activity activity) return activity;
+            c = wrapper.getBaseContext();
+        }
+        return c instanceof android.app.Activity activity ? activity : null;
+    }
+
+    private <T> T callOffMain(java.util.concurrent.Callable<T> task) throws Exception {
+        FutureTask<T> future = new FutureTask<>(task);
+        Thread thread = new Thread(future, "sqlite-row-form-io");
+        thread.start();
+        return future.get(30, TimeUnit.SECONDS);
+    }
+}

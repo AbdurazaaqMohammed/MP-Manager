@@ -48,6 +48,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.io.File;
@@ -2054,8 +2055,11 @@ public class SqliteViewerActivity extends BaseActivity {
             }
         }
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout form = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        ScrollView scroll = new ScrollView(dialogContext);
+        LinearLayout form = new LinearLayout(dialogContext);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(24), dp(8), dp(24), 0);
         scroll.addView(form, matchWrap());
@@ -2066,23 +2070,24 @@ public class SqliteViewerActivity extends BaseActivity {
             Cell cell = current.get(column.name);
             boolean blob = (cell != null && cell.isBlob()) || column.isBlobType();
 
-            TextView label = new TextView(this);
+            TextView label = new TextView(dialogContext);
             label.setText(column.name + " · " + column.describe());
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             label.setAlpha(0.75f);
+            AppFont.applyTo(label);
             LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(match(), wrap());
             labelLp.topMargin = dp(10);
             form.addView(label, labelLp);
 
-            Field field = field("", blob ? cell.text :
+            Field field = field(dialogContext, "", blob ? cell.text :
                     (cell == null || cell.isNull() ? "" : cell.text), false);
             if (blob) field.input.setEnabled(false);
 
-            MaterialCheckBox nullBox = new MaterialCheckBox(this);
-            nullBox.setText(R.string.sqlite_null_checkbox);
-            nullBox.setChecked(cell != null && cell.isNull());
+            MaterialCheckBox nullBox = MpFields.checkBox(dialogContext,
+                    dialogContext.getString(R.string.sqlite_null_checkbox),
+                    cell != null && cell.isNull(), null);
 
-            LinearLayout row = new LinearLayout(this);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(field.layout, new LinearLayout.LayoutParams(0, wrap(), 1f));
@@ -2091,7 +2096,7 @@ public class SqliteViewerActivity extends BaseActivity {
             fields.add(new FormField(column, field, nullBox, blob));
         }
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(key == null ? R.string.sqlite_add_row : R.string.sqlite_edit_row)
                 .setView(scroll)
                 .setPositiveButton(R.string.save, null)
@@ -2124,6 +2129,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     }
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private void insertRow(Map<String, Object> values) {
@@ -2472,10 +2478,6 @@ public class SqliteViewerActivity extends BaseActivity {
             loadPage();
         };
         mainHandler.postDelayed(pendingSearch, 320);
-    }
-
-    private Field field(String hint, String value, boolean multiline) {
-        return field(this, hint, value, multiline);
     }
 
     private Field field(Context context, String hint, String value, boolean multiline) {
