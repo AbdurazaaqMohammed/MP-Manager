@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -1648,6 +1649,146 @@ public class SigningMultiAliasInstrumentedTest {
             }
             assertTrue("v1 signature block present", hasSignatureFile);
         }
+    }
+
+    /**
+     * Wrong-password OK gate (§8.145 residue, §8.146): with the multi-alias
+     * fixture path, alias {@code beta} and a wrong password, clicking OK
+     * must not sign — the invalid-password message shows and no
+     * {@code _signed} output appears. (Observed: unlike the neutral button,
+     * the positive button has no keep-open override, so the dialog dismisses
+     * on the failed validation.) Reopening with the correct password then
+     * signs successfully (verified output).
+     */
+    @Test public void wrongPasswordOkGateBlocksSigningUntilCorrected()
+            throws Exception {
+        File keysDir = UiPrefs.keysDir(context);
+        signingInput = new File(keysDir, "signing-fixture.apk");
+        if (signingInput.exists()) signingInput.delete();
+        try (InputStream in = instrumentation.getContext().getAssets()
+                .open("aapt2-fixture.apk");
+             java.io.FileOutputStream out = new java.io.FileOutputStream(signingInput)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+        }
+        assertTrue("Signing input fixture exists", signingInput.isFile());
+        File[] stale = keysDir.listFiles((dir, name) ->
+                name.startsWith("signing-fixture_signed"));
+        if (stale != null) {
+            for (File f : stale) f.delete();
+        }
+        File signedOutput = new File(keysDir, "signing-fixture_signed.apk");
+
+        prefs.edit()
+                .putBoolean("v1", true).putBoolean("v2", true)
+                .putBoolean("v3", true).putBoolean("v4", false)
+                .putBoolean("zipalign", false)
+                .putBoolean("useBiometrics", false)
+                .putBoolean("save_password", false)
+                .putString("keyAlias", "beta")
+                .commit();
+        Security.addProvider(new JavaKeyStoreProvider());
+
+        instrumentation.runOnMainSync(() ->
+                SignatureKeyDialog.show(host, signingInput, false));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        instrumentation.runOnMainSync(() -> {
+            passwordEt.setText("wrong-password");
+            pathInput.setText(fixturePath, false);
+            aliasInput.setText("beta", false);
+        });
+        Thread.sleep(2_000);
+
+        instrumentation.runOnMainSync(() -> {
+            View ok = dialog.findViewById(android.R.id.button1);
+            assertNotNull("OK button present", ok);
+            ok.performClick();
+        });
+
+        // Gate: invalid-password message shows, dialog dismisses (no
+        // keep-open override on the positive button), no signed output.
+        String invalidMessage = context.getString(R.string.sig_invalid_password);
+        pollWindowText(invalidMessage, 10_000);
+        Thread.sleep(3_000);
+        assertFalse("No signed output after wrong-password OK",
+                signedOutput.exists());
+        assertTrue("Dialog dismissed after failed validation (no keep-open)",
+                pollDialog(context.getString(R.string.signature_key), 3_000) == null);
+
+        // Reopen with the correct password and sign for real.
+        instrumentation.runOnMainSync(() ->
+                SignatureKeyDialog.show(host, signingInput, false));
+        View dialog2 = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog re-shown", dialog2);
+        AutoCompleteTextView aliasInput2 = dialog2.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput2 = dialog2.findViewById(R.id.actv_signature_key);
+        TextView passwordEt2 = dialog2.findViewById(R.id.et_password);
+        assertNotNull("Alias field present after re-show", aliasInput2);
+        assertNotNull("Path field present after re-show", pathInput2);
+        assertNotNull("Password field present after re-show", passwordEt2);
+        instrumentation.runOnMainSync(() -> {
+            passwordEt2.setText(PASSWORD);
+            pathInput2.setText(fixturePath, false);
+            aliasInput2.setText("beta", false);
+        });
+        assertAdapterHasAliases(aliasInput2, 30_000);
+        pollText(aliasInput2, "beta", 15_000);
+        instrumentation.runOnMainSync(() -> {
+            View ok = dialog2.findViewById(android.R.id.button1);
+            assertNotNull("OK button present after correction", ok);
+            ok.performClick();
+        });
+        long deadline = SystemClock.uptimeMillis() + 60_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (signedOutput.isFile() && signedOutput.length() > 0) break;
+            Thread.sleep(250);
+        }
+        assertTrue("Signed output produced after password correction",
+                signedOutput.isFile() && signedOutput.length() > 0);
+        Thread.sleep(1_500);
+        ApkVerifier.Result result = callOffMain(() ->
+                new ApkVerifier.Builder(signedOutput).build().verify());
+        assertTrue("Signed output verifies: " + result.getErrors(),
+                result.isVerified());
+    }
+
+    private void pollWindowText(String expected, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        boolean found = false;
+        while (SystemClock.uptimeMillis() < deadline && !found) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (containsText(root, expected)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) Thread.sleep(200);
+        }
+        assertTrue("Window text shown: " + expected, found);
+    }
+
+    private static boolean containsText(View view, String expected) {
+        if (view instanceof TextView textView
+                && expected.equals(textView.getText().toString())) {
+            return true;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsText(group.getChildAt(i), expected)) return true;
+            }
+        }
+        return false;
     }
 
     private String seedProfile(String label, String alias) throws Exception {
