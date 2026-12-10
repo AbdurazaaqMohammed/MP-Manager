@@ -330,6 +330,160 @@ public class SqliteRowFormInstrumentedTest {
         throw new AssertionError("Database row count did not become " + expected);
     }
 
+    /**
+     * Save-flow dialogs (§8.161): dirty edit → toolbar Save shows the
+     * non-cancelable saving dialog (collector thread polls for its text
+     * during the fast save) and persists; Back with unsaved changes shows
+     * the leave confirmation — Keep editing dismisses retaining dirty
+     * state, Discard initiates finish.
+     */
+    @Test public void saveFlowProgressAndDiscardConfirmation() throws Exception {
+        // Dirty the working copy via the cell editor.
+        editNameCell("ada", "ada2");
+
+        // Saving: collector watches for the saving message while saving.
+        java.util.concurrent.atomic.AtomicBoolean seenSaving =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean(false);
+        String savingText = context.getString(R.string.sqlite_saving);
+        Thread collector = new Thread(() -> {
+            while (!stop.get()) {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (findTextViewContaining(root, savingText) != null) {
+                        seenSaving.set(true);
+                    }
+                }
+                try {
+                    Thread.sleep(25);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }, "sqlite-saving-collector");
+        collector.start();
+        try {
+            clickSaveButton();
+            pollDatabaseRow("ada2", "hello", 30_000);
+        } finally {
+            stop.set(true);
+            collector.join(5_000);
+        }
+        assertTrue("Saving progress dialog appeared during save", seenSaving.get());
+        pollTextView("Saved and verified", 15_000);
+
+        // Dirty again, then Back → leave confirmation → Keep editing.
+        // Wait for the apply to settle (save enabled = dirty && !busy) so
+        // the back press is not swallowed by attemptFinish's busy guard.
+        editNameCell("ada2", "ada3");
+        assertTrue("Dirty and idle after second edit", pollSaveEnabled(15_000));
+        clickToolbarBack();
+        instrumentation.waitForIdleSync();
+        View leave = pollDialog(context.getString(R.string.sqlite_leave_title), 15_000);
+        assertNotNull("Leave confirmation shown", leave);
+        TextView leaveMessage = leave.findViewById(android.R.id.message);
+        assertNotNull("Leave message present", leaveMessage);
+        assertEquals("Leave message",
+                context.getString(R.string.sqlite_leave_message),
+                leaveMessage.getText().toString());
+        clickButton(leave, android.R.id.button3);
+        assertTrue("Leave dialog dismissed on Keep editing",
+                pollDialog(context.getString(R.string.sqlite_leave_title), 5_000) == null);
+        assertTrue("Still dirty (save enabled) after Keep editing",
+                pollSaveEnabled(10_000));
+
+        // Back again → Discard → finish initiated.
+        clickToolbarBack();
+        instrumentation.waitForIdleSync();
+        View leave2 = pollDialog(context.getString(R.string.sqlite_leave_title), 15_000);
+        assertNotNull("Leave confirmation shown again", leave2);
+        clickButton(leave2, android.R.id.button2);
+        pollFinishingOrDestroyed(10_000);
+    }
+
+    private void clickToolbarBack() throws Exception {
+        // Toolbar navigation affordance invokes the same attemptFinish()
+        // listener as the system back callback (line ~256 in production).
+        // The navigation button is the toolbar's first ImageButton child.
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                com.google.android.material.appbar.MaterialToolbar toolbar =
+                        find(decor, com.google.android.material.appbar.MaterialToolbar.class);
+                if (toolbar != null) {
+                    found.set(find(toolbar, android.widget.ImageButton.class));
+                }
+            });
+            if (found.get() != null) {
+                instrumentation.runOnMainSync(() -> found.get().performClick());
+                instrumentation.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Toolbar back affordance not found");
+    }
+
+    private void editNameCell(String current, String replacement) throws Exception {
+        TextView cell = pollTextView(current, 30_000);
+        assertNotNull("Name cell rendered: " + current, cell);
+        instrumentation.runOnMainSync(cell::performClick);
+        instrumentation.waitForIdleSync();
+        String title = context.getString(R.string.sqlite_edit_cell, "name");
+        View dialog = pollDialog(title, 30_000);
+        assertNotNull("Cell editor shown", dialog);
+        TextInputLayout field = findLayoutByHintContaining(dialog, "name");
+        assertNotNull("Name value field present", field);
+        instrumentation.runOnMainSync(() -> field.getEditText().setText(replacement));
+        clickButton(dialog, android.R.id.button1);
+        assertTrue("Cell editor dismissed on save",
+                pollDialog(title, 5_000) == null);
+    }
+
+    private boolean pollSaveEnabled(long timeoutMs) throws Exception {
+        String saveLabel = context.getString(R.string.save);
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                View button = findSaveButton(decor, saveLabel);
+                if (button != null && button.isEnabled()) found.set(button);
+            });
+            if (found.get() != null) return true;
+            Thread.sleep(250);
+        }
+        return false;
+    }
+
+    private void pollFinishingOrDestroyed(long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> done = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() ->
+                    done.set(host.isFinishing() || host.isDestroyed()));
+            if (Boolean.TRUE.equals(done.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Activity did not begin finishing after Discard");
+    }
+
+    private static TextInputLayout findLayoutByHintContaining(View view, String needle) {
+        if (view instanceof TextInputLayout layout && layout.getHint() != null
+                && layout.getHint().toString().contains(needle)) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextInputLayout found = findLayoutByHintContaining(group.getChildAt(i), needle);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private TextInputLayout fieldForColumn(View dialog, String columnNamePart) {
         TextView label = findLabel(dialog, columnNamePart);
         if (label == null || !(label.getParent() instanceof ViewGroup form)) return null;

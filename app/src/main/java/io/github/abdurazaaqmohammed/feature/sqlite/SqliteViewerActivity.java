@@ -2358,11 +2358,12 @@ public class SqliteViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        AlertDialog saving = new MaterialAlertDialogBuilder(this)
+        AlertDialog saving = BaseDialog.builder(this)
                 .setMessage(R.string.sqlite_saving)
                 .setCancelable(false)
                 .create();
         saving.show();
+        DialogUtil.keepButtonsHorizontal(saving);
 
         final boolean backup = UiPrefs.genBackup(this);
         dbExecutor.execute(() -> {
@@ -2420,11 +2421,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     }
                 } else {
                     updateSaveState();
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.sqlite_save_failed)
                             .setMessage(error == null ? "" : error)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
                 }
             });
         });
@@ -2436,13 +2436,12 @@ public class SqliteViewerActivity extends BaseActivity {
             finish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
                 .setNegativeButton(R.string.sqlite_discard, (d, w) -> finish())
-                .setNeutralButton(R.string.sqlite_keep_editing, null)
-                .show();
+                .setNeutralButton(R.string.sqlite_keep_editing, null));
     }
 
     private void updateSaveState() {
