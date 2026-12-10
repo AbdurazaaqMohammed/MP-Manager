@@ -61,6 +61,25 @@ public final class ManifestHardening {
 
     private ManifestHardening() {}
 
+    /**
+     * True when the decoded manifest root declares {@code android:isSplitRequired="true"}.
+     * Split APKs must be rejected before hardening (§8.73): a single hardened
+     * output cannot serve as one split of a bundle, and signing it as a
+     * standalone APK would produce an uninstallable artifact.
+     */
+    public static boolean isSplitRequired(String manifestXml) throws IOException {
+        if (manifestXml == null || manifestXml.isEmpty()) return false;
+        Document document;
+        try {
+            document = newBuilder().parse(new InputSource(new StringReader(manifestXml)));
+        } catch (Exception e) {
+            throw new IOException("Cannot parse the decoded manifest", e);
+        }
+        Element root = document.getDocumentElement();
+        if (root == null || !"manifest".equals(root.getTagName())) return false;
+        return "true".equalsIgnoreCase(root.getAttributeNS(ANDROID_NS, "isSplitRequired").trim());
+    }
+
     public static Plan plan(String manifestXml, Set<Rule> rules) throws IOException {
         if (manifestXml == null || manifestXml.isEmpty()) {
             throw new IOException("Empty manifest");

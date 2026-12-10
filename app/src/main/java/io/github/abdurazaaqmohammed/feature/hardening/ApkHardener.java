@@ -17,8 +17,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -46,6 +51,7 @@ public final class ApkHardener {
         }
         byte[] manifest;
         List<ResEntry> resources = null;
+        Set<String> signatureEntries;
         try (ZipFile zip = new ZipFile(apk)) {
             FileHeader manifestHeader = zip.getFileHeader(ENTRY_MANIFEST);
             if (manifestHeader == null) {
@@ -54,6 +60,15 @@ public final class ApkHardener {
             try (InputStream in = zip.getInputStream(manifestHeader)) {
                 manifest = readAll(in);
             }
+            // The manifest bytes change below, so any source signature becomes
+            // stale: collect META-INF entries to drop them from the rebuild
+            // instead of shipping a hardened APK with an invalid v1 signature.
+            // A later signing pass (if requested) regenerates them. (§8.98)
+            Set<String> allNames = new HashSet<>();
+            for (FileHeader header : zip.getFileHeaders()) {
+                if (header.getFileName() != null) allNames.add(header.getFileName());
+            }
+            signatureEntries = metaInfSkip(allNames);
             FileHeader resHeader = zip.getFileHeader(ENTRY_RESOURCES);
             if (resHeader != null) {
                 try (InputStream in = zip.getInputStream(resHeader)) {
@@ -66,6 +81,10 @@ public final class ApkHardener {
         }
 
         String decoded = new aXMLDecoder(new ByteArrayInputStream(manifest), resources).decodeAsString();
+        if (ManifestHardening.isSplitRequired(decoded)) {
+            throw new IOException(
+                    "Split APKs (android:isSplitRequired) cannot be hardened as a single APK");
+        }
         ManifestHardening.Plan plan = ManifestHardening.plan(decoded, rules);
         if (!plan.hasChanges()) {
             return new Result(null, plan);
@@ -77,13 +96,48 @@ public final class ApkHardener {
                 "hardened-manifest-" + System.nanoTime() + ".xml");
         try {
             write(staged, encoded);
-            ApkZipAlignUtil.rebuildApk(apk, output,
-                    Collections.singletonMap(ENTRY_MANIFEST, staged), null, null, null);
+            rebuildAtomically(apk, output,
+                    Collections.singletonMap(ENTRY_MANIFEST, staged), signatureEntries);
         } finally {
             //noinspection ResultOfMethodCallIgnored
             staged.delete();
         }
         return new Result(output, plan);
+    }
+
+    /** Entry names under {@code META-INF/} to skip when rebuilding a hardened copy. */
+    static Set<String> metaInfSkip(Set<String> entryNames) {
+        Set<String> skip = new HashSet<>();
+        for (String name : entryNames) {
+            if (name != null && name.startsWith("META-INF/")) skip.add(name);
+        }
+        return skip;
+    }
+
+    /**
+     * Rebuilds into a sibling temp file and atomically moves it over
+     * {@code output}, so a failed rebuild never leaves a partial APK at the
+     * advertised output path (§8.73). The temp file is deleted on failure.
+     */
+    static void rebuildAtomically(File input, File output,
+                                  Map<String, File> replacements,
+                                  Set<String> skip) throws IOException {
+        File parent = output.getAbsoluteFile().getParentFile();
+        File tmp = new File(parent, output.getName() + ".tmp-" + System.nanoTime());
+        try {
+            ApkZipAlignUtil.rebuildApk(input, tmp, replacements, null, null, skip);
+            try {
+                Files.move(tmp.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException e) {
+            try {
+                Files.deleteIfExists(tmp.toPath());
+            } catch (IOException ignored) {
+            }
+            throw e;
+        }
     }
 
     /** String-pool encoding of the existing manifest, so re-encoding keeps its size class. */

@@ -156,6 +156,26 @@ public class ManifestHardeningTest {
     }
 
     @Test
+    public void detectsSplitRequiredManifest() throws Exception {
+        String split = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" "
+                + "package=\"io.bench.demo\" android:isSplitRequired=\"true\">"
+                + "<application android:label=\"Bench\" /></manifest>";
+        assertTrue(ManifestHardening.isSplitRequired(split));
+
+        String notSplit = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" "
+                + "package=\"io.bench.demo\" android:isSplitRequired=\"false\">"
+                + "<application android:label=\"Bench\" /></manifest>";
+        assertFalse(ManifestHardening.isSplitRequired(notSplit));
+    }
+
+    @Test
+    public void splitRequiredAbsentOrEmptyIsFalse() throws Exception {
+        assertFalse(ManifestHardening.isSplitRequired(manifest("android:label=\"Bench\"")));
+        assertFalse(ManifestHardening.isSplitRequired(""));
+        assertFalse(ManifestHardening.isSplitRequired(null));
+    }
+
+    @Test
     public void rejectsEmptyInput() {
         try {
             ManifestHardening.plan("", ALL);
