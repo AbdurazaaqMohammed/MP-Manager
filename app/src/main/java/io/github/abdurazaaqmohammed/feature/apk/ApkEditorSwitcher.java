@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -402,20 +403,23 @@ public final class ApkEditorSwitcher {
             return;
         }
 
-        CharSequence[] labels = new CharSequence[entries.size()];
+        List<String> labels = new ArrayList<>(entries.size());
         boolean[] checked = new boolean[entries.size()];
         Arrays.fill(checked, true);
         for (int i = 0; i < entries.size(); i++) {
-            labels[i] = target.archiveFile != null
+            labels.add(target.archiveFile != null
                     ? entries.get(i)
-                    : new File(entries.get(i)).getName();
+                    : new File(entries.get(i)).getName());
         }
 
         final boolean[] launched = new boolean[1];
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(arscActivity)
-                .setTitle(R.string.dex_editor_plus)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setNeutralButton(R.string.menu_select_all, null)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(arscActivity);
+        LinearLayout panel = UiButtons.createMultiChoicePanel(builder.getContext(), labels,
+                checked,
+                arscActivity.getString(R.string.menu_select_all),
+                arscActivity.getString(R.string.invert_selection));
+        builder.setTitle(R.string.dex_editor_plus)
+                .setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
                     ArrayList<String> selected = new ArrayList<>();
@@ -437,25 +441,7 @@ public final class ApkEditorSwitcher {
                     }
                 });
         try {
-            AlertDialog dialog = DialogUtil.showHorizontal(builder);
-            Button selectAllBtn = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
-            if (selectAllBtn != null) {
-                selectAllBtn.setOnClickListener(v -> {
-                    boolean allChecked = true;
-                    for (boolean c : checked) {
-                        if (!c) {
-                            allChecked = false;
-                            break;
-                        }
-                    }
-                    boolean next = !allChecked;
-                    ListView lv = dialog.getListView();
-                    for (int i = 0; i < checked.length; i++) {
-                        checked[i] = next;
-                        if (lv != null) lv.setItemChecked(i, next);
-                    }
-                });
-            }
+            DialogUtil.showHorizontal(builder);
         } catch (Exception e) {
             SWITCH_IN_FLIGHT.set(false);
             new ErrorUtil(arscActivity).showError(e);
