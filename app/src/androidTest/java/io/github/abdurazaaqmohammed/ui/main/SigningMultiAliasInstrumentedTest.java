@@ -79,6 +79,7 @@ public class SigningMultiAliasInstrumentedTest {
     private File probeJksFixture;
     private File probeP12Fixture;
     private File probeBksFixture;
+    private File probeKeystoreFixture;
     private File pemFixture;
     private SigningKeyStore store;
     private final List<String> seededProfileIds = new ArrayList<>();
@@ -229,6 +230,11 @@ public class SigningMultiAliasInstrumentedTest {
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         java.nio.file.Files.copy(bksFixture.toPath(), probeBksFixture.toPath(),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        // .keystore-suffixed JKS copy (§8.142): same null-type candidate
+        // probe as extension-less, via the conventional keystore suffix.
+        probeKeystoreFixture = new File(keysDir, "probe-jks-fixture.keystore");
+        java.nio.file.Files.copy(fixture.toPath(), probeKeystoreFixture.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
         pk8Fixture = new File(keysDir, "early-return-fixture.pk8");
         java.nio.file.Files.write(pk8Fixture.toPath(),
@@ -283,6 +289,9 @@ public class SigningMultiAliasInstrumentedTest {
         if (probeJksFixture != null && probeJksFixture.exists()) probeJksFixture.delete();
         if (probeP12Fixture != null && probeP12Fixture.exists()) probeP12Fixture.delete();
         if (probeBksFixture != null && probeBksFixture.exists()) probeBksFixture.delete();
+        if (probeKeystoreFixture != null && probeKeystoreFixture.exists()) {
+            probeKeystoreFixture.delete();
+        }
         if (pemFixture != null && pemFixture.exists()) pemFixture.delete();
     }
 
@@ -1303,6 +1312,56 @@ public class SigningMultiAliasInstrumentedTest {
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
         assertEquals("Stale extension-less PKCS12 alias cleared, no autofill", "",
+                textOf(aliasInput));
+        String pref = prefs.getString("keyAlias", null);
+        assertTrue("keyAlias pref cleared, was: " + pref,
+                pref == null || pref.isEmpty());
+    }
+
+    /**
+     * .keystore-suffixed saved-profile application (§8.141 residue, §8.142):
+     * a valid profile on a {@code .keystore}-named JKS copy survives the
+     * candidate probe through {@code applyProfile} ({@code typeFor} returns
+     * null for the suffix, so the JKS candidate loads it first) and a stale
+     * profile on the same copy is planted then cleared with no autofill.
+     */
+    @Test public void keystoreSuffixProfileAppliesThroughCandidateProbe()
+            throws Exception {
+        String validLabel = seedProfileOn(probeKeystoreFixture.getAbsolutePath(),
+                "KeystoreSuffix Valid", "beta", PASSWORD);
+        String staleLabel = seedProfileOn(probeKeystoreFixture.getAbsolutePath(),
+                "KeystoreSuffix Stale", STALE_ALIAS, PASSWORD);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(pathInput, probeKeystoreFixture.getAbsolutePath(), 15_000);
+        pollText(passwordEt, PASSWORD, 15_000);
+        pollText(aliasInput, "beta", 15_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_500);
+        assertEquals("Valid .keystore-suffix profile alias kept", "beta",
+                textOf(aliasInput));
+        assertEquals("Valid .keystore-suffix profile alias kept in pref", "beta",
+                prefs.getString("keyAlias", null));
+
+        applyProfileFromDropdown(profileActv, dialog, staleLabel);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollAliasState(aliasInput, "", true, 30_000);
+        assertAdapterHasAliases(aliasInput, 30_000);
+        Thread.sleep(2_000);
+        assertEquals("Stale .keystore-suffix alias cleared, no autofill", "",
                 textOf(aliasInput));
         String pref = prefs.getString("keyAlias", null);
         assertTrue("keyAlias pref cleared, was: " + pref,
