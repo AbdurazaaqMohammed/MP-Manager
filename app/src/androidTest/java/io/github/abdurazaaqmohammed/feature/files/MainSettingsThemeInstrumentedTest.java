@@ -32,6 +32,8 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import org.junit.After;
 import org.junit.Before;
@@ -45,9 +47,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
@@ -258,6 +262,133 @@ public class MainSettingsThemeInstrumentedTest {
             assertEquals("137", ((EditText) activity.findViewById(R.id.searchHistoryLimitEt))
                     .getText().toString());
         });
+    }
+
+    /**
+     * Unified single-page mode (§8.55/§8.86): the mode renders without the
+     * pager/navigation, the auto-backup and hide-header switches persist, drafts
+     * and scroll survive recreation, and flipping the layout toggle lands back
+     * on tabbed General with drafts intact.
+     */
+    @Test public void unifiedModeKeepsNewSwitchesDraftsAndScroll() throws Exception {
+        instrumentation.runOnMainSync(() -> assertTrue(prefs().edit()
+                .putBoolean("settings_unified_layout", true)
+                .putBoolean("auto_settings_backup_enabled", false)
+                .putBoolean("sidebar_hide_section_headers", false)
+                .putBoolean("right_menu_hide_section_headers", false)
+                .commit()));
+        open(BuiltInThemes.LIGHT_ID);
+        Bitmap screenshot = capture("unified-light");
+        try {
+            instrumentation.runOnMainSync(() -> {
+                assertNull("Unified mode has no pager", activity.findViewById(R.id.settingsPager));
+                assertNull("Unified mode has no bottom navigation",
+                        activity.findViewById(R.id.settingsBottomNav));
+                MaterialToolbar toolbar = toolbar();
+                assertEquals(activity.getString(R.string.settings), toolbar.getTitle());
+                TextView title = shownText(toolbar, toolbar.getTitle());
+                assertNotNull("Rendered unified toolbar title", title);
+                assertTrue("Unified toolbar title contrasts in light",
+                        ColorUtils.calculateContrast(title.getCurrentTextColor(),
+                                pixelAt(screenshot, toolbar, toolbar.getWidth() - 3,
+                                        toolbar.getHeight() / 2)) >= 4.5);
+
+                MaterialSwitch layoutToggle = activity.findViewById(R.id.settingsLayoutToggle);
+                assertNotNull("Layout toggle present on General section", layoutToggle);
+                assertTrue("Layout toggle reflects unified mode", layoutToggle.isChecked());
+
+                // One NestedScrollView hosts every unified section.
+                int nestedScrolls = 0;
+                for (ViewParent parent = activity.findViewById(R.id.sectionHapticCard).getParent();
+                     parent instanceof View; parent = parent.getParent()) {
+                    if (parent instanceof NestedScrollView) nestedScrolls++;
+                }
+                assertEquals("Unified sections share one scroll viewport", 1, nestedScrolls);
+
+                CompoundButton autoBackup = activity.findViewById(R.id.autoBackupSettingsSwitch);
+                assertNotNull("Auto-backup switch present", autoBackup);
+                assertFalse("Auto-backup starts from seeded pref", autoBackup.isChecked());
+                TextView summary = activity.findViewById(R.id.autoBackupSettingsSummary);
+                assertEquals(activity.getString(R.string.auto_backup_settings_summary),
+                        summary.getText().toString());
+                TextView path = activity.findViewById(R.id.autoBackupPathText);
+                assertTrue("Backup path summary shows the target file",
+                        path.getText().toString().contains(
+                                SettingsAutoBackupManager.getAutoBackupFile(activity).getPath()));
+                assertEquals("Summary uses the variant text role",
+                        MaterialColors.getColor(summary, com.google.android.material.R.attr.colorOnSurfaceVariant),
+                        summary.getCurrentTextColor());
+                assertEquals("Path uses the variant text role",
+                        MaterialColors.getColor(path, com.google.android.material.R.attr.colorOnSurfaceVariant),
+                        path.getCurrentTextColor());
+
+                CompoundButton sidebarHide = activity.findViewById(R.id.sidebarHideHeadersToggle);
+                CompoundButton rightHide = activity.findViewById(R.id.rightMenuHideHeadersToggle);
+                assertNotNull("Sidebar hide-headers switch present", sidebarHide);
+                assertNotNull("Right-menu hide-headers switch present", rightHide);
+                assertFalse(sidebarHide.isChecked());
+                assertFalse(rightHide.isChecked());
+
+                autoBackup.performClick();
+                sidebarHide.performClick();
+                rightHide.performClick();
+                assertTrue(prefs().getBoolean("auto_settings_backup_enabled", false));
+                assertTrue(prefs().getBoolean("sidebar_hide_section_headers", false));
+                assertTrue(prefs().getBoolean("right_menu_hide_section_headers", false));
+
+                ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
+                ((AutoCompleteTextView) activity.findViewById(R.id.dateFormatTv))
+                        .setText("yyyy/MM/dd", false);
+                ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
+                ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();
+            });
+        } finally {
+            screenshot.recycle();
+        }
+
+        // Scroll deep into the unified page, then recreate: scroll offset,
+        // switch states and drafts ride the saved state / persisted prefs.
+        AtomicInteger scrollY = new AtomicInteger();
+        instrumentation.runOnMainSync(() -> {
+            NestedScrollView scroll = unifiedScroll();
+            scroll.scrollTo(0, 600);
+            scrollY.set(scroll.getScrollY());
+        });
+        assertTrue("Unified page scrolls", scrollY.get() >= 500);
+        recreateBy(() -> activity.recreate());
+        assertPersistedDrafts();
+        instrumentation.runOnMainSync(() -> {
+            assertNull("Still unified after recreation",
+                    activity.findViewById(R.id.settingsPager));
+            assertTrue(((CompoundButton) activity.findViewById(R.id.autoBackupSettingsSwitch)).isChecked());
+            assertTrue(((CompoundButton) activity.findViewById(R.id.sidebarHideHeadersToggle)).isChecked());
+            assertTrue(((CompoundButton) activity.findViewById(R.id.rightMenuHideHeadersToggle)).isChecked());
+            assertTrue(((MaterialSwitch) activity.findViewById(R.id.settingsLayoutToggle)).isChecked());
+            assertTrue("Scroll offset restored after recreation",
+                    unifiedScroll().getScrollY() >= 500);
+        });
+
+        // Flipping the layout toggle recreates into tabbed mode on General.
+        recreateBy(() -> activity.findViewById(R.id.settingsLayoutToggle).performClick());
+        assertPersistedDrafts();
+        instrumentation.runOnMainSync(() -> {
+            assertNotNull("Tabbed mode restores the pager", pager());
+            assertNotNull("Tabbed mode restores navigation", nav());
+            assertEquals("Layout flip lands on General", 2, pager().getCurrentItem());
+            assertEquals(R.id.nav_general, nav().getSelectedItemId());
+            assertFalse("Layout toggle reflects tabbed mode",
+                    ((MaterialSwitch) activity.findViewById(R.id.settingsLayoutToggle)).isChecked());
+        });
+    }
+
+    private NestedScrollView unifiedScroll() {
+        View anchor = activity.findViewById(R.id.sectionHapticCard);
+        assertNotNull("Behavior section present in unified page", anchor);
+        for (ViewParent parent = anchor.getParent(); parent instanceof View;
+             parent = parent.getParent()) {
+            if (parent instanceof NestedScrollView scroll) return scroll;
+        }
+        throw new AssertionError("Unified NestedScrollView not found");
     }
 
     private void assertPersistedDrafts() {
