@@ -608,6 +608,9 @@
     <string name="kres">1000+ results found so far. Are you sure you wish to continue?</string>
     <string name="cont">Continue</string>
     <string name="generating_flowchart">Generating flowchart…</string>
+    <string name="export_flowchart_image">Export flowchart image</string>
+    <string name="flowchart_not_ready">The graph is still rendering. Try again in a moment.</string>
+    <string name="flowchart_export_failed">Could not export the flowchart: %1$s</string>
     <string name="generating">Generating…</string>
 
     <!--
