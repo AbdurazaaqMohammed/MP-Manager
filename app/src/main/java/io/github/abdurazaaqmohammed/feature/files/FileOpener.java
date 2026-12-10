@@ -134,6 +134,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
+import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
@@ -509,6 +510,7 @@ public class FileOpener {
     }
 
     private static final String BUILTIN_TEXT = OpenWithOrder.BUILTIN_TEXT;
+    private static final String BUILTIN_PAGED_TEXT = OpenWithOrder.BUILTIN_PAGED_TEXT;
     private static final String BUILTIN_ARCHIVE = OpenWithOrder.BUILTIN_ARCHIVE;
     private static final String BUILTIN_IMAGE = OpenWithOrder.BUILTIN_IMAGE;
     private static final String BUILTIN_IMAGE_EDITOR = OpenWithOrder.BUILTIN_IMAGE_EDITOR;
@@ -580,6 +582,23 @@ public class FileOpener {
                     return;
                 }
                 openTextEditor(file, zipFile, zipEntryPath);
+                return;
+            case BUILTIN_PAGED_TEXT:
+                if (file == null || !file.isFile()) {
+                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    return;
+                }
+                if (zipFile != null && zipEntryPath != null) {
+                    // Archive entries have no writable path to stream back to;
+                    // the tabbed editor handles its own staged write-back.
+                    openTextEditor(file, zipFile, zipEntryPath);
+                    return;
+                }
+                withReadableCopy(file, readable -> {
+                    File original = hasOriginalAlias ? originalFile : file;
+                    openPagedTextEditor(readable, original);
+                    notifyFileOpened(readable);
+                });
                 return;
             case BUILTIN_ARCHIVE:
                 if (file == null || !file.isFile()) return;
@@ -2861,6 +2880,21 @@ public class FileOpener {
         context.startActivity(rootAwareEditorIntent(readable, orig)
                 .putExtra("path", readable.getAbsolutePath()));
         notifyFileOpened(readable);
+    }
+
+    private void openPagedTextEditor(File readable, File original) {
+        if (readable == null || !readable.isFile()) {
+            Extensions.showMessage(context, R.string.cannot_open_item);
+            return;
+        }
+        File orig = original != null ? original : readable;
+        Intent intent = new Intent(context, PagedTextEditorActivity.class)
+                .putExtra("path", readable.getAbsolutePath());
+        if (!readable.getAbsolutePath().equals(orig.getAbsolutePath())) {
+            intent.putExtra("rootOriginalPath", orig.getAbsolutePath());
+            Extensions.showMessage(context, stagedOpenedMessage(orig));
+        }
+        context.startActivity(intent);
     }
 
     private void openHexEditorWithOriginal(File readable, File original) {
