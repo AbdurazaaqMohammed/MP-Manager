@@ -15,9 +15,11 @@ import java.io.Writer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.UUID;
 
 /**
  * Splits a large UTF-8 text file into page files so an editor can load one page
@@ -214,6 +216,42 @@ public final class PagedTextFile {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Deterministic session key for one source snapshot: SHA-1 hex of
+     * {@code path|size|lastModified}. Stable for an unchanged file, different
+     * when the snapshot changes.
+     */
+    public static String sessionKey(File file) {
+        String key = file.getAbsolutePath() + "|" + file.length() + "|" + file.lastModified();
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-1")
+                    .digest(key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return Integer.toHexString(key.hashCode());
+        }
+    }
+
+    /**
+     * Session directory for a fresh launch: the deterministic
+     * {@link #sessionKey(File)} plus a random suffix, so two simultaneous
+     * instances editing the same file never share page files (the second
+     * {@code create} used to wipe the first instance's pages, and either
+     * finishing deleted the other's session — §8.78 deferral, §8.119).
+     * Restore paths are unaffected: they reopen the exact directory saved
+     * in instance state via {@link #openExisting}/{@link #openIfFresh}.
+     * The trade-off is one orphaned directory per killed process, reclaimed
+     * with the app cache; finished instances delete their own directory.
+     */
+    public static File newSessionDir(File cacheRoot, File source) {
+        return new File(cacheRoot, sessionKey(source) + "-" + UUID.randomUUID());
     }
 
     public int pageCount() {

@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /** Page splitting, editing and save round-trips for {@link PagedTextFile}. */
@@ -209,6 +210,42 @@ public class PagedTextFileTest {
         assertEquals((byte) 0xBF, saved[2]);
         assertEquals("hello\nworld\n",
                 new String(saved, 3, saved.length - 3, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void sessionKeyIsStableForUnchangedSnapshotAndChangesWithIt() throws IOException {
+        File source = write("keyed.txt", "payload\n");
+        String first = PagedTextFile.sessionKey(source);
+        assertEquals(first, PagedTextFile.sessionKey(source));
+
+        // Appending changes size (and usually mtime) -> different key.
+        try (FileOutputStream out = new FileOutputStream(source, true)) {
+            out.write("more\n".getBytes(StandardCharsets.UTF_8));
+        }
+        assertNotEquals(first, PagedTextFile.sessionKey(source));
+    }
+
+    @Test
+    public void freshSessionDirsArePerInstanceButShareKeyPrefix() throws IOException {
+        File source = write("shared-source.txt", "payload\n");
+        File cacheRoot = new File(root, "paged_editor");
+        File first = PagedTextFile.newSessionDir(cacheRoot, source);
+        File second = PagedTextFile.newSessionDir(cacheRoot, source);
+
+        // Simultaneous instances must not share page files (§8.119).
+        assertNotEquals(first, second);
+        assertEquals(cacheRoot, first.getParentFile());
+        assertEquals(cacheRoot, second.getParentFile());
+        String key = PagedTextFile.sessionKey(source);
+        assertTrue(first.getName().startsWith(key + "-"));
+        assertTrue(second.getName().startsWith(key + "-"));
+
+        // Each per-instance dir is independently usable end to end.
+        PagedTextFile a = PagedTextFile.create(source, first, PAGE);
+        PagedTextFile b = PagedTextFile.create(source, second, PAGE);
+        a.writePage(0, "edited by first\n");
+        assertEquals("edited by first\n", a.readPage(0));
+        assertEquals("payload\n", b.readPage(0));
     }
 
     private File write(String name, String content) throws IOException {
