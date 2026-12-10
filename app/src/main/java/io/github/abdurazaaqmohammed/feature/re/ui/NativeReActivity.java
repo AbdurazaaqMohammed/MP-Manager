@@ -1,0 +1,1307 @@
+package io.github.abdurazaaqmohammed.feature.re.ui;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SearchView;
+import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeDisassembler;
+import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
+import io.github.abdurazaaqmohammed.feature.re.elf.ElfRelocation;
+import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
+import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Native Reverse Engineering inspector. Static analysis only: the imported
+ * file is parsed and decoded, never loaded or executed. All heavy work runs on
+ * a background pool with progress reporting and a cancel token.
+ */
+public class NativeReActivity extends BaseActivity {
+
+    public static final String EXTRA_PATH = "re_path";
+    private static final int REQ_OPEN_FILE = 4101;
+    private static final int REQ_SAVE_REPORT = 4102;
+    private static final int MAX_SHOWN_ROWS = 5000;
+    /** Upper bound for a SAF import copied into the cache directory. */
+    private static final long MAX_IMPORT_BYTES = 256L * 1024 * 1024;
+
+    private static final String KEY_PATH = "re_path";
+    private static final String KEY_TAB = "re_tab";
+    private static final String KEY_SEARCH = "re_search";
+    private static final String KEY_PICKER = "re_picker_launched";
+
+    /**
+     * Analysis result retained across recreation (theme/configuration) via a
+     * ViewModel, so a finished analysis is neither lost nor re-run when the
+     * activity is recreated. The current activity instance registers itself
+     * as the progress/finish callback; the ViewModel owns closing the parser.
+     */
+    public static final class RetainedState extends ViewModel {
+        interface LoadCallback {
+            void onProgress(String stage, int percent);
+            void onFinished();
+        }
+
+        volatile String path;
+        volatile File workFile;
+        volatile ElfAnalysis analysis;
+        volatile NativeAnalyzer.Result result;
+        volatile List<ElfParser.ElfString> strings;
+        volatile FileFacts facts;
+        volatile String reportText = "";
+        volatile String error;
+        volatile boolean loaded;
+        volatile boolean loading;
+        volatile NativeAnalyzer.CancelToken cancelToken;
+        volatile LoadCallback callback;
+
+        @Override
+        protected void onCleared() {
+            if (cancelToken != null) cancelToken.cancel();
+            loading = false;
+            if (analysis != null) {
+                try {
+                    analysis.close();
+                } catch (Exception ignored) {
+                }
+                analysis = null;
+            }
+        }
+    }
+
+    private RetainedState retained;
+    private final RetainedState.LoadCallback loadCallback = new RetainedState.LoadCallback() {
+        @Override
+        public void onProgress(String stage, int percent) {
+            if (AppExecutors.isActivityAlive(NativeReActivity.this)) {
+                setStatus(stage, true, percent);
+            }
+        }
+
+        @Override
+        public void onFinished() {
+            onRetainedFinished();
+        }
+    };
+
+    private String path;
+    private File workFile;
+    private File originalFile;
+    private boolean pickerLaunched;
+    private String searchQuery = "";
+    private int renderGeneration;
+
+    private Toolbar toolbar;
+    private LinearLayout tabStrip;
+    private SearchView searchView;
+    private RecyclerView list;
+    private ProgressBar progress;
+    private TextView status;
+    private NativeReRowAdapter adapter;
+
+    private volatile NativeAnalyzer.CancelToken cancelToken;
+    private volatile boolean loading;
+
+    private ElfAnalysis analysis;
+    private ElfParser elf;
+    private NativeAnalyzer.Result result;
+    private List<ElfParser.ElfString> strings;
+    private FileFacts facts;
+    private int selectedTab;
+    private String reportText = "";
+    private String pendingReport;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        retained = new ViewModelProvider(this).get(RetainedState.class);
+        retained.callback = loadCallback;
+        if (savedInstanceState != null) {
+            path = savedInstanceState.getString(KEY_PATH);
+            selectedTab = Math.max(0, Math.min(8, savedInstanceState.getInt(KEY_TAB, 0)));
+            String savedSearch = savedInstanceState.getString(KEY_SEARCH);
+            searchQuery = savedSearch == null ? "" : savedSearch;
+            pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
+        } else {
+            path = getIntent().getStringExtra(EXTRA_PATH);
+            pickerLaunched = false;
+        }
+        buildUi();
+        if (!TextUtils.isEmpty(path)) {
+            if (retained.loaded && retained.analysis != null && path.equals(retained.path)) {
+                adoptRetained();
+                loading = false;
+                updateFileLabel(workFile);
+                setStatus(summaryText(), false, 100);
+                buildTabStrip();
+                renderTab();
+            } else if (retained.loading && retained.workFile != null && path.equals(retained.path)) {
+                workFile = retained.workFile;
+                originalFile = retained.workFile;
+                cancelToken = retained.cancelToken;
+                loading = true;
+                updateFileLabel(workFile);
+                setStatus(getString(R.string.native_re_reading_headers), true, 0);
+            } else {
+                File file = new File(path);
+                if (file.isFile()) {
+                    openPath(file);
+                } else {
+                    setStatus(getString(R.string.native_re_file_not_found), false, 0);
+                }
+            }
+        } else if (savedInstanceState == null && !pickerLaunched) {
+            // Initial launch only: recreation never reopens the picker.
+            pickFile();
+        }
+    }
+
+    /** Copies the retained (already computed) analysis into live UI fields. */
+    private void adoptRetained() {
+        analysis = retained.analysis;
+        elf = analysis == null ? null : analysis.parser();
+        result = retained.result;
+        strings = retained.strings;
+        facts = retained.facts;
+        reportText = retained.reportText == null ? "" : retained.reportText;
+        workFile = retained.workFile;
+        originalFile = retained.workFile;
+        path = retained.path;
+    }
+
+    private void onRetainedFinished() {
+        if (!AppExecutors.isActivityAlive(this)) return;
+        if (retained.loaded && retained.analysis != null) {
+            adoptRetained();
+            loading = false;
+            updateFileLabel(workFile);
+            setStatus(summaryText(), false, 100);
+            buildTabStrip();
+            renderTab();
+        } else {
+            loading = false;
+            String message = retained.error;
+            setStatus(message != null ? message
+                    : getString(R.string.native_re_analysis_failed), false, 0);
+        }
+    }
+
+    private String summaryText() {
+        if (result == null) return "";
+        String text = getString(R.string.native_re_summary,
+                result.functions.size(), result.instructionCount, result.xrefs.size());
+        if (result.truncated) text += getString(R.string.native_re_analysis_capped_suffix);
+        if (result.armModeUncertain) text += getString(R.string.native_re_arm_mode_suffix);
+        return text;
+    }
+
+    private void updateFileLabel(File file) {
+        if (fileLabel == null || file == null) return;
+        fileLabel.setText(file.getName() + " — " + humanSize(file.length()));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        String currentPath = path;
+        if (TextUtils.isEmpty(currentPath) && retained != null) currentPath = retained.path;
+        outState.putString(KEY_PATH, currentPath);
+        outState.putInt(KEY_TAB, selectedTab);
+        String query = searchView != null ? searchView.getQuery().toString() : searchQuery;
+        outState.putString(KEY_SEARCH, query);
+        outState.putBoolean(KEY_PICKER, pickerLaunched);
+    }
+
+    // ------------------------------------------------------------------- UI
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int bg = MaterialColors.getColor(root, android.R.attr.colorBackground, 0xFF121212);
+        root.setBackgroundColor(bg);
+
+        toolbar = new Toolbar(this);
+        toolbar.setTitle(R.string.native_re_title);
+        toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationOnClickListener(v -> finish());
+        setSupportActionBar(toolbar);
+        root.addView(toolbar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        LinearLayout fileBar = new LinearLayout(this);
+        fileBar.setOrientation(LinearLayout.HORIZONTAL);
+        fileBar.setGravity(Gravity.CENTER_VERTICAL);
+        fileBar.setPadding(dp(14), dp(4), dp(8), dp(4));
+        TextView fileLabel = new TextView(this);
+        fileLabel.setText(R.string.native_re_no_file_selected);
+        fileLabel.setTextSize(12);
+        fileLabel.setSingleLine(true);
+        fileLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        int dim = MaterialColors.getColor(fileLabel, android.R.attr.textColorSecondary, 0xFF9E9E9E);
+        fileLabel.setTextColor(dim);
+        fileBar.addView(fileLabel, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        MaterialButton pick = UiButtons.create(this, R.string.native_re_open_file,
+                UiButtons.Variant.TEXT);
+        pick.setOnClickListener(v -> pickFile());
+        fileBar.addView(pick);
+        root.addView(fileBar);
+        this.fileLabel = fileLabel;
+
+        HorizontalScrollView tabScroll = new HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabStrip = new LinearLayout(this);
+        tabStrip.setOrientation(LinearLayout.HORIZONTAL);
+        tabStrip.setPadding(dp(8), 0, dp(8), 0);
+        tabScroll.addView(tabStrip);
+        root.addView(tabScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setVisibility(View.GONE);
+        root.addView(progress, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
+
+        list = new RecyclerView(this);
+        list.setLayoutManager(new LinearLayoutManager(this));
+        list.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+        list.setClipToPadding(false);
+        int titleColor = MaterialColors.getColor(list, android.R.attr.textColorPrimary, 0xFFFFFFFF);
+        adapter = new NativeReRowAdapter(this, titleColor, dim);
+        list.setAdapter(adapter);
+        root.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        status = new TextView(this);
+        status.setTextSize(11);
+        status.setTextColor(dim);
+        status.setPadding(dp(14), dp(6), dp(14), dp(6));
+        root.addView(status, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        setContentView(root);
+        buildTabStrip();
+    }
+
+    private TextView fileLabel;
+
+    private void buildTabStrip() {
+        if (tabStrip == null) return;
+        tabStrip.removeAllViews();
+        String[] tabs = getResources().getStringArray(R.array.native_re_tabs);
+        if (selectedTab < 0 || selectedTab >= tabs.length) selectedTab = 0;
+        for (int i = 0; i < tabs.length; i++) {
+            final int index = i;
+            boolean active = index == selectedTab;
+            MaterialButton chip = UiButtons.create(this, tabs[i],
+                    active ? UiButtons.Variant.TONAL : UiButtons.Variant.TEXT);
+            chip.setAllCaps(false);
+            chip.setSingleLine(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(dp(4));
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                selectedTab = index;
+                buildTabStrip();
+                renderTab();
+            });
+            tabStrip.addView(chip);
+        }
+    }
+
+    private boolean onMenu(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_open) {
+            pickFile();
+            return true;
+        }
+        if (id == R.id.action_reanalyze) {
+            if (workFile != null) openPath(workFile);
+            return true;
+        }
+        if (id == R.id.action_disassembler) {
+            openInDisassembler();
+            return true;
+        }
+        if (id == R.id.action_copy_report) {
+            copyText(reportText);
+            return true;
+        }
+        if (id == R.id.action_goto_address) {
+            gotoAddressDialog();
+            return true;
+        }
+        if (id == R.id.action_hex_view) {
+            openHexAt(result != null ? elf.entry : 0);
+            return true;
+        }
+        if (id == R.id.action_export_report) {
+            exportReport();
+            return true;
+        }
+        return false;
+    }
+
+    // -------------------------------------------------------------- loading
+
+    private void pickFile() {
+        if (pickerLaunched) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            pickerLaunched = true;
+            startActivityForResult(intent, REQ_OPEN_FILE);
+        } catch (Exception e) {
+            pickerLaunched = false;
+            toast(getString(R.string.native_re_no_picker));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_OPEN_FILE) pickerLaunched = false;
+        if (resultCode != Activity.RESULT_OK || data == null) return;
+        if (requestCode == REQ_OPEN_FILE) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            setStatus(getString(R.string.native_re_copying_file), true, 0);
+            AppExecutors.io().execute(() -> {
+                File local = copyToCache(uri);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (local != null) {
+                        openPath(local);
+                    } else {
+                        setStatus(getString(R.string.native_re_could_not_read_file), false, 0);
+                    }
+                });
+            });
+        } else if (requestCode == REQ_SAVE_REPORT) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            String text = pendingReport != null ? pendingReport : reportText;
+            AppExecutors.io().execute(() -> writeReport(uri, text));
+        }
+    }
+
+    /** Copies a SAF import into the cache dir. Background-thread only; the
+     * copy is bounded so a huge/hostile provider cannot fill the cache. */
+    private File copyToCache(Uri uri) {
+        File out = null;
+        try {
+            File dir = new File(getCacheDir(), "re");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            String name = "imported_" + System.currentTimeMillis() + ".elf";
+            out = new File(dir, name);
+            long total = 0;
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 OutputStream os = new FileOutputStream(out)) {
+                if (in == null) return null;
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > MAX_IMPORT_BYTES) {
+                        deleteQuietly(out);
+                        return null;
+                    }
+                    os.write(buf, 0, n);
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            if (out != null) deleteQuietly(out);
+            return null;
+        }
+    }
+
+    private static void deleteQuietly(File file) {
+        try {
+            if (file != null && file.exists()) file.delete();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void postProgress(String stage, int percent) {
+        AppExecutors.mainHandler().post(() -> {
+            RetainedState.LoadCallback cb = retained == null ? null : retained.callback;
+            if (cb != null) cb.onProgress(stage, percent);
+        });
+    }
+
+    private void postFinished() {
+        AppExecutors.mainHandler().post(() -> {
+            RetainedState.LoadCallback cb = retained == null ? null : retained.callback;
+            if (cb != null) cb.onFinished();
+        });
+    }
+
+    private void openPath(File file) {
+        if (loading) {
+            toast(getString(R.string.native_re_analysis_running));
+            return;
+        }
+        workFile = file;
+        originalFile = file;
+        path = file.getAbsolutePath();
+        if (retained != null) {
+            retained.path = path;
+            retained.workFile = file;
+        }
+        updateFileLabel(file);
+        resetState();
+        setStatus(getString(R.string.native_re_reading_headers), true, 0);
+        cancelToken = new NativeAnalyzer.CancelToken();
+        final NativeAnalyzer.CancelToken token = cancelToken;
+        if (retained != null) {
+            retained.cancelToken = token;
+            retained.loading = true;
+            retained.loaded = false;
+            retained.error = null;
+        }
+        final RetainedState state = retained;
+        final Context appContext = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            ElfAnalysis a = null;
+            try {
+                a = new ElfAnalysis(file);
+                final ElfAnalysis loaded = a;
+                postProgress(appContext.getString(R.string.native_re_hashing_file), 0);
+                FileFacts fileFacts = null;
+                try {
+                    fileFacts = FileFacts.compute(file);
+                } catch (Exception ignored) {
+                    // hashes are informative; analysis continues without them
+                }
+                final FileFacts factsFound = fileFacts;
+                List<ElfParser.ElfString> found = new ArrayList<>();
+                try {
+                    found = loaded.parser().allStrings(4, 20000);
+                } catch (Exception ignored) {
+                    // string scan is best-effort; analysis continues
+                }
+                final List<ElfParser.ElfString> stringsFound = found;
+                NativeAnalyzer.Result res = NativeAnalyzer.analyze(loaded,
+                        this::postProgress, token);
+                if (token.isCancelled()) {
+                    closeQuietly(a);
+                    if (state != null) state.loading = false;
+                    postFinished();
+                    return;
+                }
+                // Report building (relocation/symbol/version parsing included)
+                // runs here on the worker, never on the UI thread.
+                String report = buildReportText(appContext, loaded, loaded.parser(), res,
+                        stringsFound, factsFound, file, file.getAbsolutePath());
+                if (state != null) {
+                    state.analysis = a;
+                    state.result = res;
+                    state.strings = stringsFound;
+                    state.facts = factsFound;
+                    state.reportText = report;
+                    state.loaded = true;
+                    state.loading = false;
+                    state.error = null;
+                    state.path = file.getAbsolutePath();
+                    state.workFile = file;
+                }
+                a = null;
+                postFinished();
+            } catch (Exception e) {
+                closeQuietly(a);
+                if (state != null) {
+                    state.loading = false;
+                    state.loaded = false;
+                    state.error = appContext.getString(R.string.native_re_not_elf,
+                            e.getMessage() == null ? "" : e.getMessage());
+                }
+                postFinished();
+            }
+        });
+    }
+
+    private void resetState() {
+        renderGeneration++;
+        if (retained != null && retained.analysis != null) {
+            closeQuietly(retained.analysis);
+            retained.analysis = null;
+            retained.result = null;
+            retained.strings = null;
+            retained.facts = null;
+            retained.reportText = "";
+            retained.loaded = false;
+        } else if (analysis != null) {
+            closeQuietly(analysis);
+        }
+        analysis = null;
+        elf = null;
+        result = null;
+        strings = null;
+        facts = null;
+        reportText = "";
+        loading = true;
+        if (adapter != null) adapter.setRows(new ArrayList<>());
+    }
+
+    // --------------------------------------------------------------- render
+
+    /**
+     * Builds the rows for the selected tab on the CPU pool (relocation and
+     * symbol parsing included) and applies them on the UI thread. Switching
+     * tabs or starting a new analysis bumps {@code renderGeneration}, which
+     * cancels applying any stale result.
+     */
+    private void renderTab() {
+        final int generation = ++renderGeneration;
+        final int tab = selectedTab;
+        if (!hasAnyData()) {
+            progress.setVisibility(View.GONE);
+            if (adapter != null) {
+                List<NativeReRowAdapter.Row> empty = new ArrayList<>();
+                if (!loading) {
+                    empty.add(row(getString(R.string.native_re_no_analysis_yet),
+                            getString(R.string.native_re_open_elf_hint), null, 0));
+                }
+                adapter.setRows(empty);
+            }
+            return;
+        }
+        progress.setVisibility(View.GONE);
+        setStatus(statusForTab(), false, 100);
+        AppExecutors.cpu().execute(() -> {
+            List<NativeReRowAdapter.Row> rows;
+            try {
+                switch (tab) {
+                    case 0: rows = buildOverviewRows(); break;
+                    case 1: rows = buildElfRows(); break;
+                    case 2: rows = buildFunctionsRows(); break;
+                    case 3: rows = buildSymbolsRows(); break;
+                    case 4: rows = buildImportsRows(); break;
+                    case 5: rows = buildExportsRows(); break;
+                    case 6: rows = buildStringsRows(); break;
+                    case 7: rows = buildXrefsRows(); break;
+                    default: rows = buildReportRows(); break;
+                }
+            } catch (Exception e) {
+                rows = new ArrayList<>();
+                rows.add(row(getString(R.string.native_re_tab_failed),
+                        e.getMessage(), null, 0));
+            }
+            final List<NativeReRowAdapter.Row> built = rows;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (generation != renderGeneration || !hasAnyData()) return;
+                adapter.setRows(built);
+                progress.setVisibility(View.GONE);
+                setStatus(statusForTab(), false, 100);
+            });
+        });
+    }
+
+    private boolean hasAnyData() {
+        return elf != null && result != null;
+    }
+
+    private String statusForTab() {
+        switch (selectedTab) {
+            case 2: return result.functions.size() + " functions";
+            case 3: return "dynamic + static symbols";
+            case 4: return "imported symbols";
+            case 5: return "exported symbols";
+            case 6: return (strings == null ? 0 : strings.size()) + " strings";
+            case 7: return result.xrefs.size() + " cross references";
+            default:
+                return result.instructionCount + " instructions analysed"
+                        + (result.truncated ? " · analysis capped" : "");
+        }
+    }
+
+    private List<NativeReRowAdapter.Row> buildOverviewRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        String arch = analysis.archName();
+        rows.add(row("Architecture", arch + " · " + analysis.abiName(), null, 0));
+        rows.add(row("Decoder", NativeDisassembler.engineName(), null, 0));
+        rows.add(row("Format", (elf.is64 ? "ELF64" : "ELF32") + " little-endian", null, 0));
+        rows.add(row("Entry point", analysis.entryHex(), null, 0));
+        rows.add(row("Build ID", safeBuildId(), null, 0));
+        rows.add(row("File size", humanSize(workFile != null ? workFile.length() : 0), null, 0));
+        rows.add(row("Functions", String.valueOf(result.functions.size()), null, 0));
+        rows.add(row("Instructions decoded", String.valueOf(result.instructionCount), null, 0));
+        rows.add(row("Cross references", String.valueOf(result.xrefs.size()), null, 0));
+        rows.add(row("Executable bytes", String.valueOf(result.executableBytes), null, 0));
+        rows.add(row("JNI entry points", String.valueOf(safeJniCount()), "JNI", 0xFF7C3AED));
+        rows.add(row("Analysis", result.truncated ? "capped for large file" : "complete", null, 0));
+        if (facts != null) {
+            rows.add(new NativeReRowAdapter.Row(facts.sha256, "SHA-256 · tap to copy", null, 0,
+                    true, null, facts.sha256));
+            rows.add(new NativeReRowAdapter.Row(facts.sha1, "SHA-1 · tap to copy", null, 0,
+                    true, null, facts.sha1));
+            rows.add(new NativeReRowAdapter.Row(facts.md5, "MD5 · tap to copy", null, 0,
+                    true, null, facts.md5));
+            rows.add(row("Entropy", facts.entropyText(), null, 0));
+        }
+        if (result.truncated) {
+            rows.add(row(getString(R.string.native_re_note),
+                    getString(R.string.native_re_capped_note), null, 0));
+        }
+        if (result.limitations != null) {
+            for (String note : result.limitations) {
+                rows.add(row(getString(R.string.native_re_limitation), note, null, 0));
+            }
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildElfRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        rows.add(sectionHeader("Header"));
+        rows.add(row("Machine", analysis.archName() + " (" + hex(elf.machine, 2) + ")", null, 0));
+        rows.add(new NativeReRowAdapter.Row("Entry", analysis.entryHex(),
+                "copy", 0xFF0284C7, true, null, analysis.entryHex()));
+        rows.add(row("Build ID", safeBuildId(), null, 0));
+
+        rows.add(sectionHeader("Sections"));
+        try {
+            for (ElfParser.Section s : elf.sections()) {
+                rows.add(row("[" + s.index + "] " + s.name,
+                        "type " + s.type + " · flags " + s.flagsToString()
+                                + " · addr " + hex(s.addr, 8) + " · size " + s.size,
+                        null, 0));
+                if (rows.size() >= MAX_SHOWN_ROWS) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("Sections unavailable", e.getMessage(), null, 0));
+        }
+
+        rows.add(sectionHeader("Segments"));
+        try {
+            for (ElfParser.ProgramHeader ph : elf.segments()) {
+                rows.add(row(ph.typeName(),
+                        "offset " + hex(ph.offset, 8) + " · vaddr " + hex(ph.vaddr, 8)
+                                + " · filesz " + ph.filesz + " · memsz " + ph.memsz,
+                        null, 0));
+            }
+        } catch (Exception e) {
+            rows.add(row("Segments unavailable", e.getMessage(), null, 0));
+        }
+
+        rows.add(sectionHeader("Dynamic"));
+        try {
+            for (Map.Entry<String, String> e : elf.dynamicInfo().entrySet()) {
+                rows.add(row(e.getKey(), e.getValue(), null, 0));
+            }
+        } catch (Exception e) {
+            rows.add(row("Dynamic info unavailable", e.getMessage(), null, 0));
+        }
+
+        rows.add(sectionHeader("Relocations"));
+        try {
+            List<ElfRelocation> relocs = analysis.relocations();
+            rows.add(row("Total", String.valueOf(relocs.size()), null, 0));
+            int shown = 0;
+            for (ElfRelocation r : relocs) {
+                rows.add(row(r.typeName,
+                        (r.symbolName.isEmpty() ? "(no symbol)" : r.symbolName)
+                                + " · offset " + hex(r.offset, 8)
+                                + (r.hasAddend ? " · addend " + r.addend : "")
+                                + (r.targetSection != null ? " · " + r.targetSection : ""),
+                        null, 0));
+                if (++shown >= 400) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("Relocations unavailable", e.getMessage(), null, 0));
+        }
+
+        rows.add(sectionHeader("Symbol versions"));
+        try {
+            for (ElfVersionInfo.Need n : analysis.versionNeeds()) {
+                rows.add(row(n.library, n.toString(), null, 0));
+            }
+            for (ElfVersionInfo.Definition d : analysis.versionDefinitions()) {
+                rows.add(row("Defined " + d.name, d.toString(), "VER", 0xFF0284C7));
+            }
+        } catch (Exception e) {
+            rows.add(row("Version data unavailable", e.getMessage(), null, 0));
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildFunctionsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return new ArrayList<>();
+        for (NativeAnalyzer.Function f : result.functions) {
+            rows.add(new NativeReRowAdapter.Row(
+                    hex(f.address, 8) + "  " + f.displayName,
+                    "size " + f.size + " · " + f.blocks.size() + " blocks · "
+                            + f.instructionCount + " insns"
+                            + (f.rawName != null && !f.rawName.equals(f.displayName)
+                            ? " · " + f.rawName : ""),
+                    f.jni ? "JNI" : (f.exported ? "EXP" : null),
+                    f.jni ? 0xFF7C3AED : 0xFF22C55E,
+                    true,
+                    () -> showFunctionDetail(f.address),
+                    null));
+            if (rows.size() >= MAX_SHOWN_ROWS) break;
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildSymbolsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return new ArrayList<>();
+        try {
+            Set<String> seen = new LinkedHashSet<>();
+            for (ElfParser.Symbol s : elf.symbols(".dynsym")) addSymbolRow(rows, s, seen, "DYN");
+            for (ElfParser.Symbol s : elf.symbols(".symtab")) {
+                addSymbolRow(rows, s, seen, "SYM");
+                if (rows.size() >= MAX_SHOWN_ROWS) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("Symbols unavailable", e.getMessage(), null, 0));
+        }
+        return rows;
+    }
+
+    private void addSymbolRow(List<NativeReRowAdapter.Row> rows, ElfParser.Symbol s,
+                              Set<String> seen, String source) {
+        if (rows.size() >= MAX_SHOWN_ROWS) return;
+        String name = s.name == null ? "" : s.name;
+        if (name.isEmpty()) return;
+        String key = source + ":" + name + ":" + s.value;
+        if (!seen.add(key)) return;
+        String display = CppDemangler.demangle(name);
+        rows.add(new NativeReRowAdapter.Row(display.isEmpty() ? "(unnamed)" : display,
+                "value " + hex(s.value, 8) + " · size " + s.size + " · "
+                        + (s.shndx == 0 ? "undefined" : "section " + s.shndx),
+                source, "SYM".equals(source) ? 0xFF6B7280 : 0xFF0284C7, true,
+                null, name));
+    }
+
+    private List<NativeReRowAdapter.Row> buildImportsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return new ArrayList<>();
+        try {
+            for (String lib : analysis.neededLibraries()) {
+                rows.add(row(lib, "DT_NEEDED", "LIB", 0xFFB45309));
+            }
+            Set<String> seen = new LinkedHashSet<>();
+            for (ElfParser.Symbol s : analysis.importedSymbols()) {
+                if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
+                rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
+                        s.typeName(), null, 0, true, null, s.name));
+                if (rows.size() >= MAX_SHOWN_ROWS) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("Imports unavailable", e.getMessage(), null, 0));
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildExportsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return new ArrayList<>();
+        try {
+            Set<String> seen = new LinkedHashSet<>();
+            for (ElfParser.Symbol s : analysis.exportedSymbols()) {
+                if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
+                boolean jni = ElfAnalysis.isJniSymbol(s.name);
+                rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
+                        hex(s.value, 8) + " · size " + s.size + " · " + s.typeName(),
+                        jni ? "JNI" : "EXP", jni ? 0xFF7C3AED : 0xFF22C55E, true,
+                        () -> showFunctionDetail(s.value), s.name));
+                if (rows.size() >= MAX_SHOWN_ROWS) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("Exports unavailable", e.getMessage(), null, 0));
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildStringsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (strings == null) return new ArrayList<>();
+        for (ElfParser.ElfString s : strings) {
+            String value = s.value == null ? "" : s.value.trim();
+            if (value.isEmpty()) continue;
+            rows.add(new NativeReRowAdapter.Row(value,
+                    hex(s.vaddr, 8) + " · offset " + hex(s.fileOffset, 8) + " · " + s.length + " chars",
+                    null, 0, true, null, value));
+            if (rows.size() >= MAX_SHOWN_ROWS) break;
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildXrefsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return new ArrayList<>();
+        for (NativeAnalyzer.Xref x : result.xrefs) {
+            String kind = x.kind == NativeAnalyzer.Xref.CALL ? "CALL"
+                    : x.kind == NativeAnalyzer.Xref.BRANCH ? "BRANCH" : "DATA";
+            NativeAnalyzer.Function target = result.byAddress.get(x.to);
+            String label = target != null ? target.displayName : null;
+            rows.add(new NativeReRowAdapter.Row(
+                    hex(x.from, 8) + " → " + hex(x.to, 8),
+                    (label != null ? label + " · " : "") + kind,
+                    kind, x.kind == NativeAnalyzer.Xref.CALL ? 0xFF0284C7 : 0xFF6B7280, true,
+                    null, hex(x.from, 8) + " " + kind + " " + hex(x.to, 8)));
+            if (rows.size() >= MAX_SHOWN_ROWS) break;
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildReportRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (reportText.isEmpty()) {
+            rows.add(row(getString(R.string.native_re_no_analysis_yet),
+                    getString(R.string.native_re_open_elf_hint), null, 0));
+        } else {
+            for (String line : reportText.split("\n")) {
+                rows.add(new NativeReRowAdapter.Row(line, null, null, 0, true, null, line));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Builds the text report from explicit snapshots. Runs on a worker
+     * thread (symbol/relocation/version parsing included); never call it
+     * from the UI thread.
+     */
+    private static String buildReportText(Context ctx, ElfAnalysis a, ElfParser e,
+                                          NativeAnalyzer.Result r,
+                                          List<ElfParser.ElfString> strs, FileFacts fcts,
+                                          File wf, String pth) {
+        StringBuilder sb = new StringBuilder(1024);
+        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        sb.append("Native Reverse Engineering report\n");
+        sb.append("Generated: ").append(fmt.format(new Date())).append('\n');
+        sb.append("File: ").append(pth).append('\n');
+        sb.append("Size: ").append(humanSize(wf != null ? wf.length() : 0)).append('\n');
+        sb.append('\n');
+        sb.append("Architecture: ").append(a.archName())
+                .append(" (").append(a.abiName()).append(")\n");
+        sb.append("Decoder: ").append(NativeDisassembler.engineName()).append('\n');
+        sb.append("Format: ").append(e.is64 ? "ELF64" : "ELF32").append(" little-endian\n");
+        sb.append("Entry point: ").append(a.entryHex()).append('\n');
+        sb.append("Build ID: ").append(safeBuildId(a)).append('\n');
+        if (fcts != null) {
+            sb.append("SHA-256: ").append(fcts.sha256).append('\n');
+            sb.append("SHA-1: ").append(fcts.sha1).append('\n');
+            sb.append("MD5: ").append(fcts.md5).append('\n');
+            sb.append("Entropy: ").append(fcts.entropyText()).append('\n');
+        }
+        sb.append('\n');
+        sb.append("Sections: ").append(safeSectionCount(e)).append('\n');
+        sb.append("Segments: ").append(safeSegmentCount(e)).append('\n');
+        sb.append("Functions: ").append(r.functions.size()).append('\n');
+        sb.append("Instructions: ").append(r.instructionCount).append('\n');
+        sb.append("Cross references: ").append(r.xrefs.size()).append('\n');
+        sb.append("Executable bytes analysed: ").append(r.executableBytes)
+                .append(r.truncated ? " (capped)" : "").append('\n');
+        sb.append("JNI entry points: ").append(safeJniCount(a)).append('\n');
+        sb.append("Strings: ").append(strs == null ? 0 : strs.size()).append('\n');
+        sb.append('\n');
+        sb.append(ctx.getString(R.string.native_re_coverage)).append(":\n");
+        if (r.truncated) {
+            sb.append("  Analysis capped: some executable data was omitted; "
+                    + "results cover the analysed prefix only.\n");
+        } else {
+            sb.append("  Complete within the configured caps.\n");
+        }
+        if (r.limitations != null && !r.limitations.isEmpty()) {
+            sb.append(ctx.getString(R.string.native_re_limitations)).append(":\n");
+            for (String note : r.limitations) {
+                sb.append("  - ").append(note).append('\n');
+            }
+        }
+        sb.append('\n');
+        sb.append("Dependencies:\n");
+        try {
+            List<String> libs = a.neededLibraries();
+            if (libs.isEmpty()) sb.append("  (none)\n");
+            for (String lib : libs) sb.append("  ").append(lib).append('\n');
+        } catch (Exception ex) {
+            sb.append("  (unavailable)\n");
+        }
+        sb.append('\n');
+        sb.append("JNI symbols:\n");
+        try {
+            List<ElfAnalysis.JniSymbol> jni = a.jniSymbols();
+            if (jni.isEmpty()) sb.append("  (none)\n");
+            for (ElfAnalysis.JniSymbol s : jni) {
+                sb.append("  ").append(hex(s.address, 8)).append("  ").append(s.readable).append('\n');
+            }
+        } catch (Exception ex) {
+            sb.append("  (unavailable)\n");
+        }
+        sb.append('\n');
+        sb.append("Largest functions:\n");
+        List<NativeAnalyzer.Function> ranked = new ArrayList<>(r.functions);
+        ranked.sort((x, y) -> Long.compare(y.size, x.size));
+        int shown = 0;
+        for (NativeAnalyzer.Function f : ranked) {
+            if (f.rawName != null && f.rawName.startsWith("sub_") && shown > 10) break;
+            sb.append("  ").append(hex(f.address, 8)).append("  ")
+                    .append(f.size).append(" bytes  ").append(f.displayName).append('\n');
+            if (++shown >= 20) break;
+        }
+        sb.append("\nStatic analysis only. The file was not loaded or executed.\n");
+        return sb.toString();
+    }
+
+    // ------------------------------------------------------------- actions
+
+    private void showFunctionDetail(long address) {
+        if (!hasAnyData() || workFile == null) {
+            toast(getString(R.string.native_re_open_elf_first));
+            return;
+        }
+        NativeAnalyzer.Function found = result.byAddress.get(address);
+        if (found == null) {
+            for (NativeAnalyzer.Function candidate : result.functions) {
+                long end = candidate.address + Math.max(candidate.size, 1);
+                if (address >= candidate.address && address < end) {
+                    found = candidate;
+                    break;
+                }
+            }
+        }
+        if (found == null) {
+            toast(getString(R.string.native_re_address_not_in_function,
+                    "0x" + Long.toHexString(address)));
+            return;
+        }
+        final NativeAnalyzer.Function function = found;
+        boolean armMachine = elf.machine == 0xB7 || elf.machine == 0x28;
+        Runnable disassembler = armMachine ? () -> openFunction(function.address) : null;
+        Runnable hex = () -> openHexAt(function.address);
+        FunctionDetailDialog.show(this, function, result, disassembler, hex);
+    }
+
+    private void gotoAddressDialog() {
+        if (!hasAnyData()) {
+            toast(getString(R.string.native_re_open_elf_first));
+            return;
+        }
+        TextInputLayout field = MpFields.outlinedText(this,
+                getString(R.string.native_re_goto_address),
+                getString(R.string.native_re_address_hint), false);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.native_re_goto_address)
+                .setView(field)
+                .setPositiveButton(R.string.native_re_go, (dialog, which) -> {
+                    String text = field.getEditText() == null
+                            ? "" : field.getEditText().getText().toString().trim();
+                    if (text.startsWith("0x") || text.startsWith("0X")) text = text.substring(2);
+                    if (text.isEmpty()) return;
+                    try {
+                        showFunctionDetail(Long.parseLong(text, 16));
+                    } catch (NumberFormatException e) {
+                        toast(getString(R.string.native_re_not_hex_address));
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void openHexAt(long vaddr) {
+        if (workFile == null || elf == null) {
+            toast(getString(R.string.native_re_open_elf_first));
+            return;
+        }
+        long offset = -1;
+        try {
+            for (ElfParser.Section s : elf.sections()) {
+                if (vaddr >= s.addr && vaddr < s.addr + s.size && s.size > 0) {
+                    offset = s.offset + (vaddr - s.addr);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+            // header-less section table: open at the start
+        }
+        Intent intent = new Intent(this, HexEditorActivity.class)
+                .putExtra("path", workFile.getAbsolutePath())
+                .putExtra("rootOriginalPath", workFile.getAbsolutePath())
+                .putExtra("offset", offset);
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            toast(getString(R.string.native_re_hex_unavailable,
+                    e.getMessage() == null ? "" : e.getMessage()));
+        }
+    }
+
+    private void openFunction(long address) {
+        if (workFile == null) return;
+        Intent intent = new Intent(this, Arm64DisassemblerActivity.class)
+                .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
+                .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH,
+                        (originalFile != null ? originalFile : workFile).getAbsolutePath())
+                .putExtra("re_function_address", address);
+        startActivity(intent);
+    }
+
+    private void openInDisassembler() {
+        if (workFile == null) {
+            toast(getString(R.string.native_re_open_elf_first));
+            return;
+        }
+        openFunction(-1);
+    }
+
+    private void exportReport() {
+        if (reportText.isEmpty()) {
+            toast(getString(R.string.native_re_build_report_first));
+            return;
+        }
+        pendingReport = reportText;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, "native-re-report.txt");
+        try {
+            startActivityForResult(intent, REQ_SAVE_REPORT);
+        } catch (Exception e) {
+            toast(getString(R.string.native_re_no_document_provider));
+        }
+    }
+
+    /** Runs on the IO pool; toasts are posted back to the UI thread. */
+    private void writeReport(Uri uri, String text) {
+        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+            if (os == null) {
+                postToast(getString(R.string.native_re_could_not_open_destination));
+                return;
+            }
+            os.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            postToast(getString(R.string.native_re_report_saved));
+        } catch (Exception e) {
+            postToast(getString(R.string.native_re_could_not_save_report));
+        }
+    }
+
+    private void postToast(String message) {
+        AppExecutors.runOnUiIfAlive(this, () -> toast(message));
+    }
+
+    private void copyText(String text) {
+        if (TextUtils.isEmpty(text)) {
+            toast(getString(R.string.native_re_nothing_to_copy));
+            return;
+        }
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.native_re_title), text));
+            toast(getString(R.string.copied));
+        }
+    }
+
+    // -------------------------------------------------------- menu building
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_native_re, menu);
+        MenuItem searchItem = menu.findItem(R.id.action_search);
+        if (searchItem != null) {
+            SearchView sv = (SearchView) searchItem.getActionView();
+            searchView = sv;
+            if (sv != null) {
+                sv.setQueryHint(getString(R.string.native_re_search_hint));
+                sv.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+                    @Override
+                    public boolean onQueryTextSubmit(String query) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean onQueryTextChange(String newText) {
+                        searchQuery = newText == null ? "" : newText;
+                        if (adapter != null) adapter.filter(searchQuery);
+                        return false;
+                    }
+                });
+                if (!TextUtils.isEmpty(searchQuery)) {
+                    sv.setQuery(searchQuery, false);
+                    searchItem.expandActionView();
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (onMenu(item)) return true;
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (retained != null && retained.callback == loadCallback) {
+            retained.callback = null;
+        }
+        if (!isChangingConfigurations()) {
+            if (cancelToken != null) cancelToken.cancel();
+            if (retained != null && retained.cancelToken != null) {
+                retained.cancelToken.cancel();
+            }
+            if (analysis != null) {
+                closeQuietly(analysis);
+                analysis = null;
+            }
+            // The retained ViewModel closes the parser again in onCleared();
+            // closing a RandomAccessFile twice is harmless.
+        }
+        super.onDestroy();
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private void setStatus(String text, boolean busy, int percent) {
+        status.setText(text);
+        progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+        if (busy) progress.setProgress(Math.max(0, Math.min(100, percent)));
+    }
+
+    private NativeReRowAdapter.Row row(String title, String subtitle, String tag, int tagColor) {
+        return new NativeReRowAdapter.Row(title, subtitle, tag, tagColor, false, null, null);
+    }
+
+    private NativeReRowAdapter.Row sectionHeader(String title) {
+        return new NativeReRowAdapter.Row(title, null, null, 0, false, null, null);
+    }
+
+    private String safeBuildId() {
+        return safeBuildId(analysis);
+    }
+
+    private static String safeBuildId(ElfAnalysis a) {
+        if (a == null) return "—";
+        try {
+            String id = a.buildId();
+            return id == null || id.isEmpty() ? "—" : id;
+        } catch (Exception e) {
+            return "—";
+        }
+    }
+
+    private int safeJniCount() {
+        return safeJniCount(analysis);
+    }
+
+    private static int safeJniCount(ElfAnalysis a) {
+        if (a == null) return 0;
+        try {
+            return a.jniSymbols().size();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private int safeSectionCount() {
+        return safeSectionCount(elf);
+    }
+
+    private static int safeSectionCount(ElfParser e) {
+        if (e == null) return 0;
+        try {
+            return e.sections().length;
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private int safeSegmentCount() {
+        return safeSegmentCount(elf);
+    }
+
+    private static int safeSegmentCount(ElfParser e) {
+        if (e == null) return 0;
+        try {
+            return e.segments().length;
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private static void closeQuietly(ElfAnalysis a) {
+        if (a == null) return;
+        try {
+            a.close();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String hex(long value, int width) {
+        return String.format(Locale.US, "0x%0" + width + "x", value);
+    }
+
+    private static String humanSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

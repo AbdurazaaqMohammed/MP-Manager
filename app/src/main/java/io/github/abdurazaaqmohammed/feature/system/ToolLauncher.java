@@ -92,6 +92,7 @@ public final class ToolLauncher {
             // No standalone DB browser activity exists: open the file browser at
             // /data/data, where tapping a database opens the editor automatically.
             case "sqlite_editor" -> MainActivity.class;
+            case "native_re" -> io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity.class;
             default -> null;
         };
         if (destination == null) return null;

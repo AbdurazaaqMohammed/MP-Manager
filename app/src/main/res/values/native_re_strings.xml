@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_title">Native Reverse Engineering</string>
+    <string name="native_re_subtitle">Inspect ELF libraries, symbols, relocations and cross references</string>
+    <string name="native_re_open">Native library inspector</string>
+    <string name="native_re_open_file">Open ELF file</string>
+    <string name="native_re_reanalyze">Re-run analysis</string>
+    <string name="native_re_open_disassembler">Open in disassembler</string>
+    <string name="native_re_copy_report">Copy report</string>
+    <string name="native_re_export_report">Export report</string>
+    <string name="native_re_goto_address">Go to address</string>
+    <string name="native_re_hex_view">Hex view</string>
+    <string name="native_re_address_hint">Address (hex, e.g. 1a2b0)</string>
+
+    <string-array name="native_re_tabs">
+        <item>Overview</item>
+        <item>ELF</item>
+        <item>Functions</item>
+        <item>Symbols</item>
+        <item>Imports</item>
+        <item>Exports</item>
+        <item>Strings</item>
+        <item>Xrefs</item>
+        <item>Report</item>
+    </string-array>
+
+    <string name="native_re_search_hint">Search</string>
+    <string name="native_re_no_file_selected">No file selected</string>
+    <string name="native_re_reading_headers">Reading headers…</string>
+    <string name="native_re_hashing_file">Hashing file…</string>
+    <string name="native_re_copying_file">Copying file…</string>
+    <string name="native_re_file_not_found">File no longer exists</string>
+    <string name="native_re_analysis_failed">Analysis failed</string>
+    <string name="native_re_not_elf">Not an analysable ELF: %1$s</string>
+    <string name="native_re_summary">%1$d functions · %2$d instructions · %3$d xrefs</string>
+    <string name="native_re_analysis_capped_suffix"> · analysis capped</string>
+    <string name="native_re_arm_mode_suffix"> · ARM/Thumb mode uncertain (see Overview)</string>
+    <string name="native_re_no_analysis_yet">No analysis yet</string>
+    <string name="native_re_open_elf_hint">Open an ELF file to build a report.</string>
+    <string name="native_re_open_elf_first">Open an ELF file first</string>
+    <string name="native_re_tab_failed">Could not prepare this tab</string>
+    <string name="native_re_note">Note</string>
+    <string name="native_re_capped_note">Executable data or instruction count exceeded the cap; results cover the analysed prefix.</string>
+    <string name="native_re_limitation">Limitation</string>
+    <string name="native_re_coverage">Coverage</string>
+    <string name="native_re_limitations">Limitations</string>
+    <string name="native_re_go">Go</string>
+    <string name="native_re_not_hex_address">Not a hexadecimal address</string>
+    <string name="native_re_address_not_in_function">Address %1$s is not inside a known function</string>
+    <string name="native_re_hex_unavailable">Hex editor unavailable: %1$s</string>
+    <string name="native_re_build_report_first">Build the report first</string>
+    <string name="native_re_no_document_provider">No document provider available</string>
+    <string name="native_re_could_not_open_destination">Could not open the destination</string>
+    <string name="native_re_report_saved">Report saved</string>
+    <string name="native_re_could_not_save_report">Could not save the report</string>
+    <string name="native_re_nothing_to_copy">Nothing to copy yet</string>
+    <string name="native_re_no_picker">No document picker available</string>
+    <string name="native_re_could_not_read_file">Could not read the selected file</string>
+    <string name="native_re_analysis_running">Analysis already running</string>
+    <string name="native_re_disassembly">Disassembly</string>
+    <string name="native_re_pseudocode">Pseudocode</string>
+    <string name="native_re_pseudocode_note">Pseudocode is reconstructed from disassembly, not decompiler output.</string>
+    <string name="native_re_hex">Hex</string>
+    <string name="native_re_disassembler">Disassembler</string>
+    <string name="native_re_copy">Copy</string>
+    <string name="native_re_close">Close</string>
+    <string name="native_re_function_meta">0x%1$x · %2$d bytes · %3$d blocks · %4$d instructions%5$s</string>
+    <string name="native_re_jni_suffix"> · JNI</string>
+</resources>
