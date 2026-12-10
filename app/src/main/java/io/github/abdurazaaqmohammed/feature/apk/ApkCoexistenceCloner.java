@@ -67,6 +67,10 @@ public final class ApkCoexistenceCloner {
         if (oldPkg == null || oldPkg.isEmpty()) {
             throw new IllegalStateException("Original manifest has no package name");
         }
+        if (oldPkg.equals(trimmedPkg)) {
+            throw new IllegalArgumentException(
+                    "New package name must differ from the original package: " + trimmedPkg);
+        }
 
         int updatedAuthorities = 0;
         int updatedPermissions = 0;
@@ -84,7 +88,7 @@ public final class ApkCoexistenceCloner {
                     ResXmlAttribute nameAttr = child.searchAttributeByResourceId(AndroidManifestBlock.ID_name);
                     if (nameAttr != null) {
                         String val = nameAttr.getValueAsString();
-                        if (val != null && val.startsWith(oldPkg + ".")) {
+                        if (val != null && (val.equals(oldPkg) || val.startsWith(oldPkg + "."))) {
                             nameAttr.setValueAsString(trimmedPkg + val.substring(oldPkg.length()));
                             updatedPermissions++;
                         }
@@ -114,7 +118,7 @@ public final class ApkCoexistenceCloner {
                     ResXmlAttribute permAttr = comp.searchAttributeByName("permission");
                     if (permAttr != null) {
                         String val = permAttr.getValueAsString();
-                        if (val != null && val.startsWith(oldPkg + ".")) {
+                        if (val != null && (val.equals(oldPkg) || val.startsWith(oldPkg + "."))) {
                             permAttr.setValueAsString(trimmedPkg + val.substring(oldPkg.length()));
                             updatedPermissions++;
                         }

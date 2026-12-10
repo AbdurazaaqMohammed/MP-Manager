@@ -10,6 +10,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class ApkCoexistenceClonerTest {
 
@@ -126,5 +127,67 @@ public class ApkCoexistenceClonerTest {
                 perm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
         assertEquals("com.orig.app.MainActivity",
                 alias.searchAttributeByResourceId(0x01010202).getValueAsString());
+    }
+
+    @Test
+    public void rejectsNewPackageEqualToOriginal() {
+        AndroidManifestBlock manifest = new AndroidManifestBlock();
+        manifest.setPackageName("com.orig.app");
+
+        ResXmlElement root = manifest.getManifestElement();
+        ResXmlElement perm = root.newElement("permission");
+        perm.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString("com.orig.app.permission.INTERNAL");
+
+        ApkModule module = new ApkModule();
+        module.setManifest(manifest);
+
+        try {
+            ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.orig.app");
+            fail("expected IllegalArgumentException for new package equal to original");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("com.orig.app"));
+        }
+        // Rejected before any rewrite, so the manifest is untouched.
+        assertEquals("com.orig.app", manifest.getPackageName());
+        assertEquals("com.orig.app.permission.INTERNAL",
+                perm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
+    }
+
+    @Test
+    public void rewritesBareOriginalPackagePermissionName() {
+        AndroidManifestBlock manifest = new AndroidManifestBlock();
+        manifest.setPackageName("com.orig.app");
+
+        ResXmlElement root = manifest.getManifestElement();
+        ResXmlElement perm = root.newElement("permission");
+        perm.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString("com.orig.app");
+
+        ResXmlElement usesPerm = root.newElement("uses-permission");
+        usesPerm.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString("com.orig.app");
+
+        ResXmlElement app = manifest.getOrCreateApplicationElement();
+        ResXmlElement activity = app.newElement("activity");
+        activity.getOrCreateAndroidAttribute("name", AndroidManifestBlock.ID_name)
+                .setValueAsString(".MainActivity");
+        activity.getOrCreateAndroidAttribute("permission", 0x01010006)
+                .setValueAsString("com.orig.app");
+
+        ApkModule module = new ApkModule();
+        module.setManifest(manifest);
+
+        ApkCoexistenceCloner.CloneReport report =
+                ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.orig.app.clone");
+
+        assertTrue(report.validStructure);
+        assertEquals(3, report.updatedPermissions);
+        assertEquals("com.orig.app.clone",
+                perm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
+        assertEquals("com.orig.app.clone",
+                usesPerm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
+        assertEquals("com.orig.app.clone",
+                activity.searchAttributeByName("permission").getValueAsString());
     }
 }

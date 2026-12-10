@@ -1047,11 +1047,15 @@ public class ApkInfoDialogs {
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-            dialogUtil.getDialogBuilder().setView(ll)
+            AlertDialog cloneDialog = dialogUtil.getDialogBuilder().setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                    .setPositiveButton(context.rss.getString(R.string.clone), (dialog6, which2) -> {
+                    .setPositiveButton(context.rss.getString(R.string.clone), null)
+                    .create();
+            cloneDialog.setOnShowListener(ignored -> cloneDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
                         String pkgNameInput = pkgNameView.getText().toString().trim();
-                        if (!ApkCoexistenceCloner.isValidPackageName(pkgNameInput)) {
+                        if (!ApkCoexistenceCloner.isValidPackageName(pkgNameInput)
+                                || pkgNameInput.equals(pkgNameFromApk)) {
                             Extensions.showMessage(context, R.string.invalid_pkg_name);
                             return;
                         }
@@ -1086,7 +1090,10 @@ public class ApkInfoDialogs {
                             wrapper[0] = sw;
                             doClone.run();
                         }); else doClone.run();
-                    }).show();
+                        cloneDialog.dismiss();
+                    }));
+            cloneDialog.show();
+            dialogUtil.keepButtonsHorizontal(cloneDialog);
         } else if (ApkMoreMenuOrder.ADD_TOAST.equals(actionId)) {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
