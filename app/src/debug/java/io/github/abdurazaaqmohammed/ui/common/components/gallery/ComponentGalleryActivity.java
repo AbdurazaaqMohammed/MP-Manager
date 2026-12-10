@@ -35,6 +35,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView;
 
 /**
  * Debug-only review page for the shared control layer.
@@ -97,6 +98,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         addTextSection();
         addSelectionSection();
         addCheckSection();
+        addMarqueeSection();
         addFeedbackSection();
         addActions();
 
@@ -214,6 +216,34 @@ public class ComponentGalleryActivity extends BaseActivity {
         disabledSwitch.setTag("gallery_disabled_switch");
         disabledSwitch.setEnabled(false);
         scaffold.addRow("Disabled switch", "Unavailable on state", disabledSwitch);
+    }
+
+    /** Marquee samples (§8.58): active/inactive, RTL text, programmatic app font. */
+    private void addMarqueeSection() {
+        scaffold.addSection("Marquee text");
+
+        MarqueeTextView longMarquee = new MarqueeTextView(this);
+        longMarquee.setText("A deliberately long marquee label that keeps scrolling until the whole text has been shown");
+        longMarquee.setTextSize(14);
+        AppFont.applyTo(longMarquee);
+        longMarquee.setTag("gallery_marquee_long");
+        scaffold.addRow("Marquee (active)", "Long label scrolls; full text preserved", longMarquee);
+        longMarquee.setMarqueeActive(true);
+
+        MarqueeTextView rtlMarquee = new MarqueeTextView(this);
+        rtlMarquee.setText("هذا نص عربي طويل جدًا للتمرير الأفقي لمراجعة اتجاه النص");
+        rtlMarquee.setTextSize(14);
+        AppFont.applyTo(rtlMarquee);
+        rtlMarquee.setTag("gallery_marquee_rtl");
+        scaffold.addRow("Marquee (RTL text)", "Right-to-left first-strong text", rtlMarquee);
+        rtlMarquee.setMarqueeActive(true);
+
+        MarqueeTextView inactive = new MarqueeTextView(this);
+        inactive.setText("A deliberately long marquee label that stays still when marquee is inactive");
+        inactive.setTextSize(14);
+        AppFont.applyTo(inactive);
+        inactive.setTag("gallery_marquee_inactive");
+        scaffold.addRow("Marquee (inactive)", "Static ellipsized label", inactive);
     }
 
     private void addFeedbackSection() {

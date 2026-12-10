@@ -5,11 +5,13 @@ import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.method.TransformationMethod;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -40,6 +42,8 @@ public class MarqueeTextView extends AppCompatTextView {
     private boolean waitingStart;
     private float scrollOffsetPx;
     private long lastFrameTimeMs;
+    // Reduced-motion / touch-exploration gate (§8.58): refreshed on attach.
+    private boolean motionSuppressed;
 
     @Nullable
     private CharSequence cachedMeasuredText;
@@ -71,7 +75,25 @@ public class MarqueeTextView extends AppCompatTextView {
         float density = context.getResources().getDisplayMetrics().density;
         this.speedPxPerMs = SPEED_DP_PER_SEC * density / 1000f;
         this.minGapPx = MIN_GAP_DP * density;
+        this.motionSuppressed = computeMotionSuppressed(context);
         configureForMarquee();
+    }
+
+    /**
+     * True when scrolling must stay off: the system animator-duration scale is
+     * 0 (animations disabled / reduced motion) or touch exploration (screen
+     * reader) is active, so auto-scrolling text never fights the user.
+     */
+    public static boolean computeMotionSuppressed(Context context) {
+        try {
+            float scale = Settings.Global.getFloat(context.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            if (scale == 0f) return true;
+        } catch (Exception ignored) {
+        }
+        AccessibilityManager manager = (AccessibilityManager)
+                context.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return manager != null && manager.isTouchExplorationEnabled();
     }
 
     public void configureForMarquee() {
@@ -94,6 +116,7 @@ public class MarqueeTextView extends AppCompatTextView {
         }
         this.marqueeActive = active;
         if (active) {
+            motionSuppressed = computeMotionSuppressed(getContext());
             resetScroll();
             scheduleStartIfNeeded();
             invalidate();
@@ -112,6 +135,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     private boolean canScrollNow() {
         return marqueeActive
+                && !motionSuppressed
                 && isAttachedToWindow()
                 && getWindowVisibility() == VISIBLE
                 && getVisibility() == VISIBLE
@@ -175,6 +199,7 @@ public class MarqueeTextView extends AppCompatTextView {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        motionSuppressed = computeMotionSuppressed(getContext());
         if (marqueeActive && getWindowVisibility() == VISIBLE && getVisibility() == VISIBLE) {
             scheduleStartIfNeeded();
         }
@@ -278,7 +303,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!marqueeActive || !needsScroll()) {
+        if (!marqueeActive || motionSuppressed || !needsScroll()) {
             super.onDraw(canvas);
             return;
         }

@@ -40,6 +40,12 @@ public final class MarqueeTextHelper {
             mtv.setMarqueeActive(active);
             return;
         }
+        // Native fallback flips ellipsize to MARQUEE and selects the view;
+        // under reduced motion / touch exploration that fights the user, so
+        // stay on the static END ellipsis (full text remains in getText()).
+        if (active && MarqueeTextView.computeMotionSuppressed(tv.getContext())) {
+            active = false;
+        }
         if (active) {
             if (tv.getEllipsize() != TextUtils.TruncateAt.MARQUEE) {
                 tv.setEllipsize(TextUtils.TruncateAt.MARQUEE);
