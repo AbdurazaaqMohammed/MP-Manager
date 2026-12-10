@@ -55,6 +55,7 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -701,22 +702,24 @@ public class H2ViewerActivity extends BaseActivity {
 
     private void showSqlDialog() {
         if (editor == null || busy) return;
-        TextInputEditText input = new TextInputEditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextInputLayout layout = MpFields.outlinedText(dialogContext, null,
+                "SELECT * FROM \"PUBLIC\".\"TABLE\"", true);
+        TextInputEditText input = (TextInputEditText) layout.getEditText();
         input.setMinLines(4);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setTypeface(Typeface.MONOSPACE);
-        input.setHint("SELECT * FROM \"PUBLIC\".\"TABLE\"");
         int pad = dp(20);
-        FrameLayout wrapper = new FrameLayout(this);
+        FrameLayout wrapper = new FrameLayout(dialogContext);
         wrapper.setPadding(pad, dp(8), pad, 0);
-        wrapper.addView(input);
-        new MaterialAlertDialogBuilder(this)
+        wrapper.addView(layout);
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.sqlite_sql)
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.database_run, (d, w) ->
-                        runSql(text(input)))
-                .show();
+                        runSql(text(input))));
     }
 
     private void runSql(String sql) {
@@ -750,34 +753,38 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void showSqlResult(SqlResult result) {
-        LinearLayout body = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-        TextView summary = new TextView(this);
+        TextView summary = new TextView(dialogContext);
         summary.setText(result.message);
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summary.setAlpha(0.75f);
+        AppFont.applyTo(summary);
         body.addView(summary);
         if (result.hasRows()) {
-            HorizontalScrollView horizontal = new HorizontalScrollView(this);
-            LinearLayout vertical = new LinearLayout(this);
+            HorizontalScrollView horizontal = new HorizontalScrollView(dialogContext);
+            LinearLayout vertical = new LinearLayout(dialogContext);
             vertical.setOrientation(LinearLayout.VERTICAL);
-            TableLayout grid = new TableLayout(this);
-            TableRow header = new TableRow(this);
+            TableLayout grid = new TableLayout(dialogContext);
+            TableRow header = new TableRow(dialogContext);
             for (String column : result.columns) {
-                TextView cell = new TextView(this);
+                TextView cell = new TextView(dialogContext);
                 cell.setText(column);
                 cell.setTypeface(Typeface.DEFAULT_BOLD);
+                AppFont.applyTo(cell);
                 cell.setPadding(dp(10), dp(8), dp(10), dp(8));
                 cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 header.addView(cell);
             }
             grid.addView(header);
             for (String[] row : result.rows) {
-                TableRow tableRow = new TableRow(this);
+                TableRow tableRow = new TableRow(dialogContext);
                 for (String value : row) {
-                    TextView cell = new TextView(this);
+                    TextView cell = new TextView(dialogContext);
                     cell.setText(value == null ? "NULL" : value);
                     cell.setTypeface(Typeface.MONOSPACE);
                     cell.setMaxLines(4);
@@ -789,15 +796,14 @@ public class H2ViewerActivity extends BaseActivity {
             }
             horizontal.addView(grid);
             vertical.addView(horizontal);
-            ScrollView scroll = new ScrollView(this);
+            ScrollView scroll = new ScrollView(dialogContext);
             scroll.addView(vertical);
             body.addView(scroll, new LinearLayout.LayoutParams(match(), dp(280)));
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.database_query_result)
                 .setView(body)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private void reloadTables() {
@@ -973,11 +979,10 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_h2_title)
                 .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private Object typed(Column column, String value) {
