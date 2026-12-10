@@ -3528,7 +3528,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="nine_patch_title">Nine-patch regions</string>
     <string name="nine_patch_edit_regions">Edit stretch regions</string>
     <string name="nine_patch_edit_image">Crop / adjust image</string>
-    <string name="nine_patch_hint">Tap the image to add a stretch line; tap near a line to remove it.</string>
+    <string name="nine_patch_hint">Tap the image to add a stretch line; tap near a line to remove it. With the image focused, arrow keys move the line, Enter toggles it, and Delete removes the nearest line.</string>
+    <string name="nine_patch_canvas_description">Nine-patch canvas, %1$s axis. X divs: %2$d, Y divs: %3$d. Arrow keys move the editing line, Enter adds or removes a line, Delete removes the nearest line.</string>
     <string name="nine_patch_axis_x">X stretch</string>
     <string name="nine_patch_axis_y">Y stretch</string>
     <string name="nine_patch_summary">X divs: %1$d · Y divs: %2$d</string>

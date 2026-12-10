@@ -7,16 +7,17 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -29,6 +30,10 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
@@ -65,20 +70,19 @@ public final class NinePatchEditorDialog {
                 chunk = NinePatchPng.chunkOf(original);
                 if (chunk == null) {
                     AppExecutors.runOnUiIfAlive(activity, () ->
-                            new MaterialAlertDialogBuilder(activity)
+                            DialogUtil.showHorizontal(BaseDialog.builder(activity)
                                     .setTitle(R.string.nine_patch_title)
                                     .setMessage(R.string.nine_patch_no_chunk)
-                                    .setPositiveButton(android.R.string.ok, null)
-                                    .show());
+                                    .setPositiveButton(android.R.string.ok, null)));
                     return;
                 }
                 bitmap = BitmapFactory.decodeByteArray(original, 0, original.length);
                 if (bitmap == null) throw new IOException("Image could not be decoded");
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(activity, () ->
-                        Toast.makeText(activity, activity.getString(R.string.nine_patch_open_failed,
+                        MpFeedback.show(activity, activity.getString(R.string.nine_patch_open_failed,
                                 e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
-                                Toast.LENGTH_LONG).show());
+                                null));
                 return;
             }
             AppExecutors.runOnUiIfAlive(activity, () ->
@@ -100,19 +104,19 @@ public final class NinePatchEditorDialog {
         TextView hint = new TextView(context);
         hint.setText(R.string.nine_patch_hint);
         hint.setTextSize(13);
-        hint.setAlpha(0.7f);
+        hint.setTextColor(MaterialColors.getColor(hint,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(hint);
         body.addView(hint);
 
         MaterialButtonToggleGroup axisGroup = new MaterialButtonToggleGroup(context);
         axisGroup.setSingleSelection(true);
         axisGroup.setSelectionRequired(true);
-        MaterialButton axisX = new MaterialButton(context, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        axisX.setText(R.string.nine_patch_axis_x);
+        MaterialButton axisX = UiButtons.create(context, R.string.nine_patch_axis_x,
+                UiButtons.Variant.OUTLINED);
         axisX.setId(View.generateViewId());
-        MaterialButton axisY = new MaterialButton(context, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        axisY.setText(R.string.nine_patch_axis_y);
+        MaterialButton axisY = UiButtons.create(context, R.string.nine_patch_axis_y,
+                UiButtons.Variant.OUTLINED);
         axisY.setId(View.generateViewId());
         axisGroup.addView(axisX);
         axisGroup.addView(axisY);
@@ -130,6 +134,7 @@ public final class NinePatchEditorDialog {
 
         TextView summary = new TextView(context);
         summary.setTextSize(13);
+        AppFont.applyTo(summary);
         summary.setPadding(0, dp(context, 6), 0, 0);
         body.addView(summary);
         Runnable updateSummary = () -> summary.setText(context.getString(R.string.nine_patch_summary,
@@ -152,7 +157,7 @@ public final class NinePatchEditorDialog {
                 .setOnClickListener(v -> {
                     int[][] axes = preview.divsForSave();
                     if (axes == null) {
-                        Toast.makeText(activity, R.string.nine_patch_odd, Toast.LENGTH_LONG).show();
+                        MpFeedback.show(activity, activity.getString(R.string.nine_patch_odd), null);
                         return;
                     }
                     v.setEnabled(false);
@@ -165,21 +170,23 @@ public final class NinePatchEditorDialog {
                         } catch (Exception e) {
                             AppExecutors.runOnUiIfAlive(activity, () -> {
                                 v.setEnabled(true);
-                                Toast.makeText(activity, activity.getString(R.string.nine_patch_write_failed,
-                                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
-                                        Toast.LENGTH_LONG).show();
+                                MpFeedback.show(activity,
+                                        activity.getString(R.string.nine_patch_write_failed,
+                                                e.getMessage() == null ? e.getClass().getSimpleName()
+                                                        : e.getMessage()), null);
                             });
                             return;
                         }
                         AppExecutors.runOnUiIfAlive(activity, () -> {
                             dialog.dismiss();
-                            Toast.makeText(activity, R.string.nine_patch_saved, Toast.LENGTH_SHORT).show();
+                            MpFeedback.show(activity, activity.getString(R.string.nine_patch_saved), null);
                             if (onSaved != null) onSaved.run();
                         });
                     });
                 }));
         dialog.setOnDismissListener(d -> bitmap.recycle());
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private static void writeAtomic(File target, byte[] data) throws IOException {
@@ -219,8 +226,12 @@ public final class NinePatchEditorDialog {
 
         enum Axis { X, Y }
 
+        // Intentional editing-tool literals (triaged in §8.83): red/blue keep
+        // the axes distinguishable in every theme, and the constant dark
+        // backdrop keeps light bitmap edges visible in light themes.
         private static final int COLOR_X = 0xFFE53935;
         private static final int COLOR_Y = 0xFF1E88E5;
+        private static final int COLOR_BACKDROP = 0xFF202124;
 
         private final Bitmap bitmap;
         private final List<Integer> xDivs = new ArrayList<>();
@@ -228,8 +239,10 @@ public final class NinePatchEditorDialog {
         private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bandPaint = new Paint();
+        private final Paint cursorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int touchSlop;
         private Axis axis = Axis.X;
+        private int cursor;
         Runnable onChanged;
 
         PreviewView(Context context, Bitmap bitmap, NinePatchChunk chunk) {
@@ -242,13 +255,41 @@ public final class NinePatchEditorDialog {
             linePaint.setStyle(Paint.Style.STROKE);
             linePaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 2f);
             bandPaint.setStyle(Paint.Style.FILL);
+            cursorPaint.setStyle(Paint.Style.STROKE);
+            cursorPaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 3f);
+            cursorPaint.setAlpha(180);
             touchSlop = (int) (context.getResources().getDisplayMetrics().density * 12);
-            setBackgroundColor(0xFF202124);
+            setBackgroundColor(COLOR_BACKDROP);
+            // Non-touch editing path: focusable canvas with a keyboard cursor
+            // (arrows move, Enter toggles a div, Delete removes the nearest).
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            cursor = axisCenter();
+            updateContentDescription();
         }
 
         void setAxis(Axis axis) {
             this.axis = axis;
+            cursor = axisCenter();
+            updateContentDescription();
             invalidate();
+        }
+
+        private int axisLimit() {
+            return axis == Axis.X ? bitmap.getWidth() : bitmap.getHeight();
+        }
+
+        private int axisCenter() {
+            int limit = axisLimit();
+            return clamp(limit / 2, 1, Math.max(1, limit - 2));
+        }
+
+        private void updateContentDescription() {
+            setContentDescription(getContext().getString(R.string.nine_patch_canvas_description,
+                    getContext().getString(axis == Axis.X
+                            ? R.string.nine_patch_axis_x : R.string.nine_patch_axis_y),
+                    xDivs.size(), yDivs.size()));
         }
 
         int xDivCount() {
@@ -295,6 +336,14 @@ public final class NinePatchEditorDialog {
             drawBands(canvas, yDivs, false);
             drawLines(canvas, xDivs, true);
             drawLines(canvas, yDivs, false);
+            if (hasFocus()) {
+                cursorPaint.setColor(axis == Axis.X ? COLOR_X : COLOR_Y);
+                if (axis == Axis.X) {
+                    canvas.drawLine(cursor, 0, cursor, bitmap.getHeight(), cursorPaint);
+                } else {
+                    canvas.drawLine(0, cursor, bitmap.getWidth(), cursor, cursorPaint);
+                }
+            }
             canvas.restore();
         }
 
@@ -318,6 +367,7 @@ public final class NinePatchEditorDialog {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) requestFocus();
             if (event.getActionMasked() != MotionEvent.ACTION_UP) return true;
             float scale = Math.min(getWidth() / (float) bitmap.getWidth(),
                     getHeight() / (float) bitmap.getHeight());
@@ -328,10 +378,43 @@ public final class NinePatchEditorDialog {
             if (imageX < 0 || imageY < 0 || imageX >= bitmap.getWidth()
                     || imageY >= bitmap.getHeight()) return true;
 
-            List<Integer> divs = axis == Axis.X ? xDivs : yDivs;
-            int limit = axis == Axis.X ? bitmap.getWidth() : bitmap.getHeight();
+            int limit = axisLimit();
             int coordinate = clamp(Math.round(axis == Axis.X ? imageX : imageY), 1, limit - 2);
+            toggleAt(coordinate, scale);
+            return true;
+        }
 
+        @Override
+        public boolean onKeyDown(int keyCode, KeyEvent event) {
+            int limit = axisLimit();
+            int step = Math.max(1, limit / 24);
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    cursor = clamp(cursor - step, 1, Math.max(1, limit - 2));
+                    break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    cursor = clamp(cursor + step, 1, Math.max(1, limit - 2));
+                    break;
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                    float scale = Math.min(getWidth() / (float) bitmap.getWidth(),
+                            getHeight() / (float) bitmap.getHeight());
+                    toggleAt(cursor, scale);
+                    return true;
+                case KeyEvent.KEYCODE_DEL:
+                case KeyEvent.KEYCODE_FORWARD_DEL:
+                    removeNearest(cursor);
+                    break;
+                default:
+                    return super.onKeyDown(keyCode, event);
+            }
+            invalidate();
+            return true;
+        }
+
+        private int nearestIndex(List<Integer> divs, int coordinate) {
             int nearest = -1;
             int nearestDistance = Integer.MAX_VALUE;
             for (int i = 0; i < divs.size(); i++) {
@@ -341,15 +424,33 @@ public final class NinePatchEditorDialog {
                     nearest = i;
                 }
             }
-            if (nearest >= 0 && nearestDistance * scale <= touchSlop) {
+            return nearest;
+        }
+
+        private void toggleAt(int coordinate, float scale) {
+            List<Integer> divs = axis == Axis.X ? xDivs : yDivs;
+            int nearest = nearestIndex(divs, coordinate);
+            if (nearest >= 0 && Math.abs(divs.get(nearest) - coordinate) * scale <= touchSlop) {
                 divs.remove(nearest);
             } else {
                 divs.add(coordinate);
                 Collections.sort(divs);
             }
+            changed();
+        }
+
+        private void removeNearest(int coordinate) {
+            List<Integer> divs = axis == Axis.X ? xDivs : yDivs;
+            int nearest = nearestIndex(divs, coordinate);
+            if (nearest < 0) return;
+            divs.remove(nearest);
+            changed();
+        }
+
+        private void changed() {
+            updateContentDescription();
             if (onChanged != null) onChanged.run();
             invalidate();
-            return true;
         }
 
         private static int clamp(int value, int min, int max) {
