@@ -634,15 +634,17 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
         setBusy(true);
         final boolean backup = UiPrefs.genBackup(this);
-        ProgressBar dialogProgress = new ProgressBar(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        ProgressBar dialogProgress = new ProgressBar(builder.getContext());
         int pad = dp(24);
         dialogProgress.setPadding(pad, pad, pad, pad);
-        AlertDialog saving = new MaterialAlertDialogBuilder(this)
+        AlertDialog saving = builder
                 .setTitle(R.string.database_saving)
                 .setView(dialogProgress)
                 .setCancelable(false)
                 .create();
         saving.show();
+        DialogUtil.keepButtonsHorizontal(saving);
         KeyValueEditor active = editor;
         Engine engine = active.engine();
         dbExecutor.execute(() -> {
@@ -681,21 +683,19 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
-                            })
-                            .show();
+                            }));
                 } else {
-                    new MaterialAlertDialogBuilder(this)
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_kv_title)) : error)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
                 }
             });
         });
@@ -707,7 +707,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -715,8 +715,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     discardWorking();
                     finish();
                 })
-                .setNeutralButton(R.string.sqlite_keep_editing, null)
-                .show();
+                .setNeutralButton(R.string.sqlite_keep_editing, null));
     }
 
     private void closeAndFinish() {
