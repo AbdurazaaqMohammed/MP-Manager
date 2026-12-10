@@ -51,6 +51,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
+import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.ClassInfo;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Field;
 import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Page;
@@ -291,11 +292,14 @@ public class RealmViewerActivity extends BaseActivity {
     private void openDatabase() {
         final File source = new File(dbPath);
         final boolean reuse = workingFile != null && workingFile.isFile();
-        io.realm.Realm.init(this);
         setBusy(true);
         dbExecutor.execute(() -> {
             try {
                 if (!reuse) workingFile = prepareWorkingCopy(source);
+                // Downloads + loads librealm-jni.so on first use (not packaged),
+                // then Realm.init marks it loaded so ReLinker stays out of the way.
+                DatabaseRuntimeLibs.ensureRealmLoaded(this);
+                io.realm.Realm.init(this);
                 RealmEditor opened = new RealmEditor(workingFile);
                 opened.open();
                 List<ClassInfo> loaded;

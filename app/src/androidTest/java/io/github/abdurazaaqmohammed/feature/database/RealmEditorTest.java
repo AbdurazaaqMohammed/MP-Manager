@@ -31,8 +31,9 @@ public class RealmEditorTest {
     private File root;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DatabaseRuntimeLibs.ensureRealmLoaded(context);
         io.realm.Realm.init(context);
         root = new File(context.getCacheDir(), "realm_editor_test");
         deleteTree(root);

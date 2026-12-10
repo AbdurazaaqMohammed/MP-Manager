@@ -334,7 +334,7 @@ public class H2ViewerActivity extends BaseActivity {
         dbExecutor.execute(() -> {
             try {
                 if (!reuse) workingFile = prepareWorkingCopy(source);
-                H2Editor opened = new H2Editor(workingFile);
+                H2Editor opened = new H2Editor(this, workingFile);
                 opened.open();
                 List<Table> loaded;
                 try {
@@ -871,7 +871,7 @@ public class H2ViewerActivity extends BaseActivity {
                 failure = messageOf(e);
             } finally {
                 try {
-                    H2Editor reopened = new H2Editor(workingFile);
+                    H2Editor reopened = new H2Editor(this, workingFile);
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {

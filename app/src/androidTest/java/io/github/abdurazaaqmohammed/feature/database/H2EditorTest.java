@@ -32,7 +32,7 @@ public class H2EditorTest {
         root = new File(context.getCacheDir(), "h2_editor_test");
         deleteTree(root);
         assertTrue(root.mkdirs());
-        Class.forName("org.h2.Driver");
+        DatabaseRuntimeLibs.ensureH2Driver(context);
         File base = new File(root, "people");
         try (Connection c = DriverManager.getConnection(
                 "jdbc:h2:file:" + base.getAbsolutePath(), "sa", "");
@@ -53,7 +53,7 @@ public class H2EditorTest {
     public void browsesEditsAndPersists() throws Exception {
         File file = new File(root, "people.mv.db");
         assertTrue(file.isFile());
-        H2Editor editor = new H2Editor(file);
+        H2Editor editor = new H2Editor(context, file);
         editor.open();
         assertFalse(editor.isReadOnly());
         assertEquals(2, editor.loadTables().size());
@@ -85,7 +85,7 @@ public class H2EditorTest {
         editor.quickCheck();
         editor.close();
 
-        H2Editor reopened = new H2Editor(file);
+        H2Editor reopened = new H2Editor(context, file);
         reopened.open();
         H2Editor.Page persisted = reopened.loadPage(
                 reopened.loadTable("PUBLIC", "people"), "", null, true, 0);
@@ -96,7 +96,7 @@ public class H2EditorTest {
 
     @Test
     public void sqlResultsAndReadOnlyTables() throws Exception {
-        H2Editor editor = new H2Editor(new File(root, "people.mv.db"));
+        H2Editor editor = new H2Editor(context, new File(root, "people.mv.db"));
         editor.open();
         H2Editor.SqlResult result = editor.executeSql(
                 "SELECT name FROM people ORDER BY id; UPDATE people SET score = 99 WHERE id = 2");

@@ -305,7 +305,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 Engine engine = format.kind == DatabaseFormat.Kind.ROCKSDB
                         ? Engine.ROCKSDB : Engine.LEVELDB;
                 if (!reuse) workingDir = prepareWorkingCopy(source);
-                KeyValueEditor opened = new KeyValueEditor(workingDir, engine);
+                KeyValueEditor opened = new KeyValueEditor(this, workingDir, engine);
                 opened.open();
                 editor = opened;
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -661,7 +661,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 failure = messageOf(e);
             } finally {
                 try {
-                    KeyValueEditor reopened = new KeyValueEditor(workingDir, engine);
+                    KeyValueEditor reopened = new KeyValueEditor(this, workingDir, engine);
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {

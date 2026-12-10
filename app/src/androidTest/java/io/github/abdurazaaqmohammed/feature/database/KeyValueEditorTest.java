@@ -54,7 +54,7 @@ public class KeyValueEditorTest {
 
     private File createRocksDb() throws Exception {
         File dir = new File(root, "rocks");
-        org.rocksdb.RocksDB.loadLibrary();
+        DatabaseRuntimeLibs.ensureRocksDbLoaded(context);
         try (org.rocksdb.Options options = new org.rocksdb.Options().setCreateIfMissing(true)) {
             try (org.rocksdb.RocksDB db = org.rocksdb.RocksDB.open(options, dir.getAbsolutePath())) {
                 db.put(bytes("red"), bytes("1"));
@@ -71,7 +71,7 @@ public class KeyValueEditorTest {
         File working = new File(root, "level-work");
         DatabaseFiles.copyTree(source, working);
 
-        KeyValueEditor editor = new KeyValueEditor(working, KeyValueEditor.Engine.LEVELDB);
+        KeyValueEditor editor = new KeyValueEditor(context, working, KeyValueEditor.Engine.LEVELDB);
         editor.open();
         KeyValueEditor.Page page = editor.loadPage(0);
         assertEquals(3, page.totalRows);
@@ -96,7 +96,7 @@ public class KeyValueEditorTest {
         assertTrue(saved.bytes > 0);
         assertEquals(64, saved.sha256.length());
 
-        KeyValueEditor reopened = new KeyValueEditor(new File(target),
+        KeyValueEditor reopened = new KeyValueEditor(context, new File(target),
                 KeyValueEditor.Engine.LEVELDB);
         reopened.open();
         assertEquals(3, reopened.loadPage(0).totalRows);
@@ -112,7 +112,7 @@ public class KeyValueEditorTest {
         File working = new File(root, "rocks-work");
         DatabaseFiles.copyTree(source, working);
 
-        KeyValueEditor editor = new KeyValueEditor(working, KeyValueEditor.Engine.ROCKSDB);
+        KeyValueEditor editor = new KeyValueEditor(context, working, KeyValueEditor.Engine.ROCKSDB);
         editor.open();
         KeyValueEditor.Page page = editor.loadPage(0);
         assertEquals(2, page.totalRows);
@@ -125,7 +125,7 @@ public class KeyValueEditorTest {
         editor.checkpoint();
         editor.close();
 
-        KeyValueEditor reopened = new KeyValueEditor(working, KeyValueEditor.Engine.ROCKSDB);
+        KeyValueEditor reopened = new KeyValueEditor(context, working, KeyValueEditor.Engine.ROCKSDB);
         reopened.open();
         assertEquals(2, reopened.loadPage(0).totalRows);
         List<KeyValueEditor.Entry> entries = reopened.loadPage(0).entries;
