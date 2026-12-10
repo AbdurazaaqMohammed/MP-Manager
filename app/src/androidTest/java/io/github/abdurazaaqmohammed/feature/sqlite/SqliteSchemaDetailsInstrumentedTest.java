@@ -137,6 +137,86 @@ public class SqliteSchemaDetailsInstrumentedTest {
                 pollDialog("idx_people_name", 5_000) == null);
     }
 
+    /**
+     * Search field (§8.166): MpFields outlined construction preserves hint,
+     * start search icon and clear-text end icon; typing filters the list
+     * (no-match empty state) and clearing restores the rows.
+     */
+    @Test public void searchFieldFiltersListAndPreservesIcons() throws Exception {
+        com.google.android.material.textfield.TextInputLayout search =
+                pollSearchLayout(30_000);
+        assertNotNull("Search field present", search);
+        assertEquals("Search hint",
+                context.getString(R.string.sqlite_schema_search),
+                search.getHint() == null ? null : search.getHint().toString());
+        assertEquals("Search field outlined",
+                com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                search.getBoxBackgroundMode());
+        assertNotNull("Search start icon preserved", search.getStartIconDrawable());
+        assertEquals("Clear-text end icon preserved",
+                com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT,
+                search.getEndIconMode());
+        assertTrue("Search edit is TextInputEditText",
+                search.getEditText() instanceof
+                        com.google.android.material.textfield.TextInputEditText);
+
+        assertNotNull("People row initially listed", pollTextView("people", 15_000));
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("zzz-no-match"));
+        pollTextView(context.getString(R.string.sqlite_no_matches), 15_000);
+        pollAbsentExact("people", 10_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("peop"));
+        assertNotNull("People row back on matching query", pollTextView("people", 15_000));
+    }
+
+    private com.google.android.material.textfield.TextInputLayout pollSearchLayout(
+            long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        String hint = context.getString(R.string.sqlite_schema_search);
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<com.google.android.material.textfield.TextInputLayout> found =
+                    new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                found.set(findLayoutByHint(decor, hint));
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static com.google.android.material.textfield.TextInputLayout findLayoutByHint(
+            View view, String hint) {
+        if (view instanceof com.google.android.material.textfield.TextInputLayout layout
+                && layout.getHint() != null && hint.contentEquals(layout.getHint())) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                com.google.android.material.textfield.TextInputLayout found =
+                        findLayoutByHint(group.getChildAt(i), hint);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void pollAbsentExact(String text, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> present = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                present.set(findTextViewExact(decor, text) != null);
+            });
+            if (Boolean.FALSE.equals(present.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Text still present: " + text);
+    }
+
     private void selectTab(int index) throws Exception {
         instrumentation.runOnMainSync(() -> {
             TabLayout tabs = find(host.getWindow().getDecorView(), TabLayout.class);

@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.IndexInfo;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.SchemaObject;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -154,16 +155,15 @@ public class SqliteSchemaActivity extends BaseActivity {
         });
         root.addView(tabs, matchWrap());
 
-        searchLayout = new TextInputLayout(this);
-        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        searchLayout.setHint(getString(R.string.sqlite_schema_search));
+        searchLayout = MpFields.outlinedText(this,
+                getString(R.string.sqlite_schema_search), null, false);
         searchLayout.setStartIconDrawable(R.drawable.search_24px);
         searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(match(), wrap());
         searchLp.setMargins(dp(16), dp(10), dp(16), dp(6));
         root.addView(searchLayout, searchLp);
 
-        TextInputEditText searchInput = new TextInputEditText(this);
+        TextInputEditText searchInput = (TextInputEditText) searchLayout.getEditText();
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
         searchInput.addTextChangedListener(new TextWatcher() {
@@ -181,8 +181,6 @@ public class SqliteSchemaActivity extends BaseActivity {
                 render();
             }
         });
-        searchLayout.addView(searchInput, matchWrap());
-
         status = new TextView(this);
         status.setText(R.string.sqlite_schema_loading);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
