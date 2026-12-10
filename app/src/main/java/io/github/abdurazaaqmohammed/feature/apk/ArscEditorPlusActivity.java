@@ -284,7 +284,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
         int selectedBg = MaterialColors.getColor(
                 this, com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0);
-        int skyColor = Color.parseColor("#00B0FF");
+        int selectedColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorPrimary, onSurfaceColor);
 
         LinearLayout drawerPanel = new LinearLayout(this);
         drawerPanel.setOrientation(LinearLayout.VERTICAL);
@@ -319,7 +320,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout arscRow = ApkEditorSwitcher.buildDrawerSwitchRow(
-                this, R.string.arsc_editor_plus, skyColor, selectedBg).root;
+                this, R.string.arsc_editor_plus, selectedColor, selectedBg).root;
         arscRow.setOnClickListener(v -> drawerLayout.closeDrawer(GravityCompat.START));
         drawerPanel.addView(arscRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

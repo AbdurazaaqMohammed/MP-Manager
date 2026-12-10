@@ -4664,13 +4664,13 @@ public class DexEditorActivity extends BaseActivity {
     private void updateDrawerHomeState() {
         if (drawerDexHome == null || drawerDexHomeTitle == null || drawerDexHomeIcon == null) return;
         boolean isHomeSelected = viewPager == null || viewPager.getVisibility() != View.VISIBLE;
-        int skyColor = Color.parseColor("#00B0FF");
         int onSurface = onSurfaceColor();
+        int selectedColor = themeColor(com.google.android.material.R.attr.colorPrimary, onSurface);
         int surface = surfaceColor();
         int selectedBg = themeColor(com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0);
 
-        drawerDexHomeTitle.setTextColor(isHomeSelected ? skyColor : onSurface);
-        drawerDexHomeIcon.setImageTintList(ColorStateList.valueOf(isHomeSelected ? skyColor : onSurface));
+        drawerDexHomeTitle.setTextColor(isHomeSelected ? selectedColor : onSurface);
+        drawerDexHomeIcon.setImageTintList(ColorStateList.valueOf(isHomeSelected ? selectedColor : onSurface));
         drawerDexHome.setBackgroundColor(isHomeSelected ? selectedBg : surface);
 
         if (drawerArscSwitch != null && drawerArscSwitchTitle != null && drawerArscSwitchIcon != null) {
@@ -4693,7 +4693,7 @@ public class DexEditorActivity extends BaseActivity {
         @SuppressLint("SetTextI18n")
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, @SuppressLint("RecyclerView") int position) {
-            int skyColor = Color.parseColor("#00B0FF");
+            int selectedColor = themeColor(com.google.android.material.R.attr.colorPrimary, onSurfaceColor());
             float swipeWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 120, getResources().getDisplayMetrics());
 
             // Reset sticky state
@@ -4704,7 +4704,7 @@ public class DexEditorActivity extends BaseActivity {
             boolean isSelected = (viewPager.getVisibility() == View.VISIBLE && position == currentTabIndex);
             holder.title.setText((tab.isModified ? "*" : "") + tab.title);
             int onSurface = onSurfaceColor();
-            holder.title.setTextColor(isSelected ? skyColor : onSurface);
+            holder.title.setTextColor(isSelected ? selectedColor : onSurface);
 
             holder.path.setVisibility(View.VISIBLE);
             holder.path.setText(tab.className);
@@ -4716,9 +4716,9 @@ public class DexEditorActivity extends BaseActivity {
                 holder.icon.setImageResource(R.drawable.ic_edit_mt);
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                holder.icon.setImageTintList(ColorStateList.valueOf(isSelected ? skyColor : onSurface));
+                holder.icon.setImageTintList(ColorStateList.valueOf(isSelected ? selectedColor : onSurface));
             } else {
-                holder.icon.setColorFilter(new LightingColorFilter(onSurface, isSelected ? skyColor : onSurface));
+                holder.icon.setColorFilter(new LightingColorFilter(onSurface, isSelected ? selectedColor : onSurface));
             }
 
             holder.mainView.setOnClickListener(v -> {
