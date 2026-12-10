@@ -25,6 +25,12 @@ public final class Credential {
     public String username = "";
     public String secret = "";
     public String note = "";
+    /**
+     * Where the credential applies, when the feature needs a location as well
+     * as a name: the key file for a signing profile, the archive path for a
+     * saved archive password. Empty when not applicable.
+     */
+    public String target = "";
     public long createdAt;
     public long updatedAt;
 
@@ -57,13 +63,14 @@ public final class Credential {
                 && Objects.equals(username, that.username)
                 && Objects.equals(secret, that.secret)
                 && Objects.equals(note, that.note)
+                && Objects.equals(target, that.target)
                 && createdAt == that.createdAt
                 && updatedAt == that.updatedAt;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, kind, label, username, secret, note, createdAt, updatedAt);
+        return Objects.hash(id, kind, label, username, secret, note, target, createdAt, updatedAt);
     }
 
     @Override

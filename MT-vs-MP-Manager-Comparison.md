@@ -115,7 +115,7 @@ and entry points.
 | APK resource shrinking | ✓ | **Done** | `DeepOptimizer` + `ResourceSweeper` with reachability analysis, keep sets, stable IDs. |
 | Nine-patch (.9.png) editor | ✓ | **Missing** | No nine-patch chunk editor; only drawable rendering (`ApkDrawableRenderer`). |
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
-| Signing key manager | ✓ | **Partial** | Key file + password prefs (`SignatureKeyDialog`, `SignWrapper`); no dedicated vault, aliases list, or backup. |
+| Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`); certificate export and cloud backup still missing. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
 | App protection / hardening add-on | ✓ | **Missing** | Protection *detection* exists (`ApkProtectionDetector`); no hardening pipeline. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -330,6 +330,9 @@ foundations. Do not start a phase until the previous one builds and passes its t
     backup/restore, wrong biometric.
 18. **Signing key manager + cloud backup** — alias list, per-key metadata, encrypted
     export to WebDAV/S3, import with integrity check, forbid plaintext export.
+    Shipped: vault-backed profiles, alias discovery/selection, alias-aware signing
+    (`docs/SIGNING_KEYS.md`). Remaining: certificate export, cloud backup, expiry
+    display in the manager.
 19. **Cloud data backup** — versioned settings/bookmark/theme snapshot, encrypted,
     WebDAV/S3 targets, restore with schema migration.
 20. **App hardening add-on** — modular: signature/integrity check injection, string

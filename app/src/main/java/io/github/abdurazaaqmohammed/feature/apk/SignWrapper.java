@@ -68,8 +68,14 @@ public class SignWrapper {
     private final boolean v4;
     private final boolean zipalign;
     private final String signedBy;
+    /** Keystore alias to sign with; {@code null}/blank keeps the first key entry. */
+    private final String keyAlias;
 
     public SignWrapper(File signatureKeyFile, String password, boolean v1Enabled, boolean v2Enabled, boolean v3Enabled, boolean v4Enabled, CharSequence signedBy, boolean zipalign) {
+        this(signatureKeyFile, password, v1Enabled, v2Enabled, v3Enabled, v4Enabled, signedBy, zipalign, null);
+    }
+
+    public SignWrapper(File signatureKeyFile, String password, boolean v1Enabled, boolean v2Enabled, boolean v3Enabled, boolean v4Enabled, CharSequence signedBy, boolean zipalign, String keyAlias) {
         this.key = signatureKeyFile;
         this.password = password == null ? new char[0] : password.toCharArray();
         this.v1 = v1Enabled;
@@ -78,6 +84,7 @@ public class SignWrapper {
         this.v4 = v4Enabled;
         this.zipalign = zipalign;
         this.signedBy = signedBy == null ? null : signedBy.toString();
+        this.keyAlias = keyAlias == null || keyAlias.trim().isEmpty() ? null : keyAlias.trim();
     }
 
     public SignWrapper(File signatureKeyFile, String password, boolean v1Enabled, boolean v2Enabled, boolean v3Enabled, boolean v4Enabled, CharSequence signedBy) {
@@ -102,6 +109,8 @@ public class SignWrapper {
         this.v4 = settings.getBoolean("v4", false);
         this.zipalign = settings.getBoolean("zipalign", true);
         this.signedBy = settings.getString("signedBy", DEFAULT_SIGNED_BY);
+        String alias = settings.getString("keyAlias", null);
+        this.keyAlias = alias == null || alias.trim().isEmpty() ? null : alias.trim();
     }
 
     public SignWrapper(String pathToSignatureFile, String password) {
@@ -129,29 +138,30 @@ public class SignWrapper {
         boolean v4 = prefs.getBoolean("v4", false);
         boolean zipalign = prefs.getBoolean("zipalign", true);
         String signedBy = prefs.getString("signedBy", DEFAULT_SIGNED_BY);
+        String keyAlias = prefs.getString("keyAlias", null);
 
         if (keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore")) {
-            callback.onAuthenticated(new SignWrapper(keyFile, "android", v1, v2, v3, v4, signedBy, zipalign));
+            callback.onAuthenticated(new SignWrapper(keyFile, "android", v1, v2, v3, v4, signedBy, zipalign, keyAlias));
         } else if (isPk8OrPemPath(keyPath) && !requiresPassword(keyFile)) {
-            callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign));
+            callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
         } else if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             String storedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", ""));
             if (!TextUtils.isEmpty(storedPass)) {
-                authenticateWithBiometrics(activity, keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, callback, onAbandoned);
+                authenticateWithBiometrics(activity, keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
                 return;
             }
-            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, callback, onAbandoned);
+            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
         } else {
             String storedPass = prefs.getBoolean("save_password", false) ? PasswordEncryptor.decryptString(prefs.getString("keyPass", "")) : "";
             if (!TextUtils.isEmpty(storedPass) && verifyKeystorePassword(keyFile, storedPass)) {
-                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign));
+                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
                 return;
             }
-            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, callback, onAbandoned);
+            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
         }
     }
 
-    private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, SignKeyCallback callback, Runnable onAbandoned) {
+    private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         EditText pwInput = new EditText(activity);
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -186,14 +196,14 @@ public class SignWrapper {
                     } else {
                         prefs.edit().remove("keyPass").apply();
                     }
-                    callback.onAuthenticated(new SignWrapper(keyFile, password, v1, v2, v3, v4, signedBy, zipalign));
+                    callback.onAuthenticated(new SignWrapper(keyFile, password, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
                 })
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> onAbandoned.run())
                 .setOnCancelListener(dialog -> onAbandoned.run())
                 .show();
     }
 
-    private static void authenticateWithBiometrics(AppCompatActivity activity, File keyFile, String storedPass, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, SignKeyCallback callback, Runnable onAbandoned) {
+    private static void authenticateWithBiometrics(AppCompatActivity activity, File keyFile, String storedPass, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         Executor executor = ContextCompat.getMainExecutor(activity);
         BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
             @Override
@@ -206,7 +216,7 @@ public class SignWrapper {
             @Override
             public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                 super.onAuthenticationSucceeded(result);
-                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign));
+                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
             }
 
             @Override
@@ -408,7 +418,7 @@ public class SignWrapper {
         try (InputStream in = FileUtils.getInputStream(key)) {
             KeyStore keyStore = BouncyCastleKeystoreGenerator.newKeyStore(type);
             keyStore.load(in, password);
-            KeyStore.PrivateKeyEntry entry = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(keyStore, password);
+            KeyStore.PrivateKeyEntry entry = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(keyStore, password, keyAlias);
             return buildSignerConfig(entry.getPrivateKey(), (X509Certificate) entry.getCertificate());
         }
     }
