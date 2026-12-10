@@ -1039,6 +1039,68 @@ public class SigningMultiAliasInstrumentedTest {
         return found.get() == null ? Collections.emptyList() : found.get();
     }
 
+    /**
+     * Debug-keystore profile application (§8.136 residue, §8.137): a vault
+     * profile for the debug keystore with an empty stored passphrase applies
+     * path/alias and an empty password, and the triggered probe still runs
+     * under the {@code debugKey} exemption (effective password
+     * {@code "android"}), populating the single-entry alias adapter — state
+     * only a completed probe can produce. Phase 1 carries the correct sole
+     * alias; phase 2 carries a stale alias, which the exempted probe clears
+     * and replaces by autofilling the sole debug alias.
+     */
+    @Test public void debugProfileWithEmptyPassphraseProbesSoleAlias() throws Exception {
+        final String debugAlias = "androiddebugkey";
+        String validLabel = seedDebugProfile("Debug Empty Pass Valid", debugAlias);
+        String staleLabel = seedDebugProfile("Debug Empty Pass Stale", STALE_ALIAS);
+
+        instrumentation.runOnMainSync(() -> SignatureKeyDialog.show(host));
+        View dialog = pollDialog(context.getString(R.string.signature_key), 30_000);
+        assertNotNull("Signing dialog shown", dialog);
+
+        AutoCompleteTextView profileActv = dialog.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasInput = dialog.findViewById(R.id.actv_key_alias);
+        AutoCompleteTextView pathInput = dialog.findViewById(R.id.actv_signature_key);
+        TextView passwordEt = dialog.findViewById(R.id.et_password);
+        com.google.android.material.textfield.TextInputLayout aliasLayout =
+                dialog.findViewById(R.id.til_key_alias);
+        assertNotNull("Profile field present", profileActv);
+        assertNotNull("Alias field present", aliasInput);
+        assertNotNull("Path field present", pathInput);
+        assertNotNull("Password field present", passwordEt);
+        assertNotNull("Alias layout present", aliasLayout);
+
+        // Correct-alias debug profile: planted debug path + empty password +
+        // sole alias; the single-entry adapter proves the exempted probe ran.
+        applyProfileFromDropdown(profileActv, dialog, validLabel);
+        pollText(pathInput, debugPath, 15_000);
+        pollText(passwordEt, "", 15_000);
+        pollText(aliasInput, debugAlias, 15_000);
+        assertAdapterIsSingle(aliasInput, debugAlias, 30_000);
+        assertEquals("Debug alias kept in pref", debugAlias,
+                prefs.getString("keyAlias", null));
+        assertEquals("Helper cleared after debug probe", null,
+                helperText(aliasLayout));
+
+        // Stale-alias debug profile: application plants the stale alias, then
+        // the exempted probe clears it and autofills the sole debug alias.
+        applyProfileFromDropdown(profileActv, dialog, staleLabel);
+        pollText(aliasInput, STALE_ALIAS, 15_000);
+        pollText(aliasInput, debugAlias, 30_000);
+        assertEquals("Sole debug alias autofilled into pref", debugAlias,
+                prefs.getString("keyAlias", null));
+        assertAdapterIsSingle(aliasInput, debugAlias, 30_000);
+        assertEquals("Helper still cleared after autofill probe", null,
+                helperText(aliasLayout));
+    }
+
+    private String seedDebugProfile(String label, String alias) throws Exception {
+        Credential saved = callOffMain(() ->
+                store.save(label, debugPath, alias, ""));
+        seededProfileIds.add(saved.id);
+        return saved.label;
+    }
+
     private String seedProfile(String label, String alias) throws Exception {
         return seedProfile(label, alias, PASSWORD);
     }
