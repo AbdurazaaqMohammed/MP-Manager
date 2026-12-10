@@ -16,6 +16,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -154,6 +155,33 @@ public class ProgressManager {
     private static final List<ProgressManager> activeInstances = new CopyOnWriteArrayList<>();
     /** Every live operation, hidden or not, so an app exit can cancel them all. */
     private static final List<ProgressManager> liveInstances = new CopyOnWriteArrayList<>();
+
+    /**
+     * Releases a worker parked in {@link TransferControl#checkpoint()} when the
+     * host activity is destroyed (recreate/theme change): nobody can resume it
+     * through the dead dialog, so without this the io thread parks forever
+     * (§8.107/§8.110). Running (unpaused) operations are left to finish and
+     * self-dismiss as before; only the paused-leak case is cancelled here.
+     */
+    private final android.app.Application.ActivityLifecycleCallbacks destroyWatcher =
+            new android.app.Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(Activity a, Bundle b) {}
+                @Override public void onActivityStarted(Activity a) {}
+                @Override public void onActivityResumed(Activity a) {}
+                @Override public void onActivityPaused(Activity a) {}
+                @Override public void onActivityStopped(Activity a) {}
+                @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+                @Override public void onActivityDestroyed(Activity a) {
+                    if (a != activity || !control.isPaused()) return;
+                    cancelling = true;
+                    try {
+                        notificationWorker.execute(control::cancel);
+                    } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                        control.cancel();
+                    }
+                    dismiss();
+                }
+            };
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -294,6 +322,10 @@ public class ProgressManager {
         this.handler = new Handler(Looper.getMainLooper());
         this.indeterminate = indeterminate;
         liveInstances.add(this);
+        try {
+            activity.getApplication().registerActivityLifecycleCallbacks(destroyWatcher);
+        } catch (RuntimeException ignored) {
+        }
         initChannel();
     }
 
@@ -617,6 +649,10 @@ public class ProgressManager {
             // checkpoint: release it so the operation can finish and unwind.
             if (control.isPaused()) notificationWorker.execute(control::resume);
             stopTicker();
+            try {
+                activity.getApplication().unregisterActivityLifecycleCallbacks(destroyWatcher);
+            } catch (RuntimeException ignored) {
+            }
             activeInstances.remove(this);
             liveInstances.remove(this);
             if (dialog != null && dialog.isShowing()) {

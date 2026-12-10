@@ -177,6 +177,66 @@ public class ArchiveIntegrityDialogInstrumentedTest {
         clickButton(report, android.R.id.button1);
     }
 
+    @Test public void pausedWorkerReleasedAfterRecreate() throws Exception {
+        File zip = manyEntriesZip(600);
+        instrumentation.runOnMainSync(() -> new ArchiveIntegrityDialog(activity,
+                new DialogUtil(activity)).show(zip));
+        View progress = pollProgressRoot(30_000);
+        assertNotNull("Progress shown", progress);
+        View pauseButton = progress.findViewById(R.id.pauseButton);
+        assertNotNull("Pause button present", pauseButton);
+        instrumentation.runOnMainSync(pauseButton::performClick);
+        instrumentation.waitForIdleSync();
+        assertTrue("Paused state rendered",
+                pollTextInAnyRoot(context.getString(R.string.progress_paused), 10_000));
+
+        MainActivity previous = activity;
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                MainActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(previous::recreate);
+            Activity restored = instrumentation.waitForMonitorWithTimeout(monitor, 20_000);
+            assertNotNull("Host recreated", restored);
+            activity = (MainActivity) restored;
+            launched.add(activity);
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        // The destroy watcher cancels the paused control: the parked checker
+        // worker unwinds and its ProgressManager leaves the live registry
+        // instead of parking forever on the dead host (§8.110).
+        long deadline = SystemClock.uptimeMillis() + 20_000;
+        boolean released = false;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (!liveInstancesContain(previous)) {
+                released = true;
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertTrue("Paused ProgressManager released after host recreation", released);
+    }
+
+    private boolean liveInstancesContain(Activity owner) {
+        try {
+            java.lang.reflect.Field live = io.github.abdurazaaqmohammed.util.io.ProgressManager.class
+                    .getDeclaredField("liveInstances");
+            live.setAccessible(true);
+            java.lang.reflect.Field activityField =
+                    io.github.abdurazaaqmohammed.util.io.ProgressManager.class
+                            .getDeclaredField("activity");
+            activityField.setAccessible(true);
+            for (Object pm : (java.util.List<?>) live.get(null)) {
+                if (activityField.get(pm) == owner) return true;
+            }
+            return false;
+        } catch (Exception e) {
+            throw new AssertionError("Cannot inspect liveInstances", e);
+        }
+    }
+
     private MainActivity launchMain() {
         MainActivity launched1 = (MainActivity) instrumentation.startActivitySync(
                 new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

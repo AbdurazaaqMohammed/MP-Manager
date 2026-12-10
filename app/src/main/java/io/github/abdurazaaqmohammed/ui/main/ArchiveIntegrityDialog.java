@@ -110,7 +110,11 @@ public class ArchiveIntegrityDialog {
                 final ArchiveIntegrityReport result = passwordAborted ? null : report;
                 final boolean aborted = passwordAborted;
                 try {
-                    context.handler.post(() -> {
+                    // runOnUiIfAlive (not a raw handler post): after host
+                    // recreation the report must not be shown from the dead
+                    // activity; the ProgressManager destroy-watcher already
+                    // released a paused worker and dismisses itself (§8.110).
+                    AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
                         if (aborted) return;
                         if (result == null) {
