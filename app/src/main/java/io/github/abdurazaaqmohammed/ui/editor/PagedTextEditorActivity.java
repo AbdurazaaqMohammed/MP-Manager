@@ -36,7 +36,6 @@ import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.rosemoe.sora.text.Content;
 
 /**
@@ -90,7 +89,7 @@ public class PagedTextEditorActivity extends BaseActivity
         String path = getIntent().getStringExtra(EXTRA_PATH);
         sourceFile = path != null ? new File(path) : null;
         if (sourceFile == null || !sourceFile.isFile()) {
-            Extensions.showMessage(this, getString(R.string.cannot_open_item));
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
@@ -202,12 +201,11 @@ public class PagedTextEditorActivity extends BaseActivity
         String message = utf8
                 ? getString(R.string.paged_editor_utf8_required)
                 : getString(R.string.paged_editor_open_failed, detail);
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                .setOnDismissListener(d -> finish())
-                .show();
+                .setOnDismissListener(d -> finish()));
     }
 
     private void loadPageText(final int page, final boolean keepDirty) {
@@ -293,18 +291,17 @@ public class PagedTextEditorActivity extends BaseActivity
     private void reloadCurrentPage() {
         if (busy || saving || paged == null) return;
         Runnable reload = () -> loadPageText(currentPage, false,
-                () -> Extensions.showMessage(this, getString(R.string.paged_editor_reloaded)));
+                () -> MpFeedback.show(this, getString(R.string.paged_editor_reloaded), null));
         if (!dirty) {
             reload.run();
             return;
         }
         // Reloading replaces the in-memory page text; never discard edits silently.
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_unsaved_title)
                 .setMessage(R.string.paged_editor_reload_discard_message)
                 .setPositiveButton(R.string.paged_editor_discard, (d, w) -> reload.run())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     // ---------------------------------------------------------------------
@@ -348,7 +345,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 if (finishAfter) {
                     cleanupSessionAndFinish();
                 } else {
-                    Extensions.showMessage(this, getString(R.string.paged_editor_saved));
+                    MpFeedback.show(this, getString(R.string.paged_editor_saved), null);
                 }
             });
         });
@@ -356,11 +353,10 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void showSaveFailure(Exception error) {
         String detail = error.getMessage() != null ? error.getMessage() : error.toString();
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_title)
                 .setMessage(getString(R.string.paged_editor_save_failed, detail))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     // ---------------------------------------------------------------------
@@ -373,15 +369,14 @@ public class PagedTextEditorActivity extends BaseActivity
             cleanupSessionAndFinish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_unsaved_title)
                 .setMessage(getString(R.string.paged_editor_unsaved_message,
                         sourceFile.getName()))
                 .setPositiveButton(R.string.save, (d, w) -> save(true))
                 .setNeutralButton(R.string.paged_editor_discard,
                         (d, w) -> cleanupSessionAndFinish())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     @Override
