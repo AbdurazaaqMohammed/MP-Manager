@@ -285,6 +285,30 @@ public class PagedTextFileTest {
         assertEquals("new real\n", new String(bytes(real), StandardCharsets.UTF_8));
     }
 
+    @Test
+    public void usableSpaceGuardRejectsImpossibleRequirements() throws IOException {
+        // Zero/negative needs always pass.
+        PagedTextFile.requireUsableSpace(root, 0);
+        PagedTextFile.requireUsableSpace(root, -1);
+        // Nonexistent nested dirs probe their nearest existing ancestor.
+        PagedTextFile.requireUsableSpace(new File(root, "no/such/dir"), 1);
+
+        try {
+            PagedTextFile.requireUsableSpace(root, Long.MAX_VALUE);
+            org.junit.Assert.fail("expected IOException for impossible space need");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("free storage"));
+            assertTrue(expected.getMessage().contains(String.valueOf(Long.MAX_VALUE)));
+        }
+    }
+
+    @Test
+    public void createStillWorksWithAmpleSpace() throws IOException {
+        File source = write("ample.txt", "hello\nworld\n");
+        PagedTextFile paged = PagedTextFile.create(source, sessionDir("ample"), PAGE);
+        assertEquals("hello\nworld\n", paged.readPage(0));
+    }
+
     private File write(String name, String content) throws IOException {
         File file = new File(root, name);
         try (FileOutputStream out = new FileOutputStream(file)) {

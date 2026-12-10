@@ -86,6 +86,10 @@ public final class PagedTextFile {
         if (source == null || !source.isFile()) {
             throw new IOException("Source is not a file: " + source);
         }
+        // Free-space guard (§8.78 deferral, §8.122): the page copies duplicate
+        // the source in the cache, so refuse up front — before touching any
+        // existing session — when the volume cannot hold them.
+        requireUsableSpace(sessionDir, source.length() + 1024 * 1024);
         int size = Math.max(MIN_PAGE_CHARS, pageChars);
         File pagesDir = new File(sessionDir, PAGES_DIR);
         deleteRecursively(pagesDir);
@@ -252,6 +256,25 @@ public final class PagedTextFile {
      */
     public static File newSessionDir(File cacheRoot, File source) {
         return new File(cacheRoot, sessionKey(source) + "-" + UUID.randomUUID());
+    }
+
+    /**
+     * Throws when the filesystem holding {@code dir} (or its nearest existing
+     * ancestor, since session dirs are created lazily) reports fewer than
+     * {@code neededBytes} usable bytes. A reported space of 0 means "unknown"
+     * on some filesystems and is not treated as full.
+     */
+    public static void requireUsableSpace(File dir, long neededBytes) throws IOException {
+        if (neededBytes <= 0) return;
+        File probe = dir;
+        while (probe != null && !probe.exists()) probe = probe.getParentFile();
+        if (probe == null) return;
+        long usable = probe.getUsableSpace();
+        if (usable > 0 && usable < neededBytes) {
+            throw new IOException("Not enough free storage for paged editing: need "
+                    + neededBytes + " bytes, only " + usable + " available on "
+                    + probe.getAbsolutePath());
+        }
     }
 
     public int pageCount() {
@@ -564,14 +587,25 @@ public final class PagedTextFile {
 
     /** Recursive delete that tolerates missing entries. */
     public static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
+        if (file == null) return;
+        java.nio.file.Path path = file.toPath();
+        try {
+            // Unlink symlinks themselves (including dangling ones, whose
+            // java.io.File.delete() can fail) without following them.
+            if (java.nio.file.Files.isSymbolicLink(path)) {
+                java.nio.file.Files.deleteIfExists(path);
+                return;
             }
+            if (!java.nio.file.Files.exists(path)) return;
+            if (java.nio.file.Files.isDirectory(path)) {
+                File[] children = file.listFiles();
+                if (children != null) {
+                    for (File child : children) deleteRecursively(child);
+                }
+            }
+            java.nio.file.Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+            // Best-effort cleanup: leftovers are reclaimed with the cache.
         }
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
     }
 }
