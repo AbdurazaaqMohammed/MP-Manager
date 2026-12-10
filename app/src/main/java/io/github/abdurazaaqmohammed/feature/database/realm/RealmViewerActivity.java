@@ -513,11 +513,13 @@ public class RealmViewerActivity extends BaseActivity {
         boolean insert = rowIndex < 0;
         DynamicRealmObject object = insert ? null : page.objects.get(rowIndex);
 
-        LinearLayout body = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(body);
         List<TextInputEditText> inputs = new ArrayList<>();
         List<MaterialCheckBox> nullBoxes = new ArrayList<>();
@@ -529,30 +531,39 @@ public class RealmViewerActivity extends BaseActivity {
                     || field.type.name().endsWith("_LIST")
                     || field.type.name().endsWith("_SET")
                     || field.type.name().contains("_MAP");
-            TextInputLayout layout = new TextInputLayout(this);
-            layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-            layout.setHint(field.name + " · " + field.type.name());
+            TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                    field.name + " · " + field.type.name(), null, false);
             if (field.primaryKey) layout.setHelperText(getString(R.string.database_primary_key));
             else if (unsupported) layout.setHelperText(getString(R.string.database_table_read_only));
-            TextInputEditText input = new TextInputEditText(this);
+            TextInputEditText input = (TextInputEditText) layout.getEditText();
+            input.setSingleLine(false);
             input.setEnabled(!unsupported && !(field.primaryKey && !insert));
-            if (!insert && object != null) input.setText(RealmEditor.display(object, field.name));
-            layout.addView(input);
+            // Seed from the already-materialized row strings: page.objects are
+            // live Realm objects confined to the loader thread, so touching
+            // them here (main thread) throws — display() ran on that thread
+            // when the page was loaded (§8.176).
+            int fieldIndex = page.fieldNames.indexOf(field.name);
+            String[] rowValues = insert || object == null ? null : page.rows.get(rowIndex);
+            if (!insert && object != null && fieldIndex >= 0
+                    && fieldIndex < rowValues.length && rowValues[fieldIndex] != null) {
+                input.setText(rowValues[fieldIndex]);
+            }
             body.addView(layout, layoutParams(dp(8)));
             inputs.add(input);
             editable.add(field);
 
-            MaterialCheckBox nullBox = new MaterialCheckBox(this);
-            nullBox.setText(R.string.database_null_value);
+            boolean nullChecked = !insert && object != null && !unsupported
+                    && fieldIndex >= 0 && fieldIndex < rowValues.length
+                    && rowValues[fieldIndex] == null;
+            MaterialCheckBox nullBox = MpFields.checkBox(dialogContext,
+                    getString(R.string.database_null_value), nullChecked, null);
             nullBox.setVisibility(field.required || field.primaryKey || unsupported
                     ? View.GONE : View.VISIBLE);
-            if (!insert && object != null && !unsupported) nullBox.setChecked(object.isNull(field.name));
             body.addView(nullBox, new LinearLayout.LayoutParams(match(), wrap()));
             nullBoxes.add(nullBox);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(insert ? R.string.sqlite_add_row : R.string.database_edit_row)
+        builder.setTitle(insert ? R.string.sqlite_add_row : R.string.database_edit_row)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, null);
@@ -569,6 +580,7 @@ public class RealmViewerActivity extends BaseActivity {
                     }
                 }));
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
     }
 
     private Map<String, Object> collectValues(ClassInfo info, List<Field> fields,
@@ -1016,6 +1028,9 @@ public class RealmViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
+                    // Reload so grid objects belong to the reopened realm
+                    // (the pre-save page's objects are closed with it).
+                    if (!finishAfter) loadPage();
                     new MaterialAlertDialogBuilder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,

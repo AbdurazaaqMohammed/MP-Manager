@@ -74,6 +74,7 @@ public class RealmAddPromptsInstrumentedTest {
                 r.getSchema().create("Person")
                         .addField("id", Long.class)
                         .addField("name", String.class)
+                        .addField("score", Double.class)
                         .addPrimaryKey("id");
                 r.createObject("Person", 1L).set("name", "ada");
             });
@@ -316,6 +317,180 @@ public class RealmAddPromptsInstrumentedTest {
             current.performClick();
         });
         instrumentation.waitForIdleSync();
+    }
+
+    /**
+     * Row-form editor (§8.176): builder-context MpFields outlined fields +
+     * Material null checkboxes. Add-row inserts through the migrated form
+     * (verified via grid after write-back — engine reads of the fixture
+     * between saves would trip the fingerprint check), then cell-click
+     * edit updates the score (verified in DB after final write-back).
+     */
+    @Test public void rowFormInsertAndEditThroughMigratedFields() throws Exception {
+        pollTextInDecor("ada", 30_000);
+
+        View addButton = pollByContentDescription(
+                context.getString(R.string.sqlite_add_row), 30_000);
+        assertNotNull("Add-row button present", addButton);
+        instrumentation.runOnMainSync(addButton::performClick);
+        instrumentation.waitForIdleSync();
+
+        View dialog = pollDialog(context.getString(R.string.sqlite_add_row), 30_000);
+        assertNotNull("Add-row dialog shown", dialog);
+
+        TextInputLayout idField = findLayoutByHintContaining(dialog, "id ·");
+        TextInputLayout nameField = findLayoutByHintContaining(dialog, "name ·");
+        TextInputLayout scoreField = findLayoutByHintContaining(dialog, "score ·");
+        assertNotNull("ID field present", idField);
+        assertNotNull("Name field present", nameField);
+        assertNotNull("Score field present; hints=" + collectHints(dialog), scoreField);
+        assertEquals("ID field outlined", TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                idField.getBoxBackgroundMode());
+        assertEquals("ID helper is primary-key note",
+                context.getString(R.string.database_primary_key),
+                idField.getHelperText() == null ? null : idField.getHelperText().toString());
+
+        MaterialCheckBox scoreNullBox = findNullBoxAfter(dialog, scoreField);
+        assertNotNull("Score null checkbox present", scoreNullBox);
+        int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+        pollHeightAtLeast(scoreNullBox, min48, 10_000);
+
+        instrumentation.runOnMainSync(() -> {
+            idField.getEditText().setText("2");
+            nameField.getEditText().setText("linus");
+            scoreField.getEditText().setText("33.5");
+        });
+        clickButton(dialog, android.R.id.button1);
+        assertTrue("Add-row dialog dismissed on save",
+                pollDialog(context.getString(R.string.sqlite_add_row), 5_000) == null);
+        clickSaveButton();
+        dismissSavedDialogIfPresent();
+        pollTextInDecor("linus", 30_000);
+        pollTextInDecor("33.5", 15_000);
+
+        // Edit via cell click: score reseeded, PK disabled, update persists.
+        TextView linusCell = pollTextViewInDecor("linus", 15_000);
+        assertNotNull("Inserted cell rendered", linusCell);
+        instrumentation.runOnMainSync(linusCell::performClick);
+        instrumentation.waitForIdleSync();
+        View editDialog = pollDialog(context.getString(R.string.database_edit_row), 30_000);
+        assertNotNull("Edit-row dialog shown", editDialog);
+        TextInputLayout editScore = findLayoutByHintContaining(editDialog, "score ·");
+        TextInputLayout editId = findLayoutByHintContaining(editDialog, "id ·");
+        assertNotNull("Edit score field present", editScore);
+        assertNotNull("Edit ID field present", editId);
+        assertEquals("Score seeded from cell", "33.5",
+                editScore.getEditText().getText().toString());
+        assertTrue("PK field disabled in edit mode",
+                !editId.getEditText().isEnabled());
+        instrumentation.runOnMainSync(() -> editScore.getEditText().setText("44.5"));
+        clickButton(editDialog, android.R.id.button1);
+        assertTrue("Edit dialog dismissed on save",
+                pollDialog(context.getString(R.string.database_edit_row), 5_000) == null);
+        clickSaveButton();
+        dismissSavedDialogIfPresent();
+        pollDatabaseRow("linus", "44.5", 30_000);
+    }
+
+    private void pollDatabaseRow(String name, String score, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                Boolean found = callOffMain(() -> {
+                    RealmEditor editor = new RealmEditor(fixture);
+                    editor.open();
+                    try {
+                        RealmEditor.Page page = editor.loadPage("Person", 0);
+                        int nameIdx = page.fieldNames.indexOf("name");
+                        int scoreIdx = page.fieldNames.indexOf("score");
+                        for (String[] row : page.rows) {
+                            if (name.equals(row[nameIdx])
+                                    && score.equals(row[scoreIdx])) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    } finally {
+                        editor.close();
+                    }
+                });
+                if (Boolean.TRUE.equals(found)) return;
+            } catch (Exception ignored) {
+                // Write-back still in flight; keep polling.
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Row not found in DB: " + name + " / " + score);
+    }
+
+    private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        int seen = 0;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Integer> current = new AtomicReference<>(0);
+            instrumentation.runOnMainSync(() -> current.set(view.getHeight()));
+            seen = current.get();
+            if (seen >= minPx) return;
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Height " + seen + " < " + minPx);
+    }
+
+    private static String collectHints(View view) {
+        java.util.List<String> hints = new java.util.ArrayList<>();
+        collectHints(view, hints);
+        return hints.toString();
+    }
+
+    private static void collectHints(View view, java.util.List<String> out) {
+        if (view instanceof TextInputLayout layout && layout.getHint() != null) {
+            out.add(layout.getHint().toString());
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectHints(group.getChildAt(i), out);
+            }
+        }
+    }
+
+    private MaterialCheckBox findNullBoxAfter(View dialog, TextInputLayout field) {
+        // Null checkbox is the next sibling after the field's layout in the form body.
+        if (!(field.getParent() instanceof ViewGroup body)) return null;
+        int index = body.indexOfChild(field);
+        if (index < 0 || index + 1 >= body.getChildCount()) return null;
+        View next = body.getChildAt(index + 1);
+        return next instanceof MaterialCheckBox box ? box : null;
+    }
+
+    private TextView pollTextViewInDecor(String text, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<TextView> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                TextView candidate = findTextViewContaining(decor, text);
+                if (candidate != null && candidate.isShown()) found.set(candidate);
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static TextInputLayout findLayoutByHintContaining(View view, String needle) {
+        if (view instanceof TextInputLayout layout && layout.getHint() != null
+                && layout.getHint().toString().contains(needle)) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextInputLayout found = findLayoutByHintContaining(group.getChildAt(i), needle);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)
