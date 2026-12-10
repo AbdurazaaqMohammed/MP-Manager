@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public final class SearchHistoryDropdown {
@@ -59,12 +61,12 @@ public final class SearchHistoryDropdown {
         if (context == null || anchor == null || input == null) return;
         List<SearchHistoryHelper.Item> hist = SearchHistoryHelper.load(context, historyKey);
         if (hist.isEmpty()) {
-            if (messageDialog != null) {
+            Activity host = activity != null ? activity
+                    : findActivity(messageDialog != null ? messageDialog.getContext() : context);
+            if (host != null) {
+                MpFeedback.show(host, host.getString(R.string.history_empty), null);
+            } else if (messageDialog != null) {
                 Extensions.showMessage(messageDialog, R.string.history_empty);
-            } else if (activity != null) {
-                Extensions.showMessage(activity, R.string.history_empty);
-            } else if (context instanceof Activity) {
-                Extensions.showMessage((Activity) context, R.string.history_empty);
             }
             return;
         }
@@ -87,13 +89,18 @@ public final class SearchHistoryDropdown {
     public static void show(Context context, View anchor, List<SearchHistoryHelper.Item> items, Listener listener) {
         if (context == null || anchor == null || items == null || items.isEmpty()) return;
         ListView listView = new ListView(context);
-        listView.setDivider(new ColorDrawable(0x22000000));
+        listView.setDivider(new ColorDrawable(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOutlineVariant, 0x22000000)));
         listView.setDividerHeight(1);
         HistoryAdapter adapter = new HistoryAdapter(context, items);
         listView.setAdapter(adapter);
         int width = Math.max(anchor.getWidth(), (int) (240 * context.getResources().getDisplayMetrics().density));
         PopupWindow popup = new PopupWindow(listView, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        // Themed surface matching the rows' bg_ripple fill (?attr/colorSurface);
+        // the custom-row dropdown stays a PopupWindow because PopupMenus wraps
+        // menu items, not arbitrary row views (§8.88).
+        popup.setBackgroundDrawable(new ColorDrawable(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorSurface, Color.WHITE)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             popup.setElevation(16);
         }
@@ -147,6 +154,15 @@ public final class SearchHistoryDropdown {
         }
     }
 
+    private static Activity findActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
+    }
+
     private static class HistoryAdapter extends BaseAdapter {
         private final Context context;
         private List<SearchHistoryHelper.Item> items;
@@ -193,10 +209,14 @@ public final class SearchHistoryDropdown {
             row.setGravity(Gravity.CENTER_VERTICAL);
             int pad = (int) (12 * context.getResources().getDisplayMetrics().density);
             row.setPadding(pad, (int) (pad * 0.7f), pad / 2, (int) (pad * 0.7f));
+            row.setMinimumHeight((int) (48 * context.getResources().getDisplayMetrics().density));
             row.setBackgroundResource(R.drawable.bg_ripple);
             TextView text = new TextView(context);
             text.setText(it.query);
             text.setTextSize(15);
+            text.setTextColor(MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+            AppFont.applyTo(text);
             text.setSingleLine(true);
             text.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -206,12 +226,15 @@ public final class SearchHistoryDropdown {
             } catch (Exception e) {
                 del.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
             }
-            int s = (int) (32 * context.getResources().getDisplayMetrics().density);
+            float density = context.getResources().getDisplayMetrics().density;
+            int s = (int) (48 * density);
             LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(s, s);
-            del.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
+            int delPad = (int) (12 * density);
+            del.setPadding(delPad, delPad, delPad, delPad);
             del.setContentDescription(context.getString(R.string.delete));
             try {
-                del.setImageTintList(ColorStateList.valueOf(0xFF888888));
+                del.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(context,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)));
             } catch (Exception ignored) {
             }
             del.setOnClickListener(v -> {
