@@ -2,11 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-
-import okhttp3.HttpUrl;
 
 public final class NetworkProfile {
     public String name = "";
@@ -34,69 +30,32 @@ public final class NetworkProfile {
     public boolean usesPrivateKey() { return "private_key".equals(authentication); }
 
     public void validate() {
-        if (protocol.equals("webdav")) {
-            HttpUrl url = HttpUrl.get(address);
-            if (!url.username().isEmpty() || !url.password().isEmpty() || url.query() != null || url.fragment() != null)
-                throw new IllegalArgumentException("Enter an HTTP(S) collection URL without credentials, query or fragment");
-        } else if (protocol.equals("smb")) {
-            URI uri = smbUri();
-            RemotePath.validateName(share());
-            if (!"smb".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
-                    || uri.getQuery() != null || uri.getFragment() != null || uri.getPort() == 0
-                    || uri.getPort() > 65535 || uri.getPort() < -1)
-                throw new IllegalArgumentException("Enter smb://host/share (optional :port)");
-        } else if (protocol.equals("sftp")) {
-            URI uri = sftpUri();
-            if (!"sftp".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                    || uri.getPort() == 0 || uri.getPort() > 65535 || uri.getPort() < -1
-                    || (uri.getPath() != null && !uri.getPath().isEmpty() && !uri.getPath().equals("/")))
-                throw new IllegalArgumentException("Enter sftp://host (optional :port); no path, user or query");
-            validateSftpUsername(username);
-            if (usesPrivateKey()) {
-                if (privateKey == null || privateKey.trim().isEmpty())
-                    throw new IllegalArgumentException("An SFTP private key is required");
-            } else {
-                if (password == null || password.isEmpty())
-                    throw new IllegalArgumentException("An SFTP password is required");
-            }
-            // A pinned key is trusted input: reject garbage instead of silently re-pinning.
-            fingerprintOf(hostKeyFingerprint);
-        } else throw new IllegalArgumentException("Unknown network protocol");
+        NetworkProtocolRegistry.require(protocol).validate(this);
         if (name.trim().isEmpty()) name = address;
     }
 
-    /** SFTP always authenticates with a real account; anonymous and embedded credentials are rejected. */
-    private static void validateSftpUsername(String username) {
-        if (username == null || username.trim().isEmpty())
-            throw new IllegalArgumentException("An SFTP username is required");
-        for (int i = 0; i < username.length(); i++) {
-            char c = username.charAt(i);
-            if (c < 32 || c == 127 || c == ':' || c == '@' || c == '/' || c == '\\' || c == '?' || c == '#')
-                throw new IllegalArgumentException("Invalid SFTP username");
-        }
-    }
-
-    private URI smbUri() {
+    URI smbUri() {
         try { return new URI(address); }
         catch (Exception e) { throw new IllegalArgumentException("Invalid SMB URL", e); }
     }
 
-    public String share() {
+    /** SMB share name parsed from the profile address. */
+    String share() {
         String path = smbUri().getPath();
-        if (path == null || !path.startsWith("/")) throw new IllegalArgumentException("An SMB share is required");
+        if (path == null || !path.startsWith("/"))
+            throw new IllegalArgumentException("An SMB share is required");
         String share = path.substring(1);
         if (share.endsWith("/")) share = share.substring(0, share.length() - 1);
         return share;
     }
 
-    private URI sftpUri() {
+    URI sftpUri() {
         try { return new URI(address); }
         catch (Exception e) { throw new IllegalArgumentException("Invalid SFTP URL", e); }
     }
 
     /** IPv6 literals come back bracketed from URI; JSch wants the bare address. */
-    private static String hostOf(URI uri) {
+    static String hostOf(URI uri) {
         String host = uri.getHost();
         if (host.startsWith("[") && host.endsWith("]")) return host.substring(1, host.length() - 1);
         return host;
@@ -141,46 +100,11 @@ public final class NetworkProfile {
 
     public RemoteClient connect() throws IOException {
         validate();
-        if (protocol.equals("webdav")) return new WebDavClient(address, username, password);
-        if (protocol.equals("sftp")) {
-            URI uri = sftpUri();
-            int port = uri.getPort() == -1 ? 22 : uri.getPort();
-            String pin = pinnedFingerprint();
-            if (usesPrivateKey()) {
-                // The key contents and passphrase are parsed locally by JSch; neither is sent
-                // to the server except as proof of possession through the public-key handshake.
-                byte[] key = privateKey.getBytes(StandardCharsets.UTF_8);
-                byte[] passphrase = privateKeyPassphrase == null || privateKeyPassphrase.isEmpty()
-                        ? null : privateKeyPassphrase.getBytes(StandardCharsets.UTF_8);
-                return new SftpClient(hostOf(uri), port, username, key, passphrase, privateKeyName, pin);
-            }
-            return new SftpClient(hostOf(uri), port, username, password, pin);
-        }
-        URI uri = smbUri();
-        String host = uri.getHost();
-        if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
-        return new SmbClient(host, uri.getPort() == -1 ? 445 : uri.getPort(), share(), username, password, domain);
+        return NetworkProtocolRegistry.require(protocol).connect(this);
     }
 
     public String canonicalAddress() {
         validate();
-        if (protocol.equals("webdav")) {
-            HttpUrl url = HttpUrl.get(address);
-            return url.newBuilder().encodedPath(url.encodedPath().endsWith("/")
-                    ? url.encodedPath() : url.encodedPath() + "/").build().toString();
-        }
-        if (protocol.equals("sftp")) {
-            URI uri = sftpUri();
-            try {
-                // Lower-case the host and drop the default port so one server has one identity.
-                return new URI("sftp", null, hostOf(uri).toLowerCase(Locale.ROOT),
-                        uri.getPort() == 22 ? -1 : uri.getPort(), "/", null, null).toASCIIString();
-            } catch (URISyntaxException e) { throw new IllegalArgumentException("Invalid SFTP URL", e); }
-        }
-        URI uri = smbUri();
-        try {
-            return new URI("smb", null, uri.getHost().toLowerCase(Locale.ROOT),
-                    uri.getPort() == 445 ? -1 : uri.getPort(), "/" + share() + "/", null, null).toASCIIString();
-        } catch (URISyntaxException e) { throw new IllegalArgumentException("Invalid SMB URL", e); }
+        return NetworkProtocolRegistry.require(protocol).canonicalAddress(this);
     }
 }
