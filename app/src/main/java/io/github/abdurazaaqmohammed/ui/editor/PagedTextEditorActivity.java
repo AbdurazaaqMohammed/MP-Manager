@@ -253,13 +253,17 @@ public class PagedTextEditorActivity extends BaseActivity
         if (busy || saving || paged == null) return;
         if (target < 0 || target >= paged.pageCount() || target == currentPage) return;
         final String text = editorText();
+        // Only an actually-edited page is written back (§8.121): round-tripping
+        // an untouched page through the editor normalizes its line endings
+        // (CRLF -> LF) even though the user changed nothing.
+        final boolean wasDirty = dirty;
         final int from = currentPage;
         setBusy(true);
         AppExecutors.io().execute(() -> {
             Content content = null;
             Exception failure = null;
             try {
-                if (text != null) paged.writePage(from, text);
+                if (wasDirty && text != null) paged.writePage(from, text);
                 content = new Content(paged.readPage(target));
             } catch (Exception e) {
                 failure = e;
@@ -273,6 +277,10 @@ public class PagedTextEditorActivity extends BaseActivity
                     return;
                 }
                 applyPage(target, pageContent);
+                // The page just applied has not been edited in this session;
+                // clear any carry-over so its later switch/save decision is
+                // based on its own edits (§8.121). Mirrors loadPageText.
+                dirty = false;
                 updateSubtitle();
                 updateControls();
             });
@@ -393,12 +401,16 @@ public class PagedTextEditorActivity extends BaseActivity
         if (paged == null) return;
         // Commit the page being edited so a later restore (theme recreate or
         // process death) reopens the session with the in-flight text intact.
-        String text = editorText();
-        if (text != null) {
-            try {
-                paged.writePage(currentPage, text);
-            } catch (Exception ignored) {
-                // The saved instance still restores the previous page state.
+        // Untouched pages are not rewritten (§8.121): the on-disk page file
+        // already holds them byte-for-byte, line endings included.
+        if (dirty) {
+            String text = editorText();
+            if (text != null) {
+                try {
+                    paged.writePage(currentPage, text);
+                } catch (Exception ignored) {
+                    // The saved instance still restores the previous page state.
+                }
             }
         }
         outState.putString(STATE_SESSION, sessionDir.getAbsolutePath());
