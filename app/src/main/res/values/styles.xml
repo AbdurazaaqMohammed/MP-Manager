@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- F6 triage (§8.115): fixed legacy dark nav-bar color, intentional.
+         Pre-API-27 only (values-v27 overrides with ?attr/colorSurface);
+         rationale at Theme.MyApp.System below. -->
     <color name="mp_nav_bar_legacy">#FF1C1B1F</color>
 
     <style name="Theme.MyApp.Black" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
@@ -155,9 +158,11 @@
         <item name="android:textSize">12sp</item>
     </style>
 
-    <!-- Literal colors on purpose: theme attrs (?attr/colorSurfaceVariant etc.) rendered
-         invisibly for some users, so the keys get a fixed medium-gray fill + white text
-         which contrasts against both light and dark surfaces -->
+    <!-- HexKey colors follow theme tokens (?attr/colorOnSurface text +
+         ?attr/selectableItemBackgroundBorderless ripple) so the keys stay
+         visible in light, dark, and theme-pack surfaces. (An earlier fixed
+         medium-gray/white rendering was invisible for some users; corrected
+         in the §8.115 F6 triage — the items below are the source of truth.) -->
     <style name="HexKey">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
@@ -171,6 +176,11 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
+    <!-- F6 triage (§8.115): the eight preset accents below DEFINE the token
+         values (colorPrimary/Secondary/Accent and containers) — these hex
+         literals are the definition source, not theme-surviving literals,
+         so they stay. on* roles are white for contrast on every preset.
+         Order matches ThemeRegistry.ACCENT_PRESETS / AccentOverlays.RES. -->
     <style name="ThemeOverlay.Accent.Purple" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF6750A4</item>
         <item name="colorOnPrimary">#FFFFFF</item>
