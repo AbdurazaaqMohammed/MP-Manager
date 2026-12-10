@@ -51,7 +51,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 16 | SVG → PNG / Android XML | **PR #178** | `ui/viewer/SvgRenderer` renders only; conversion pipeline is in PR #178. |
 | 17 | S3 / R2 object storage | **Missing** | `NetworkProfile` supports webdav/smb/sftp; FTP is separate. No S3. |
 | 18 | SFTP jump host + quick SSH | **Missing** | `Jsch` SFTP client exists; no ProxyJump/bastion chaining and no SSH shell channel. |
-| 19 | Smali flow-chart export | **Missing** | No CFG builder or image export. |
+| 19 | Smali flow-chart export | **Done** | PR #184: existing `DrawFlowDiagram` DOT + Viz.js WebView, new `GraphDot/GraphImageExporter` rasterizes the rendered SVG (AndroidSVG, 2400 px cap) and shares the PNG via FileProvider. See `docs/CFG_EXPORT.md`. |
 | 20 | Jasm class-file editing | **Missing** | DEX/dex2jar/jadx only; no class-file textual IR. |
 | 21 | Hash diff | **Done** | `ui/main/ChecksumDialogs`: MD5/SHA/CRC32, expected-hash verify, `.sfv`/`.md5` manifests, two-file compare. |
 | 22 | BKS keystore generation | **Done** | `BouncyCastleKeystoreGenerator` (`.jks`, `.bks`, `.pk8`+`.pem`), `KeyStoreMakerDialog`, `SignWrapper`. |
@@ -93,8 +93,9 @@ Grouped by what blocks the "RE tool" goal, not by the original list order.
    same patch pipeline.
 2. **Jasm class-file editing** — round-trip editing of `.class` files. Needed for Java
    (non-Android) jars and for people who prefer JVM bytecode over Smali.
-3. **Smali control-flow diagrams** — MT exports per-method CFG images. We have Smali
-   syntax and formatter, but no graph.
+3. **Smali control-flow diagrams** — shipped in PR #184: the per-method DOT graph
+   rendered by Viz.js now exports to PNG from the flowchart header. Remaining
+   nicety: block-level graph builder for jadx-style raw CFGs.
 4. **Smooth/paginated editing of huge Smali/text** — MT opens 50 MB Smali smoothly.
    We load the whole document; large files degrade or require the "large file" warning.
 5. **Full language formatters** — Java/JS/HTML/CSS/TS/Lua/Python. PR #177 covers brace
@@ -145,7 +146,7 @@ bug fixes.
 | Order | Feature | Why first | Effort | Depends on |
 | --- | --- | --- | --- | --- |
 | 1 | Log injection | Shipped in PR #183 (method entry). Remaining: field read/write logging, exit logging | M | apkkit dexlib2, `SignWrapper` |
-| 2 | Smali CFG export | Pure local parser + Canvas; no deps; high visual value | S–M | Smali parser (apkkit) |
+| 2 | Smali CFG export | Shipped in PR #184 (PNG export of the existing Viz.js graph) | S | AndroidSVG (present) |
 | 3 | Paged/smooth text editing | Unblocks 50 MB+ Smali/text; `PagedSource` already exists | M | Sora editor, `PagedLineReader` |
 | 4 | Formatter completion (Python/Lua/HTML) | Completes PR #177 scope | S | PR #177 registry |
 | 5 | Jasm editing | Completes DEX + class-file coverage | M–L | ASM 9.x (new) |
@@ -215,14 +216,19 @@ logcat tags on a signed sample APK.
 
 ### 4.2 Smali CFG export
 
+**Status**: shipped in PR #184 (`docs/CFG_EXPORT.md`).
+
 **Goal**: per-method flowchart as PNG, shareable.
 
-**Approach**: parse Smali with apkkit baksmali model (already available). Build basic blocks
-by splitting on labels targeted by branches and after `return`/`throw`/`goto`. Edges: fall-through,
-`goto`, `if-*`, `packed/sparse-switch`, `try` handlers. Layout: rank by BFS depth, one column
-per rank, vertical stacking; colour blocks by terminator kind. Render with `Canvas` at
-1.5–2× density to a `Bitmap`, save to cache, share via `FileProvider`.
-**Tests**: loop fixture (back edge), try/catch, switch; assert block/edge counts; PNG non-empty.
+**Shipped approach**: the repo already had the graph: `DrawFlowDiagram` emits DOT from
+the Smali method and Viz.js renders it in a WebView. Export pulls the serialized `<svg>`
+element via `evaluateJavascript`, unescapes the JSON literal, rasterizes with AndroidSVG
+(present dependency) at a 2400 px long-edge cap on a white background, writes
+`cache/flowcharts/<class>_<method>.png`, and shares through the FileProvider. Rendering
+runs on the IO executor with liveness-checked UI callbacks.
+
+**Tests**: `GraphImageExporterTest` covers target-size math, JSON unescaping, filename
+sanitizing; emulator export produced a 2400×1860 PNG and opened the share sheet.
 
 ### 4.3 Paged / smooth text editing
 
@@ -368,7 +374,7 @@ Upload via WebDAV (S3 later). Restore validates version and shows a preview befo
 | Media3 exoplayer-hls | latest stable at implementation | Apache-2.0 | HLS (deferred) | Adds player lifecycle; behind flag |
 | jUPnP core/support | 3.0.x | Apache-2.0 | DLNA (deferred) | Check Android desugaring needs |
 
-No new dependency for: log injection (apkkit dexlib2), CFG (Canvas), paged editor
+No new dependency for: log injection (apkkit dexlib2), CFG export (AndroidSVG, present), paged editor
 (Sora + existing IO), HTTP server (JDK sockets), LAN transfer (NSD), S3 (OkHttp + JCA),
 jump host/terminal (JSch), vault/backup (BouncyCastle + existing crypto), hardening
 (existing obfuscators).
@@ -447,7 +453,7 @@ exit code.
 ## Appendix A — Suggested commit/PR sequence
 
 1. `feat/log-injection` — DEX instrumentation + helper dex + tests + docs.
-2. `feat/smali-cfg` — block builder, renderer, share intent, tests.
+2. `feat/smali-cfg-export` — SVG→PNG export of the existing Viz.js flowchart (PR #184).
 3. `feat/paged-text-editing` — model + editor switch + save journal + tests.
 4. `feat/formatters-complete` — HTML/Python/Lua + minifiers (on top of #177).
 5. `feat/jasm-editor` — ASM-based class text model + round trip.
