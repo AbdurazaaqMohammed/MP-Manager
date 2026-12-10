@@ -142,20 +142,8 @@ public class EntryDialogs {
         }
         MaterialAlertDialogBuilder renameDialog = dialogUtil.getDialogBuilder();
         Context dialogContext = renameDialog.getContext();
-        com.google.android.material.textfield.TextInputLayout rnm =
-                MpFields.outlinedText(dialogContext, context.getString(R.string.enter_name), null, false);
-        rnm.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
-        EditText renameInput = rnm.getEditText();
-        if (renameInput == null) return;
-        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        }
-        ViewGroup.MarginLayoutParams inputLayoutParams =
-                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
-        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
-        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
-        renameInput.setLayoutParams(inputLayoutParams);
+        View rnm = LayoutInflater.from(context).inflate(R.layout.enter_name, null);
+        EditText renameInput = rnm.findViewById(R.id.m_et_edittext);
         renameInput.setText(fileName);
         boolean renameIsFile = isInZip ? (entry != null && !entry.isDirectory()) : (file != null && file.isFile());
         renameInput.setOnLongClickListener(v -> {
