@@ -6,7 +6,7 @@ Latest Wave C continuation: KeyValue programmatic chrome app-font conformance (�
 
 Latest (2026-12-10): PRs #175–#181, #182 and #183–#188 all merged after review; their new UI surfaces are inventoried in §8.67–§8.78 as **pending migration** — a merged feature is not a completed theme migration. The six initially-held PRs (#175, #176, #178, #182, #183, #185) merged after pre-merge blocker fixes on the integration branch (recorded per-section in §8.74–§8.78 and in §10); #182 merged with its `agent.md` refresh. #177 and #182 add no UI.
 
-Current continuation (2026-12-10): H2 programmatic chrome app-font conformance (§8.187, #162); verification status and remaining screen-level scope are recorded in that section.
+Current continuation (2026-12-10): SQLite schema browser font/touch-target conformance (§8.188, #162), following H2 programmatic chrome app-font conformance (§8.187); verification status and remaining screen-level scope are recorded per section.
 
 ### First milestone boundary
 
@@ -547,6 +547,15 @@ Legend: `[x]` = genuinely completed audit/planning work; `[ ]` = pending impleme
 - **Build:** `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild` (compiles app + instrumentation APKs), exit 0.
 - **Device run (connected, medium_phone_2 AVD, API 31):** direct instrumentation `-e class io.github.abdurazaaqmohammed.feature.sqlite.SqliteRowFormInstrumentedTest`: **OK (3 tests), 37.156s** (new delete test 16.525s; §8.154/§8.155 row-form/menu tests re-run green in the same class).
 - Scope limits: save-flow dialogs (save progress/discard confirmation), tools/export/import dialogs, schema/query activities, and H2/Realm/key-value viewers remain pending per §8.152; §10 Wave D/F inventories remain open.
+
+### 8.188 Wave D — #162: SQLite schema browser font/touch-target conformance (2026-12-10)
+
+- Scope: continues the schema screen-chrome residue from §8.165–§8.166. Programmatic loading/status, empty-state, object-name and summary labels adopt `AppFont.applyTo`, preserving bold names. The details chevron remains an intentional system-font glyph with a 48dp minimum target; the object row reserves that content height in addition to its existing vertical padding. Existing table/view open results, detail callbacks, filter logic and schema data remain intact.
+- Coverage: the new `programmaticChromeTextUsesAppFont` test covers default/custom font relaunches, names/summaries, preserved bold, filter-driven row rebuilding, both no-match and empty-group states, system-font chevrons, measured ≥48dp details targets/rows, and table-chevron/index-row details dispatch. The previous app-font preference is restored and the copied bundled-font fixture removed in `finally`. Existing table/index details and Copy SQL tests remain in the same class.
+- **Build:** `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain`, exit 0, **BUILD SUCCESSFUL in 19s**. Both APK package ids were checked for `.editorregression` isolation before installation.
+- **Device run (API 31, emulator-5554):** `adb -s emulator-5554 shell am instrument -w -e class io.github.abdurazaaqmohammed.feature.sqlite.SqliteSchemaDetailsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner`: **OK (3 tests), 21.786s**, adb/wrapper exit 0. `git diff --check` passed.
+- Evidence directory: `C:\Users\zaqas\AppData\Local\Temp\opencode\sqlite-schema-chrome-20261210` (`build.log`, `device.log`, `verification.txt` with isolated APK hashes and `result.txt` on success).
+- Scope limits: the loading/status label's font is asserted after load while hidden. Toolbar/tabs/list structure still awaits scaffold adoption and selected-tab/query/scroll restoration. This slice does not establish the full theme/large-font/RTL or TalkBack matrix.
 
 ### 8.187 Wave D — #162: H2 programmatic chrome app-font conformance (2026-12-10)
 
@@ -1856,6 +1865,7 @@ The emulator was used for focused lifecycle/native/clone smoke checks during con
 
 | Date | Work | Result |
 |---|---|---|
+| 2026-12-10 | SQLite schema browser font/touch-target conformance (#162) | AppFont for programmatic labels, bold names preserved, intentional system-font chevron with measured 48dp details target; isolated lite build passed and API 31 device OK (3 tests); evidence and scope in §8.188. |
 | 2026-12-10 | H2 programmatic chrome app-font conformance (#162) | Status labels and bold column headers adopt AppFont; pager/data cells retain monospace. Validation and remaining scope recorded in §8.187. |
 | 2026-12-10 | KeyValue programmatic chrome app-font conformance (#162) | info/readonly/empty status views + bold key/value headers now AppFont.applyTo per §5.2 (pager/cells stay monospace); instrumented default-vs-custom font phases via relaunch, bold preserved; device OK (6 tests in class) (§8.185) |
 | 2026-12-10 | Migrated KeyValue open-failure + error dialogs to shared construction (#162) | BaseDialog+DialogUtil for openDatabase failure and showError (last raw-builder sites); instrumented missing-folder open-failure drive + §8.180 empty-key showError drive; entry-menu DB-poll race fixed (wait-for-Saved, §8.168); device OK (5 tests in class) (§8.184) |

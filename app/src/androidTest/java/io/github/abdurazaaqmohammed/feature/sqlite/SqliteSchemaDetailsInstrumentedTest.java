@@ -9,13 +9,16 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
+import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -24,6 +27,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -31,6 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.google.android.material.tabs.TabLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * SQLite schema details dialog (§8.165, #162 schema surface): shared
@@ -63,12 +68,7 @@ public class SqliteSchemaDetailsInstrumentedTest {
         db.execSQL("INSERT INTO people (id, name) VALUES (1, 'ada')");
         db.close();
 
-        Intent intent = new Intent(context, SqliteSchemaActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                .putExtra(SqliteSchemaActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
-                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, "people.db");
-        host = (SqliteSchemaActivity) instrumentation.startActivitySync(intent);
-        instrumentation.waitForIdleSync();
+        relaunchFixtureHost();
     }
 
     @After public void tearDown() {
@@ -170,6 +170,130 @@ public class SqliteSchemaDetailsInstrumentedTest {
         assertNotNull("People row back on matching query", pollTextView("people", 15_000));
     }
 
+    /** Schema chrome (§8.188): app-font text, bold names and 48dp details glyph targets. */
+    @Test public void programmaticChromeTextUsesAppFont() throws Exception {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String originalFont = prefs.getString(AppFont.PREF_KEY, null);
+        File fontFile = new File(fixtureDir, "chrome-font.ttf");
+        try {
+            try (java.io.InputStream in = context.getAssets().open("fonts/mono.ttf");
+                 java.io.OutputStream out = java.nio.file.Files.newOutputStream(fontFile.toPath())) {
+                in.transferTo(out);
+            }
+            for (boolean custom : new boolean[]{false, true}) {
+                SharedPreferences.Editor edit = prefs.edit();
+                if (custom) edit.putString(AppFont.PREF_KEY, fontFile.getAbsolutePath());
+                else edit.remove(AppFont.PREF_KEY);
+                assertTrue("Font preference saved", edit.commit());
+                relaunchFixtureHost();
+                Typeface regular = custom ? AppFont.typeface(host) : Typeface.DEFAULT;
+                assertNotNull("Selected font available", regular);
+                if (custom) {
+                    assertTrue("Fixture font differs from system default",
+                            !Typeface.DEFAULT.equals(regular));
+                }
+
+                View chevron = assertSchemaRowFontAndTarget("people", regular);
+                instrumentation.runOnMainSync(() -> {
+                    TextView status = findTextViewExact(host.getWindow().getDecorView(),
+                            context.getString(R.string.sqlite_schema_loading));
+                    assertNotNull("Loading status retained", status);
+                    assertEquals("Loading status follows selected font", regular, status.getTypeface());
+                    chevron.performClick();
+                });
+                instrumentation.waitForIdleSync();
+                View dialog = pollDialog("people", 15_000);
+                assertNotNull("Table chevron opens its details", dialog);
+                assertTrue("Table type shown", dialogHasText(dialog, "TABLE"));
+                assertTrue("Table fields shown", dialogHasText(dialog, "name  TEXT"));
+                assertTrue("Table definition shown", dialogHasText(dialog, "CREATE TABLE"));
+                clickButton(dialog, android.R.id.button1);
+
+                com.google.android.material.textfield.TextInputLayout search = pollSearchLayout(10_000);
+                assertNotNull("Search field present", search);
+                instrumentation.runOnMainSync(() -> search.getEditText().setText("zzz-no-match"));
+                TextView noMatches = pollTextView(context.getString(R.string.sqlite_no_matches), 15_000);
+                assertNotNull("Filtered empty state shown", noMatches);
+                pollAbsentExact("people", 10_000);
+                instrumentation.runOnMainSync(() ->
+                        assertEquals("Filtered empty state follows selected font",
+                                regular, noMatches.getTypeface()));
+
+                instrumentation.runOnMainSync(() -> search.getEditText().setText(""));
+                assertSchemaRowFontAndTarget("people", regular);
+                selectTab(1);
+                String emptyViews = context.getString(R.string.sqlite_schema_group_empty,
+                        context.getString(R.string.sqlite_schema_views).toLowerCase(Locale.ROOT));
+                TextView groupEmpty = pollTextView(emptyViews, 15_000);
+                assertNotNull("Empty Views group shown", groupEmpty);
+                instrumentation.runOnMainSync(() ->
+                        assertEquals("Group empty state follows selected font",
+                                regular, groupEmpty.getTypeface()));
+
+                selectTab(2);
+                View indexChevron = assertSchemaRowFontAndTarget("idx_people_name", regular);
+                instrumentation.runOnMainSync(() ->
+                        ((View) indexChevron.getParent()).performClick());
+                instrumentation.waitForIdleSync();
+                View indexDialog = pollDialog("idx_people_name", 15_000);
+                assertNotNull("Index row opens its details", indexDialog);
+                assertTrue("Index type shown", dialogHasText(indexDialog, "INDEX"));
+                assertTrue("Index definition shown", dialogHasText(indexDialog, "CREATE INDEX"));
+                clickButton(indexDialog, android.R.id.button1);
+            }
+        } finally {
+            if (originalFont == null) prefs.edit().remove(AppFont.PREF_KEY).commit();
+            else prefs.edit().putString(AppFont.PREF_KEY, originalFont).commit();
+            //noinspection ResultOfMethodCallIgnored
+            fontFile.delete();
+        }
+    }
+
+    private View assertSchemaRowFontAndTarget(String objectName, Typeface regular) throws Exception {
+        View chevron = pollChevronFor(objectName, 30_000);
+        assertNotNull("Details target present for " + objectName, chevron);
+        instrumentation.runOnMainSync(() -> {
+            TextView name = findTextViewExact(host.getWindow().getDecorView(), objectName);
+            assertNotNull("Object name present", name);
+            assertEquals("Name follows selected bold font",
+                    Typeface.create(regular, Typeface.BOLD), name.getTypeface());
+            assertEquals("Name keeps bold style", Typeface.BOLD, name.getTypeface().getStyle());
+            ViewGroup text = (ViewGroup) name.getParent();
+            TextView summary = (TextView) text.getChildAt(1);
+            assertTrue("Summary populated", summary.length() > 0);
+            assertEquals("Summary follows selected font", regular, summary.getTypeface());
+
+            assertEquals("Details glyph preserved", "\u203A", ((TextView) chevron).getText().toString());
+            assertEquals("Details glyph keeps system font", Typeface.DEFAULT,
+                    ((TextView) chevron).getTypeface());
+            assertTrue("Details target clickable", chevron.isClickable());
+            assertEquals("Details description preserved", context.getString(R.string.sqlite_details),
+                    chevron.getContentDescription());
+            int target = Math.round(48 * host.getResources().getDisplayMetrics().density);
+            assertTrue("Measured details width is at least 48dp", chevron.getMeasuredWidth() >= target);
+            assertTrue("Measured details height is at least 48dp", chevron.getMeasuredHeight() >= target);
+            View row = (View) chevron.getParent();
+            assertTrue("Containing row clickable", row.isClickable());
+            assertTrue("Containing row long-clickable", row.isLongClickable());
+            assertTrue("Measured row width is at least 48dp", row.getMeasuredWidth() >= target);
+            assertTrue("Measured row height is at least 48dp", row.getMeasuredHeight() >= target);
+        });
+        return chevron;
+    }
+
+    private void relaunchFixtureHost() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        Intent intent = new Intent(context, SqliteSchemaActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(SqliteSchemaActivity.EXTRA_DB_PATH, fixture.getAbsolutePath())
+                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, "people.db");
+        host = (SqliteSchemaActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+    }
+
     private com.google.android.material.textfield.TextInputLayout pollSearchLayout(
             long timeoutMs) throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
@@ -240,7 +364,8 @@ public class SqliteSchemaDetailsInstrumentedTest {
                 while (current != null && found.get() == null) {
                     if (current.getParent() instanceof ViewGroup group) {
                         View chevron = findByContentDescription(group, detailsDescription);
-                        if (chevron != null && chevron != nameView) {
+                        if (chevron != null && chevron != nameView && chevron.isLaidOut()
+                                && !chevron.isLayoutRequested()) {
                             found.set(chevron);
                         }
                     }

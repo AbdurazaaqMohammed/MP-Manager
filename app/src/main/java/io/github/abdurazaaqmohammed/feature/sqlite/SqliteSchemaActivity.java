@@ -187,6 +187,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         status.setTextColor(ColorUtils.setAlphaComponent(textColor, 180));
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(16), dp(32), dp(16), dp(16));
+        AppFont.applyTo(status);
         root.addView(status, matchWrap());
 
         ScrollView scroll = new ScrollView(this);
@@ -276,6 +277,7 @@ public class SqliteSchemaActivity extends BaseActivity {
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             empty.setAlpha(0.7f);
             empty.setPadding(dp(20), dp(28), dp(20), dp(20));
+            AppFont.applyTo(empty);
             list.addView(empty);
         }
     }
@@ -286,6 +288,9 @@ public class SqliteSchemaActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(20), dp(12), dp(12), dp(12));
+        row.setMinimumWidth(dp(48));
+        // §8.188: the MATCH_PARENT chevron needs 48dp inside the row's padding.
+        row.setMinimumHeight(dp(48) + row.getPaddingTop() + row.getPaddingBottom());
         row.setBackgroundResource(selectableBackground());
 
         LinearLayout text = new LinearLayout(this);
@@ -296,6 +301,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         name.setText(object.name);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         name.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(name);
         name.setTextColor(textColor);
         text.addView(name, matchWrap());
 
@@ -303,16 +309,20 @@ public class SqliteSchemaActivity extends BaseActivity {
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summary.setTextColor(ColorUtils.setAlphaComponent(textColor, 170));
         summary.setText(summaryOf(entry));
+        AppFont.applyTo(summary);
         LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(match(), wrap());
         summaryLp.topMargin = dp(1);
         text.addView(summary, summaryLp);
 
         TextView chevron = new TextView(this);
+        // §8.188: keep the system font for this glyph, independent of the app font.
         chevron.setText("\u203A");
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         chevron.setTextColor(ColorUtils.setAlphaComponent(accent, 210));
         chevron.setGravity(Gravity.CENTER);
         chevron.setPadding(dp(12), 0, dp(8), 0);
+        chevron.setMinimumWidth(dp(48));
+        chevron.setMinimumHeight(dp(48));
         chevron.setBackgroundResource(selectableBackground());
         chevron.setContentDescription(getString(R.string.sqlite_details));
         chevron.setOnClickListener(v -> showDetails(object));
