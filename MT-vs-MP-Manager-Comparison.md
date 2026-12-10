@@ -143,7 +143,7 @@ and entry points.
 | --- | --- | --- | --- |
 | Image viewer, zoom, crop/edit | ✓ | **Done** | `ImageViewerActivity`, `ImageEditActivity`, `CropOverlayView`. |
 | SVG rendering | ✓ | **Done** | `SvgRenderer`, `androidsvg`. |
-| SVG/vector → PNG / Android XML conversion | ✓ | **Missing** | Rendering only; no conversion/export pipeline. |
+| SVG/vector → PNG / Android XML conversion | ✓ | **Partial** | Image viewer → Edit on an `.svg`/`.svgz` exports PNG at 512/1024/2048 px and writes an Android `<vector>` XML (`SvgVectorConverter`). Paths, rect/circle/ellipse/line/polyline/polygon, groups with affine transforms, fills/strokes/opacity and simple gradients convert; text, images, clip paths, masks, filters and CSS class selectors are reported as warnings, not silently dropped. |
 | Comic-style vertical continuous scrolling | ✓ | **Missing** | `ImageViewerActivity` is a horizontal `PagerSnapHelper` pager; no vertical continuous mode. |
 | Audio/video player | ✓ | **Done** | `MediaPlayerActivity`, `PlayerManager`, subtitles. |
 | Video PiP | ✓ | **Missing** | No `enterPictureInPicture` usage. |
@@ -383,7 +383,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 12 | Common passwords manager | Missing | Phase 5.17 |
 | 13 | Archive integrity test | Missing | Phase 3.11 |
 | 14 | File splitter/merger | Done | None |
-| 15 | SVG/vector converter | Missing | Phase 2.8 |
+| 15 | SVG/vector converter | Partial | Text/image elements, clip paths and CSS selectors |
 | 16 | S3/object storage | Missing | Phase 3.12 |
 | 17 | SFTP jump host + quick SSH | Missing | Phase 3.13 |
 | 18 | Smali flowchart image export | Missing | Phase 1/4 (after log injection) |

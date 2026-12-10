@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -485,6 +486,10 @@ public class ImageViewerActivity extends BaseActivity {
     private void showEditMenu(int pos) {
         if (pos < 0 || pos >= imagePaths.size()) return;
         String path = imagePaths.get(pos);
+        if (SvgRenderer.isSvgName(path)) {
+            showSvgExportDialog(path);
+            return;
+        }
         boolean jpeg = isJpegFile(path);
         if (!jpeg && !isPngFile(path)) {
             showError("Only JPEG and PNG supported");
@@ -492,6 +497,66 @@ public class ImageViewerActivity extends BaseActivity {
         }
         ImageEditActivity.sessionPath = path;
         startActivityForResult(new Intent(this, ImageEditActivity.class), REQ_EDIT_IMAGE);
+    }
+
+    private static final int[] SVG_PNG_SIZES = {512, 1024, 2048};
+
+    private void showSvgExportDialog(String path) {
+        String[] items = {
+                getString(R.string.svg_export_png_512),
+                getString(R.string.svg_export_png_1024),
+                getString(R.string.svg_export_png_2048),
+                getString(R.string.svg_export_vector)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.svg_export_title)
+                .setItems(items, (dialog, which) -> {
+                    if (which == items.length - 1) exportSvgVector(path);
+                    else exportSvgPng(path, SVG_PNG_SIZES[which]);
+                })
+                .show();
+    }
+
+    private void exportSvgPng(String path, int size) {
+        AppExecutors.io().execute(() -> {
+            String message;
+            try (FileInputStream in = new FileInputStream(path)) {
+                Bitmap bitmap = SvgRenderer.decodeStream(in, size, size, false);
+                if (bitmap == null) throw new IOException(getString(R.string.svg_render_failed));
+                File target = SvgVectorConverter.uniqueSibling(new File(path), ".png");
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+                        throw new IOException(getString(R.string.svg_write_failed));
+                } finally {
+                    bitmap.recycle();
+                }
+                message = getString(R.string.svg_export_saved, target.getName());
+            } catch (Exception e) {
+                message = getString(R.string.svg_export_failed, String.valueOf(e.getMessage()));
+            }
+            String finalMessage = message;
+            AppExecutors.runOnUiIfAlive(this, () -> showError(finalMessage));
+        });
+    }
+
+    private void exportSvgVector(String path) {
+        AppExecutors.io().execute(() -> {
+            String message;
+            try {
+                SvgVectorConverter.Result result = SvgVectorConverter.convertFile(new File(path));
+                if (!result.hasPaths())
+                    throw new IOException(getString(R.string.svg_export_no_shapes,
+                            result.warnings().isEmpty() ? "0" : result.warnings().get(0)));
+                File target = SvgVectorConverter.writeVectorBeside(new File(path), result);
+                message = result.warnings().isEmpty()
+                        ? getString(R.string.svg_export_saved, target.getName())
+                        : getString(R.string.svg_export_saved_warn, target.getName(), result.warnings().size());
+            } catch (Exception e) {
+                message = getString(R.string.svg_export_failed, String.valueOf(e.getMessage()));
+            }
+            String finalMessage = message;
+            AppExecutors.runOnUiIfAlive(this, () -> showError(finalMessage));
+        });
     }
 
     @Override
