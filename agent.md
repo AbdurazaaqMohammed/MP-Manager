@@ -38,7 +38,7 @@ Merged this cycle: database editor (#162), AXML diff (#163), hex diff (#164), na
 | 3 | ARSC diff | **Done** | `ui/editor/CompareArscDialog` + `feature/apk/ArscData`. |
 | 4 | Hex diff | **Done** | `ui/editor/CompareHexActivity`, `feature/diff/HexDiffEngine`, `util/diff/ByteRangeDiffer`, `util/misc/HexPageCache`, paged sources. |
 | 5 | Log injection | **Partial** | PR #183: `feature/apk/loginjection/LogInjector` + `LogInjectionDialog`, `ApkMoreMenuOrder.LOG_INJECT`; entry logging with constructor-after-super, library skip, `.registers` skip, bundled `Lmpmanager/inject/AutoLog`. Field read/write logging still missing. |
-| 6 | Smooth + paginated editing | **Partial** | `UnifiedEditorFragment.setLargeFileMode()`, auto-wrap guard, `PagedLineReader`/`PagedSource` exist — but text editing still loads the whole document; pages are used by hex/diff only. |
+| 6 | Smooth + paginated editing | **Partial** | Paged text editor shipped (PR #185): `PagedTextEditorActivity` + `PagedTextFile` split huge UTF-8 files into line-aligned 256K-char pages under cache, edit one page at a time, jump/reload, save via staged write-back; `docs/PAGED_EDITOR.md`. Smooth continuous scrolling over one unbounded document and cross-page search still missing; tabbed editor keeps `setLargeFileMode()` for normal files. |
 | 7 | Formatting + minification | **Partial** | `ui/editor/CodeFormatter` handles JSON, XML, Smali, plain text, both directions. PR #177 adds brace languages. No Java/JS/HTML/CSS/TS/Lua/Python formatters on `main`. |
 | 8 | APK resource shrinking | **Done** | `feature/apk/deepopt/`: `ApkDeepOptimizer`, `ResourceSweeper`, `ResourceRootScanner`, `ResourceTableIndex` (reachability, keep sets, stable IDs). |
 | 9 | Nine-patch editor | **PR #176** | `util/ninepatch/NinePatchChunk`, `NinePatchEditorDialog`; edits only `npTc`, preserves padding/colours. Not on `main` yet. |
@@ -232,17 +232,23 @@ sanitizing; emulator export produced a 2400×1860 PNG and opened the share sheet
 
 ### 4.3 Paged / smooth text editing
 
-**Goal**: edit arbitrarily large text/Smali with bounded memory.
+**Status**: paged half shipped (PR #185, `docs/PAGED_EDITOR.md`).
 
-**Approach**: new `PagedTextModel` over `PagedLineReader`: a window of ~5,000 lines
-(`SpannableStringBuilder`) plus a page index (line number → byte offset). Edits mark ranges;
-pages flush to a temp journal. Navigation: line jump, page up/down, search via line index.
-Save: stream journal + unchanged pages into the target file, then atomic rename. Threshold
-switch at ~8 MB or 50k lines; below it keep current Sora path.
-**Risks**: undo across pages, syntax highlighting scope resets, save interruption. Mitigate
-with journal replay and "save failed, original untouched" atomic rename.
-**Tests**: model unit tests (CRLF/LF, empty lines, boundary edits), save round-trip byte
-equality, golden smoke on 30 MB Smali on emulator.
+**Approach (shipped)**: `PagedTextFile` splits the file once into line-aligned page
+files under the app cache (256K chars/page, strict UTF-8, BOM restore, per-page line
+counts, fresh-session stamp on path/size/mtime). `PagedTextEditorActivity` hosts
+`UnifiedEditorFragment` over one page, commits the page on switch/rotation, and saves by
+concatenating pages into a temp file then swapping; privileged sources stream back through
+`PrivilegeManager.Staging.writeBack`. Page loads and Sora `Content` construction run on
+`AppExecutors.io()` — building `Content` on the UI thread was the ANR cause found in
+emulator testing.
+
+**Remaining (next PR)**: smooth continuous scroll over the paged reader (no page bar),
+cross-page search over the page index, incremental split with a foreground service for
+multi-GB files.
+**Tests (shipped)**: model unit tests (BOM, surrogate safety, line boundaries, invalid
+UTF-8 rejection, edit+reopen, save round-trip), emulator 4.2 MB / 60k lines open → edit →
+page switch → save → jump → discard with no ANR. **Remaining test**: 30 MB Smali open time.
 
 ### 4.4 Formatter completion
 
@@ -416,7 +422,7 @@ jump host/terminal (JSch), vault/backup (BouncyCastle + existing crypto), harden
 | --- | --- |
 | Log injection | Fixture APK injects N methods, installs, logcat shows entry lines; uninjected methods unchanged byte-for-byte after re-dex where possible |
 | CFG export | Loop/try/switch fixtures produce expected block/edge counts; PNG opens |
-| Paged editor | 30 MB Smali opens < 2 s, page navigation smooth, save round-trips byte-equal |
+| Paged editor | 30 MB Smali opens < 2 s, page navigation smooth, save round-trips byte-equal — first pass shipped on 4.2 MB fixture (16 pages, save byte-delta exact); 30 MB open-time check pending |
 | S3 | SigV4 known-answer tests pass; MockWebServer list/put/get succeed; streamed 100 MB upload has flat heap |
 | Jump host | JVM bastion fixture chains to target; SFTP listing works through hop |
 | Vault | Export/import round trip; wrong password and tamper rejected; no plaintext key on disk |
