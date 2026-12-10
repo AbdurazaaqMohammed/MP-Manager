@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.sqlite;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -36,6 +37,9 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.IndexColumn;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.IndexInfo;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.SchemaObject;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -366,14 +370,16 @@ public class SqliteSchemaActivity extends BaseActivity {
     private void showDetails(SchemaObject object) {
         int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
         int accent = color(com.google.android.material.R.attr.colorPrimary, 0xFF90CAF9);
-        LinearLayout content = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout content = new LinearLayout(dialogContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(12), dp(24), dp(4));
 
-        addInfo(content, getString(R.string.sqlite_object_type),
+        addInfo(dialogContext, content, getString(R.string.sqlite_object_type),
                 object.type.toUpperCase(Locale.ROOT), textColor);
         if (!TextUtils.isEmpty(object.tableName)) {
-            addInfo(content, getString(R.string.sqlite_object_table), object.tableName, textColor);
+            addInfo(dialogContext, content, getString(R.string.sqlite_object_table), object.tableName, textColor);
         }
         if (!object.columns.isEmpty()) {
             StringBuilder fields = new StringBuilder();
@@ -383,7 +389,7 @@ public class SqliteSchemaActivity extends BaseActivity {
                 if (column.primaryKey > 0) fields.append("  PK");
                 if (column.notNull) fields.append("  NOT NULL");
             }
-            addInfo(content, getString(R.string.sqlite_fields),
+            addInfo(dialogContext, content, getString(R.string.sqlite_fields),
                     fields.toString(), textColor);
         }
 
@@ -391,13 +397,13 @@ public class SqliteSchemaActivity extends BaseActivity {
         if ("index".equals(object.type)) {
             index = editor == null ? null : editor.loadIndexInfo(object.name);
             if (index != null) {
-                addInfo(content, getString(R.string.sqlite_index_unique),
+                addInfo(dialogContext, content, getString(R.string.sqlite_index_unique),
                         getString(index.unique ? R.string.sqlite_index_unique_yes
                                 : R.string.sqlite_index_unique_no), textColor);
-                addInfo(content, getString(R.string.sqlite_index_origin),
+                addInfo(dialogContext, content, getString(R.string.sqlite_index_origin),
                         originLabel(index.origin), textColor);
                 if (index.partial) {
-                    addInfo(content, getString(R.string.sqlite_index_partial),
+                    addInfo(dialogContext, content, getString(R.string.sqlite_index_partial),
                             getString(R.string.save), textColor);
                 }
                 StringBuilder columns = new StringBuilder();
@@ -408,23 +414,24 @@ public class SqliteSchemaActivity extends BaseActivity {
                     if (column.descending) columns.append("  DESC");
                 }
                 if (columns.length() > 0) {
-                    addInfo(content, getString(R.string.sqlite_index_columns),
+                    addInfo(dialogContext, content, getString(R.string.sqlite_index_columns),
                             columns.toString(), textColor);
                 }
             }
         }
 
         String sql = index != null ? index.sql : object.sql;
-        TextView heading = new TextView(this);
+        TextView heading = new TextView(dialogContext);
         heading.setText(R.string.sqlite_table_definition);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         heading.setTextColor(accent);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(heading);
         LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(match(), wrap());
         headingLp.topMargin = dp(12);
         content.addView(heading, headingLp);
 
-        TextView sqlView = new TextView(this);
+        TextView sqlView = new TextView(dialogContext);
         sqlView.setText(TextUtils.isEmpty(sql) ? getString(R.string.sqlite_object_no_sql) : sql);
         sqlView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sqlView.setTextColor(textColor);
@@ -436,17 +443,16 @@ public class SqliteSchemaActivity extends BaseActivity {
         sqlLp.topMargin = dp(6);
         content.addView(sqlView, sqlLp);
 
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(content, matchWrap());
 
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(object.name)
                 .setView(scroll)
                 .setPositiveButton(R.string.close, null)
                 .setNeutralButton(R.string.sqlite_copy_sql, (dialog, which) -> {
                     if (!TextUtils.isEmpty(sql)) copySql(sql);
-                })
-                .show();
+                }));
     }
 
     private String originLabel(String origin) {
@@ -456,20 +462,23 @@ public class SqliteSchemaActivity extends BaseActivity {
         return getString(R.string.sqlite_index_origin_create);
     }
 
-    private void addInfo(LinearLayout content, String label, String value, int textColor) {
-        TextView labelView = new TextView(this);
+    private void addInfo(Context context, LinearLayout content, String label,
+                         String value, int textColor) {
+        TextView labelView = new TextView(context);
         labelView.setText(label);
         labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         labelView.setTextColor(ColorUtils.setAlphaComponent(textColor, 150));
+        AppFont.applyTo(labelView);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(match(), wrap());
         labelLp.topMargin = dp(10);
         content.addView(labelView, labelLp);
 
-        TextView valueView = new TextView(this);
+        TextView valueView = new TextView(context);
         valueView.setText(value);
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         valueView.setTextColor(textColor);
         valueView.setTextIsSelectable(true);
+        AppFont.applyTo(valueView);
         content.addView(valueView, matchWrap());
     }
 
