@@ -2,8 +2,13 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.feature.apk.KeystoreInspector;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.SigningProfilesDialog;
+import io.github.abdurazaaqmohammed.util.security.Credential;
+import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
@@ -12,6 +17,8 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.TextUtils;
@@ -35,6 +42,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.archive.ArchiveFile;
 import com.reandroid.archive.InputSource;
 
@@ -131,6 +139,8 @@ public class SignatureKeyDialog {
             authDivider.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
         }
 
+        wireSigningProfiles(activity, view, actv, passwordEt, cbBiometric);
+
         ArrayAdapter<String> ddAdapter = new ArrayAdapter<>(activity, android.R.layout.simple_dropdown_item_1line, new ArrayList<>(signaturePaths));
 
         String savedKeyPath = prefs.getString("keyPath", null);
@@ -153,11 +163,13 @@ public class SignatureKeyDialog {
         btnResetKey.setOnClickListener(v -> {
             userPickedKey[0] = true;
             userEditedPass[0] = true;
-            prefs.edit().remove("keyPath").remove("keyPass").remove("useBiometrics").putBoolean("save_password", false).apply();
+            prefs.edit().remove("keyPath").remove("keyPass").remove("keyAlias").remove("useBiometrics").putBoolean("save_password", false).apply();
             pickedPath[0] = debugKeyPathHolder[0];
             if (debugKeyPathHolder[0] != null) actv.setText(debugKeyPathHolder[0], false);
             else actv.setText("", false);
             passwordEt.setText("");
+            AutoCompleteTextView aliasInput = view.findViewById(R.id.actv_key_alias);
+            if (aliasInput != null) aliasInput.setText("", false);
             cbSavePassword.setChecked(false);
             cbBiometric.setChecked(false);
             updatePasswordUiForKeyAsync(activity, pickedPath[0], actv, passwordEt, cbBiometric);
@@ -322,7 +334,7 @@ public class SignatureKeyDialog {
                                         try {
                                             String storedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", "android"));
                                             SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
-                                                    storedPass, v1, v2, v3, v4, signedByS, zipalign);
+                                                    storedPass, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
                                             File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                                             String sigFileName = file.getName();
                                             File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
@@ -372,7 +384,7 @@ public class SignatureKeyDialog {
                         } else AppExecutors.io().execute(() -> {
                             try {
                                 SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
-                                        resolvedPassword, v1, v2, v3, v4, signedByS, zipalign);
+                                        resolvedPassword, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
                                 File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                                 String sigFileName = file.getName();
                                 File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
@@ -681,6 +693,209 @@ public class SignatureKeyDialog {
         if (list == null) return s;
         for (String x : list) if (x != null) s.add(x);
         return s;
+    }
+
+    /**
+     * Wires the saved-profile picker and the keystore-alias picker into the
+     * signing dialog. Profiles live in the encrypted credential vault; the
+     * alias list is read from the chosen keystore on the IO executor and is
+     * refreshed after the path or password settles.
+     */
+    private static void wireSigningProfiles(AppCompatActivity activity, View view,
+                                            AutoCompleteTextView pathActv, TextView passwordEt,
+                                            CompoundButton cbBiometric) {
+        AutoCompleteTextView profileActv = view.findViewById(R.id.actv_signing_profile);
+        AutoCompleteTextView aliasActv = view.findViewById(R.id.actv_key_alias);
+        TextInputLayout aliasLayout = view.findViewById(R.id.til_key_alias);
+        MaterialButton saveBtn = view.findViewById(R.id.btn_save_signing_profile);
+        MaterialButton manageBtn = view.findViewById(R.id.btn_manage_signing_profiles);
+        if (profileActv == null || aliasActv == null || aliasLayout == null
+                || saveBtn == null || manageBtn == null) {
+            return;
+        }
+
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        String savedAlias = prefs.getString("keyAlias", "");
+        if (!TextUtils.isEmpty(savedAlias)) aliasActv.setText(savedAlias, false);
+        aliasActv.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                prefs.edit().putString("keyAlias", s == null ? "" : s.toString().trim()).apply();
+            }
+        });
+
+        final SigningKeyStore[] store = new SigningKeyStore[1];
+        final List<Credential>[] profiles = new List[]{Collections.emptyList()};
+        final ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(activity,
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>());
+        profileActv.setAdapter(profileAdapter);
+
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable aliasProbe = () ->
+                probeAliases(activity, pathActv, passwordEt, aliasActv, aliasLayout);
+        TextWatcher aliasScheduler = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                handler.removeCallbacks(aliasProbe);
+                handler.postDelayed(aliasProbe, 700);
+            }
+        };
+        pathActv.addTextChangedListener(aliasScheduler);
+        passwordEt.addTextChangedListener(aliasScheduler);
+
+        AppExecutors.io().execute(() -> {
+            try {
+                SigningKeyStore opened = SigningKeyStore.open(activity);
+                List<Credential> saved = opened.saved();
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    store[0] = opened;
+                    profiles[0] = saved;
+                    profileAdapter.clear();
+                    for (Credential entry : saved) profileAdapter.add(entry.label);
+                    profileAdapter.notifyDataSetChanged();
+                });
+            } catch (Exception ignored) {
+                // Vault unavailable (no Keystore key, corrupt file): the dialog
+                // still works with the plain key path and password fields.
+            }
+        });
+
+        profileActv.setOnItemClickListener((parent, v, position, id) -> {
+            String label = profileAdapter.getItem(position);
+            if (label == null) return;
+            for (Credential entry : profiles[0]) {
+                if (label.equals(entry.label)) {
+                    applyProfile(activity, entry, pathActv, passwordEt, aliasActv, cbBiometric);
+                    return;
+                }
+            }
+        });
+
+        manageBtn.setOnClickListener(v -> AppExecutors.io().execute(() -> {
+            try {
+                SigningKeyStore opened = store[0] != null ? store[0] : SigningKeyStore.open(activity);
+                List<Credential> saved = opened.saved();
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    store[0] = opened;
+                    profiles[0] = saved;
+                    SigningProfilesDialog.show(activity, opened, profile -> {
+                        applyProfile(activity, profile, pathActv, passwordEt, aliasActv, cbBiometric);
+                        profileActv.setText(profile.label, false);
+                    });
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                AppExecutors.runOnUiIfAlive(activity, () -> Extensions.showMessage(activity,
+                        activity.getString(R.string.signing_profiles_unavailable, message)));
+            }
+        }));
+
+        saveBtn.setOnClickListener(v -> {
+            String path = text(pathActv).trim();
+            File keyFile = new File(path);
+            if (path.isEmpty() || !keyFile.isFile()) {
+                Extensions.showMessage(activity, R.string.signing_profile_key_missing);
+                return;
+            }
+            String usedAlias = text(aliasActv).trim();
+            String passphrase = text(passwordEt);
+            android.widget.EditText nameInput = new android.widget.EditText(activity);
+            nameInput.setHint(R.string.signing_profile_name);
+            nameInput.setText(keyFile.getName() + (usedAlias.isEmpty() ? "" : " (" + usedAlias + ")"));
+            new MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.signing_profile_name)
+                    .setView(UiFields.wrap(activity, nameInput, null, 0))
+                    .setPositiveButton(android.R.string.ok, (d, w) -> {
+                        String label = nameInput.getText() == null
+                                ? "" : nameInput.getText().toString().trim();
+                        AppExecutors.io().execute(() -> {
+                            try {
+                                SigningKeyStore opened = store[0] != null ? store[0] : SigningKeyStore.open(activity);
+                                Credential saved = opened.save(label, path, usedAlias, passphrase);
+                                List<Credential> list = opened.saved();
+                                AppExecutors.runOnUiIfAlive(activity, () -> {
+                                    store[0] = opened;
+                                    profiles[0] = list;
+                                    profileAdapter.clear();
+                                    for (Credential entry : list) profileAdapter.add(entry.label);
+                                    profileAdapter.notifyDataSetChanged();
+                                    profileActv.setText(saved.label, false);
+                                    Extensions.showMessage(activity, R.string.signing_profile_saved);
+                                });
+                            } catch (Exception e) {
+                                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                                AppExecutors.runOnUiIfAlive(activity, () -> Extensions.showMessage(activity,
+                                        activity.getString(R.string.signing_profile_save_failed, message)));
+                            }
+                        });
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        });
+
+        handler.postDelayed(aliasProbe, 300);
+    }
+
+    private static void applyProfile(AppCompatActivity activity, Credential profile,
+                                     AutoCompleteTextView pathActv, TextView passwordEt,
+                                     AutoCompleteTextView aliasActv, CompoundButton cbBiometric) {
+        String path = SigningKeyStore.keyPathOf(profile);
+        pathActv.setText(path, false);
+        passwordEt.setText(SigningKeyStore.passphraseOf(profile));
+        aliasActv.setText(SigningKeyStore.aliasOf(profile), false);
+        updatePasswordUiForKeyAsync(activity, path, pathActv, passwordEt, cbBiometric);
+    }
+
+    /** Reads key entries from the chosen keystore and fills the alias dropdown. */
+    private static void probeAliases(AppCompatActivity activity, AutoCompleteTextView pathActv,
+                                     TextView passwordEt, AutoCompleteTextView aliasActv,
+                                     TextInputLayout aliasLayout) {
+        String path = text(pathActv).trim();
+        File keyFile = new File(path);
+        boolean debugKey = path.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
+        if (path.isEmpty() || !keyFile.isFile() || !KeystoreInspector.isKeystore(keyFile)) {
+            aliasLayout.setHelperText(null);
+            aliasActv.setAdapter(null);
+            return;
+        }
+        String passphrase = text(passwordEt);
+        if (passphrase.isEmpty() && !debugKey) return;
+        String effective = passphrase.isEmpty() ? "android" : passphrase;
+
+        AppExecutors.io().execute(() -> {
+            List<KeystoreInspector.KeyAlias> aliases = null;
+            String error = null;
+            try {
+                aliases = KeystoreInspector.listKeyAliases(keyFile, effective);
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final List<KeystoreInspector.KeyAlias> found = aliases;
+            final String failure = error;
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                // Drop stale results: path or password changed while loading.
+                if (!text(pathActv).trim().equals(path) || !text(passwordEt).equals(passphrase)) return;
+                if (found == null) {
+                    aliasLayout.setHelperText(activity.getString(R.string.key_alias_unreadable, failure));
+                    return;
+                }
+                List<String> names = new ArrayList<>();
+                for (KeystoreInspector.KeyAlias alias : found) names.add(alias.alias);
+                aliasActv.setAdapter(new ArrayAdapter<>(activity,
+                        android.R.layout.simple_dropdown_item_1line, names));
+                if (text(aliasActv).trim().isEmpty() && found.size() == 1) {
+                    aliasActv.setText(found.get(0).alias, false);
+                }
+                aliasLayout.setHelperText(found.isEmpty()
+                        ? activity.getString(R.string.key_alias_empty) : null);
+            });
+        });
+    }
+
+    private static String text(TextView view) {
+        return view == null || view.getText() == null ? "" : view.getText().toString();
     }
 
     private static void updatePasswordUiForKeyAsync(AppCompatActivity activity,
