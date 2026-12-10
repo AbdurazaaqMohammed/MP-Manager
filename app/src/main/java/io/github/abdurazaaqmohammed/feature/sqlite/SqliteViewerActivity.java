@@ -1794,14 +1794,13 @@ public class SqliteViewerActivity extends BaseActivity {
                     + format.format(new java.util.Date(backup.lastModified()))
                     + "  ·  " + SqliteSqlUtils.formatBytes(backup.length());
         }
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_restore_title)
-                .setItems(labels, (d, which) -> confirmRestore(backups.get(which)))
-                .show();
+                .setItems(labels, (d, which) -> confirmRestore(backups.get(which))));
     }
 
     private void confirmRestore(File backup) {
-        new MaterialAlertDialogBuilder(this)
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_restore_title)
                 .setMessage(getString(R.string.sqlite_restore_message, backup.getName()))
                 .setPositiveButton(R.string.sqlite_restore_backup, (d, w) -> {
@@ -1832,8 +1831,7 @@ public class SqliteViewerActivity extends BaseActivity {
                         });
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     /**
