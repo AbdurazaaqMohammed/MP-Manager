@@ -51,7 +51,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.EditText;
+import com.google.android.material.textfield.TextInputEditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -1285,7 +1285,8 @@ public class FileOpener {
 
             TextInputLayout customField = MpFields.outlinedText(dialogContext,
                     dialogContext.getString(R.string.font_preview_custom_hint), null, true);
-            EditText customInput = customField.getEditText();
+            TextInputEditText customInput =
+                    (TextInputEditText) customField.getEditText();
             customInput.setMinLines(1);
             customInput.setTextSize(16);
             root.addView(customField);
