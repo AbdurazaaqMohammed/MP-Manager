@@ -2,11 +2,13 @@ package io.github.abdurazaaqmohammed.feature.database.realm;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -799,6 +801,87 @@ public class RealmAddPromptsInstrumentedTest {
             Thread.sleep(500);
         }
         throw new AssertionError("Database name not found: " + expected);
+    }
+
+    /**
+     * Programmatic chrome text (§8.179): Realm has no search field (unlike
+     * the SQLite/H2 viewers) — its info/empty status views are the bounded
+     * programmatic-text surface. With no custom app font they keep the
+     * system default; with one selected they take it via AppFont.applyTo.
+     */
+    @Test public void programmaticChromeTextUsesAppFont() throws Exception {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().remove(io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY)
+                .commit();
+        finishHost();
+        launch(fixture);
+        pollTextInDecor("ada", 30_000);
+        assertSame("Info view default typeface without custom font",
+                Typeface.DEFAULT, textViewField("infoView").getTypeface());
+        assertSame("Empty view default typeface without custom font",
+                Typeface.DEFAULT, textViewField("emptyView").getTypeface());
+
+        File fontFile = new File(fixtureDir, "chrome-font.ttf");
+        try (java.io.InputStream in = context.getAssets().open("fonts/mono.ttf");
+             java.io.OutputStream out = java.nio.file.Files.newOutputStream(fontFile.toPath())) {
+            in.transferTo(out);
+        }
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putString(
+                        io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY,
+                        fontFile.getAbsolutePath())
+                .commit();
+        try {
+            finishHost();
+            launch(fixture);
+            pollTextInDecor("ada", 30_000);
+            Typeface infoTypeface = textViewField("infoView").getTypeface();
+            Typeface emptyTypeface = textViewField("emptyView").getTypeface();
+            assertNotNull("Info view custom typeface", infoTypeface);
+            assertNotNull("Empty view custom typeface", emptyTypeface);
+            assertTrue("Info view uses custom app font",
+                    infoTypeface != Typeface.DEFAULT);
+            assertTrue("Empty view uses custom app font",
+                    emptyTypeface != Typeface.DEFAULT);
+        } finally {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().remove(
+                            io.github.abdurazaaqmohammed.ui.common.util.AppFont.PREF_KEY)
+                    .commit();
+            fontFile.delete();
+        }
+    }
+
+    private void finishHost() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+    }
+
+    private void launch(File dbFile) throws Exception {
+        Intent intent = new Intent(context, RealmViewerActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(RealmViewerActivity.EXTRA_DB_PATH, dbFile.getAbsolutePath())
+                .putExtra(RealmViewerActivity.EXTRA_ORIGINAL_PATH, dbFile.getAbsolutePath());
+        host = (RealmViewerActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+    }
+
+    private TextView textViewField(String name) throws Exception {
+        AtomicReference<TextView> value = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Field field =
+                        RealmViewerActivity.class.getDeclaredField(name);
+                field.setAccessible(true);
+                value.set((TextView) field.get(host));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
     }
 
     private void pollDatabaseHasField(String className, String fieldName, long timeoutMs)

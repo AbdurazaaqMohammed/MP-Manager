@@ -202,6 +202,7 @@ public class RealmViewerActivity extends BaseActivity {
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         infoView.setTextColor(textColor);
         infoView.setAlpha(0.72f);
+        AppFont.applyTo(infoView);
         root.addView(infoView);
 
         MaterialCardView card = new MaterialCardView(this);
@@ -243,6 +244,7 @@ public class RealmViewerActivity extends BaseActivity {
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         emptyView.setTextColor(textColor);
         emptyView.setAlpha(0.7f);
+        AppFont.applyTo(emptyView);
         emptyView.setVisibility(View.GONE);
         frame.addView(emptyView);
 
