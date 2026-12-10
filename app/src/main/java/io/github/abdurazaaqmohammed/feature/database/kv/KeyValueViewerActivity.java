@@ -161,12 +161,11 @@ public class KeyValueViewerActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, wrap());
 
-        searchLayout = new TextInputLayout(this);
-        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        searchLayout.setHint(getString(R.string.database_prefix_hint));
+        searchLayout = MpFields.outlinedText(this,
+                getString(R.string.database_prefix_hint), null, false);
         searchLayout.setStartIconDrawable(R.drawable.search_24px);
         searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
-        searchInput = new TextInputEditText(this);
+        searchInput = (TextInputEditText) searchLayout.getEditText();
         searchInput.setSingleLine(true);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -184,7 +183,6 @@ public class KeyValueViewerActivity extends BaseActivity {
                 loadPage();
             }
         });
-        searchLayout.addView(searchInput);
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(match(), wrap());
         searchLp.setMargins(dp(16), dp(10), dp(16), 0);
         root.addView(searchLayout, searchLp);

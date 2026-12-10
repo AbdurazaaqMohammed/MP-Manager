@@ -206,6 +206,85 @@ public class KeyValueEntryFormInstrumentedTest {
         }
     }
 
+    /**
+     * Search field (§8.181): MpFields outlined construction preserves hint,
+     * start search icon and clear-text end icon; typing filters by key
+     * prefix (no-match hides all rows) and clearing restores them.
+     */
+    @Test public void searchFieldFiltersByPrefixAndPreservesIcons() throws Exception {
+        TextInputLayout search = pollSearchLayout(30_000);
+        assertNotNull("Search field present", search);
+        assertEquals("Search hint",
+                context.getString(R.string.database_prefix_hint),
+                search.getHint() == null ? null : search.getHint().toString());
+        assertEquals("Search field outlined",
+                TextInputLayout.BOX_BACKGROUND_OUTLINE,
+                search.getBoxBackgroundMode());
+        assertNotNull("Search start icon preserved", search.getStartIconDrawable());
+        assertEquals("Clear-text end icon preserved",
+                TextInputLayout.END_ICON_CLEAR_TEXT, search.getEndIconMode());
+        assertTrue("Search edit is TextInputEditText",
+                search.getEditText() instanceof TextInputEditText);
+
+        pollTextInDecor("alpha", 15_000);
+        pollTextInDecor("beta", 15_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("alp"));
+        pollTextInDecor("alpha", 15_000);
+        pollTextAbsentInDecor("beta", 15_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText("zzz-no-match"));
+        pollTextAbsentInDecor("alpha", 15_000);
+
+        instrumentation.runOnMainSync(() -> search.getEditText().setText(""));
+        pollTextInDecor("alpha", 15_000);
+        pollTextInDecor("beta", 15_000);
+    }
+
+    private TextInputLayout pollSearchLayout(long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        String hint = context.getString(R.string.database_prefix_hint);
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<TextInputLayout> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                found.set(findLayoutByHint(decor, hint));
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(250);
+        }
+        return null;
+    }
+
+    private static TextInputLayout findLayoutByHint(View view, String hint) {
+        if (view instanceof TextInputLayout layout && layout.getHint() != null
+                && hint.contentEquals(layout.getHint())) {
+            return layout;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextInputLayout found = findLayoutByHint(group.getChildAt(i), hint);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void pollTextAbsentInDecor(String text, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> present = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                View decor = host.getWindow().getDecorView();
+                TextView candidate = findTextViewContaining(decor, text);
+                present.set(candidate != null && candidate.isShown());
+            });
+            if (Boolean.FALSE.equals(present.get())) return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Text still rendered: " + text);
+    }
+
     private void pollDatabaseEntry(String key, String value, long timeoutMs)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
@@ -386,19 +465,6 @@ public class KeyValueEntryFormInstrumentedTest {
         return null;
     }
 
-    private static TextInputLayout findLayoutByHint(View view, String hint) {
-        if (view instanceof TextInputLayout layout && layout.getHint() != null
-                && hint.contentEquals(layout.getHint())) {
-            return layout;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextInputLayout found = findLayoutByHint(group.getChildAt(i), hint);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
 
     private static MaterialCheckBox findCheckBoxByText(View view, String text) {
         if (view instanceof MaterialCheckBox box && box.getText() != null
