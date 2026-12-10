@@ -209,18 +209,20 @@ public class FastScrollerRecyclerView extends RecyclerView {
 
         int width = getWidth();
         int height = getHeight();
+        boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
 
         // Apply slide animation
         canvas.save();
-        canvas.translate(slideOffset, 0);
+        canvas.translate(isRtl ? -slideOffset : slideOffset, 0);
 
         // 1. Draw Track
         if (isTrackVisible) {
             int trackColor = 0x11000000; // Very faint track
             int trackAlpha = (int) (Color.alpha(trackColor) * alphaMultiplier);
             scrollerPaint.setColor((trackAlpha << 24) | (trackColor & 0x00FFFFFF));
-            float trackLeft = width - thumbWidth;
-            canvas.drawRect(trackLeft, 0, width, height, scrollerPaint);
+            float trackLeft = isRtl ? 0 : width - thumbWidth;
+            float trackRight = isRtl ? thumbWidth : width;
+            canvas.drawRect(trackLeft, 0, trackRight, height, scrollerPaint);
         }
 
         // 2. Draw Thumb
@@ -238,19 +240,20 @@ public class FastScrollerRecyclerView extends RecyclerView {
         }
 
         float thumbBottom = thumbTop + thumbHeight;
-        float thumbLeft = width - thumbWidth;
+        float thumbLeft = isRtl ? 0 : width - thumbWidth;
+        float thumbRight = isRtl ? thumbWidth : width;
 
         // Update hit-rect for touch events
         float density = getContext().getResources().getDisplayMetrics().density;
         float touchWidth = 40.0f * density;
         float touchPaddingVertical = 12.0f * density; 
 
-        thumbRect.set(width - touchWidth,
+        thumbRect.set(isRtl ? 0 : width - touchWidth,
                 thumbTop - touchPaddingVertical,
-                width,
+                isRtl ? touchWidth : width,
                 thumbBottom + touchPaddingVertical);
 
-        canvas.drawRect(thumbLeft, thumbTop, width, thumbBottom, scrollerPaint);
+        canvas.drawRect(thumbLeft, thumbTop, thumbRight, thumbBottom, scrollerPaint);
 
         canvas.restore();
 

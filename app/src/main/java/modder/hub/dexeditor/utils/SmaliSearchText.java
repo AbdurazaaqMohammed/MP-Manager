@@ -2,6 +2,7 @@ package modder.hub.dexeditor.utils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.HiddenApiRestriction;
@@ -16,9 +17,65 @@ public final class SmaliSearchText {
         }
     }
 
+    public record LiteralReplacement(String value, int count) {}
+
+    public record ReplaceResult(String text, int count) {}
+
+    @FunctionalInterface
+    public interface LiteralReplacer {
+        LiteralReplacement replace(String decoded) throws Exception;
+    }
+
+    @FunctionalInterface
+    private interface LiteralVisitor {
+        void visit(int line, int lineStart, int absStart, int absEnd,
+                   String trimmedSource, String enclosingMethod, int methodStartLine) throws Exception;
+    }
+
     public static List<Literal> literals(String smali) {
         List<Literal> out = new ArrayList<>();
-        if (smali == null) return out;
+        try {
+            forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine) -> {
+                String raw = smali.substring(absStart, absEnd);
+                out.add(new Literal(line, absStart - lineStart, trimmedSource,
+                        unescape(raw), method, methodStartLine));
+            });
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return out;
+    }
+
+    public static ReplaceResult replaceLiterals(String smali, LiteralReplacer replacer) throws Exception {
+        if (smali == null || replacer == null) {
+            return new ReplaceResult(smali, 0);
+        }
+        final StringBuilder[] outHolder = new StringBuilder[1];
+        final int[] state = new int[2]; // [0] = lastCopied, [1] = totalCount
+        forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine) -> {
+            String decoded = unescape(smali.substring(absStart, absEnd));
+            LiteralReplacement rep = replacer.replace(decoded);
+            if (rep != null && rep.count() > 0) {
+                if (outHolder[0] == null) {
+                    outHolder[0] = new StringBuilder(smali.length());
+                }
+                outHolder[0].append(smali, state[0], absStart);
+                outHolder[0].append(escape(rep.value()));
+                state[0] = absEnd;
+                state[1] += rep.count();
+            }
+        });
+        if (state[1] == 0 || outHolder[0] == null) {
+            return new ReplaceResult(smali, 0);
+        }
+        outHolder[0].append(smali, state[0], smali.length());
+        return new ReplaceResult(outHolder[0].toString(), state[1]);
+    }
+
+    private static void forEachLiteral(String smali, LiteralVisitor visitor) throws Exception {
+        if (smali == null) return;
         int start = 0, line = 0, annotationDepth = 0;
         String currentMethod = null;
         int currentMethodStartLine = -1;
@@ -52,7 +109,8 @@ public final class SmaliSearchText {
                     if (c == '"') {
                         if (quote < 0) quote = i;
                         else {
-                            out.add(new Literal(line, quote + 1, source.trim(), unescape(source.substring(quote + 1, i)), currentMethod, currentMethodStartLine));
+                            visitor.visit(line, start, start + quote + 1, start + i,
+                                    trimmed, currentMethod, currentMethodStartLine);
                             quote = -1;
                         }
                     }
@@ -63,7 +121,6 @@ public final class SmaliSearchText {
             start = end + 1;
             line++;
         }
-        return out;
     }
 
     /** Match complete tokens, not a literal space or an opcode/directive prefix. */
@@ -91,6 +148,32 @@ public final class SmaliSearchText {
             if (c == '=') return tokenAt(text, skipWhitespace(text, i + 1), ".subannotation");
         }
         return false;
+    }
+
+    /** Escapes control characters, backslashes, and quotes for Smali string literals. */
+    public static String escape(String value) {
+        if (value == null || value.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                case '\b' -> out.append("\\b");
+                case '\f' -> out.append("\\f");
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                default -> {
+                    if (c < 0x20 || c == 0x7f) {
+                        out.append(String.format(Locale.US, "\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        return out.toString();
     }
 
     public static String unescape(String literal) {

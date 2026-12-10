@@ -8,34 +8,35 @@ import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
 
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.text.TextUtils;
+import android.graphics.Rect;
 import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.GravityCompat;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
@@ -46,15 +47,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Builds the right (more-options) drawer: filter, search, sort, pane and
- * settings shortcuts. Extracted from {@link MainActivity} so the drawer is a
- * self-contained concern like {@link SidebarController}.
+ * Builds the right (more-options) drawer: Material 3 card capsules, collapsible sections,
+ * inline organize mode with drag-and-drop, and drawer-scoped marquee matching {@link SidebarController}.
  */
 public class RightMenuController {
 
     private final MainActivity activity;
     private final FileSearchController fileSearch;
     private final SortFilterController sortFilter;
+
+    private RecyclerView rightMenuList;
+    private RightMenuAdapter adapter;
+    private ItemTouchHelper touchHelper;
+    private boolean organizeMode;
+    private boolean drawerVisible;
+    private RightMenuAdapter.EntryType activeDragType;
 
     public RightMenuController(MainActivity activity,
                                FileSearchController fileSearch,
@@ -64,10 +71,289 @@ public class RightMenuController {
         this.sortFilter = sortFilter;
     }
 
-    /** (Re)builds every drawer row; called on open and once after startup. */
-    public void build() {
-        View refreshBtn = activity.findViewById(R.id.rightMenuRefreshButton);
-        if (refreshBtn != null) {
+    private boolean ensureListSetup() {
+        if (adapter != null && rightMenuList != null) return true;
+        rightMenuList = activity.findViewById(R.id.rightMenuList);
+        if (rightMenuList == null) return false;
+
+        adapter = new RightMenuAdapter(activity, new RightMenuAdapter.Callbacks() {
+            @Override
+            public void onItemClicked(RightMenuAdapter.RightEntry entry, View view) {
+                if (organizeMode || entry == null) return;
+                if (entry.type() == RightMenuAdapter.EntryType.MEDIA) {
+                    activity.runFromDrawer(GravityCompat.END, activity::showMiniPlayer);
+                } else {
+                    activity.runFromDrawer(GravityCompat.END, () -> executeAction(entry.id()));
+                }
+            }
+
+            @Override
+            public void onCheckboxChanged(RightMenuAdapter.RightEntry entry, boolean checked) {
+                if (organizeMode || entry == null) return;
+                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+                if (RightMenuOrder.SHOW_SYSTEM_HIDDEN.equals(entry.id())) {
+                    adapter.updateCheckboxValue(entry.id(), checked);
+                    setHiddenPref(prefs, "show_system_hidden", checked);
+                } else if (RightMenuOrder.SHOW_MANUAL_HIDDEN.equals(entry.id())) {
+                    adapter.updateCheckboxValue(entry.id(), checked);
+                    setHiddenPref(prefs, "show_manually_hidden", checked);
+                }
+            }
+
+            @Override
+            public void onMinimizedClicked(MinimizedEditors.Item item) {
+                if (organizeMode || item == null) return;
+                activity.runFromDrawer(GravityCompat.END, () -> {
+                    MinimizedEditors.restore(activity, item);
+                    activity.refreshMinimizedProcessesUi();
+                });
+            }
+
+            @Override
+            public void onMinimizedClosed(MinimizedEditors.Item item) {
+                if (item == null) return;
+                MinimizedEditors.closeItem(item);
+                activity.refreshMinimizedProcessesUi();
+            }
+
+            @Override
+            public void onHeaderToggle(RightMenuAdapter.RightEntry entry) {
+                if (entry == null) return;
+                boolean collapsed = !adapter.isCollapsed(entry.section());
+                adapter.setCollapsed(entry.section(), collapsed);
+                RightMenuOrder.setCollapsedSections(activity, adapter.getCollapsedSections());
+            }
+
+            @Override
+            public void onDragHandleTouched(RightMenuAdapter.RightEntry entry, RecyclerView.ViewHolder holder) {
+                if (organizeMode && touchHelper != null && holder != null) {
+                    touchHelper.startDrag(holder);
+                }
+            }
+
+            @Override
+            public void onHideRequested(RightMenuAdapter.RightEntry entry) {
+                if (!organizeMode || entry == null || entry.type() != RightMenuAdapter.EntryType.ITEM) return;
+                adapter.toggleHidden(entry.id());
+                RightMenuOrder.setHiddenIds(activity, adapter.getHiddenIds());
+            }
+        });
+
+        rightMenuList.setLayoutManager(new LinearLayoutManager(activity));
+        final int sectionGapPx = Math.round(2f * activity.getResources().getDisplayMetrics().density);
+        rightMenuList.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override
+            public void getItemOffsets(@NonNull Rect outRect, @NonNull View view,
+                                       @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                int pos = parent.getChildAdapterPosition(view);
+                if (pos > 0 && adapter != null && pos < adapter.getItemCount()
+                        && adapter.getItemViewType(pos) == 0) {
+                    outRect.top = sectionGapPx;
+                }
+            }
+        });
+        rightMenuList.setAdapter(adapter);
+        attachTouchHelper();
+
+        ImageButton editBtn = activity.findViewById(R.id.rightMenuEditButton);
+        if (editBtn != null) {
+            editBtn.setOnClickListener(v -> setOrganizeMode(!organizeMode));
+        }
+
+        View preferencesFooter = activity.findViewById(R.id.rightMenuPreferencesFooter);
+        if (preferencesFooter != null) {
+            preferencesFooter.setOnClickListener(v -> {
+                if (!organizeMode) {
+                    activity.runFromDrawer(GravityCompat.END, activity::showSettingsDialog);
+                }
+            });
+        }
+        MarqueeTextHelper.configure(activity.findViewById(R.id.rightMenuPreferencesText));
+
+        ImageButton preferencesHideBtn = activity.findViewById(R.id.rightMenuPreferencesHideButton);
+        if (preferencesHideBtn != null) {
+            preferencesHideBtn.setOnClickListener(v -> {
+                if (!organizeMode || adapter == null) return;
+                adapter.toggleHidden(RightMenuOrder.PREFERENCES);
+                RightMenuOrder.setHiddenIds(activity, adapter.getHiddenIds());
+                updatePreferencesFooterVisibility(organizeMode);
+            });
+        }
+        updatePreferencesFooterVisibility(organizeMode);
+        updateHeaderButtons();
+        return true;
+    }
+
+    private void attachTouchHelper() {
+        final float density = activity.getResources().getDisplayMetrics().density;
+        touchHelper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
+            @Override
+            public int getMovementFlags(@NonNull RecyclerView recyclerView,
+                                        @NonNull RecyclerView.ViewHolder viewHolder) {
+                if (!organizeMode || adapter == null) return 0;
+                RightMenuAdapter.RightEntry entry = adapter.getEntry(viewHolder.getBindingAdapterPosition());
+                if (entry == null || entry.type() == RightMenuAdapter.EntryType.MEDIA
+                        || entry.type() == RightMenuAdapter.EntryType.MINIMIZED_ITEM) {
+                    return 0;
+                }
+                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+            }
+
+            @Override
+            public boolean canDropOver(@NonNull RecyclerView recyclerView,
+                                       @NonNull RecyclerView.ViewHolder current,
+                                       @NonNull RecyclerView.ViewHolder target) {
+                if (adapter == null) return false;
+                return adapter.canDragMove(
+                        adapter.getEntry(current.getBindingAdapterPosition()),
+                        adapter.getEntry(target.getBindingAdapterPosition()));
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                if (adapter == null) return false;
+                return adapter.dragMoveEntry(
+                        viewHolder.getBindingAdapterPosition(),
+                        target.getBindingAdapterPosition());
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return organizeMode;
+            }
+
+            @Override
+            public int interpolateOutOfBoundsScroll(@NonNull RecyclerView recyclerView,
+                                                    int viewSize, int viewSizeOutOfBounds,
+                                                    int totalSize, long msSinceStartScroll) {
+                return ProgressiveEdgeScroller.interpolateOutOfBoundsScroll(
+                        viewSize, viewSizeOutOfBounds, totalSize, msSinceStartScroll);
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                super.onSelectedChanged(viewHolder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    RightMenuAdapter.RightEntry entry = adapter != null
+                            ? adapter.getEntry(viewHolder.getBindingAdapterPosition()) : null;
+                    activeDragType = entry != null ? entry.type() : null;
+                    Haptics.perform(viewHolder.itemView, Haptics.Event.LONG_PRESS);
+                    viewHolder.itemView.setElevation(8f * density);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                viewHolder.itemView.setElevation(0f);
+                RightMenuAdapter.EntryType type = activeDragType;
+                activeDragType = null;
+                if (adapter == null || type == null) return;
+                if (type == RightMenuAdapter.EntryType.HEADER) {
+                    RightMenuOrder.saveSectionOrder(activity, adapter.getSectionOrder());
+                } else if (type == RightMenuAdapter.EntryType.ITEM) {
+                    RightMenuOrder.save(activity, adapter.getItemOrder());
+                }
+            }
+        });
+        touchHelper.attachToRecyclerView(rightMenuList);
+    }
+
+    private void setOrganizeMode(boolean enabled) {
+        if (!ensureListSetup()) return;
+        organizeMode = enabled;
+        if (!enabled) {
+            activeDragType = null;
+        }
+        adapter.setOrganizeMode(enabled);
+        updateHeaderButtons();
+        updatePreferencesFooterVisibility(enabled);
+        if (drawerVisible) {
+            adapter.setMarqueeActive(true, rightMenuList);
+            MarqueeTextHelper.setActive(activity.findViewById(R.id.rightMenuPreferencesText), true);
+        }
+    }
+
+    public void exitOrganizeModeIfActive() {
+        if (organizeMode) {
+            setOrganizeMode(false);
+        }
+    }
+
+    public void setDrawerVisible(boolean visible) {
+        drawerVisible = visible;
+        if (adapter != null) {
+            adapter.setMarqueeActive(visible, rightMenuList);
+        }
+        MarqueeTextHelper.setActive(activity.findViewById(R.id.rightMenuPreferencesText), visible);
+    }
+
+    private void updatePreferencesFooterVisibility(boolean organize) {
+        View card = activity.findViewById(R.id.rightMenuPreferencesCard);
+        if (card == null) return;
+        Set<String> hidden = RightMenuOrder.getHiddenIds(activity);
+        boolean isHidden = hidden.contains(RightMenuOrder.PREFERENCES);
+        ImageButton hideBtn = activity.findViewById(R.id.rightMenuPreferencesHideButton);
+        TextView text = activity.findViewById(R.id.rightMenuPreferencesText);
+        ImageView icon = activity.findViewById(R.id.rightMenuPreferencesIcon);
+
+        if (organize) {
+            card.setVisibility(View.VISIBLE);
+            card.setAlpha(isHidden ? 0.7f : 1.0f);
+            if (hideBtn != null) {
+                hideBtn.setVisibility(View.VISIBLE);
+                hideBtn.setContentDescription(activity.getString(
+                        isHidden ? R.string.restore_sidebar_item : R.string.hide));
+            }
+            if (text != null) {
+                text.setEnabled(!isHidden);
+                text.setAlpha(isHidden ? 0.55f : 1.0f);
+            }
+            if (icon != null) {
+                icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.baseline_settings_24);
+                icon.setEnabled(!isHidden);
+                icon.setAlpha(isHidden ? 0.55f : 1.0f);
+            }
+        } else {
+            card.setVisibility(isHidden ? View.GONE : View.VISIBLE);
+            card.setAlpha(1.0f);
+            if (hideBtn != null) hideBtn.setVisibility(View.GONE);
+            if (text != null) {
+                text.setEnabled(true);
+                text.setAlpha(1.0f);
+            }
+            if (icon != null) {
+                icon.setImageResource(R.drawable.baseline_settings_24);
+                icon.setEnabled(true);
+                icon.setAlpha(1.0f);
+            }
+        }
+    }
+
+    private void updateHeaderButtons() {
+        ImageButton editBtn = activity.findViewById(R.id.rightMenuEditButton);
+        if (editBtn != null) {
+            editBtn.setImageResource(organizeMode ? R.drawable.baseline_check_circle_24 : R.drawable.edit_24px);
+            editBtn.setContentDescription(activity.getString(
+                    organizeMode ? R.string.done_organizing_sidebar : R.string.edit));
+        }
+        ImageButton refreshBtn = activity.findViewById(R.id.rightMenuRefreshButton);
+        if (refreshBtn == null) return;
+        if (organizeMode) {
+            refreshBtn.setImageResource(R.drawable.undo_24px);
+            refreshBtn.setContentDescription(activity.getString(R.string.reset));
+            refreshBtn.setOnLongClickListener(null);
+            refreshBtn.setOnClickListener(v -> showResetConfirmDialog());
+        } else {
+            refreshBtn.setImageResource(R.drawable.baseline_refresh_24);
+            refreshBtn.setContentDescription(activity.getString(R.string.menu_refresh));
             refreshBtn.setOnClickListener(v -> {
                 if (activity.drawerLayout != null && activity.drawerLayout.isDrawerOpen(GravityCompat.END)) {
                     activity.drawerLayout.closeDrawer(GravityCompat.END);
@@ -85,78 +371,70 @@ public class RightMenuController {
                 return true;
             });
         }
+    }
 
-        View editBtn = activity.findViewById(R.id.rightMenuEditButton);
-        if (editBtn != null) {
-            editBtn.setOnClickListener(v -> RightMenuCustomizer.show(activity, this::build));
-        }
+    private void showResetConfirmDialog() {
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.customize_right_menu)
+                .setMessage(R.string.right_menu_reset_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.reset, (d, w) -> {
+                    RightMenuOrder.resetAll(activity);
+                    build();
+                    Extensions.showMessage(activity, R.string.menu_order_reset);
+                })
+                .show();
+    }
 
-        LinearLayout container = activity.findViewById(R.id.rightMenuContainer);
-        if (container == null) return;
-        container.removeAllViews();
+    /** (Re)builds every drawer row via DiffUtil; called on open and once after startup. */
+    public void build() {
+        if (!ensureListSetup()) return;
+        updateHeaderButtons();
 
         PlayerManager pm = PlayerManager.getInstance(activity);
         PlayerManager.PlayState state = pm.getState();
-        if (state == PlayerManager.PlayState.PLAYING || state == PlayerManager.PlayState.PAUSED) {
+        boolean hasMedia = state == PlayerManager.PlayState.PLAYING || state == PlayerManager.PlayState.PAUSED;
+        String mediaTitle = null;
+        if (hasMedia) {
             MediaItem item = pm.getCurrentItem();
-            String title = (item != null && item.title != null && !item.title.isEmpty()) ? item.title : activity.getString(R.string.media_player);
-            addRightDrawerItem(container, R.drawable.music_24px, title, v -> activity.showMiniPlayer());
+            mediaTitle = (item != null && item.title != null && !item.title.isEmpty())
+                    ? item.title
+                    : activity.getString(R.string.media_player);
         }
 
+        List<String> sections = RightMenuOrder.loadSectionOrder(activity);
         List<String> order = RightMenuOrder.load(activity);
         Set<String> hidden = RightMenuOrder.getHiddenIds(activity);
+        Set<String> collapsedSections = RightMenuOrder.getCollapsedSections(activity);
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
 
         RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
-        boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
+        boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
+                && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
+        boolean showMinimizedInRight = !UiPrefs.isMinimizedProcessesInLeftMenu(activity);
+        boolean individualMinimized = UiPrefs.isMinimizedProcessesIndividual(activity);
+        List<MinimizedEditors.Item> minimized = showMinimizedInRight
+                ? MinimizedEditors.getItems()
+                : java.util.Collections.emptyList();
 
-        for (String id : order) {
-            if (hidden.contains(id)) continue;
-            switch (id) {
-                case RightMenuOrder.SEARCH_RESULTS:
-                    if (fileSearch.hasSearchResults()) {
-                        addRightDrawerItem(container, R.drawable.ic_eye_mt, activity.getString(R.string.search_results), v -> executeAction(id));
-                    }
-                    break;
-                case RightMenuOrder.CLEAR_SEARCH:
-                    if (inSearchMode) {
-                        addRightDrawerItem(container, R.drawable.close_24px, activity.getString(R.string.clear_search_results), v -> executeAction(id));
-                    }
-                    break;
-                case RightMenuOrder.MINIMIZED_PROCESSES:
-                    if (!UiPrefs.isMinimizedProcessesInLeftMenu(activity)) {
-                        List<MinimizedEditors.Item> minimized = MinimizedEditors.getItems();
-                        if (!minimized.isEmpty()) {
-                            if (!UiPrefs.isMinimizedProcessesIndividual(activity)) {
-                                addRightDrawerItem(container, R.drawable.ic_arrow_up_mt,
-                                        activity.getString(R.string.minimized_processes) + " (" + minimized.size() + ")",
-                                        v -> executeAction(id));
-                            } else {
-                                for (MinimizedEditors.Item minItem : minimized) {
-                                    addRightDrawerMinimizedItem(container, minItem);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case RightMenuOrder.SHOW_SYSTEM_HIDDEN:
-                    addRightDrawerCheckbox(container, R.drawable.visibility_off_24px,
-                            activity.getString(R.string.menu_show_system_hidden),
-                            prefs.getBoolean("show_system_hidden", false),
-                            (buttonView, isChecked) -> setHiddenPref(prefs, "show_system_hidden", isChecked));
-                    break;
-                case RightMenuOrder.SHOW_MANUAL_HIDDEN:
-                    addRightDrawerCheckbox(container, R.drawable.visibility_off_24px,
-                            activity.getString(R.string.menu_show_manual_hidden),
-                            prefs.getBoolean("show_manually_hidden", false),
-                            (buttonView, isChecked) -> setHiddenPref(prefs, "show_manually_hidden", isChecked));
-                    break;
-                default:
-                    addRightDrawerItem(container, RightMenuOrder.iconFor(id),
-                            RightMenuOrder.labelFor(activity, id), v -> executeAction(id));
-                    break;
-            }
-        }
+        adapter.setData(
+                sections,
+                order,
+                hidden,
+                collapsedSections,
+                hasMedia,
+                mediaTitle,
+                fileSearch.hasSearchResults(),
+                inSearchMode,
+                showMinimizedInRight,
+                individualMinimized,
+                minimized,
+                prefs.getBoolean("show_system_hidden", false),
+                prefs.getBoolean("show_manually_hidden", false),
+                prefs.getBoolean("right_menu_hide_section_headers", false));
+        updatePreferencesFooterVisibility(organizeMode);
+        adapter.setMarqueeActive(drawerVisible, rightMenuList);
+        MarqueeTextHelper.setActive(activity.findViewById(R.id.rightMenuPreferencesText), drawerVisible);
     }
 
     /** Executes any {@link RightMenuOrder} action directly (used by drawer rows and shortcuts). */
@@ -326,161 +604,5 @@ public class RightMenuController {
                 next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
                 activity.getString(labelRes)));
         build();
-    }
-
-    private void addRightDrawerCheckbox(LinearLayout container, int iconRes, String title, boolean initialValue, CompoundButton.OnCheckedChangeListener onChecked) {
-        LinearLayout itemLayout = new LinearLayout(activity);
-        itemLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                (int) (48 * activity.getResources().getDisplayMetrics().density)));
-        itemLayout.setOrientation(LinearLayout.HORIZONTAL);
-        itemLayout.setGravity(Gravity.CENTER_VERTICAL);
-        int padH = (int) (14 * activity.getResources().getDisplayMetrics().density);
-        itemLayout.setPadding(padH, 0, padH, 0);
-        TypedValue outValue = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
-        itemLayout.setBackgroundResource(outValue.resourceId);
-
-        ImageView icon = new ImageView(activity);
-        int iconSize = (int) (22 * activity.getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd((int) (12 * activity.getResources().getDisplayMetrics().density));
-        icon.setLayoutParams(iconLp);
-        icon.setImageResource(iconRes);
-        TypedValue colorOnSurface = new TypedValue();
-        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, colorOnSurface, true);
-        icon.setColorFilter(colorOnSurface.data);
-        itemLayout.addView(icon);
-
-        TextView text = new TextView(activity);
-        text.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        text.setText(title);
-        text.setMaxLines(1);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        text.setTextColor(colorOnSurface.data);
-        itemLayout.addView(text);
-
-        MaterialCheckBox checkBox = new MaterialCheckBox(activity);
-        LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        checkLp.setMarginStart((int) (6 * activity.getResources().getDisplayMetrics().density));
-        checkBox.setLayoutParams(checkLp);
-        checkBox.setChecked(initialValue);
-        checkBox.setOnCheckedChangeListener(onChecked);
-        itemLayout.addView(checkBox);
-
-        itemLayout.setOnClickListener(v -> checkBox.toggle());
-
-        container.addView(itemLayout);
-    }
-
-    private void addRightDrawerItem(LinearLayout container, int iconRes, String title, View.OnClickListener onClick) {
-        addRightDrawerItem(container, iconRes, title, onClick, null);
-    }
-
-    private void addRightDrawerItem(LinearLayout container, int iconRes, String title, View.OnClickListener onClick, View.OnLongClickListener onLongClick) {
-        LinearLayout itemLayout = new LinearLayout(activity);
-        itemLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                (int) (48 * activity.getResources().getDisplayMetrics().density)));
-        itemLayout.setOrientation(LinearLayout.HORIZONTAL);
-        itemLayout.setGravity(Gravity.CENTER_VERTICAL);
-        int padH = (int) (14 * activity.getResources().getDisplayMetrics().density);
-        itemLayout.setPadding(padH, 0, padH, 0);
-        TypedValue outValue = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
-        itemLayout.setBackgroundResource(outValue.resourceId);
-
-        ImageView icon = new ImageView(activity);
-        int iconSize = (int) (22 * activity.getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd((int) (12 * activity.getResources().getDisplayMetrics().density));
-        icon.setLayoutParams(iconLp);
-        icon.setImageResource(iconRes);
-        TypedValue colorOnSurface = new TypedValue();
-        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, colorOnSurface, true);
-        icon.setColorFilter(colorOnSurface.data);
-        itemLayout.addView(icon);
-
-        TextView text = new TextView(activity);
-        text.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-        text.setText(title);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        text.setTextColor(colorOnSurface.data);
-        itemLayout.addView(text);
-
-        itemLayout.setOnClickListener(v ->
-                activity.runFromDrawer(GravityCompat.END, () -> onClick.onClick(v)));
-
-        if (onLongClick != null) {
-            itemLayout.setOnLongClickListener(v -> {
-                Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                activity.runFromDrawer(GravityCompat.END, () -> onLongClick.onLongClick(v));
-                return true;
-            });
-        }
-
-        container.addView(itemLayout);
-    }
-
-    private void addRightDrawerMinimizedItem(LinearLayout container, MinimizedEditors.Item item) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        LinearLayout itemLayout = new LinearLayout(activity);
-        itemLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (48 * density)));
-        itemLayout.setOrientation(LinearLayout.HORIZONTAL);
-        itemLayout.setGravity(Gravity.CENTER_VERTICAL);
-        itemLayout.setPadding((int) (14 * density), 0, (int) (4 * density), 0);
-
-        TypedValue outValue = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
-        if (outValue.resourceId != 0) itemLayout.setBackgroundResource(outValue.resourceId);
-
-        TypedValue colorOnSurface = new TypedValue();
-        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, colorOnSurface, true);
-        TypedValue colorOnSurfaceVariant = new TypedValue();
-        activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, colorOnSurfaceVariant, true);
-
-        ImageView icon = new ImageView(activity);
-        int iconSize = (int) (20 * density);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd((int) (10 * density));
-        icon.setLayoutParams(iconLp);
-        icon.setImageResource(R.drawable.ic_arrow_up_mt);
-        icon.setColorFilter(colorOnSurface.data);
-        itemLayout.addView(icon);
-
-        TextView text = new TextView(activity);
-        text.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-        text.setText(item.title);
-        text.setMaxLines(1);
-        text.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        text.setTextColor(colorOnSurface.data);
-        itemLayout.addView(text);
-
-        ImageButton closeBtn = new ImageButton(activity);
-        int btnSize = (int) (36 * density);
-        closeBtn.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
-        closeBtn.setImageResource(R.drawable.close_24px);
-        closeBtn.setImageTintList(ColorStateList.valueOf(colorOnSurfaceVariant.data));
-        closeBtn.setContentDescription(activity.getString(R.string.close));
-        TypedValue borderlessBg = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessBg, true);
-        if (borderlessBg.resourceId != 0) closeBtn.setBackgroundResource(borderlessBg.resourceId);
-        closeBtn.setOnClickListener(v -> {
-            MinimizedEditors.closeItem(item);
-            activity.refreshMinimizedProcessesUi();
-        });
-        itemLayout.addView(closeBtn);
-
-        itemLayout.setOnClickListener(v ->
-                activity.runFromDrawer(GravityCompat.END, () -> {
-                    MinimizedEditors.restore(activity, item);
-                    activity.refreshMinimizedProcessesUi();
-                }));
-
-        container.addView(itemLayout);
     }
 }

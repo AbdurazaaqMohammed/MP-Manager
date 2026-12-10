@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.util.io;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import io.github.abdurazaaqmohammed.util.io.SafFile;
@@ -55,14 +56,17 @@ public final class SafFs {
     };
 
     private static volatile ContentResolver resolver;
+    private static volatile Context appContext;
 
     private SafFs() {
     }
 
     /** Called once by the UI that first needs provider access. */
     public static void init(Context context) {
-        if (resolver == null && context != null) {
-            resolver = context.getApplicationContext().getContentResolver();
+        if (context != null) {
+            Context app = context.getApplicationContext();
+            if (appContext == null) appContext = app;
+            if (resolver == null) resolver = app.getContentResolver();
         }
     }
 
@@ -233,6 +237,9 @@ public final class SafFs {
     public static boolean delete(SafFile file) {
         try {
             DocumentsContract.deleteDocument(resolver(), documentUri(file));
+            if (appContext != null && file != null) {
+                PrivilegeManager.Staging.purgeForDeletedPath(appContext, file.getPath());
+            }
             return true;
         } catch (Exception e) {
             return false;
@@ -419,7 +426,7 @@ public final class SafFs {
             throw new IOException("Cannot create staging dir");
         }
         String safe = file.getName().replaceAll("[^a-zA-Z0-9._-]", "_");
-        File out = new File(dir, System.currentTimeMillis() + "_" + safe);
+        File out = new File(dir, PrivilegeManager.Staging.buildStagedFileName(file.getPath(), safe));
         if (file.isDirectory()) {
             if (!out.mkdirs() && !out.isDirectory()) throw new IOException("Cannot create " + out.getName());
             List<SafFile> kids = children(file);

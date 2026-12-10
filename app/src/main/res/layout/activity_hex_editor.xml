@@ -38,6 +38,7 @@
         android:id="@+id/hexKeypad"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layoutDirection="ltr"
         android:orientation="vertical"
         android:paddingStart="8dp"
         android:paddingEnd="8dp">
@@ -117,6 +118,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:textColor="?attr/colorOnSurface"
+            android:textDirection="ltr"
             android:textSize="14sp" />
     </LinearLayout>
     </LinearLayout>

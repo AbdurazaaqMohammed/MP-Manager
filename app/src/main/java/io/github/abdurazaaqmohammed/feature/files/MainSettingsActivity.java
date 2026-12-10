@@ -70,8 +70,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
  */
 public class MainSettingsActivity extends BaseActivity {
 
-    /** Preference for the single-page layout. Absent/false keeps the tabs. */
-    private static final String PREF_UNIFIED_LAYOUT = "settings_unified_layout";
+    /** Preference for the single-page layout. Default true uses unified page; false keeps the tabs. */
+    public static final String PREF_UNIFIED_LAYOUT = "settings_unified_layout";
     private static final String STATE_SEARCH_QUERY = "settings_search_query";
     private static final String STATE_UNIFIED_SCROLL = "settings_unified_scroll";
 
@@ -141,7 +141,7 @@ public class MainSettingsActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
+        unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, true);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         searchTopPaddingPx = Math.round(64 * getResources().getDisplayMetrics().density);
 
@@ -834,6 +834,13 @@ public class MainSettingsActivity extends BaseActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        // Drafts also persist from onPause, but a recreation that relaunches
+        // an already-paused activity (e.g. an external prompt over Settings,
+        // then a config/theme relaunch) never re-runs onPause, so in-flight
+        // edits would be lost. Saving here too is idempotent.
+        if (controller != null && viewFinder != null) {
+            controller.persist(viewFinder);
+        }
         if (searchInput != null) {
             outState.putString(STATE_SEARCH_QUERY, searchInput.getText().toString());
         }

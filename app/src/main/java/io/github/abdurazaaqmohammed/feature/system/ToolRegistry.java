@@ -91,7 +91,22 @@ public final class ToolRegistry {
     }
 
     public static List<ToolItem> visibleTools(Context context) {
-        boolean root = PrivilegeManager.Root.isRootAvailable(context);
+        return visibleTools(context, PrivilegeManager.Root.isRootAvailable(context));
+    }
+
+    /**
+     * Same visibility as {@link #visibleTools} without probing for root:
+     * root-only tools appear only once root has already been confirmed
+     * elsewhere. Catalog and picker surfaces that merely list shortcuts use
+     * this so opening them never execs {@code su} unsolicited — a su prompt
+     * can pause the foreground screen (see MainSettingsActivity drafts).
+     * Explicit tool surfaces keep using the probing {@link #visibleTools}.
+     */
+    public static List<ToolItem> visibleToolsCached(Context context) {
+        return visibleTools(context, PrivilegeManager.Root.isRootAvailableCached(context));
+    }
+
+    private static List<ToolItem> visibleTools(Context context, boolean root) {
         List<ToolItem> tools = new ArrayList<>();
         for (Definition definition : DEFINITIONS) {
             if (!definition.rootOnly || root) tools.add(definition.localize(context));

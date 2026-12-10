@@ -165,8 +165,14 @@ public class SamePanePasteController {
             pane.getLocationOnScreen(paneLoc);
             int[] barLoc = new int[2];
             pasteBar.getLocationOnScreen(barLoc);
-            float dx = (paneLoc[0] + pane.getWidth() - margin) - (barLoc[0] + pasteBar.getWidth());
-            if (dx < 0) pasteBar.setTranslationX(dx);
+            float dx;
+            boolean isRtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (isRtl) {
+                dx = (paneLoc[0] + margin) - barLoc[0];
+            } else {
+                dx = (paneLoc[0] + pane.getWidth() - margin) - (barLoc[0] + pasteBar.getWidth());
+            }
+            pasteBar.setTranslationX(dx);
         });
     }
 }

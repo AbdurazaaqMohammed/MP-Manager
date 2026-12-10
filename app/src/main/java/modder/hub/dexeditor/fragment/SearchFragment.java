@@ -65,6 +65,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
+import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -91,6 +92,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.android.tools.smali.dexlib2.iface.*;
+import com.android.tools.smali.dexlib2.iface.debug.*;
 import com.android.tools.smali.dexlib2.iface.instruction.*;
 import com.android.tools.smali.dexlib2.iface.reference.*;
 import com.android.tools.smali.dexlib2.iface.value.*;
@@ -108,6 +110,7 @@ import modder.hub.dexeditor.adapter.TreeAdapter;
 import modder.hub.dexeditor.model.TreeNode;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 import modder.hub.dexeditor.smali.SmaliHelper;
+import modder.hub.dexeditor.smali.SmaliIndentFormatter;
 import modder.hub.dexeditor.utils.DexUsageHelper;
 import modder.hub.dexeditor.utils.Notify_MT;
 import modder.hub.dexeditor.utils.RegexGuard;
@@ -504,26 +507,6 @@ public class SearchFragment extends Fragment {
         cbUseExcludeList.setChecked(lastUseExcludeList);
 
         tvExcludeList.setOnClickListener(v -> showExcludeListDialog());
-        historyBtn.setOnClickListener(v -> {
-            List<SearchHistoryHelper.Item> hist =
-                    SearchHistoryHelper.load(requireContext(), SearchHistoryHelper.KEY_DEX);
-            if (hist.isEmpty()) {
-                Extensions.showMessage(requireActivity(), "No history");
-                return;
-            }
-            SearchHistoryDropdown.show(requireContext(), etFind, hist,
-                    new SearchHistoryDropdown.Listener() {
-                        @Override
-                        public void onSelect(String query) {
-                            etFind.setText(query);
-                            etFind.setSelection(query.length());
-                        }
-                        @Override
-                        public void onChanged(List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(requireContext(), SearchHistoryHelper.KEY_DEX, items);
-                        }
-                    });
-        });
 
         String[] searchTypes = {"Smali", "Class name", "Field name", "Method name", "String", "Integer"};
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, searchTypes);
@@ -564,19 +547,26 @@ public class SearchFragment extends Fragment {
             }
         });
 
+        int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
         AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setBackgroundInsetTop(insetV)
+                .setBackgroundInsetBottom(insetV)
                 .setTitle(android.R.string.search_go)
                 .setView(dialogView)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
+                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), dialog));
 
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         dialog.show();
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String query = etFind.getText().toString().trim(), type = spinnerSearchType.getSelectedItem().toString(), path = searchInResults ? "" : etPath.getText().toString();
+            String rawQuery = etFind.getText().toString(), type = spinnerSearchType.getSelectedItem().toString(), path = searchInResults ? "" : etPath.getText().toString();
+            boolean keepWhitespace = type.equals("Smali") || type.equals("String");
+            String query = keepWhitespace ? rawQuery : rawQuery.trim();
             boolean isHex = cbHex.isChecked(), useExcludeList = cbUseExcludeList.isChecked();
             if (type.equals("Integer")) {
                 try {
@@ -653,31 +643,13 @@ public class SearchFragment extends Fragment {
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
         cbExactlyMatch.setChecked(lastExactlyMatch);
-        historyBtn.setOnClickListener(v -> {
-            List<SearchHistoryHelper.Item> hist =
-                    SearchHistoryHelper.load(requireContext(), SearchHistoryHelper.KEY_DEX);
-            if (hist.isEmpty()) {
-                Extensions.showMessage(requireActivity(), "No history");
-                return;
-            }
-            SearchHistoryDropdown.show(requireContext(), etFind, hist,
-                    new SearchHistoryDropdown.Listener() {
-                        @Override
-                        public void onSelect(String query) {
-                            etFind.setText(query);
-                            etFind.setSelection(query.length());
-                        }
-                        @Override
-                        public void onChanged(List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(requireContext(), SearchHistoryHelper.KEY_DEX, items);
-                        }
-                    });
-        });
 
         String[] replaceTypes = {"Smali", "String"};
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, replaceTypes);
         typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerSearchType.setAdapter(typeAdapter);
+        spinnerSearchType.setSelection("String".equals(lastSearchType) ? 1 : 0);
+        cbExactlyMatch.setVisibility("String".equals(lastSearchType) ? View.VISIBLE : View.GONE);
 
         spinnerSearchType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -693,12 +665,17 @@ public class SearchFragment extends Fragment {
         });
 
         // Setting up the replace dialog with options like regex and match case
+        int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
         AlertDialog replaceDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setBackgroundInsetTop(insetV)
+                .setBackgroundInsetBottom(insetV)
                 .setTitle(R.string.replace)
                 .setView(dialogView)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
+                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), replaceDialog));
         KeyboardUtil.focusOnShow(replaceDialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         replaceDialog.show();
@@ -707,6 +684,10 @@ public class SearchFragment extends Fragment {
         // of dismissing it and losing the typed query.
         replaceDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = etFind.getText().toString(), replace = etReplaceWith.getText().toString(), type = spinnerSearchType.getSelectedItem().toString();
+            if (find.isEmpty()) {
+                Extensions.showMessage(requireActivity(), "Find text cannot be empty");
+                return;
+            }
             boolean regexMode = cbRegex.isChecked(), matchCaseMode = cbMatchCase.isChecked();
             if (regexMode) {
                 String regexError = RegexGuard.validate(find, matchCaseMode);
@@ -1413,7 +1394,6 @@ public class SearchFragment extends Fragment {
     }
     private static class ReplaceTask {
         private DexEditorActivity editorActivity;
-        private static final Pattern STRING_LITERAL = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
         private final WeakReference<SearchFragment> fragmentRef;
         private final String findQuery;
         private final String replaceWith;
@@ -1424,6 +1404,7 @@ public class SearchFragment extends Fragment {
         private final List<String> scopeClasses;
         private final Pattern compiledPattern;
         private final Pattern stringPattern;
+        private final Pattern unescapedStringPattern;
         private final List<String> errorClasses = Collections.synchronizedList(new ArrayList<>());
         private final AtomicInteger replacedCount = new AtomicInteger(0);
         private final AtomicInteger affectedClasses = new AtomicInteger(0);
@@ -1451,13 +1432,25 @@ public class SearchFragment extends Fragment {
                 // The dialog validates first; this second check keeps a task
                 // built from any other entry point from crashing the process.
                 this.compiledPattern = RegexGuard.compile(findQuery, matchCase);
-                String literal = exactlyMatch ? RegexGuard.anchorWhole(findQuery) : findQuery;
+                String literal = this.exactlyMatch ? "\\A" + RegexGuard.anchorWhole(findQuery) + "\\z" : findQuery;
                 this.stringPattern = RegexGuard.compile(literal, matchCase);
+                this.unescapedStringPattern = null;
             } else {
                 this.compiledPattern = null;
+                int flags = matchCase ? 0 : Pattern.CASE_INSENSITIVE;
                 this.stringPattern = Pattern.compile(
-                        exactlyMatch ? "^" + Pattern.quote(findQuery) + "$" : Pattern.quote(findQuery),
-                        matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                        this.exactlyMatch ? "\\A" + Pattern.quote(findQuery) + "\\z" : Pattern.quote(findQuery),
+                        flags);
+                Pattern alt = null;
+                if (findQuery != null && findQuery.indexOf('\\') >= 0) {
+                    String unescaped = SmaliSearchText.unescape(findQuery);
+                    if (!unescaped.equals(findQuery)) {
+                        alt = Pattern.compile(
+                                this.exactlyMatch ? "\\A" + Pattern.quote(unescaped) + "\\z" : Pattern.quote(unescaped),
+                                flags);
+                    }
+                }
+                this.unescapedStringPattern = alt;
             }
         }
 
@@ -1471,6 +1464,7 @@ public class SearchFragment extends Fragment {
             if (fragment == null) return;
             DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
             if (activity == null) return;
+            if (findQuery == null || findQuery.isEmpty()) return;
 
             progressDialog = new AlertProgress(activity);
             progressDialog.setTitle(activity.getString(R.string.processing));
@@ -1486,7 +1480,7 @@ public class SearchFragment extends Fragment {
                     UnifiedEditorFragment editorFrag = activity.getFragmentAtIndex(i);
                     if (editorFrag != null && editorFrag.getEditor() != null) {
                         openTabsContent.put(tab.className, editorFrag.getEditor().getText().toString());
-                    } else {
+                    } else if (tab.content != null) {
                         openTabsContent.put(tab.className, tab.content);
                     }
                 }
@@ -1531,7 +1525,7 @@ public class SearchFragment extends Fragment {
                             }
 
                             if (originalText != null && type.equals("Smali") && !isRegex
-                                    && (matchCase ? !originalText.contains(findQuery) : containsIgnoreCaseStatic(originalText, findQuery))) {
+                                    && (matchCase ? !originalText.contains(findQuery) : !containsIgnoreCaseStatic(originalText, findQuery))) {
                                 final int processed0 = processedCount.incrementAndGet();
                                 mainHandler.post(() -> {
                                     progressDialog.setMax(total);
@@ -1545,32 +1539,42 @@ public class SearchFragment extends Fragment {
                                 int countInClass = 0;
 
                                 if (type.equals("String")) {
-                                    Matcher lm = STRING_LITERAL.matcher(originalText);
-                                    StringBuffer sb = new StringBuffer();
-
-                                    while (lm.find()) {
-                                        Matcher im = stringPattern.matcher(lm.group(1));
-                                        StringBuffer inner = new StringBuffer();
-                                        while (im.find()) {
-                                            countInClass++;
-                                            try {
+                                    try {
+                                        SmaliSearchText.ReplaceResult repResult = SmaliSearchText.replaceLiterals(originalText, decoded -> {
+                                            Matcher im = stringPattern.matcher(decoded);
+                                            StringBuffer inner = new StringBuffer();
+                                            int hits = 0;
+                                            while (im.find()) {
+                                                hits++;
                                                 if (isRegex) {
                                                     RegexGuard.appendCustomReplacement(im, inner, replaceWith);
                                                 } else {
                                                     im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
                                                 }
-                                            } catch (Exception e) {
-                                                errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
-                                                return;
                                             }
-                                        }
-                                        im.appendTail(inner);
-
-                                        String newLiteral = "\"" + inner + "\"";
-                                        lm.appendReplacement(sb, Matcher.quoteReplacement(newLiteral));
+                                            if (hits == 0 && unescapedStringPattern != null) {
+                                                im = unescapedStringPattern.matcher(decoded);
+                                                inner.setLength(0);
+                                                while (im.find()) {
+                                                    hits++;
+                                                    im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
+                                                }
+                                            }
+                                            if (hits == 0) return null;
+                                            im.appendTail(inner);
+                                            return new SmaliSearchText.LiteralReplacement(inner.toString(), hits);
+                                        });
+                                        modifiedText = repResult.text();
+                                        countInClass = repResult.count();
+                                    } catch (Exception e) {
+                                        errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
+                                        final int processedErr = processedCount.incrementAndGet();
+                                        mainHandler.post(() -> {
+                                            progressDialog.setMax(total);
+                                            progressDialog.setProgress(processedErr);
+                                        });
+                                        return;
                                     }
-                                    lm.appendTail(sb);
-                                    modifiedText = sb.toString();
                                 } else {
                                     if (isRegex) {
                                         Matcher m = compiledPattern.matcher(originalText);
@@ -1581,6 +1585,11 @@ public class SearchFragment extends Fragment {
                                                 RegexGuard.appendCustomReplacement(m, sb, replaceWith);
                                             } catch (Exception e) {
                                                 errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
+                                                final int processedErr = processedCount.incrementAndGet();
+                                                mainHandler.post(() -> {
+                                                    progressDialog.setMax(total);
+                                                    progressDialog.setProgress(processedErr);
+                                                });
                                                 return;
                                             }
                                         }
@@ -1638,7 +1647,8 @@ public class SearchFragment extends Fragment {
                                     }
                                 }
                             }
-                        } catch (Exception ignored) {
+                        } catch (Exception e) {
+                            errorClasses.add(className + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
                         } catch (Throwable t) {
                             // A StackOverflowError inside a nested smali literal or a
                             // backtracking regex must not kill the worker silently:
@@ -1668,6 +1678,7 @@ public class SearchFragment extends Fragment {
         }
 
         private int countOccurrences(String text, String find) {
+            if (text == null || find == null || find.isEmpty()) return 0;
             int count = 0;
             int index = 0;
             while ((index = text.indexOf(find, index)) != -1) {
@@ -1719,8 +1730,10 @@ public class SearchFragment extends Fragment {
                 if (activity.tabsAdapter != null) activity.tabsAdapter.notifyDataSetChanged();
             }
 
-            activity.refreshExplorerPage(1);
-            activity.isChanged = true;
+            if (replacedCount.get() > 0) {
+                activity.refreshExplorerPage(1);
+                activity.isChanged = true;
+            }
         }
 
         // there is some problem with replacement , i have to review this part next time but serach metod you should try
@@ -1789,7 +1802,10 @@ public class SearchFragment extends Fragment {
         private final AtomicBoolean isFinalized = new AtomicBoolean(false);
         // Written by every worker thread and read by every worker thread -> must be atomic.
         private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
+        private static final Set<String> SKIP_REF_FILTER = Collections.unmodifiableSet(new HashSet<>(0));
         private ExecutorService executor;
+        private Map<DexBackedDexFile, Set<String>> dexMatchedStrings = Collections.emptyMap();
+        private final boolean queryCouldMatchHeader;
 
         SearchTask(SearchFragment fragment, String query, String path, String type, boolean searchSubfolders, boolean matchCase, boolean isRegex, boolean exactlyMatch, boolean isHex, List<String> scopeClasses, boolean useExcludeList) {
             this.fragmentRef = new WeakReference<>(fragment);
@@ -1848,11 +1864,14 @@ public class SearchFragment extends Fragment {
             this.typeIsClassName = "Class name".equals(this.type);
             this.queryHasDotOrSlash = query.indexOf('.') >= 0 || query.indexOf('/') >= 0;
             this.queryHasNewline = query.indexOf('\n') >= 0;
+            String lowerQuery = query.toLowerCase(java.util.Locale.ROOT);
+            this.queryCouldMatchHeader = !query.isEmpty()
+                    && (lowerQuery.startsWith("#") || lowerQuery.contains("classes") || lowerQuery.contains("dex"));
             this.excludeArray = excludeList.toArray(new String[0]);
             this.poolPrefilterEnabled = "Smali".equals(this.type) && !this.isRegex
-                    && query.length() >= 2 && !isCommonSmaliWord(query)
-                    && !containsNonPoolContextChar(query)
-                    && !looksLikeSmaliToken(query);
+                    && !isPotentialSmaliSyntaxToken(query)
+                    && !isCommonSmaliWord(query)
+                    && !containsNonPoolContextChar(query);
         }
 
         private void initSmaliKeywords() {
@@ -1948,321 +1967,344 @@ public class SearchFragment extends Fragment {
                 executor = Executors.newFixedThreadPool(numThreads);
                 final int finalTotal = total;
 
-                for (final ClassDef classDef : classesToSearch) {
-                    if (isStopped) break;
+                if (poolPrefilterEnabled && total > 0) {
+                    dexMatchedStrings = buildDexMatchedStrings(classesToSearch, numThreads);
+                }
+
+                final AtomicInteger nextIndex = new AtomicInteger(0);
+                final int chunkSize = 64;
+                for (int worker = 0; worker < numThreads; worker++) {
                     executor.execute(() -> {
-                        if (isStopped || Thread.currentThread().isInterrupted()) return;
-                        if (typeIsInteger && !finalIsNumberValid) {
-                            updateProgress(processedCount.incrementAndGet(), finalTotal);
-                            return;
-                        }
+                        while (!isStopped && !Thread.currentThread().isInterrupted()) {
+                            int chunkStart = nextIndex.getAndAdd(chunkSize);
+                            if (chunkStart >= finalTotal) break;
+                            int chunkEnd = Math.min(finalTotal, chunkStart + chunkSize);
+                            for (int idx = chunkStart; idx < chunkEnd; idx++) {
+                                if (isStopped || Thread.currentThread().isInterrupted()) return;
+                                final ClassDef classDef = classesToSearch.get(idx);
 
-                        if (foundCount.get() >= 250000) {
-                            stopSearchWithLimit(activity);
-                            return;
-                        }
-
-                        if (foundCount.get() >= 1000 && !hasConfirmedLargeSearch) {
-                            synchronized (SearchTask.this) {
-                                if (!hasConfirmedLargeSearch) {
-                                    if (!warningShown) {
-                                        warningShown = true;
-                                        mainHandler.post(SearchTask.this::showWarningDialog);
-                                    }
-                                    while (warningShown && !isStopped) {
-                                        try {
-                                            SearchTask.this.wait();
-                                        } catch (InterruptedException e) {
-                                            isStopped = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (isStopped) return;
-
-                        String fullType = classDef.getType();
-                        String className = fullType.substring(1, fullType.length() - 1);
-
-                        String[] excludes = excludeArray;
-                        if (excludes.length > 0) {
-                            for (String excludePath : excludes) {
-                                if (className.startsWith(excludePath)) {
+                                if (typeIsInteger && !finalIsNumberValid) {
                                     updateProgress(processedCount.incrementAndGet(), finalTotal);
-                                    return;
+                                    continue;
                                 }
-                            }
-                        }
 
-                        if (scopeClasses == null && !filterPath.isEmpty()) {
-                            boolean inPath = false;
-                            if (searchSubfolders) {
-                                if (className.startsWith(filterPath)) inPath = true;
-                            } else {
-                                String parentPath = className.contains("/") ? className.substring(0, className.lastIndexOf('/')) : "";
-                                if (parentPath.equals(filterPath)) inPath = true;
-                            }
-                            if (!inPath) {
-                                updateProgress(processedCount.incrementAndGet(), finalTotal);
-                                return;
-                            }
-                        }
-
-                        // Class name is simple search
-                        // only search the class node
-                        // so its always faster
-                        if (typeIsClassName) {
-                            String clsNamePart = className.contains("/") ? className.substring(className.lastIndexOf('/') + 1) : className;
-                            boolean match = false;
-                            if (queryHasDotOrSlash) {
-                                if (checkMatch(className) || checkMatch(className.replace('/', '.')))
-                                    match = true;
-                            } else {
-                                if (checkMatch(clsNamePart)) match = true;
-                            }
-                            if (match) {
-                                if (foundCount.incrementAndGet() >= 250000) {
+                                if (foundCount.get() >= 250000) {
                                     stopSearchWithLimit(activity);
                                     return;
                                 }
-                                results.add(new TreeNode(clsNamePart, className, 0, false));
-                            }
-                            updateProgress(processedCount.incrementAndGet(), finalTotal);
-                            return;
-                        }
 
-                        List<TreeNode> snippets = new ArrayList<>();
-                        boolean match = false;
-                        String smali = null;
-
-                        switch (type) {
-                            case "Smali":
-                                try {
-                                    String openContent = openEditorsContent.get(className);
-
-                                    if (openContent != null) {
-                                        smali = openContent;
-                                    } else {
-                                        // POOL-BASED PRE-FILTERING (Ultra Fast Optimization)
-                                        // If query isn't in the DEX string pool and isn't a Smali keyword, skip the class.
-                                        // Look we're using pre-filtering method to detect the search result for smali whoich may affect serach speed when there is large classes or small classes
-                                        // The gate (poolPrefilterEnabled) is computed once in the constructor; the per-class
-                                        // check is now an O(1) fingerprint bit test instead of a full pool-text scan.
-                                        if (poolPrefilterEnabled && classDef instanceof DexBackedClassDef) {
-                                            DexBackedDexFile dex = ((DexBackedClassDef) classDef).dexFile;
-                                            if (!checkDexPool(dex, query, matchCase)) {
-                                                updateProgress(processedCount.incrementAndGet(), finalTotal);
-                                                return;
+                                if (foundCount.get() >= 1000 && !hasConfirmedLargeSearch) {
+                                    synchronized (SearchTask.this) {
+                                        if (!hasConfirmedLargeSearch) {
+                                            if (!warningShown) {
+                                                warningShown = true;
+                                                mainHandler.post(SearchTask.this::showWarningDialog);
+                                            }
+                                            while (warningShown && !isStopped) {
+                                                try {
+                                                    SearchTask.this.wait();
+                                                } catch (InterruptedException e) {
+                                                    isStopped = true;
+                                                }
                                             }
                                         }
-                                        smali = generateSmali(classDef);
                                     }
+                                }
+                                if (isStopped) return;
 
-                                    if (!isRegex && !queryHasNewline) {
-                                        if (!checkMatch(smali)) {
-                                            updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                String fullType = classDef.getType();
+                                String className = fullType.substring(1, fullType.length() - 1);
+
+                                String[] excludes = excludeArray;
+                                if (excludes.length > 0) {
+                                    boolean excluded = false;
+                                    for (String excludePath : excludes) {
+                                        if (className.startsWith(excludePath)) {
+                                            excluded = true;
+                                            break;
+                                        }
+                                    }
+                                    if (excluded) {
+                                        updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                        continue;
+                                    }
+                                }
+
+                                if (scopeClasses == null && !filterPath.isEmpty()) {
+                                    boolean inPath;
+                                    if (searchSubfolders) {
+                                        inPath = className.startsWith(filterPath);
+                                    } else {
+                                        String parentPath = className.contains("/") ? className.substring(0, className.lastIndexOf('/')) : "";
+                                        inPath = parentPath.equals(filterPath);
+                                    }
+                                    if (!inPath) {
+                                        updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                        continue;
+                                    }
+                                }
+
+                                if (typeIsClassName) {
+                                    String clsNamePart = className.contains("/") ? className.substring(className.lastIndexOf('/') + 1) : className;
+                                    boolean matchCls = false;
+                                    if (queryHasDotOrSlash) {
+                                        if (checkMatch(className) || checkMatch(className.replace('/', '.')))
+                                            matchCls = true;
+                                    } else {
+                                        if (checkMatch(clsNamePart)) matchCls = true;
+                                    }
+                                    if (matchCls) {
+                                        if (foundCount.incrementAndGet() >= 250000) {
+                                            stopSearchWithLimit(activity);
                                             return;
                                         }
+                                        results.add(new TreeNode(clsNamePart, className, 0, false));
                                     }
+                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                    continue;
+                                }
 
-                                    if (isRegex || queryHasNewline) {
-                                            Pattern pattern = isRegex ? compiledPattern : Pattern.compile(Pattern.quote(query), matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-                                            Matcher matcher = RegexGuard.boundedMatcher(pattern, smali);
-                                            int lastLineStart = 0;
-                                            int lineIdx = 0;
-                                            while (true) {
-                                                if (isStopped || Thread.currentThread().isInterrupted()) return;
-                                                boolean found;
-                                                try {
-                                                    found = matcher.find();
-                                                } catch (StackOverflowError | OutOfMemoryError e) {
-                                                    stopSearchWithLimit(activity);
-                                                    return; }
-                                                if (!found) break;
-                                                if (foundCount.incrementAndGet() >= 250000) {
-                                                    stopSearchWithLimit(activity);
-                                                    return;
+                                List<TreeNode> snippets = new ArrayList<>();
+                                boolean match = false;
+                                String smali = null;
+
+                                switch (type) {
+                                    case "Smali":
+                                        try {
+                                            String openContent = openEditorsContent.get(className);
+                                            String pendingSmali = (openContent == null && editorActivity.classTree != null)
+                                                    ? editorActivity.classTree.getPendingSmaliMap().get(className) : null;
+
+                                            if (openContent != null) {
+                                                smali = openContent;
+                                            } else if (pendingSmali != null) {
+                                                String dexFileName = editorActivity.classTree.findDexFileNameForClass(classDef);
+                                                smali = "# " + dexFileName + "\n\n" + SmaliHelper.stripSmaliHeader(pendingSmali);
+                                            } else {
+                                                if (poolPrefilterEnabled && classDef instanceof DexBackedClassDef) {
+                                                    DexBackedDexFile dex = ((DexBackedClassDef) classDef).dexFile;
+                                                    if (dexMatchedStrings.containsKey(dex)) {
+                                                        Set<String> matched = dexMatchedStrings.get(dex);
+                                                        if (matched != null && matched != SKIP_REF_FILTER
+                                                                && (matched.isEmpty() || !classReferencesAnyString(classDef, matched))) {
+                                                            updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                            continue;
+                                                        }
+                                                    } else if (!checkDexPool(dex, query, matchCase)) {
+                                                        updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                        continue;
+                                                    }
                                                 }
-                                                int startPos = matcher.start();
-                                                int lineStart = smali.lastIndexOf('\n', startPos) + 1;
-                                                int lineEnd = smali.indexOf('\n', startPos);
-                                                if (lineEnd == -1) lineEnd = smali.length();
-                                                // Matches arrive in source order, so the line index is
-                                                // advanced incrementally instead of rescanning from the
-                                                // top of the class for every hit.
-                                                if (lineStart != lastLineStart) {
-                                                    lineIdx += countNewlines(smali, lastLineStart, lineStart);
-                                                    lastLineStart = lineStart;
+                                                String rawSmali = SharedSmaliUtils.disassembleClassRaw(classDef);
+                                                if (!isRegex && !queryHasNewline && !hasWhitespace(query) && !queryCouldMatchHeader && !checkMatch(rawSmali)) {
+                                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                    continue;
                                                 }
-                                                String lineText = smali.substring(lineStart, lineEnd);
-                                                TreeNode snippet = new TreeNode(lineText.trim(), className, 0, false);
-                                                snippet.setSnippet(true);
-                                                snippet.setLineNumber(lineIdx);
-                                                snippets.add(snippet);
-                                                match = true;
+                                                smali = generateSmaliUnpooled(classDef, rawSmali);
                                             }
-                                        } else {
-                                            int start = 0, lineIdx = 0, end;
-                                            while ((end = smali.indexOf('\n', start)) != -1) {
-                                                if (checkMatchInRange(smali, start, end)) {
+
+                                            if (!isRegex && !queryHasNewline) {
+                                                if (!checkMatch(smali)) {
+                                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                    continue;
+                                                }
+                                            }
+
+                                            if (isRegex || queryHasNewline) {
+                                                Pattern pattern = isRegex ? compiledPattern : Pattern.compile(Pattern.quote(query), matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                                                Matcher matcher = RegexGuard.boundedMatcher(pattern, smali);
+                                                int lastLineStart = 0;
+                                                int lineIdx = 0;
+                                                while (true) {
+                                                    if (isStopped || Thread.currentThread().isInterrupted()) return;
+                                                    boolean found;
+                                                    try {
+                                                        found = matcher.find();
+                                                    } catch (StackOverflowError | OutOfMemoryError e) {
+                                                        stopSearchWithLimit(activity);
+                                                        return;
+                                                    }
+                                                    if (!found) break;
                                                     if (foundCount.incrementAndGet() >= 250000) {
                                                         stopSearchWithLimit(activity);
                                                         return;
                                                     }
-                                                    String lineText = smali.substring(start, end);
+                                                    int startPos = matcher.start();
+                                                    int lineStart = smali.lastIndexOf('\n', startPos) + 1;
+                                                    int lineEnd = smali.indexOf('\n', startPos);
+                                                    if (lineEnd == -1) lineEnd = smali.length();
+                                                    if (lineStart != lastLineStart) {
+                                                        lineIdx += countNewlines(smali, lastLineStart, lineStart);
+                                                        lastLineStart = lineStart;
+                                                    }
+                                                    String lineText = smali.substring(lineStart, lineEnd);
                                                     TreeNode snippet = new TreeNode(lineText.trim(), className, 0, false);
                                                     snippet.setSnippet(true);
                                                     snippet.setLineNumber(lineIdx);
                                                     snippets.add(snippet);
                                                     match = true;
                                                 }
-                                                start = end + 1;
-                                                lineIdx++;
-                                            }
-                                            if (start < smali.length() && checkMatchInRange(smali, start, smali.length())) {
-                                                if (foundCount.incrementAndGet() >= 250000) {
-                                                    stopSearchWithLimit(activity);
-                                                    return;
+                                            } else {
+                                                int start = 0, lineIdx = 0, end;
+                                                while ((end = smali.indexOf('\n', start)) != -1) {
+                                                    if (checkMatchInRange(smali, start, end)) {
+                                                        if (foundCount.incrementAndGet() >= 250000) {
+                                                            stopSearchWithLimit(activity);
+                                                            return;
+                                                        }
+                                                        String lineText = smali.substring(start, end);
+                                                        TreeNode snippet = new TreeNode(lineText.trim(), className, 0, false);
+                                                        snippet.setSnippet(true);
+                                                        snippet.setLineNumber(lineIdx);
+                                                        snippets.add(snippet);
+                                                        match = true;
+                                                    }
+                                                    start = end + 1;
+                                                    lineIdx++;
                                                 }
-                                                String lineText = smali.substring(start);
-                                                TreeNode snippet = new TreeNode(lineText.trim(), className, 0, false);
-                                                snippet.setSnippet(true);
-                                                snippet.setLineNumber(lineIdx);
-                                                snippets.add(snippet);
-                                                match = true;
-                                        }
-                                    }
-                                } catch (Exception ignored) {}
-                                break;
-                            case "Field name":
-                                for (Field field : classDef.getFields()) {
-                                    if (checkMatch(field.getName())) {
-                                        if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                        if (smali == null) smali = generateSmaliSafe(classDef);
-                                        String snippetText = ".field " + AccessFlags.formatAccessFlagsForField(field.getAccessFlags()) + " " + field.getName() + ":" + field.getType();
-                                        int lineIdx = SmaliSearchText.declarationLine(smali, ".field", field.getName() + ":" + field.getType());
-                                        TreeNode snippet = new TreeNode(snippetText, className, 0, false);
-                                        snippet.setSnippet(true);
-                                        snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                        preHighlightSnippet(snippet, highlightQuery);
-                                        snippets.add(snippet);
-                                        match = true;
-                                    }
-                                }
-                                break;
-                            case "Method name":
-                                for (Method method : classDef.getMethods()) {
-                                    if (checkMatch(method.getName())) {
-                                        if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                        if (smali == null) smali = generateSmaliSafe(classDef);
-                                        StringBuilder desc = new StringBuilder("(");
-                                        for (MethodParameter param : method.getParameters()) desc.append(param.getType());
-                                        desc.append(")").append(method.getReturnType());
-                                        String snippetText = ".method " + AccessFlags.formatAccessFlagsForMethod(method.getAccessFlags()) + " " + method.getName() + desc;
-                                        int lineIdx = SmaliSearchText.declarationLine(smali, ".method", method.getName() + desc);
-                                        TreeNode snippet = new TreeNode(snippetText, className, 0, false);
-                                        snippet.setSnippet(true);
-                                        snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                        preHighlightSnippet(snippet, highlightQuery);
-                                        snippets.add(snippet);
-                                        match = true;
-                                    }
-                                }
-                                break;
-                            case "String":
-                                String openContentStr = openEditorsContent.get(className);
-                                boolean hasPendingStr = editorActivity.classTree.getPendingSmaliMap().containsKey(className);
-                                // Keep the cheap dex-value precheck, but derive every result's
-                                // location from the actual displayed source. Raw pool strings
-                                // are escaped in smali, fields/annotations precede methods,
-                                // and dex iteration order is not source order.
-                                if (openContentStr != null || hasPendingStr || hasMatchingString(classDef)) {
-                                    smali = openContentStr != null ? openContentStr : generateSmaliSafe(classDef);
-                                    for (SmaliSearchText.Literal literal : SmaliSearchText.literals(smali)) {
-                                        if (isStopped || Thread.currentThread().isInterrupted()) return;
-                                        if (!checkMatch(literal.value())) continue;
-                                        if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                        TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
-                                        snippet.setSnippet(true);
-                                        snippet.setLineNumber(literal.line());
-                                        if (literal.enclosingMethod() != null) {
-                                            snippet.setEnclosingMethod(literal.enclosingMethod());
-                                            snippet.setMethodLineNumber(literal.methodStartLine());
-                                            snippet.setSubtitle(literal.enclosingMethod() + " · Line " + (literal.line() + 1));
-                                        } else {
-                                            snippet.setSubtitle("Line " + (literal.line() + 1));
-                                        }
-                                        preHighlightSnippet(snippet, highlightQuery);
-                                        snippets.add(snippet);
-                                        match = true;
-                                    }
-                                }
-                                break;
-                            case "Integer":
-                                boolean hasMatched = false;
-                                for (Method method : classDef.getMethods()) {
-                                    MethodImplementation impl = method.getImplementation();
-                                    if (impl != null) {
-                                        for (Instruction inst : impl.getInstructions()) {
-                                            if (inst instanceof NarrowLiteralInstruction) {
-                                                if (((NarrowLiteralInstruction) inst).getNarrowLiteral() == (int) finalTargetValue) { hasMatched = true; break; }
-                                            } else if (inst instanceof WideLiteralInstruction) {
-                                                if (((WideLiteralInstruction) inst).getWideLiteral() == finalTargetValue) { hasMatched = true; break; }
-                                            }
-                                        }
-                                    }
-                                    if (hasMatched) break;
-                                }
-                                if (!hasMatched) {
-                                    for (Field field : classDef.getFields()) {
-                                        EncodedValue initialValue = field.getInitialValue();
-                                        if (initialValue instanceof IntEncodedValue) {
-                                            if (((IntEncodedValue) initialValue).getValue() == (int) finalTargetValue) { hasMatched = true; break; }
-                                        } else if (initialValue instanceof LongEncodedValue) {
-                                            if (((LongEncodedValue) initialValue).getValue() == finalTargetValue) { hasMatched = true; break; }
-                                        }
-                                    }
-                                }
-
-                                if (hasMatched) {
-                                    try {
-                                        smali = generateSmali(classDef);
-                                        String[] lines = smali.split("\n");
-                                        String pattern = highlightQuery;
-                                        for (int i = 0; i < lines.length; i++) {
-                                            String line = lines[i];
-                                            if (line.toLowerCase().contains(pattern)) {
-                                                int idx = line.toLowerCase().indexOf(pattern);
-                                                char next = (idx + pattern.length() < line.length()) ? line.charAt(idx + pattern.length()) : ' ';
-                                                if (Character.isLetterOrDigit(next))
-                                                    continue;
-                                                if (foundCount.incrementAndGet() >= 250000) {
-                                                    stopSearchWithLimit(activity);
-                                                    return;
+                                                if (start < smali.length() && checkMatchInRange(smali, start, smali.length())) {
+                                                    if (foundCount.incrementAndGet() >= 250000) {
+                                                        stopSearchWithLimit(activity);
+                                                        return;
+                                                    }
+                                                    String lineText = smali.substring(start);
+                                                    TreeNode snippet = new TreeNode(lineText.trim(), className, 0, false);
+                                                    snippet.setSnippet(true);
+                                                    snippet.setLineNumber(lineIdx);
+                                                    snippets.add(snippet);
+                                                    match = true;
                                                 }
-                                                TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
+                                            }
+                                        } catch (Exception ignored) {
+                                        }
+                                        break;
+                                    case "Field name":
+                                        for (Field field : classDef.getFields()) {
+                                            if (checkMatch(field.getName())) {
+                                                if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                                if (smali == null) smali = generateSmaliSafe(classDef);
+                                                String snippetText = ".field " + AccessFlags.formatAccessFlagsForField(field.getAccessFlags()) + " " + field.getName() + ":" + field.getType();
+                                                int lineIdx = SmaliSearchText.declarationLine(smali, ".field", field.getName() + ":" + field.getType());
+                                                TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
-                                                snippet.setLineNumber(i);
+                                                snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
                                                 preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
                                         }
-                                    } catch (Exception ignored) {
-                                    }
-                                }
-                                break;
-                        }
+                                        break;
+                                    case "Method name":
+                                        for (Method method : classDef.getMethods()) {
+                                            if (checkMatch(method.getName())) {
+                                                if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                                if (smali == null) smali = generateSmaliSafe(classDef);
+                                                StringBuilder desc = new StringBuilder("(");
+                                                for (MethodParameter param : method.getParameters()) desc.append(param.getType());
+                                                desc.append(")").append(method.getReturnType());
+                                                String snippetText = ".method " + AccessFlags.formatAccessFlagsForMethod(method.getAccessFlags()) + " " + method.getName() + desc;
+                                                int lineIdx = SmaliSearchText.declarationLine(smali, ".method", method.getName() + desc);
+                                                TreeNode snippet = new TreeNode(snippetText, className, 0, false);
+                                                snippet.setSnippet(true);
+                                                snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
+                                                preHighlightSnippet(snippet, highlightQuery);
+                                                snippets.add(snippet);
+                                                match = true;
+                                            }
+                                        }
+                                        break;
+                                    case "String":
+                                        String openContentStr = openEditorsContent.get(className);
+                                        boolean hasPendingStr = editorActivity.classTree.getPendingSmaliMap().containsKey(className);
+                                        if (openContentStr != null || hasPendingStr || hasMatchingString(classDef)) {
+                                            smali = openContentStr != null ? openContentStr : generateSmaliSafe(classDef);
+                                            for (SmaliSearchText.Literal literal : SmaliSearchText.literals(smali)) {
+                                                if (isStopped || Thread.currentThread().isInterrupted()) return;
+                                                if (!checkMatch(literal.value())) continue;
+                                                if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                                TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
+                                                snippet.setSnippet(true);
+                                                snippet.setLineNumber(literal.line());
+                                                if (literal.enclosingMethod() != null) {
+                                                    snippet.setEnclosingMethod(literal.enclosingMethod());
+                                                    snippet.setMethodLineNumber(literal.methodStartLine());
+                                                    snippet.setSubtitle(literal.enclosingMethod() + " · Line " + (literal.line() + 1));
+                                                } else {
+                                                    snippet.setSubtitle("Line " + (literal.line() + 1));
+                                                }
+                                                preHighlightSnippet(snippet, highlightQuery);
+                                                snippets.add(snippet);
+                                                match = true;
+                                            }
+                                        }
+                                        break;
+                                    case "Integer":
+                                        boolean hasMatched = false;
+                                        for (Method method : classDef.getMethods()) {
+                                            MethodImplementation impl = method.getImplementation();
+                                            if (impl != null) {
+                                                for (Instruction inst : impl.getInstructions()) {
+                                                    if (inst instanceof NarrowLiteralInstruction) {
+                                                        if (((NarrowLiteralInstruction) inst).getNarrowLiteral() == (int) finalTargetValue) { hasMatched = true; break; }
+                                                    } else if (inst instanceof WideLiteralInstruction) {
+                                                        if (((WideLiteralInstruction) inst).getWideLiteral() == finalTargetValue) { hasMatched = true; break; }
+                                                    }
+                                                }
+                                            }
+                                            if (hasMatched) break;
+                                        }
+                                        if (!hasMatched) {
+                                            for (Field field : classDef.getFields()) {
+                                                EncodedValue initialValue = field.getInitialValue();
+                                                if (initialValue instanceof IntEncodedValue) {
+                                                    if (((IntEncodedValue) initialValue).getValue() == (int) finalTargetValue) { hasMatched = true; break; }
+                                                } else if (initialValue instanceof LongEncodedValue) {
+                                                    if (((LongEncodedValue) initialValue).getValue() == finalTargetValue) { hasMatched = true; break; }
+                                                }
+                                            }
+                                        }
 
-                        if (match) {
-                            TreeNode classNode = new TreeNode(className.substring(className.lastIndexOf('/') + 1), className, 0, false);
-                            if (!snippets.isEmpty()) {
-                                classNode.setChildren(snippets);
-                                classNode.setExpanded(true);
+                                        if (hasMatched) {
+                                            try {
+                                                smali = generateSmali(classDef);
+                                                String[] lines = smali.split("\n");
+                                                String pattern = highlightQuery;
+                                                for (int i = 0; i < lines.length; i++) {
+                                                    String line = lines[i];
+                                                    if (line.toLowerCase().contains(pattern)) {
+                                                        int idxLine = line.toLowerCase().indexOf(pattern);
+                                                        char next = (idxLine + pattern.length() < line.length()) ? line.charAt(idxLine + pattern.length()) : ' ';
+                                                        if (Character.isLetterOrDigit(next))
+                                                            continue;
+                                                        if (foundCount.incrementAndGet() >= 250000) {
+                                                            stopSearchWithLimit(activity);
+                                                            return;
+                                                        }
+                                                        TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
+                                                        snippet.setSnippet(true);
+                                                        snippet.setLineNumber(i);
+                                                        preHighlightSnippet(snippet, highlightQuery);
+                                                        snippets.add(snippet);
+                                                        match = true;
+                                                    }
+                                                }
+                                            } catch (Exception ignored) {
+                                            }
+                                        }
+                                        break;
+                                }
+
+                                if (match) {
+                                    TreeNode classNode = new TreeNode(className.substring(className.lastIndexOf('/') + 1), className, 0, false);
+                                    if (!snippets.isEmpty()) {
+                                        classNode.setChildren(snippets);
+                                        classNode.setExpanded(true);
+                                    }
+                                    results.add(classNode);
+                                }
+                                updateProgress(processedCount.incrementAndGet(), finalTotal);
                             }
-                            results.add(classNode);
                         }
-                        updateProgress(processedCount.incrementAndGet(), finalTotal);
                     });
                 }
 
@@ -2402,25 +2444,248 @@ public class SearchFragment extends Fragment {
             return false;
         }
 
-        /**
-         * True when the first word of the query has the shape of a smali opcode or
-         * directive ({@code move-result}, {@code const/4}, {@code invoke-static/range}).
-         *
-         * <p>Those never appear in the DEX string pool, so the pool pre-filter would
-         * drop every class for them. The keyword list alone cannot be relied on: it
-         * is hand-written and misses entries like {@code const/4}, which has no
-         * dash to disable the filter through {@link #containsNonPoolContextChar}.</p>
-         */
-        private static boolean looksLikeSmaliToken(String query) {
-            int end = 0;
-            while (end < query.length() && !Character.isWhitespace(query.charAt(end))) end++;
-            if (end == 0) return false;
-            for (int i = 0; i < end; i++) {
-                char c = query.charAt(i);
-                boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '/';
-                if (!ok) return false;
+        private static final String SMALI_SYNTAX_CORPUS = buildSmaliSyntaxCorpus();
+        private static final Pattern REGISTER_PATTERN = Pattern.compile("^[vp][0-9]+$");
+        private static final Pattern NUMERIC_PATTERN = Pattern.compile("^(?:0x)?[0-9a-f]+[lsdft]?$");
+
+        private static String buildSmaliSyntaxCorpus() {
+            StringBuilder sb = new StringBuilder(4096);
+            for (Opcode op : Opcode.values()) {
+                if (op.name != null) {
+                    sb.append(op.name.toLowerCase(java.util.Locale.ROOT)).append('\n');
+                }
             }
-            return true;
+            String[] tokens = {
+                    ".class", ".super", ".implements", ".source", ".field", ".end field",
+                    ".method", ".end method", ".registers", ".locals", ".param", ".end param",
+                    ".prologue", ".epilogue", ".line", ".local", ".end local", ".restart local",
+                    ".annotation", ".end annotation", ".subannotation", ".end subannotation",
+                    ".array-data", ".end array-data", ".packed-switch", ".end packed-switch",
+                    ".sparse-switch", ".end sparse-switch", ".catch", ".catchall", ".enum",
+                    "public", "private", "protected", "static", "final", "synchronized",
+                    "volatile", "bridge", "transient", "varargs", "native", "interface",
+                    "abstract", "strictfp", "synthetic", "annotation", "enum", "constructor",
+                    "declared-synchronized",
+                    "build", "runtime", "system",
+                    "cond_", "goto_", "try_start_", "try_end_", "catch_", "catchall_",
+                    "pswitch_", "pswitch_data_", "sswitch_", "sswitch_data_", "array_",
+                    "true", "false", "null", "nan", "infinity", "classes", ".dex",
+                    "fields", "methods", "annotations"
+            };
+            for (String token : tokens) {
+                sb.append(token).append('\n');
+            }
+            return sb.toString();
+        }
+
+        private static boolean isPotentialSmaliSyntaxToken(String query) {
+            if (query == null || query.length() < 3) return true;
+            String lower = query.toLowerCase(java.util.Locale.ROOT);
+            if (SMALI_SYNTAX_CORPUS.contains(lower)) return true;
+            return REGISTER_PATTERN.matcher(lower).matches() || NUMERIC_PATTERN.matcher(lower).matches();
+        }
+
+        private Map<DexBackedDexFile, Set<String>> buildDexMatchedStrings(List<ClassDef> classes, int numThreads) {
+            if (isStopped) return Collections.emptyMap();
+            Set<DexBackedDexFile> uniqueDex = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (ClassDef cd : classes) {
+                if (cd instanceof DexBackedClassDef) {
+                    uniqueDex.add(((DexBackedClassDef) cd).dexFile);
+                }
+            }
+            if (uniqueDex.isEmpty() || isStopped) return Collections.emptyMap();
+
+            Map<DexBackedDexFile, Set<String>> result = new ConcurrentHashMap<>();
+            List<DexBackedDexFile> dexList = new ArrayList<>(uniqueDex);
+            if (dexList.size() == 1) {
+                DexBackedDexFile dex = dexList.get(0);
+                result.put(dex, scanDexMatchedStrings(dex));
+                return result;
+            }
+            ExecutorService pool = Executors.newFixedThreadPool(Math.min(numThreads, dexList.size()));
+            for (DexBackedDexFile dex : dexList) {
+                pool.execute(() -> result.put(dex, scanDexMatchedStrings(dex)));
+            }
+            pool.shutdown();
+            try {
+                pool.awaitTermination(5, TimeUnit.MINUTES);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            return result;
+        }
+
+        private Set<String> scanDexMatchedStrings(DexBackedDexFile dex) {
+            if (isStopped || !maybeInDexPool(dex, query, matchCase)) {
+                return Collections.emptySet();
+            }
+            List<String> pool = dex.getStringSection();
+            int poolSize = pool.size();
+            Set<String> matched = new HashSet<>();
+            for (int i = 0; i < poolSize; i++) {
+                if ((i & 255) == 0 && isStopped) {
+                    return Collections.emptySet();
+                }
+                String s = pool.get(i);
+                if (s != null && contains(s, query, matchCase)) {
+                    matched.add(s);
+                    if (matched.size() * 4 > poolSize) {
+                        // Too common in this DEX; skip per-class reference scan and disassemble directly.
+                        return SKIP_REF_FILTER;
+                    }
+                }
+            }
+            return matched.isEmpty() ? Collections.emptySet() : matched;
+        }
+
+        private boolean classReferencesAnyString(ClassDef classDef, Set<String> matched) {
+            try {
+                if (matched.contains(classDef.getType())) return true;
+                String sup = classDef.getSuperclass();
+                if (sup != null && matched.contains(sup)) return true;
+                String src = classDef.getSourceFile();
+                if (src != null && matched.contains(src)) return true;
+                for (String iface : classDef.getInterfaces()) {
+                    if (matched.contains(iface)) return true;
+                }
+                if (annotationsContainAny(classDef.getAnnotations(), matched)) return true;
+
+                for (Field field : classDef.getFields()) {
+                    if (matched.contains(field.getName()) || matched.contains(field.getType())) return true;
+                    if (encodedValueContainsAny(field.getInitialValue(), matched)) return true;
+                    if (annotationsContainAny(field.getAnnotations(), matched)) return true;
+                }
+
+                for (Method method : classDef.getMethods()) {
+                    if (matched.contains(method.getName()) || matched.contains(method.getReturnType())) return true;
+                    for (MethodParameter param : method.getParameters()) {
+                        if (matched.contains(param.getType())) return true;
+                        String pName = param.getName();
+                        if (pName != null && matched.contains(pName)) return true;
+                        if (annotationsContainAny(param.getAnnotations(), matched)) return true;
+                    }
+                    if (annotationsContainAny(method.getAnnotations(), matched)) return true;
+                    MethodImplementation impl = method.getImplementation();
+                    if (impl != null) {
+                        for (Instruction inst : impl.getInstructions()) {
+                            if (inst instanceof ReferenceInstruction refInst) {
+                                if (referenceContainsAny(refInst.getReference(), matched)) return true;
+                            }
+                            if (inst instanceof DualReferenceInstruction dual) {
+                                if (referenceContainsAny(dual.getReference2(), matched)) return true;
+                            }
+                        }
+                        for (TryBlock<? extends ExceptionHandler> tb : impl.getTryBlocks()) {
+                            for (ExceptionHandler eh : tb.getExceptionHandlers()) {
+                                String exType = eh.getExceptionType();
+                                if (exType != null && matched.contains(exType)) return true;
+                            }
+                        }
+                        for (DebugItem dbg : impl.getDebugItems()) {
+                            if (dbg instanceof StartLocal local) {
+                                String ln = local.getName();
+                                String lt = local.getType();
+                                String ls = local.getSignature();
+                                if ((ln != null && matched.contains(ln))
+                                        || (lt != null && matched.contains(lt))
+                                        || (ls != null && matched.contains(ls))) {
+                                    return true;
+                                }
+                            } else if (dbg instanceof SetSourceFile ssf) {
+                                String sf = ssf.getSourceFile();
+                                if (sf != null && matched.contains(sf)) return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            } catch (Exception ignored) {
+                return true;
+            }
+        }
+
+        private static boolean annotationsContainAny(Set<? extends Annotation> annotations, Set<String> matched) {
+            if (annotations == null) return false;
+            for (Annotation a : annotations) {
+                if (matched.contains(a.getType())) return true;
+                for (AnnotationElement e : a.getElements()) {
+                    if (matched.contains(e.getName())) return true;
+                    if (encodedValueContainsAny(e.getValue(), matched)) return true;
+                }
+            }
+            return false;
+        }
+
+        private static boolean encodedValueContainsAny(EncodedValue v, Set<String> matched) {
+            if (v == null) return false;
+            if (v instanceof StringEncodedValue sv) return matched.contains(sv.getValue());
+            if (v instanceof TypeEncodedValue tv) return matched.contains(tv.getValue());
+            if (v instanceof FieldEncodedValue fv) return referenceContainsAny(fv.getValue(), matched);
+            if (v instanceof EnumEncodedValue ev) return referenceContainsAny(ev.getValue(), matched);
+            if (v instanceof MethodEncodedValue mv) return referenceContainsAny(mv.getValue(), matched);
+            if (v instanceof MethodTypeEncodedValue mtv) return referenceContainsAny(mtv.getValue(), matched);
+            if (v instanceof MethodHandleEncodedValue) return true;
+            if (v instanceof AnnotationEncodedValue av) {
+                if (matched.contains(av.getType())) return true;
+                for (AnnotationElement e : av.getElements()) {
+                    if (matched.contains(e.getName())) return true;
+                    if (encodedValueContainsAny(e.getValue(), matched)) return true;
+                }
+                return false;
+            }
+            if (v instanceof ArrayEncodedValue arr) {
+                for (EncodedValue sub : arr.getValue()) {
+                    if (encodedValueContainsAny(sub, matched)) return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        private static boolean referenceContainsAny(Reference ref, Set<String> matched) {
+            if (ref == null) return false;
+            if (ref instanceof StringReference sr) return matched.contains(sr.getString());
+            if (ref instanceof TypeReference tr) return matched.contains(tr.getType());
+            if (ref instanceof FieldReference fr) {
+                return matched.contains(fr.getDefiningClass())
+                        || matched.contains(fr.getName())
+                        || matched.contains(fr.getType());
+            }
+            if (ref instanceof MethodReference mr) {
+                if (matched.contains(mr.getDefiningClass())
+                        || matched.contains(mr.getName())
+                        || matched.contains(mr.getReturnType())) {
+                    return true;
+                }
+                for (CharSequence p : mr.getParameterTypes()) {
+                    if (matched.contains(p.toString())) return true;
+                }
+                return false;
+            }
+            if (ref instanceof MethodProtoReference pr) {
+                if (matched.contains(pr.getReturnType())) return true;
+                for (CharSequence p : pr.getParameterTypes()) {
+                    if (matched.contains(p.toString())) return true;
+                }
+                return false;
+            }
+            return ref instanceof CallSiteReference || ref instanceof MethodHandleReference;
+        }
+
+        private static boolean hasWhitespace(String s) {
+            for (int i = 0; i < s.length(); i++) {
+                if (Character.isWhitespace(s.charAt(i))) return true;
+            }
+            return false;
+        }
+
+        private String generateSmaliUnpooled(ClassDef classDef, String rawSmali) {
+            String body = SmaliIndentFormatter.format(rawSmali);
+            String dexFileName = "unknown.dex";
+            if (editorActivity.classTree != null) {
+                dexFileName = editorActivity.classTree.findDexFileNameForClass(classDef);
+            }
+            return "# " + dexFileName + "\n\n" + body;
         }
 
         private boolean isCommonSmaliWord(String query) {
@@ -2440,7 +2705,7 @@ public class SearchFragment extends Fragment {
          * the pooled method name with the generated parameter list). Such queries must be
          * matched against the smali text itself instead of being skipped.
          */
-        private static final String NON_POOL_CONTEXT_CHARS = "(){}<>-,. \t\r\n\"'|";
+        private static final String NON_POOL_CONTEXT_CHARS = "(){}<>-,. \t\r\n\"'|:\\#";
 
         private static boolean containsNonPoolContextChar(String query) {
             final int n = query.length();

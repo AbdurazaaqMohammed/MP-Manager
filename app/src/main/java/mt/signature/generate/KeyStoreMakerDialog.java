@@ -181,13 +181,7 @@ public class KeyStoreMakerDialog extends DialogFragment {
         copyright.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/developer-krushna/JKS-SignKey-Generator"))));
         generatePairKeys = view.findViewById(R.id.checkbox1);
         generateJKS = view.findViewById(R.id.checkbox2);
-        generateBKS = new CheckBox(requireContext());
-        generateBKS.setText(R.string.keystore_generate_bks);
-        generateBKS.setChecked(false);
-        if (generateJKS.getParent() instanceof ViewGroup vg) {
-            int idx = vg.indexOfChild(generateJKS);
-            vg.addView(generateBKS, idx + 1);
-        }
+        generateBKS = view.findViewById(R.id.checkbox3);
 
         ChipGroup rsaGroup = new ChipGroup(requireContext());
         rsaGroup.setSingleSelection(true);
@@ -203,7 +197,15 @@ public class KeyStoreMakerDialog extends DialogFragment {
         rsaGroup.addView(rsa4096);
         if (textinput4 != null && textinput4.getParent() instanceof ViewGroup vg4) {
             int idx4 = vg4.indexOfChild(textinput4);
-            vg4.addView(rsaGroup, idx4 + 1);
+            float density = requireContext().getResources().getDisplayMetrics().density;
+            int marginH = Math.round(20 * density);
+            int marginB = Math.round(4 * density);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(marginH);
+            lp.setMarginEnd(marginH);
+            lp.bottomMargin = marginB;
+            vg4.addView(rsaGroup, idx4 + 1, lp);
         }
         directory = view.findViewById(R.id.directory);
         key_name = view.findViewById(R.id.key_name);
@@ -343,23 +345,20 @@ public class KeyStoreMakerDialog extends DialogFragment {
                 try {
                     KeyParam keyParam = save();
                     mainHandler.post(() -> {
-                        progress.dismiss();
+                        try {
+                            if (progress != null) progress.dismiss();
+                        } catch (Throwable ignored) {}
+                        if (!isAdded() || !AppExecutors.isActivityAlive(c)) return;
                         if (listener != null) {
                             listener.onKeyGenerated(keyParam);
                         }
                     });
                 } catch (Exception e) {
                     mainHandler.post(() -> {
-                        progress.dismiss();
-                        /*String message = e.toString();
-                        new MaterialAlertDialogBuilder(c)
-                                .setTitle("Error")
-                                .setMessage(message)
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show();
-                        if (listener != null) {
-                            listener.onError(e.toString());
-                        }*/
+                        try {
+                            if (progress != null) progress.dismiss();
+                        } catch (Throwable ignored) {}
+                        if (!isAdded() || !AppExecutors.isActivityAlive(c)) return;
                         new ErrorUtil(c).showError(e);
                     });
                 }
@@ -379,12 +378,18 @@ public class KeyStoreMakerDialog extends DialogFragment {
         String obj = keySize.getText().toString();
         keyParam.keySize = obj.isEmpty() ? 2048 : Integer.parseInt(obj);
 
-        String basePath = Environment.getExternalStorageDirectory() +
-                directory.getText().toString() +
-                key_name.getText().toString();
+        String extPath = Environment.getExternalStorageDirectory().getAbsolutePath();
+        String dirText = directory.getText().toString().trim();
+        if (dirText.equals(extPath) || dirText.startsWith(extPath + "/")) {
+            dirText = dirText.substring(extPath.length());
+        }
+        if (!dirText.startsWith("/")) dirText = "/" + dirText;
+        if (!dirText.endsWith("/")) dirText = dirText + "/";
+        String keyName = key_name.getText().toString().trim();
+        String basePath = extPath + dirText + keyName;
         keyParam.keyPath = basePath + ".pk8";
         keyParam.certOrAlias = basePath + ".x509.pem";
-        keyParam.alias = key_name.getText().toString();
+        keyParam.alias = keyName;
         keyParam.jksPath = basePath + ".jks";
         keyParam.bksPath = basePath + ".bks";
         keyParam.generatePk8 = generatePairKeys.isChecked();

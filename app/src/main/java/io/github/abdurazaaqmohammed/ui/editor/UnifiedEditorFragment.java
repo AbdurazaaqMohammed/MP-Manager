@@ -36,6 +36,8 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -58,6 +60,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.eclipse.tm4e.core.registry.IGrammarSource;
 import org.eclipse.tm4e.core.registry.IThemeSource;
@@ -244,6 +247,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private LinearLayout searchPanel, replacePanel, linearHeader;
     private SymbolDrawerView symbolInputView;
     private SoraSymbolActionHost symbolActionHost;
+    private TextInputLayout searchInputLayout;
     private EditText searchInput, replaceInput;
     private View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch;
     private MaterialButton btnReplaceAll;
@@ -275,11 +279,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private String lastSearchQuery;
     private Integer lastSearchType;
     private boolean lastIgnoreCase;
+    private int pendingReplaceGeneration = 0;
     private final List<int[]> navigationHistory = new ArrayList<>();
     private int historyPointer = -1;
     private boolean isNavigating = false;
 
-    private boolean isClosing = false, isReload = false, isInitializing = true;
+    private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
     private EditorPositionManager positionManager;
     private SharedPreferences editorPrefs, sharedPreferences;
     private SharedPreferences.Editor preferencesEditor;
@@ -400,6 +405,22 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         this.callback = callback;
     }
 
+    /** Updates cached class identity and header title when a class/package is renamed. */
+    public void updateClassInfo(String newClassName, String newTitle) {
+        this.className = newClassName != null ? newClassName : "";
+        this.title = newTitle != null ? newTitle : "";
+        if (getContext() != null) {
+            tempSmaliPath = getContext().getFilesDir() + "/tmp_" + this.className.hashCode() + ".smali";
+        }
+        if (getArguments() != null) {
+            getArguments().putString("className", this.className);
+            getArguments().putString("title", this.title);
+        }
+        if (textviewLeft != null) {
+            textviewLeft.setText(!TextUtils.isEmpty(this.title) ? this.title : getString(R.string.ellipsis));
+        }
+    }
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -417,6 +438,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         SymbolDrawerMigration.migrate(requireContext());
+        isInitializing = true;
+        contentApplied = false;
         View view = inflater.inflate(R.layout.fragment_unified_editor, container, false);
         initViews(view);
         return view;
@@ -468,6 +491,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         symbolInputView = view.findViewById(R.id.symbol_input_view);
         searchPanel = view.findViewById(R.id.search_panel);
         replacePanel = view.findViewById(R.id.replace_panel);
+        searchInputLayout = view.findViewById(R.id.search_input_layout);
         searchInput = view.findViewById(R.id.search_input);
         replaceInput = view.findViewById(R.id.replace_input);
         btnSearchPrev = view.findViewById(R.id.btn_search_prev);
@@ -611,6 +635,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void setupSearchListeners() {
+        SearchHistoryDropdown.attach(searchInputLayout, searchInput, SearchHistoryHelper.KEY_EDITOR_SEARCH, getActivity(), null);
         btnSearchPrev.setOnClickListener(v -> goToMatch(false));
         btnSearchNext.setOnClickListener(v -> goToMatch(true));
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -643,7 +668,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             popupMenu.show();
         });
         btnStopSearch.setOnClickListener(v -> {
-            editor.getSearcher().stopSearch();
+            if (editor != null) editor.getSearcher().stopSearch();
+            pendingReplaceGeneration++;
+            lastSearchQuery = null;
+            lastSearchType = null;
+            lastIgnoreCase = false;
             searchPanel.setVisibility(View.GONE);
             replaceMode = false;
             replacePanel.setVisibility(View.GONE);
@@ -693,10 +722,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 //                symbolInput.bindEditor(editor);
 //                symbolInput.addSymbols(SYMBOLS, SYMBOL_INSERT_TEXT);
 //            }
-            if (initialContentText != null) {
+            if (!contentApplied && initialContentText != null) {
+                isInitializing = true;
+                contentApplied = true;
                 editor.setText(initialContentText);
                 postInitialize(false);
-            } else if (isSmali) {
+            } else if (!contentApplied && isSmali) {
                 loadSmaliInBackground();
             }
         });
@@ -778,6 +809,20 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
     }
 
+    /**
+     * Refresh entry point used by TextEditorActivity after tab switches and
+     * encoding changes. Delegates to the interactive strip update and keeps
+     * the EOL control enabled state in sync with editor editability.
+     */
+    public void refreshStatusStrip() {
+        if (statusEolBtn != null && editor != null) {
+            boolean editable = editor.isEditable();
+            statusEolBtn.setEnabled(editable);
+            statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
+        }
+        updateInteractiveStatusStrip();
+    }
+
     private void loadSmaliInBackground() {
         Activity activity = getActivity();
         if (!(activity instanceof DexEditorActivity dexActivity)) return;
@@ -790,6 +835,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (!isAdded()) return;
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     initialContentText = smaliCode;
+                    isInitializing = true;
+                    contentApplied = true;
                     editor.setText(smaliCode);
                     DexEditorActivity.EditorTab tab = dexActivity.getTabForClassName(className);
                     if (tab != null) {
@@ -961,7 +1008,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void reloadText() {
         String code = editor.getText().toString();
-        editor.setText(code);
+        isInitializing = true;
+        contentApplied = true;
+        try {
+            editor.setText(code);
+        } finally {
+            isInitializing = false;
+        }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 EditorPositionManager.Position pos = positionManager.getPosition(className);
@@ -1286,6 +1339,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // never materializing multi-MB Content documents from TextEditorActivity into a duplicate String.
             initialContentText = (text instanceof Content) ? null : (text != null ? text.toString() : null);
             isInitializing = true;
+            contentApplied = true;
             sessionWordWrapOverride = null;
             try {
                 // The vendored Sora overload's boolean means reuse Content, not copy.
@@ -1296,6 +1350,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 isInitializing = false;
             }
         } else {
+            contentApplied = false;
             initialContentText = text != null ? text.toString() : null;
         }
     }
@@ -1426,7 +1481,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             searchPanel.setVisibility(View.VISIBLE);
             if (searchInput != null) searchInput.setText(query);
             regex = useRegex;
-            matchCase = matchCase;
+            this.matchCase = matchCase;
             wholeWord = false;
             int type = useRegex ? EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION
                     : EditorSearcher.SearchOptions.TYPE_NORMAL;
@@ -1462,6 +1517,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             lastSearchQuery = query;
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
+            if (!query.trim().isEmpty() && getContext() != null) {
+                SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, query);
+            }
             searcher.search(query, new EditorSearcher.SearchOptions(type, ignoreCase));
             jumpWhenReady(searcher, 0, next);
         } catch (Exception e) {
@@ -1518,16 +1576,74 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void performReplace() {
-        if (!TextUtils.isEmpty(searchInput.getText())) try {
-            editor.getSearcher().replaceCurrentMatch(replaceInput.getText().toString());
-        } catch (Exception e) {
-            if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
-        }
+        String replacement = replaceInput != null && replaceInput.getText() != null
+                ? replaceInput.getText().toString() : "";
+        int gen = ++pendingReplaceGeneration;
+        ensureSearchReadyAndRun(false, replacement, 0, gen);
     }
 
     private void performReplaceAll() {
-        if (!TextUtils.isEmpty(searchInput.getText())) try {
-            editor.getSearcher().replaceAll(replaceInput.getText().toString());
+        String replacement = replaceInput != null && replaceInput.getText() != null
+                ? replaceInput.getText().toString() : "";
+        int gen = ++pendingReplaceGeneration;
+        ensureSearchReadyAndRun(true, replacement, 0, gen);
+    }
+
+    private void ensureSearchReadyAndRun(boolean replaceAll, String replacement, int attempt, int gen) {
+        if (!isAdded() || editor == null || searchInput == null) return;
+        if (gen != pendingReplaceGeneration) return;
+        if (attempt > 0 && (searchPanel == null || searchPanel.getVisibility() != View.VISIBLE)) return;
+        CharSequence q = searchInput.getText();
+        if (TextUtils.isEmpty(q)) return;
+        String queryStr = q.toString();
+        int type = regex ? EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION
+                : wholeWord ? EditorSearcher.SearchOptions.TYPE_WHOLE_WORD
+                : EditorSearcher.SearchOptions.TYPE_NORMAL;
+        boolean ignoreCase = !matchCase;
+        boolean queryChanged = !queryStr.equals(lastSearchQuery)
+                || lastSearchType == null || lastSearchType != type
+                || lastIgnoreCase != ignoreCase;
+        try {
+            EditorSearcher searcher = editor.getSearcher();
+            if (queryChanged || !searcher.hasQuery()) {
+                if (editor.getColorScheme() != null
+                        && !ThemePackEditorColors.hasEditorToken(requireContext(),
+                                ThemePackEditorColors.TOKEN_EDITOR_MATCH_HIGHLIGHT)) {
+                    editor.getColorScheme().setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND,
+                            ThemePackEditorColors.DEFAULT_MATCH_HIGHLIGHT);
+                }
+                searcher.setCyclicJumping(true);
+                lastSearchQuery = queryStr;
+                lastSearchType = type;
+                lastIgnoreCase = ignoreCase;
+                if (!queryStr.trim().isEmpty() && getContext() != null) {
+                    SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, queryStr);
+                }
+                searcher.search(queryStr, new EditorSearcher.SearchOptions(type, ignoreCase));
+                editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
+                return;
+            }
+            if (replaceAll) {
+                if (searcher.getMatchedPositionCount() > 0) {
+                    searcher.replaceAll(replacement);
+                    return;
+                }
+                if (attempt < 8) {
+                    editor.postDelayed(() -> ensureSearchReadyAndRun(true, replacement, attempt + 1, gen), 60);
+                    return;
+                }
+                Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                return;
+            }
+            if (searcher.isMatchedPositionSelected() || searcher.gotoNext()) {
+                searcher.replaceCurrentMatch(replacement);
+                return;
+            }
+            if (attempt < 8) {
+                editor.postDelayed(() -> ensureSearchReadyAndRun(false, replacement, attempt + 1, gen), 60);
+                return;
+            }
+            Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1566,6 +1682,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         // attach a language to a destroyed editor (the completion callback
         // re-checks editor/isAdded and drops into a retryable state instead).
         syntaxPolicy.onViewDestroyed();
+        contentApplied = false;
         editor = null;
         super.onDestroyView();
     }
@@ -2890,6 +3007,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setItems(LINEBREAKS, (dialog, which) -> {
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
                     editor.setLineSeparator(ls);
+                    refreshStatusStrip();
                     Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, LINEBREAKS[which]));
                 })
                 .show();

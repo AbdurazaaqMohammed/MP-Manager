@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -490,9 +491,12 @@ public class SharedEntryActivity extends BaseActivity {
             if (!r.inaccessible && r.path != null
                     && (item.mime == null || "application/zip".equalsIgnoreCase(item.mime)
                     || "application/octet-stream".equalsIgnoreCase(item.mime))) {
-                String sniffed = MimeUtil.getRealMimeType(new File(r.path));
-                if (MimeUtil.MIME_DEX_COMPARE.equalsIgnoreCase(sniffed)) {
-                    item.mime = MimeUtil.MIME_DEX_COMPARE;
+                File resolvedFile = new File(r.path);
+                if (isDirectlyReadableFile(resolvedFile)) {
+                    String sniffed = MimeUtil.getRealMimeType(resolvedFile);
+                    if (MimeUtil.MIME_DEX_COMPARE.equalsIgnoreCase(sniffed)) {
+                        item.mime = MimeUtil.MIME_DEX_COMPARE;
+                    }
                 }
             }
             // Re-inspect once on-disk path resolves (important for folders and local dependency warnings)
@@ -709,9 +713,9 @@ public class SharedEntryActivity extends BaseActivity {
                     open.setDataAndType(uri, mime);
                     open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     ItemState match = findItem(uri);
-                    if (match != null && match.resolved != null
-                            && match.resolved.path != null && !match.resolved.inaccessible) {
-                        open.putExtra("path", match.resolved.path);
+                    File directMatch = usableResolvedPath(match);
+                    if (directMatch != null) {
+                        open.putExtra("path", directMatch.getAbsolutePath());
                     }
                     if (sharedText != null && !sharedText.isEmpty()) {
                         open.putExtra(Intent.EXTRA_TEXT, sharedText);
@@ -738,10 +742,16 @@ public class SharedEntryActivity extends BaseActivity {
         if (item == null || items.size() != 1) return;
         try {
             String path = null;
-            if (item.resolved != null && item.resolved.path != null && !item.resolved.inaccessible) {
-                path = rootRemapForElevated(item.resolved.path);
+            File direct = usableResolvedPath(item);
+            if (direct != null) {
+                path = direct.getAbsolutePath();
+            } else if (item.resolved != null && item.resolved.path != null && !item.resolved.inaccessible) {
+                String candidate = rootRemapForElevated(item.resolved.path);
+                if (isRootFilePath(candidate)) {
+                    path = candidate;
+                }
             }
-            if (path != null && (new File(path).isFile() || isRootFilePath(path))) {
+            if (path != null) {
                 ImageEditActivity.sessionPath = path;
                 startActivity(new Intent(this, ImageEditActivity.class));
             } else {
@@ -795,7 +805,7 @@ public class SharedEntryActivity extends BaseActivity {
         if (item == null || items.size() != 1) return;
         File direct = usableResolvedPath(item);
         if (direct != null) {
-            launchPlayer(direct.getAbsolutePath());
+            if (launchPlayer(direct.getAbsolutePath())) finish();
         } else {
             // No on-disk path (cloud or app-private content): stage a copy in a
             // folder of its own so the player's sibling scan sees just this file.
@@ -824,11 +834,12 @@ public class SharedEntryActivity extends BaseActivity {
         if (item == null || items.size() != 1) return;
         File direct = usableResolvedPath(item);
         if (direct != null) {
-            launchHexEditor(direct.getAbsolutePath(), null);
-        } else if (item.resolved != null && item.resolved.path != null) {
-            // The file exists but only through root/Shizuku. Stage a readable
-            // copy from the shared stream and let the hex editor write changes
-            // back to the original through its root-original path flow.
+            if (launchHexEditor(direct.getAbsolutePath(), null)) finish();
+        } else if (item.resolved != null && item.resolved.path != null
+                && !item.resolved.inaccessible && PrivilegeManager.Files.fileOpsOn(this)) {
+            // The file exists through root/Shizuku. Stage a readable copy from
+            // the shared stream (or elevated fallback) and let the hex editor
+            // write changes back to the original through its root-original flow.
             String original = item.resolved.path;
             stageTempCopy(item, staged -> {
                 String rootOriginal = original.equals(staged.getAbsolutePath())
@@ -880,7 +891,7 @@ public class SharedEntryActivity extends BaseActivity {
         if (item == null || items.size() != 1) return;
         File direct = usableResolvedPath(item);
         if (direct != null) {
-            launchArchiveViewer(direct.getAbsolutePath());
+            if (launchArchiveViewer(direct.getAbsolutePath())) finish();
         } else {
             stageTempCopy(item, staged -> {
                 if (!launchArchiveViewer(staged.getAbsolutePath())) return;
@@ -919,17 +930,13 @@ public class SharedEntryActivity extends BaseActivity {
 
     private File usableReadableFile(ItemState item) {
         File f = usableResolvedEntry(item);
-        try {
-            if (f != null && f.isFile() && f.canRead()) return f;
-        } catch (Exception ignored) {
-        }
-        return null;
+        return isDirectlyReadableFile(f) ? f : null;
     }
 
     private File usableReadableDirectory(ItemState item) {
         File f = usableResolvedEntry(item);
         try {
-            if (f != null && f.isDirectory() && f.canRead()) return f;
+            if (f != null && f.isDirectory() && f.list() != null) return f;
         } catch (Exception ignored) {
         }
         return null;
@@ -1139,15 +1146,32 @@ public class SharedEntryActivity extends BaseActivity {
         }
     }
 
-    /** The resolved path, when it is a plain file this process can read. */
-    private File usableResolvedPath(ItemState item) {
-        if (item.resolved == null || item.resolved.path == null || item.resolved.inaccessible) return null;
+    /**
+     * Verifies this process can actually open {@code f} for reading. On Android 11+
+     * FUSE (notably MIUI/HyperOS), {@code File.isFile()} and {@code File.canRead()}
+     * may return true for another app's Android/data path even though opening fails
+     * with EACCES.
+     */
+    private static boolean isDirectlyReadableFile(File f) {
+        if (f == null) return false;
         try {
-            File f = new File(item.resolved.path);
-            if (f.isFile()) return f;
+            if (!f.isFile()) return false;
+            try (InputStream in = new FileInputStream(f)) {
+                return true;
+            }
         } catch (Exception ignored) {
+            return false;
         }
-        return null;
+    }
+
+    /** The resolved path, when it is a plain file this process can actually open. */
+    private File usableResolvedPath(ItemState item) {
+        if (item == null || item.resolved == null
+                || item.resolved.path == null || item.resolved.inaccessible) {
+            return null;
+        }
+        File f = new File(item.resolved.path);
+        return isDirectlyReadableFile(f) ? f : null;
     }
 
     private interface StageConsumer {
@@ -1161,6 +1185,16 @@ public class SharedEntryActivity extends BaseActivity {
      */
     private void stageTempCopy(ItemState item, StageConsumer consumer) {
         stageTempCopy(item, null, consumer);
+    }
+
+    private static boolean copyStreamToFile(InputStream in, File dst) throws IOException {
+        if (in == null) return false;
+        try (OutputStream os = new FileOutputStream(dst)) {
+            byte[] buf = new byte[65536];
+            int read;
+            while ((read = in.read(buf)) != -1) os.write(buf, 0, read);
+        }
+        return dst.isFile() && dst.length() > 0;
     }
 
     private void stageTempCopy(ItemState item, String requiredExtIfMissing, StageConsumer consumer) {
@@ -1178,14 +1212,24 @@ public class SharedEntryActivity extends BaseActivity {
                     name = name + requiredExtIfMissing;
                 }
                 staged = new File(dir, name);
-                try (InputStream in = getContentResolver().openInputStream(uri);
-                     OutputStream os = new FileOutputStream(staged)) {
-                    if (in == null) throw new IOException("stream closed");
-                    byte[] buf = new byte[65536];
-                    int read;
-                    while ((read = in.read(buf)) != -1) os.write(buf, 0, read);
+                boolean copied = false;
+                if (uri != null) {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        copied = copyStreamToFile(in, staged);
+                    } catch (Exception ignored) {
+                        copied = false;
+                    }
                 }
-                if (staged.length() == 0) throw new IOException("empty copy");
+                if (!copied && item.resolved != null && item.resolved.path != null
+                        && !item.resolved.inaccessible && PrivilegeManager.Files.fileOpsOn(this)) {
+                    File elevatedStaged = PrivilegeManager.Files.stageForRead(this, item.resolved.path);
+                    if (elevatedStaged != null && elevatedStaged.isFile()) {
+                        try (InputStream in = new FileInputStream(elevatedStaged)) {
+                            copied = copyStreamToFile(in, staged);
+                        }
+                    }
+                }
+                if (!copied) throw new IOException("empty copy");
             } catch (Exception e) {
                 staged = null;
             }

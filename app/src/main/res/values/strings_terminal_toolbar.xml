@@ -10,4 +10,7 @@
     <string name="shell_termux_not_installed">Termux is not installed</string>
     <string name="shell_termux_dispatched">Sent command to Termux</string>
     <string name="shell_termux_error">Failed to invoke Termux: %1$s</string>
+    <string name="shell_tmp_requires_privilege">/data/local/tmp requires Root or Shizuku</string>
+    <string name="shell_termux_permission_requested">Grant Termux permission to run the command</string>
+    <string name="shell_detached_timeout">[Process detached — still running in background or unresponsive]</string>
 </resources>

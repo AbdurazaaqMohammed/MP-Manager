@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +32,18 @@ public final class RightMenuOrder {
     public static final String COMPARE_FOLDERS = "compare_folders";
     public static final String PREFERENCES = "preferences";
     public static final String EXIT = "exit";
+
+    public static final String SECTION_SEARCH = "search";
+    public static final String SECTION_VIEW = "view";
+    public static final String SECTION_WORKSPACE = "workspace";
+    public static final String SECTION_APP = "app";
+
+    public static final String[] DEFAULT_SECTION_ORDER = {
+            SECTION_SEARCH,
+            SECTION_VIEW,
+            SECTION_WORKSPACE,
+            SECTION_APP
+    };
 
     public static final String[] DEFAULT_ORDER = {
             FILTER,
@@ -99,9 +112,115 @@ public final class RightMenuOrder {
     public static void setHiddenIds(Context context, Set<String> hiddenIds) {
         try {
             PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putStringSet("right_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : hiddenIds)
+                    .putStringSet("right_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
                     .apply();
         } catch (Exception ignored) {}
+    }
+
+    public static String sectionFor(String id) {
+        if (id == null) return SECTION_APP;
+        switch (id) {
+            case FILTER:
+            case SEARCH:
+            case XML_SEARCH:
+            case SEARCH_RESULTS:
+            case CLEAR_SEARCH:
+                return SECTION_SEARCH;
+            case SORT:
+            case SELECT_ALL:
+            case COMPARE_FOLDERS:
+            case SHOW_FOLDER_SIZE:
+            case SHOW_SYSTEM_HIDDEN:
+            case SHOW_MANUAL_HIDDEN:
+                return SECTION_VIEW;
+            case MINIMIZED_PROCESSES:
+            case TASKS:
+            case ADD_BOOKMARK:
+            case SET_AS_HOME:
+            case SWAP_PANES:
+                return SECTION_WORKSPACE;
+            case PREFERENCES:
+            case EXIT:
+            default:
+                return SECTION_APP;
+        }
+    }
+
+    public static String sectionLabelFor(Context context, String section) {
+        if (section == null) return "";
+        switch (section) {
+            case SECTION_SEARCH:
+                return context.getString(R.string.right_menu_section_search);
+            case SECTION_VIEW:
+                return context.getString(R.string.right_menu_section_view);
+            case SECTION_WORKSPACE:
+                return context.getString(R.string.right_menu_section_workspace);
+            case SECTION_APP:
+            default:
+                return context.getString(R.string.right_menu_section_app);
+        }
+    }
+
+    public static List<String> loadSectionOrder(Context context) {
+        List<String> order = new ArrayList<>();
+        try {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            String saved = prefs.getString("right_menu_section_order", "");
+            if (saved != null && !saved.isEmpty()) {
+                for (String section : saved.split(",")) {
+                    section = section.trim();
+                    if (!section.isEmpty() && isKnownSection(section) && !order.contains(section)) {
+                        order.add(section);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        for (String section : DEFAULT_SECTION_ORDER) {
+            if (!order.contains(section)) order.add(section);
+        }
+        return order;
+    }
+
+    private static boolean isKnownSection(String section) {
+        for (String s : DEFAULT_SECTION_ORDER) {
+            if (s.equals(section)) return true;
+        }
+        return false;
+    }
+
+    public static void saveSectionOrder(Context context, List<String> order) {
+        if (order == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < order.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(order.get(i));
+        }
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString("right_menu_section_order", sb.toString()).apply();
+    }
+
+    public static Set<String> getCollapsedSections(Context context) {
+        try {
+            Set<String> set = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getStringSet("right_menu_collapsed_sections", null);
+            if (set != null) return new HashSet<>(set);
+        } catch (Exception ignored) {}
+        return new HashSet<>();
+    }
+
+    public static void setCollapsedSections(Context context, Set<String> collapsed) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putStringSet("right_menu_collapsed_sections", collapsed == null ? new HashSet<>() : new HashSet<>(collapsed))
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    public static void resetAll(Context context) {
+        save(context, new ArrayList<>(Arrays.asList(DEFAULT_ORDER)));
+        setHiddenIds(context, new HashSet<>());
+        saveSectionOrder(context, new ArrayList<>(Arrays.asList(DEFAULT_SECTION_ORDER)));
+        setCollapsedSections(context, new HashSet<>());
     }
 
     public static String labelFor(Context context, String id) {

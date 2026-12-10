@@ -43,6 +43,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
+import io.github.abdurazaaqmohammed.feature.apk.ManifestPermissionCommenter;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -666,6 +667,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         // every open tab. A tab whose load failed stays retryable because
         // markLoadFailed() clears the loading flag.
         if (!t.loaded && !t.loading) loadTabContent(t);
+        if (f != null) f.refreshStatusStrip();
         updateTitleBar();
         updateTabsList();
         updateWebPreviewButtonVisibility();
@@ -716,7 +718,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     ResourceTableParser rtp = new ResourceTableParser(is);
                     entries = rtp.parse();
                     aXMLDecoder decoder = new aXMLDecoder(is2, entries);
-                    extraText = decoder.decodeAsString();
+                    extraText = ManifestPermissionCommenter.annotate(
+                            this, decoder.decodeAsString(), intent.getStringExtra("path"));
                     axmlEncoding = decoder.getPoolEncoding();
                 } catch (Exception e) { new ErrorUtil(this).showError(e); }
             }
@@ -1052,7 +1055,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             try (InputStream is = tab.file != null ? FileUtils.getInputStream(tab.file)
                     : getContentResolver().openInputStream(tab.fileUri)) {
                 aXMLDecoder decoder = new aXMLDecoder(is, tab.resEntries);
-                String text = decoder.decodeAsString();
+                String text = ManifestPermissionCommenter.annotate(
+                        this, decoder.decodeAsString(),
+                        tab.zipEntryPath != null ? tab.zipEntryPath : tab.title);
                 tab.poolEncoding = decoder.getPoolEncoding();
                 return new Content(text);
             } catch (Exception e) {
@@ -1079,7 +1084,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 if (getCurrentTab() == tab) axml = true;
                 try {
                     aXMLDecoder decoder = new aXMLDecoder(bis, tab.resEntries);
-                    String text = decoder.decodeAsString();
+                    String text = ManifestPermissionCommenter.annotate(
+                            this, decoder.decodeAsString(),
+                            tab.zipEntryPath != null ? tab.zipEntryPath : tab.title);
                     tab.poolEncoding = decoder.getPoolEncoding();
                     return new Content(text);
                 } catch (Exception e) {
@@ -1198,6 +1205,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             updateTabsList();
             if (getCurrentTab() == tab) {
                 updateWebPreviewButtonVisibility();
+                UnifiedEditorFragment f = getFragment();
+                if (f != null) f.refreshStatusStrip();
             }
         });
     }
@@ -1855,6 +1864,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             tab.modified = true;
             updateTabsList();
             persistSession();
+            UnifiedEditorFragment f = getFragment();
+            if (f != null) f.refreshStatusStrip();
             Extensions.showMessage(this, getString(R.string.encoding_set_to, encoding.displayName()));
             return;
         }

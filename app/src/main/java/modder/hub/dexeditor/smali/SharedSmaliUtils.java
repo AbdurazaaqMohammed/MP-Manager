@@ -18,10 +18,9 @@ public final class SharedSmaliUtils {
     }
 
     /**
-     * Disassembles a {@link ClassDef} with Baksmali and applies hierarchical Smali
-     * indentation so editors, search, and diffs render consistent block structure.
+     * Disassembles a {@link ClassDef} with Baksmali into unformatted Smali text.
      */
-    public static String disassembleClass(ClassDef classDef) throws Exception {
+    public static String disassembleClassRaw(ClassDef classDef) throws Exception {
         if (classDef == null) {
             return "";
         }
@@ -29,6 +28,17 @@ public final class SharedSmaliUtils {
         BaksmaliWriter baksmaliWriter = new BaksmaliWriter(stringWriter);
         new ClassDefinition(OPTIONS, classDef).writeTo(baksmaliWriter);
         baksmaliWriter.close();
-        return SmaliIndentFormatter.format(stringWriter.toString());
+        return stringWriter.toString();
+    }
+
+    /**
+     * Disassembles a {@link ClassDef} with Baksmali and applies hierarchical Smali
+     * indentation so editors, search, and diffs render consistent block structure.
+     */
+    public static String disassembleClass(ClassDef classDef) throws Exception {
+        if (classDef == null) {
+            return "";
+        }
+        return SmaliIndentFormatter.format(disassembleClassRaw(classDef));
     }
 }

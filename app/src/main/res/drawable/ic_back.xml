@@ -1,5 +1,6 @@
 <!-- drawable/arrow_left_circle.xml -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoMirrored="true"
     android:tint="?attr/colorControlNormal"
     android:height="24dp"
     android:width="24dp"

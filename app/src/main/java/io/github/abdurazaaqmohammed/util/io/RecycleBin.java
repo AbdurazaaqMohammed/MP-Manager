@@ -352,6 +352,8 @@ public final class RecycleBin {
         m.lastModified = lastModified > 0 ? lastModified : original.lastModified();
         meta.put(target.getName(), m);
         saveMeta(root, meta);
+        PrivilegeManager.Staging.purgeForDeletedPath(context,
+                SafFs.isSaf(original) ? original.getPath() : original.getAbsolutePath());
         return true;
     }
 

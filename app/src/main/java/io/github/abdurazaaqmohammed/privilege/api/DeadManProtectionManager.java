@@ -39,6 +39,8 @@ public final class DeadManProtectionManager {
     public static final String PREF_DEAD_MAN_SCRIPT_AUDIT = "dead_man_script_audit_enabled";
     public static final int COUNTDOWN_SECONDS = 5;
 
+    private static volatile EnvironmentState cachedEnv;
+
     public enum Zone {
         ROOT,
         SYSTEM,
@@ -481,6 +483,16 @@ public final class DeadManProtectionManager {
         String summary = buildSummaryText(op, dfrootCritical, reasons);
         return new RiskReport(true, dfrootCritical, summary,
                 new ArrayList<>(reasons), new ArrayList<>(flagged), COUNTDOWN_SECONDS);
+    }
+
+    @NonNull
+    public static EnvironmentState inspectEnvironmentCached() {
+        EnvironmentState env = cachedEnv;
+        if (env == null) {
+            env = inspectEnvironment();
+            cachedEnv = env;
+        }
+        return env;
     }
 
     @NonNull

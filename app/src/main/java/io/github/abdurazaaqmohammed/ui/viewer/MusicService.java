@@ -88,8 +88,8 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
                 case ACTION_PLAY_PAUSE: playerManager.playPause(); break;
                 case ACTION_NEXT: playerManager.next(); break;
                 case ACTION_PREV: playerManager.previous(); break;
-                case ACTION_STOP: playerManager.stop(); break;
-                case ACTION_CLOSE: stopSelf(); break;
+                case ACTION_STOP: playerManager.clearQueue(); break;
+                case ACTION_CLOSE: playerManager.clearQueue(); stopSelf(); break;
                 default: updateNotification(); break;
             }
         } else {
@@ -246,7 +246,7 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
             if (ACTION_PLAY_PAUSE.equals(action)) playerManager.playPause();
             else if (ACTION_NEXT.equals(action)) playerManager.next();
             else if (ACTION_PREV.equals(action)) playerManager.previous();
-            else if (ACTION_STOP.equals(action) || ACTION_CLOSE.equals(action)) { playerManager.stop(); stopSelf(); }
+            else if (ACTION_STOP.equals(action) || ACTION_CLOSE.equals(action)) { playerManager.clearQueue(); stopSelf(); }
             else if (ACTION_REFRESH.equals(action)) updateNotification();
         }
     };

@@ -25,7 +25,7 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
+        <io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView
             android:id="@+id/bookmarkName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -46,12 +46,35 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/bookmarkEditButton"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/edit_bookmark"
+        android:padding="4dp"
+        android:src="@drawable/edit_24px"
+        android:visibility="gone"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/bookmarkDeleteButton"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/delete"
+        android:padding="4dp"
+        android:src="@drawable/baseline_delete_24"
+        android:visibility="gone"
+        app:tint="?attr/colorError" />
+
     <ImageView
         android:id="@+id/bookmarkDragHandle"
         android:layout_width="28dp"
         android:layout_height="28dp"
-        app:tint="?attr/colorOnSurface"
-        android:contentDescription="@string/move"
+        app:tint="?attr/colorOnSurfaceVariant"
+        android:contentDescription="@string/drag_to_reorder"
         android:padding="4dp"
+        android:visibility="gone"
         android:src="@drawable/drag_handle_24px" />
 </LinearLayout>

@@ -44,6 +44,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 
 import java.io.File;
@@ -1147,40 +1148,42 @@ public class MediaPlayerActivity extends BaseActivity implements
     private void playPathWithSiblings(String playPath) {
         try {
             File cur = new File(playPath);
-            File dir = cur.getParentFile();
-            if (dir != null && dir.isDirectory()) {
-                File[] all = dir.listFiles();
-                if (all != null) {
-                    List<File> media = new ArrayList<>();
-                    for (File f : all) {
-                        if (f == null || !f.isFile()) continue;
-                        String n = f.getName().toLowerCase(Locale.ROOT);
-                        if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".flac") || n.endsWith(".ogg")
-                                || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".wma") || n.endsWith(".opus")
-                                || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".mov")
-                                || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".ts") || n.endsWith(".flv")
-                                || n.endsWith(".wmv") || n.endsWith(".m4v")) media.add(f);
-                    }
-                    ListPrefs lp = new ListPrefs(this);
-                    String dirPath = dir.getAbsolutePath();
-                    File[] arr = media.toArray(new File[0]);
-                    FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
-                    if (arr.length > 0) {
-                        List<MediaItem> q = new ArrayList<>();
-                        int start = 0;
-                        String curAbs = cur.getAbsolutePath();
-                        String curName = cur.getName();
-                        for (int i = 0; i < arr.length; i++) {
-                            String path = arr[i].getAbsolutePath();
-                            if (path.equals(curAbs) || arr[i].getName().equalsIgnoreCase(curName)) {
-                                start = i;
-                                q.add(PlayerManager.buildMediaItem(this, path));
-                            } else {
-                                q.add(PlayerManager.buildMediaItemFast(path));
-                            }
+            if (!PrivilegeManager.Staging.isStagingFile(this, cur)) {
+                File dir = cur.getParentFile();
+                if (dir != null && dir.isDirectory()) {
+                    File[] all = dir.listFiles();
+                    if (all != null) {
+                        List<File> media = new ArrayList<>();
+                        for (File f : all) {
+                            if (f == null || !f.isFile()) continue;
+                            String n = f.getName().toLowerCase(Locale.ROOT);
+                            if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".flac") || n.endsWith(".ogg")
+                                    || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".wma") || n.endsWith(".opus")
+                                    || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".mov")
+                                    || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".ts") || n.endsWith(".flv")
+                                    || n.endsWith(".wmv") || n.endsWith(".m4v")) media.add(f);
                         }
-                        playerManager.play(q, start);
-                        return;
+                        ListPrefs lp = new ListPrefs(this);
+                        String dirPath = dir.getAbsolutePath();
+                        File[] arr = media.toArray(new File[0]);
+                        FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
+                        if (arr.length > 0) {
+                            List<MediaItem> q = new ArrayList<>();
+                            int start = 0;
+                            String curAbs = cur.getAbsolutePath();
+                            String curName = cur.getName();
+                            for (int i = 0; i < arr.length; i++) {
+                                String path = arr[i].getAbsolutePath();
+                                if (path.equals(curAbs) || arr[i].getName().equalsIgnoreCase(curName)) {
+                                    start = i;
+                                    q.add(PlayerManager.buildMediaItem(this, path));
+                                } else {
+                                    q.add(PlayerManager.buildMediaItemFast(path));
+                                }
+                            }
+                            playerManager.play(q, start);
+                            return;
+                        }
                     }
                 }
             }
@@ -1212,7 +1215,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void stopPlaybackAndService() {
         try {
-            playerManager.stop();
+            playerManager.clearQueue();
         } catch (Exception ignored) {
         }
         try {
@@ -1257,7 +1260,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         playerManager.setSurface(null);
         if (isFinishing() && !isMinimizing) {
             try {
-                playerManager.stop();
+                playerManager.clearQueue();
             } catch (Exception ignored) {
             }
             try {

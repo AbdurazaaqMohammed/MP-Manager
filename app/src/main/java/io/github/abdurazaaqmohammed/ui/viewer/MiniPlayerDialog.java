@@ -104,7 +104,7 @@ public class MiniPlayerDialog {
                     playerManager.unregisterCallback(callback);
                     playerManager.decrementUIVisible();
                     if (!isMinimizing && !isExpanding) {
-                        playerManager.stop();
+                        playerManager.clearQueue();
                     }
                     isMinimizing = false;
                     isExpanding = false;

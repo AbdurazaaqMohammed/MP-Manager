@@ -343,6 +343,10 @@ public class ArchiveUtil {
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
                         copy(sevenZFile.getInputStream(entry), os, listener);
+                    } catch (IOException | RuntimeException ex) {
+                        //noinspection ResultOfMethodCallIgnored
+                        out.delete();
+                        throw ArchiveBrowseUtil.wrapSevenZPasswordErrorIfNeeded(ex, password);
                     }
                     if (preserveTime && entry.getLastModifiedDate() != null) {
                         //noinspection ResultOfMethodCallIgnored

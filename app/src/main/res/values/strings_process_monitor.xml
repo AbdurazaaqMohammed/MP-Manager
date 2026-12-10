@@ -9,7 +9,7 @@
     <string name="process_filter_all">Visible</string>
     <string name="process_filter_user">User</string>
     <string name="process_filter_system">System</string>
-    <string name="process_visibility_notice">Android may limit which processes appear. Root or Shizuku enables force-stop controls but does not expand this list.</string>
+    <string name="process_visibility_notice">Standard mode only shows MP Manager. Root or Shizuku expands the full running process list and enables force-stop.</string>
     <string name="process_priv_root">Root Ready</string>
     <string name="process_priv_shizuku">Shizuku Ready</string>
     <string name="process_priv_standard">Standard Mode</string>
@@ -21,4 +21,5 @@
     <string name="process_app_info_unavailable">App Info is unavailable on this device.</string>
     <string name="process_stopped_ok">Stopped %1$s</string>
     <string name="process_stopped_fail">Failed to stop %1$s</string>
+    <string name="process_cannot_stop_self">Cannot force-stop MP Manager from itself</string>
 </resources>

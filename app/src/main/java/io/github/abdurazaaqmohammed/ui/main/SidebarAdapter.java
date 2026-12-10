@@ -41,6 +41,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
@@ -101,6 +102,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     private boolean showGroups;
     private boolean showPlugins = true;
     private boolean organizeMode;
+    private boolean hideSectionHeaders;
     private final List<String> toolOrder = new ArrayList<>();
     /** Canonical ids of hub tools the user explicitly added (see SidebarToolSelection). */
     private final Set<String> addedTools = new HashSet<>();
@@ -108,6 +110,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     private final Set<String> hiddenItems = new HashSet<>();
     private final List<SidebarEntry> pinned = new ArrayList<>();
     private String animateToggleSection;
+    private boolean marqueeActive;
 
     public SidebarAdapter(Context context, Callbacks callbacks) {
         this.context = context;
@@ -223,6 +226,10 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         rebuild();
     }
 
+    public void setHideSectionHeaders(boolean hide) {
+        this.hideSectionHeaders = hide;
+    }
+
     public void setHiddenItems(Set<String> items) {
         hiddenItems.clear();
         hiddenItems.addAll(SidebarToolSelection.canonicalizeHidden(items));
@@ -280,13 +287,16 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     }
 
     public void rebuild() {
+        boolean showHeaders = organizeMode || !hideSectionHeaders;
         entries.clear();
         for (String section : sectionOrder) {
             if ("bookmarks".equals(section) && !showBookmarks) continue;
             if (section.startsWith(BOOKMARK_GROUP_PREFIX) && !showGroups) continue;
-            entries.add(new SidebarEntry(EntryType.HEADER, section, section,
-                    sectionTitle(section), 0, null, null));
-            if (Boolean.TRUE.equals(collapsed.get(section))) continue;
+            if (showHeaders) {
+                entries.add(new SidebarEntry(EntryType.HEADER, section, section,
+                        sectionTitle(section), 0, null, null));
+                if (Boolean.TRUE.equals(collapsed.get(section))) continue;
+            }
             if ("storage".equals(section)) {
                 for (StorageUtil.StorageInfo info : storage) {
                     entries.add(new SidebarEntry(EntryType.STORAGE, section, info.path,
@@ -305,7 +315,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 addPluginsAndTools();
                 // Nothing followed the header (no extras, packs hidden and no
                 // external plugin actions): drop the empty section header.
-                if (entries.size() == before) entries.remove(before - 1);
+                if (showHeaders && entries.size() == before && before > 0) entries.remove(before - 1);
             } else {
                 addTools();
             }
@@ -762,6 +772,51 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return holder;
     }
 
+    public void setMarqueeActive(boolean active, @Nullable RecyclerView list) {
+        if (this.marqueeActive == active && list == null) return;
+        this.marqueeActive = active;
+        if (list != null) {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                RecyclerView.ViewHolder vh = list.getChildViewHolder(list.getChildAt(i));
+                if (vh instanceof ViewHolder sh) {
+                    applyMarquee(sh, active);
+                }
+            }
+        }
+    }
+
+    private static void applyMarquee(@NonNull ViewHolder holder, boolean active) {
+        MarqueeTextHelper.setActive(holder.headerTitle, active);
+        MarqueeTextHelper.setActive(holder.storageName, active);
+        MarqueeTextHelper.setActive(holder.optionText, active);
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull ViewHolder holder) {
+        super.onViewAttachedToWindow(holder);
+        if (marqueeActive) {
+            holder.itemView.post(() -> {
+                if (marqueeActive && holder.itemView.isAttachedToWindow()) {
+                    applyMarquee(holder, true);
+                }
+            });
+        } else {
+            applyMarquee(holder, false);
+        }
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull ViewHolder holder) {
+        applyMarquee(holder, false);
+        super.onViewDetachedFromWindow(holder);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        applyMarquee(holder, false);
+        super.onViewRecycled(holder);
+    }
+
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         SidebarEntry entry = getEntry(position);
@@ -769,7 +824,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         int type = holder.viewType;
         if (type == 0) {
             holder.itemView.setElevation(0f);
-            holder.headerTitle.setText(entry.label);
+            MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
             holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.INVISIBLE);
             holder.headerDragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
@@ -804,7 +859,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         View view = holder.itemView;
         if (type == 1) {
             StorageUtil.StorageInfo info = entry.storage;
-            holder.storageName.setText(info.name);
+            MarqueeTextHelper.setTextPreservingMarquee(holder.storageName, info.name, marqueeActive);
             Drawable glyph = null;
             if (entry.type == EntryType.PIN) {
                 if (entry.file != null || entry.icon == R.drawable.folder_24px) {
@@ -869,7 +924,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         }
         holder.optionIcon.setEnabled(!hidden);
         holder.optionIcon.setAlpha(hidden ? 0.55f : 1f);
-        holder.optionText.setText(entry.label);
+        MarqueeTextHelper.setTextPreservingMarquee(holder.optionText, entry.label, marqueeActive);
         holder.optionText.setEnabled(!hidden);
         holder.optionText.setAlpha(hidden ? 0.55f : 1f);
         view.setAlpha(hidden ? 0.7f : 1f);
@@ -939,6 +994,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             this.viewType = viewType;
             if (viewType == 0) {
                 headerTitle = itemView.findViewById(R.id.sidebarSectionTitle);
+                MarqueeTextHelper.configure(headerTitle);
                 headerDragHandle = itemView.findViewById(R.id.sidebarSectionDragHandle);
                 headerToggle = itemView.findViewById(R.id.sidebarSectionToggle);
                 storageName = null;
@@ -954,6 +1010,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 headerDragHandle = null;
                 headerToggle = null;
                 storageName = itemView.findViewById(R.id.tvStorageName);
+                MarqueeTextHelper.configure(storageName);
                 storageUsedPercent = itemView.findViewById(R.id.tvUsedPercent);
                 storageFreeSpace = itemView.findViewById(R.id.tvUsedFree);
                 storageProgress = itemView.findViewById(R.id.pbUsed);
@@ -971,6 +1028,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 storageProgress = null;
                 optionIcon = itemView.findViewById(R.id.optionIcon);
                 optionText = itemView.findViewById(R.id.optionText);
+                MarqueeTextHelper.configure(optionText);
                 optionDragHandle = itemView.findViewById(R.id.optionDragHandle);
                 optionHideButton = itemView.findViewById(R.id.optionHideButton);
             }

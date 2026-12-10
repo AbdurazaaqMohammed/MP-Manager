@@ -61,10 +61,12 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
@@ -135,6 +137,8 @@ public class SidebarController {
      * {@link #ensureSidebarData()}.
      */
     private boolean sidebarDataReady;
+    private boolean drawerVisible;
+    private final List<TextView> minimizedMarqueeViews = new ArrayList<>();
 
     public SidebarController(MainActivity activity) {
         this.activity = activity;
@@ -257,12 +261,16 @@ public class SidebarController {
         // adapter on first drawer open (async), keeping cold start free of
         // storage stats and PackageManager queries.
         sidebarList.setLayoutManager(new LinearLayoutManager(activity));
-        final int gapPx = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        final int sectionGapPx = Math.round(2 * activity.getResources().getDisplayMetrics().density);
         sidebarList.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect, @NonNull View view,
                     @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-                if (parent.getChildAdapterPosition(view) > 0) outRect.top = gapPx;
+                int pos = parent.getChildAdapterPosition(view);
+                if (pos > 0 && pos < sidebarAdapter.getItemCount()
+                        && sidebarAdapter.getItemViewType(pos) == 0) {
+                    outRect.top = sectionGapPx;
+                }
             }
         });
         sidebarList.setAdapter(sidebarAdapter);
@@ -285,6 +293,7 @@ public class SidebarController {
         // Fixed Settings entry at the very bottom of the drawer (footer row).
         View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
+        MarqueeTextHelper.configure(activity.findViewById(R.id.sidebarSettingsText));
 
         ImageButton settingsHideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
         if (settingsHideBtn != null) {
@@ -314,6 +323,7 @@ public class SidebarController {
         if (card == null || container == null) return;
 
         List<MinimizedEditors.Item> items = MinimizedEditors.getItems();
+        minimizedMarqueeViews.clear();
         if (!UiPrefs.isMinimizedProcessesInLeftMenu(activity) || items.isEmpty()) {
             container.removeAllViews();
             card.setVisibility(View.GONE);
@@ -353,11 +363,14 @@ public class SidebarController {
             icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
             row.addView(icon);
 
-            TextView title = new TextView(activity);
+            TextView title = new MarqueeTextView(activity);
             title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            MarqueeTextHelper.configure(title);
             title.setText(R.string.minimized_processes);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             title.setTextColor(colorOnSurface);
+            MarqueeTextHelper.setActive(title, drawerVisible);
+            minimizedMarqueeViews.add(title);
             row.addView(title);
 
             TextView countTv = new TextView(activity);
@@ -425,13 +438,14 @@ public class SidebarController {
             icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
             row.addView(icon);
 
-            TextView title = new TextView(activity);
+            TextView title = new MarqueeTextView(activity);
             title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            MarqueeTextHelper.configure(title);
             title.setText(item.title);
-            title.setMaxLines(2);
-            title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             title.setTextColor(colorOnSurface);
+            MarqueeTextHelper.setActive(title, drawerVisible);
+            minimizedMarqueeViews.add(title);
             row.addView(title);
 
             ImageButton closeBtn = new ImageButton(activity);
@@ -453,6 +467,18 @@ public class SidebarController {
                         activity.refreshMinimizedProcessesUi();
                     }));
             container.addView(row);
+        }
+    }
+
+    public void setDrawerVisible(boolean visible) {
+        drawerVisible = visible;
+        if (sidebarAdapter != null) {
+            sidebarAdapter.setMarqueeActive(visible, sidebarList);
+        }
+        TextView settingsText = activity.findViewById(R.id.sidebarSettingsText);
+        MarqueeTextHelper.setActive(settingsText, visible);
+        for (TextView tv : minimizedMarqueeViews) {
+            MarqueeTextHelper.setActive(tv, visible);
         }
     }
 
@@ -616,10 +642,21 @@ public class SidebarController {
             activeDragSection = null;
         }
         ImageButton organizeButton = activity.findViewById(R.id.sidebarOrganizeButton);
-        organizeButton.setImageResource(enabled ? R.drawable.baseline_check_circle_24 : R.drawable.edit_24px);
-        String msg = activity.getString(enabled ? R.string.organize_sidebar : R.string.done_organizing_sidebar);
-        organizeButton.setContentDescription(msg);
+        if (organizeButton != null) {
+            organizeButton.setImageResource(enabled ? R.drawable.baseline_check_circle_24 : R.drawable.edit_24px);
+            String msg = activity.getString(enabled ? R.string.organize_sidebar : R.string.done_organizing_sidebar);
+            organizeButton.setContentDescription(msg);
+        }
         updateSettingsFooterVisibility(enabled);
+        if (drawerVisible && sidebarAdapter != null) {
+            sidebarAdapter.setMarqueeActive(true, sidebarList);
+        }
+    }
+
+    public void exitOrganizeModeIfActive() {
+        if (sidebarOrganizeMode) {
+            setSidebarOrganizeMode(false);
+        }
     }
 
     public List<String> getSidebarSectionOrder() {
@@ -733,6 +770,7 @@ public class SidebarController {
         sidebarAdapter.setToolOrder(data.toolOrder);
         sidebarAdapter.setAddedTools(data.addedTools);
         sidebarAdapter.setHiddenItems(data.hiddenItems);
+        sidebarAdapter.setHideSectionHeaders(data.hideSectionHeaders);
         sidebarAdapter.setData(data.order, data.showBookmarks, data.showGroups,
                 data.storage, data.bookmarks, data.groups, data.labels,
                 data.showPlugins);
@@ -769,6 +807,11 @@ public class SidebarController {
             data.showPlugins = prefs.getBoolean("sidebar_show_plugins", false);
         } catch (Exception ignored) {
             data.showPlugins = true;
+        }
+        try {
+            data.hideSectionHeaders = prefs.getBoolean("sidebar_hide_section_headers", false);
+        } catch (Exception ignored) {
+            data.hideSectionHeaders = false;
         }
         data.groups = new LinkedHashMap<>();
         try {
@@ -862,6 +905,7 @@ public class SidebarController {
         boolean showBookmarks;
         boolean showGroups;
         boolean showPlugins = true;
+        boolean hideSectionHeaders;
         List<StorageUtil.StorageInfo> storage;
         List<File> bookmarks;
         Map<String, List<File>> groups;

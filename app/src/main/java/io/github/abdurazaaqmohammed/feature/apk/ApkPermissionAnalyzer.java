@@ -651,4 +651,63 @@ public final class ApkPermissionAnalyzer {
         }
         return text;
     }
+
+    /**
+     * Resolves a concise, localized permission comment for manifest display,
+     * preferring system-provided labels/descriptions and falling back to curated
+     * descriptions. Returns {@code null} for unknown custom permissions.
+     */
+    @Nullable
+    public static String resolveShortComment(@NonNull Context context, @NonNull String perm) {
+        if (perm.trim().isEmpty()) return null;
+        PackageManager pm = context.getPackageManager();
+        PermissionInfo sysInfo = null;
+        try {
+            sysInfo = pm.getPermissionInfo(perm, 0);
+        } catch (Exception ignored) {
+        }
+        String shortName = extractShortName(perm);
+        if (sysInfo != null) {
+            try {
+                CharSequence label = sysInfo.loadLabel(pm);
+                if (label != null) {
+                    String clean = label.toString().replaceAll("\\s+", " ").trim();
+                    if (!clean.isEmpty()
+                            && !clean.equals(perm)
+                            && !clean.equalsIgnoreCase(shortName)
+                            && !clean.startsWith("android.permission.")
+                            && !clean.startsWith("com.")
+                            && !clean.startsWith("org.")) {
+                        return capitalizeFirst(clean);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                CharSequence desc = sysInfo.loadDescription(pm);
+                if (desc != null) {
+                    String clean = desc.toString().replaceAll("\\s+", " ").trim();
+                    if (clean.length() >= 8
+                            && !clean.equals(perm)
+                            && !clean.equalsIgnoreCase(shortName)
+                            && !clean.startsWith("android.permission.")) {
+                        int dotIdx = clean.indexOf(". ");
+                        if (dotIdx > 0) {
+                            clean = clean.substring(0, dotIdx + 1);
+                        }
+                        if (clean.length() > 140) {
+                            clean = clean.substring(0, 137).trim() + "...";
+                        }
+                        return capitalizeFirst(clean);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        Integer curatedRes = CURATED_DESCRIPTIONS.get(perm);
+        if (curatedRes != null) {
+            return context.getString(curatedRes);
+        }
+        return null;
+    }
 }

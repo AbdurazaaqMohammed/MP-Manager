@@ -41,8 +41,10 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -73,6 +75,8 @@ public class ProcessMonitorActivity extends BaseActivity {
     private String currentQuery = "";
     private ProcessAdapter adapter;
     private final AtomicBoolean refreshing = new AtomicBoolean();
+    private volatile PrivilegeManager.Backend cachedBackend = PrivilegeManager.Backend.NONE;
+    private boolean isResumedActivity = false;
 
     private final Runnable autoRefreshTask = new Runnable() {
         @Override
@@ -149,7 +153,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         autoRefreshSwitch.setChecked(true);
         autoRefreshSwitch.setOnCheckedChangeListener((b, checked) -> {
             handler.removeCallbacks(autoRefreshTask);
-            if (checked) handler.postDelayed(autoRefreshTask, AUTO_REFRESH_MS);
+            if (checked && isResumedActivity) handler.postDelayed(autoRefreshTask, AUTO_REFRESH_MS);
         });
         controlsRow.addView(autoRefreshSwitch, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -219,14 +223,15 @@ public class ProcessMonitorActivity extends BaseActivity {
         root.addView(content);
         setContentView(root);
 
-        updatePrivilegeBadge();
+        permissionChip.setText(R.string.process_priv_standard);
         refreshProcesses();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        updatePrivilegeBadge();
+        isResumedActivity = true;
+        refreshProcesses();
         if (autoRefreshSwitch != null && autoRefreshSwitch.isChecked()) {
             handler.removeCallbacks(autoRefreshTask);
             handler.postDelayed(autoRefreshTask, AUTO_REFRESH_MS);
@@ -236,7 +241,14 @@ public class ProcessMonitorActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        isResumedActivity = false;
         handler.removeCallbacks(autoRefreshTask);
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private Chip createFilterChip(int textRes, boolean checked) {
@@ -248,8 +260,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         return chip;
     }
 
-    private void updatePrivilegeBadge() {
-        PrivilegeManager.Backend backend = PrivilegeManager.active(this);
+    private void applyPrivilegeBadge(PrivilegeManager.Backend backend) {
         if (backend == PrivilegeManager.Backend.ROOT) {
             permissionChip.setText(R.string.process_priv_root);
         } else if (backend == PrivilegeManager.Backend.SHIZUKU) {
@@ -263,6 +274,9 @@ public class ProcessMonitorActivity extends BaseActivity {
         if (!refreshing.compareAndSet(false, true)) return;
         AppExecutors.io().execute(() -> {
             try {
+                PrivilegeManager.Backend backend = PrivilegeManager.active(this);
+                cachedBackend = backend;
+
                 ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
                 ActivityManager.MemoryInfo sysMem = new ActivityManager.MemoryInfo();
                 if (am != null) {
@@ -272,16 +286,21 @@ public class ProcessMonitorActivity extends BaseActivity {
                         // Restricted or unavailable services fall back to /proc/meminfo.
                     }
                 }
-                ProcessMetricsReader.MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
-                long totalKb = sysMem.totalMem > 0 ? sysMem.totalMem / 1024L : procMem.totalKb;
-                long availKb = sysMem.availMem > 0 ? sysMem.availMem / 1024L : procMem.availableKb;
+                long totalKb = sysMem.totalMem > 0 ? sysMem.totalMem / 1024L : 0L;
+                long availKb = sysMem.availMem > 0 ? sysMem.availMem / 1024L : 0L;
+                if (totalKb <= 0L || availKb <= 0L) {
+                    ProcessMetricsReader.MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
+                    if (totalKb <= 0L) totalKb = procMem.totalKb;
+                    if (availKb <= 0L) availKb = procMem.availableKb;
+                }
                 ProcessMetricsReader.MemSummary summary = new ProcessMetricsReader.MemSummary(totalKb, availKb);
 
-                List<ProcessMetricsReader.ProcessEntry> collected = collectRunningProcesses(am);
+                List<ProcessMetricsReader.ProcessEntry> collected = collectRunningProcesses(am, backend);
                 long appHeapUsedKb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1024L;
                 long appHeapMaxKb = Runtime.getRuntime().maxMemory() / 1024L;
 
                 AppExecutors.runOnUiIfAlive(this, () -> {
+                    applyPrivilegeBadge(backend);
                     allEntries.clear();
                     allEntries.addAll(collected);
                     int pct = summary.totalKb > 0
@@ -304,7 +323,79 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     @NonNull
-    private List<ProcessMetricsReader.ProcessEntry> collectRunningProcesses(@Nullable ActivityManager am) {
+    private List<ProcessMetricsReader.ProcessEntry> collectRunningProcesses(
+            @Nullable ActivityManager am, @NonNull PrivilegeManager.Backend backend) {
+        if (backend == PrivilegeManager.Backend.ROOT || backend == PrivilegeManager.Backend.SHIZUKU) {
+            List<ProcessMetricsReader.ProcessEntry> privileged = collectPrivilegedProcesses(backend);
+            if (!privileged.isEmpty()) {
+                return privileged;
+            }
+        }
+        return collectStandardProcesses(am);
+    }
+
+    @NonNull
+    private List<ProcessMetricsReader.ProcessEntry> collectPrivilegedProcesses(@NonNull PrivilegeManager.Backend backend) {
+        String psOutput = null;
+        try {
+            String cmd = "ps -A -o PID,UID,RSS,NAME 2>/dev/null";
+            if (backend == PrivilegeManager.Backend.ROOT) {
+                ShellSession.ShellResult res = PrivilegeManager.Root.execute(this, cmd, 10);
+                if (res != null && res.isSuccess()) psOutput = res.output();
+            } else {
+                ShellSession.Result res = PrivilegeManager.shell().exec(cmd, 10L);
+                if (res != null && res.success) psOutput = res.stdout;
+            }
+        } catch (Exception ignored) {
+        }
+        List<ProcessMetricsReader.RawProcess> rawList = ProcessMetricsReader.parsePsOutput(psOutput);
+        if (rawList.isEmpty()) return Collections.emptyList();
+
+        PackageManager pm = getPackageManager();
+        Map<String, ApplicationInfo> appCache = new HashMap<>();
+        List<ProcessMetricsReader.ProcessEntry> out = new ArrayList<>(rawList.size());
+        for (ProcessMetricsReader.RawProcess raw : rawList) {
+            String processName = raw.name;
+            if ("ps".equals(processName) || "sh".equals(processName) || "su".equals(processName)) {
+                continue;
+            }
+            int slash = processName.lastIndexOf('/');
+            String baseName = slash >= 0 ? processName.substring(slash + 1) : processName;
+            int colon = baseName.indexOf(':');
+            String pkg = colon >= 0 ? baseName.substring(0, colon) : baseName;
+            if (pkg.isEmpty()) continue;
+
+            String label = baseName;
+            boolean isSystem = raw.uid >= 0 ? ProcessMetricsReader.isSystemUid(raw.uid) : slash >= 0;
+            if (pkg.indexOf('.') >= 0 || "android".equals(pkg)) {
+                ApplicationInfo ai;
+                if (appCache.containsKey(pkg)) {
+                    ai = appCache.get(pkg);
+                } else {
+                    try {
+                        ai = pm.getApplicationInfo(pkg, 0);
+                    } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+                        ai = null;
+                    }
+                    appCache.put(pkg, ai);
+                }
+                if (ai != null) {
+                    CharSequence cs = pm.getApplicationLabel(ai);
+                    if (cs != null && cs.length() > 0) label = cs.toString();
+                    isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                            || (raw.uid >= 0 && ProcessMetricsReader.isSystemUid(raw.uid));
+                }
+            }
+            long pssKb = ProcessMetricsReader.readProcPssKb(raw.pid);
+            out.add(new ProcessMetricsReader.ProcessEntry(
+                    raw.pid, raw.uid, processName, pkg, label,
+                    pssKb, raw.rssKb, 0L, isSystem));
+        }
+        return out;
+    }
+
+    @NonNull
+    private List<ProcessMetricsReader.ProcessEntry> collectStandardProcesses(@Nullable ActivityManager am) {
         if (am == null) return Collections.emptyList();
         List<ActivityManager.RunningAppProcessInfo> running;
         try {
@@ -385,7 +476,11 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     private void confirmForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
-        boolean hasPrivilege = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
+        if (getPackageName().equals(entry.packageName)) {
+            Toast.makeText(this, R.string.process_cannot_stop_self, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean hasPrivilege = cachedBackend != PrivilegeManager.Backend.NONE;
         if (!hasPrivilege) {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(entry.displayName)
@@ -414,9 +509,9 @@ public class ProcessMonitorActivity extends BaseActivity {
 
     private void executeForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
         AppExecutors.io().execute(() -> {
-            // Android reserves 100000 UIDs per user; only stop this entry's profile.
-            String cmd = "am force-stop --user " + (entry.uid / 100000) + " "
-                    + ShellQuote.escapeShellArg(entry.packageName);
+            // Android reserves 100000 UIDs per user; only stop this entry's profile when UID is known.
+            String userArg = entry.uid >= 0 ? ("--user " + (entry.uid / 100000) + " ") : "";
+            String cmd = "am force-stop " + userArg + ShellQuote.escapeShellArg(entry.packageName);
             boolean ok = false;
             try {
                 PrivilegeManager.Backend backend = PrivilegeManager.active(this);
