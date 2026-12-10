@@ -53,10 +53,17 @@ public final class LineDeltas {
 
             if (!pending) {
                 pending = true;
-                oldStart = oldCursor;
-                oldEnd = oldCursor;
-                newStart = newCursor;
-                newEnd = newCursor;
+                // Start from this row's own indices, not the cursor left by the
+                // previous row: the cursor points just past the previous EQUAL
+                // row, so starting there would bridge any lines the text engine
+                // dropped between that row and this one (for example blank
+                // lines dropped under WHITESPACE_EMPTY) into this delta. The
+                // cursor is only the insertion/deletion point for the side a
+                // pure insert/delete row does not carry.
+                oldStart = oldIndex >= 0 ? oldIndex : oldCursor;
+                oldEnd = oldStart;
+                newStart = newIndex >= 0 ? newIndex : newCursor;
+                newEnd = newStart;
             }
             if (oldIndex >= 0) {
                 oldStart = Math.min(oldStart, oldIndex);

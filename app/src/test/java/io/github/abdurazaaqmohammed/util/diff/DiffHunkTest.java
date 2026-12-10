@@ -78,6 +78,35 @@ public class DiffHunkTest {
     }
 
     @Test
+    public void constructorValidatesKindAndRanges() {
+        DiffHunk hunk = new DiffHunk(DiffKind.CHANGE, 1, 3, 1, 4, 0);
+        assertEquals(DiffKind.CHANGE, hunk.kind);
+        assertEquals(2, hunk.oldCount());
+        assertEquals(3, hunk.newCount());
+
+        try {
+            new DiffHunk(null, 0, 1, 0, 1, 0);
+            fail("expected rejection");
+        } catch (NullPointerException expected) {
+            // expected
+        }
+        expectIllegalArgument(() -> new DiffHunk(DiffKind.CHANGE, -1, 1, 0, 1, 0));
+        expectIllegalArgument(() -> new DiffHunk(DiffKind.CHANGE, 2, 1, 0, 1, 0));
+        expectIllegalArgument(() -> new DiffHunk(DiffKind.CHANGE, 0, 1, -1, 1, 0));
+        expectIllegalArgument(() -> new DiffHunk(DiffKind.CHANGE, 0, 1, 2, 1, 0));
+        expectIllegalArgument(() -> new DiffHunk(DiffKind.CHANGE, 0, 1, 0, 1, -1));
+    }
+
+    private static void expectIllegalArgument(Runnable construction) {
+        try {
+            construction.run();
+            fail("expected rejection");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+    }
+
+    @Test
     public void negativeContextRejected() {
         try {
             DiffHunk.group(java.util.Collections.<DiffDelta>emptyList(), -1);

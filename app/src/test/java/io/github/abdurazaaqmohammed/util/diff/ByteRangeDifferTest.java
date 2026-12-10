@@ -13,9 +13,11 @@ import java.util.Arrays;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.util.io.ChannelPagedSource;
+import io.github.abdurazaaqmohammed.util.io.PagedSource;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class ByteRangeDifferTest {
 
@@ -114,6 +116,31 @@ public class ByteRangeDifferTest {
         for (int i = 1; i < deltas.size(); i++) {
             assertTrue(deltas.get(i).oldStart >= deltas.get(i - 1).oldEnd);
             assertTrue(deltas.get(i).newStart >= deltas.get(i - 1).newEnd);
+        }
+    }
+
+    @Test
+    public void negativeSourceSizeRejected() throws Exception {
+        PagedSource negative = new PagedSource() {
+            @Override
+            public long size() {
+                return -1;
+            }
+
+            @Override
+            public int read(long offset, byte[] target, int targetOffset, int length) {
+                return -1;
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        try {
+            new ByteRangeDiffer(negative, negative).compare();
+            fail("expected rejection");
+        } catch (IOException expected) {
+            // expected
         }
     }
 

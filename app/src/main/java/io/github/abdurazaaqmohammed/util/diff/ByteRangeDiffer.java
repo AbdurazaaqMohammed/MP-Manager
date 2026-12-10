@@ -10,10 +10,15 @@ import io.github.abdurazaaqmohammed.util.io.PagedSource;
  * Positional byte comparison over two {@link PagedSource}s.
  *
  * <p>Reads fixed windows (64 KiB by default) from each side and emits one
- * {@link DiffDelta} per maximal differing run. Memory is two window buffers
- * plus the delta list, so multi-hundred-megabyte files compare in constant
- * memory. This is the engine behind large-file hex diff; the UI maps offsets
- * to visible rows and only asks the sources for the bytes it paints.
+ * {@link DiffDelta} per maximal differing run. Working memory is the two
+ * fixed window buffers plus the returned delta list, which is O(changes) in
+ * the number of differing runs (a file differing everywhere still yields
+ * runs the caller must hold). This is the engine behind large-file hex diff;
+ * the UI maps offsets to visible rows and only asks the sources for the
+ * bytes it paints.
+ *
+ * <p>The sources are caller-owned: this differ never closes them, so the
+ * caller stays responsible for closing both {@link PagedSource}s.
  *
  * <p>The model is positional: byte {@code n} on the left is compared with
  * byte {@code n} on the right. Insertions and deletions are therefore
@@ -59,8 +64,8 @@ public final class ByteRangeDiffer {
         int cursor = 0;
         int runStart = -1;
         while (cursor < limit) {
-            int wantLeft = Math.min(window, leftSize - cursor);
-            int wantRight = Math.min(window, rightSize - cursor);
+            int wantLeft = Math.max(0, Math.min(window, leftSize - cursor));
+            int wantRight = Math.max(0, Math.min(window, rightSize - cursor));
             int gotLeft = readFully(left, cursor, leftBuffer, wantLeft);
             int gotRight = readFully(right, cursor, rightBuffer, wantRight);
             if (gotLeft < wantLeft || gotRight < wantRight) {
@@ -130,6 +135,9 @@ public final class ByteRangeDiffer {
 
     private static int checkedSize(PagedSource source) throws IOException {
         long size = source.size();
+        if (size < 0) {
+            throw new IOException("Source reports a negative size: " + size);
+        }
         if (size > Integer.MAX_VALUE) {
             throw new IOException("Source too large for byte diff: " + size);
         }

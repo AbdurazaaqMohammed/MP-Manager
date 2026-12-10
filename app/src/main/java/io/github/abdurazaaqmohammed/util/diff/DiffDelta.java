@@ -37,6 +37,15 @@ public final class DiffDelta {
         if (oldStart == oldEnd && newStart == newEnd) {
             throw new IllegalArgumentException("Delta must cover at least one element");
         }
+        if (kind == DiffKind.INSERT && oldEnd > oldStart) {
+            throw new IllegalArgumentException("INSERT must have an empty old range");
+        }
+        if (kind == DiffKind.DELETE && newEnd > newStart) {
+            throw new IllegalArgumentException("DELETE must have an empty new range");
+        }
+        if (kind == DiffKind.CHANGE && (oldEnd == oldStart || newEnd == newStart)) {
+            throw new IllegalArgumentException("CHANGE must cover both ranges");
+        }
         this.oldStart = oldStart;
         this.oldEnd = oldEnd;
         this.newStart = newStart;

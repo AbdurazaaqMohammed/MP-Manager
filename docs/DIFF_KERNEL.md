@@ -6,7 +6,8 @@ extraction). The classes live in
 
 - `DiffKind` — EQUAL / INSERT / DELETE / CHANGE.
 - `DiffDelta` — one changed range between two sequences, 0-based, exclusive end.
-- `DiffHunk` — a block of nearby deltas plus surrounding context, with `group`.
+- `DiffHunk` — a block of nearby deltas covering only the change span (a
+  renderer expands the context itself), with `group`.
 - `LineDeltas` — adapter from `TextDiffEngine.DiffLine` rows to deltas.
 - `ByteRangeDiffer` — positional byte comparison over two `PagedSource`s.
 
@@ -27,8 +28,9 @@ public final class DiffDelta {
 Rules, enforced in the constructor:
 
 - Ranges never overlap and are ordered.
-- An insertion has `oldStart == oldEnd`.
-- A deletion has `newStart == newEnd`.
+- An insertion (`INSERT`) has `oldStart == oldEnd` and a non-empty new range.
+- A deletion (`DELETE`) has `newStart == newEnd` and a non-empty old range.
+- A change (`CHANGE`) has both ranges non-empty.
 - A delta must cover at least one element; `EQUAL` is not a stored delta.
 - Unchanged elements are implied by the gaps, so the model costs O(changes),
   not O(file).
@@ -36,7 +38,10 @@ Rules, enforced in the constructor:
 `DiffHunk.group(deltas, context)` merges deltas whose unchanged gap is at most
 `2 * context` elements, which is the same rule a unified diff uses to decide
 whether two changes share a hunk. Mixed blocks (a delete followed by an insert
-inside one region) collapse to `CHANGE`.
+inside one region) collapse to `CHANGE`. A hunk covers only its change span,
+from the first grouped delta's start to the last one's end: the `context`
+argument is only the merge threshold, and a renderer expands the hunk ranges
+by that many unchanged elements itself when it wants to show context.
 
 ## Text adapter
 
@@ -59,14 +64,18 @@ report as changes.
 ## Byte engine
 
 `ByteRangeDiffer` reads fixed windows (64 KiB default) from two `PagedSource`s
-and emits one `CHANGE` per maximal differing run. Memory is two window buffers
-plus the delta list, so large files compare without loading them.
+and emits one `CHANGE` per maximal differing run. Memory is O(changes): the two
+fixed window buffers plus the returned delta list, which grows with the number
+of differing runs, so large files compare without loading them, but memory
+still grows when the changes themselves are many.
 
 - Comparison is positional: byte `n` on the left against byte `n` on the right.
 - When one side ends first, the remaining bytes are one `DELETE` or `INSERT`.
 - Deltas crossing a window boundary are emitted once, not per window.
-- Sources larger than `Integer.MAX_VALUE` are rejected; the model uses int
-  ranges to match the rest of the diff code.
+- Sources larger than `Integer.MAX_VALUE`, or reporting a negative size, are
+  rejected; the model uses int ranges to match the rest of the diff code.
+- The differ does not close its sources: they are caller-owned, and the caller
+  closes them (as in the try-with-resources example below).
 
 Typical use for large-file hex diff:
 
@@ -82,15 +91,19 @@ The hex UI then asks the sources for the bytes of the visible rows only.
 
 ## Tests
 
-`DiffHunkTest` (7): adjacency merge, context thresholds, mixed kind collapse,
-pure insert, empty input, invalid context.
+`DiffDeltaTest` (6): valid insert/delete/change, per-kind empty-side
+rejections, `EQUAL`/empty and bad-range/null-kind rejections.
 
-`LineDeltasTest` (6): changed + inserted lines, deletion positions, identical
-input, whitespace mode, hunk grouping and splitting.
+`DiffHunkTest` (8): adjacency merge, context thresholds, mixed kind collapse,
+pure insert, empty input, invalid context, constructor validation.
 
-`ByteRangeDifferTest` (9): identical files, single byte, separate runs,
+`LineDeltasTest` (7): changed + inserted lines, deletion positions, identical
+input, whitespace mode, `WHITESPACE_EMPTY` dropped-blank regression, hunk
+grouping and splitting.
+
+`ByteRangeDifferTest` (10): identical files, single byte, separate runs,
 cross-window run, trailing delete/insert, empty vs content, tail larger than a
-window, 2 MiB sparse changes.
+window, 2 MiB sparse changes, negative source size.
 
 Run:
 
