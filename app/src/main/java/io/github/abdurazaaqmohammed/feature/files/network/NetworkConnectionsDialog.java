@@ -38,7 +38,9 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
 final class NetworkConnectionsDialog implements AutoCloseable {
-    private static final String[] PROTOCOLS = {"ftp", "webdav", "smb", "sftp"};
+    /** FTP stays first because it is its own subsystem; the rest follow registration order. */
+    private static final String FTP = "ftp";
+    private final List<String> protocols = new ArrayList<>();
     /** Values of NetworkProfile.authentication; keep in sync with the backend contract. */
     private static final String AUTH_PASSWORD = "password";
     private static final String AUTH_PRIVATE_KEY = "private_key";
@@ -66,10 +68,10 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         // Bound the custom view on small/landscape screens; the form scrolls above the keyboard.
         scroll.getLayoutParams().height = Math.min(dp(440), activity.getResources().getDisplayMetrics().heightPixels * 3 / 5);
         LinearLayout container = root.findViewById(R.id.networkForms);
-        for (int i = 0; i < PROTOCOLS.length; i++) {
-            String p = PROTOCOLS[i];
-            tabs.addTab(tabs.newTab().setText(new int[]{R.string.network_ftp_tab, R.string.webdav_client,
-                    R.string.network_smb_tab, R.string.network_sftp_tab}[i]), false);
+        protocols.add(FTP);
+        protocols.addAll(NetworkProtocolRegistry.ids());
+        for (String p : protocols) {
+            tabs.addTab(tabs.newTab().setText(tabLabelRes(p)), false);
             Form form = new Form(p);
             forms.put(p, form);
             container.addView(form.view);
@@ -100,7 +102,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                 dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         });
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab tab) { select(PROTOCOLS[tab.getPosition()]); }
+            @Override public void onTabSelected(TabLayout.Tab tab) { select(protocols.get(tab.getPosition())); }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
@@ -111,11 +113,11 @@ final class NetworkConnectionsDialog implements AutoCloseable {
     void show(String protocol) {
         boolean first = !dialog.isShowing();
         if (first) dialog.show();
-        int index = List.of(PROTOCOLS).indexOf(protocol);
+        int index = protocols.indexOf(protocol);
         if (index < 0) index = 0;
         int previous = tabs.getSelectedTabPosition();
         tabs.selectTab(tabs.getTabAt(index));
-        if (previous == index) select(PROTOCOLS[index]);
+        if (previous == index) select(protocols.get(index));
         if (first) reloadSaved();
     }
 
@@ -144,7 +146,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         }
         controller.loadSaved(profiles -> {
             if (!isShowing()) return;
-            for (String p : new String[]{"sftp", "webdav", "smb"}) {
+            for (String p : NetworkProtocolRegistry.ids()) {
                 Form form = forms.get(p);
                 form.profiles = new ArrayList<>();
                 for (NetworkProfile profile : profiles) if (p.equals(profile.protocol)) form.profiles.add(profile);
@@ -320,6 +322,26 @@ final class NetworkConnectionsDialog implements AutoCloseable {
     @Override public void close() { stopDiscovery(); dialog.dismiss(); }
 
     private int dp(int value) { return (int) (value * activity.getResources().getDisplayMetrics().density + 0.5f); }
+
+    /** Tab label for a registered protocol; FTP keeps its own fixed label. */
+    private int tabLabelRes(String protocol) {
+        if (FTP.equals(protocol)) return R.string.network_ftp_tab;
+        return NetworkProtocolRegistry.require(protocol).labelRes();
+    }
+
+    /** Help text for a registered non-FTP protocol, or 0 when it supplies none. */
+    private static int registryHelpRes(String protocol) {
+        NetworkProtocol registered = NetworkProtocolRegistry.get(protocol);
+        return registered == null ? 0 : registered.helpRes();
+    }
+
+    /** Address hint for a registered non-FTP protocol, falling back to the WebDAV hint. */
+    private static int registryAddressRes(String protocol) {
+        NetworkProtocol registered = NetworkProtocolRegistry.get(protocol);
+        if (registered == null || registered.addressHintRes() == 0) return R.string.network_webdav_address;
+        return registered.addressHintRes();
+    }
+
     private MaterialButton textButton(int label) {
         MaterialButton button = (MaterialButton) LayoutInflater.from(activity).inflate(R.layout.item_network_connection_button, null);
         if (label != 0) button.setText(label);
@@ -365,9 +387,11 @@ final class NetworkConnectionsDialog implements AutoCloseable {
             view.setOrientation(LinearLayout.VERTICAL);
             view.setVisibility(View.GONE);
             TextView help = new TextView(activity);
-            help.setText(p.equals("ftp") ? R.string.network_ftp_help
+            int helpRes = p.equals("ftp") ? R.string.network_ftp_help
                     : p.equals("sftp") ? R.string.network_sftp_help
-                    : p.equals("smb") ? R.string.network_smb_help : R.string.network_webdav_help);
+                    : p.equals("smb") ? R.string.network_smb_help
+                    : registryHelpRes(p);
+            help.setText(helpRes != 0 ? helpRes : R.string.network_webdav_help);
             view.addView(help);
             TextInputLayout savedBox = UiFields.dropdownBox(activity, activity.getString(R.string.network_saved_connections));
             saved = new MaterialAutoCompleteTextView(savedBox.getContext());
@@ -378,7 +402,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
             name = field(R.string.network_connection_name, InputType.TYPE_CLASS_TEXT);
             address = field(p.equals("ftp") ? R.string.ip_address_hint
                     : p.equals("sftp") ? R.string.network_sftp_address
-                    : p.equals("smb") ? R.string.network_smb_address : R.string.network_webdav_address,
+                    : p.equals("smb") ? R.string.network_smb_address : registryAddressRes(p),
                     InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             port = p.equals("ftp") ? field(R.string.port, InputType.TYPE_CLASS_NUMBER) : null;
             username = field(p.equals("sftp") ? R.string.network_sftp_username
