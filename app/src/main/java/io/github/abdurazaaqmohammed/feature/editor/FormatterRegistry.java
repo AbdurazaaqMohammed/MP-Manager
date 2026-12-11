@@ -16,9 +16,10 @@ import modder.hub.dexeditor.smali.SmaliIndentFormatter;
  * future batch tool without touching editor internals. Unknown scopes return
  * {@code null} and the caller keeps the document as-is.
  *
- * <p>Languages whose structure is not brace-delimited (Python) or whose
- * canonical formatter needs a real parser are intentionally absent instead of
- * shipping a whitespace trim dressed as a formatter.
+ * <p>Languages whose structure is not brace-delimited and that have a
+ * dedicated structural formatter (Python, Lua) register it here; everything
+ * else falls back to the brace/XML/JSON formatters or keeps the document as
+ * is.
  */
 public final class FormatterRegistry {
 
@@ -32,6 +33,8 @@ public final class FormatterRegistry {
     private static Map<String, UnaryOperator<String>> build() {
         Map<String, UnaryOperator<String>> map = new LinkedHashMap<>();
         map.put("source.smali", SmaliIndentFormatter::format);
+        map.put("source.python", ScriptIndentFormatter::formatPython);
+        map.put("source.lua", ScriptIndentFormatter::formatLua);
         map.put("source.json", raw -> CodeFormatter.formatJson(raw, INDENT_UNIT));
         map.put("source.java", raw -> BraceFormatter.format(raw, INDENT_UNIT));
         map.put("source.js", raw -> BraceFormatter.format(raw, INDENT_UNIT));

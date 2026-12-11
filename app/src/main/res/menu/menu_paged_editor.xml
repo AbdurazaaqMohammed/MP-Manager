@@ -24,6 +24,13 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_search_all"
+        android:icon="@drawable/ic_magnifier"
+        android:title="@string/paged_editor_search_all"
+        app:iconTint="?attr/colorOnSurface"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_save"
         android:icon="@drawable/save_24px"
         android:title="@string/save"
