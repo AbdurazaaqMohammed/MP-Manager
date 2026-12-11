@@ -263,6 +263,14 @@
             android:label="Native Reverse Engineering"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name="io.github.abdurazaaqmohammed.feature.re.ui.ElfCompareActivity"
+            android:exported="false"
+            android:label="ELF Comparison"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+        </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity"

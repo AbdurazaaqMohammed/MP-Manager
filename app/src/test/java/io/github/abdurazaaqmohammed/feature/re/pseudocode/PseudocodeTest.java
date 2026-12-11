@@ -57,4 +57,74 @@ public class PseudocodeTest {
         assertTrue(Pseudocode.identifier("9lives").startsWith("sub_"));
         assertTrue(Pseudocode.identifier("").equals("sub_unknown"));
     }
+
+    @Test
+    public void supportedCompareAndZeroFlagTestsUseTheirOperands() {
+        assertContains(render("cmp w0, #7", "b.eq 0x2000"), "if (w0 == 7)");
+        assertContains(render("cmp w0, w1", "b.ne 0x2000"), "if (w0 != w1)");
+        assertContains(render("tst w0, #3", "b.eq 0x2000"), "if ((w0 & 3) == 0)");
+        assertContains(render("tst w0, w1", "b.ne 0x2000"), "if ((w0 & w1) != 0)");
+        assertContains(render("test eax, eax", "jz 0x2000"), "if ((eax & eax) == 0)");
+        assertContains(render("test eax, eax", "jnz 0x2000"), "if ((eax & eax) != 0)");
+    }
+
+    @Test
+    public void unsupportedTestFlagsStaySymbolic() {
+        for (String cond : new String[]{"gt", "ge", "lt", "mi", "pl", "cs", "vs", "vc"}) {
+            String text = render("tst w0, w1", "b." + cond + " 0x2000");
+            assertContains(text, "if (cond_" + cond + "())");
+            assertFalse(text, text.contains("(w0 & w1) != 0"));
+        }
+        assertContains(render("cmp w0, w1", "b.mi 0x2000"), "if (cond_mi())");
+        assertContains(render("cmp w0, w1", "b.pl 0x2000"), "if (cond_pl())");
+    }
+
+    @Test
+    public void teqAndCmnAreNotAndOrSubtractComparisons() {
+        for (String mnemonic : new String[]{"teq", "cmn"}) {
+            String text = render(mnemonic + " r0, r1", "beq 0x2000");
+            assertContains(text, "/* " + mnemonic + " r0, r1 */");
+            assertContains(text, "if (cond_eq())");
+            assertFalse(text, text.contains("r0 & r1"));
+            assertFalse(text, text.contains("r0 == r1"));
+        }
+    }
+
+    @Test
+    public void clobbersCallsAndUnmodelledCompareOperandsInvalidateFlags() {
+        for (String middle : new String[]{"adds w2, w2, #1", "bl 0x3000",
+                "mov w0, #9", "unknown w3", "cmn w2, w3", "teq w2, w3"}) {
+            assertContains(render("cmp w0, w1", middle, "b.eq 0x2000"), "if (cond_eq())");
+        }
+        assertContains(render("cmp w0, w1, lsl #2", "b.eq 0x2000"), "if (cond_eq())");
+        assertContains(render("tst w0, w1, lsl #2", "b.ne 0x2000"), "if (cond_ne())");
+    }
+
+    @Test
+    public void flagsDoNotCrossBlockBoundaries() {
+        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
+                0x1000, 8, "demo", "demo", false, false);
+        NativeAnalyzer.BasicBlock first = new NativeAnalyzer.BasicBlock(0x1000);
+        first.instructions.add(new DisasmInsn(0x1000, 4, "cmp w0, w1"));
+        NativeAnalyzer.BasicBlock second = new NativeAnalyzer.BasicBlock(0x1004);
+        second.instructions.add(new DisasmInsn(0x1004, 4, "b.eq 0x2000"));
+        function.blocks.add(first);
+        function.blocks.add(second);
+        assertContains(Pseudocode.render(function, null), "if (cond_eq())");
+    }
+
+    private static String render(String... instructions) {
+        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
+                0x1000, instructions.length * 4, "demo", "demo", false, false);
+        NativeAnalyzer.BasicBlock block = new NativeAnalyzer.BasicBlock(0x1000);
+        for (int i = 0; i < instructions.length; i++) {
+            block.instructions.add(new DisasmInsn(0x1000 + i * 4, 4, instructions[i]));
+        }
+        function.blocks.add(block);
+        return Pseudocode.render(function, null);
+    }
+
+    private static void assertContains(String text, String expected) {
+        assertTrue(text, text.contains(expected));
+    }
 }
