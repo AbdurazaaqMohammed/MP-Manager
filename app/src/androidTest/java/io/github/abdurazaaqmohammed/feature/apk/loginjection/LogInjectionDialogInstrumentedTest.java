@@ -519,13 +519,35 @@ public class LogInjectionDialogInstrumentedTest {
     }
 
     private void captureTheme(String theme) throws Exception {
-        Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
-        assertNotNull("Attached-window screenshot", screenshot);
-        try {
+        // The dialog enter animation blends the surface with the dimmed host
+        // behind it, which can push the settled light surface (#CCD0D5,
+        // luminance ~0.63) under the 0.5 threshold for a few frames. Poll
+        // bounded screenshots, settling between attempts, until the rendered
+        // surface matches the theme direction; all asserts below are unchanged.
+        Bitmap screenshot = null;
+        int[] sampled = new int[1];
+        double[] sampledLuminance = new double[1];
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (true) {
+            screenshot = instrumentation.getUiAutomation().takeScreenshot();
+            assertNotNull("Attached-window screenshot", screenshot);
+            Bitmap shot = screenshot;
             instrumentation.runOnMainSync(() -> {
                 Rect body = bounds(scroll());
-                int surface = screenshot.getPixel(body.left + 2, body.centerY());
-                double luminance = ColorUtils.calculateLuminance(surface);
+                sampled[0] = shot.getPixel(body.left + 2, body.centerY());
+                sampledLuminance[0] = ColorUtils.calculateLuminance(sampled[0]);
+            });
+            boolean followsTheme = BuiltInThemes.LIGHT_ID.equals(theme)
+                    ? sampledLuminance[0] > .5 : sampledLuminance[0] < .2;
+            if (followsTheme || SystemClock.uptimeMillis() >= deadline) break;
+            screenshot.recycle();
+            screenshot = null;
+            settle(dialogRoot);
+        }
+        try {
+            int surface = sampled[0];
+            double luminance = sampledLuminance[0];
+            instrumentation.runOnMainSync(() -> {
                 assertTrue("Rendered surface follows " + theme,
                         BuiltInThemes.LIGHT_ID.equals(theme) ? luminance > .5 : luminance < .2);
                 TextView summary = text(dialogRoot, expectedSummary);
