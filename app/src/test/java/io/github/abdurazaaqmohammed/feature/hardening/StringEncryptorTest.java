@@ -51,6 +51,30 @@ public class StringEncryptorTest {
         assertEquals(4, countPayloadInstructions(dex));
     }
 
+    @Test public void encryptsLiteralsHeldInHighRegisters() throws Exception {
+        File dir = Files.createTempDirectory("string-encryptor-wide").toFile();
+        File in = assembleHighRegisterFixture(dir);
+        File out = new File(dir, "patched.dex");
+
+        // Regression: a 35c invoke cannot address v21; the range form must.
+        assertEquals(1, StringEncryptor.encryptDexFile(in, out, null));
+
+        DexBackedDexFile dex = DexFileFactory.loadDexFile(out, null);
+        assertEquals(1, countPayloadInstructions(dex));
+        boolean sawRangeInvoke = false;
+        for (ClassDef classDef : dex.getClasses()) {
+            if (StringEncryptor.HELPER_TYPE.equals(classDef.getType())) continue;
+            for (Method method : allMethods(classDef)) {
+                MethodImplementation impl = method.getImplementation();
+                if (impl == null) continue;
+                for (Instruction instruction : impl.getInstructions()) {
+                    if (instruction.getOpcode() == Opcode.INVOKE_STATIC_RANGE) sawRangeInvoke = true;
+                }
+            }
+        }
+        assertTrue(sawRangeInvoke);
+    }
+
     @Test public void payloadDecodesToOriginalWithUnicode() {
         String value = "bench-6767 — h\u00e9llo \u043f\u0440\u0438\u0432\u0435\u0442 \ud83d\ude00";
         String payload = StringEncryptor.encode(value, 0x3A);
@@ -154,6 +178,27 @@ public class StringEncryptorTest {
         IOException error = assertThrows(IOException.class,
                 () -> StringEncryptor.apply(output, new File(dir, "again.apk"), null));
         assertTrue(error.getMessage().contains("already contains"));
+    }
+
+    private static File assembleHighRegisterFixture(File dir) throws IOException {
+        File wide = new File(dir, "Wide.smali");
+        Files.writeString(wide.toPath(), String.join("\n",
+                ".class public final Lfixture/Wide;",
+                ".super Ljava/lang/Object;",
+                "",
+                ".method public static take()Ljava/lang/String;",
+                "    .registers 22",
+                "    const-string v21, \"wide-register-string\"",
+                "    return-object v21",
+                ".end method",
+                ""));
+        File dex = new File(dir, "wide.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.outputDexFile = dex.getPath();
+        options.jobs = 1;
+        options.apiLevel = 21;
+        assertTrue(Smali.assemble(options, wide.getPath()));
+        return dex;
     }
 
     private static long crc32(byte[] bytes) {

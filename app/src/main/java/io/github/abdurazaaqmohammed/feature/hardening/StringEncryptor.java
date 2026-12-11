@@ -7,7 +7,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c;
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c;
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -277,11 +277,14 @@ public final class StringEncryptor {
                     Opcode.CONST_STRING_JUMBO,
                     register,
                     new ImmutableStringReference(payload)));
-            mutable.addInstruction(i + 1, new BuilderInstruction35c(
-                    Opcode.INVOKE_STATIC,
-                    1,
+            // A 35c invoke can only address v0-v15, while const-string accepts
+            // any 8-bit register. Methods with 16 or more registers therefore
+            // crashed on a literal held in v16-v255. The range form addresses
+            // the whole register file with a single argument register.
+            mutable.addInstruction(i + 1, new BuilderInstruction3rc(
+                    Opcode.INVOKE_STATIC_RANGE,
                     register,
-                    0, 0, 0, 0,
+                    1,
                     new ImmutableMethodReference(HELPER_TYPE, HELPER_NAME,
                             List.of("Ljava/lang/String;"), "Ljava/lang/String;")));
             mutable.addInstruction(i + 2, new BuilderInstruction11x(
