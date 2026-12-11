@@ -158,7 +158,7 @@ public class StorageDocumentsProvider extends DocumentsProvider {
         String internal = internalRoot();
         checkRootInBackground(context);
         try {
-            if (PrivilegeManager.active(context) == PrivilegeManager.Backend.SHIZUKU
+            if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU
                     && androidDataReachable(context)) {
                 addRoot(result, context, ROOT_APPDATA,
                         context.getString(R.string.storage_provider_label)
@@ -195,7 +195,7 @@ public class StorageDocumentsProvider extends DocumentsProvider {
     private static boolean androidDataReachable(Context context) {
         try {
             if (!PrivilegeManager.Files.fileOpsConfigured(context)) return false;
-            if (PrivilegeManager.active(context) == PrivilegeManager.Backend.ROOT) {
+            if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
                 return PrivilegeManager.Root.isRootAvailableCached(context);
             }
             return PrivilegeManager.Shizuku.ready();
@@ -206,7 +206,7 @@ public class StorageDocumentsProvider extends DocumentsProvider {
 
     private static boolean rootReachable(Context context) {
         try {
-            return PrivilegeManager.active(context) == PrivilegeManager.Backend.ROOT
+            return PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT
                     && PrivilegeManager.Files.fileOpsConfigured(context)
                     && PrivilegeManager.Root.isRootAvailableCached(context);
         } catch (Throwable e) {
@@ -232,7 +232,7 @@ public class StorageDocumentsProvider extends DocumentsProvider {
         if (context != null && androidDataReachable(context)) {
             bases.add(new File(internal + "/Android/data"));
         }
-        if (context != null && PrivilegeManager.active(context) == PrivilegeManager.Backend.ROOT
+        if (context != null && PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT
                 && PrivilegeManager.Files.fileOpsOn(context)) {
             bases.add(new File("/"));
         }

@@ -117,6 +117,18 @@ public final class PrivilegeManager {
 
         public static Backend active(Context context) { return PrivilegeManager.active(context); }
 
+        /**
+         * The file-operations engine (ROOT when root file ops are usable,
+         * else SHIZUKU when granted, else NONE). Per-capability resolution:
+         * a Dhizuku shell champion never shadows the file engines.
+         */
+        public static Backend fileBackend(Context context) {
+            AccessManager.Backend legacy = AccessManager.fileBackend(context);
+            if (legacy == AccessManager.Backend.ROOT) return Backend.ROOT;
+            if (legacy == AccessManager.Backend.SHIZUKU) return Backend.SHIZUKU;
+            return Backend.NONE;
+        }
+
         public static boolean fileOpsOn(Context context) { return AccessManager.fileOpsOn(context); }
 
         public static boolean extractorOn(Context context) { return AccessManager.extractorOn(context); }
