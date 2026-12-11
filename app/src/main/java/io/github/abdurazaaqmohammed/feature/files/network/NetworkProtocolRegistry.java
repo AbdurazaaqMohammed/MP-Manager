@@ -25,6 +25,7 @@ public final class NetworkProtocolRegistry {
         register(new WebDavNetworkProtocol());
         register(new SmbNetworkProtocol());
         register(new SftpNetworkProtocol());
+        register(new io.github.abdurazaaqmohammed.feature.files.network.s3.S3NetworkProtocol());
     }
 
     private NetworkProtocolRegistry() {
