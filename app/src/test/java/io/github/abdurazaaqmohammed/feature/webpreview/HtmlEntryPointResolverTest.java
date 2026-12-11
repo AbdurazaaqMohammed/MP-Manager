@@ -55,6 +55,51 @@ public class HtmlEntryPointResolverTest {
     }
 
     @Test
+    public void ignoresAnchorNavigationWhenCollectingDependencies() {
+        String html = "<a class=\"profile\" href=\"/groups/1798157957799769/\">Group</a>"
+                + "<a href=\"pages/member.html\">Member</a>"
+                + "<link rel=\"stylesheet\" href=\"css/app.css\">"
+                + "<script src=\"js/app.js\"></script>"
+                + "<img src=\"img/cover.png\">"
+                + "<AREA href=\"/groups/1798157957799769/user/100009108654928\">";
+
+        List<String> refs = HtmlEntryPointResolver.extractLocalHtmlReferences(html);
+        assertEquals(Arrays.asList("css/app.css", "js/app.js", "img/cover.png"), refs);
+    }
+
+    @Test
+    public void savedPageWithProfileLinksReportsNoMissingDependencies() {
+        String html = "<a href=\"/groups/1798157957799769/\">Group</a>"
+                + "<a href=\"/groups/1798157957799769/user/100009108654928/\">A</a>"
+                + "<a href=\"/groups/1798157957799769/user/100091570546834/\">B</a>"
+                + "<link rel=\"stylesheet\" href=\"css/app.css\">";
+        Set<String> files = new HashSet<>(Arrays.asList("dialog.html", "css/app.css"));
+
+        List<String> missing = HtmlEntryPointResolver.findMissingDependencies("dialog.html", html, files, null);
+
+        assertTrue(missing.isEmpty());
+        assertEquals(DetectionStatus.SUPPORTED,
+                HtmlEntryPointResolver.computeStatus(HtmlEntryPointResolver.findAndRankEntries(List.of("dialog.html")), missing));
+    }
+
+    @Test
+    public void ignoresRoutesAndSavedPageAssetFoldersWhenCheckingDependencies() {
+        String html = "<a href=\"/groups/1798157957799769/\">Group</a>"
+                + "<a href=\"/groups/1798157957799769/user/100009108654928/\">Member</a>"
+                + "<img src=\"/accounts/avatar\">"
+                + "<link rel=\"stylesheet\" href=\"fb_data1_files/style.css\">"
+                + "<script src=\"(8)%20ACS%20Physics%20Facebook_files/app.js\"></script>"
+                + "<link rel=\"stylesheet\" href=\"css/app.css\">"
+                + "<script src=\"js/main.js\"></script>";
+        Set<String> files = new HashSet<>(Arrays.asList("dialog.html", "css/app.css"));
+
+        List<String> missing = HtmlEntryPointResolver.findMissingDependencies("dialog.html", html, files, null);
+
+        // Only the real local asset reference inside the archive is verified.
+        assertEquals(List.of("js/main.js"), missing);
+    }
+
+    @Test
     public void resolvesRelativePathsAndBlocksRootEscape() {
         assertEquals("css/app.css", HtmlEntryPointResolver.resolveRelativeReference("pages/about.html", "../css/app.css"));
         assertEquals("assets/logo.svg", HtmlEntryPointResolver.resolveRelativeReference("index.html", "./assets/logo.svg"));
