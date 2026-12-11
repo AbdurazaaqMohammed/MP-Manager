@@ -29,8 +29,8 @@ public final class Pseudocode {
         StringBuilder sb = new StringBuilder(2048);
         sb.append("// Pseudocode derived from disassembly.\n");
         sb.append("// uintN_t means an unsigned N-bit little-endian load/store.\n");
-        sb.append("// Labels follow block starts; conditions use the preceding cmp/test\n");
-        sb.append("// when that instruction is in the same block.\n\n");
+        sb.append("// Labels follow block starts; conditions use an immediately preceding\n");
+        sb.append("// supported cmp/tst/test in the same block; other flags stay symbolic.\n\n");
         sb.append("void ").append(identifier(function.displayName)).append("(void) {\n");
         Renderer renderer = new Renderer(byAddress);
         for (NativeAnalyzer.BasicBlock block : function.blocks) {
@@ -69,8 +69,14 @@ public final class Pseudocode {
         String translate(DisasmInsn insn) {
             String text = insn.text;
             String mnemonic = NativeAnalyzer.mnemonic(text);
-            if (mnemonic == null) return null;
+            if (mnemonic == null) {
+                beginBlock();
+                return null;
+            }
             String ops = operands(text);
+            // Only consume flags from an adjacent, supported producer. Unknown
+            // instructions and calls may clobber flags or the referenced registers.
+            if (!isConditionalBranch(mnemonic)) beginBlock();
 
             if ("nop".equals(mnemonic) || "bti".equals(mnemonic)) return null;
 
@@ -124,6 +130,7 @@ public final class Pseudocode {
                 long target = NativeAnalyzer.branchTarget(text);
                 if (target > 0) {
                     String condition = conditionExpression(mnemonic);
+                    beginBlock();
                     return "if (" + condition + ") goto L_" + hex(target) + ";";
                 }
             }
@@ -136,20 +143,20 @@ public final class Pseudocode {
 
             // Records the compare operands for the next conditional branch in
             // this block. No flags are claimed across a block boundary.
-            if ("cmp".equals(mnemonic) || "cmn".equals(mnemonic)) {
+            if ("cmp".equals(mnemonic)) {
                 List<String> parts = split(ops);
-                if (parts.size() >= 2) {
-                    flagLeft = parts.get(0);
-                    flagRight = parts.get(1);
+                if (parts.size() == 2 && !hasMemory(parts)) {
+                    flagLeft = stripImm(parts.get(0));
+                    flagRight = stripImm(parts.get(1));
                     flagIsTest = false;
                 }
                 return "/* flags: " + mnemonic + " " + ops.replace('\t', ' ') + " */";
             }
-            if ("tst".equals(mnemonic) || "teq".equals(mnemonic)) {
+            if ("tst".equals(mnemonic) || "test".equals(mnemonic)) {
                 List<String> parts = split(ops);
-                if (parts.size() >= 2) {
-                    flagLeft = parts.get(0);
-                    flagRight = parts.get(1);
+                if (parts.size() == 2 && !hasMemory(parts)) {
+                    flagLeft = stripImm(parts.get(0));
+                    flagRight = stripImm(parts.get(1));
                     flagIsTest = true;
                 }
                 return "/* flags: " + mnemonic + " " + ops.replace('\t', ' ') + " */";
@@ -220,12 +227,17 @@ public final class Pseudocode {
 
             if (flagLeft != null && flagRight != null) {
                 if (flagIsTest) {
-                    return "(" + flagLeft + " & " + flagRight + ") "
-                            + ("eq".equals(cond) ? "== 0" : "!= 0");
+                    switch (cond) {
+                        case "eq": case "e": case "z":
+                            return "(" + flagLeft + " & " + flagRight + ") == 0";
+                        case "ne": case "nz":
+                            return "(" + flagLeft + " & " + flagRight + ") != 0";
+                        default: return "cond_" + identifier(cond) + "()";
+                    }
                 }
                 switch (cond) {
-                    case "eq": return flagLeft + " == " + flagRight;
-                    case "ne": return flagLeft + " != " + flagRight;
+                    case "eq": case "e": case "z": return flagLeft + " == " + flagRight;
+                    case "ne": case "nz": return flagLeft + " != " + flagRight;
                     case "gt": return flagLeft + " > " + flagRight;
                     case "ge": return flagLeft + " >= " + flagRight;
                     case "lt": return flagLeft + " < " + flagRight;
@@ -234,8 +246,6 @@ public final class Pseudocode {
                     case "ls": return "(unsigned) " + flagLeft + " <= (unsigned) " + flagRight;
                     case "cs": case "hs": return "(unsigned) " + flagLeft + " >= (unsigned) " + flagRight;
                     case "cc": case "lo": return "(unsigned) " + flagLeft + " < (unsigned) " + flagRight;
-                    case "mi": return flagLeft + " < 0";
-                    case "pl": return flagLeft + " >= 0";
                     default: break;
                 }
             }

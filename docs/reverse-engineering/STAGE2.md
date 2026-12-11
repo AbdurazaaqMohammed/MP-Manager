@@ -85,7 +85,8 @@ stay in the existing hex-diff screen.
 
 `JniNames` reverses the VM's `Java_<class>_<method>[__<mangled signature>]`
 transform for display: escapes (`_1`, `_2`, `_3`, `_0XXXX`), package
-separators, overload descriptors, parameter types and return type. `JNI_OnLoad`
+separators, overload descriptors and parameter types. JNI long names encode only
+parameters, so the return type of a `Java_*` symbol is unknown. `JNI_OnLoad`
 and `JNI_OnUnload` are recognized as special entry points. The JNI tab lists
 exported JNI symbols with the decoded Java declaration and the raw symbol; taps
 open the matching function.
@@ -101,3 +102,21 @@ open the matching function.
 Unit tests cover graph shapes (linear, conditional, loop, unknown target),
 JNI name decoding (escapes, overloads, arrays, special entries) and comparison
 changes/report output.
+
+The #211 repair adds `JniNamesTest` parameter-only overload samples and
+`PseudocodeTest` supported/unknown flag cases. The following instrumented tests
+are intended for the isolated `editorregression` package:
+
+- `ElfCompareThreadInstrumentedTest`: imports a tiny executable ELF and runs the
+  real comparison worker, observing status mutations on the main thread.
+- `CfgViewRedrawInstrumentedTest`: checks bitmap stability on redraw, selection
+  changes, clearing selection and resetting the graph.
+- `NativeReWritebackInstrumentedTest`: stages a document through the app's SAF
+  provider, saves through Hex and the disassembler, checks archive edit result
+  metadata, and retains original destinations/results across recreation.
+
+The privileged-path test checks destination metadata only; it does not write to
+a root/Shizuku destination. Archive tests stop at the result contract owned by
+MainActivity, before its archive update prompt. Full writeback validation also
+requires device runs with root/Shizuku and completion of the archive update flow.
+The external native bridge source described above remains unavailable for review.

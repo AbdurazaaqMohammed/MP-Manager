@@ -13,6 +13,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -82,6 +83,8 @@ public class HexEditorActivity extends BaseActivity {
 
     /** Upper bound for byte ranges read for copy-as / delete, keeping the copy and digest buffers sane. */
     private static final int MAX_MENU_BYTES = 4 * 1024 * 1024;
+    private static final String KEY_EDIT_RESULT = "hex_edit_result";
+    private Intent editResult;
 
     private File file;
     private RandomAccessFile raf;
@@ -306,6 +309,10 @@ public class HexEditorActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            editResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
+            if (editResult != null) setEditorResult(757, editResult);
+        }
         setContentView(R.layout.activity_hex_editor);
 
         String path = getIntent().getStringExtra("path");
@@ -1680,6 +1687,14 @@ public class HexEditorActivity extends BaseActivity {
                 pendingRootWrite = false;
                 undoStack.clear();
                 redoStack.clear();
+                Intent result = new Intent().setData(Uri.fromFile(file));
+                String archive = getIntent().getStringExtra("zipFilePath");
+                if (archive == null) archive = getIntent().getStringExtra("zf");
+                String entry = getIntent().getStringExtra("zipEntryPath");
+                if (archive != null) result.putExtra("zipFilePath", archive);
+                if (entry != null) result.putExtra("zipEntryPath", entry);
+                editResult = result;
+                setEditorResult(757, result);
                 if (adapter != null) adapter.notifyDataSetChanged();
                 updateStatus();
                 Extensions.showMessage(this, R.string.saved);
@@ -1702,6 +1717,12 @@ public class HexEditorActivity extends BaseActivity {
             });
           }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_EDIT_RESULT, editResult);
     }
 
     private void dismissSaveProgress(ProgressManager pm) {

@@ -73,8 +73,10 @@ import java.util.Set;
 public class NativeReActivity extends BaseActivity {
 
     public static final String EXTRA_PATH = "re_path";
+    public static final String EXTRA_ORIGINAL_PATH = Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH;
     private static final int REQ_OPEN_FILE = 4101;
     private static final int REQ_SAVE_REPORT = 4102;
+    private static final int REQ_EDIT_FILE = 757;
     private static final int MAX_SHOWN_ROWS = 5000;
     /** Upper bound for a SAF import copied into the cache directory. */
     private static final long MAX_IMPORT_BYTES = 256L * 1024 * 1024;
@@ -83,6 +85,7 @@ public class NativeReActivity extends BaseActivity {
     private static final String KEY_TAB = "re_tab";
     private static final String KEY_SEARCH = "re_search";
     private static final String KEY_PICKER = "re_picker_launched";
+    private static final String KEY_EDIT_RESULT = "re_edit_result";
 
     /**
      * Analysis result retained across recreation (theme/configuration) via a
@@ -108,6 +111,7 @@ public class NativeReActivity extends BaseActivity {
         volatile boolean loading;
         volatile NativeAnalyzer.CancelToken cancelToken;
         volatile LoadCallback callback;
+        Intent editResult;
 
         @Override
         protected void onCleared() {
@@ -140,7 +144,9 @@ public class NativeReActivity extends BaseActivity {
 
     private String path;
     private File workFile;
-    private File originalFile;
+    private String originalPath;
+    private String zipFilePath;
+    private String zipEntryPath;
     private boolean pickerLaunched;
     private String searchQuery = "";
     private int renderGeneration;
@@ -165,6 +171,18 @@ public class NativeReActivity extends BaseActivity {
     private String reportText = "";
     private String pendingReport;
 
+    /** Carries the readable copy and its save destination as separate identities. */
+    public static Intent intent(Context context, File readable, File original,
+                                File archive, String entry) {
+        Intent intent = new Intent(context, NativeReActivity.class)
+                .putExtra(EXTRA_PATH, readable.getAbsolutePath())
+                .putExtra(EXTRA_ORIGINAL_PATH,
+                        (original != null ? original : readable).getAbsolutePath());
+        if (archive != null) intent.putExtra("zipFilePath", archive.getAbsolutePath());
+        if (entry != null) intent.putExtra("zipEntryPath", entry);
+        return intent;
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -176,10 +194,18 @@ public class NativeReActivity extends BaseActivity {
             String savedSearch = savedInstanceState.getString(KEY_SEARCH);
             searchQuery = savedSearch == null ? "" : savedSearch;
             pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
+            originalPath = savedInstanceState.getString(EXTRA_ORIGINAL_PATH);
+            zipFilePath = savedInstanceState.getString("zipFilePath");
+            zipEntryPath = savedInstanceState.getString("zipEntryPath");
+            retained.editResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
         } else {
             path = getIntent().getStringExtra(EXTRA_PATH);
+            originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
+            zipFilePath = getIntent().getStringExtra("zipFilePath");
+            zipEntryPath = getIntent().getStringExtra("zipEntryPath");
             pickerLaunched = false;
         }
+        if (retained.editResult != null) setEditorResult(757, retained.editResult);
         buildUi();
         if (!TextUtils.isEmpty(path)) {
             if (retained.loaded && retained.analysis != null && path.equals(retained.path)) {
@@ -191,7 +217,6 @@ public class NativeReActivity extends BaseActivity {
                 renderTab();
             } else if (retained.loading && retained.workFile != null && path.equals(retained.path)) {
                 workFile = retained.workFile;
-                originalFile = retained.workFile;
                 cancelToken = retained.cancelToken;
                 loading = true;
                 updateFileLabel(workFile);
@@ -219,7 +244,6 @@ public class NativeReActivity extends BaseActivity {
         facts = retained.facts;
         reportText = retained.reportText == null ? "" : retained.reportText;
         workFile = retained.workFile;
-        originalFile = retained.workFile;
         path = retained.path;
     }
 
@@ -264,6 +288,10 @@ public class NativeReActivity extends BaseActivity {
         String query = searchView != null ? searchView.getQuery().toString() : searchQuery;
         outState.putString(KEY_SEARCH, query);
         outState.putBoolean(KEY_PICKER, pickerLaunched);
+        outState.putString(EXTRA_ORIGINAL_PATH, originalPath);
+        outState.putString("zipFilePath", zipFilePath);
+        outState.putString("zipEntryPath", zipEntryPath);
+        outState.putParcelable(KEY_EDIT_RESULT, retained == null ? null : retained.editResult);
     }
 
     // ------------------------------------------------------------------- UI
@@ -428,6 +456,15 @@ public class NativeReActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EDIT_FILE) {
+            if (resultCode == 757 && data != null && data.getData() != null) {
+                // MainActivity owns the archive update prompt. Preserve the child's
+                // result through this inspector, including across recreation.
+                setEditorResult(resultCode, data);
+                if (retained != null) retained.editResult = new Intent(data);
+            }
+            return;
+        }
         if (requestCode == REQ_OPEN_FILE) pickerLaunched = false;
         if (resultCode != Activity.RESULT_OK || data == null) return;
         if (requestCode == REQ_OPEN_FILE) {
@@ -438,6 +475,14 @@ public class NativeReActivity extends BaseActivity {
                 File local = copyToCache(uri);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (local != null) {
+                        if (loading) {
+                            deleteQuietly(local);
+                            toast(getString(R.string.native_re_analysis_running));
+                            return;
+                        }
+                        originalPath = null;
+                        zipFilePath = null;
+                        zipEntryPath = null;
                         openPath(local);
                     } else {
                         setStatus(getString(R.string.native_re_could_not_read_file), false, 0);
@@ -510,7 +555,6 @@ public class NativeReActivity extends BaseActivity {
             return;
         }
         workFile = file;
-        originalFile = file;
         path = file.getAbsolutePath();
         if (retained != null) {
             retained.path = path;
@@ -1145,10 +1189,13 @@ public class NativeReActivity extends BaseActivity {
         }
         Intent intent = new Intent(this, HexEditorActivity.class)
                 .putExtra("path", workFile.getAbsolutePath())
-                .putExtra("rootOriginalPath", workFile.getAbsolutePath())
                 .putExtra("offset", offset);
+        putWritebackMetadata(intent);
+        if (originalPath != null && !originalPath.equals(workFile.getAbsolutePath())) {
+            intent.putExtra("rootOriginalPath", originalPath);
+        }
         try {
-            startActivity(intent);
+            startActivityForResult(intent, REQ_EDIT_FILE);
         } catch (Exception e) {
             toast(getString(R.string.native_re_hex_unavailable,
                     e.getMessage() == null ? "" : e.getMessage()));
@@ -1160,9 +1207,18 @@ public class NativeReActivity extends BaseActivity {
         Intent intent = new Intent(this, Arm64DisassemblerActivity.class)
                 .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
                 .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH,
-                        (originalFile != null ? originalFile : workFile).getAbsolutePath())
+                        originalPath != null ? originalPath : workFile.getAbsolutePath())
                 .putExtra("re_function_address", address);
-        startActivity(intent);
+        putWritebackMetadata(intent);
+        startActivityForResult(intent, REQ_EDIT_FILE);
+    }
+
+    private void putWritebackMetadata(Intent intent) {
+        if (zipFilePath != null) {
+            intent.putExtra("zipFilePath", zipFilePath);
+            intent.putExtra("zf", zipFilePath);
+        }
+        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
     }
 
     private void openInDisassembler() {

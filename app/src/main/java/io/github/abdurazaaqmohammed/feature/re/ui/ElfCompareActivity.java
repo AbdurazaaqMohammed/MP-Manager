@@ -265,9 +265,9 @@ public class ElfCompareActivity extends BaseActivity {
             ElfComparer.Diff result = null;
             try {
                 ElfComparer.Snapshot left = snapshot(a, labelA);
-                setStatus(getString(R.string.elf_compare_analyzing), true, 55);
+                postStatus(R.string.elf_compare_analyzing, 55);
                 ElfComparer.Snapshot right = snapshot(b, labelB);
-                setStatus(getString(R.string.elf_compare_comparing), true, 90);
+                postStatus(R.string.elf_compare_comparing, 90);
                 result = ElfComparer.compare(left, right);
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -318,6 +318,10 @@ public class ElfCompareActivity extends BaseActivity {
         if (diff == null) return "";
         return getString(R.string.elf_compare_done,
                 diff.sections.size(), diff.symbols.size(), diff.functions.size());
+    }
+
+    private void postStatus(int textRes, int percent) {
+        AppExecutors.runOnUiIfAlive(this, () -> setStatus(getString(textRes), true, percent));
     }
 
     private void setStatus(String text, boolean busy, int percent) {

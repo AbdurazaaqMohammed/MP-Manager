@@ -44,6 +44,7 @@ public final class CfgView extends View {
     private final float nodeH;
     private final float gapX;
     private final float gapY;
+    private final int nodeFillColor;
 
     private final Paint nodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint nodeText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -84,6 +85,7 @@ public final class CfgView extends View {
         int bg = MaterialColors.getColor(this, android.R.attr.colorBackground, 0xFF121212);
         int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface,
                 bg);
+        nodeFillColor = surface;
         int onSurface = MaterialColors.getColor(this, android.R.attr.textColorPrimary, 0xFFFFFFFF);
         int secondary = MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0xFF9E9E9E);
         int outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline,
@@ -239,14 +241,16 @@ public final class CfgView extends View {
             if (box == null) continue;
             boolean isSelected = node == selected;
             nodePaint.setStyle(Paint.Style.FILL);
-            nodePaint.setColor(isSelected ? blend(nodePaint.getColor(), 0xFF22C55E, 0.35f)
-                    : nodePaint.getColor());
+            nodePaint.setColor(isSelected ? blend(nodeFillColor, 0xFF22C55E, 0.35f)
+                    : nodeFillColor);
             canvas.drawRoundRect(box, 6f, 6f, nodePaint);
             nodePaint.setStyle(Paint.Style.STROKE);
             nodePaint.setStrokeWidth(isSelected ? 2f : 1f);
             nodePaint.setColor(isSelected ? 0xFF22C55E : 0xFF4B5563);
             canvas.drawRoundRect(box, 6f, 6f, nodePaint);
             nodePaint.setStyle(Paint.Style.FILL);
+            nodePaint.setColor(nodeFillColor);
+            nodePaint.setStrokeWidth(1f);
 
             String label = node.label();
             canvas.drawText(label, box.left + 7f * density, box.top + 17f * density, nodeText);

@@ -95,6 +95,7 @@ import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -110,12 +111,14 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     public static final String EXTRA_SO_PATH = "extra_so_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
+    private static final String KEY_EDIT_RESULT = "native_patch_result";
 
     private String soPath;
     private String originalPath;
     private String zipFilePath;
     private String zipEntryPath;
     private File soFile;
+    private Intent editResult;
 
     private Toolbar toolbar;
     private MaterialButton btnSave;
@@ -252,6 +255,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            editResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
+            if (editResult != null) setEditorResult(757, editResult);
+        }
 
         soPath = getIntent().getStringExtra(EXTRA_SO_PATH);
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
@@ -274,6 +281,12 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
         setupBackHandler();
         loadElfData();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_EDIT_RESULT, editResult);
     }
 
     @Override
@@ -1543,11 +1556,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setMessage(String.format(Locale.ROOT,
                         "This library is %s %s (Machine: 0x%X).\n\nThe Native Disassembler currently supports 64-bit ARM64 (AArch64) and 32-bit ARM32 (ARMv7 / Thumb-2) binaries.\n\nYou can still inspect the raw file in the Hex Editor.",
                         bitStr, archName, machine))
-                .setPositiveButton("Open Hex Editor", (d, w) -> {
-                    Intent i = new Intent(this, HexEditorActivity.class).putExtra("path", soFile.getAbsolutePath());
-                    startActivity(i);
-                    finish();
-                })
+                .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
                 .setCancelable(false)
                 .show();
@@ -1558,14 +1567,22 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle(title)
                 .setMessage(message)
                 .setNeutralButton("Copy Error", (d, w) -> copyToClipboard(message, "ELF Error"))
-                .setPositiveButton("Open Hex Editor", (d, w) -> {
-                    Intent i = new Intent(this, HexEditorActivity.class).putExtra("path", soFile.getAbsolutePath());
-                    startActivity(i);
-                    finish();
-                })
+                .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
                 .setCancelable(false)
                 .show();
+    }
+
+    private void openHexFallback() {
+        // Copy the editor-task result/minimize tokens as well as the file identity.
+        Intent intent = new Intent(getIntent()).setClass(this, HexEditorActivity.class)
+                .putExtra("path", soFile.getAbsolutePath());
+        if (!TextUtils.isEmpty(originalPath) && !originalPath.equals(soFile.getAbsolutePath())) {
+            intent.putExtra("rootOriginalPath", originalPath);
+        }
+        if (zipFilePath != null) intent.putExtra("zipFilePath", zipFilePath);
+        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
+        launchCompanionEditor(intent);
     }
 
     private void filterFunctionsAsync(String query) {
@@ -2553,7 +2570,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
                 // 2. If staged from a root/system/external path, copy back
                 if (!TextUtils.isEmpty(originalPath) && !originalPath.equals(soFile.getAbsolutePath())) {
-                    PrivilegeManager.Files.copyFile(this, soFile.getAbsolutePath(), originalPath, true);
+                    if (SafFs.isSafPath(originalPath)) {
+                        PrivilegeManager.Staging.writeBack(this, soFile, originalPath);
+                    } else {
+                        PrivilegeManager.Files.copyFile(this, soFile.getAbsolutePath(), originalPath, true);
+                    }
                 }
 
                 // 3. Update original bytes cache for current instructions
@@ -2570,12 +2591,16 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 pendingPatches.clear();
 
                 Intent resultData = new Intent();
-                resultData.setData(Uri.fromFile(new File(originalPath != null ? originalPath : soPath)));
+                // SAF destinations are synthetic paths, so return the readable
+                // staged bytes instead of manufacturing a file:// document URI.
+                File resultFile = SafFs.isSafPath(originalPath) ? soFile
+                        : new File(originalPath != null ? originalPath : soPath);
+                resultData.setData(Uri.fromFile(resultFile));
                 if (zipFilePath != null) resultData.putExtra("zipFilePath", zipFilePath);
                 if (zipEntryPath != null) resultData.putExtra("zipEntryPath", zipEntryPath);
-                setResult(757, resultData);
-
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
+                    editResult = resultData;
+                    setEditorResult(757, resultData);
                     progressBar.setVisibility(View.GONE);
                     updateSaveButtonUi();
                     instructionsAdapter.notifyDataSetChanged();

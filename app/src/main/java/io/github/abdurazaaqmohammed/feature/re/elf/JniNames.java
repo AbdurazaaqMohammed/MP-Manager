@@ -22,6 +22,7 @@ public final class JniNames {
         public final String methodName;
         public final String signature;
         public final List<String> parameterTypes;
+        /** Only known for the special lifecycle hooks; Java_* names encode parameters only. */
         public final String returnType;
         public final boolean special;
 
@@ -67,7 +68,8 @@ public final class JniNames {
     public static Parsed parse(String raw) {
         if (raw == null || raw.isEmpty()) return null;
         if ("JNI_OnLoad".equals(raw) || "JNI_OnUnload".equals(raw)) {
-            return new Parsed(raw, null, raw, null, null, "jint", true);
+            return new Parsed(raw, null, raw, null, null,
+                    "JNI_OnLoad".equals(raw) ? "jint" : "void", true);
         }
         if (!raw.startsWith("Java_")) return null;
         String body = raw.substring(5);
@@ -88,7 +90,7 @@ public final class JniNames {
         StringBuilder cls = new StringBuilder();
         for (String token : tokens) {
             String part = decodeEscapes(token);
-            if (part.isEmpty()) continue;
+            if (part.isEmpty()) return null;
             if (cls.length() > 0) cls.append('.');
             cls.append(part);
         }
@@ -99,9 +101,8 @@ public final class JniNames {
         String signature = null;
         if (rawSignature != null) {
             List<String> types = parseSignature(rawSignature);
-            if (types == null || types.isEmpty()) return null;
-            returnType = types.get(types.size() - 1);
-            params = new ArrayList<>(types.subList(0, types.size() - 1));
+            if (types == null) return null;
+            params = types;
             signature = decodeMangledSignature(rawSignature);
         }
         return new Parsed(raw, cls.toString(), method, signature,
@@ -110,11 +111,11 @@ public final class JniNames {
 
     /**
      * Finds the overload separator. It is the first {@code __} whose tail is a
-     * complete JNI signature; class/method underscores are always escaped, so a
-     * double underscore cannot occur in the name part.
+     * valid parameter descriptor (possibly empty). Escaped underscores at the
+     * start of a method name can also follow a name separator, so validate the tail.
      */
     private static int findOverload(String body) {
-        for (int i = 1; i + 2 < body.length(); i++) {
+        for (int i = 1; i + 1 < body.length(); i++) {
             if (body.charAt(i) != '_' || body.charAt(i + 1) != '_') continue;
             String candidate = body.substring(i + 2);
             if (parseSignature(candidate) != null) return i;
@@ -227,8 +228,8 @@ public final class JniNames {
     }
 
     /**
-     * Parses a complete JNI type signature (parameters followed by the return
-     * type). Returns null when the signature is not valid or is not exhausted.
+     * Parses the parameter descriptors in a JNI long name. The return descriptor
+     * is omitted by the VM; void is therefore never valid here.
      */
     private static List<String> parseSignature(String signature) {
         String decoded = decodeMangledSignature(signature);
@@ -239,14 +240,13 @@ public final class JniNames {
             if (type == null) return null;
             types.add(type);
         }
-        return types.isEmpty() ? null : types;
+        return types;
     }
 
     private static String readType(String s, int[] pos) {
         if (pos[0] >= s.length()) return null;
         char ch = s.charAt(pos[0]++);
         switch (ch) {
-            case 'V': return "void";
             case 'Z': return "boolean";
             case 'B': return "byte";
             case 'C': return "char";
