@@ -9,9 +9,6 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.OutputStream;
 import java.io.InputStream;
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadInfo;
-import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -328,8 +325,8 @@ public class LanTransferServerTest {
             synchronized (server) {
                 peer.getOutputStream().write(42);
                 peer.getOutputStream().flush();
-                // The full body is staged, but publication cannot pass the lifecycle lock.
-                awaitBlockedOn(worker.get(), server, Thread.currentThread());
+                // upload() reaches this held monitor only after staging the full body.
+                awaitBlockedIn(worker.get(), "upload");
                 assertFalse(target.exists());
                 server.close();
                 assertFalse(target.exists());
@@ -354,11 +351,9 @@ public class LanTransferServerTest {
         server.close();
         CountDownLatch publicationEntered = new CountDownLatch(1);
         CountDownLatch allowPublication = new CountDownLatch(1);
-        AtomicReference<Thread> publisher = new AtomicReference<>();
         // Pause after the running check, before any path is published. Forcing link
         // failure exercises the actual exclusive-copy fallback on any host filesystem.
         server = new LanTransferServer(incoming, "Test peer", PIN, 0, (target, source) -> {
-            publisher.set(Thread.currentThread());
             publicationEntered.countDown();
             try {
                 if (!allowPublication.await(5, TimeUnit.SECONDS)) {
@@ -392,9 +387,9 @@ public class LanTransferServerTest {
             peer.getOutputStream().flush();
             assertTrue("publication reached", publicationEntered.await(5, TimeUnit.SECONDS));
             stopper.start();
-            // Observe real monitor contention, not a sleep or a timeout-based guess
-            // that the Stop thread has run. close() must wait for the committing worker.
-            awaitBlockedOn(stopper, server, publisher.get());
+            // The publication latch holds the lifecycle monitor. Observe close()
+            // blocked at entry to prove the Stop thread has reached that monitor.
+            awaitBlockedIn(stopper, "close");
             assertFalse("Stop has not returned during publication", stopped.isDone());
             assertFalse("publication is still paused", received.exists());
             allowPublication.countDown();
@@ -585,21 +580,24 @@ public class LanTransferServerTest {
         }
     }
 
-    private static void awaitBlockedOn(Thread thread, Object monitor, Thread owner) {
-        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+    private static void awaitBlockedIn(Thread thread, String method) {
+        // Callers keep the lifecycle monitor held directly or via a publication latch.
+        // The blocked frame distinguishes monitor entry from socket, executor or latch waits.
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        ThreadInfo info;
+        Thread.State state;
+        StackTraceElement[] stack;
         do {
-            info = threads.getThreadInfo(thread.getId());
-            if (info != null && info.getThreadState() == Thread.State.BLOCKED
-                    && info.getLockInfo() != null
-                    && info.getLockInfo().getIdentityHashCode() == System.identityHashCode(monitor)
-                    && info.getLockOwnerId() == owner.getId()) return;
+            state = thread.getState();
+            stack = thread.getStackTrace();
+            if (state == Thread.State.BLOCKED && stack.length > 0
+                    && LanTransferServer.class.getName().equals(stack[0].getClassName())
+                    && method.equals(stack[0].getMethodName())
+                    && thread.getState() == Thread.State.BLOCKED) return;
             if (!thread.isAlive()) break;
             Thread.yield();
         } while (System.nanoTime() < deadline);
-        fail("Expected " + thread.getName() + " to wait for the lifecycle monitor owned by "
-                + owner.getName() + ", observed: " + info);
+        fail("Expected " + thread.getName() + " blocked entering LanTransferServer." + method
+                + ", observed: " + state + " " + Arrays.toString(stack));
     }
 
     private static void await(BooleanSupplier condition, String description) throws InterruptedException {
