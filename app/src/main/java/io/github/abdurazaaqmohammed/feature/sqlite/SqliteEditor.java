@@ -244,7 +244,8 @@ public final class SqliteEditor implements Closeable {
         info.put("Page size", pragma("page_size", "?"));
         info.put("Page count", pragma("page_count", "?"));
         info.put("Free pages", pragma("freelist_count", "?"));
-        info.put("Schema version", pragma("user_version", "?"));
+        info.put("Schema version", pragma("schema_version", "?"));
+        info.put("User version", pragma("user_version", "?"));
         info.put("Encoding", pragma("encoding", "?"));
         info.put("Journal mode", pragma("journal_mode", "?"));
         info.put("Auto vacuum", pragma("auto_vacuum", "?"));

@@ -136,6 +136,25 @@ public class SqliteToolsEditorTest {
         editor.close();
     }
 
+    @Test
+    public void infoReportsBothSchemaAndUserVersion() throws Exception {
+        File file = createDatabase();
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(file, null);
+        db.execSQL("PRAGMA user_version = 5");
+        db.close();
+
+        SqliteEditor editor = new SqliteEditor(file);
+        editor.open();
+        Map<String, String> info = editor.databaseInfo();
+        editor.close();
+
+        assertEquals("5", info.get("User version"));
+        String schemaVersion = info.get("Schema version");
+        assertNotNull(schemaVersion);
+        assertTrue(schemaVersion, Integer.parseInt(schemaVersion) > 0);
+        assertTrue(!schemaVersion.equals(info.get("User version")));
+    }
+
     private static void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         File[] children = file.listFiles();
