@@ -1,15 +1,19 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import org.junit.After;
 import org.junit.Before;
@@ -24,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 
@@ -99,6 +104,110 @@ public class PagedPageCacheInstrumentedTest {
         pollUntil(() -> cache.contains(2), 20_000,
                 "Neighbour page 2 was not prefetched after the turn");
         assertTrue("Cache must stay bounded to 3 pages", cache.size() <= 3);
+    }
+
+    @Test public void saveWithQueuedPrefetchThenPageTurnsAndRecreateKeepsExactBytes()
+            throws Exception {
+        byte[] original = Files.readAllBytes(sourceFile.toPath());
+        PagedTextEditorActivity activity = launch();
+        pollPagedReady(activity, 30_000);
+        waitForPage(activity, 0, 30_000);
+        sessionDir = (File) mainGet(activity, "sessionDir");
+        PagedPageCache cache = cacheOf(activity);
+        pollUntil(() -> cache.contains(0) && cache.contains(1), 20_000,
+                "Initial page and neighbour were not cached");
+
+        String prefix = "saved page zero \u20ac\n";
+        instrumentation.runOnMainSync(() -> insertPrefix(activity, prefix));
+        assertTrue("Actual editor edit marks page dirty", mainBoolean(activity, "dirty"));
+        String savedPage = editorText(activity);
+        // Queue a neighbour prefetch of page 0 and Save behind the IO lock.
+        // Either acquisition order must leave the session and cache at the
+        // saved text once both workers have completed.
+        Object ioLock = mainGet(activity, "pageIoLock");
+        synchronized (ioLock) {
+            cache.remove(0);
+            instrumentation.runOnMainSync(() -> {
+                invokePrefetch(activity, 1);
+                MaterialToolbar toolbar = activity.findViewById(R.id.pagedToolbar);
+                assertTrue("Save dispatched through activity menu", activity.onOptionsItemSelected(
+                        toolbar.getMenu().findItem(R.id.action_save)));
+            });
+            assertTrue("Save is pending behind delayed IO", mainBoolean(activity, "saving"));
+            assertTrue("Prefetch cannot fill the page while IO is delayed", !cache.contains(0));
+        }
+        pollUntil(() -> !mainBoolean(activity, "saving") && !mainBoolean(activity, "busy")
+                        && !mainBoolean(activity, "dirty"),
+                30_000, "Save did not complete");
+        pollUntil(() -> cache.contains(2), 20_000, "Queued neighbour prefetch did not complete");
+
+        byte[] expected = (prefix + new String(original, StandardCharsets.UTF_8))
+                .getBytes(StandardCharsets.UTF_8);
+        assertArrayEquals("Save writes exactly the edited source", expected,
+                Files.readAllBytes(sourceFile.toPath()));
+        assertEquals("Save replaces old cached page text", savedPage, cache.get(0));
+        assertEquals("Session holds saved page", savedPage, readPage(0));
+
+        instrumentation.runOnMainSync(() -> assertTrue(
+                activity.findViewById(R.id.paged_next).performClick()));
+        waitForPage(activity, 1, 30_000);
+        instrumentation.runOnMainSync(() -> assertTrue(
+                activity.findViewById(R.id.paged_prev).performClick()));
+        waitForPage(activity, 0, 30_000);
+
+        assertEquals("Cached revisit retains saved edits", savedPage, editorText(activity));
+        assertArrayEquals("Revisit leaves saved bytes intact", expected,
+                Files.readAllBytes(sourceFile.toPath()));
+
+        PagedTextEditorActivity restored = recreate(activity);
+        pollPagedReady(restored, 30_000);
+        waitForPage(restored, 0, 30_000);
+        assertEquals("Recreation reuses the saved session", sessionDir,
+                mainGet(restored, "sessionDir"));
+        assertEquals("Recreated editor retains saved text", savedPage, editorText(restored));
+        assertTrue("Saved page stays clean after recreation", !mainBoolean(restored, "dirty"));
+        assertEquals("Recreated session retains saved text", savedPage, readPage(0));
+        assertEquals("Recreated cache starts with saved text", savedPage, cacheOf(restored).get(0));
+        assertArrayEquals("Recreation leaves saved source bytes intact", expected,
+                Files.readAllBytes(sourceFile.toPath()));
+    }
+
+    private PagedTextEditorActivity recreate(PagedTextEditorActivity activity) {
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                PagedTextEditorActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(activity::recreate);
+            PagedTextEditorActivity restored = (PagedTextEditorActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 20_000);
+            assertNotNull("Host recreated", restored);
+            launched.add(restored);
+            return restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
+    private static void invokePrefetch(PagedTextEditorActivity activity, int page) {
+        try {
+            Method method = PagedTextEditorActivity.class
+                    .getDeclaredMethod("prefetchNeighbours", int.class);
+            method.setAccessible(true);
+            method.invoke(activity, page);
+        } catch (Exception e) {
+            throw new AssertionError("prefetchNeighbours failed", e);
+        }
+    }
+
+    private static void insertPrefix(PagedTextEditorActivity activity, String prefix) {
+        try {
+            Object fragment = getField(activity, "editorFragment");
+            Object editor = fragment.getClass().getMethod("getEditor").invoke(fragment);
+            Object content = editor.getClass().getMethod("getText").invoke(editor);
+            content.getClass().getMethod("insert", int.class, int.class, CharSequence.class)
+                    .invoke(content, 0, 0, prefix);
+        } catch (Exception e) {
+            throw new AssertionError("Editor insert failed", e);
+        }
     }
 
     private PagedTextEditorActivity launch() {

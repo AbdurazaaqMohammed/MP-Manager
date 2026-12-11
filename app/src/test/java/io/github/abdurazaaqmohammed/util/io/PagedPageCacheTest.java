@@ -20,7 +20,7 @@ public class PagedPageCacheTest {
         assertEquals(3, cache.size());
         cache.put(4, "four");
         assertEquals(3, cache.size());
-        assertNull("oldest entry must be evicted", cache.get(0));
+        assertNull("oldest entry must be evicted", cache.get(1));
         assertEquals("two", cache.get(2));
     }
 
@@ -34,6 +34,19 @@ public class PagedPageCacheTest {
         assertFalse(cache.contains(1) && cache.contains(2));
         assertTrue(cache.contains(1));
         assertFalse(cache.contains(2));
+    }
+
+    @Test
+    public void replacingSavedPageDropsOldTextAndRefreshesRecency() {
+        PagedPageCache cache = new PagedPageCache(2);
+        cache.put(0, "before save");
+        cache.put(1, "neighbour");
+        cache.put(0, "saved edits");
+        cache.put(2, "next neighbour");
+
+        assertEquals("saved edits", cache.get(0));
+        assertFalse("replaced page is newer than its neighbour", cache.contains(1));
+        assertEquals(2, cache.size());
     }
 
     @Test
