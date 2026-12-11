@@ -16,11 +16,13 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -33,6 +35,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.PagedSearch;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -80,6 +83,9 @@ public class PagedTextEditorActivity extends BaseActivity
     private boolean busy;
     private boolean saving;
     private boolean sessionCleanedUp;
+
+    /** Match chosen in the cross-page result list, applied after its page loads. */
+    private PagedSearch.Match pendingSearchMatch;
 
     private MaterialToolbar toolbar;
     private TextView pageLabel;
@@ -291,6 +297,7 @@ public class PagedTextEditorActivity extends BaseActivity
             AppExecutors.runOnUiIfAlive(this, () -> {
                 setBusy(false);
                 if (error != null) {
+                    pendingSearchMatch = null;
                     new ErrorUtil(this).showError(error);
                     return;
                 }
@@ -301,6 +308,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = false;
                 updateSubtitle();
                 updateControls();
+                applyPendingSearchMatch(target);
             });
         });
     }
@@ -577,6 +585,10 @@ public class PagedTextEditorActivity extends BaseActivity
             if (editorFragment != null) editorFragment.showSearchPanel();
             return true;
         }
+        if (id == R.id.action_search_all) {
+            showCrossPageSearchDialog();
+            return true;
+        }
         if (id == R.id.action_jump) {
             showJumpDialog();
             return true;
@@ -630,6 +642,119 @@ public class PagedTextEditorActivity extends BaseActivity
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // cross-page search
+
+    private void showCrossPageSearchDialog() {
+        if (paged == null || busy || saving) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.paged_editor_search_hint), null, false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        AppFont.applyTo(input);
+        final MaterialCheckBox matchCase = new MaterialCheckBox(dialogContext);
+        matchCase.setText(R.string.paged_editor_search_case);
+        AppFont.applyTo(matchCase);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        container.addView(matchCase, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.paged_editor_search_all)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String query = input.getText() == null ? "" : input.getText().toString();
+                    if (query.isEmpty()) {
+                        MpFeedback.show(this,
+                                getString(R.string.paged_editor_search_empty), null);
+                        return;
+                    }
+                    runCrossPageSearch(query, matchCase.isChecked());
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
+    }
+
+    private void runCrossPageSearch(String query, boolean matchCase) {
+        if (paged == null || busy) return;
+        final PagedTextFile target = paged;
+        final int page = currentPage;
+        // Search what the user sees: unsaved edits on the current page would
+        // otherwise be searched in their stale on-disk form.
+        final String editedPage = dirty ? editorText() : null;
+        setBusy(true);
+        final ProgressManager progress = new ProgressManager(this, true)
+                .setText(getString(R.string.paged_editor_search_scanning))
+                .show();
+        AppExecutors.io().execute(() -> {
+            List<PagedSearch.Match> matches = null;
+            Exception failure = null;
+            try {
+                if (editedPage != null) target.writePage(page, editedPage);
+                matches = PagedSearch.findAll(target, query, matchCase,
+                        PagedSearch.DEFAULT_MAX_RESULTS);
+            } catch (Exception e) {
+                failure = e;
+            }
+            final List<PagedSearch.Match> found = matches;
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                progress.dismiss();
+                setBusy(false);
+                if (error != null) {
+                    new ErrorUtil(this).showError(error);
+                    return;
+                }
+                showSearchResults(found);
+            });
+        });
+    }
+
+    private void showSearchResults(List<PagedSearch.Match> matches) {
+        if (matches == null || matches.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.paged_editor_search_no_results), null);
+            return;
+        }
+        CharSequence[] labels = new CharSequence[matches.size()];
+        for (int i = 0; i < matches.size(); i++) {
+            PagedSearch.Match match = matches.get(i);
+            labels[i] = getString(R.string.paged_editor_search_result,
+                    match.page + 1, match.startLine + 1, match.snippet);
+        }
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(getString(R.string.paged_editor_search_results, matches.size()))
+                .setItems(labels, (d, which) -> openSearchMatch(matches.get(which)))
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private void openSearchMatch(PagedSearch.Match match) {
+        if (paged == null) return;
+        if (match.page == currentPage) {
+            selectSearchMatch(match);
+            return;
+        }
+        pendingSearchMatch = match;
+        switchToPage(match.page);
+    }
+
+    /** Applies a result chosen before its page finished loading, then clears it. */
+    private void applyPendingSearchMatch(int page) {
+        PagedSearch.Match match = pendingSearchMatch;
+        if (match == null) return;
+        pendingSearchMatch = null;
+        if (match.page == page) selectSearchMatch(match);
+    }
+
+    private void selectSearchMatch(PagedSearch.Match match) {
+        if (editorFragment == null || editorFragment.getEditor() == null) return;
+        editorFragment.getEditor().setSelectionRegion(
+                match.startLine, match.startColumn, match.endLine, match.endColumn);
     }
 
     private void setBusy(boolean value) {
