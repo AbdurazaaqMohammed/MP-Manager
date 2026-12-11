@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Matrix;
 import android.graphics.PointF;
@@ -38,12 +39,6 @@ public class PdfZoomImageView extends AppCompatImageView {
     private static final float MAX_SCALE = 8.0f;
     private static final float DOUBLE_TAP_TARGET_SCALE = 2.5f;
 
-    private static final ColorMatrixColorFilter INVERT_FILTER = new ColorMatrixColorFilter(new float[] {
-        -1.0f,  0.0f,  0.0f, 0.0f, 255.0f,
-         0.0f, -1.0f,  0.0f, 0.0f, 255.0f,
-         0.0f,  0.0f, -1.0f, 0.0f, 255.0f,
-         0.0f,  0.0f,  0.0f, 1.0f,   0.0f
-    });
 
     private final Matrix baseMatrix = new Matrix();
     private final Matrix suppMatrix = new Matrix();
@@ -60,6 +55,8 @@ public class PdfZoomImageView extends AppCompatImageView {
     private ScaleChangeListener scaleChangeListener;
 
     private boolean isNightMode = false;
+    private float contrast = 1.0f;
+    private boolean fitPage = false;
 
     public PdfZoomImageView(@NonNull Context context) {
         super(context);
@@ -138,16 +135,53 @@ public class PdfZoomImageView extends AppCompatImageView {
 
     public void setNightMode(boolean night) {
         this.isNightMode = night;
-        if (night) {
-            setColorFilter(INVERT_FILTER);
-        } else {
-            clearColorFilter();
-        }
-        invalidate();
+        applyColorFilter();
     }
 
     public boolean isNightMode() {
         return isNightMode;
+    }
+
+    /** 0.5x to 2.0x; 1.0 leaves the page untouched. */
+    public void setContrast(float contrast) {
+        this.contrast = Math.max(0.5f, Math.min(2.0f, contrast));
+        applyColorFilter();
+    }
+
+    /** When true the page is scaled to fit entirely inside the viewport. */
+    public void setFitPage(boolean fitPage) {
+        this.fitPage = fitPage;
+        updateBaseMatrix();
+    }
+
+    private void applyColorFilter() {
+        ColorMatrix result = new ColorMatrix();
+        if (isNightMode) {
+            ColorMatrix invert = new ColorMatrix(new float[]{
+                    -1.0f, 0.0f, 0.0f, 0.0f, 255.0f,
+                    0.0f, -1.0f, 0.0f, 0.0f, 255.0f,
+                    0.0f, 0.0f, -1.0f, 0.0f, 255.0f,
+                    0.0f, 0.0f, 0.0f, 1.0f, 0.0f
+            });
+            result.set(invert);
+        }
+        if (Math.abs(contrast - 1.0f) > 0.01f) {
+            float offset = 128f * (1f - contrast);
+            ColorMatrix adjust = new ColorMatrix(new float[]{
+                    contrast, 0f, 0f, 0f, offset,
+                    0f, contrast, 0f, 0f, offset,
+                    0f, 0f, contrast, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+            });
+            adjust.preConcat(result);
+            result.set(adjust);
+        }
+        if (isNightMode || Math.abs(contrast - 1.0f) > 0.01f) {
+            setColorFilter(new ColorMatrixColorFilter(result));
+        } else {
+            clearColorFilter();
+        }
+        invalidate();
     }
 
     @Override
@@ -184,14 +218,23 @@ public class PdfZoomImageView extends AppCompatImageView {
         if (dw <= 0 || dh <= 0) return;
 
         baseMatrix.reset();
-        // Fit width edge-to-edge
-        float scale = (float) vw / (float) dw;
-        baseMatrix.postScale(scale, scale);
-
-        float scaledHeight = dh * scale;
-        // If content fits vertically, center it; otherwise top-align (y = 0)
-        float translateY = (scaledHeight <= vh) ? (vh - scaledHeight) / 2f : 0f;
-        baseMatrix.postTranslate(0f, translateY);
+        float scale;
+        if (fitPage) {
+            // Whole page inside the viewport with letterboxing.
+            scale = Math.min((float) vw / (float) dw, (float) vh / (float) dh);
+            float dx = (vw - dw * scale) / 2f;
+            float dy = (vh - dh * scale) / 2f;
+            baseMatrix.postScale(scale, scale);
+            baseMatrix.postTranslate(dx, dy);
+        } else {
+            // Fit width edge-to-edge
+            scale = (float) vw / (float) dw;
+            baseMatrix.postScale(scale, scale);
+            float scaledHeight = dh * scale;
+            // If content fits vertically, center it; otherwise top-align (y = 0)
+            float translateY = (scaledHeight <= vh) ? (vh - scaledHeight) / 2f : 0f;
+            baseMatrix.postTranslate(0f, translateY);
+        }
 
         suppMatrix.reset();
         clampAndApplyMatrix();
