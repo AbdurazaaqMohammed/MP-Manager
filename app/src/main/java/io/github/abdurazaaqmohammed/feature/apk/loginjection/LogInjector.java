@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -10,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.reference.Reference;
+import com.android.tools.smali.util.ExceptionWithContext;
 import com.reandroid.apk.APKLogger;
 
 import net.lingala.zip4j.ZipFile;
@@ -230,11 +232,11 @@ public final class LogInjector {
         public int returnSites;
         /** Number of field accesses that received a read/write log. */
         public int fieldSites;
-        /** Candidate methods left unchanged by register, constructor or branch safety checks. */
+        /** Candidate methods left unchanged by method or final DEX serialization safety checks. */
         public int methodsSkipped;
     }
 
-    /** Counts candidates without writing; patch-time register checks can reduce these counts. */
+    /** Counts candidates without writing; patch-time safety checks can reduce these counts. */
     public static ScanResult scan(File apk, Options options) throws IOException {
         ScanResult result = new ScanResult();
         List<String> entries = dexEntries(apk);
@@ -301,12 +303,14 @@ public final class LogInjector {
                 int dexClasses = 0;
                 int dexReturns = 0;
                 int dexFields = 0;
+                int dexTouchedMethods = 0;
                 for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
                     try {
                         Patch patch = patchClass(file.getValue(), opts);
                         dexMethods += patch.methods;
                         dexReturns += patch.returns;
                         dexFields += patch.fields;
+                        dexTouchedMethods += patch.touchedMethods;
                         result.methodsSkipped += patch.skipped.size();
                         for (String reason : patch.skipped) {
                             log(logger, "skipped " + file.getKey() + "->" + reason);
@@ -330,14 +334,26 @@ public final class LogInjector {
                         throw new IOException("Cannot create helper directory: " + parent);
                     }
                     writeBytes(helper, HELPER_SMALI.getBytes(StandardCharsets.UTF_8));
-                    helperEmitted = true;
                 }
 
                 File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
-                byte[] merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                byte[] merged;
+                try {
+                    merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                } catch (RuntimeException e) {
+                    if (!isBranchOffsetOverflow(e)) throw e;
+                    // Final string indexes can promote an original const-string to
+                    // jumbo even in an untouched method. Preserve this whole DEX.
+                    result.methodsSkipped += dexTouchedMethods;
+                    log(logger, "skipped " + entry + ": final DEX serialization exceeds a signed 16-bit "
+                            + "branch offset; preserved original DEX, " + dexTouchedMethods
+                            + " additional methods skipped");
+                    continue;
+                }
                 File mergedFile = new File(workDir, "dex_" + dexIndex + ".merged");
                 writeBytes(mergedFile, merged);
                 replacements.put(entry, mergedFile);
+                helperEmitted = true;
                 result.dexFilesPatched++;
                 result.classesPatched += dexClasses;
                 result.methodsPatched += dexMethods;
@@ -366,6 +382,18 @@ public final class LogInjector {
         } finally {
             deleteTree(workDir);
         }
+    }
+
+    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
+                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
+            for (StackTraceElement frame : cause.getStackTrace()) {
+                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
+                        && frame.getMethodName().equals("getCodeOffset")) return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> dexEntries(File apk) throws IOException {
@@ -449,7 +477,7 @@ public final class LogInjector {
      */
     static Patch patchClass(File file, Options options) throws IOException {
         String content = new String(readBytes(file), StandardCharsets.UTF_8);
-        if (content.contains(HELPER_MARKER)) return new Patch(0, 0, 0, List.of());
+        if (content.contains(HELPER_MARKER)) return new Patch(0, 0, 0, 0, List.of());
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
         String tag = logTag(className);
@@ -459,6 +487,7 @@ public final class LogInjector {
         int injected = 0;
         int returnSites = 0;
         int fieldSites = 0;
+        int touchedMethods = 0;
         List<String> skipped = new ArrayList<>();
         for (int i = 0; i < lines.length; i++) {
             String header = lines[i].trim();
@@ -477,10 +506,11 @@ public final class LogInjector {
             injected += patch.methods;
             returnSites += patch.returns;
             fieldSites += patch.fields;
+            touchedMethods += patch.touchedMethods;
             skipped.addAll(patch.skipped);
             out.addAll(block);
         }
-        Patch patch = new Patch(injected, returnSites, fieldSites, skipped);
+        Patch patch = new Patch(injected, returnSites, fieldSites, touchedMethods, skipped);
         if (patch.changed()) {
             writeBytes(file, String.join("\n", out).getBytes(StandardCharsets.UTF_8));
         }
@@ -489,7 +519,7 @@ public final class LogInjector {
 
     private static Patch patchMethod(List<String> block, String header, String tag,
                                      String owner, String superType, Options options) {
-        Patch unchanged = new Patch(0, 0, 0, List.of());
+        Patch unchanged = new Patch(0, 0, 0, 0, List.of());
         header = codePart(header);
         MethodHeader method = parseMethodHeader(header);
         if (method == null || !isEligible(method.name, flagsOf(header), options)
@@ -631,11 +661,11 @@ public final class LogInjector {
         inserts.sort(Comparator.comparingInt((Insertion i) -> i.at).reversed()
                 .thenComparingInt(i -> i.order));
         for (Insertion insert : inserts) block.addAll(insert.at, insert.lines);
-        return new Patch(entry ? 1 : 0, exit ? returns.size() : 0, fields.size(), List.of());
+        return new Patch(entry ? 1 : 0, exit ? returns.size() : 0, fields.size(), 1, List.of());
     }
 
     private static Patch skipped(MethodHeader method, String reason) {
-        return new Patch(0, 0, 0, List.of(method.descriptor + ": " + reason));
+        return new Patch(0, 0, 0, 0, List.of(method.descriptor + ": " + reason));
     }
 
     private static Map<String, Integer> instructionWidths() {
@@ -886,7 +916,8 @@ public final class LogInjector {
                 || trimmed.startsWith("return-");
     }
 
-    record Patch(int methods, int returns, int fields, List<String> skipped) {
+    /** methods counts entry logs; touchedMethods counts every instrumented method once. */
+    record Patch(int methods, int returns, int fields, int touchedMethods, List<String> skipped) {
         boolean changed() {
             return methods > 0 || returns > 0 || fields > 0;
         }
