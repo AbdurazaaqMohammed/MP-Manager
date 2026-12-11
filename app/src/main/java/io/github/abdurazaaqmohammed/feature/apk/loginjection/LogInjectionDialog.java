@@ -5,9 +5,11 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
@@ -115,12 +117,18 @@ public final class LogInjectionDialog {
         layout.addView(fieldReads);
         layout.addView(fieldWrites);
 
-        NestedScrollView scroll = new OptionsScrollView(dialogContext,
+        OptionsScrollView scroll = new OptionsScrollView(dialogContext,
                 context.getWindow().getDecorView());
         scroll.setFillViewport(false);
         scroll.addView(layout, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
         builder.setTitle(R.string.log_inject_title)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -139,7 +147,8 @@ public final class LogInjectionDialog {
                     saveOptions(context, options);
                     run(context, file, options);
                 });
-        DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        scroll.setDialogWindow(dialog.getWindow());
     }
 
     private static void run(MainActivity context, File file, LogInjector.Options options) {
@@ -217,21 +226,39 @@ public final class LogInjectionDialog {
             this.hostDecor = hostDecor;
         }
 
+        private int lastRelayoutKey = Integer.MIN_VALUE;
+        private Window dialogWindow;
+
+        void setDialogWindow(Window window) {
+            this.dialogWindow = window;
+        }
+
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             hostDecor.getWindowVisibleDisplayFrame(visibleFrame);
             int windowHeight = visibleFrame.height();
-            if (windowHeight <= 0) windowHeight = getResources().getDisplayMetrics().heightPixels;
+            int metricsHeight = getResources().getDisplayMetrics().heightPixels;
+            if (windowHeight <= 0) {
+                windowHeight = metricsHeight;
+            } else {
+                // The host decor can extend under the navigation bar while the
+                // dialog window is framed inside it. Display metrics exclude
+                // the nav inset, so metrics minus the status offset is the
+                // dialog's real available height; never plan taller than it.
+                int dialogAvailable = metricsHeight - visibleFrame.top;
+                if (dialogAvailable > 0) windowHeight = Math.min(windowHeight, dialogAvailable);
+            }
             View root = getRootView();
             ViewGroup.LayoutParams windowParams = root.getLayoutParams();
             if (windowParams != null && windowParams.height > 0) {
                 windowHeight = Math.min(windowHeight, windowParams.height);
             }
 
-            int reserved = panelHeight(root.findViewById(androidx.appcompat.R.id.topPanel),
-                    widthMeasureSpec)
-                    + panelHeight(root.findViewById(androidx.appcompat.R.id.buttonPanel),
+            int topPanelH = panelHeight(root.findViewById(androidx.appcompat.R.id.topPanel),
                     widthMeasureSpec);
+            int buttonPanelH = panelHeight(root.findViewById(androidx.appcompat.R.id.buttonPanel),
+                    widthMeasureSpec);
+            int reserved = topPanelH + buttonPanelH;
             // Include custom-panel, dialog and window background insets. These
             // are outside the scroll viewport and must fit alongside the actions.
             View child = this;
@@ -243,10 +270,48 @@ public final class LogInjectionDialog {
                 }
                 child = ancestor;
             }
-            int maxHeight = Math.max(0, Math.min(Math.round(windowHeight * 0.55f),
-                    windowHeight - reserved));
-            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                maxHeight = Math.min(maxHeight, MeasureSpec.getSize(heightMeasureSpec));
+            int cap55 = Math.round(windowHeight * 0.55f);
+            int maxHeight = Math.max(0, Math.min(cap55, windowHeight - reserved));
+            if (windowHeight > 0) {
+                // Never let panel/inset accounting (or AppCompat allocating this
+                // viewport 0px during a resize) collapse the options to nothing:
+                // keep a sane minimum viewport, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+            }
+            // AppCompat's AlertDialogLayout distributes its height spec between
+            // the panels and this viewport. During a display resize that spec
+            // can lag the settled window (stale metrics/frame), squeezing the
+            // action panel even though the settled window has room. Measure to
+            // our own cap regardless of the allocation, and request one fresh
+            // pass when the allocation cannot hold viewport + actions; the
+            // settled pass then allocates correctly. Guarded per
+            // window/metrics/panel state so it cannot loop.
+            int specMode = MeasureSpec.getMode(heightMeasureSpec);
+            int specSize = MeasureSpec.getSize(heightMeasureSpec);
+            if (specMode != MeasureSpec.UNSPECIFIED && specSize != maxHeight
+                    && specSize < maxHeight + buttonPanelH) {
+                int key = windowHeight;
+                key = key * 31 + getResources().getDisplayMetrics().heightPixels;
+                key = key * 31 + getResources().getDisplayMetrics().widthPixels;
+                key = key * 31 + topPanelH + buttonPanelH;
+                if (key != lastRelayoutKey) {
+                    lastRelayoutKey = key;
+                    post(() -> {
+                        // requestLayout alone remeasures within the stale window
+                        // frame; re-setting the wrap-content layout forces the
+                        // window manager to recompute the frame for the settled
+                        // display, after which the panels allocate correctly.
+                        if (dialogWindow != null) {
+                            dialogWindow.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT);
+                        } else {
+                            View r = getRootView();
+                            if (r != null) r.requestLayout();
+                        }
+                    });
+                }
             }
             super.onMeasure(widthMeasureSpec,
                     MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
