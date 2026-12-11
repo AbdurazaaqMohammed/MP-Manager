@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.widget.NestedScrollView;
 
@@ -17,6 +18,8 @@ import java.io.File;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
+
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -79,7 +82,8 @@ public final class HardeningDialog {
         NestedScrollView scroll = new NestedScrollView(context) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int maxHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
                 if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
                     int available = MeasureSpec.getSize(heightMeasureSpec);
                     View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
@@ -91,6 +95,11 @@ public final class HardeningDialog {
                     }
                     maxHeight = Math.min(maxHeight, Math.max(0, available));
                 }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
                 super.onMeasure(widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
             }
@@ -99,6 +108,12 @@ public final class HardeningDialog {
         scroll.addView(root, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(context, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
         builder.setTitle(R.string.hardening_title)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -115,7 +130,12 @@ public final class HardeningDialog {
                     }
                     run(activity, apk, rules, encryptStrings.isChecked(), sign.isChecked(), onApplied);
                 });
-        DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        // The inflated alert title bypasses the activity inflater Factory2
+        // (it inflates through the dialog context), so apply the app font
+        // explicitly like the programmatic intro above. No-op without one.
+        TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+        if (title != null) AppFont.applyTo(title);
     }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
