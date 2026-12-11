@@ -618,6 +618,3 @@ public final class S3RemoteClient implements RemoteClient {
                 .replace("'", "&apos;");
     }
 }
-
-
-
