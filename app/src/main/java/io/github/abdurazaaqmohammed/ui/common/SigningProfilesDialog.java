@@ -19,14 +19,21 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
+import io.github.abdurazaaqmohammed.util.security.SigningMaterialIO;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * Manager for saved signing profiles: list, apply and delete entries kept in
@@ -58,6 +65,15 @@ public final class SigningProfilesDialog {
         int padH = dp(context, 20);
         body.setPadding(padH, dp(context, 8), padH, 0);
 
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.END);
+        MaterialButton importKey = UiButtons.create(context, R.string.signing_import,
+                UiButtons.Variant.OUTLINED);
+        header.addView(importKey);
+        body.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         NestedScrollView scroll = new NestedScrollView(context);
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
@@ -75,6 +91,7 @@ public final class SigningProfilesDialog {
         final AtomicInteger loadGeneration = new AtomicInteger(0);
         refresh[0] = () -> reload(activity, context, rows, store, onChosen, dialog, refresh[0],
                 loadGeneration);
+        importKey.setOnClickListener(v -> showImport(activity, context, store, refresh[0]));
         dialog.setOnShowListener(d -> refresh[0].run());
         if (onClosed != null) dialog.setOnDismissListener(d -> onClosed.run());
         dialog.show();
@@ -152,10 +169,14 @@ public final class SigningProfilesDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(android.view.Gravity.END);
         MaterialButton use = textButton(context, R.string.signing_profile_use);
+        MaterialButton export = textButton(context, R.string.signing_export);
         MaterialButton delete = textButton(context, R.string.signing_profile_delete);
+        actions.addView(export);
         actions.addView(use);
         actions.addView(delete);
         row.addView(actions);
+
+        export.setOnClickListener(v -> showExport(activity, context, entry));
 
         use.setOnClickListener(v -> {
             File key = new File(SigningKeyStore.keyPathOf(entry));
@@ -198,6 +219,132 @@ public final class SigningProfilesDialog {
                             });
                         }))
                 .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    /**
+     * Exports a saved profile's key as PKCS#12 plus PEM certificate/key into
+     * the app's keys directory, protected by a fresh passphrase. The source
+     * store passphrase comes from the profile itself.
+     */
+    private static void showExport(Activity activity, Context context, Credential entry) {
+        String path = SigningKeyStore.keyPathOf(entry);
+        File keyFile = new File(path);
+        if (!keyFile.isFile()) {
+            MpFeedback.show(activity,
+                    context.getString(R.string.signing_profile_missing_key, path), null);
+            return;
+        }
+        TextInputLayout passField = MpFields.outlinedText(context,
+                context.getString(R.string.signing_export_pass), null, false);
+        TextInputEditText passInput = (TextInputEditText) passField.getEditText();
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(context, 20);
+        container.setPadding(pad, dp(context, 8), pad, 0);
+        container.addView(passField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.signing_export_title)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String pass = passInput.getText() == null
+                            ? "" : passInput.getText().toString();
+                    if (pass.length() < 6) {
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.signing_export_short_pass), null);
+                        return;
+                    }
+                    String storePass = SigningKeyStore.passphraseOf(entry);
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            SigningMaterialIO.Export export = SigningMaterialIO.export(
+                                    keyFile, SigningKeyStore.aliasOf(entry),
+                                    storePass.toCharArray(), storePass.toCharArray(),
+                                    UiPrefs.keysDir(activity), entry.label, pass.toCharArray());
+                            String files = export.pkcs12().getName() + ", "
+                                    + export.certificatePem().getName() + ", "
+                                    + export.privateKeyPem().getName();
+                            AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
+                                    activity.getString(R.string.signing_export_done, files), null));
+                        } catch (Exception e) {
+                            String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                            AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
+                                    activity.getString(R.string.signing_export_failed, message), null));
+                        }
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    /**
+     * Imports a keystore from anywhere on the device: the chosen file is
+     * rewritten as a local PKCS#12, verified, and saved as a profile so it can
+     * be picked for signing immediately.
+     */
+    private static void showImport(Activity activity, Context context, SigningKeyStore store,
+                                   Runnable refresh) {
+        FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
+        properties.selection_mode = FilePickerDialog.SINGLE_MODE;
+        properties.selection_type = FilePickerDialog.FILE_SELECT;
+        properties.root = UiPrefs.keysDir(activity);
+        properties.offset = properties.root;
+        properties.preferenceKey = "signing_import";
+        properties.extensions = new String[]{"p12", "pfx", "jks", "bks", "keystore"};
+        FilePickerDialog picker = new FilePickerDialog(activity, properties);
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) return;
+            File source = new File(files[0]);
+            TextInputLayout passField = MpFields.outlinedText(context,
+                    context.getString(R.string.signing_import_pass), null, false);
+            TextInputEditText passInput = (TextInputEditText) passField.getEditText();
+            LinearLayout container = new LinearLayout(context);
+            container.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(context, 20);
+            container.setPadding(pad, dp(context, 8), pad, 0);
+            container.addView(passField, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    .setTitle(R.string.signing_import_title)
+                    .setView(container)
+                    .setPositiveButton(android.R.string.ok, (d, w) -> {
+                        String pass = passInput.getText() == null
+                                ? "" : passInput.getText().toString();
+                        String base = source.getName();
+                        int dot = base.lastIndexOf('.');
+                        if (dot > 0) base = base.substring(0, dot);
+                        String stem = base;
+                        AppExecutors.io().execute(() -> {
+                            try {
+                                SigningMaterialIO.Imported imported = SigningMaterialIO
+                                        .importKeyStore(source, pass.toCharArray(),
+                                                UiPrefs.keysDir(activity), stem);
+                                String label = source.getName();
+                                int labelDot = label.lastIndexOf('.');
+                                if (labelDot > 0) label = label.substring(0, labelDot);
+                                if (!imported.alias().isEmpty()) {
+                                    label = label + " (" + imported.alias() + ")";
+                                }
+                                store.save(label, imported.keystore().getPath(),
+                                        imported.alias(), pass);
+                                AppExecutors.runOnUiIfAlive(activity, () -> {
+                                    MpFeedback.show(activity, activity.getString(
+                                            R.string.signing_import_done,
+                                            imported.keystore().getName()), null);
+                                    refresh.run();
+                                });
+                            } catch (Exception e) {
+                                String message = e.getMessage() == null
+                                        ? e.toString() : e.getMessage();
+                                AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(
+                                        activity, activity.getString(
+                                                R.string.signing_import_failed, message), null));
+                            }
+                        });
+                    })
+                    .setNegativeButton(android.R.string.cancel, null));
+        });
+        picker.show();
     }
 
     private static MaterialButton textButton(Context context, int text) {
