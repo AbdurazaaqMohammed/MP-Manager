@@ -170,8 +170,11 @@ public final class LanTransferShutdownInstrumentedTest {
     }
 
     private void launch() {
+        // MULTIPLE_TASK: a plain NEW_TASK reuses the still-resumed stopping screen's
+        // task (standard launchMode, same affinity) without creating a new instance,
+        // so startActivitySync would wait 45s for a creation that never happens.
         activity = (LanTransferActivity) instrumentation.startActivitySync(new Intent(context, LanTransferActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
         launched.add(activity);
         instrumentation.runOnMainSync(() -> {
             activity.permissionAccess = new LanTransferActivity.PermissionAccess() {
