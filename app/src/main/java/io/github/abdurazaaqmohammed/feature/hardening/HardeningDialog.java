@@ -52,6 +52,11 @@ public final class HardeningDialog {
         root.addView(allowBackup);
         root.addView(cleartext);
 
+        CheckBox encryptStrings = rule(activity, R.string.hardening_rule_encrypt_strings);
+        encryptStrings.setChecked(false);
+        encryptStrings.setPadding(0, Math.round(8 * density), 0, 0);
+        root.addView(encryptStrings);
+
         CheckBox sign = rule(activity, R.string.hardening_sign_after);
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
@@ -66,12 +71,12 @@ public final class HardeningDialog {
                     if (testOnly.isChecked()) rules.add(ManifestHardening.Rule.TEST_ONLY);
                     if (allowBackup.isChecked()) rules.add(ManifestHardening.Rule.ALLOW_BACKUP);
                     if (cleartext.isChecked()) rules.add(ManifestHardening.Rule.CLEARTEXT);
-                    if (rules.isEmpty()) {
+                    if (rules.isEmpty() && !encryptStrings.isChecked()) {
                         Toast.makeText(activity, R.string.hardening_no_changes,
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    run(activity, apk, rules, sign.isChecked(), onApplied);
+                    run(activity, apk, rules, encryptStrings.isChecked(), sign.isChecked(), onApplied);
                 })
                 .show();
     }
@@ -84,28 +89,64 @@ public final class HardeningDialog {
     }
 
     private static void run(AppCompatActivity activity, File apk, Set<ManifestHardening.Rule> rules,
-                            boolean signAfter, Runnable onApplied) {
+                            boolean encryptStrings, boolean signAfter, Runnable onApplied) {
         File output = hardenedSibling(apk);
         ProgressManager progress = new ProgressManager(activity, true)
                 .setText(activity.getString(R.string.hardening_working))
                 .show();
         AppExecutors.io().execute(() -> {
+            File encryptedDex = null;
             try {
-                ApkHardener.Result result = ApkHardener.apply(activity, apk, rules, output);
-                String message;
-                if (result.output() == null) {
-                    message = activity.getString(R.string.hardening_no_changes);
-                } else {
-                    message = activity.getString(R.string.hardening_done,
-                            result.output().getName(), result.plan().changes().size());
+                File source = apk;
+                int encrypted = 0;
+                if (encryptStrings) {
+                    encryptedDex = new File(activity.getCacheDir(),
+                            "strings-" + System.nanoTime() + ".apk");
+                    StringEncryptor.Result strings = StringEncryptor.apply(apk, encryptedDex, null);
+                    if (strings.output() != null) {
+                        source = strings.output();
+                        encrypted = strings.encrypted();
+                    }
                 }
+
+                ApkHardener.Result manifest = rules.isEmpty()
+                        ? null : ApkHardener.apply(activity, source, rules, output);
+                boolean wrote;
+                File written;
+                int manifestChanges;
+                if (manifest != null && manifest.output() != null) {
+                    wrote = true;
+                    written = manifest.output();
+                    manifestChanges = manifest.plan() == null ? 0 : manifest.plan().changes().size();
+                } else if (encrypted > 0) {
+                    java.nio.file.Files.move(source.toPath(), output.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    wrote = true;
+                    written = output;
+                    manifestChanges = 0;
+                } else {
+                    wrote = false;
+                    written = null;
+                    manifestChanges = 0;
+                }
+                String message;
+                if (!wrote) {
+                    message = activity.getString(R.string.hardening_no_changes);
+                } else if (manifestChanges > 0) {
+                    message = activity.getString(R.string.hardening_done_mixed,
+                            written.getName(), encrypted, manifestChanges);
+                } else {
+                    message = activity.getString(R.string.hardening_done_strings,
+                            written.getName(), encrypted);
+                }
+                File result = written;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
                     Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
-                    if (result.output() != null) {
+                    if (result != null) {
                         if (onApplied != null) onApplied.run();
                         if (signAfter) {
-                            SignatureKeyDialog.show(activity, result.output(), false);
+                            SignatureKeyDialog.show(activity, result, false);
                         }
                     }
                 });
@@ -114,6 +155,11 @@ public final class HardeningDialog {
                     progress.dismiss();
                     new ErrorUtil(activity).showError(e);
                 });
+            } finally {
+                if (encryptedDex != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    encryptedDex.delete();
+                }
             }
         });
     }

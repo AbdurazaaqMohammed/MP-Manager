@@ -1,13 +1,14 @@
-# APK hardening (slice 1 — manifest tightening)
+# APK hardening (slices 1–2 — manifest tightening + string encryption)
 
-One action that writes a tightened copy of an APK next to the original.
+One action that writes a hardened copy of an APK next to the original.
 Reachable from an APK row's **More → Harden APK** menu. The source APK is
 never modified; output is `name-hardened.apk` (with `-1`, `-2` … appended if
 that name is taken).
 
-This is the first slice of the hardening pipeline (roadmap R2 #7). Later
-slices add the remaining transforms (ResGuard resource renaming, R8 rules,
-native library stripping) on the same report/signing shell.
+Slice 1 tightens the manifest. Slice 2 adds optional DEX string-literal
+encryption; both run in one pass and produce a single output. Later slices add
+the remaining transforms (ResGuard resource renaming, R8 rules, native library
+stripping) on the same report/signing shell.
 
 ## Rules
 
@@ -19,6 +20,7 @@ Each rule is a checkbox; unchecked rules are left exactly as they are.
 | Drop `android:testOnly` | Same: removed only when `true`. |
 | Force `android:allowBackup` | Sets the attribute to `false`, adding it when absent. |
 | Force `android:usesCleartextTraffic` | Sets the attribute to `false`, adding it when absent. |
+| Encrypt string literals | Replaces every `const-string` in the APK's DEX files with a decoder call, one per-string key. Off by default. |
 
 `debuggable` and `testOnly` are removed rather than set to `false` so the
 manifest stays as close to the source as possible when the flag is already
@@ -43,11 +45,36 @@ default varies with target SDK; pinning them makes the result predictable.
 5. Rebuild the zip with `ApkZipAlignUtil.rebuildApk`, replacing only
    `AndroidManifest.xml`; every other entry is copied byte for byte and
    alignment padding is regenerated.
-6. Optionally hand the result to the existing `SignatureKeyDialog`, which
+6. String encryption (optional): rewrite every `classes*.dex` with
+   `StringEncryptor`, then feed the encrypted APK into the manifest step. With
+   no manifest rules selected, the encrypted APK becomes the output directly.
+7. Optionally hand the result to the existing `SignatureKeyDialog`, which
    zipaligns (again, idempotent) and signs with the selected profile.
 
-`ApkHardener.apply` runs on the IO executor behind a `ProgressManager`;
-failures surface through `ErrorUtil`.
+`ApkHardener.apply` and `StringEncryptor.apply` run on the IO executor behind
+a `ProgressManager`; failures surface through `ErrorUtil`.
+
+## String encryption
+
+Each `const-string`/`const-string/jumbo` becomes:
+
+```
+const-string/jumbo vX, "3a1b2c..."        # two hex key digits + XOR payload
+invoke-static {vX}, Lmpmanager/inject/AutoCrypt;->d(Ljava/lang/String;)Ljava/lang/String;
+move-result-object vX
+```
+
+- The decoder class is injected into the first rewritten DEX. It rebuilds the
+  literal from UTF-8 bytes with `Character.digit` + XOR and needs one register,
+  so no method receives a register bump and the destination register is reused.
+- Payloads use a deterministic per-string key in `1..255`; the same literal in
+  different methods encodes differently.
+- Methods that would exceed the DEX 64K code-unit limit keep their literals.
+- An APK that already contains `Lmpmanager/inject/AutoCrypt;` is refused, so a
+  second pass cannot double-encode payloads.
+- Trade-off: string literals are no longer interned, so code that compares
+  literals with `==` instead of `equals` can change behaviour. The rest of the
+  APK (manifest, resources, native libs) is copied byte for byte.
 
 ## Verification
 
@@ -56,6 +83,17 @@ keeping false flags, forcing the two booleans, adding missing attributes,
 idempotency of a second pass, preservation of unrelated attributes and child
 elements, per-change reporting, empty rule set, and rejection of
 non-manifest roots, malformed XML and empty input.
+
+Host tests (`StringEncryptorTest`, 7 cases) cover: every fixture literal
+replaced and the helper injected, plaintext absent from the rewritten DEX,
+Unicode encode/decode roundtrip, per-key payload differences, `minLength`
+skipping, refusal of a second pass, helper register count, and an APK-level
+roundtrip that keeps unrelated zip entries intact.
+
+On-device check (arm64, API level current): patched fixture DEX executed with
+`app_process` printed `main-encrypted-6767` and `hello-bench-6767` from
+encrypted literals; a helper-only fixture printed `A`, `AB`, `ABC`, `ABCD`
+for one-byte increments, proving the pair-index arithmetic.
 
 Emulator pass (API 35) on a 49.7 MB APK with `debuggable="true"` and
 `usesCleartextTraffic="true"`:
@@ -75,6 +113,8 @@ Emulator pass (API 35) on a 49.7 MB APK with `debuggable="true"` and
 
 - `feature/hardening/ManifestHardening.java` — pure policy (no Android APIs).
 - `feature/hardening/ApkHardener.java` — decode/encode/repack orchestration.
+- `feature/hardening/StringEncryptor.java` — DEX string rewrite + helper injection.
 - `feature/hardening/HardeningDialog.java` — rule checkboxes, progress, signing handoff.
 - `feature/apk/ApkMoreMenuOrder.java` — `harden` action id, label, icon, order.
 - `feature/apk/ApkInfoDialogs.java` — dispatch for the menu entry.
+- `feature/hardening/StringEncryptorTest.java` — 7 JVM tests.
