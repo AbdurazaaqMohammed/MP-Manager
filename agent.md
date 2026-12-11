@@ -105,6 +105,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | #195 | Jasm method editing (P0.2) | OPEN — restricted text format, ASM reassembly, atomic save + `.bak`, new editor activity, 10/10 tests |
 | #196 | HTTP write methods (P0.3) | OPEN, stacked on #189 — PUT/DELETE/MKCOL on existing routes, 36/36 tests, emulator curl proof |
 | #198 | DEX string encryption (P1.1) | OPEN — `const-string*` rewritten to per-site XOR payload + injected decoder, hardening checkbox, 7/7 tests, on-device decode proof |
+| #199 | Signing material export/import (P1.2) | OPEN — PKCS#12 + PEM export, keystore/PEM import verified before save, 9 JVM + 1 device test |
 
 ### 1.3 Partial features — exact gap
 
@@ -114,7 +115,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | Jasm | Class summary (#187); bytecode listing (#193 open); method-body editing (#195 open) | Method/field creation; header edits; switch/`invokedynamic` text forms; archive write-back |
 | Formatting | JSON/XML/Smali + brace languages | Python/Lua semantic indentation; minification only where safe |
 | Smooth editing | Paged editor, large-file mode | Seamless continuous scroll over pages; cross-page search |
-| Signing manager | Encrypted profiles, alias picker | Certificate/key export + import (PEM/PKCS12), backup/restore |
+| Signing manager | Encrypted profiles, alias picker; PKCS#12/PEM export + import (#199 open) | Cloud backup stays scrapped |
 | Hardening | Manifest tightening (#188); string encryption (#198 open) | Control-flow/anti-tamper transforms, resource rename |
 | HTTP file manager | Browse/download (#189 open); write/delete/mkdir routes (#196 open) | Browser write UI, session cookie, rename, progress, ZIP download |
 | Nine-patch | Stretch regions, padding/colors preserved | Editable padding/color values (read-only today) |
@@ -131,7 +132,7 @@ Critical workflow gaps (feed §3 P0/P1):
 2. **Jasm editing** — MT edits class files; MP only reads metadata and bytecode.
 3. **HTTP write operations** — read-only view is shipped as a PR; upload/delete/mkdir/rename complete the browser workflow.
 4. **Hardening transforms** — string literals are encrypted as of PR #198; control-flow and anti-tamper transforms still missing vs MT's protection add-on.
-5. **Signing key export/import** — profiles exist in the vault; no portable certificate/key backup.
+5. **Signing key export/import** — profiles exist in the vault and now export/import as PKCS#12 + PEM (#199 open).
 6. **Python/Lua formatting** — the two common scripting languages in Android modding lack a formatter.
 7. **Smooth continuous editing** — paged mode is functional but page-stepped.
 8. **Quick LAN transfer** — no phone↔PC/phone peer flow without a configured server.
@@ -171,8 +172,8 @@ Where MT is structurally ahead:
   add-on. MP now encrypts string literals (#198 open) but has no control-flow
   transform.
 - **Browser file manager**: MT serves a writable HTTP view. MP's PR #189 is read-only.
-- **Portable signing keys**: MT exports/imports signing material; MP stores profiles
-  only in the device vault.
+- **Portable signing keys**: MT exports/imports signing material; MP now does too
+  (#199 open) but has no cloud sync.
 
 Where MT is behind MP: plugin SDK/MCP, FTP/SFTP servers, database engines, Jiagu/
 IL2CPP/Frida tooling, boot/partition tools, PDF/OCR. No work needed there.
@@ -198,7 +199,7 @@ priority band. P0 must be finished before P1 starts.
 | Order | Feature | Why P1 | Effort |
 | --- | --- | --- | --- |
 | **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | **Shipped (#198)**: literals rewritten to XOR payloads + injected decoder; anti-tamper/CFO remain separate PRs | L |
-| **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | Makes profiles portable; BouncyCastle already present | S–M |
+| **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | **Shipped (#199)**: PKCS#12 + PEM export, keystore/PEM import verified before saving | S–M |
 | **P1.3** | Python/Lua formatters via ANTLR grammars | Closes the formatting gap without a fake whitespace trimmer; grammars-v4 MIT, ANTLR4 runtime BSD-3, small | M |
 | **P1.4** | Smooth continuous scroll + cross-page search for paged editor | Daily editor ergonomics; reuses `PagedTextFile`, no new dep | M |
 | **P1.5** | Quick LAN transfer (LocalSend protocol subset) | High daily value; NSD + existing sockets; Apache-2.0 reference | M–L |
@@ -361,13 +362,26 @@ green tests.
    by default; reuse BlackObfuscator/DexCfgObfuscator algorithms on the dexlib2
    IR, never GPL-2 code).
 
-### Phase P1.2 — Signing export/import (branch `feat/signing-export`)
+### Phase P1.2 — Signing export/import (shipped, PR #199)
 
-1. Export: PKCS#12 (user passphrase), PEM cert+encrypted key, BKS; import with alias
-   selection; store back into `CredentialVault` as `KIND_SIGNING`.
-2. UI: actions inside `SignatureKeyDialog`; never leave plaintext keys in cache.
-3. Tests: JVM roundtrip with BouncyCastle, wrong-passphrase failure, alias collision,
-   emulator sign→verify with exported key.
+1. `SigningMaterialIO` (pure Java + BouncyCastle) reads JKS/BKS/PKCS#12 and
+   writes `<base>.p12` (protected by a fresh passphrase), `<base>-cert.pem`
+   (chain, leaf first) and `<base>-key.pem` (PKCS#8). Blank alias picks the
+   single private-key entry; duplicate names get `-1` suffixes.
+2. Import rewrites any keystore as a local PKCS#12, re-opens and unlocks it to
+   verify, then saves a profile with the same passphrase. `importPem` builds
+   the container from cert PEM + PKCS#8/PKCS#1 key; encrypted PKCS#8 is
+   rejected with a message pointing at the PKCS#12 route.
+3. UI: `SigningProfilesDialog` gains per-row **Export** and header **Import
+   key**, with passphrase prompts and IO-executor calls.
+4. Files: `util/security/SigningMaterialIO.java`,
+   `ui/common/SigningProfilesDialog.java`, `res/values/strings.xml`,
+   `docs/SIGNING_MATERIAL.md`, `test/.../SigningMaterialIOTest.java`,
+   `androidTest/.../SigningMaterialDeviceTest.java`.
+5. Tests: 9 JVM cases (JKS/BKS export, PEM roundtrip with signature
+   verification, alias preservation, wrong password, duplicate names,
+   passphrase floor, sanitize) + 1 device case on RMX3939/Android 16.
+6. No new dependency: `bcprov-jdk18on` was already present.
 
 ### Phase P1.3 — Python/Lua formatters (branch `feat/formatter-python-lua`)
 
@@ -489,8 +503,8 @@ else must stay green.
 
 Merged feature ledger: #162–#188 (see §1.2). Open: #189 HTTP server, #191
 log-injection exits, #192 docs audit, #193 Jasm listing, #194 field logging,
-#195 Jasm editing, #196 HTTP writes, #198 string encryption. Bench: P1.2
-signing export/import.
+#195 Jasm editing, #196 HTTP writes, #198 string encryption, #199 signing
+export/import. Bench: P1.3 Python/Lua formatters.
 
 Refresh rule: every merged feature PR is followed by a small docs PR that updates
 §1.2, §1.3/§1.4, §3 order (only if the next item changed), and the same rows in
@@ -501,8 +515,8 @@ which is exactly what happened to earlier status tables.
 
 ## 9. Immediate next action
 
-P0.1 (#194), P0.2 (#195), P0.3 (#196) and P1.1 (#198) are open on their
-branches; #194/#196 are stacked on #191/#189. Next: Phase P1.2 - signing
-certificate/key export + import (PEM, PKCS#12, BKS) on a branch cut from
-`origin/main`. After #189/#191 merge, rebase #194/#195/#196 and confirm each
-diff contains only its own commit.
+P0.1 (#194), P0.2 (#195), P0.3 (#196), P1.1 (#198) and P1.2 (#199) are open
+on their branches; #194/#196 are stacked on #191/#189. Next: Phase P1.3 -
+Python/Lua formatters (ANTLR lexers) on a branch cut from `origin/main`.
+After #189/#191 merge, rebase #194/#195/#196 and confirm each diff contains
+only its own commit.

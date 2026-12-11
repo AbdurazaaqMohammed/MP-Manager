@@ -119,7 +119,7 @@ and entry points.
 | APK resource shrinking | ✓ | **Done** | `DeepOptimizer` + `ResourceSweeper` with reachability analysis, keep sets, stable IDs. |
 | Nine-patch (.9.png) editor | ✓ | **Done** | `NinePatchChunk` + `NinePatchPng` parse/rewrite the compiled `npTc` chunk; `NinePatchEditorDialog` edits stretch divs with live overlay; entry from the image viewer. |
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
-| Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`); certificate export and cloud backup still missing. |
+| Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`), alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`), and PKCS#12/PEM export + import (#199 open, `docs/SIGNING_MATERIAL.md`); cloud backup stays scrapped. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
 | App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus manifest tightening and DEX string encryption (PRs #188, #198): debug/test flags dropped, allowBackup/cleartext forced false, `const-string` literals rewritten to a per-site XOR payload + injected decoder, `-hardened.apk` output, optional signing. Resource-name/control-flow transforms still missing. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -191,7 +191,7 @@ shipped since it was written. Current order:
 - **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
 - **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
 - **P1.1** Hardening slice 2 — string encryption shipped on `feat/hardening-strings` (PR #198); anti-tamper/CFO deferred to separate PRs.
-- **P1.2** Signing certificate/key export + import.
+- **P1.2** Signing certificate/key export + import — shipped on `feat/signing-export` (PR #199).
 - **P1.3** Python/Lua formatters via ANTLR grammars.
 - **P1.4** Smooth continuous scroll + cross-page search.
 - **P1.5** Quick LAN transfer (LocalSend-compatible subset).
