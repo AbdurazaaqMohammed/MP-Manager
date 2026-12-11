@@ -1368,6 +1368,32 @@ public class FileOpener {
         });
     }
 
+    private void showEpubReader(File file, String fileName) {
+        withReadableCopy(file, readable -> {
+            if (readable == null || readable.length() < 4) {
+                Extensions.showMessage(context, R.string.cannot_open_item);
+                return;
+            }
+            try (FileInputStream fis = new FileInputStream(readable)) {
+                byte[] header = new byte[2];
+                if (fis.read(header) != 2 || header[0] != 'P' || header[1] != 'K') {
+                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    return;
+                }
+            } catch (Exception e) {
+                Extensions.showMessage(context, R.string.cannot_open_item);
+                return;
+            }
+            Intent intent = new Intent(context,
+                    io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_PATH,
+                            readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_NAME,
+                            fileName);
+            context.startActivity(intent);
+        });
+    }
+
     private void showHtmlViewer(File readable, String fileName) {
         context.startActivity(new Intent(context, HtmlViewerActivity.class)
                 .putExtra(HtmlViewerActivity.EXTRA_PATH, readable.getAbsolutePath())
@@ -1948,8 +1974,7 @@ public class FileOpener {
         return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext)
                 || ".xls".equals(ext) || ".xlsx".equals(ext) || ".ods".equals(ext)
                 || ".ppt".equals(ext) || ".pptx".equals(ext) || ".odp".equals(ext)
-                || ".pages".equals(ext) || ".numbers".equals(ext) || ".key".equals(ext)
-                || ".epub".equals(ext);
+                || ".pages".equals(ext) || ".numbers".equals(ext) || ".key".equals(ext);
     }
 
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
@@ -2027,7 +2052,9 @@ public class FileOpener {
                 notifyFileOpened(readable);
             });
         } else {
-            if (isOfficeDocumentExt(ext)) {
+            if (ext.equals(".epub")) {
+                withReadableCopy(file, readable -> showEpubReader(readable, fileName));
+            } else if (isOfficeDocumentExt(ext)) {
                 // OOXML and ODF files are zip containers, but a document is
                 // expected to open in a reader or the user's office app, not
                 // the archive browser listing word/document.xml.
