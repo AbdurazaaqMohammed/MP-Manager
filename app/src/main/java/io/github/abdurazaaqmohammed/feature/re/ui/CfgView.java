@@ -33,10 +33,17 @@ public final class CfgView extends View {
         void onNodeSelected(CfgGraph.Node node);
     }
 
-    private static final float NODE_W = 148f;
-    private static final float NODE_H = 46f;
-    private static final float GAP_X = 58f;
-    private static final float GAP_Y = 16f;
+    private static final float NODE_W_DP = 148f;
+    private static final float NODE_H_DP = 46f;
+    private static final float GAP_X_DP = 58f;
+    private static final float GAP_Y_DP = 16f;
+
+    private final float density;
+    private final float scaledDensity;
+    private final float nodeW;
+    private final float nodeH;
+    private final float gapX;
+    private final float gapY;
 
     private final Paint nodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint nodeText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -66,6 +73,12 @@ public final class CfgView extends View {
 
     public CfgView(Context context) {
         super(context);
+        density = getResources().getDisplayMetrics().density;
+        scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+        nodeW = NODE_W_DP * density;
+        nodeH = NODE_H_DP * density;
+        gapX = GAP_X_DP * density;
+        gapY = GAP_Y_DP * density;
         setFocusable(true);
         setContentDescription("Control flow graph. Drag to pan, pinch to zoom, tap a block for details.");
         int bg = MaterialColors.getColor(this, android.R.attr.colorBackground, 0xFF121212);
@@ -81,10 +94,10 @@ public final class CfgView extends View {
         nodePaint.setColor(surface);
         nodePaint.setStyle(Paint.Style.FILL);
         nodeText.setColor(onSurface);
-        nodeText.setTextSize(11f);
+        nodeText.setTextSize(11f * scaledDensity);
         nodeText.setTypeface(android.graphics.Typeface.MONOSPACE);
         subText.setColor(secondary);
-        subText.setTextSize(8.5f);
+        subText.setTextSize(8.5f * scaledDensity);
         subText.setTypeface(android.graphics.Typeface.MONOSPACE);
         edgePaint.setColor(outline);
         edgePaint.setStyle(Paint.Style.STROKE);
@@ -94,7 +107,7 @@ public final class CfgView extends View {
         backEdgePaint.setStrokeWidth(1.6f);
         backEdgePaint.setPathEffect(new DashPathEffect(new float[]{6f, 4f}, 0f));
         labelPaint.setColor(secondary);
-        labelPaint.setTextSize(8f);
+        labelPaint.setTextSize(8f * scaledDensity);
 
         scaleDetector = new ScaleGestureDetector(context,
                 new ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -165,15 +178,15 @@ public final class CfgView extends View {
         }
         int maxRows = 1;
         for (Integer count : countPerLayer.values()) maxRows = Math.max(maxRows, count);
-        contentW = (maxLayer + 1) * (NODE_W + GAP_X);
-        contentH = maxRows * (NODE_H + GAP_Y);
+        contentW = (maxLayer + 1) * (nodeW + gapX) - gapX;
+        contentH = maxRows * (nodeH + gapY) - gapY;
         int[] used = new int[maxLayer + 1];
         for (CfgGraph.Node node : nodes) {
             int layer = Math.max(0, Math.min(maxLayer, node.layer));
             int row = used[layer]++;
-            float x = layer * (NODE_W + GAP_X);
-            float y = row * (NODE_H + GAP_Y);
-            boxes.put(node, new RectF(x, y, x + NODE_W, y + NODE_H));
+            float x = layer * (nodeW + gapX);
+            float y = row * (nodeH + gapY);
+            boxes.put(node, new RectF(x, y, x + nodeW, y + nodeH));
         }
     }
 
@@ -181,8 +194,12 @@ public final class CfgView extends View {
         if (getWidth() == 0 || getHeight() == 0 || contentW <= 0 || contentH <= 0) return;
         float sx = (getWidth() - 24f) / contentW;
         float sy = (getHeight() - 24f) / contentH;
-        scale = Math.max(0.25f, Math.min(1.4f, Math.min(sx, sy)));
-        offsetX = (getWidth() - contentW * scale) / 2f;
+        // Keep block text legible on high-density screens: fitting the whole
+        // graph is allowed to overflow horizontally, panning covers the rest.
+        scale = Math.max(0.5f * density, Math.min(1.4f, Math.min(sx, sy)));
+        offsetX = contentW * scale <= getWidth() - 24f
+                ? (getWidth() - contentW * scale) / 2f
+                : 12f * density;
         offsetY = Math.max(12f, (getHeight() - contentH * scale) / 2f);
         invalidate();
     }
@@ -232,19 +249,19 @@ public final class CfgView extends View {
             nodePaint.setStyle(Paint.Style.FILL);
 
             String label = node.label();
-            canvas.drawText(label, box.left + 7f, box.top + 15f, nodeText);
+            canvas.drawText(label, box.left + 7f * density, box.top + 17f * density, nodeText);
             String first = node.instructions.isEmpty() ? ""
                     : node.instructions.get(0).text.replace('\t', ' ');
             if (first.length() > 26) first = first.substring(0, 25) + "\u2026";
-            canvas.drawText(first, box.left + 7f, box.top + 29f, subText);
+            canvas.drawText(first, box.left + 7f * density, box.top + 31f * density, subText);
             String meta = node.instructions.size() + " insn"
                     + (node.reachable ? "" : " \u00b7 unreachable");
-            canvas.drawText(meta, box.left + 7f, box.top + 41f, subText);
+            canvas.drawText(meta, box.left + 7f * density, box.top + 43f * density, subText);
         }
         canvas.restore();
 
         String summary = graph.summary() + (graph.truncated ? " \u00b7 capped" : "");
-        labelPaint.setTextSize(9f);
+        labelPaint.setTextSize(9f * scaledDensity);
         canvas.drawText(summary, 12f, getHeight() - 10f, labelPaint);
     }
 
@@ -277,7 +294,7 @@ public final class CfgView extends View {
     }
 
     private void drawArrow(Canvas canvas, float x, float y, int direction, Paint paint) {
-        float size = 5f;
+        float size = 5f * density;
         path.reset();
         path.moveTo(x, y);
         path.lineTo(x - size, y - direction * size * 1.5f);
