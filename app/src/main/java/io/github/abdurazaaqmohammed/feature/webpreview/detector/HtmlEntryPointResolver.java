@@ -111,11 +111,19 @@ public final class HtmlEntryPointResolver {
         }
     }
 
+    /**
+     * Extracts local references the page loads or embeds, such as stylesheets,
+     * scripts, images, media and fonts. Anchor navigation targets ({@code <a>}
+     * and {@code <area>} href values) are deliberately excluded: they are
+     * routes to other pages, not files the current page needs in order to
+     * render, and counting them reports saved web pages as broken projects.
+     */
     public static List<String> extractLocalHtmlReferences(String htmlContent) {
         if (htmlContent == null || htmlContent.isEmpty()) return Collections.emptyList();
         Set<String> refs = new LinkedHashSet<>();
         Matcher m = HTML_ATTR_PATTERN.matcher(htmlContent);
         while (m.find()) {
+            if (isAnchorNavigation(htmlContent, m)) continue;
             String val = m.group(1);
             if (val == null) val = m.group(2);
             if (val == null) val = m.group(3);
@@ -123,6 +131,26 @@ public final class HtmlEntryPointResolver {
             if (cleaned != null) refs.add(cleaned);
         }
         return new ArrayList<>(refs);
+    }
+
+    private static boolean isAnchorNavigation(String html, Matcher attribute) {
+        String matched = attribute.group(0).toLowerCase(Locale.ROOT);
+        if (!matched.startsWith("href")) return false;
+        int tagStart = html.lastIndexOf('<', attribute.start());
+        if (tagStart < 0) return false;
+        int i = tagStart + 1;
+        int length = html.length();
+        while (i < length && Character.isWhitespace(html.charAt(i))) i++;
+        if (i < length && (html.charAt(i) == '/' || html.charAt(i) == '!')) i++;
+        int nameStart = i;
+        while (i < length) {
+            char c = html.charAt(i);
+            if (Character.isLetterOrDigit(c) || c == '-' || c == ':') i++;
+            else break;
+        }
+        if (nameStart == i) return false;
+        String tag = html.substring(nameStart, i).toLowerCase(Locale.ROOT);
+        return "a".equals(tag) || "area".equals(tag);
     }
 
     public static List<String> extractLocalCssReferences(String cssContent) {
@@ -212,10 +240,15 @@ public final class HtmlEntryPointResolver {
         for (String ref : extractLocalHtmlReferences(entryHtmlContent)) {
             String resolved = resolveRelativeReference(entryRelPath, ref);
             if (resolved == null) {
+                if (isNavigationRouteOrSnapshotAsset(ref)) continue;
                 missing.add(ref);
                 continue;
             }
             if (resolved.isEmpty() || !checked.add(resolved)) continue;
+            // Routes and saved-page asset folders are not project files. Reporting
+            // them turns complete archives of saved web pages into "incomplete
+            // projects" even though nothing the page loads is damaged.
+            if (isNavigationRouteOrSnapshotAsset(resolved)) continue;
             boolean exists = (availableRelativeFiles != null && availableRelativeFiles.contains(resolved))
                     || lowerSet.contains(resolved.toLowerCase(Locale.ROOT));
             if (!exists && optionalDiskRoot != null) {
@@ -227,6 +260,21 @@ public final class HtmlEntryPointResolver {
             }
         }
         return missing;
+    }
+
+    /**
+     * True for links that address routes rather than files (no file extension,
+     * e.g. {@code groups/1798157957799769/user/100009108654928}) and for
+     * references inside browser "save page" asset folders ({@code *_files/}),
+     * which only exist when the page was saved with its assets.
+     */
+    private static boolean isNavigationRouteOrSnapshotAsset(String path) {
+        if (path == null || path.isEmpty()) return true;
+        if (extensionOf(path).isEmpty()) return true;
+        for (String segment : path.split("/")) {
+            if (segment.toLowerCase(Locale.ROOT).endsWith("_files")) return true;
+        }
+        return false;
     }
 
     public static DetectionStatus computeStatus(List<HtmlEntryPoint> entries, List<String> missingDeps) {
