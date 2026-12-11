@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
+import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
@@ -173,6 +174,7 @@ public final class LogInjector {
     private static final Pattern REGISTER = Pattern.compile("(?<![\\w/$:;>])([vp])(\\d+)\\b");
     private static final Pattern CONSTRUCTOR_CALL = Pattern.compile(
             "^invoke-direct(?:/range)?\\s+\\{([^}]*)\\},\\s*(L[^;]+;)-><init>\\(");
+    private static final Map<String, Integer> INSTRUCTION_WIDTHS = instructionWidths();
 
     private LogInjector() {
     }
@@ -228,7 +230,7 @@ public final class LogInjector {
         public int returnSites;
         /** Number of field accesses that received a read/write log. */
         public int fieldSites;
-        /** Candidate methods left unchanged by the register/constructor safety checks. */
+        /** Candidate methods left unchanged by register, constructor or branch safety checks. */
         public int methodsSkipped;
     }
 
@@ -513,6 +515,9 @@ public final class LogInjector {
         List<Integer> returns = new ArrayList<>();
         List<FieldAccess> fields = new ArrayList<>();
         List<String> registerCode = new ArrayList<>();
+        Map<String, Integer> labelLines = new LinkedHashMap<>();
+        List<ConditionalBranch> branches = new ArrayList<>();
+        int[] widths = new int[block.size()];
         for (int i = 1; i < block.size() - 1; i++) {
             String trimmed = block.get(i).trim();
             String code = codePart(trimmed);
@@ -531,18 +536,29 @@ public final class LogInjector {
             } else if (trimmed.startsWith(".registers ")) {
                 return skipped(method, ".registers directive is unsupported");
             }
-            if (code.startsWith(".array-data") || code.startsWith(".packed-switch")
-                    || code.startsWith(".sparse-switch")) payload = true;
+            boolean payloadStart = code.startsWith(".array-data") || code.startsWith(".packed-switch")
+                    || code.startsWith(".sparse-switch");
+            if (payloadStart) {
+                payload = true;
+                widths[i] = 5; // At most four header units plus one alignment nop.
+            }
             if (payload) {
                 if (code.startsWith(".end array-data") || code.startsWith(".end packed-switch")
                         || code.startsWith(".end sparse-switch")) payload = false;
+                else if (!payloadStart && !code.isEmpty()) widths[i] = 4; // At most an 8-byte element.
                 continue;
             }
             registerCode.add(code);
             if (code.startsWith(":")) {
                 if (entryAt < 0) entryAt = i;
                 labels.add(code);
+                labelLines.put(code, i);
             } else if (isInstructionLine(code)) {
+                widths[i] = maximumInstructionWidth(code);
+                if (code.startsWith("if-")) {
+                    int target = code.lastIndexOf(':');
+                    branches.add(new ConditionalBranch(i, target < 0 ? "" : code.substring(target).trim()));
+                }
                 if (entryAt < 0) entryAt = i;
                 boolean handlerEntry = !Collections.disjoint(labels, handlerLabels);
                 if (isReturn(code) && !handlerEntry) returns.add(i);
@@ -595,7 +611,6 @@ public final class LogInjector {
         String unsafe = unsafeRegisters(registerCode, header, method.descriptor, locals,
                 entryExtra, exitExtra, fieldExtra);
         if (unsafe != null) return skipped(method, unsafe);
-        block.set(localsLine, "    .locals " + (locals + entryExtra + exitExtra + fieldExtra));
         List<Insertion> inserts = new ArrayList<>();
         for (FieldAccess access : fields) {
             inserts.add(new Insertion(access.at, 2,
@@ -609,6 +624,9 @@ public final class LogInjector {
         }
         if (entry) inserts.add(new Insertion(entryAt, 3,
                 injectionLines(locals, tag, method.name, method.descriptor)));
+        unsafe = unsafeBranches(widths, labelLines, branches, inserts);
+        if (unsafe != null) return skipped(method, unsafe);
+        block.set(localsLine, "    .locals " + (locals + entryExtra + exitExtra + fieldExtra));
         // Apply bottom-up; at a shared index entry precedes field, then exit.
         inserts.sort(Comparator.comparingInt((Insertion i) -> i.at).reversed()
                 .thenComparingInt(i -> i.order));
@@ -618,6 +636,47 @@ public final class LogInjector {
 
     private static Patch skipped(MethodHeader method, String reason) {
         return new Patch(0, 0, 0, List.of(method.descriptor + ": " + reason));
+    }
+
+    private static Map<String, Integer> instructionWidths() {
+        Map<String, Integer> widths = new LinkedHashMap<>();
+        for (Opcode opcode : Opcode.values()) {
+            if (opcode.format.size > 0) widths.put(opcode.name, opcode.format.size / 2);
+        }
+        return widths;
+    }
+
+    private static int maximumInstructionWidth(String code) {
+        String op = code.split("\\s+", 2)[0];
+        // Assembly/merge can widen gotos and string indexes. Budget their largest forms
+        // so a later widening cannot invalidate a conditional that passed this check.
+        if (op.startsWith("goto") || op.equals("const-string")) return 3;
+        return INSTRUCTION_WIDTHS.getOrDefault(op, 65536);
+    }
+
+    /** Prove each conditional fits before changing any text; Smali only widens gotos. */
+    private static String unsafeBranches(int[] widths, Map<String, Integer> labels,
+                                         List<ConditionalBranch> branches, List<Insertion> inserts) {
+        if (branches.isEmpty()) return null;
+        long[] addresses = new long[widths.length];
+        for (Insertion insert : inserts) {
+            for (String line : insert.lines) addresses[insert.at] += maximumInstructionWidth(codePart(line));
+        }
+        long address = 0;
+        for (int i = 0; i < widths.length; i++) {
+            address += addresses[i]; // Insertions precede the original line, including labels.
+            addresses[i] = address;
+            address += widths[i];
+        }
+        for (ConditionalBranch branch : branches) {
+            Integer target = labels.get(branch.target);
+            if (target == null) return "conditional branch target is unsupported";
+            long offset = addresses[target] - addresses[branch.at];
+            if (offset < Short.MIN_VALUE || offset > Short.MAX_VALUE) {
+                return "conditional branch may exceed signed 16-bit offset (branch rewriting unsupported)";
+            }
+        }
+        return null;
     }
 
     /** No opcode rewriting: reject shapes whose original operands could change meaning/width. */
@@ -834,6 +893,9 @@ public final class LogInjector {
     }
 
     private record Insertion(int at, int order, List<String> lines) {
+    }
+
+    private record ConditionalBranch(int at, String target) {
     }
 
     private record FieldAccess(boolean read, int at, String register,

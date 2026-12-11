@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
@@ -263,8 +264,97 @@ public class LogInjectorRegisterTest {
                 !new File(temporary.getRoot(), "unsupported_logged.apk").exists());
     }
 
+    @Test
+    public void conditionalGrowthSkipsWholeMethodsAndSerializesSupportedNeighbors() throws Exception {
+        Fixture fixture = patchSource("BranchBoundaries", branchFixture(), new LogInjector.Options());
+        assertEquals(2, fixture.patch.methods());
+        assertEquals(3, fixture.patch.returns());
+        assertEquals(2, fixture.patch.skipped().size());
+        assertSkipped(fixture, "forward", "signed 16-bit offset");
+        assertSkipped(fixture, "backward", "signed 16-bit offset");
+        assertEquals(32767, branchOffset(method(fixture.after, "forward")));
+        assertEquals(-32768, branchOffset(method(fixture.after, "backward")));
+        assertEquals(32767, branchOffset(method(fixture.after, "fits")));
+        assertEquals(3, helperCalls(method(fixture.after, "fits")));
+        assertEquals(2, helperCalls(method(fixture.after, "neighbor")));
+    }
+
+    @Test
+    public void entryOnlyDoesNotRejectAnUnchangedMaximumConditionalSpan() throws Exception {
+        LogInjector.Options options = new LogInjector.Options();
+        options.logExit = false;
+        Fixture fixture = patchSource("BranchEntry", branchFixture(), options);
+        assertEquals(4, fixture.patch.methods());
+        assertEquals(0, fixture.patch.skipped().size());
+        assertEquals(32767, branchOffset(method(fixture.after, "forward")));
+        assertEquals(-32768, branchOffset(method(fixture.after, "backward")));
+    }
+
+    @Test
+    public void apkPipelineCountsBranchSkipsAndKeepsTheirOriginalInstructions() throws Exception {
+        byte[] original = assemble(branchFixture());
+        File apk = temporary.newFile("branches.apk");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(apk.toPath()))) {
+            zip.putNextEntry(new ZipEntry("classes.dex"));
+            zip.write(original);
+            zip.closeEntry();
+        }
+        LogInjector.Result result = LogInjector.inject(apk, new File(temporary.getRoot(), "work"),
+                new LogInjector.Options(), null);
+        assertEquals(2, result.methodsPatched);
+        assertEquals(3, result.returnSites);
+        assertEquals(2, result.methodsSkipped);
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(result.apk);
+             InputStream input = zip.getInputStream(zip.getEntry("classes.dex"))) {
+            DexBackedDexFile dex = new DexBackedDexFile(Opcodes.forApi(API), input.readAllBytes());
+            ClassDef after = null;
+            for (ClassDef candidate : dex.getClasses()) {
+                if (candidate.getType().equals("Lcom/example/BranchBoundaries;")) after = candidate;
+            }
+            assertNotNull(after);
+            for (String name : List.of("forward", "backward")) {
+                Method before = method(classDef(original), name);
+                Method kept = method(after, name);
+                assertEquals(before.getImplementation().getRegisterCount(), kept.getImplementation().getRegisterCount());
+                assertEquals(instructions(before).size(), instructions(kept).size());
+                assertEquals(branchOffset(before), branchOffset(kept));
+                assertEquals(0, helperCalls(kept));
+            }
+            assertEquals(32767, branchOffset(method(after, "fits")));
+            assertEquals(2, helperCalls(method(after, "neighbor")));
+        }
+    }
+
+    private static String branchFixture() {
+        return ".class public Lcom/example/BranchBoundaries;\n.super Ljava/lang/Object;\n"
+                + ".method public static forward(I)V\n    .locals 1\n"
+                + "    if-eqz p0, :far\n    return-void\n" + "    nop\n".repeat(32764)
+                + "    :far\n    return-void\n.end method\n"
+                + ".method public static backward(I)V\n    .locals 1\n"
+                + "    :near\n    if-eqz p0, :done\n    return-void\n    :done\n"
+                + "    nop\n".repeat(32765)
+                + "    if-nez p0, :near\n    return-void\n.end method\n"
+                + ".method public static fits(I)V\n    .locals 1\n"
+                + "    if-eqz p0, :far\n    return-void\n" + "    nop\n".repeat(32755)
+                + "    :far\n    return-void\n.end method\n"
+                + ".method public static neighbor()V\n    .locals 0\n    return-void\n.end method\n";
+    }
+
+    private static int branchOffset(Method method) {
+        int offset = 0;
+        for (Instruction instruction : method.getImplementation().getInstructions()) {
+            if (instruction.getOpcode().name.startsWith("if-")) {
+                offset = ((OffsetInstruction) instruction).getCodeOffset();
+            }
+        }
+        return offset;
+    }
+
     private Fixture patch(String name, LogInjector.Options options) throws Exception {
-        String source = resource(name);
+        return patchSource(name, resource(name), options);
+    }
+
+    private Fixture patchSource(String name, String source, LogInjector.Options options) throws Exception {
         ClassDef before = classDef(assemble(source));
         File file = temporary.newFile(name + ".smali");
         Files.write(file.toPath(), source.getBytes(StandardCharsets.UTF_8));
