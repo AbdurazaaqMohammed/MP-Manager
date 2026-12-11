@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
@@ -205,7 +206,7 @@ public class FileOpener {
             }
         }
         if (FileUtils.isElf(fileName) || FileUtils.isElfFile(file)) {
-            openElfFileDefault(file, fileName, file);
+            withReadableCopy(file, readable -> openElfFileDefault(readable, fileName, file));
             return;
         }
         if (isClassFileName(fileName)) {
@@ -236,7 +237,8 @@ public class FileOpener {
             }
         }
         if (FileUtils.isElf(fileName) || FileUtils.isElfFile(file)) {
-            showElfOptionsDialog(file, fileName, file);
+            withReadableCopy(file, readable ->
+                    showElfOptionsDialog(readable, fileName, file, zipFile, zipEntryPath));
             return;
         }
         if (("payload.bin".equalsIgnoreCase(fileName) || (fileName != null && (fileName.endsWith(".bin") || fileName.endsWith(".payload")))) && io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(file)) {
@@ -703,7 +705,7 @@ public class FileOpener {
             case BUILTIN_ARSC:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
-                    showArscOpenWith(readable, null, "resources.arsc");
+                    showArscOpenWith(readable, null, "resources.arsc", file.getAbsolutePath());
                     notifyFileOpened(readable);
                 });
                 return;
@@ -739,8 +741,8 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (isValidElfFile(readable)) {
-                        openArm64Disassembler(readable, originalFile != null ? originalFile : file);
-                        notifyFileOpened(readable);
+                        openArm64Disassembler(readable, originalFile != null ? originalFile : file,
+                                zipFile, zipEntryPath);
                     } else {
                         Extensions.showMessage(context, R.string.cannot_open_item);
                     }
@@ -750,12 +752,8 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (isValidElfFile(readable)) {
-                        Intent intent = new Intent(context,
-                                io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity.class)
-                                .putExtra(io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity.EXTRA_PATH,
-                                        readable.getAbsolutePath());
-                        context.startActivity(intent);
-                        notifyFileOpened(readable);
+                        openNativeRe(readable, originalFile != null ? originalFile : file,
+                                zipFile, zipEntryPath);
                     } else {
                         Extensions.showMessage(context, R.string.cannot_open_item);
                     }
@@ -1376,6 +1374,32 @@ public class FileOpener {
         });
     }
 
+    private void showEpubReader(File file, String fileName) {
+        withReadableCopy(file, readable -> {
+            if (readable == null || readable.length() < 4) {
+                Extensions.showMessage(context, R.string.cannot_open_item);
+                return;
+            }
+            try (FileInputStream fis = new FileInputStream(readable)) {
+                byte[] header = new byte[2];
+                if (fis.read(header) != 2 || header[0] != 'P' || header[1] != 'K') {
+                    Extensions.showMessage(context, R.string.cannot_open_item);
+                    return;
+                }
+            } catch (Exception e) {
+                Extensions.showMessage(context, R.string.cannot_open_item);
+                return;
+            }
+            Intent intent = new Intent(context,
+                    io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_PATH,
+                            readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_NAME,
+                            fileName);
+            context.startActivity(intent);
+        });
+    }
+
     private void showHtmlViewer(File readable, String fileName) {
         context.startActivity(new Intent(context, HtmlViewerActivity.class)
                 .putExtra(HtmlViewerActivity.EXTRA_PATH, readable.getAbsolutePath())
@@ -1398,7 +1422,7 @@ public class FileOpener {
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
         if (isValidElfFile(file)) {
-            openArm64Disassembler(file, originalFile);
+            openNativeRe(file, originalFile);
         } else {
             openHexEditorWithOriginal(file, originalFile);
         }
@@ -1408,19 +1432,32 @@ public class FileOpener {
     private static final int MAX_ELF_HOOK_OPTIONS = 16;
 
     private void appendBuiltinElfOptions(List<String> labels, List<Runnable> actions,
-                                         File file, String fileName, File originalFile) {
+                                         File file, String fileName, File originalFile,
+                                         File zipFile, String zipEntryPath) {
         labels.add(context.getString(R.string.hex_editor));
-        actions.add(() -> openHexEditorWithOriginal(file, originalFile));
+        actions.add(() -> {
+            if (zipFile != null) openHexEditorRootAware(file, zipFile, zipEntryPath);
+            else openHexEditorWithOriginal(file, originalFile);
+        });
         labels.add(context.getString(R.string.text_editor));
-        actions.add(() -> openTextEditorWithOriginal(file, originalFile));
+        actions.add(() -> {
+            if (zipFile != null) openTextEditor(file, zipFile, zipEntryPath);
+            else openTextEditorWithOriginal(file, originalFile);
+        });
         labels.add(context.getString(R.string.open_with));
-        actions.add(() -> showOpenWithDialog(file, fileName, null, null, originalFile));
+        actions.add(() -> showOpenWithDialog(file, fileName, zipFile, zipEntryPath, originalFile));
     }
 
     private void showElfOptionsDialog(File file, String fileName, File originalFile) {
+        showElfOptionsDialog(file, fileName, originalFile, null, null);
+    }
+
+    private void showElfOptionsDialog(File file, String fileName, File originalFile,
+                                      File zipFile, String zipEntryPath) {
         final List<String> optionsList = new ArrayList<>();
         final List<Runnable> optionActions = new ArrayList<>();
-        appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
+        appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile,
+                zipFile, zipEntryPath);
 
         ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
                 context, android.R.layout.simple_list_item_1, optionsList);
@@ -1457,13 +1494,16 @@ public class FileOpener {
                 optionsList.clear();
                 optionActions.clear();
                 if (elf) {
-                    String disasmLabel = machine == 0x28
+                    optionsList.add("Native Reverse Engineering");
+                    optionActions.add(() -> openNativeRe(file, originalFile, zipFile, zipEntryPath));
+                    String altLabel = machine == 0x28
                             ? "ARM32 Disassembler"
                             : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
-                    optionsList.add(disasmLabel);
-                    optionActions.add(() -> openArm64Disassembler(file, originalFile));
+                    optionsList.add(altLabel);
+                    optionActions.add(() -> openArm64Disassembler(file, originalFile, zipFile, zipEntryPath));
                 }
-                appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
+                appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile,
+                        zipFile, zipEntryPath);
                 for (ExternalActions.Entry e : freshHooks) {
                     optionsList.add(e.title == null || e.title.isEmpty() ? e.id : e.title);
                     optionActions.add(() -> runElfHookAction(e, file));
@@ -1599,15 +1639,32 @@ public class FileOpener {
         });
     }
 
-    private void openArm64Disassembler(File file, File originalFile) {
+    private void openNativeRe(File file, File originalFile) {
+        openNativeRe(file, originalFile, null, null);
+    }
+
+    private void openNativeRe(File file, File originalFile, File archive, String entry) {
         File orig = originalFile != null ? originalFile : file;
-        File stagedArchive = DexTools.archiveForStagedFile(orig.getPath());
+        File stagedArchive = archive != null ? archive : DexTools.archiveForStagedFile(orig.getPath());
+        Intent intent = NativeReActivity.intent(context, file, orig, stagedArchive, entry);
+        context.startActivityForResult(intent, 757);
+        notifyFileOpened(file);
+    }
+
+    private void openArm64Disassembler(File file, File originalFile) {
+        openArm64Disassembler(file, originalFile, null, null);
+    }
+
+    private void openArm64Disassembler(File file, File originalFile, File archive, String entry) {
+        File orig = originalFile != null ? originalFile : file;
+        File stagedArchive = archive != null ? archive : DexTools.archiveForStagedFile(orig.getPath());
         Intent intent = new Intent(context, Arm64DisassemblerActivity.class)
                 .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, file.getAbsolutePath())
                 .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH, orig.getAbsolutePath());
         if (stagedArchive != null) {
             intent.putExtra("zipFilePath", stagedArchive.getAbsolutePath());
         }
+        if (entry != null) intent.putExtra("zipEntryPath", entry);
         if (context instanceof MainActivity) {
             ((MainActivity) context).startActivityForResult(intent, 757);
         } else {
@@ -1952,6 +2009,13 @@ public class FileOpener {
         }
     }
 
+    private static boolean isOfficeDocumentExt(String ext) {
+        return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext)
+                || ".xls".equals(ext) || ".xlsx".equals(ext) || ".ods".equals(ext)
+                || ".ppt".equals(ext) || ".pptx".equals(ext) || ".odp".equals(ext)
+                || ".pages".equals(ext) || ".numbers".equals(ext) || ".key".equals(ext);
+    }
+
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
@@ -2027,8 +2091,15 @@ public class FileOpener {
                 notifyFileOpened(readable);
             });
         } else {
-            if (fileName.endsWith(".arsc")) {
-                withReadableCopy(file, readable -> showArscOpenWith(readable, null, "resources.arsc"));
+            if (ext.equals(".epub")) {
+                withReadableCopy(file, readable -> showEpubReader(readable, fileName));
+            } else if (isOfficeDocumentExt(ext)) {
+                // OOXML and ODF files are zip containers, but a document is
+                // expected to open in a reader or the user's office app, not
+                // the archive browser listing word/document.xml.
+                openWithDefaultOrDialog(file, fileName);
+            } else if (fileName.endsWith(".arsc")) {
+                withReadableCopy(file, readable -> showArscOpenWith(readable, null, "resources.arsc", file.getAbsolutePath()));
             } else if (ArchiveUtil.isSupportedArchive(fileName)) {
                 // Extension says archive: honor the user's default app first,
                 // then the bytes-check, then the archive viewer.
@@ -2964,7 +3035,8 @@ public class FileOpener {
                 i.putExtra("rootOriginalPath", file.getAbsolutePath());
                 Extensions.showMessage(context, stagedOpenedMessage(file));
             }
-            context.startActivity(i);
+            if (zipFile != null || zipEntryPath != null) context.startActivityForResult(i, 757);
+            else context.startActivity(i);
             notifyFileOpened(readable);
         });
     }
@@ -3108,7 +3180,7 @@ public class FileOpener {
                 }).create());
     }
 
-    private void showArscOpenWith(File arscFile, File apkFile, String entryPath) {
+    private void showArscOpenWith(File arscFile, File apkFile, String entryPath, String sourceFilePath) {
         String[] options = {context.rss.getString(R.string.arsc_editor_plus), context.rss.getString(R.string.arsc_editor), context.rss.getString(R.string.translation_mode), context.rss.getString(R.string.resource_querier)};
         String[] modes = {
                 ArscEditorPlusActivity.MODE_PLUS,
@@ -3124,6 +3196,9 @@ public class FileOpener {
                                 .putExtra("path", arscFile.getAbsolutePath())
                                 .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
                                 .putExtra("zipEntryPath", entryPath);
+                        if (apkFile == null && sourceFilePath != null) {
+                            arscIntent.putExtra("sourceFilePath", sourceFilePath);
+                        }
                         if (apkFile != null) context.startActivityForResult(arscIntent, 757);
                         else context.startActivity(arscIntent);
                         return;
@@ -3136,9 +3211,13 @@ public class FileOpener {
                             .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
                             .putExtra("zipEntryPath", entryPath)
                             .putExtra("arscMode", modes[which]);
-                    // Inside an archive the editor only edits the extracted copy and
-                    // returns it via setResult(757); MainActivity then shows the
-                    // "APK/ZIP updated" prompt and injects the file itself.
+                    // Outside an archive the editor edits a staged copy and writes
+                    // it back over sourceFilePath when the user exits after saving.
+                    if (apkFile == null && sourceFilePath != null) {
+                        arscIntent.putExtra("sourceFilePath", sourceFilePath);
+                        context.startActivity(arscIntent);
+                        return;
+                    }
                     if (apkFile != null) context.startActivityForResult(arscIntent, 757);
                     else context.startActivity(arscIntent);
                 }).create());

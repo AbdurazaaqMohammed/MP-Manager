@@ -302,6 +302,9 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     /** Classic flat vector tile drawable used when 3D icons preference is disabled. */
     public Drawable flatDrawable(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
+        // PDF keeps its own white-page artwork: tinting the old glyph white on
+        // the crimson tile erased the "PDF" cutout and read as a white square.
+        if (this == PDF) return new PdfIconDrawable(density);
         GradientDrawable backgroundDrawable = new GradientDrawable();
         backgroundDrawable.setCornerRadius(6 * density);
         int tile = background;

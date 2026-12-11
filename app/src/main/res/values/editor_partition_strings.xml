@@ -93,4 +93,12 @@
     <string name="paged_editor_unsaved_message">Save changes to %1$s before closing?</string>
     <string name="paged_editor_discard">Close without saving</string>
     <string name="paged_editor_modified_marker">•</string>
+    <string name="paged_editor_search_all">Search all pages</string>
+    <string name="paged_editor_search_hint">Text to find</string>
+    <string name="paged_editor_search_case">Match case</string>
+    <string name="paged_editor_search_scanning">Searching pages…</string>
+    <string name="paged_editor_search_empty">Enter text to search for</string>
+    <string name="paged_editor_search_no_results">No matches found</string>
+    <string name="paged_editor_search_results">%1$d matches</string>
+    <string name="paged_editor_search_result">Page %1$d · line %2$d · %3$s</string>
 </resources>

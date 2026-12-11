@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -31,11 +29,13 @@ public class ClassFileViewerActivity extends BaseActivity {
     public static final String EXTRA_PATH = "class_file_path";
     public static final String EXTRA_LABEL = "class_file_label";
 
-    /** Display/clipboard/sharing cap: a pathological class render must not freeze layout or blow the ~1MB binder limit (§8.72). */
+    /** Bounds selectable layout; clipboard has a smaller independent IPC cap. */
     static final int MAX_DISPLAY_CHARS = 512_000;
 
     private TextView content;
     private String displayText = "";
+    private String filePath;
+    private String fileLabel;
 
     public static Intent intent(Context context, File file, @Nullable String label) {
         Intent intent = new Intent(context, ClassFileViewerActivity.class);
@@ -63,6 +63,8 @@ public class ClassFileViewerActivity extends BaseActivity {
         if (label == null || label.isEmpty()) {
             label = path == null ? getString(R.string.class_viewer) : new File(path).getName();
         }
+        filePath = path;
+        fileLabel = label;
         toolbar.setTitle(label);
         content.setText(R.string.class_file_loading);
         parseAsync(path);
@@ -70,20 +72,24 @@ public class ClassFileViewerActivity extends BaseActivity {
 
     private boolean onToolbarAction(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_copy_class) {
-            ClipboardManager clipboard =
-                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText(
-                        getString(R.string.class_viewer), displayText));
+        if (id == R.id.action_bytecode_class) {
+            if (filePath != null) {
+                startActivity(BytecodeViewerActivity.intent(
+                        this, new File(filePath), fileLabel));
             }
             return true;
         }
+        if (id == R.id.action_edit_class) {
+            if (filePath == null) return false;
+            startActivity(ClassMethodEditActivity.intent(this, new File(filePath), fileLabel));
+            return true;
+        }
+        if (id == R.id.action_copy_class) {
+            ClassTextActions.copy(this, getString(R.string.class_viewer), displayText);
+            return true;
+        }
         if (id == R.id.action_share_class) {
-            Intent share = new Intent(Intent.ACTION_SEND)
-                    .setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, displayText);
-            startActivity(Intent.createChooser(share, getString(R.string.class_viewer)));
+            ClassTextActions.share(this, getString(R.string.class_viewer), displayText);
             return true;
         }
         return false;

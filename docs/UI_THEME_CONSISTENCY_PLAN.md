@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-Updated: 2026-12-10. **Status: incremental adoption in progress; shared gallery gate accepted.**
+Updated: 2026-12-11. **Status: incremental adoption in progress; shared gallery gate accepted.**
 
 This is the active implementation plan. The detailed audit, historical inventories,
 commands, device results and scope limits through §8.188 are preserved in
@@ -77,6 +77,76 @@ Explicit deferrals and boundaries:
   synthetic pack coverage does not establish real-pack palette design contrast.
 - New feature UI enters this plan when implemented. Merging a feature does not
   complete its theme migration. `agent.md` remains a separate feature roadmap.
+
+### PR review intake — 2026-12-11
+
+The following intake tracks feature branches under repair and corrected features as
+they land. All 30 cohort PRs (#189–#219 reviewed 2026-12-11) have now merged after
+repair; their focused behavioral checks do not complete UI adoption. Carry their
+surfaces into the relevant wave below; do not mark migration complete from a feature
+merge. Findings and merge evidence are in [PR_REVIEW_2026-12-11.md](PR_REVIEW_2026-12-11.md).
+
+| Wave | Incoming scope (landed features; adoption pending) | Adoption / restoration gate |
+| --- | --- | --- |
+| A/B | #205 expanded theme color/syntax editor | Chip labels/state announcements, app font, large-font layout, draft/reset/cancel and wallpaper-scrim save/reload |
+| C | #191/#194/#213 logging options; #198 encryption option; #199 signing import/export; #208 archive file/folder creation; #218 batch-rename ordering | Preserve shared builder context, MpFields and actions; scroll/focus/IME and drafts; explicit export protection; nested-container write-back and autosign; nonadjacent drag order, accessible move actions and no-clobber preview/apply |
+| E | #193/#195 Jasm listing/editor; #201/#202 paged cache/search/results | First-party toolbar/fields/actions, bounded copy/share, query/case/match restoration, edit/save/discard/recreation and cache/session consistency |
+| F | #189/#196 HTTP configuration/status/browser; #203 LAN receive/share/send/discovery; #204 S3 profile/region; #211 native JNI/decompiler/CFG/ELF comparison; #216 EPUB reader | Shared chrome and app font, theme-token reading palette, access-mode/permission feedback, dialog/picker/export/chapter/scroll restoration, lifecycle/Stop ownership, original-file write-back and CFG selection rendering |
+
+The reviewed fixes #197/#206/#215 fit existing Wave C rename/restore/menu/Open With
+coverage; #207/#209 fit Wave D SQLite schema/Info coverage. #214's PDF artwork belongs
+to existing icon/type-pack checks (flat/3D, overrides, hidden-row dimming and readable
+artwork). These changes add no new screen and do not establish full theme, layout or
+accessibility acceptance. #192's roadmap rewrite must preserve this plan's authority
+and same-change adoption rule before replacing `agent.md`.
+
+Merged intake: #199 adds signing import/export actions and passphrase prompts to
+Wave C; exports now contain protected P12 and public certificates. #200 extends the
+existing Wave E syntax/formatter picker with Lua; #210 changes existing Wave F web
+dependency reporting and cache invalidation; #212 changes existing Wave D metadata
+fallback without adding controls. Their behavioral checks and exact merge evidence
+belong in the review report, while screen/theme/restoration gates remain open here.
+New #217 PDF brightness/contrast/page-fit settings entered conditional Wave F
+viewer intake: themed controls/app font, bitmap/zoom/fit behavior, per-document
+state, recreation, narrow/large-font layout and live-setting dismissal.
+
+#201/#202 are merged: cache replacement and snapshot search passed actual Save,
+revisit, search/cancel/Discard and recreation checks. #205 is merged after fresh
+imported/provider scrim edit/transparent/Reset Save/reopen checks. Query/restoration
+and full theme/accessibility acceptance remain open. #217 is merged after repair
+(contrast/brightness/fit preserve zoom/pan; contrast no longer resets zoom/pan;
+live settings persist when dismissed, so verify that existing dismissal contract
+rather than imply a rollback). #218 is merged after repair (nonadjacent drag order,
+accessible move actions with MenuItem enablement, unchanged-file destination
+protection). #219 is merged (resource/format integrity verified on the final
+candidate: 24 XML files, no duplicate names, 524 resources / 533 variants /
+9 plurals); it translates existing surfaces and adds no UI area, and localized
+layout review remains separate from full adoption acceptance.
+
+Fifth-session completion (2026-12-11): the remaining cohort — #189/#196 HTTP
+server + writes, #191/#194 logging injection, #213 log dialog, #193/#195 Jasm
+view/assembly, #198 string encryption, #203 LAN transfer, #204 S3/R2, #208 archive
+creation, #211 native RE/CFG, #216 EPUB reader, #217 PDF settings, #218 batch
+rename, #219 zh-rCN translations — merged after repair on a combined candidate
+verified with 244 JVM tests and 66/66 eligible API 31 device tests (API23-only
+EPUB method SDK-excluded). Their screens/controls now sit in Waves C/E/F below;
+theme/accessibility/restoration adoption gates for those surfaces remain open and
+are not established by the merge checks. Two production fixes there directly
+serve this plan: the log-injection and hardening dialogs now bound their scroll
+body (24dp background insets, 48dp minimum viewport, 55% cap) in short/large-font
+windows, and the hardening dialog title now receives `AppFont.applyTo` explicitly.
+New PRs after #219 enter this intake when implemented (same-change rule in
+`agent.md`); #220 (standalone `.arsc` write-back) merged after repair in the same
+session — its write-back was made same-file-safe and atomic (shared
+`ArscWriteBack`, SAF via `SafFs.writeBack`, privileged fallback, finish only on
+success) with JVM regression tests and on-device staged-copy + in-place
+scenarios verified; it edits existing Wave E editor surfaces and adds no new
+screen, and full editor theme/restoration acceptance remains open.
+
+#192 is merged after preserving this plan's authority and same-change feature
+intake in the roadmap. Its remote long-form plan additions must be reconciled into
+this compact inventory when syncing main; preserve the history archive and this
+checkout's latest StorageManager checkpoint. Code adoption gates above remain open.
 
 ## 4. Verification per slice
 

@@ -20,6 +20,8 @@ public class FormatterRegistryTest {
         assertNotNull(FormatterRegistry.forScope("source.smali"));
         assertNotNull(FormatterRegistry.forScope("source.json"));
         assertNotNull(FormatterRegistry.forScope("source.java"));
+        assertNotNull(FormatterRegistry.forScope("source.python"));
+        assertNotNull(FormatterRegistry.forScope("source.lua"));
         assertNotNull(FormatterRegistry.forScope("source.js"));
         assertNotNull(FormatterRegistry.forScope("source.ts"));
         assertNotNull(FormatterRegistry.forScope("source.css"));
@@ -33,8 +35,6 @@ public class FormatterRegistryTest {
     @Test
     public void unknownScopesReturnNull() {
         assertNull(FormatterRegistry.forScope(null));
-        assertNull(FormatterRegistry.forScope("source.python"));
-        assertNull(FormatterRegistry.forScope("source.lua"));
         assertFalse(FormatterRegistry.supports("text.plain"));
     }
 

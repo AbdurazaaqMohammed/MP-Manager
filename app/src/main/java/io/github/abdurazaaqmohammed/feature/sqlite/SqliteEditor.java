@@ -31,6 +31,18 @@ public final class SqliteEditor implements Closeable {
     public static final int PAGE_SIZE = 100;
     public static final int MAX_RESULT_ROWS = 500;
 
+    /**
+     * Objects the schema browser and the Info count agree on: everything that
+     * carries a definition, plus the automatic indexes SQLite stores with a
+     * NULL sql (only their generated name identifies them). Internal
+     * bookkeeping objects stay hidden. {@code android_metadata} is added by the
+     * Android framework when it opens a copy and is not part of the file.
+     */
+    private static final String SCHEMA_OBJECT_FILTER =
+            "name <> 'android_metadata'"
+                    + " AND ((type = 'index' AND name LIKE 'sqlite_autoindex_%')"
+                    + " OR (sql IS NOT NULL AND name NOT LIKE 'sqlite_%'))";
+
     private final File file;
     private final String passphrase;
     private final Context context;
@@ -232,7 +244,8 @@ public final class SqliteEditor implements Closeable {
         info.put("Page size", pragma("page_size", "?"));
         info.put("Page count", pragma("page_count", "?"));
         info.put("Free pages", pragma("freelist_count", "?"));
-        info.put("Schema version", pragma("user_version", "?"));
+        info.put("Schema version", pragma("schema_version", "?"));
+        info.put("User version", pragma("user_version", "?"));
         info.put("Encoding", pragma("encoding", "?"));
         info.put("Journal mode", pragma("journal_mode", "?"));
         info.put("Auto vacuum", pragma("auto_vacuum", "?"));
@@ -240,7 +253,7 @@ public final class SqliteEditor implements Closeable {
         info.put("SQLite version", queryValue("SELECT sqlite_version()"));
         int objects = 0;
         try (Cursor c = db.rawQuery(
-                "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view','index','trigger')",
+                "SELECT count(*) FROM sqlite_master WHERE " + SCHEMA_OBJECT_FILTER,
                 null)) {
             if (c.moveToFirst()) objects = c.getInt(0);
         } catch (Exception ignored) {
@@ -389,20 +402,32 @@ public final class SqliteEditor implements Closeable {
     public List<TableInfo> loadTables() {
         List<TableInfo> result = new ArrayList<>();
         if (db == null) return result;
+        Exception firstFailure = null;
+        int found = 0;
         try (Cursor c = db.rawQuery(
                 "SELECT name, type, sql FROM sqlite_master"
                         + " WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'"
-                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
-                        + " CASE type WHEN 'table' THEN 0 ELSE 1 END, name COLLATE NOCASE",
+                        + " AND name <> 'android_metadata'"
+                        + " ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END,"
+                        + " name COLLATE NOCASE",
                 null)) {
             while (c.moveToNext()) {
+                found++;
                 String name = c.getString(0);
                 try {
                     result.add(loadTable(name));
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    if (firstFailure == null) firstFailure = e;
                     // A malformed object must not hide every other table.
                 }
             }
+        }
+        if (result.isEmpty() && found > 0 && firstFailure != null) {
+            // Every object failed to load: surface the first failure instead
+            // of reporting an empty (but actually unreadable) schema.
+            throw new IllegalStateException(
+                    "Could not load any table definitions (first failure: "
+                            + firstFailure.getMessage() + ")", firstFailure);
         }
         return result;
     }
@@ -441,26 +466,53 @@ public final class SqliteEditor implements Closeable {
     }
 
     private List<Column> readColumns(String name) {
-        List<Column> columns = new ArrayList<>();
-        Cursor c = null;
-        boolean hasHidden = true;
+        return readColumns(db, name);
+    }
+
+    /** Stateless entry point shared with the cursor compatibility tests. */
+    static List<Column> readColumns(SqliteSession session, String name) {
+        String argument = SqliteSqlUtils.quoteStringLiteral(name);
+        Exception xinfoFailure;
         try {
-            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+            return readPragmaColumns(session, "PRAGMA table_xinfo(" + argument + ")", true);
         } catch (Exception e) {
-            hasHidden = false;
-            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+            xinfoFailure = e;
         }
         try {
+            return readPragmaColumns(session, "PRAGMA table_info(" + argument + ")", false);
+        } catch (Exception e) {
+            IllegalStateException failure = new IllegalStateException(
+                    "Could not read columns for " + name + ": " + message(e), e);
+            failure.addSuppressed(xinfoFailure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Requires usable column metadata before accepting a PRAGMA cursor.
+     *
+     * <p>An unknown PRAGMA is not an error in SQLite: it succeeds without rows,
+     * and Android then exposes a cursor with no columns at all. Older vendor
+     * SQLite builds without {@code table_xinfo} therefore need a fallback even
+     * when {@code rawQuery} succeeds. A cursor with metadata but no usable rows
+     * also needs the fallback.</p>
+     */
+    private static List<Column> readPragmaColumns(SqliteSession session, String statement,
+                                                 boolean hasHidden) {
+        List<Column> columns = new ArrayList<>();
+        try (Cursor c = session.rawQuery(statement, null)) {
             int nameIdx = c.getColumnIndexOrThrow("name");
             int typeIdx = c.getColumnIndexOrThrow("type");
             int notNullIdx = c.getColumnIndexOrThrow("notnull");
             int defaultIdx = c.getColumnIndexOrThrow("dflt_value");
             int pkIdx = c.getColumnIndexOrThrow("pk");
-            int hiddenIdx = hasHidden ? c.getColumnIndex("hidden") : -1;
+            int hiddenIdx = hasHidden ? c.getColumnIndexOrThrow("hidden") : -1;
             while (c.moveToNext()) {
+                String columnName = c.getString(nameIdx);
+                if (columnName == null) continue;
                 int hidden = hiddenIdx >= 0 ? c.getInt(hiddenIdx) : 0;
                 columns.add(new Column(
-                        c.getString(nameIdx),
+                        columnName,
                         c.isNull(typeIdx) ? "" : c.getString(typeIdx),
                         c.getInt(notNullIdx) != 0,
                         c.getInt(pkIdx),
@@ -468,8 +520,9 @@ public final class SqliteEditor implements Closeable {
                         hidden == 2 || hidden == 3,
                         hidden == 1));
             }
-        } finally {
-            c.close();
+        }
+        if (columns.isEmpty()) {
+            throw new IllegalStateException(statement + " returned no usable columns");
         }
         return columns;
     }
@@ -613,9 +666,8 @@ public final class SqliteEditor implements Closeable {
         if (db == null) return result;
         try (Cursor c = db.rawQuery(
                 "SELECT type, name, tbl_name, sql FROM sqlite_master"
-                        + " WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
-                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
-                        + " CASE type"
+                        + " WHERE " + SCHEMA_OBJECT_FILTER
+                        + " ORDER BY CASE type"
                         + " WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END,"
                         + " name COLLATE NOCASE",
                 null)) {

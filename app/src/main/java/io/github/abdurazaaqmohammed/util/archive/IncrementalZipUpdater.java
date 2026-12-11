@@ -270,6 +270,7 @@ public final class IncrementalZipUpdater {
                     //noinspection ResultOfMethodCallIgnored
                     temp.delete();
                     temp = null;
+                    crc.reset();
                     compressedSize = size;
                 } else {
                     method = 8;

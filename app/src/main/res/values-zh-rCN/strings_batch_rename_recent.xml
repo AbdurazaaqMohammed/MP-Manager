@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_rename_reorder_item">调整 %1$s 的顺序，第 %2$d 项，共 %3$d 项</string>
+</resources>

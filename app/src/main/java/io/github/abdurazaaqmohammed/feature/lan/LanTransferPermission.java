@@ -1,0 +1,17 @@
+package io.github.abdurazaaqmohammed.feature.lan;
+
+/** Android 17 local network enforcement; Android 16's opt-in used a different permission. */
+final class LanTransferPermission {
+    static final String NAME = "android.permission.ACCESS_LOCAL_NETWORK";
+
+    private LanTransferPermission() {
+    }
+
+    static boolean isRequired(int deviceSdk, int targetSdk) {
+        return deviceSdk >= 37 && targetSdk >= 37;
+    }
+
+    static boolean hasAccess(int deviceSdk, int targetSdk, boolean granted) {
+        return !isRequired(deviceSdk, targetSdk) || granted;
+    }
+}

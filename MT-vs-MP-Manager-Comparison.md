@@ -5,9 +5,21 @@ the supplied English changelog (`mt_manager_changelog_en.txt`, 2,663 lines, rele
 up to 2026-12-03), the decoded MT APK resources in `%TEMP%\opencode\mt\decoded`,
 and direct UI inspection on the emulator.
 
-MP Manager: source at `repo/`, branch `feat/sqlite-editor`, commit `9dcc94f9`
-(PR #162). Status in this document is based on **actual source files and UI runs**,
-not on README claims.
+MP Manager: source at `repo/`, branch `main` @ `13d8fa16` plus the open PRs
+#189 (HTTP read-only), #191 (log-injection exits), #192 (docs), #193 (bytecode
+listing), #194 (field logging), #195 (Jasm method editing) and #196 (HTTP
+writes). Status in this
+document is based on **actual source files and UI runs**, not README claims.
+`agent.md` is authoritative for current priority order and per-feature plans; this
+file keeps the long-form inventory and historical roadmap.
+
+The audit and branch sketches below are historical as of 2026-12-10. An open PR's
+implementation or author-reported tests do not establish shipped acceptance.
+Current reviewed heads, defects, independent checks and merges are recorded in
+`docs/PR_REVIEW_2026-12-11.md`. UI/theme work follows
+`docs/UI_THEME_CONSISTENCY_PLAN.md`; new surfaces enter its adoption inventory in
+the same implementation change. Preserve the history archive referenced by the
+active plan when it is compacted.
 
 Status legend:
 
@@ -54,7 +66,7 @@ and entry points.
 | Manual hide files + manager | ✓ | **Done** | `ListPrefs.manuallyHidden()`, `hide()`, `unhide()`, `showManualHidden`; filter in `SortFilterController`, `MainFilesArrayAdapter`. |
 | File search, secondary search | ✓ | **Partial** | Deep search exists; "search within results" secondary mode not verified. |
 | Split file by size/count, merge parts | ✓ | **Done** | `SplitDialog`, `SplitArchiveUtil`; split by size/count and merge. |
-| Archive integrity test | ✓ | **Missing** | No ZIP/7z full-entry CRC verification entry point. |
+| Archive integrity test | ✓ | **Done** | `ArchiveIntegrityChecker` (#172): per-entry CRC/size verification for ZIP/7z with an entry-level report. |
 | Thumbnails, pull-to-refresh | ✓ | **Done** | File list thumbnails. |
 | Favorites/bookmarks sync via local storage | ✓ | **Partial** | Local bookmarks exist; MT local-storage sync has no equivalent. |
 
@@ -66,7 +78,7 @@ and entry points.
 | Browse archive without extracting | ✓ | **Done** | `ArchiveBrowseUtil`, `BackupOpenPolicy`. |
 | Encrypted archives (password) | ✓ | **Done** | zip4j / 7z paths; password prompt exists. |
 | Common passwords manager for archives | ✓ | **Done** | `ArchivePasswordStore` over `CredentialVault`, `SavedPasswordAutofill`, `ArchivePasswordsDialog`; remember checkbox on the password prompt; standalone entry at Tools Hub → Archive passwords. |
-| Archive integrity test | ✓ | **Missing** | See 2.1. |
+| Archive integrity test | ✓ | **Done** | See 2.1 (`ArchiveIntegrityChecker`, #172). |
 | Split/merge archives | ✓ | **Done** | `SplitArchiveUtil`. |
 | MIUI/Android backup direct open + extract | ✓ | **Done** | `ArchiveUtil.isMiuiOrAndroidBackup()`, `extractBackupArchive()`, `BackupOpenPolicy`. |
 
@@ -77,7 +89,7 @@ and entry points.
 | Syntax highlighting, custom syntax | ✓ | **Done** | Sora editor, `CustomSyntaxManager`, TextMate packs. |
 | Find/replace regex, whole word, jump to line | ✓ | **Done** | `TextEditorActivity`, `UnifiedEditorFragment`. |
 | Format: JSON / XML / Smali / plain text | ✓ | **Done** | `CodeFormatter` (`SmaliIndentFormatter`, JSON, XML). |
-| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Partial** | Brace languages (Java, JS/JSX, TS/TSX, C/C++, CSS/SCSS/Less, Kotlin, Go, Rust, Swift) re-indent through `FormatterRegistry` + `BraceFormatter`; XML/HTML/JSON/Smali formatting already existed. Python and Lua are not shipped: their indentation is semantic and a whitespace trim dressed as a formatter would be worse than nothing. |
+| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Partial** | Brace languages (Java, JS/JSX, TS/TSX, C/C++, CSS/SCSS/Less, Kotlin, Go, Rust, Swift) re-indent through `FormatterRegistry` + `BraceFormatter`; XML/HTML/JSON/Smali formatting already existed. Python and Lua use `ScriptIndentFormatter` (#200 open): structural keyword indentation, string/comment passthrough, malformed input returned unchanged. Lua grammar and language config ship with it. |
 | Minify JSON/XML/Smali/text | ✓ | **Done** | `CodeFormatter.compress()`. |
 | Smooth mode + paginated mode for huge text | ✓ | **Partial** | Paged editor (`PagedTextEditorActivity`, `docs/PAGED_EDITOR.md`) edits huge UTF-8 files one 256K-char page at a time with page navigation, jump, and write-back. Smooth seamless scrolling over an unbounded document is still missing; `largeFileMode` remains for the tabbed editor. |
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
@@ -86,7 +98,7 @@ and entry points.
 | ABX binary XML format | ✓ | **Done** | `AbxUtil` decodes and encodes ABX (type-nibble tree, string pool, UTF-8/UTF-16), wired through the text editor's binary-XML path. |
 | Text diff side-by-side | ✓ | **Done** | `CompareTextActivity`, minimap, dual canvas. |
 | Hex editor (view/edit/goto/search) | ✓ | **Done** | `HexEditorActivity`, `HexDataDecoder`. |
-| Hex Diff (file-to-file, edit while comparing) | ✓ | **Missing** | No hex comparison activity; `HexEditorActivity` is single-file. |
+| Hex Diff (file-to-file, edit while comparing) | ✓ | **Done** | `CompareHexActivity` (#164): synchronized scroll, offset-aligned bytes, edit-and-save. |
 | Hash diff / hash verification | ✓ | **Done** | `ChecksumDialogs` shows MD5/SHA/CRC32, verifies against an expected hash, reads `.sfv`/`.md5` manifests, and compares two files (`CMP_HASH` → `showCompareHashesDialog`). |
 | JSON translation mode, translation engines | ✓ | **Done** | `JsonTranslationEngine`, `ArscTranslationEngine`, `TranslationExporter`. |
 | Custom translation engines via plugins | ✓ | **Partial** | Plugin SDK exists; translation engine plugin contract not verified. |
@@ -101,9 +113,9 @@ and entry points.
 | ZIP/APK entry compare | ✓ | **Done** | `CompareZipDialog`. |
 | Folder compare | ✓ | **Done** | `FolderDiffEngine`. |
 | Hash diff | ✓ | **Done** | See 2.3 (file-to-file hash diff through `CMP_HASH`). |
-| Log injection (method/field access logging) | ✓ | **Partial** | Entry logging into methods: `LogInjector` + `LogInjectionDialog`, see `docs/LOG_INJECTION.md`. Field read/write logging not implemented yet. |
+| Log injection (method/field access logging) | ✓ | **Partial** | Entry logging #183; exit logging #191; field read/write logging #194 (all open). Argument/return dump remains. |
 | Smali flow-chart export as image | ✓ | **Done** | `DrawFlowDiagram` builds per-method DOT, Viz.js renders it in a WebView, and `GraphImageExporter` rasterizes the rendered SVG to a PNG (AndroidSVG, 2400 px long-edge cap, white background) shared through the FileProvider. See `docs/CFG_EXPORT.md`. |
-| Jasm class-file editing | ✓ | **Partial** | PR #187 adds a class-file parser and read-only viewer (`.class` files and archive entries). ASM-backed editing still missing. |
+| Jasm class-file editing | ✓ | **Partial** | Parser + viewer #187; ASM 9.8 bytecode listing #193; method-body edit → assemble → save #195 (all open). Method/field creation and header edits remain. |
 | Java decompilers incl. Jadx Simple | ✓ | **Done** | Jadx 1.4.7, multiple engines. |
 | DEX string decryption (custom functions) | ✓ | **Done** | `DexStringDecryptor`. |
 
@@ -115,9 +127,9 @@ and entry points.
 | APK resource shrinking | ✓ | **Done** | `DeepOptimizer` + `ResourceSweeper` with reachability analysis, keep sets, stable IDs. |
 | Nine-patch (.9.png) editor | ✓ | **Done** | `NinePatchChunk` + `NinePatchPng` parse/rewrite the compiled `npTc` chunk; `NinePatchEditorDialog` edits stretch divs with live overlay; entry from the image viewer. |
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
-| Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`); certificate export and cloud backup still missing. |
+| Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`), alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`), and PKCS#12/PEM export + import (#199 open, `docs/SIGNING_MATERIAL.md`); cloud backup stays scrapped. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
-| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus PR #188 manifest tightening (debuggable/testOnly dropped, allowBackup/cleartext forced false, `-hardened.apk` output, optional signing). Resource-name and string transforms still missing. |
+| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus manifest tightening and DEX string encryption (PRs #188, #198): debug/test flags dropped, allowBackup/cleartext forced false, `const-string` literals rewritten to a per-site XOR payload + injected decoder, `-hardened.apk` output, optional signing. Resource-name/control-flow transforms still missing. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
 
 ### 2.6 Network, transfer, remote access
@@ -132,7 +144,7 @@ and entry points.
 | Network discovery | ✓ | **Done** | `NetworkDiscovery`, NetBIOS names. |
 | SSH jump host / bastion for SFTP | ✓ | **Missing** | No ProxyJump/bastion chaining in `SftpClient` or profiles. |
 | Quick SSH terminal | ✓ | **Missing** | No SSH shell channel; only local `CommandShellActivity` and Termux handoff. |
-| HTTP remote file management from a browser | ✓ | **Missing** | MCP HTTP server is JSON-RPC tooling, not a browser file manager. No HTTP file-serving UI. |
+| HTTP remote file management from a browser | ✓ | **Partial** | Read-only server #189 plus PUT/DELETE/MKCOL write routes #196 (both open). Browser write UI, session cookie and rename remain. MCP remains JSON-RPC tooling. |
 | Quick LAN file/text transfer between devices | ✓ | **Missing** | No peer-to-peer send/receive flow; network discovery is for SMB/WebDAV profiles. |
 | AWS S3 / S3-compatible object storage (R2) | ✓ | **Missing** | `NetworkProfile` supports only webdav/smb/sftp (+ FTP controller). |
 | MCP server, plugins | — | **Done (MP advantage)** | Not an MT parity requirement. |
@@ -144,7 +156,7 @@ and entry points.
 | Image viewer, zoom, crop/edit | ✓ | **Done** | `ImageViewerActivity`, `ImageEditActivity`, `CropOverlayView`. |
 | SVG rendering | ✓ | **Done** | `SvgRenderer`, `androidsvg`. |
 | SVG/vector → PNG / Android XML conversion | ✓ | **Partial** | Image viewer → Edit on an `.svg`/`.svgz` exports PNG at 512/1024/2048 px and writes an Android `<vector>` XML (`SvgVectorConverter`). Paths, rect/circle/ellipse/line/polyline/polygon, groups with affine transforms, fills/strokes/opacity and simple gradients convert; text, images, clip paths, masks, filters and CSS class selectors are reported as warnings, not silently dropped. |
-| Comic-style vertical continuous scrolling | ✓ | **Missing** | `ImageViewerActivity` is a horizontal `PagerSnapHelper` pager; no vertical continuous mode. |
+| Comic-style vertical continuous scrolling | ✓ | **Done** | `ComicLayoutPlanner` (#180): full-width, 64 × viewport cap, persisted mode; entry from the image viewer. |
 | Audio/video player | ✓ | **Done** | `MediaPlayerActivity`, `PlayerManager`, subtitles. |
 | Video PiP | ✓ | **Partial** | `PipSupport` + toolbar button and Home/Recents auto-enter for videos; API 26+ only, aspect clamped to the platform range. DLNA and HLS remain missing. See `docs/VIDEO_PIP.md`. |
 | DLNA casting | ✓ | **Missing** | No UPnP/DLNA stack. |
@@ -176,67 +188,28 @@ and entry points.
 
 ---
 
-## 3. Missing features ranked by importance
+## 3. Current gap ranking (P0–P3)
 
-Ranked for a file manager + reverse-engineering tool. Ties broken by user impact
-and dependency order. "Program #" is the requested 29-item list number.
+The historical 23-item ranking below was superseded by the audit in `agent.md` §3;
+items #1 AXML diff, #3 hex diff, #8 nine-patch, #12 passwords, #13 archive
+integrity, #14 split/merge, #18 CFG export, #20 hash diff and #28 comic mode have
+shipped since it was written. Current order:
 
-1. **AXML Diff** (program #1). Manifest/binary-XML same-format comparison is a core
-   APK-diff primitive; MT has it, MP has ARSC/DEX/ZIP/text compare but no AXML.
-   Highest value because manifest changes are the first thing checked when comparing
-   app versions. Reuse the existing AXML decoder and diff canvas.
-2. **Hex Diff** (#3). Byte-level compare with synchronized scroll and edit; complements
-   the existing hex editor. Needed for binary patching work MT users do daily.
-3. **Log Injection** (#4). Smali/dex instrumentation that inserts method/field access
-   logging; requires dexlib2/smali editing, which the codebase already uses for patches.
-   High RE value; distinct from Frida.
-4. **Full language formatting/minification** (#6). Java, JavaScript, TypeScript,
-   HTML and CSS formatting now ships through `FormatterRegistry` (`BraceFormatter`
-   for brace languages); Python and Lua remain open because their indentation is
-   semantic and needs a real parser. Editor is a daily surface.
-5. **Smooth mode + paginated mode** (#5). Paginated mode shipped as the paged
-   editor; smooth seamless scrolling over one unbounded document is still the gap.
-   Current large-file mode in the tabbed editor stays as a mitigation.
-6. **HTTP remote file management** (#9). Browser-based file manager with auth and
-   scoped root; high practical value for cable-free transfers. MCP is not equivalent.
-7. **Quick LAN file/text transfer** (#10). Direct device-to-device send/receive with
-   discovery; MT's fastest workflow for moving files between phone and PC.
-8. **Archive integrity testing** (#13). Full CRC pass over ZIP/7z entries and clear
-   corruption report; safety feature before extraction.
-9. **Nine-patch editor** (#8) — **shipped**: compiled `npTc` chunk editing with
-   overlay preview; see `docs/NINE_PATCH_EDITOR.md`. Required for Android
-   theme/resource work.
-10. **S3 / S3-compatible object storage** (#16). Adds a whole storage class; Cloudflare R2
-    compatibility explicitly requested. Builds on the network profile layer.
-11. **SSH jump host + quick SSH terminal** (#17). Bastion chaining for SFTP and an
-    in-app shell over SSH; extends existing JSch stack.
-12. **SVG/vector → PNG/Android XML converter** (#15). Converts designer assets into
-    usable Android resources; `androidsvg` already parses SVG.
-13. **Terminal extension pack** (#11). Bundled bash/curl/wget/OpenSSL where ABI permits;
-    large APK-size cost, so rank below functional gaps.
-14. **Common passwords manager** (#12) — **shipped**: encrypted archive-password
-    vault with silent autofill, remember checkbox, and a standalone manager dialog.
-15. **Jasm class-file editing** (#19). Niche but unique; requires class-file assembler
-    work beyond DEX.
-16. **Smali flowchart image export** (#18). Shipped: the existing Viz.js graph now
-    exports to PNG from the flowchart header.
-17. **Hash Diff file-to-file** (#20). Mostly UI over existing `HashUtil`; small effort,
-    low risk, should be bundled with diff work.
-18. **App hardening add-on** (#24). Integrity checks, string encryption, anti-tamper;
-    research-heavy and easy to get wrong; keep modular.
-19. **Signing key manager with cloud backup** (#23). Vault + encrypted export; depends on
-    credential vault and cloud backup transport.
-20. **Cloud data backup** (#22). Settings/bookmarks/themes export and restore; can reuse
-    WebDAV/S3 transports once available.
-21. **Video PiP / DLNA / M3U8** (#25). PiP is done (`PipSupport`, toolbar button, auto-enter
-    on Home/Recents); HLS still needs a player engine, DLNA still needs a UPnP stack.
-22. **Comic-style vertical continuous scrolling** (#28). UX mode; moderate effort,
-    contained to image viewer.
-23. **Multi-device account login** (#29). Requires a backend/account model; highest
-    architectural cost and least essential for a local-first file manager.
+- **P0.1** Field read/write logging — done on `feat/log-injection-fields-io` (PR #194).
+- **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
+- **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
+- **P1.1** Hardening slice 2 — string encryption proposed on `feat/hardening-strings` (PR #198); review requires literal identity and exact UTF-16 preservation. Anti-tamper/CFO remain separate work.
+- **P1.2** Signing certificate/key export + import — merged after repair (PR #199); protected P12 and public certificate export preserve independent PEM import.
+- **P1.3** Python/Lua formatters — merged after repair (PR #200); literal/continuation/clause fixtures and Python AST checks passed.
+- **P1.4** Smooth continuous scroll + cross-page search.
+- **P1.5** Quick LAN transfer (LocalSend-compatible subset).
+- **P1.6** S3 / R2 profile.
+- **P2** AXML replace, secondary search, batch-rename reorder, comic settings,
+  nine-patch padding/colors, HLS, SSH jump/shell, DLNA.
+- **P3** terminal pack, multi-device account. Cloud settings backup stays scrapped.
 
-Already done, excluded from the ranked list: #2 ARSC diff, #7 resource shrinking,
-#14 split/merge, #21 BKS keystore, #26 MIUI backup, #27 manual hide.
+Ranking rule and per-feature plans live in `agent.md`; this document keeps the
+long-form inventory and the historical roadmap below.
 
 ---
 
@@ -387,32 +360,32 @@ Licenses checked against upstream project pages; verify at integration time.
 | --- | --- | --- | --- |
 | 1 | AXML Diff | Done | File list + text diff + structure view; see 6.1. |
 | 2 | ARSC Diff | Done | None |
-| 3 | Hex Diff | Missing | Phase 1.2 |
-| 4 | Log Injection | Partial | Method entry shipped; field logging Phase 1.3. |
+| 3 | Hex Diff | Done | Byte compare with synchronized scroll (#164) |
+| 4 | Log Injection | Partial | Entry #183; exits #191 and field read/write #194 open. |
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
-| 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
+| 6 | Code formatting/minification | Partial | Python/Lua structural formatters #200 open; TS/JS reuse brace formatter |
 | 7 | APK resource shrinking | Done | None |
 | 8 | Nine-patch editor | Done | None (padding colors read-only) |
-| 9 | HTTP remote management | Missing | Phase 3.9 |
+| 9 | HTTP remote management | Partial | Server #189 (read) and #196 (write routes) open; browser write UI still missing. |
 | 10 | Quick LAN transfer | Missing | Phase 3.10 |
 | 11 | Terminal extension pack | Missing | Phase 3.14 |
 | 12 | Common passwords manager | Done | None (biometric gate pending) |
-| 13 | Archive integrity test | Missing | Phase 3.11 |
+| 13 | Archive integrity test | Done | `ArchiveIntegrityChecker` (#172), per-entry CRC + size. |
 | 14 | File splitter/merger | Done | None |
 | 15 | SVG/vector converter | Partial | Text/image elements, clip paths and CSS selectors |
 | 16 | S3/object storage | Missing | Phase 3.12 |
 | 17 | SFTP jump host + quick SSH | Missing | Phase 3.13 |
 | 18 | Smali flowchart image export | Done | `GraphImageExporter` + header share icon; see `docs/CFG_EXPORT.md`. |
-| 19 | Jasm class editing | Missing | Phase 4 |
+| 19 | Jasm class editing | Partial | Viewer #187; listing #193; method editing #195 — all open. |
 | 20 | Hash Diff | Done | `CMP_HASH` → `ChecksumDialogs.showCompareHashesDialog`. |
 | 21 | BKS keystore generation | Done | None (verified `BouncyCastleKeystoreGenerator`) |
-| 22 | Cloud data backup | Missing | Phase 5.19 |
-| 23 | Signing key manager + cloud backup | Partial | Phase 5.18 |
-| 24 | App hardening | Missing | Phase 5.20 |
-| 25 | Video PiP/DLNA/M3U8 | Partial | Phase 4.15 |
+| 22 | Cloud data backup | N/A | Built once, scrapped by operator decision. |
+| 23 | Signing key manager + cloud backup | Partial | Profiles #186; export/import is P1.2, cloud backup scrapped. |
+| 24 | App hardening | Partial | Manifest #188 + string encryption #198; CFT/anti-tamper deferred. |
+| 25 | Video PiP/DLNA/M3U8 | Partial | PiP #181 done; HLS/DLNA are P2. |
 | 26 | MIUI backup direct open | Done | None (verified `ArchiveUtil`) |
 | 27 | Manually hide files | Done | None (verified `ListPrefs` + filter) |
-| 28 | Comic vertical scrolling | Partial | Phase 4.16 |
+| 28 | Comic vertical scrolling | Done | `ComicLayoutPlanner` (#180), persisted mode. |
 | 29 | Multi-device account | Missing | Phase 5.21 |
 
 Note: the supplied mission says "30 features" but the list contains 29 numbered

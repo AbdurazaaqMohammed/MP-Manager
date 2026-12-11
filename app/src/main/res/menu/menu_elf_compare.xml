@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/elf_compare_pick"
+        android:title="@string/elf_compare_pick_right"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/elf_compare_copy"
+        android:title="@string/native_re_copy_report"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/elf_compare_export"
+        android:title="@string/native_re_export_report"
+        app:showAsAction="never" />
+
+</menu>

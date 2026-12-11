@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.feature.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -86,6 +87,7 @@ public class ArscTranslationActivity extends BaseActivity {
     private File arscFile;
     private File apkFile;
     private String zipEntryPath;
+    private String sourceFilePath;
     private boolean dirty;
     private boolean savedThisSession;
 
@@ -99,6 +101,7 @@ public class ArscTranslationActivity extends BaseActivity {
         String arscPath = launch.getStringExtra("path");
         String apkPath = launch.getStringExtra("apkPath");
         zipEntryPath = launch.getStringExtra("zipEntryPath");
+        sourceFilePath = launch.getStringExtra("sourceFilePath");
         if (arscPath == null || arscPath.isEmpty()) {
             Extensions.showMessage(this, getString(R.string.file_no_longer_available));
             finish();
@@ -512,7 +515,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     pm.dismiss();
                     dirty = false;
-                    if (data.apkFile != null) savedThisSession = true;
+                    savedThisSession = true;
                     refreshConfigList();
                     updateToolbarSubtitle();
                     Extensions.showMessage(this, getString(R.string.saved));
@@ -541,12 +544,30 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void finishWithApkResult() {
-        if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
-            Intent result = new Intent();
-            result.setData(Uri.fromFile(data.arscFile));
-            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
-            setEditorResult(757, result);
+        if (data != null && savedThisSession && data.arscFile != null) {
+            if (data.apkFile != null) {
+                Intent result = new Intent();
+                result.setData(Uri.fromFile(data.arscFile));
+                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                setEditorResult(757, result);
+                finish();
+                return;
+            }
+            if (sourceFilePath != null) {
+                // Standalone file opened from the browser: edits live in the
+                // staged copy, so write it back over the original on exit.
+                // On failure stay open so the user can retry exiting.
+                AppExecutors.io().execute(() -> {
+                    try {
+                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        AppExecutors.runOnUiIfAlive(this, this::finish);
+                    } catch (Exception e) {
+                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+                    }
+                });
+                return;
+            }
         }
         finish();
     }

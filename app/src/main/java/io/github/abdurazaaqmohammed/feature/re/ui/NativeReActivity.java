@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfRelocation;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
 import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
+import io.github.abdurazaaqmohammed.feature.re.elf.JniNames;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -57,6 +58,7 @@ import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -71,8 +73,10 @@ import java.util.Set;
 public class NativeReActivity extends BaseActivity {
 
     public static final String EXTRA_PATH = "re_path";
+    public static final String EXTRA_ORIGINAL_PATH = Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH;
     private static final int REQ_OPEN_FILE = 4101;
     private static final int REQ_SAVE_REPORT = 4102;
+    private static final int REQ_EDIT_FILE = 757;
     private static final int MAX_SHOWN_ROWS = 5000;
     /** Upper bound for a SAF import copied into the cache directory. */
     private static final long MAX_IMPORT_BYTES = 256L * 1024 * 1024;
@@ -81,6 +85,7 @@ public class NativeReActivity extends BaseActivity {
     private static final String KEY_TAB = "re_tab";
     private static final String KEY_SEARCH = "re_search";
     private static final String KEY_PICKER = "re_picker_launched";
+    private static final String KEY_EDIT_RESULT = "re_edit_result";
 
     /**
      * Analysis result retained across recreation (theme/configuration) via a
@@ -106,6 +111,7 @@ public class NativeReActivity extends BaseActivity {
         volatile boolean loading;
         volatile NativeAnalyzer.CancelToken cancelToken;
         volatile LoadCallback callback;
+        Intent editResult;
 
         @Override
         protected void onCleared() {
@@ -138,7 +144,9 @@ public class NativeReActivity extends BaseActivity {
 
     private String path;
     private File workFile;
-    private File originalFile;
+    private String originalPath;
+    private String zipFilePath;
+    private String zipEntryPath;
     private boolean pickerLaunched;
     private String searchQuery = "";
     private int renderGeneration;
@@ -163,6 +171,18 @@ public class NativeReActivity extends BaseActivity {
     private String reportText = "";
     private String pendingReport;
 
+    /** Carries the readable copy and its save destination as separate identities. */
+    public static Intent intent(Context context, File readable, File original,
+                                File archive, String entry) {
+        Intent intent = new Intent(context, NativeReActivity.class)
+                .putExtra(EXTRA_PATH, readable.getAbsolutePath())
+                .putExtra(EXTRA_ORIGINAL_PATH,
+                        (original != null ? original : readable).getAbsolutePath());
+        if (archive != null) intent.putExtra("zipFilePath", archive.getAbsolutePath());
+        if (entry != null) intent.putExtra("zipEntryPath", entry);
+        return intent;
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -170,14 +190,22 @@ public class NativeReActivity extends BaseActivity {
         retained.callback = loadCallback;
         if (savedInstanceState != null) {
             path = savedInstanceState.getString(KEY_PATH);
-            selectedTab = Math.max(0, Math.min(8, savedInstanceState.getInt(KEY_TAB, 0)));
+            selectedTab = Math.max(0, Math.min(9, savedInstanceState.getInt(KEY_TAB, 0)));
             String savedSearch = savedInstanceState.getString(KEY_SEARCH);
             searchQuery = savedSearch == null ? "" : savedSearch;
             pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
+            originalPath = savedInstanceState.getString(EXTRA_ORIGINAL_PATH);
+            zipFilePath = savedInstanceState.getString("zipFilePath");
+            zipEntryPath = savedInstanceState.getString("zipEntryPath");
+            retained.editResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
         } else {
             path = getIntent().getStringExtra(EXTRA_PATH);
+            originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
+            zipFilePath = getIntent().getStringExtra("zipFilePath");
+            zipEntryPath = getIntent().getStringExtra("zipEntryPath");
             pickerLaunched = false;
         }
+        if (retained.editResult != null) setEditorResult(757, retained.editResult);
         buildUi();
         if (!TextUtils.isEmpty(path)) {
             if (retained.loaded && retained.analysis != null && path.equals(retained.path)) {
@@ -189,7 +217,6 @@ public class NativeReActivity extends BaseActivity {
                 renderTab();
             } else if (retained.loading && retained.workFile != null && path.equals(retained.path)) {
                 workFile = retained.workFile;
-                originalFile = retained.workFile;
                 cancelToken = retained.cancelToken;
                 loading = true;
                 updateFileLabel(workFile);
@@ -217,7 +244,6 @@ public class NativeReActivity extends BaseActivity {
         facts = retained.facts;
         reportText = retained.reportText == null ? "" : retained.reportText;
         workFile = retained.workFile;
-        originalFile = retained.workFile;
         path = retained.path;
     }
 
@@ -262,6 +288,10 @@ public class NativeReActivity extends BaseActivity {
         String query = searchView != null ? searchView.getQuery().toString() : searchQuery;
         outState.putString(KEY_SEARCH, query);
         outState.putBoolean(KEY_PICKER, pickerLaunched);
+        outState.putString(EXTRA_ORIGINAL_PATH, originalPath);
+        outState.putString("zipFilePath", zipFilePath);
+        outState.putString("zipEntryPath", zipEntryPath);
+        outState.putParcelable(KEY_EDIT_RESULT, retained == null ? null : retained.editResult);
     }
 
     // ------------------------------------------------------------------- UI
@@ -377,6 +407,17 @@ public class NativeReActivity extends BaseActivity {
             openInDisassembler();
             return true;
         }
+        if (id == R.id.action_compare) {
+            if (workFile == null) {
+                toast(getString(R.string.native_re_open_elf_first));
+                return true;
+            }
+            Intent compare = new Intent(this, ElfCompareActivity.class);
+            compare.putExtra(ElfCompareActivity.EXTRA_LEFT_PATH, workFile.getAbsolutePath());
+            compare.putExtra(ElfCompareActivity.EXTRA_LEFT_LABEL, workFile.getName());
+            startActivity(compare);
+            return true;
+        }
         if (id == R.id.action_copy_report) {
             copyText(reportText);
             return true;
@@ -415,6 +456,15 @@ public class NativeReActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EDIT_FILE) {
+            if (resultCode == 757 && data != null && data.getData() != null) {
+                // MainActivity owns the archive update prompt. Preserve the child's
+                // result through this inspector, including across recreation.
+                setEditorResult(resultCode, data);
+                if (retained != null) retained.editResult = new Intent(data);
+            }
+            return;
+        }
         if (requestCode == REQ_OPEN_FILE) pickerLaunched = false;
         if (resultCode != Activity.RESULT_OK || data == null) return;
         if (requestCode == REQ_OPEN_FILE) {
@@ -425,6 +475,14 @@ public class NativeReActivity extends BaseActivity {
                 File local = copyToCache(uri);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (local != null) {
+                        if (loading) {
+                            deleteQuietly(local);
+                            toast(getString(R.string.native_re_analysis_running));
+                            return;
+                        }
+                        originalPath = null;
+                        zipFilePath = null;
+                        zipEntryPath = null;
                         openPath(local);
                     } else {
                         setStatus(getString(R.string.native_re_could_not_read_file), false, 0);
@@ -497,7 +555,6 @@ public class NativeReActivity extends BaseActivity {
             return;
         }
         workFile = file;
-        originalFile = file;
         path = file.getAbsolutePath();
         if (retained != null) {
             retained.path = path;
@@ -635,6 +692,7 @@ public class NativeReActivity extends BaseActivity {
                     case 5: rows = buildExportsRows(); break;
                     case 6: rows = buildStringsRows(); break;
                     case 7: rows = buildXrefsRows(); break;
+                    case 8: rows = buildJniRows(); break;
                     default: rows = buildReportRows(); break;
                 }
             } catch (Exception e) {
@@ -664,6 +722,7 @@ public class NativeReActivity extends BaseActivity {
             case 5: return "exported symbols";
             case 6: return (strings == null ? 0 : strings.size()) + " strings";
             case 7: return result.xrefs.size() + " cross references";
+            case 8: return "Java_* and JNI_OnLoad entries";
             default:
                 return result.instructionCount + " instructions analysed"
                         + (result.truncated ? " · analysis capped" : "");
@@ -717,10 +776,14 @@ public class NativeReActivity extends BaseActivity {
         rows.add(sectionHeader("Sections"));
         try {
             for (ElfParser.Section s : elf.sections()) {
-                rows.add(row("[" + s.index + "] " + s.name,
+                final long start = s.addr;
+                final boolean canOpen = s.size > 0 && s.addr > 0;
+                rows.add(new NativeReRowAdapter.Row("[" + s.index + "] " + s.name,
                         "type " + s.type + " · flags " + s.flagsToString()
-                                + " · addr " + hex(s.addr, 8) + " · size " + s.size,
-                        null, 0));
+                                + " · addr " + hex(s.addr, 8) + " · size " + s.size
+                                + (canOpen ? " · tap to hex" : ""),
+                        null, 0, false,
+                        canOpen ? () -> openHexAt(start) : null, null));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
@@ -874,19 +937,69 @@ public class NativeReActivity extends BaseActivity {
     private List<NativeReRowAdapter.Row> buildStringsRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         if (strings == null) return new ArrayList<>();
+        Map<Long, Integer> refCounts = new HashMap<>();
+        if (result != null) {
+            for (NativeAnalyzer.Xref x : result.xrefs) {
+                Integer count = refCounts.get(x.to);
+                refCounts.put(x.to, count == null ? 1 : count + 1);
+            }
+        }
         for (ElfParser.ElfString s : strings) {
             String value = s.value == null ? "" : s.value.trim();
             if (value.isEmpty()) continue;
-            rows.add(new NativeReRowAdapter.Row(value,
-                    hex(s.vaddr, 8) + " · offset " + hex(s.fileOffset, 8) + " · " + s.length + " chars",
-                    null, 0, true, null, value));
+            Integer refs = refCounts.get(s.vaddr);
+            String xrefNote = refs == null ? "" : " · " + refs + " xref" + (refs == 1 ? "" : "s");
+            rowWithDataXref(value, s, xrefNote, rows);
             if (rows.size() >= MAX_SHOWN_ROWS) break;
         }
         return rows;
     }
 
-    private List<NativeReRowAdapter.Row> buildXrefsRows() {
+    private void rowWithDataXref(String value, ElfParser.ElfString s, String xrefNote,
+                                 List<NativeReRowAdapter.Row> rows) {
+        rows.add(new NativeReRowAdapter.Row(value,
+                hex(s.vaddr, 8) + " · offset " + hex(s.fileOffset, 8)
+                        + " · " + s.length + " chars" + xrefNote,
+                xrefNote.isEmpty() ? null : "DATA", xrefNote.isEmpty() ? 0 : 0xFF0284C7,
+                true, xrefNote.isEmpty() ? null : () -> showXrefsTo(s.vaddr), value));
+    }
+
+    /** Opens the Xrefs tab filtered to references pointing at {@code address}. */
+    private void showXrefsTo(long address) {
+        if (searchView != null) searchView.setQuery(hex(address, 8), false);
+        selectedTab = 7;
+        buildTabStrip();
+        renderTab();
+    }
+
+    /**
+     * Decoded JNI entry points. Names are parsed with {@link JniNames}; the raw
+     * symbol stays visible beside the Java declaration. No registration or
+     * loading happens here.
+     */
+    private List<NativeReRowAdapter.Row> buildJniRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+        if (!hasAnyData()) return rows;
+        Set<String> seen = new LinkedHashSet<>();
+        try {
+            for (ElfParser.Symbol s : analysis.exportedSymbols()) {
+                if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
+                JniNames.Parsed parsed = JniNames.parse(s.name);
+                if (parsed == null) continue;
+                rows.add(new NativeReRowAdapter.Row(parsed.display(),
+                        hex(s.value, 8) + " · " + s.name
+                                + (parsed.returnType != null ? " · returns " + parsed.returnType : ""),
+                        parsed.special ? "JNI" : "JNI", parsed.special ? 0xFFEF4444 : 0xFF7C3AED,
+                        true, () -> showFunctionDetail(s.value), parsed.display()));
+                if (rows.size() >= MAX_SHOWN_ROWS) break;
+            }
+        } catch (Exception e) {
+            rows.add(row("JNI entries unavailable", e.getMessage(), null, 0));
+        }
+        return rows;
+    }
+
+    private List<NativeReRowAdapter.Row> buildXrefsRows() {        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         if (!hasAnyData()) return new ArrayList<>();
         for (NativeAnalyzer.Xref x : result.xrefs) {
             String kind = x.kind == NativeAnalyzer.Xref.CALL ? "CALL"
@@ -1029,7 +1142,7 @@ public class NativeReActivity extends BaseActivity {
         boolean armMachine = elf.machine == 0xB7 || elf.machine == 0x28;
         Runnable disassembler = armMachine ? () -> openFunction(function.address) : null;
         Runnable hex = () -> openHexAt(function.address);
-        FunctionDetailDialog.show(this, function, result, disassembler, hex);
+        FunctionDetailDialog.show(this, function, result, workFile, disassembler, hex);
     }
 
     private void gotoAddressDialog() {
@@ -1076,10 +1189,13 @@ public class NativeReActivity extends BaseActivity {
         }
         Intent intent = new Intent(this, HexEditorActivity.class)
                 .putExtra("path", workFile.getAbsolutePath())
-                .putExtra("rootOriginalPath", workFile.getAbsolutePath())
                 .putExtra("offset", offset);
+        putWritebackMetadata(intent);
+        if (originalPath != null && !originalPath.equals(workFile.getAbsolutePath())) {
+            intent.putExtra("rootOriginalPath", originalPath);
+        }
         try {
-            startActivity(intent);
+            startActivityForResult(intent, REQ_EDIT_FILE);
         } catch (Exception e) {
             toast(getString(R.string.native_re_hex_unavailable,
                     e.getMessage() == null ? "" : e.getMessage()));
@@ -1091,9 +1207,18 @@ public class NativeReActivity extends BaseActivity {
         Intent intent = new Intent(this, Arm64DisassemblerActivity.class)
                 .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
                 .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH,
-                        (originalFile != null ? originalFile : workFile).getAbsolutePath())
+                        originalPath != null ? originalPath : workFile.getAbsolutePath())
                 .putExtra("re_function_address", address);
-        startActivity(intent);
+        putWritebackMetadata(intent);
+        startActivityForResult(intent, REQ_EDIT_FILE);
+    }
+
+    private void putWritebackMetadata(Intent intent) {
+        if (zipFilePath != null) {
+            intent.putExtra("zipFilePath", zipFilePath);
+            intent.putExtra("zf", zipFilePath);
+        }
+        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
     }
 
     private void openInDisassembler() {

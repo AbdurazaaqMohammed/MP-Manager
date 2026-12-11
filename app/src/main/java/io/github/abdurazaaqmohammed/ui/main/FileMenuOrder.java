@@ -261,7 +261,7 @@ public final class FileMenuOrder {
             case EXTRACT -> R.drawable.baseline_compress_24;
             case SPLIT -> R.drawable.call_split_24px;
             case MERGE_SPLIT -> R.drawable.baseline_compress_24;
-            case CMP_ZIP, CMP_ARSC -> R.drawable.baseline_swap_horiz_24;
+            case CMP_ZIP, CMP_ARSC, CMP_AXML -> R.drawable.baseline_swap_horiz_24;
             case CMP_TEXT, CMP_HASH, CMP_APK, CMP_DEX -> R.drawable.baseline_swap_horiz_24;
             case CMP_HEX -> R.drawable.hex_keyboard_24px;
             case BATCH_CROP -> R.drawable.edit_24px;
@@ -278,13 +278,15 @@ public final class FileMenuOrder {
                 try {
                     int icon = ExtensionIcons.resId(context,
                             ExtensionRegistry.fileMenuIconName(id), 0);
-                    // External plugins cannot ship icons; mark with the tools glyph.
-                    if (icon == 0 && id != null && id.startsWith("ext:")) {
+                    // Plugins cannot ship icons, and any id missing from the
+                    // switch above must never yield 0: DialogAdapter crashes
+                    // loading drawable resource 0 for such rows.
+                    if (icon == 0) {
                         icon = R.drawable.tools_24px;
                     }
                     yield icon;
                 } catch (Exception ignored) {
-                    yield 0;
+                    yield R.drawable.tools_24px;
                 }
             }
         };

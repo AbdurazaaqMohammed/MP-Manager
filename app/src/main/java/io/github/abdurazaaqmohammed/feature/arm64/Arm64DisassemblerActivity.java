@@ -44,6 +44,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -78,6 +79,12 @@ import io.github.abdurazaaqmohammed.feature.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
+import io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler;
+import io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.feature.re.ui.CfgDialog;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -87,8 +94,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -104,12 +113,20 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     public static final String EXTRA_SO_PATH = "extra_so_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
+    private static final String KEY_EDIT_RESULT = "native_patch_result";
 
     private String soPath;
     private String originalPath;
     private String zipFilePath;
     private String zipEntryPath;
     private File soFile;
+    public static final class SaveState extends EditorSaveState {
+        Map<Long, byte[]> patches;
+    }
+
+    private SaveState saveState;
+    private final Runnable saveObserver = this::onSaveChanged;
+    private boolean loadAfterSave;
 
     private Toolbar toolbar;
     private MaterialButton btnSave;
@@ -246,6 +263,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        saveState = new ViewModelProvider(this).get(SaveState.class);
+        if (savedInstanceState != null) {
+            saveState.restoreResult(savedInstanceState.getParcelable(KEY_EDIT_RESULT));
+        }
+        if (saveState.result() != null) setEditorResult(757, saveState.result());
 
         soPath = getIntent().getStringExtra(EXTRA_SO_PATH);
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
@@ -266,8 +288,29 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             backupOriginalRequested = parked.backupOriginalRequested;
             parkedSelectedTab = parked.selectedTab;
         }
+        if (saveState.patches != null) pendingPatches.putAll(saveState.patches);
         setupBackHandler();
-        loadElfData();
+        loadAfterSave = saveState.patches != null;
+        if (!loadAfterSave) loadElfData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (toolbar != null) saveState.attach(saveObserver);
+    }
+
+    @Override
+    protected void onStop() {
+        saveState.detach(saveObserver);
+        super.onStop();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_EDIT_RESULT, saveState.result());
+        saveState.detach(saveObserver);
     }
 
     @Override
@@ -297,6 +340,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 case 1 -> saveAllPatches();
                 case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
                 case 3 -> {
+                    if (saveState.isSaving()) break;
                     if (!pendingPatches.isEmpty()) showDiscardConfirmDialog();
                     else finish();
                 }
@@ -327,6 +371,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (saveState.isSaving()) return;
                 if (tabLayout != null && tabLayout.getSelectedTabPosition() == 0 && isDisassemblyMode) {
                     if (!popNavigationHistory()) {
                         showFunctionsViewUi();
@@ -345,6 +390,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        saveState.detach(saveObserver);
         super.onDestroy();
         searchHandler.removeCallbacksAndMessages(null);
         if (hexSearchTask != null) {
@@ -447,6 +493,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         toolbar.setSubtitle("Native Disassembler");
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> {
+            if (saveState.isSaving()) return;
             if (tabLayout != null && tabLayout.getSelectedTabPosition() == 0 && isDisassemblyMode) {
                 if (!popNavigationHistory()) {
                     showFunctionsViewUi();
@@ -1537,11 +1584,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setMessage(String.format(Locale.ROOT,
                         "This library is %s %s (Machine: 0x%X).\n\nThe Native Disassembler currently supports 64-bit ARM64 (AArch64) and 32-bit ARM32 (ARMv7 / Thumb-2) binaries.\n\nYou can still inspect the raw file in the Hex Editor.",
                         bitStr, archName, machine))
-                .setPositiveButton("Open Hex Editor", (d, w) -> {
-                    Intent i = new Intent(this, HexEditorActivity.class).putExtra("path", soFile.getAbsolutePath());
-                    startActivity(i);
-                    finish();
-                })
+                .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
                 .setCancelable(false)
                 .show();
@@ -1552,14 +1595,22 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle(title)
                 .setMessage(message)
                 .setNeutralButton("Copy Error", (d, w) -> copyToClipboard(message, "ELF Error"))
-                .setPositiveButton("Open Hex Editor", (d, w) -> {
-                    Intent i = new Intent(this, HexEditorActivity.class).putExtra("path", soFile.getAbsolutePath());
-                    startActivity(i);
-                    finish();
-                })
+                .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
                 .setCancelable(false)
                 .show();
+    }
+
+    private void openHexFallback() {
+        // Copy the editor-task result/minimize tokens as well as the file identity.
+        Intent intent = new Intent(getIntent()).setClass(this, HexEditorActivity.class)
+                .putExtra("path", soFile.getAbsolutePath());
+        if (!TextUtils.isEmpty(originalPath) && !originalPath.equals(soFile.getAbsolutePath())) {
+            intent.putExtra("rootOriginalPath", originalPath);
+        }
+        if (zipFilePath != null) intent.putExtra("zipFilePath", zipFilePath);
+        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
+        launchCompanionEditor(intent);
     }
 
     private void filterFunctionsAsync(String query) {
@@ -2288,6 +2339,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void applyInstructionPatch(Arm64Instruction inst, byte[] newBytes, int position, boolean showToast) {
+        if (saveState.isSaving()) return;
         pendingPatches.put(inst.fileOffset, newBytes);
         updateInstructionFromBytes(inst, newBytes, true);
 
@@ -2299,6 +2351,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void revertInstructionPatch(Arm64Instruction inst, int position) {
+        if (saveState.isSaving()) return;
         pendingPatches.remove(inst.fileOffset);
         updateInstructionFromBytes(inst, inst.originalBytes, false);
 
@@ -2325,6 +2378,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void updateSaveButtonUi() {
+        btnSave.setEnabled(!saveState.isSaving());
+        if (btnReview != null) btnReview.setEnabled(!saveState.isSaving());
         int count = pendingPatches.size();
         if (count > 0) {
             btnSave.setVisibility(View.VISIBLE);
@@ -2342,6 +2397,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showReviewPatchesDialog() {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             Extensions.showMessage(this, "No pending patches to review");
             return;
@@ -2498,91 +2554,124 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void saveAllPatches(Runnable onComplete) {
+        saveAllPatches(onComplete, false);
+    }
+
+    private void saveAllPatches(Runnable onComplete, boolean finishAfterSave) {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             if (onComplete != null) onComplete.run();
+            if (finishAfterSave) finish();
             return;
         }
-        progressBar.setVisibility(View.VISIBLE);
-        AppExecutors.io().execute(() -> {
-            try {
-                // 0. Backup original file if requested (.bak)
-                if (backupOriginalRequested && !TextUtils.isEmpty(originalPath)) {
-                    try {
-                        File bakFile = new File(originalPath + ".bak");
-                        if (!bakFile.exists()) {
-                            PrivilegeManager.Files.copyFile(this, originalPath, bakFile.getAbsolutePath(), false);
-                        }
-                    } catch (Throwable ignored) {}
-                }
+        Map<Long, byte[]> patches = new LinkedHashMap<>();
+        for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
+            patches.put(entry.getKey(), entry.getValue() == null ? null : entry.getValue().clone());
+        }
+        saveState.patches = patches;
+        Context context = getApplicationContext();
+        File target = soFile;
+        String original = originalPath;
+        boolean backup = backupOriginalRequested;
+        Intent resultData = new Intent();
+        // SAF destinations are synthetic paths; callers need the readable staged file.
+        File resultFile = SafFs.isSafPath(original) ? target : new File(original);
+        resultData.setData(Uri.fromFile(resultFile));
+        if (zipFilePath != null) resultData.putExtra("zipFilePath", zipFilePath);
+        if (zipEntryPath != null) resultData.putExtra("zipEntryPath", zipEntryPath);
+        saveState.start(() -> {
+            // 0. Backup original file if requested (.bak)
+            if (backup && !TextUtils.isEmpty(original)) {
+                try {
+                    File bakFile = new File(original + ".bak");
+                    if (!bakFile.exists()) {
+                        PrivilegeManager.Files.copyFile(context, original, bakFile.getAbsolutePath(), false);
+                    }
+                } catch (Throwable ignored) {}
+            }
 
-                // 1. Write in-place to the local .so copy
-                long fileLen = soFile.length();
-                try (RandomAccessFile raf = new RandomAccessFile(soFile, "rw")) {
-                    for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
+            // 1. Write in-place to the local .so copy
+            long fileLen = target.length();
+            try (RandomAccessFile raf = new RandomAccessFile(target, "rw")) {
+                for (Map.Entry<Long, byte[]> entry : patches.entrySet()) {
+                    long off = entry.getKey();
+                    byte[] patchData = entry.getValue();
+                    if (patchData == null || off < 0 || off + patchData.length > fileLen) {
+                        throw new IOException("Offset out of bounds: 0x" + Long.toHexString(off));
+                    }
+                    raf.seek(off);
+                    raf.write(patchData);
+                }
+            } catch (Exception writeEx) {
+                // Fallback: create patched copy in private cache and overwrite via PrivilegeManager
+                File tmp = new File(context.getCacheDir(), "patch_tmp_" + System.currentTimeMillis() + ".so");
+                FileUtils.copyFile(target, tmp);
+                try (RandomAccessFile rafTmp = new RandomAccessFile(tmp, "rw")) {
+                    for (Map.Entry<Long, byte[]> entry : patches.entrySet()) {
                         long off = entry.getKey();
                         byte[] patchData = entry.getValue();
-                        if (patchData == null || off < 0 || off + patchData.length > fileLen) {
-                            throw new IOException("Offset out of bounds: 0x" + Long.toHexString(off));
-                        }
-                        raf.seek(off);
-                        raf.write(patchData);
-                    }
-                } catch (Exception writeEx) {
-                    // Fallback: create patched copy in private cache and overwrite via PrivilegeManager
-                    File tmp = new File(getCacheDir(), "patch_tmp_" + System.currentTimeMillis() + ".so");
-                    FileUtils.copyFile(soFile, tmp);
-                    try (RandomAccessFile rafTmp = new RandomAccessFile(tmp, "rw")) {
-                        for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
-                            long off = entry.getKey();
-                            byte[] patchData = entry.getValue();
-                            if (patchData != null && off >= 0 && off + patchData.length <= fileLen) {
-                                rafTmp.seek(off);
-                                rafTmp.write(patchData);
-                            }
-                        }
-                    }
-                    PrivilegeManager.Files.copyFile(this, tmp.getAbsolutePath(), soFile.getAbsolutePath(), true);
-                    tmp.delete();
-                }
-
-                // 2. If staged from a root/system/external path, copy back
-                if (!TextUtils.isEmpty(originalPath) && !originalPath.equals(soFile.getAbsolutePath())) {
-                    PrivilegeManager.Files.copyFile(this, soFile.getAbsolutePath(), originalPath, true);
-                }
-
-                // 3. Update original bytes cache for current instructions
-                synchronized (currentInstructions) {
-                    for (Arm64Instruction inst : currentInstructions) {
-                        if (pendingPatches.containsKey(inst.fileOffset)) {
-                            inst.originalBytes = inst.rawBytes.clone();
-                            inst.isModified = false;
+                        if (patchData != null && off >= 0 && off + patchData.length <= fileLen) {
+                            rafTmp.seek(off);
+                            rafTmp.write(patchData);
                         }
                     }
                 }
-
-                int count = pendingPatches.size();
-                pendingPatches.clear();
-
-                Intent resultData = new Intent();
-                resultData.setData(Uri.fromFile(new File(originalPath != null ? originalPath : soPath)));
-                if (zipFilePath != null) resultData.putExtra("zipFilePath", zipFilePath);
-                if (zipEntryPath != null) resultData.putExtra("zipEntryPath", zipEntryPath);
-                setResult(757, resultData);
-
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
-                    progressBar.setVisibility(View.GONE);
-                    updateSaveButtonUi();
-                    instructionsAdapter.notifyDataSetChanged();
-                    Extensions.showMessage(this, "Saved " + count + " patch(es) successfully!");
-                    if (onComplete != null) onComplete.run();
-                });
-            } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
-                    progressBar.setVisibility(View.GONE);
-                    showSaveFailedDialog(e);
-                });
+                PrivilegeManager.Files.copyFile(context, tmp.getAbsolutePath(), target.getAbsolutePath(), true);
+                tmp.delete();
             }
-        });
+
+            // 2. If staged from a root/system/external path, copy back
+            if (!TextUtils.isEmpty(original) && !original.equals(target.getAbsolutePath())) {
+                if (SafFs.isSafPath(original)) {
+                    PrivilegeManager.Staging.writeBack(context, target, original);
+                } else {
+                    PrivilegeManager.Files.copyFile(context, target.getAbsolutePath(), original, true);
+                }
+            }
+            return resultData;
+        }, onComplete, finishAfterSave);
+    }
+
+    private void onSaveChanged() {
+        if (!AppExecutors.isActivityAlive(this)) return;
+        if (saveState.result() != null) setEditorResult(757, saveState.result());
+        updateSaveButtonUi();
+        if (saveState.isSaving()) {
+            progressBar.setVisibility(View.VISIBLE);
+            return;
+        }
+        EditorSaveState.Completion completion = saveState.takeCompletion();
+        if (completion == null) return;
+        Map<Long, byte[]> savedPatches = saveState.patches;
+        saveState.patches = null;
+        progressBar.setVisibility(View.GONE);
+        if (completion.error == null) {
+            synchronized (currentInstructions) {
+                for (Arm64Instruction inst : currentInstructions) {
+                    byte[] bytes = savedPatches.get(inst.fileOffset);
+                    if (bytes != null) {
+                        inst.originalBytes = bytes.clone();
+                        updateInstructionFromBytes(inst, bytes, false);
+                    }
+                }
+            }
+            pendingPatches.clear();
+            updateSaveButtonUi();
+            instructionsAdapter.notifyDataSetChanged();
+            if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
+            Extensions.showMessage(this, "Saved " + savedPatches.size() + " patch(es) successfully!");
+            completion.notifySaved();
+            if (completion.finishAfterSave) {
+                finish();
+                return;
+            }
+        } else {
+            showSaveFailedDialog(completion.error);
+        }
+        if (loadAfterSave) {
+            loadAfterSave = false;
+            loadElfData();
+        }
     }
 
     private void showSaveFailedDialog(Exception ex) {
@@ -2640,6 +2729,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showDiscardConfirmDialog() {
+        if (saveState.isSaving()) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Discard Changes?")
                 .setMessage("You have " + pendingPatches.size() + " unsaved patch(es). Exit without saving?")
@@ -2648,7 +2738,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     finish();
                 })
                 .setNegativeButton("Cancel", null)
-                .setNeutralButton("Save First", (d, w) -> saveAllPatches(this::finish))
+                .setNeutralButton("Save First", (d, w) -> saveAllPatches(null, true))
                 .show();
     }
 
@@ -3689,6 +3779,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showHexPatchDialog(long rowOffset, int count, byte[] rowData) {
+        if (saveState.isSaving()) return;
         long vaddr = -1;
         if (textSecOffset >= 0 && rowOffset >= textSecOffset && rowOffset < textSecOffset + textSecSize) {
             vaddr = textSecAddr + (rowOffset - textSecOffset);
@@ -3842,6 +3933,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle(String.format(Locale.ROOT, "Patch @ 0x%X", displayAddr))
                 .setView(wrapDialogView(rootLayout))
                 .setPositiveButton("APPLY", (d, w) -> {
+                    if (saveState.isSaving()) return;
                     String editorText = etEditor.getText() == null ? "" : etEditor.getText().toString();
                     if (isHexMode[0]) {
                         byte[] parsed = parseSpacedHex(editorText);
@@ -3878,6 +3970,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void undoLastPatch() {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             Extensions.showMessage(this, "No patches to undo");
             return;
@@ -4155,17 +4248,26 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             showDisasmSearchDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("✦", "Ai Decompile", "Gemini AI converts this Assembly to C++", v -> {
+        itemsList.addView(createFunctionToolRow("✦", "AI prompt", "Copy this function for an external assistant", v -> {
             dialog.dismiss();
             showAiDecompileDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("{}", "Decompile C++", "Recover control-flow and semantic C++", v -> {
+        itemsList.addView(createFunctionToolRow("{}", "Pseudocode", "Structured control flow reconstructed from disassembly", v -> {
             dialog.dismiss();
             showPseudoCppDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("▤", "GraphView", "Control flow graph (IDA-style)", v -> {
+        if (isArm64 && soFile != null && GhidraDecompiler.isAvailable()
+                && GhidraDecompiler.supportsFile(soFile)) {
+            itemsList.addView(createFunctionToolRow("⚙", "Decompile (Ghidra)",
+                    "AArch64 pseudocode from the native Ghidra engine", v -> {
+                        dialog.dismiss();
+                        showGhidraDecompileDialog();
+                    }));
+        }
+
+        itemsList.addView(createFunctionToolRow("▤", "Control-flow graph", "Blocks, branches and loops", v -> {
             dialog.dismiss();
             showGraphViewDialog();
         }));
@@ -4323,37 +4425,95 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
         copyToClipboard(sb.toString(), "AI Prompt");
         new MaterialAlertDialogBuilder(this)
-                .setTitle("AI Decompiler Prompt")
-                .setMessage("Function assembly copied to clipboard ready for Gemini AI analysis.\n\nFunction: " + currentFunction.getDisplayName() + " (" + currentInstructions.size() + " instructions)")
+                .setTitle("Assembly prompt")
+                .setMessage("Function assembly copied to the clipboard. Paste it into any external assistant or decompiler prompt.\n\nFunction: " + currentFunction.getDisplayName() + " (" + currentInstructions.size() + " instructions)")
                 .setPositiveButton("OK", null)
                 .show();
     }
 
+    /** Snapshot of the decoded instruction list in the shared analysis model. */
+    private List<DisasmInsn> currentDisasmInsns() {
+        List<DisasmInsn> out = new ArrayList<>();
+        synchronized (currentInstructions) {
+            for (Arm64Instruction inst : currentInstructions) {
+                int size = inst.rawBytes != null && inst.rawBytes.length > 0
+                        ? inst.rawBytes.length : (inst.isThumb ? 2 : 4);
+                out.add(new DisasmInsn(inst.address, size, inst.fullAsm));
+            }
+        }
+        return out;
+    }
+
+    private NativeAnalyzer.Function currentFunctionModel() {
+        String name = currentFunction.getDisplayName();
+        return CfgGraph.fromInstructions(currentFunction.vaddr, currentDisasmInsns())
+                .asFunction(name);
+    }
+
     private void showPseudoCppDialog() {
         if (currentFunction == null) return;
+        NativeAnalyzer.Function model = currentFunctionModel();
+        String text = Pseudocode.render(model, null);
+        TextView code = new TextView(this);
+        code.setText(text);
+        code.setTextSize(11);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setTextIsSelectable(true);
+        code.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(code);
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Decompile C++ (" + currentFunction.getDisplayName() + ")")
-                .setMessage("Control-flow and high-level C++ recovery:\n\n// Signature\nvoid " + currentFunction.getDisplayName() + "() {\n    // " + currentInstructions.size() + " instructions analyzed\n}\n\nTap 'AI Decompile' for full neural semantic decompilation.")
-                .setPositiveButton("OK", null)
+                .setTitle("Pseudocode · " + currentFunction.getDisplayName())
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Copy", (d, w) -> copyToClipboard(text, "Pseudocode"))
                 .show();
     }
 
     private void showGraphViewDialog() {
         if (currentFunction == null) return;
-        int blocks = 1;
-        synchronized (currentInstructions) {
-            for (Arm64Instruction inst : currentInstructions) {
-                if (inst.mnemonic != null && (inst.mnemonic.startsWith("B") || inst.mnemonic.startsWith("CB") || inst.mnemonic.startsWith("TB") || inst.mnemonic.equals("RET"))) {
-                    blocks++;
-                }
+        CfgGraph graph = CfgGraph.fromInstructions(currentFunction.vaddr, currentDisasmInsns());
+        CfgDialog.show(this, currentFunction.getDisplayName() + " · CFG", graph);
+    }
+
+    private void showGhidraDecompileDialog() {
+        if (currentFunction == null || soFile == null) return;
+        TextView code = new TextView(this);
+        code.setText("Decompiling with Ghidra " + GhidraDecompiler.GHIDRA_VERSION + "…");
+        code.setTextSize(11);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setTextIsSelectable(true);
+        code.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(code);
+        final String[] output = {null};
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Decompile · " + currentFunction.getDisplayName())
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Copy", (d, w) -> {
+                    if (output[0] != null) copyToClipboard(output[0], "Decompiled function");
+                })
+                .create();
+        dialog.show();
+        final String name = currentFunction.getDisplayName();
+        final long address = currentFunction.vaddr;
+        final File file = soFile;
+        AppExecutors.io().execute(() -> {
+            String text;
+            try {
+                text = GhidraDecompiler.decompile(Arm64DisassemblerActivity.this, file, name, address);
+            } catch (Throwable t) {
+                String message = t.getMessage();
+                text = "// Decompilation failed: "
+                        + (message == null ? t.getClass().getSimpleName() : message);
             }
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("GraphView CFG")
-                .setMessage(String.format(Locale.ROOT, "Function: %s\nVirtual Address: %s\nTotal Blocks: %d\nInstructions: %d",
-                        currentFunction.getDisplayName(), currentFunction.getFormattedAddress(), blocks, currentInstructions.size()))
-                .setPositiveButton("OK", null)
-                .show();
+            final String result = text;
+            AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
+                output[0] = result;
+                code.setText(result);
+            });
+        });
     }
 
     private void filterStringsAsync(String query) {

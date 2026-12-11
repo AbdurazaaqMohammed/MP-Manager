@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
+import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -9,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.reference.Reference;
+import com.android.tools.smali.util.ExceptionWithContext;
 import com.reandroid.apk.APKLogger;
 
 import net.lingala.zip4j.ZipFile;
@@ -26,11 +29,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
@@ -38,7 +43,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
- * Injects entry logging calls into an APK's DEX files.
+ * Injects entry, exit and field-access logging calls into an APK's DEX files.
  *
  * <p>The pipeline matches the existing overlay injector: disassemble only affected
  * classes, edit Smali text, reassemble a mini DEX and merge it back. Text-level injection
@@ -52,9 +57,13 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
  *   invoke-static/range {vX .. vY}, Lmpmanager/inject/AutoLog;-&gt;d(...)V
  * </pre>
  *
+ * <p>Field reads are logged after the {@code iget*}/{@code sget*} instruction, field
+ * writes before the {@code iput*}/{@code sput*}. The value is copied into fresh high
+ * locals first, so the original register is never clobbered.</p>
+ *
  * <p>The helper class is assembled from Smali into the first patched DEX, so the output
- * APK has no runtime dependency on MP Manager; the helper is a plain
- * {@code android.util.Log.d} call.</p>
+ * APK has no runtime dependency on MP Manager; the helpers wrap
+ * {@code android.util.Log.d}.</p>
  */
 public final class LogInjector {
 
@@ -80,6 +89,76 @@ public final class LogInjector {
             + "    invoke-static {p0, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
             + "\n"
             + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static i(Ljava/lang/String;Ljava/lang/String;I)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static j(Ljava/lang/String;Ljava/lang/String;J)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2, p3}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static f(Ljava/lang/String;Ljava/lang/String;F)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(F)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static x(Ljava/lang/String;Ljava/lang/String;D)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2, p3}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
+            + ".end method\n"
+            + "\n"
+            + ".method public static l(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V\n"
+            + "    .locals 2\n"
+            + "\n"
+            + "    new-instance v0, Ljava/lang/StringBuilder;\n"
+            + "    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V\n"
+            + "    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;\n"
+            + "    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n"
+            + "    move-result-object v1\n"
+            + "    invoke-static {p0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I\n"
+            + "\n"
+            + "    return-void\n"
             + ".end method\n";
 
     /** Package prefixes skipped unless the caller turns library skipping off. */
@@ -94,6 +173,10 @@ public final class LogInjector {
     };
 
     private static final Pattern DEX_ENTRY = Pattern.compile("^classes\\d*\\.dex$");
+    private static final Pattern REGISTER = Pattern.compile("(?<![\\w/$:;>])([vp])(\\d+)\\b");
+    private static final Pattern CONSTRUCTOR_CALL = Pattern.compile(
+            "^invoke-direct(?:/range)?\\s+\\{([^}]*)\\},\\s*(L[^;]+;)-><init>\\(");
+    private static final Map<String, Integer> INSTRUCTION_WIDTHS = instructionWidths();
 
     private LogInjector() {
     }
@@ -107,6 +190,14 @@ public final class LogInjector {
         public boolean skipLibraries = true;
         /** Include compiler-generated synthetic and bridge methods. Off by default. */
         public boolean includeSynthetic = false;
+        /** Log method entry, after the locals/param directives. On by default. */
+        public boolean logEntry = true;
+        /** Log every normal return as well, using fresh high registers. On by default. */
+        public boolean logExit = true;
+        /** Log field reads ({@code iget*}, {@code sget*}) after the access. Off by default. */
+        public boolean logFieldReads = false;
+        /** Log field writes ({@code iput*}, {@code sput*}) before the access. Off by default. */
+        public boolean logFieldWrites = false;
 
         public Options copy() {
             Options o = new Options();
@@ -114,6 +205,10 @@ public final class LogInjector {
             o.includeStaticInitializers = includeStaticInitializers;
             o.skipLibraries = skipLibraries;
             o.includeSynthetic = includeSynthetic;
+            o.logEntry = logEntry;
+            o.logExit = logExit;
+            o.logFieldReads = logFieldReads;
+            o.logFieldWrites = logFieldWrites;
             return o;
         }
     }
@@ -133,9 +228,15 @@ public final class LogInjector {
         public int dexFilesPatched;
         public int classesPatched;
         public int methodsPatched;
+        /** Number of {@code return} instructions that received an exit log. */
+        public int returnSites;
+        /** Number of field accesses that received a read/write log. */
+        public int fieldSites;
+        /** Candidate methods left unchanged by method or DEX serialization safety checks. */
+        public int methodsSkipped;
     }
 
-    /** Counts injectable classes/methods without writing anything. */
+    /** Counts candidates without writing; patch-time safety checks can reduce these counts. */
     public static ScanResult scan(File apk, Options options) throws IOException {
         ScanResult result = new ScanResult();
         List<String> entries = dexEntries(apk);
@@ -200,11 +301,21 @@ public final class LogInjector {
 
                 int dexMethods = 0;
                 int dexClasses = 0;
+                int dexReturns = 0;
+                int dexFields = 0;
+                int dexTouchedMethods = 0;
                 for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
                     try {
-                        int injected = patchClass(file.getValue(), opts);
-                        dexMethods += injected;
-                        if (injected > 0) dexClasses++;
+                        Patch patch = patchClass(file.getValue(), opts);
+                        dexMethods += patch.methods;
+                        dexReturns += patch.returns;
+                        dexFields += patch.fields;
+                        dexTouchedMethods += patch.touchedMethods;
+                        result.methodsSkipped += patch.skipped.size();
+                        for (String reason : patch.skipped) {
+                            log(logger, "skipped " + file.getKey() + "->" + reason);
+                        }
+                        if (patch.changed()) dexClasses++;
                         else file.getValue().delete();
                     } catch (IOException e) {
                         throw new IOException("While patching " + file.getKey()
@@ -214,7 +325,7 @@ public final class LogInjector {
                                 + ": " + e, e);
                     }
                 }
-                if (dexMethods == 0) continue;
+                if (dexMethods == 0 && dexReturns == 0 && dexFields == 0) continue;
 
                 if (!helperEmitted) {
                     File helper = new File(patchDir, HELPER_PATH);
@@ -223,23 +334,43 @@ public final class LogInjector {
                         throw new IOException("Cannot create helper directory: " + parent);
                     }
                     writeBytes(helper, HELPER_SMALI.getBytes(StandardCharsets.UTF_8));
-                    helperEmitted = true;
                 }
 
-                File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
-                byte[] merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                byte[] merged;
+                String serializationStage = "mini DEX";
+                try {
+                    File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
+                    serializationStage = "final DEX";
+                    merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                } catch (RuntimeException e) {
+                    if (!isBranchOffsetOverflow(e)) throw e;
+                    // Either writer can promote an original const-string to jumbo
+                    // even in an untouched method. Preserve this whole DEX.
+                    result.methodsSkipped += dexTouchedMethods;
+                    log(logger, "skipped " + entry + ": " + serializationStage
+                            + " serialization exceeds a signed 16-bit "
+                            + "branch offset; preserved original DEX, " + dexTouchedMethods
+                            + " additional methods skipped");
+                    continue;
+                }
                 File mergedFile = new File(workDir, "dex_" + dexIndex + ".merged");
                 writeBytes(mergedFile, merged);
                 replacements.put(entry, mergedFile);
+                helperEmitted = true;
                 result.dexFilesPatched++;
                 result.classesPatched += dexClasses;
                 result.methodsPatched += dexMethods;
+                result.returnSites += dexReturns;
+                result.fieldSites += dexFields;
                 log(logger, "dex " + dexIndex + ": injected " + dexMethods
-                        + " methods in " + dexClasses + " classes");
+                        + " methods in " + dexClasses + " classes"
+                        + (dexReturns > 0 ? ", " + dexReturns + " return sites" : "")
+                        + (dexFields > 0 ? ", " + dexFields + " field sites" : ""));
             }
 
             if (replacements.isEmpty()) {
-                throw new IOException("No methods were eligible for log injection");
+                throw new IOException("No methods were eligible for log injection; "
+                        + result.methodsSkipped + " methods skipped by safety checks");
             }
 
             File base = new File(inputApk.getParentFile(),
@@ -248,11 +379,24 @@ public final class LogInjector {
             ApkZipAlignUtil.rebuildApk(inputApk, output, replacements, null, null, null);
             result.apk = output;
             log(logger, "wrote " + output.getName() + ": " + result.methodsPatched
-                    + " methods in " + result.classesPatched + " classes");
+                    + " methods in " + result.classesPatched + " classes; "
+                    + result.methodsSkipped + " methods skipped by safety checks");
             return result;
         } finally {
             deleteTree(workDir);
         }
+    }
+
+    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
+                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
+            for (StackTraceElement frame : cause.getStackTrace()) {
+                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
+                        && frame.getMethodName().equals("getCodeOffset")) return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> dexEntries(File apk) throws IOException {
@@ -331,136 +475,465 @@ public final class LogInjector {
     }
 
     /**
-     * Rewrites one Smali file. Returns the number of methods that received logging.
+     * Rewrites one Smali file. Returns the number of methods, return sites and
+     * field sites that received logging.
      */
-    private static int patchClass(File file, Options options) throws IOException {
+    static Patch patchClass(File file, Options options) throws IOException {
         String content = new String(readBytes(file), StandardCharsets.UTF_8);
-        if (content.contains(HELPER_MARKER)) return 0;
+        if (content.contains(HELPER_MARKER)) return new Patch(0, 0, 0, 0, List.of());
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
         String tag = logTag(className);
-
+        String owner = directiveType(content, ".class ");
+        String superType = directiveType(content, ".super ");
         List<String> out = new ArrayList<>(lines.length + 32);
-        boolean inMethod = false;
-        boolean changed = false;
         int injected = 0;
+        int returnSites = 0;
+        int fieldSites = 0;
+        int touchedMethods = 0;
+        List<String> skipped = new ArrayList<>();
+        for (int i = 0; i < lines.length; i++) {
+            String header = lines[i].trim();
+            if (!header.startsWith(".method ")) {
+                out.add(lines[i]);
+                continue;
+            }
+            List<String> block = new ArrayList<>();
+            block.add(lines[i]);
+            while (++i < lines.length) {
+                block.add(lines[i]);
+                if (lines[i].trim().startsWith(".end method")) break;
+            }
+            Patch patch = patchMethod(block, header.substring(".method ".length()), tag,
+                    owner, superType, options);
+            injected += patch.methods;
+            returnSites += patch.returns;
+            fieldSites += patch.fields;
+            touchedMethods += patch.touchedMethods;
+            skipped.addAll(patch.skipped);
+            out.addAll(block);
+        }
+        Patch patch = new Patch(injected, returnSites, fieldSites, touchedMethods, skipped);
+        if (patch.changed()) {
+            writeBytes(file, String.join("\n", out).getBytes(StandardCharsets.UTF_8));
+        }
+        return patch;
+    }
 
-        String methodHeader = null;
-        String methodName = null;
-        String methodDesc = null;
+    private static Patch patchMethod(List<String> block, String header, String tag,
+                                     String owner, String superType, Options options) {
+        Patch unchanged = new Patch(0, 0, 0, 0, List.of());
+        header = codePart(header);
+        MethodHeader method = parseMethodHeader(header);
+        if (method == null || !isEligible(method.name, flagsOf(header), options)
+                || hasMarker(block) || !(options.logEntry || options.logExit
+                || options.logFieldReads || options.logFieldWrites)) return unchanged;
         int localsLine = -1;
-        int localsCount = 0;
-        boolean registersDirective = false;
-        int insertAt = -1;
-        boolean anchorSettled = false;
+        int locals = -1;
+        int entryAt = -1;
+        int constructorAt = -1;
+        int constructorCalls = 0;
+        boolean constructorPrefixSafe = true;
         int annotationDepth = 0;
-        boolean inParamBlock = false;
-        boolean superCallSeen = false;
-        List<String> block = new ArrayList<>();
-
-        for (String line : lines) {
-            String trimmed = line.trim();
-            if (!inMethod) {
-                if (trimmed.startsWith(".method ")) {
-                    inMethod = true;
-                    block.clear();
-                    methodHeader = trimmed.substring(".method ".length()).trim();
-                    localsLine = -1;
-                    insertAt = -1;
-                    methodName = null;
-                    methodDesc = null;
-                    registersDirective = false;
-                    anchorSettled = false;
-                    annotationDepth = 0;
-                    inParamBlock = false;
-                    superCallSeen = false;
-                    MethodHeader parsed = parseMethodHeader(methodHeader);
-                    if (parsed != null) {
-                        methodName = parsed.name;
-                        methodDesc = parsed.descriptor;
-                    }
-                }
-                out.add(line);
-                continue;
-            }
-
-            block.add(line);
-            if (trimmed.startsWith(".end method")) {
-                inMethod = false;
-                boolean eligible = methodName != null
-                        && localsLine >= 0 && insertAt >= 0 && !registersDirective
-                        && !hasMarker(block)
-                        && (!"<init>".equals(methodName) || superCallSeen)
-                        && isEligible(methodName, flagsOf(methodHeader), options);
-                if (eligible) {
-                    int localStart = Math.max(0, localsCount);
-                    int newLocals = localsCount + 2;
-                    block.set(localsLine, "    .locals " + newLocals);
-                    List<String> inject = injectionLines(localStart, tag, methodName, methodDesc);
-                    int at = Math.min(insertAt + 1, block.size());
-                    block.addAll(at, inject);
-                    injected++;
-                    changed = true;
-                }
-                out.addAll(block);
-                block.clear();
-                methodHeader = null;
-                continue;
-            }
-
-            if (trimmed.startsWith(".locals ")) {
-                localsLine = block.size() - 1;
-                localsCount = parseInt(trimmed.substring(".locals ".length()).trim(), 0);
-                insertAt = localsLine;
-                anchorSettled = false;
-            } else if (trimmed.startsWith(".registers ")) {
-                localsLine = block.size() - 1;
-                localsCount = parseInt(trimmed.substring(".registers ".length()).trim(), 0);
-                registersDirective = true;
-            } else if (!anchorSettled && trimmed.startsWith(".annotation")) {
-                // Annotation blocks (method-level, or nested inside .param)
-                // must be skipped whole: injecting inside one breaks assembly.
-                // Baksmali emits e.g. `.param p1` + nested `.annotation …`
-                // + `.end param` for annotated parameters.
-                annotationDepth++;
-            } else if (!anchorSettled && annotationDepth > 0) {
-                if (trimmed.startsWith(".end annotation")) {
-                    annotationDepth--;
-                    if (annotationDepth == 0 && !inParamBlock) insertAt = block.size() - 1;
-                }
-                // Lines inside an annotation (values, nested blocks) never
-                // move or settle the anchor.
-            } else if (!anchorSettled && trimmed.startsWith(".param")) {
-                // Provisional anchor after the .param line (single-line form);
-                // advanced again at .end param when annotations nest inside.
-                inParamBlock = true;
-                insertAt = block.size() - 1;
-            } else if (!anchorSettled && inParamBlock) {
-                if (trimmed.startsWith(".end param")) {
-                    inParamBlock = false;
-                    insertAt = block.size() - 1;
-                }
-                // Other lines here are inside the .param block; the anchor
-                // stays where the .param/.end param lines put it.
-            } else if ("<init>".equals(methodName) && trimmed.startsWith("invoke-direct")
-                    && trimmed.contains("-><init>(")) {
-                // Constructors must log after the super/this call, wherever it
-                // sits. Any invoke-direct <init> here is that call (nothing may
-                // invoke on `this` before it), in range or register form.
-                insertAt = block.size() - 1;
-                anchorSettled = true;
-                superCallSeen = true;
-            } else if (!anchorSettled && trimmed.isEmpty()) {
-                // Keep the entry anchor after locals/param directives, before labels.
-                insertAt = block.size() - 1;
-            } else if (!anchorSettled && (trimmed.startsWith(":") || isInstructionLine(trimmed))) {
-                anchorSettled = true;
+        boolean payload = false;
+        Set<String> handlerLabels = new HashSet<>();
+        for (String line : block) {
+            String code = codePart(line);
+            if (code.startsWith(".catch")) {
+                int colon = code.lastIndexOf(':');
+                if (colon >= 0) handlerLabels.add(code.substring(colon).trim());
             }
         }
+        Set<String> labels = new HashSet<>();
+        List<Integer> returns = new ArrayList<>();
+        List<FieldAccess> fields = new ArrayList<>();
+        List<String> registerCode = new ArrayList<>();
+        Map<String, Integer> labelLines = new LinkedHashMap<>();
+        List<ConditionalBranch> branches = new ArrayList<>();
+        int[] widths = new int[block.size()];
+        for (int i = 1; i < block.size() - 1; i++) {
+            String trimmed = block.get(i).trim();
+            String code = codePart(trimmed);
+            if (code.startsWith(".annotation ") || code.contains(".subannotation ")) {
+                annotationDepth++;
+            }
+            if (annotationDepth > 0) {
+                if (code.startsWith(".end annotation") || code.startsWith(".end subannotation")) {
+                    annotationDepth--;
+                }
+                continue;
+            }
+            if (trimmed.startsWith(".locals ")) {
+                localsLine = i;
+                locals = parseInt(code.substring(".locals ".length()).trim(), -1);
+            } else if (trimmed.startsWith(".registers ")) {
+                return skipped(method, ".registers directive is unsupported");
+            }
+            boolean payloadStart = code.startsWith(".array-data") || code.startsWith(".packed-switch")
+                    || code.startsWith(".sparse-switch");
+            if (payloadStart) {
+                payload = true;
+                widths[i] = 5; // At most four header units plus one alignment nop.
+            }
+            if (payload) {
+                if (code.startsWith(".end array-data") || code.startsWith(".end packed-switch")
+                        || code.startsWith(".end sparse-switch")) payload = false;
+                else if (!payloadStart && !code.isEmpty()) widths[i] = 4; // At most an 8-byte element.
+                continue;
+            }
+            registerCode.add(code);
+            if (code.startsWith(":")) {
+                if (entryAt < 0) entryAt = i;
+                labels.add(code);
+                labelLines.put(code, i);
+            } else if (isInstructionLine(code)) {
+                widths[i] = maximumInstructionWidth(code);
+                if (code.startsWith("if-")) {
+                    int target = code.lastIndexOf(':');
+                    branches.add(new ConditionalBranch(i, target < 0 ? "" : code.substring(target).trim()));
+                }
+                if (entryAt < 0) entryAt = i;
+                boolean handlerEntry = !Collections.disjoint(labels, handlerLabels);
+                if (isReturn(code) && !handlerEntry) returns.add(i);
+                FieldAccess access = parseFieldAccess(trimmed, i);
+                if (access != null && (access.read ? options.logFieldReads : options.logFieldWrites)) {
+                    fields.add(access);
+                }
+                Matcher call = CONSTRUCTOR_CALL.matcher(code);
+                if (call.find() && (call.group(2).equals(owner) || call.group(2).equals(superType))
+                        && call.group(1).trim().split("\\s*(?:,|\\.\\.)\\s*")[0].equals("p0")) {
+                    constructorAt = i;
+                    constructorCalls++;
+                } else if (constructorAt < 0) {
+                    String op = code.split("\\s+", 2)[0];
+                    if (op.startsWith("if-") || op.startsWith("goto") || op.endsWith("-switch")
+                            || isReturn(code) || op.equals("move-exception")) {
+                        constructorPrefixSafe = false;
+                    }
+                    Matcher operands = REGISTER.matcher(code);
+                    while (operands.find()) {
+                        if (operands.group().equals("p0")) constructorPrefixSafe = false;
+                    }
+                }
+                labels.clear();
+            }
+        }
+        if (localsLine < 0 || entryAt < 0) return unchanged;
+        boolean entry = options.logEntry;
+        boolean exit = options.logExit && !returns.isEmpty();
+        if (!entry && !exit && fields.isEmpty()) return unchanged;
+        if ("<init>".equals(method.name)) {
+            if (constructorCalls != 1) return skipped(method, "requires one direct p0 super/this constructor call");
+            entryAt = constructorAt + 1;
+            for (FieldAccess access : fields) {
+                if (access.at <= constructorAt) return skipped(method, "field logging before this is initialized");
+            }
+            // Track only actual instructions, excluding annotations/payloads.
+            if (!constructorPrefixSafe) {
+                return skipped(method, "control flow or this use/alias before direct initialization is unsupported");
+            }
+            for (String line : block.subList(1, constructorAt)) {
+                if (codePart(line).startsWith(".catch")) {
+                    return skipped(method, "exception handler before this initialization is unsupported");
+                }
+            }
+        }
+        int entryExtra = entry ? 2 : 0;
+        int exitExtra = exit ? 2 : 0;
+        int fieldExtra = fields.isEmpty() ? 0 : 4;
+        String unsafe = unsafeRegisters(registerCode, header, method.descriptor, locals,
+                entryExtra, exitExtra, fieldExtra);
+        if (unsafe != null) return skipped(method, unsafe);
+        List<Insertion> inserts = new ArrayList<>();
+        for (FieldAccess access : fields) {
+            inserts.add(new Insertion(access.at, 2,
+                    fieldInjectionLines(locals + entryExtra + exitExtra, tag, access)));
+        }
+        if (exit) {
+            for (int at : returns) {
+                inserts.add(new Insertion(at, 1, injectionLines(locals + entryExtra, tag,
+                        "->" + method.name + "(" + prettyParams(method.descriptor) + ") exit")));
+            }
+        }
+        if (entry) inserts.add(new Insertion(entryAt, 3,
+                injectionLines(locals, tag, method.name, method.descriptor)));
+        unsafe = unsafeBranches(widths, labelLines, branches, inserts);
+        if (unsafe != null) return skipped(method, unsafe);
+        block.set(localsLine, "    .locals " + (locals + entryExtra + exitExtra + fieldExtra));
+        // Apply bottom-up; at a shared index entry precedes field, then exit.
+        inserts.sort(Comparator.comparingInt((Insertion i) -> i.at).reversed()
+                .thenComparingInt(i -> i.order));
+        for (Insertion insert : inserts) block.addAll(insert.at, insert.lines);
+        return new Patch(entry ? 1 : 0, exit ? returns.size() : 0, fields.size(), 1, List.of());
+    }
 
-        if (!changed) return 0;
-        writeBytes(file, String.join("\n", out).getBytes(StandardCharsets.UTF_8));
-        return injected;
+    private static Patch skipped(MethodHeader method, String reason) {
+        return new Patch(0, 0, 0, 0, List.of(method.descriptor + ": " + reason));
+    }
+
+    private static Map<String, Integer> instructionWidths() {
+        Map<String, Integer> widths = new LinkedHashMap<>();
+        for (Opcode opcode : Opcode.values()) {
+            if (opcode.format.size > 0) widths.put(opcode.name, opcode.format.size / 2);
+        }
+        return widths;
+    }
+
+    private static int maximumInstructionWidth(String code) {
+        String op = code.split("\\s+", 2)[0];
+        // Assembly/merge can widen gotos and string indexes. Budget their largest forms
+        // so a later widening cannot invalidate a conditional that passed this check.
+        if (op.startsWith("goto") || op.equals("const-string")) return 3;
+        return INSTRUCTION_WIDTHS.getOrDefault(op, 65536);
+    }
+
+    /** Prove each conditional fits before changing any text; Smali only widens gotos. */
+    private static String unsafeBranches(int[] widths, Map<String, Integer> labels,
+                                         List<ConditionalBranch> branches, List<Insertion> inserts) {
+        if (branches.isEmpty()) return null;
+        long[] addresses = new long[widths.length];
+        for (Insertion insert : inserts) {
+            for (String line : insert.lines) addresses[insert.at] += maximumInstructionWidth(codePart(line));
+        }
+        long address = 0;
+        for (int i = 0; i < widths.length; i++) {
+            address += addresses[i]; // Insertions precede the original line, including labels.
+            addresses[i] = address;
+            address += widths[i];
+        }
+        for (ConditionalBranch branch : branches) {
+            Integer target = labels.get(branch.target);
+            if (target == null) return "conditional branch target is unsupported";
+            long offset = addresses[target] - addresses[branch.at];
+            if (offset < Short.MIN_VALUE || offset > Short.MAX_VALUE) {
+                return "conditional branch may exceed signed 16-bit offset (branch rewriting unsupported)";
+            }
+        }
+        return null;
+    }
+
+    /** No opcode rewriting: reject shapes whose original operands could change meaning/width. */
+    private static String unsafeRegisters(List<String> code, String header, String descriptor,
+                                          int locals, int entry, int exit, int field) {
+        int params = parameterWords(descriptor, (flagsOf(header) & 0x0008) != 0);
+        int extra = entry + exit + field;
+        if (locals < 0 || params < 0 || (long) locals + extra + params > 0xFFFF) {
+            return "DEX register count would exceed 65535";
+        }
+        // Jumbo widens the string index, not its 8-bit destination. The /from16
+        // field copy also has an 8-bit destination (its implicit wide high word may be v256).
+        if ((entry > 0 && locals + 1 > 255)
+                || (exit > 0 && locals + entry + 1 > 255)
+                || (field > 0 && locals + entry + exit + 2 > 255)) {
+            return "injected const-string/jumbo or move/from16 destination would exceed v255";
+        }
+        // Conservatively keep every shifted parameter in the 4-bit register bank.
+        // This covers non-range invokes, iget/iput, const/4, if-* and move alike.
+        if (params > 0 && locals + extra + params > 16) {
+            return "shifted parameter registers would exceed v15 (opcode rewriting unsupported)";
+        }
+        for (String line : code) {
+            Matcher registers = REGISTER.matcher(line);
+            boolean localRange = false;
+            boolean paramRange = false;
+            String op = line.split("\\s+", 2)[0];
+            boolean wide = op.contains("wide") || op.contains("long") || op.contains("double")
+                    || (op.startsWith("invoke-") && (line.indexOf('J') >= 0 || line.indexOf('D') >= 0))
+                    || (op.equals(".local") && line.matches(".*:\\s*[JD](?:\\s*,.*)?"));
+            while (registers.find()) {
+                int index = parseInt(registers.group(2), Integer.MAX_VALUE);
+                if ("v".equals(registers.group(1))) {
+                    if (index >= locals || (params > 0 && wide && index == locals - 1)) {
+                        return "explicit v register aliases the original parameter window";
+                    }
+                    localRange = true;
+                } else {
+                    if (index >= params) return "parameter register is outside the method signature";
+                    paramRange = true;
+                }
+            }
+            if (op.endsWith("/range") && localRange && paramRange) {
+                return "register range crosses the locals/parameters boundary";
+            }
+        }
+        return null;
+    }
+
+    private static int parameterWords(String descriptor, boolean isStatic) {
+        String params = paramDescriptors(descriptor);
+        int words = isStatic ? 0 : 1;
+        for (int i = 0; i < params.length(); i++) {
+            boolean array = false;
+            while (i < params.length() && params.charAt(i) == '[') {
+                array = true;
+                i++;
+            }
+            if (i >= params.length()) return -1;
+            char type = params.charAt(i);
+            if (type == 'L') {
+                i = params.indexOf(';', i);
+                if (i < 0) return -1;
+            } else if ("ZBSCIJFD".indexOf(type) < 0) {
+                return -1;
+            }
+            words += !array && (type == 'J' || type == 'D') ? 2 : 1;
+        }
+        return words;
+    }
+
+    /** Strip comments and quoted literals before inspecting register operands. */
+    private static String codePart(String line) {
+        StringBuilder code = new StringBuilder();
+        boolean quoted = false;
+        char quote = 0;
+        boolean escaped = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted) {
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == quote) quoted = false;
+            } else if (c == '#') {
+                break;
+            } else if (c == '"' || c == '\'') {
+                quoted = true;
+                quote = c;
+                code.append(' ');
+            } else {
+                code.append(c);
+            }
+        }
+        return code.toString().trim();
+    }
+
+    private static String directiveType(String content, String directive) {
+        for (String line : content.split("\n")) {
+            String code = codePart(line);
+            if (!code.startsWith(directive)) continue;
+            String[] parts = code.split("\\s+");
+            return parts[parts.length - 1];
+        }
+        return "";
+    }
+
+    /**
+     * Parses a field access instruction and records where its log block goes.
+     * Reads insert after the access (destination is live), writes insert before
+     * it (value is live). Instructions inside array payloads never match.
+     */
+    private static FieldAccess parseFieldAccess(String trimmed, int index) {
+        int comment = trimmed.indexOf('#');
+        String code = comment >= 0 ? trimmed.substring(0, comment).trim() : trimmed;
+        String[] parts = code.split("\\s+");
+        if (parts.length < 2) return null;
+        String op = parts[0];
+        boolean read;
+        if (op.startsWith("iget") || op.startsWith("sget")) {
+            read = true;
+        } else if (op.startsWith("iput") || op.startsWith("sput")) {
+            read = false;
+        } else {
+            return null;
+        }
+
+        String register = null;
+        String reference = null;
+        for (int i = 1; i < parts.length; i++) {
+            String token = parts[i];
+            if (token.endsWith(",")) token = token.substring(0, token.length() - 1);
+            if (token.isEmpty()) continue;
+            if (token.startsWith("L") && token.contains("->")) {
+                reference = token;
+                break;
+            }
+            if (register == null && (token.startsWith("v") || token.startsWith("p"))) {
+                register = token;
+            }
+        }
+        if (register == null || reference == null) return null;
+
+        int arrow = reference.indexOf("->");
+        int colon = reference.lastIndexOf(':');
+        int semi = reference.indexOf(';');
+        if (arrow <= 1 || colon <= arrow + 2 || semi <= 0 || semi > colon) return null;
+        String owner = reference.substring(1, semi).replace('/', '.');
+        String name = reference.substring(arrow + 2, colon);
+        String type = reference.substring(colon + 1).trim();
+        if (name.isEmpty() || type.isEmpty()) return null;
+
+        String message = "field " + owner + "." + name + ":" + prettyType(type) + " = ";
+        return new FieldAccess(read, read ? index + 1 : index, register, message, type);
+    }
+
+    private static List<String> fieldInjectionLines(int base, String tag, FieldAccess access) {
+        String type = access.type;
+        boolean wide = "J".equals(type) || "D".equals(type);
+        boolean object = type.startsWith("L") || type.startsWith("[");
+        List<String> lines = new ArrayList<>(4);
+        lines.add("    const-string/jumbo v" + base + ", \"" + escape(tag) + "\"");
+        lines.add("    const-string/jumbo v" + (base + 1) + ", \""
+                + escape(access.message) + "\"");
+        if (wide) {
+            lines.add("    move-wide/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 3) + "}, "
+                    + HELPER_TYPE + "->" + ("D".equals(type) ? "x" : "j")
+                    + "(Ljava/lang/String;Ljava/lang/String;" + type + ")V");
+        } else if (object) {
+            lines.add("    move-object/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 2) + "}, "
+                    + HELPER_TYPE + "->l(Ljava/lang/String;Ljava/lang/String;"
+                    + "Ljava/lang/Object;)V");
+        } else {
+            lines.add("    move/from16 v" + (base + 2) + ", " + access.register);
+            lines.add("    invoke-static/range {v" + base + " .. v" + (base + 2) + "}, "
+                    + HELPER_TYPE + "->" + ("F".equals(type) ? "f" : "i")
+                    + "(Ljava/lang/String;Ljava/lang/String;"
+                    + ("F".equals(type) ? "F" : "I") + ")V");
+        }
+        return lines;
+    }
+
+    private static String prettyType(String desc) {
+        int arrays = 0;
+        int i = 0;
+        while (i < desc.length() && desc.charAt(i) == '[') {
+            arrays++;
+            i++;
+        }
+        String base;
+        if (i < desc.length() && desc.charAt(i) == 'L' && desc.endsWith(";")) {
+            base = desc.substring(i + 1, desc.length() - 1)
+                    .replace('/', '.').replace('$', '.');
+        } else if (i < desc.length()) {
+            base = primitiveName(desc.charAt(i));
+        } else {
+            base = desc;
+        }
+        StringBuilder out = new StringBuilder(base);
+        for (int a = 0; a < arrays; a++) out.append("[]");
+        return out.toString();
+    }
+
+    private static boolean isReturn(String trimmed) {
+        return "return".equals(trimmed) || trimmed.startsWith("return ")
+                || trimmed.startsWith("return-");
+    }
+
+    /** methods counts entry logs; touchedMethods counts every instrumented method once. */
+    record Patch(int methods, int returns, int fields, int touchedMethods, List<String> skipped) {
+        boolean changed() {
+            return methods > 0 || returns > 0 || fields > 0;
+        }
+    }
+
+    private record Insertion(int at, int order, List<String> lines) {
+    }
+
+    private record ConditionalBranch(int at, String target) {
+    }
+
+    private record FieldAccess(boolean read, int at, String register,
+                               String message, String type) {
     }
 
     private static int flagsOf(String methodHeader) {
@@ -472,6 +945,7 @@ public final class LogInjector {
             if (token.contains("(")) break;
             if (token.equals("synthetic")) flags |= 0x1000;
             else if (token.equals("bridge")) flags |= 0x0040;
+            else if (token.equals("static")) flags |= 0x0008;
         }
         return flags;
     }
@@ -518,7 +992,11 @@ public final class LogInjector {
 
     private static List<String> injectionLines(int firstRegister, String tag,
                                                String methodName, String methodDesc) {
-        String message = "->" + methodName + "(" + prettyParams(methodDesc) + ")";
+        return injectionLines(firstRegister, tag,
+                "->" + methodName + "(" + prettyParams(methodDesc) + ")");
+    }
+
+    private static List<String> injectionLines(int firstRegister, String tag, String message) {
         List<String> lines = new ArrayList<>(3);
         lines.add("    const-string/jumbo v" + firstRegister + ", \""
                 + escape(tag) + "\"");
