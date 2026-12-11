@@ -1,7 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
+import android.content.Context;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -65,6 +71,11 @@ public final class LogInjectionDialog {
         int pad = Extensions.dp2px(context, 20);
         layout.setPadding(pad, Extensions.dp2px(context, 8), pad, 0);
 
+        TextView summary = new TextView(context);
+        summary.setText(context.getString(R.string.log_inject_summary,
+                scan.classes, scan.methods, scan.dexFiles));
+        layout.addView(summary);
+
         MaterialSwitch constructors = switchFor(context,
                 R.string.log_inject_constructors, PREF_CONSTRUCTORS, true);
         MaterialSwitch staticInit = switchFor(context,
@@ -79,11 +90,18 @@ public final class LogInjectionDialog {
         layout.addView(skipLibraries);
         layout.addView(synthetic);
 
+        // The switch list grows with every option, and on small or narrow
+        // screens it used to push the dialog past the window edge so the Run
+        // button was never visible. Cap the content height and scroll inside.
+        NestedScrollView scroll = new NestedScrollView(context);
+        scroll.setFillViewport(false);
+        scroll.addView(layout, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        capContentHeight(context, scroll, layout);
+
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.log_inject_title)
-                .setMessage(context.getString(R.string.log_inject_summary,
-                        scan.classes, scan.methods, scan.dexFiles))
-                .setView(layout)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.log_inject_docs, (d, w) ->
                         Extensions.showMessage(context, R.string.log_inject_docs_message))
@@ -148,9 +166,25 @@ public final class LogInjectionDialog {
         });
     }
 
+    /**
+     * Reserves at most a bit over half the screen for the option list, so the
+     * dialog button bar always stays inside the window and the switches scroll
+     * when they do not fit.
+     */
+    private static void capContentHeight(Context context, NestedScrollView scroll, View content) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int maxHeight = Math.round(metrics.heightPixels * 0.55f);
+        int width = metrics.widthPixels - Extensions.dp2px(context, 88);
+        content.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        scroll.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.min(content.getMeasuredHeight(), maxHeight)));
+    }
+
     private static MaterialSwitch switchFor(MainActivity context, int label,
-                                            String pref, boolean fallback) {
-        MaterialSwitch view = new MaterialSwitch(context);
+                                            String pref, boolean fallback) {        MaterialSwitch view = new MaterialSwitch(context);
         view.setText(label);
         view.setChecked(PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(pref, fallback));
