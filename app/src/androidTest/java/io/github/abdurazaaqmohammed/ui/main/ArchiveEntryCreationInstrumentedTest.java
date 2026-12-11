@@ -74,7 +74,7 @@ public class ArchiveEntryCreationInstrumentedTest {
         prefs.edit().putString("working_mode", "non_root").putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).putBoolean("autosign", false).putBoolean("gen_backup", true).commit();
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
         fixtures = new File(context.getCacheDir(), "archive-create-test-" + System.nanoTime());
         assertTrue(fixtures.mkdirs());
