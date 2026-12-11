@@ -60,4 +60,3 @@ public class ThemeEditorColorTokensTest {
         return (String[]) declared.get(null);
     }
 }
-

@@ -670,12 +670,19 @@ public final class ThemeEditorDialog {
                     .setView(root)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         store.put(token, chosen[0]);
+                        // LocalThemes mirrors this field over the token on save.
+                        if (!syntax && "wallpaper_scrim".equals(token)) {
+                            draft.scrim = chosen[0];
+                        }
                         updateChip(key, token, store);
                     })
                     .setNegativeButton(android.R.string.cancel, null);
             if (initial != null) {
                 builder.setNeutralButton(R.string.theme_editor_reset, (d, w) -> {
                     store.remove(token);
+                    if (!syntax && "wallpaper_scrim".equals(token)) {
+                        draft.scrim = null;
+                    }
                     updateChip(key, token, store);
                 });
             }
