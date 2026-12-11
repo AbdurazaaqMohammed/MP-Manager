@@ -9,6 +9,9 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.OutputStream;
 import java.io.InputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadInfo;
+import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -20,9 +23,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonParser;
@@ -289,6 +296,106 @@ public class LanTransferServerTest {
     }
 
     @Test
+    public void stopRejectsACompleteUploadWaitingToPublish() throws Exception {
+        ThreadPoolExecutor pool = workerPool();
+        ThreadFactory factory = pool.getThreadFactory();
+        AtomicReference<Thread> worker = new AtomicReference<>();
+        CountDownLatch workerCreated = new CountDownLatch(1);
+        pool.setThreadFactory(task -> {
+            Thread thread = factory.newThread(task);
+            worker.set(thread);
+            workerCreated.countDown();
+            return thread;
+        });
+        File target = new File(incoming, "after-stop.bin");
+        try (Socket peer = beginUpload(target.getName(), 1)) {
+            assertTrue("upload worker created", workerCreated.await(5, TimeUnit.SECONDS));
+            synchronized (server) {
+                peer.getOutputStream().write(42);
+                peer.getOutputStream().flush();
+                // The full body is staged, but publication cannot pass the lifecycle lock.
+                awaitBlockedOn(worker.get(), server, Thread.currentThread());
+                assertFalse(target.exists());
+                server.close();
+                assertFalse(target.exists());
+            }
+            assertTrue("stopped upload releases its staging", pool.awaitTermination(5, TimeUnit.SECONDS));
+            assertPeerClosed(peer);
+            assertEquals("complete but uncommitted upload removed", 0, incoming.list().length);
+        }
+    }
+
+    @Test
+    public void stopWaitsForAnAdmittedPublication() throws Exception {
+        assertStopWaitsForPublication(false);
+    }
+
+    @Test
+    public void stopWaitsForAnAdmittedExclusiveCopyPublication() throws Exception {
+        assertStopWaitsForPublication(true);
+    }
+
+    private void assertStopWaitsForPublication(boolean forceCopy) throws Exception {
+        server.close();
+        CountDownLatch publicationEntered = new CountDownLatch(1);
+        CountDownLatch allowPublication = new CountDownLatch(1);
+        AtomicReference<Thread> publisher = new AtomicReference<>();
+        // Pause after the running check, before any path is published. Forcing link
+        // failure exercises the actual exclusive-copy fallback on any host filesystem.
+        server = new LanTransferServer(incoming, "Test peer", PIN, 0, (target, source) -> {
+            publisher.set(Thread.currentThread());
+            publicationEntered.countDown();
+            try {
+                if (!allowPublication.await(5, TimeUnit.SECONDS)) {
+                    throw new IOException("Publication was not released");
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Publication interrupted", interrupted);
+            }
+            if (forceCopy) throw new UnsupportedOperationException("Hard links disabled by test");
+            Files.createLink(target, source);
+        });
+        server.start();
+        ThreadPoolExecutor pool = workerPool();
+        File base = new File(incoming, "report");
+        File part = new File(incoming, "report.part");
+        Files.writeString(base.toPath(), "existing base");
+        Files.writeString(part.toPath(), "existing part");
+        File received = new File(incoming, "report (1)");
+        byte[] payload = new byte[128 * 1024 + 1];
+        Arrays.fill(payload, (byte) 73);
+        FutureTask<byte[]> stopped = new FutureTask<>(() -> {
+            server.close();
+            // Snapshot as soon as Stop returns to detect incomplete or late publication.
+            return Files.readAllBytes(received.toPath());
+        });
+        Thread stopper = new Thread(stopped, "mp-lan-stop-test");
+        stopper.setDaemon(true);
+        try (Socket peer = beginUpload("report", payload.length)) {
+            peer.getOutputStream().write(payload);
+            peer.getOutputStream().flush();
+            assertTrue("publication reached", publicationEntered.await(5, TimeUnit.SECONDS));
+            stopper.start();
+            // Observe real monitor contention, not a sleep or a timeout-based guess
+            // that the Stop thread has run. close() must wait for the committing worker.
+            awaitBlockedOn(stopper, server, publisher.get());
+            assertFalse("Stop has not returned during publication", stopped.isDone());
+            assertFalse("publication is still paused", received.exists());
+            allowPublication.countDown();
+            assertArrayEquals("all bytes exist when Stop returns", payload,
+                    stopped.get(5, TimeUnit.SECONDS));
+            assertTrue("upload worker released", pool.awaitTermination(5, TimeUnit.SECONDS));
+            assertEquals("existing base", Files.readString(base.toPath()));
+            assertEquals("existing part", Files.readString(part.toPath()));
+            assertEquals("no staging remains", 3, incoming.list().length);
+        } finally {
+            allowPublication.countDown();
+            stopper.join(5_000);
+        }
+    }
+
+    @Test
     public void stopInterruptsAnInProgressDownloadAndReleasesItsWorker() throws Exception {
         File shared = write("large-shared.bin", 8 * 1024 * 1024);
         LanTransferServer.Share share = server.share(shared);
@@ -461,6 +568,23 @@ public class LanTransferServerTest {
             field.setAccessible(true);
             return new ArrayList<>((Set<Socket>) field.get(server));
         }
+    }
+
+    private static void awaitBlockedOn(Thread thread, Object monitor, Thread owner) {
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        ThreadInfo info;
+        do {
+            info = threads.getThreadInfo(thread.getId());
+            if (info != null && info.getThreadState() == Thread.State.BLOCKED
+                    && info.getLockInfo() != null
+                    && info.getLockInfo().getIdentityHashCode() == System.identityHashCode(monitor)
+                    && info.getLockOwnerId() == owner.getId()) return;
+            if (!thread.isAlive()) break;
+            Thread.yield();
+        } while (System.nanoTime() < deadline);
+        fail("Expected " + thread.getName() + " to wait for the lifecycle monitor owned by "
+                + owner.getName() + ", observed: " + info);
     }
 
     private static void await(BooleanSupplier condition, String description) throws InterruptedException {

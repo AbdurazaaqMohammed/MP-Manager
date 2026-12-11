@@ -18,6 +18,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.List;
@@ -61,6 +62,7 @@ public final class LanTransferServer implements AutoCloseable {
     private final String deviceName;
     private final String pin;
     private final int requestedPort;
+    private final LanTransferFiles.Linker linker;
     private final List<Share> shares = new CopyOnWriteArrayList<>();
     private final Set<Socket> clients = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean running = new AtomicBoolean();
@@ -72,6 +74,11 @@ public final class LanTransferServer implements AutoCloseable {
     private volatile Listener listener;
 
     public LanTransferServer(File incomingDir, String deviceName, String pin, int port) {
+        this(incomingDir, deviceName, pin, port, Files::createLink);
+    }
+
+    LanTransferServer(File incomingDir, String deviceName, String pin, int port,
+                      LanTransferFiles.Linker linker) {
         if (incomingDir == null) throw new IllegalArgumentException("incomingDir");
         if (pin == null || pin.length() < 4) {
             throw new IllegalArgumentException("PIN must have at least 4 characters");
@@ -80,6 +87,7 @@ public final class LanTransferServer implements AutoCloseable {
         this.deviceName = deviceName == null ? "MP Manager" : deviceName;
         this.pin = pin;
         this.requestedPort = port;
+        this.linker = linker;
     }
 
     public void setListener(Listener listener) {
@@ -158,6 +166,7 @@ public final class LanTransferServer implements AutoCloseable {
         return List.copyOf(shares);
     }
 
+    /** Cancels pending transfers and waits for any publication already in progress. */
     @Override
     public synchronized void close() {
         closed = true;
@@ -368,7 +377,7 @@ public final class LanTransferServer implements AutoCloseable {
         }
         String name = safeName(rawName);
         File target;
-        try (LanTransferFiles staged = new LanTransferFiles(incomingDir)) {
+        try (LanTransferFiles staged = new LanTransferFiles(incomingDir, linker)) {
             long remaining = length;
             try (OutputStream fileOut = staged.output()) {
                 byte[] buffer = new byte[64 * 1024];
@@ -379,8 +388,12 @@ public final class LanTransferServer implements AutoCloseable {
                     remaining -= read;
                 }
             }
-            if (!running.get()) throw new IOException("Receiver stopped");
-            target = staged.commit(new File(incomingDir, name));
+            synchronized (this) {
+                // Stop must also wait for the exclusive-copy fallback to finish. Body
+                // reads and response writes stay outside this monitor for cancellation.
+                if (!running.get()) throw new IOException("Receiver stopped");
+                target = staged.commit(new File(incomingDir, name));
+            }
         }
         JsonObject json = new JsonObject();
         json.addProperty("name", target.getName());

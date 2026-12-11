@@ -14,9 +14,21 @@ import java.util.UUID;
 
 /** Shared receive/download storage. Neither staging nor publication replaces a path. */
 final class LanTransferFiles implements AutoCloseable {
+    // Per-instance seam for deterministic publication and unsupported-link tests.
+    @FunctionalInterface
+    interface Linker {
+        void createLink(Path target, Path source) throws IOException;
+    }
+
     private final Path staging;
+    private final Linker linker;
 
     LanTransferFiles(File directory) throws IOException {
+        this(directory, Files::createLink);
+    }
+
+    LanTransferFiles(File directory, Linker linker) throws IOException {
+        this.linker = linker;
         Files.createDirectories(directory.toPath());
         // Exclusive creation, unrelated to any peer-supplied name (including *.part).
         staging = Files.createTempFile(directory.toPath(), ".mp-lan-", ".tmp");
@@ -50,7 +62,7 @@ final class LanTransferFiles implements AutoCloseable {
         try {
             // link(2) publishes complete bytes atomically and fails if target already exists.
             // Staging is on the same filesystem. close() removes only our staging name.
-            Files.createLink(target, staging);
+            linker.createLink(target, staging);
             return;
         } catch (FileAlreadyExistsException collision) {
             throw collision;
