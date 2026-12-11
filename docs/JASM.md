@@ -1,54 +1,98 @@
-# Jasm — class-file browsing (part 1)
+# Jasm — class-file browsing, disassembly and constant editing
 
-Read-only view for JVM `.class` files, opening from the file lists and from
-entries inside an archive. This is the browsing half of the planned Jasm
-editor; bytecode editing lands separately with the ASM dependency.
+Opening a JVM `.class` file from the file lists, an archive entry or Open With
+shows the existing class summary. Its toolbar also offers **Bytecode** and
+**Edit method body**. The summary keeps its MaterialToolbar layout and code font.
 
-## What it shows
+## Summary and bytecode listing
 
-Tapping a `.class` file (or a `.class` entry inside a jar/zip/archive) opens
-the class viewer with a javap-style summary:
+`ClassFileParser` reads the class header, constant-pool count, fields, methods
+and attribute names without third-party code. It retains UTF8/Class constants
+and SourceFile metadata and rejects malformed input and files above 64 MiB.
 
-- class name, source file, class-file version with the Java release it maps to
-- access flags (public / abstract / final / interface / enum / module ...)
-- superclass and implemented interfaces
-- constant-pool entry count
-- fields with type, name, access flags and attribute names
-- methods with rendered parameter and return types, access flags and
-  attribute names
-- class-level attribute names
+`BytecodeDisassembler` uses ASM 9.8 Textifier/TraceClassVisitor with frames
+omitted from the listing. A budget shared by every nested Textifier counts
+model characters and nodes **during visitation**, before final printing.
+Large individual constants, bootstrap arguments, switches and annotation
+arrays are checked before Textifier expands them. Visiting stops on budget
+exhaustion; the result has a truncation marker, not an invented total length.
+The hard maximum listing is 256 Ki characters plus the marker, even when a
+caller requests a larger cap. ConstantDynamic text and excessive annotation
+nesting stop the listing conservatively.
 
-The whole text is selectable and can be copied or shared from the toolbar.
+Both viewers copy at most 65,536 UTF-16 units without splitting a surrogate
+pair and report truncation or clipboard failures through MpFeedback. Share
+writes the displayed listing to a unique private cache file off the main
+thread and sends a granted FileProvider URI using the existing `.provider`.
+The Intent carries no listing text. Shared files remain in cache so recipients
+can read them after the viewer closes; normal cache reclamation can remove them.
 
-## Parser
+## Method format and supported saves
 
-`feature/jasm/ClassFileParser` reads the JVMS chapter-4 structure in one
-pass: magic, version, constant pool (all 17 tags, long/double take two
-slots), class header, field table, method table and class attributes.
+The method picker opens a bounded monospace editor:
 
-- Only `Utf8` and `Class` constants are retained; numeric and reference
-  entries are skipped. Attribute payloads are skipped too, except
-  `SourceFile`, whose value is shown.
-- Parsing is strict: a wrong magic, an unknown constant-pool tag, a truncated
-  file or an out-of-range index raises `IOException`; the viewer shows the
-  message instead of partial output.
-- Files larger than 64 MB are rejected before reading.
-- No third-party libraries. Offsets and sizes are read as unsigned values
-  where the format requires it.
+```text
+.method answer ()I
+    .locals 0
+    .stack 1
+    iconst_1
+    ireturn
+.end method
+```
 
-## Entry points
+Changing `iconst_1` to `bipush 42` is supported. So are integer, long, float,
+double and quoted String constant substitutions of the **same verifier type**.
+The parser preserves `#` inside quoted strings, escaped quotes/backslashes,
+control escapes and UTF-16 code units. `#` outside a string begins a comment.
 
-| Source | Path |
-| --- | --- |
-| File list tap | `.class` files open the viewer directly (same pattern as ELF files) |
-| Archive entry tap | `.class` entries inside a browsable archive are staged and opened the same way |
-| Open with | "Class viewer" option in the open-with grid routes any file here; non-class bytes show the magic error |
+Structural edits are rejected before writing: instruction insertion/removal,
+branch target changes, calls, types, handlers, `.locals` and `.stack` must stay
+unchanged. Abstract/native methods and methods without a supported text form
+(including switches, invokedynamic and nonliteral ldc constants) stay read-only.
+Method text above 256 Ki characters is also read-only.
 
-## Limits and next steps
+`ClassAssembler` retains the edited method's original labels, stack-map frames,
+max values, exception handlers and debug metadata. ASM relocates offsets when
+a constant instruction changes width. The reader-backed writer directly copies
+unrelated method attributes; no hierarchy lookup, COMPUTE_FRAMES or Object
+fallback is used. A re-read/instruction-count check catches emission damage;
+it is not claimed as JVM verification. Full structural editing needs a target
+hierarchy and a verifier and is outside this implementation.
 
-- No disassembly or editing yet: the viewer is a summary, not a bytecode
-  editor. Part 2 adds ASM 9.7.1 (BSD-3-Clause) for method-body inspection and
-  emitted-text editing.
-- Modules (`module-info.class`) parse but their `Module` attribute payload is
-  not decoded; only the attribute name is listed.
-- The viewer is read-only and does not write back to the archive.
+First save keeps `name.class.bak`; bytes go to a unique sibling temporary file
+and replace the source atomically when supported. Archive entries are staged
+files: this editor does not implement an archive write-back protocol.
+
+## Drafts and lifecycle
+
+The editor tracks a separate baseline and dirty draft. Method switching and
+Back/navigation offer Save, Discard and Cancel using BaseDialog/DialogUtil.
+Failed saves retain the draft. Successful saves advance only the saved snapshot
+baseline. Picker and editor are disabled while a save runs.
+
+A ViewModel owns loading/saving and survives activity recreation. A bounded,
+buffered private draft file preserves exact UTF-16 for saved-state restoration;
+the Bundle carries only a random token and method signature. Finishing removes
+that draft. The editor body never enters the view-hierarchy saved-state parcel.
+
+## Regression sources and validation ownership
+
+- `BytecodeDisassemblerTest`: normal listings, malformed input and caps; a valid
+  executable class with 16,000 repeated 30,000-character literals; a bootstrap
+  argument expansion and a many-method global-cap fixture.
+- `ClassAssemblerTest`: original/rewrite JVM loads, constants, quoted hashes and
+  escapes, constructor/branch/handler/interface/negation round trips, unsafe edit
+  rejection, and unrelated absent hierarchy plus interface/array frames.
+- `ClassMethodDraftTest`: save/discard baselines, exact UTF-16 file restoration,
+  failed-save state and newer edits surviving an older save completion.
+- `ClassMethodEditInstrumentedTest`: actual editor/picker/confirmation paths,
+  recreation during editing/saving, persisted saves and rejected-save drafts.
+- `ClassTextActionsInstrumentedTest`: clipboard parcel budget, surrogate edge
+  and URI-only share parcel/FileProvider content round trip.
+
+Source integrity is checked locally with direct javac and static checks. The
+parent orchestrator owns Gradle compilation, unit execution and Android tests;
+no new runtime acceptance is claimed by this repair branch.
+
+Dependencies: `org.ow2.asm:asm`, `asm-tree`, `asm-util` **9.8**, BSD-3-Clause,
+already on the dex2jar dependency graph and explicitly pinned here.
