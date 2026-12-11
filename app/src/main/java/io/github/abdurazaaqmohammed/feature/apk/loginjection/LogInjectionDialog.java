@@ -167,6 +167,10 @@ public final class LogInjectionDialog {
                         done += " " + context.getString(
                                 R.string.log_inject_field_count, result.fieldSites);
                     }
+                    if (result.methodsSkipped > 0) {
+                        done += " " + context.getString(
+                                R.string.log_inject_skipped_count, result.methodsSkipped);
+                    }
                     if (!autosign) {
                         // rebuildApk copies the original META-INF verbatim, so
                         // without signing the output carries a stale signature.

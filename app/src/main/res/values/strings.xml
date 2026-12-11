@@ -2253,7 +2253,7 @@ Dump: %2$s
 The stub application is replaced with the real one found in the dump and all injected hook calls are removed. The result must be signed before install.</string>
     <string name="log_inject_title">Log injection</string>
     <string name="log_inject_scanning">Scanning %1$s for injectable methods\u2026</string>
-    <string name="log_inject_summary">%1$d classes and %2$d methods across %3$d DEX files can receive entry, exit and field logging.
+    <string name="log_inject_summary">Found %1$d candidate classes and %2$d candidate methods across %3$d DEX files. Methods that cannot be safely instrumented are skipped.
 
 Each method gets two constants and one call: tag MP/ClassName, message -&gt;method(params), then android.util.Log.d. Field reads and writes use typed helpers with a prefix that names the field. The helper class is bundled into the APK, so the result has no runtime dependency on MP Manager.</string>
     <string name="log_inject_nothing">No methods matched the current filters. Enable library or synthetic methods, or pick another APK.</string>
@@ -2266,6 +2266,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="log_inject_field_reads">Log field reads (iget/sget)</string>
     <string name="log_inject_field_writes">Log field writes (iput/sput)</string>
     <string name="log_inject_field_count">%1$d field accesses logged too.</string>
+    <string name="log_inject_skipped_count">%1$d methods skipped for safety; see the injection log for reasons.</string>
     <string name="log_inject_run">Inject</string>
     <string name="log_inject_docs">Details</string>
     <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. With exits on, the same call is added before every return. Field reads are logged after iget/sget, field writes before iput/sput, through typed AutoLog helpers; the value is copied to fresh high registers first. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>

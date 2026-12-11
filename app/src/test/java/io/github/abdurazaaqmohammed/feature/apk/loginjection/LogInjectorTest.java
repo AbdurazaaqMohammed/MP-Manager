@@ -428,7 +428,7 @@ public class LogInjectorTest {
                 + ".end method\n"
                 + "\n"
                 + ".method public write(I)V\n"
-                + "    .locals 1\n"
+                + "    .locals 2\n"
                 + "\n"
                 + "    iput p1, p0, Lcom/example/Fieldy;->count:I\n"
                 + "    const-wide/16 v0, 0x2\n"
