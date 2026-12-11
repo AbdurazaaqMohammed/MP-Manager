@@ -454,6 +454,18 @@ public class LogInjectionDialogInstrumentedTest {
     }
 
     private void tap(View view) throws Exception {
+        // reveal() smooth-scrolls and a resize relayout can still be settling;
+        // tapping coordinates sampled mid-motion misses the target. Wait until
+        // the global rect is stable across polls, then sample and tap at once.
+        Rect previous = null;
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            Rect[] current = new Rect[1];
+            instrumentation.runOnMainSync(() -> current[0] = bounds(view));
+            if (current[0].equals(previous)) break;
+            previous = current[0];
+            SystemClock.sleep(30);
+        }
         int[] location = new int[2];
         instrumentation.runOnMainSync(() -> {
             assertFullyVisible(view);
