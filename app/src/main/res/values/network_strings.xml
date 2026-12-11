@@ -96,5 +96,6 @@
     <string name="sftp_server_stopped_toast">SFTP server stopped</string>
     <string name="network_s3">S3 / R2</string>
     <string name="network_s3_address">https://endpoint/bucket/prefix</string>
-    <string name="network_s3_help">Path-style S3 endpoint: the origin, bucket and optional prefix. Username is the access key, password the secret key, domain the region (auto for Cloudflare R2). Requests are signed locally; the secret never leaves the device.</string>
+    <string name="network_s3_region">Region</string>
+    <string name="network_s3_help">Path-style S3 endpoint: the origin, bucket and optional prefix. Username is the access key and password is the secret key. Region defaults to us-east-1; use your AWS bucket region, or auto for Cloudflare R2. Requests are signed locally; the secret never leaves the device.</string>
 </resources>

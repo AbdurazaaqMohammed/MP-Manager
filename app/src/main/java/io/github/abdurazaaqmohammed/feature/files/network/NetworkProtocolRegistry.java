@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Ordered registry of remote protocols. WebDAV, SMB and SFTP are registered at
+ * Ordered registry of remote protocols. WebDAV, SMB, SFTP and S3 are registered at
  * class-load time; additional protocols can call {@link #register} before the
  * connection editor opens and become selectable tabs and valid profile
  * targets.

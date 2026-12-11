@@ -18,13 +18,13 @@ public class NetworkProtocolRegistryTest {
     @Test
     public void builtInsKeepTheirOrder() {
         List<String> ids = NetworkProtocolRegistry.ids();
-        assertTrue(ids.size() >= 3);
-        assertEquals(List.of("webdav", "smb", "sftp"), ids.subList(0, 3));
+        assertTrue(ids.size() >= 4);
+        assertEquals(List.of("webdav", "smb", "sftp", "s3"), ids.subList(0, 4));
     }
 
     @Test
     public void builtInsExposeLabelsHintsAndHelp() {
-        for (String id : List.of("webdav", "smb", "sftp")) {
+        for (String id : List.of("webdav", "smb", "sftp", "s3")) {
             NetworkProtocol protocol = NetworkProtocolRegistry.require(id);
             assertEquals(id, protocol.id());
             assertTrue(id + " label", protocol.labelRes() != 0);
@@ -37,14 +37,15 @@ public class NetworkProtocolRegistryTest {
     public void onlySftpSupportsHostKeyPins() {
         assertFalse(NetworkProtocolRegistry.require("webdav").supportsHostKeyPin());
         assertFalse(NetworkProtocolRegistry.require("smb").supportsHostKeyPin());
+        assertFalse(NetworkProtocolRegistry.require("s3").supportsHostKeyPin());
         assertTrue(NetworkProtocolRegistry.require("sftp").supportsHostKeyPin());
     }
 
     @Test
     public void unknownProtocolFailsWithUserMessage() {
-        assertNull(NetworkProtocolRegistry.get("s3"));
+        assertNull(NetworkProtocolRegistry.get("unknown-storage"));
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> NetworkProtocolRegistry.require("s3"));
+                () -> NetworkProtocolRegistry.require("unknown-storage"));
         assertEquals("Unknown network protocol", error.getMessage());
     }
 
@@ -52,6 +53,17 @@ public class NetworkProtocolRegistryTest {
     public void webDavValidationRejectsEmbeddedCredentials() {
         NetworkProfile profile = profile("webdav", "https://user:pw@example.com/dav/");
         assertThrows(IllegalArgumentException.class, profile::validate);
+    }
+
+    @Test
+    public void s3ProfileKeepsRegionInExistingDomainField() throws IOException {
+        NetworkProfile profile = profile("s3", "https://s3.eu-west-2.amazonaws.com/bucket/prefix");
+        profile.username = "access";
+        profile.password = "secret";
+        profile.domain = "eu-west-2";
+        profile.validate();
+        assertEquals("https://s3.eu-west-2.amazonaws.com/bucket/prefix", profile.canonicalAddress());
+        assertTrue(profile.storageIdentity().endsWith("\u0000eu-west-2"));
     }
 
     @Test

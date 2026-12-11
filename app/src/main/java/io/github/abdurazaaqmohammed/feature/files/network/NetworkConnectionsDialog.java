@@ -449,7 +449,8 @@ final class NetworkConnectionsDialog implements AutoCloseable {
             } else {
                 keyBlock = null; chooseKey = null; keyName = null; passphrase = null; passphraseBox = null;
             }
-            domain = p.equals("smb") ? field(R.string.network_domain, InputType.TYPE_CLASS_TEXT) : null;
+            domain = p.equals("smb") ? field(R.string.network_domain, InputType.TYPE_CLASS_TEXT)
+                    : p.equals("s3") ? field(R.string.network_s3_region, InputType.TYPE_CLASS_TEXT) : null;
             if (p.equals("sftp")) {
                 TextInputLayout box = UiFields.box(activity, activity.getString(R.string.network_sftp_key_fingerprint));
                 hostKey = UiFields.field(box, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
