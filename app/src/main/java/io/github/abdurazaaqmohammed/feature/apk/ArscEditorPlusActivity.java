@@ -113,6 +113,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     boolean dirty = false;
     boolean batchRemove = false;
     boolean savedThisSession = false;
+    private String sourceFilePath;
 
     private MaterialToolbar toolbar;
     private TabLayout tabs;
@@ -165,6 +166,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         String path = getIntent().getStringExtra("path");
         String apkPath = getIntent().getStringExtra("apkPath");
         String entryPath = getIntent().getStringExtra("zipEntryPath");
+        sourceFilePath = getIntent().getStringExtra("sourceFilePath");
         if (path == null) {
             finish();
             return;
@@ -945,7 +947,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 data.save();
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                     dirty = false;
-                    if (data.apkFile != null) savedThisSession = true;
+                    savedThisSession = true;
                     toolbar.setSubtitle(data.arscFile.getName());
                     rebuildTree();
                     refreshStrings();
@@ -960,12 +962,30 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     void finishWithApkResult() {
-        if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
-            Intent result = new Intent();
-            result.setData(Uri.fromFile(data.arscFile));
-            if (data.apkFile != null) result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
-            setEditorResult(757, result);
+        if (data != null && savedThisSession && data.arscFile != null) {
+            if (data.apkFile != null) {
+                Intent result = new Intent();
+                result.setData(Uri.fromFile(data.arscFile));
+                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                setEditorResult(757, result);
+                finish();
+                return;
+            }
+            if (sourceFilePath != null) {
+                // Standalone file opened from the browser: edits live in the
+                // staged copy, so write it back over the original on exit.
+                // On failure stay open so the user can retry exiting.
+                AppExecutors.io().execute(() -> {
+                    try {
+                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        AppExecutors.runOnUiIfAlive(this, this::finish);
+                    } catch (Exception e) {
+                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+                    }
+                });
+                return;
+            }
         }
         finish();
     }
