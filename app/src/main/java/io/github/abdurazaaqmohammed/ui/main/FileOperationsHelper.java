@@ -1971,6 +1971,94 @@ public class FileOperationsHelper {
         context.loadZipFolderInPane(f, adapter.currentZipPath, adapter.pane1, false);
     }
 
+    /**
+     * Creates an empty file or folder inside the zip-family archive the pane is
+     * browsing. Existing names are never overwritten: a numeric suffix is
+     * appended when the requested name is taken. The pane reloads after the
+     * write so the new entry appears in place.
+     */
+    public void createArchiveEntry(String rawName, boolean directory) {
+        final File zipFile = adapter.getUpZipFile();
+        final String currentPath = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
+        final String requested = rawName == null ? "" : rawName.trim();
+        if (zipFile == null || !zipFile.isFile() || !ArchiveBrowseUtil.isZipLike(zipFile)) {
+            Extensions.showMessage(context, R.string.archive_not_editable);
+            return;
+        }
+        if (requested.isEmpty() || ".".equals(requested) || "..".equals(requested)
+                || requested.contains("/") || requested.contains("\\") || requested.contains("\0")) {
+            Extensions.showMessage(context, R.string.invalid_file_path);
+            return;
+        }
+        AppExecutors.io().execute(() -> {
+            try {
+                performCreateArchiveEntry(zipFile, currentPath, requested, directory);
+            } catch (Exception e) {
+                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                return;
+            }
+            context.handler.post(() ->
+                    context.loadZipFolderInPane(zipFile, currentPath, adapter.pane1, false));
+        });
+    }
+
+    private void performCreateArchiveEntry(File zipFile, String currentPath,
+                                           String requested, boolean directory) throws IOException {
+        final String targetDir = TextUtils.isEmpty(currentPath) ? ""
+                : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
+        final char[] password = ArchiveBrowseUtil.getCachedPassword(zipFile);
+        // The pane shows per-entry decoded names; uniqueness is checked against
+        // that same spelling so the suffix matches what the user can see.
+        Set<String> existing = new LinkedHashSet<>();
+        for (FileHeader fh : ZipCompat.listHeaders(zipFile)) {
+            String name = fh.getFileName().replace('\\', '/');
+            if (name.endsWith("/")) name = name.substring(0, name.length() - 1);
+            existing.add(name);
+        }
+        String name = requested;
+        int suffix = 1;
+        while (existing.contains(targetDir + name)) {
+            name = requested + " (" + suffix++ + ")";
+        }
+
+        File stage = new File(context.getCacheDir(), "archive_create_" + UUID.randomUUID());
+        if (!stage.mkdirs()) throw new IOException("Could not create staging folder");
+        try {
+            ZipParameters params = new ZipParameters();
+            File bak = new File(zipFile.getParentFile(), zipFile.getName() + ".bak");
+            if (UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
+            try (ZipFile zip = ZipCompat.openZip(zipFile, password)) {
+                if (password != null && password.length > 0) {
+                    try {
+                        if (zip.isEncrypted()) {
+                            params.setEncryptFiles(true);
+                            params.setEncryptionMethod(EncryptionMethod.AES);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (directory) {
+                    // zip4j can only add a directory it can see on disk, so a
+                    // scratch one is staged with the wanted leaf name.
+                    File scratch = new File(stage, name);
+                    if (!scratch.mkdirs()) throw new IOException("Could not stage the new folder");
+                    if (!targetDir.isEmpty()) {
+                        params.setRootFolderNameInZip(targetDir.substring(0, targetDir.length() - 1));
+                    }
+                    zip.addFolder(scratch, params);
+                } else {
+                    File empty = new File(stage, "empty");
+                    if (!empty.createNewFile()) throw new IOException("Could not stage the new file");
+                    params.setFileNameInZip(targetDir + name);
+                    zip.addFile(empty, params);
+                }
+            }
+            ArchiveBrowseUtil.invalidateCache(zipFile);
+        } finally {
+            Util.deleteDir(stage);
+        }
+    }
+
     public void extractArchive(File archive) {
         File parent = archive.getParentFile();
         String baseName = archive.getName();
