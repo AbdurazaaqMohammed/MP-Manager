@@ -44,6 +44,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -93,6 +94,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -118,7 +120,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private String zipFilePath;
     private String zipEntryPath;
     private File soFile;
-    private Intent editResult;
+    public static final class SaveState extends EditorSaveState {
+        Map<Long, byte[]> patches;
+    }
+
+    private SaveState saveState;
+    private final Runnable saveObserver = this::onSaveChanged;
+    private boolean loadAfterSave;
 
     private Toolbar toolbar;
     private MaterialButton btnSave;
@@ -255,10 +263,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        saveState = new ViewModelProvider(this).get(SaveState.class);
         if (savedInstanceState != null) {
-            editResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
-            if (editResult != null) setEditorResult(757, editResult);
+            saveState.restoreResult(savedInstanceState.getParcelable(KEY_EDIT_RESULT));
         }
+        if (saveState.result() != null) setEditorResult(757, saveState.result());
 
         soPath = getIntent().getStringExtra(EXTRA_SO_PATH);
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
@@ -279,14 +288,29 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             backupOriginalRequested = parked.backupOriginalRequested;
             parkedSelectedTab = parked.selectedTab;
         }
+        if (saveState.patches != null) pendingPatches.putAll(saveState.patches);
         setupBackHandler();
-        loadElfData();
+        loadAfterSave = saveState.patches != null;
+        if (!loadAfterSave) loadElfData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (toolbar != null) saveState.attach(saveObserver);
+    }
+
+    @Override
+    protected void onStop() {
+        saveState.detach(saveObserver);
+        super.onStop();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putParcelable(KEY_EDIT_RESULT, editResult);
+        outState.putParcelable(KEY_EDIT_RESULT, saveState.result());
+        saveState.detach(saveObserver);
     }
 
     @Override
@@ -316,6 +340,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 case 1 -> saveAllPatches();
                 case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
                 case 3 -> {
+                    if (saveState.isSaving()) break;
                     if (!pendingPatches.isEmpty()) showDiscardConfirmDialog();
                     else finish();
                 }
@@ -346,6 +371,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (saveState.isSaving()) return;
                 if (tabLayout != null && tabLayout.getSelectedTabPosition() == 0 && isDisassemblyMode) {
                     if (!popNavigationHistory()) {
                         showFunctionsViewUi();
@@ -364,6 +390,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        saveState.detach(saveObserver);
         super.onDestroy();
         searchHandler.removeCallbacksAndMessages(null);
         if (hexSearchTask != null) {
@@ -466,6 +493,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         toolbar.setSubtitle("Native Disassembler");
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> {
+            if (saveState.isSaving()) return;
             if (tabLayout != null && tabLayout.getSelectedTabPosition() == 0 && isDisassemblyMode) {
                 if (!popNavigationHistory()) {
                     showFunctionsViewUi();
@@ -2311,6 +2339,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void applyInstructionPatch(Arm64Instruction inst, byte[] newBytes, int position, boolean showToast) {
+        if (saveState.isSaving()) return;
         pendingPatches.put(inst.fileOffset, newBytes);
         updateInstructionFromBytes(inst, newBytes, true);
 
@@ -2322,6 +2351,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void revertInstructionPatch(Arm64Instruction inst, int position) {
+        if (saveState.isSaving()) return;
         pendingPatches.remove(inst.fileOffset);
         updateInstructionFromBytes(inst, inst.originalBytes, false);
 
@@ -2348,6 +2378,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void updateSaveButtonUi() {
+        btnSave.setEnabled(!saveState.isSaving());
+        if (btnReview != null) btnReview.setEnabled(!saveState.isSaving());
         int count = pendingPatches.size();
         if (count > 0) {
             btnSave.setVisibility(View.VISIBLE);
@@ -2365,6 +2397,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showReviewPatchesDialog() {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             Extensions.showMessage(this, "No pending patches to review");
             return;
@@ -2521,99 +2554,124 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void saveAllPatches(Runnable onComplete) {
+        saveAllPatches(onComplete, false);
+    }
+
+    private void saveAllPatches(Runnable onComplete, boolean finishAfterSave) {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             if (onComplete != null) onComplete.run();
+            if (finishAfterSave) finish();
             return;
         }
-        progressBar.setVisibility(View.VISIBLE);
-        AppExecutors.io().execute(() -> {
-            try {
-                // 0. Backup original file if requested (.bak)
-                if (backupOriginalRequested && !TextUtils.isEmpty(originalPath)) {
-                    try {
-                        File bakFile = new File(originalPath + ".bak");
-                        if (!bakFile.exists()) {
-                            PrivilegeManager.Files.copyFile(this, originalPath, bakFile.getAbsolutePath(), false);
-                        }
-                    } catch (Throwable ignored) {}
-                }
+        Map<Long, byte[]> patches = new LinkedHashMap<>();
+        for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
+            patches.put(entry.getKey(), entry.getValue() == null ? null : entry.getValue().clone());
+        }
+        saveState.patches = patches;
+        Context context = getApplicationContext();
+        File target = soFile;
+        String original = originalPath;
+        boolean backup = backupOriginalRequested;
+        Intent resultData = new Intent();
+        // SAF destinations are synthetic paths; callers need the readable staged file.
+        File resultFile = SafFs.isSafPath(original) ? target : new File(original);
+        resultData.setData(Uri.fromFile(resultFile));
+        if (zipFilePath != null) resultData.putExtra("zipFilePath", zipFilePath);
+        if (zipEntryPath != null) resultData.putExtra("zipEntryPath", zipEntryPath);
+        saveState.start(() -> {
+            // 0. Backup original file if requested (.bak)
+            if (backup && !TextUtils.isEmpty(original)) {
+                try {
+                    File bakFile = new File(original + ".bak");
+                    if (!bakFile.exists()) {
+                        PrivilegeManager.Files.copyFile(context, original, bakFile.getAbsolutePath(), false);
+                    }
+                } catch (Throwable ignored) {}
+            }
 
-                // 1. Write in-place to the local .so copy
-                long fileLen = soFile.length();
-                try (RandomAccessFile raf = new RandomAccessFile(soFile, "rw")) {
-                    for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
+            // 1. Write in-place to the local .so copy
+            long fileLen = target.length();
+            try (RandomAccessFile raf = new RandomAccessFile(target, "rw")) {
+                for (Map.Entry<Long, byte[]> entry : patches.entrySet()) {
+                    long off = entry.getKey();
+                    byte[] patchData = entry.getValue();
+                    if (patchData == null || off < 0 || off + patchData.length > fileLen) {
+                        throw new IOException("Offset out of bounds: 0x" + Long.toHexString(off));
+                    }
+                    raf.seek(off);
+                    raf.write(patchData);
+                }
+            } catch (Exception writeEx) {
+                // Fallback: create patched copy in private cache and overwrite via PrivilegeManager
+                File tmp = new File(context.getCacheDir(), "patch_tmp_" + System.currentTimeMillis() + ".so");
+                FileUtils.copyFile(target, tmp);
+                try (RandomAccessFile rafTmp = new RandomAccessFile(tmp, "rw")) {
+                    for (Map.Entry<Long, byte[]> entry : patches.entrySet()) {
                         long off = entry.getKey();
                         byte[] patchData = entry.getValue();
-                        if (patchData == null || off < 0 || off + patchData.length > fileLen) {
-                            throw new IOException("Offset out of bounds: 0x" + Long.toHexString(off));
-                        }
-                        raf.seek(off);
-                        raf.write(patchData);
-                    }
-                } catch (Exception writeEx) {
-                    // Fallback: create patched copy in private cache and overwrite via PrivilegeManager
-                    File tmp = new File(getCacheDir(), "patch_tmp_" + System.currentTimeMillis() + ".so");
-                    FileUtils.copyFile(soFile, tmp);
-                    try (RandomAccessFile rafTmp = new RandomAccessFile(tmp, "rw")) {
-                        for (Map.Entry<Long, byte[]> entry : pendingPatches.entrySet()) {
-                            long off = entry.getKey();
-                            byte[] patchData = entry.getValue();
-                            if (patchData != null && off >= 0 && off + patchData.length <= fileLen) {
-                                rafTmp.seek(off);
-                                rafTmp.write(patchData);
-                            }
-                        }
-                    }
-                    PrivilegeManager.Files.copyFile(this, tmp.getAbsolutePath(), soFile.getAbsolutePath(), true);
-                    tmp.delete();
-                }
-
-                // 2. If staged from a root/system/external path, copy back
-                if (!TextUtils.isEmpty(originalPath) && !originalPath.equals(soFile.getAbsolutePath())) {
-                    if (SafFs.isSafPath(originalPath)) {
-                        PrivilegeManager.Staging.writeBack(this, soFile, originalPath);
-                    } else {
-                        PrivilegeManager.Files.copyFile(this, soFile.getAbsolutePath(), originalPath, true);
-                    }
-                }
-
-                // 3. Update original bytes cache for current instructions
-                synchronized (currentInstructions) {
-                    for (Arm64Instruction inst : currentInstructions) {
-                        if (pendingPatches.containsKey(inst.fileOffset)) {
-                            inst.originalBytes = inst.rawBytes.clone();
-                            inst.isModified = false;
+                        if (patchData != null && off >= 0 && off + patchData.length <= fileLen) {
+                            rafTmp.seek(off);
+                            rafTmp.write(patchData);
                         }
                     }
                 }
-
-                int count = pendingPatches.size();
-                pendingPatches.clear();
-
-                Intent resultData = new Intent();
-                // SAF destinations are synthetic paths, so return the readable
-                // staged bytes instead of manufacturing a file:// document URI.
-                File resultFile = SafFs.isSafPath(originalPath) ? soFile
-                        : new File(originalPath != null ? originalPath : soPath);
-                resultData.setData(Uri.fromFile(resultFile));
-                if (zipFilePath != null) resultData.putExtra("zipFilePath", zipFilePath);
-                if (zipEntryPath != null) resultData.putExtra("zipEntryPath", zipEntryPath);
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
-                    editResult = resultData;
-                    setEditorResult(757, resultData);
-                    progressBar.setVisibility(View.GONE);
-                    updateSaveButtonUi();
-                    instructionsAdapter.notifyDataSetChanged();
-                    Extensions.showMessage(this, "Saved " + count + " patch(es) successfully!");
-                    if (onComplete != null) onComplete.run();
-                });
-            } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
-                    progressBar.setVisibility(View.GONE);
-                    showSaveFailedDialog(e);
-                });
+                PrivilegeManager.Files.copyFile(context, tmp.getAbsolutePath(), target.getAbsolutePath(), true);
+                tmp.delete();
             }
-        });
+
+            // 2. If staged from a root/system/external path, copy back
+            if (!TextUtils.isEmpty(original) && !original.equals(target.getAbsolutePath())) {
+                if (SafFs.isSafPath(original)) {
+                    PrivilegeManager.Staging.writeBack(context, target, original);
+                } else {
+                    PrivilegeManager.Files.copyFile(context, target.getAbsolutePath(), original, true);
+                }
+            }
+            return resultData;
+        }, onComplete, finishAfterSave);
+    }
+
+    private void onSaveChanged() {
+        if (!AppExecutors.isActivityAlive(this)) return;
+        if (saveState.result() != null) setEditorResult(757, saveState.result());
+        updateSaveButtonUi();
+        if (saveState.isSaving()) {
+            progressBar.setVisibility(View.VISIBLE);
+            return;
+        }
+        EditorSaveState.Completion completion = saveState.takeCompletion();
+        if (completion == null) return;
+        Map<Long, byte[]> savedPatches = saveState.patches;
+        saveState.patches = null;
+        progressBar.setVisibility(View.GONE);
+        if (completion.error == null) {
+            synchronized (currentInstructions) {
+                for (Arm64Instruction inst : currentInstructions) {
+                    byte[] bytes = savedPatches.get(inst.fileOffset);
+                    if (bytes != null) {
+                        inst.originalBytes = bytes.clone();
+                        updateInstructionFromBytes(inst, bytes, false);
+                    }
+                }
+            }
+            pendingPatches.clear();
+            updateSaveButtonUi();
+            instructionsAdapter.notifyDataSetChanged();
+            if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
+            Extensions.showMessage(this, "Saved " + savedPatches.size() + " patch(es) successfully!");
+            completion.notifySaved();
+            if (completion.finishAfterSave) {
+                finish();
+                return;
+            }
+        } else {
+            showSaveFailedDialog(completion.error);
+        }
+        if (loadAfterSave) {
+            loadAfterSave = false;
+            loadElfData();
+        }
     }
 
     private void showSaveFailedDialog(Exception ex) {
@@ -2671,6 +2729,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showDiscardConfirmDialog() {
+        if (saveState.isSaving()) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Discard Changes?")
                 .setMessage("You have " + pendingPatches.size() + " unsaved patch(es). Exit without saving?")
@@ -2679,7 +2738,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     finish();
                 })
                 .setNegativeButton("Cancel", null)
-                .setNeutralButton("Save First", (d, w) -> saveAllPatches(this::finish))
+                .setNeutralButton("Save First", (d, w) -> saveAllPatches(null, true))
                 .show();
     }
 
@@ -3720,6 +3779,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showHexPatchDialog(long rowOffset, int count, byte[] rowData) {
+        if (saveState.isSaving()) return;
         long vaddr = -1;
         if (textSecOffset >= 0 && rowOffset >= textSecOffset && rowOffset < textSecOffset + textSecSize) {
             vaddr = textSecAddr + (rowOffset - textSecOffset);
@@ -3873,6 +3933,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setTitle(String.format(Locale.ROOT, "Patch @ 0x%X", displayAddr))
                 .setView(wrapDialogView(rootLayout))
                 .setPositiveButton("APPLY", (d, w) -> {
+                    if (saveState.isSaving()) return;
                     String editorText = etEditor.getText() == null ? "" : etEditor.getText().toString();
                     if (isHexMode[0]) {
                         byte[] parsed = parseSpacedHex(editorText);
@@ -3909,6 +3970,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void undoLastPatch() {
+        if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
             Extensions.showMessage(this, "No patches to undo");
             return;

@@ -6,29 +6,40 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
+import android.view.inspector.WindowInspector;
+
+import androidx.test.filters.SdkSuppress;
 
 import org.junit.After;
 import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import static io.github.abdurazaaqmohammed.feature.re.ui.NativeReTestSupport.*;
 import static org.junit.Assert.*;
@@ -59,7 +70,7 @@ public class NativeReWritebackInstrumentedTest {
         delete(dir);
     }
 
-    @Test public void safDefaultStagesAndHexSaveWritesOriginalAfterRecreation() throws Exception {
+    @Test public void safBothSavesWriteOriginalWhenRecreatedBeforeCompletion() throws Exception {
         dir = workspace();
         File externalCache = context.getExternalCacheDir();
         assertNotNull("External cache is needed by the app's document provider", externalCache);
@@ -86,7 +97,12 @@ public class NativeReWritebackInstrumentedTest {
         HexEditorActivity hex = (HexEditorActivity) launchChild(HexEditorActivity.class,
                 () -> invoke(inspector, "openHexAt", new Class<?>[]{long.class}, 0x1000L));
         assertEquals(safPath, hex.getIntent().getStringExtra("rootOriginalPath"));
-        saveHex(hex);
+        HexEditorActivity savingHex = hex;
+        CountDownLatch hexSaved = new CountDownLatch(1);
+        hex = saveAcrossRecreation(hex, () -> {
+            byteMods(savingHex).put(0xc0L, 0x5a);
+            invoke(savingHex, "saveChangesRoot", new Class<?>[]{Runnable.class}, (Runnable) hexSaved::countDown);
+        }, hexSaved);
         assertEquals(0x5a, Files.readAllBytes(original.toPath())[0xc0]);
         assertArrayEquals(Files.readAllBytes(providerStage.toPath()), Files.readAllBytes(original.toPath()));
         hex = recreate(hex);
@@ -101,7 +117,13 @@ public class NativeReWritebackInstrumentedTest {
         Arm64DisassemblerActivity disassembler = openDisassembler();
         assertEquals(safPath, disassembler.getIntent().getStringExtra(
                 Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH));
-        savePatch(disassembler, providerStage);
+        Arm64DisassemblerActivity savingArm64 = disassembler;
+        CountDownLatch arm64Saved = new CountDownLatch(1);
+        disassembler = saveAcrossRecreation(disassembler, () -> {
+            patches(savingArm64).put(0x80L, returnPatch());
+            invoke(savingArm64, "saveAllPatches", new Class<?>[]{Runnable.class},
+                    (Runnable) arm64Saved::countDown);
+        }, arm64Saved);
         assertArrayEquals("Disassembler patch reached the provider document",
                 Files.readAllBytes(providerStage.toPath()), Files.readAllBytes(original.toPath()));
         disassembler = recreate(disassembler);
@@ -110,6 +132,108 @@ public class NativeReWritebackInstrumentedTest {
         INSTRUMENTATION.runOnMainSync(disassembler::finish);
         awaitMain("Inspector received the SAF patch result", () -> editResult() != prior);
         assertEquals(providerStage.getAbsolutePath(), editResult().getData().getPath());
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void hexStructuralSaveFirstRelaysArchiveResultWhenRecreatedBeforeCompletion() throws Exception {
+        delayedArchiveSaveRelaysToMain(false);
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void arm64SaveFirstRelaysArchiveResultWhenRecreatedBeforeCompletion() throws Exception {
+        delayedArchiveSaveRelaysToMain(true);
+    }
+
+    private void delayedArchiveSaveRelaysToMain(boolean arm64) throws Exception {
+        dir = workspace();
+        File staged = elf(dir, "libsample.so", 0x1000);
+        File archive = new File(dir, "sample.zip");
+        String entry = "lib/arm64-v8a/libsample.so";
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(archive))) {
+            out.putNextEntry(new ZipEntry(entry));
+            out.write(Files.readAllBytes(staged.toPath()));
+            out.closeEntry();
+        }
+        byte[] before = Files.readAllBytes(archive.toPath());
+        FileOpener opener = opener();
+        inspector = launchInspector(() -> invoke(opener, "runBuiltinTool",
+                new Class<?>[]{String.class, File.class, String.class, File.class, String.class, File.class},
+                field(opener, "BUILTIN_NATIVE_RE"), staged, staged.getName(), archive, entry, staged));
+        awaitLoaded();
+        CountDownLatch saved = new CountDownLatch(1);
+        Activity replacement;
+        if (arm64) {
+            Arm64DisassemblerActivity editor = openDisassembler();
+            replacement = saveAcrossRecreation(editor, () -> {
+                patches(editor).put(0x80L, returnPatch());
+                invoke(editor, "saveAllPatches", new Class<?>[]{Runnable.class, boolean.class},
+                        (Runnable) saved::countDown, true);
+            }, saved);
+            byte[] changed = Files.readAllBytes(staged.toPath());
+            for (int i = 0; i < returnPatch().length; i++) assertEquals(returnPatch()[i], changed[0x80 + i]);
+        } else {
+            HexEditorActivity editor = (HexEditorActivity) launchChild(HexEditorActivity.class,
+                    () -> invoke(inspector, "openHexAt", new Class<?>[]{long.class}, 0x1000L));
+            replacement = saveAcrossRecreation(editor, () -> {
+                // Append bytes so the save must own a source handle after onDestroy
+                // closes the old Activity's RAF, then replace the staged inode.
+                invoke(editor, "replaceBytesAt", new Class<?>[]{long.class, long.class, byte[].class},
+                        staged.length(), 0L, new byte[]{0x5a, 0x6b});
+                invoke(editor, "saveChangesRoot", new Class<?>[]{Runnable.class, boolean.class},
+                        (Runnable) saved::countDown, true);
+            }, saved);
+            byte[] changed = Files.readAllBytes(staged.toPath());
+            assertEquals(0x1c2, changed.length);
+            assertEquals(0x5a, changed[0x1c0]);
+            assertEquals(0x6b, changed[0x1c1]);
+        }
+        awaitMain("Save First closes the replacement editor", () ->
+                replacement.isFinishing() || replacement.isDestroyed());
+        awaitEditResult();
+        INSTRUMENTATION.runOnMainSync(() -> assertArchiveResult(staged, archive, entry));
+        recreateInspector();
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertArchiveResult(staged, archive, entry);
+            inspector.finish();
+        });
+        // Only a real 757 relay through both Activities can make Main offer this
+        // update: its panes were never pointed at this temporary archive.
+        AtomicReference<View> prompt = new AtomicReference<>();
+        awaitMain("Main received the archive result", () -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root.isShown() && root.findViewById(R.id.modifiedText) != null) {
+                    prompt.set(root);
+                    return true;
+                }
+            }
+            return false;
+        });
+        assertArrayEquals("Archive waits for Main's confirmation", before, Files.readAllBytes(archive.toPath()));
+        byte[] expected = Files.readAllBytes(staged.toPath());
+        INSTRUMENTATION.runOnMainSync(() ->
+                assertTrue(prompt.get().findViewById(android.R.id.button1).performClick()));
+        awaitMain("Main updated the exact nested archive entry", () -> {
+            try (ZipFile zip = new ZipFile(archive);
+                 InputStream input = zip.getInputStream(zip.getEntry(entry))) {
+                byte[] actual = new byte[expected.length];
+                int read = 0;
+                while (read < actual.length) {
+                    int count = input.read(actual, read, actual.length - read);
+                    if (count < 0) break;
+                    read += count;
+                }
+                return read == expected.length && input.read() == -1 && Arrays.equals(expected, actual)
+                        && zip.size() == 1;
+            } catch (Exception retryDuringArchiveUpdate) {
+                return false;
+            }
+        });
+    }
+
+    private void assertArchiveResult(File staged, File archive, String entry) {
+        assertEquals(staged.getAbsolutePath(), editResult().getData().getPath());
+        assertEquals(archive.getAbsolutePath(), editResult().getStringExtra("zipFilePath"));
+        assertEquals(entry, editResult().getStringExtra("zipEntryPath"));
     }
 
     @Test public void archiveBuiltinPatchReturnsArchiveAndEntryThroughRecreatedInspector() throws Exception {
@@ -236,7 +360,7 @@ public class NativeReWritebackInstrumentedTest {
 
     private void savePatch(Arm64DisassemblerActivity disassembler, File staged) throws Exception {
         CountDownLatch saved = new CountDownLatch(1);
-        byte[] patch = {(byte) 0xc0, 0x03, 0x5f, (byte) 0xd6}; // AArch64 ret
+        byte[] patch = returnPatch();
         INSTRUMENTATION.runOnMainSync(() -> {
             patches(disassembler).put(0x80L, patch);
             invoke(disassembler, "saveAllPatches", new Class<?>[]{Runnable.class}, (Runnable) saved::countDown);
@@ -244,6 +368,70 @@ public class NativeReWritebackInstrumentedTest {
         assertTrue("Disassembler saved the staged patch", saved.await(30, TimeUnit.SECONDS));
         byte[] changed = Files.readAllBytes(staged.toPath());
         for (int i = 0; i < patch.length; i++) assertEquals(patch[i], changed[0x80 + i]);
+    }
+
+    private static byte[] returnPatch() {
+        return new byte[]{(byte) 0xc0, 0x03, 0x5f, (byte) 0xd6}; // AArch64 ret
+    }
+
+    private <T extends Activity> T saveAcrossRecreation(T editor, Runnable save, CountDownLatch saved)
+            throws Exception {
+        EditorSaveState owner = (EditorSaveState) field(editor, "saveState");
+        try (DelayedSave delay = new DelayedSave(owner)) {
+            INSTRUMENTATION.runOnMainSync(save);
+            assertTrue("Save worker reached the deterministic gate", delay.entered.await(10, TimeUnit.SECONDS));
+            INSTRUMENTATION.runOnMainSync(() -> {
+                assertTrue("Save is still running before recreation", owner.isSaving());
+                assertNull("No result was recorded before recreation", owner.result());
+                assertEquals(1L, saved.getCount());
+            });
+            T replacement = recreate(editor);
+            activities.add(replacement);
+            INSTRUMENTATION.runOnMainSync(() -> {
+                assertTrue("Old editor was destroyed while its save was blocked", editor.isDestroyed());
+                assertSame("Replacement keeps the in-flight save", owner, field(replacement, "saveState"));
+                assertTrue(owner.isSaving());
+                assertNull(owner.result());
+                assertFalse(replacement.isFinishing());
+            });
+            delay.release.countDown();
+            assertTrue("Save completion reached the replacement editor", saved.await(30, TimeUnit.SECONDS));
+            INSTRUMENTATION.runOnMainSync(() -> {
+                assertFalse(owner.isSaving());
+                assertNotNull("Successful result belongs to the retained owner", owner.result());
+            });
+            return replacement;
+        }
+    }
+
+    private static final class DelayedSave implements AutoCloseable {
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        final EditorSaveState owner;
+        final Field executorField;
+        final Executor original;
+
+        DelayedSave(EditorSaveState owner) throws Exception {
+            this.owner = owner;
+            executorField = EditorSaveState.class.getDeclaredField("executor");
+            executorField.setAccessible(true);
+            original = (Executor) executorField.get(owner);
+            executorField.set(owner, (Executor) command -> AppExecutors.io().execute(() -> {
+                entered.countDown();
+                try {
+                    if (!release.await(30, TimeUnit.SECONDS)) throw new AssertionError("Save gate timed out");
+                    command.run();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(interrupted);
+                }
+            }));
+        }
+
+        @Override public void close() throws Exception {
+            release.countDown();
+            executorField.set(owner, original);
+        }
     }
 
     private NativeReActivity launchInspector(Runnable launch) {
