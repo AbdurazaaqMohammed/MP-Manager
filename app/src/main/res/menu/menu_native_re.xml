@@ -24,6 +24,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_compare"
+        android:title="@string/native_re_compare"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_goto_address"
         android:title="@string/native_re_goto_address"
         app:showAsAction="never" />

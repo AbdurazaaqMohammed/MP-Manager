@@ -32,6 +32,19 @@ Full text: `app/src/main/cpp/capstone/LICENSE.TXT` and
 
 Project: https://www.capstone-engine.org
 
+## Ghidra decompiler 11.3.2
+
+Ghidra is developed by the National Security Agency and licensed under the
+Apache License, Version 2.0.
+
+- Project: https://github.com/NationalSecurityAgency/ghidra
+- Copyright: National Security Agency and contributors.
+- Used portion: decompiler C++ core and the AArch64 SLEIGH language
+  definition, compiled into `libmp_ghidra.so` for `arm64-v8a` and `x86_64`.
+- Full license text: `app/src/main/assets/licenses/Ghidra.txt` and the
+  repository copy `app/src/main/assets/licenses/Apache-2.0.txt`.
+- Language assets: `app/src/main/assets/ghidra/AARCH64.{ldefs,pspec,cspec,sla}`.
+
 ## AndroidX, Material Components
 
 Apache License 2.0. See the repository's existing notices and

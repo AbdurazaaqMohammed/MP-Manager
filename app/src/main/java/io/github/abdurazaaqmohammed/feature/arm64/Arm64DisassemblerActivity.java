@@ -78,6 +78,12 @@ import io.github.abdurazaaqmohammed.feature.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
 import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
+import io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler;
+import io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.feature.re.ui.CfgDialog;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -4155,17 +4161,26 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             showDisasmSearchDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("✦", "Ai Decompile", "Gemini AI converts this Assembly to C++", v -> {
+        itemsList.addView(createFunctionToolRow("✦", "AI prompt", "Copy this function for an external assistant", v -> {
             dialog.dismiss();
             showAiDecompileDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("{}", "Decompile C++", "Recover control-flow and semantic C++", v -> {
+        itemsList.addView(createFunctionToolRow("{}", "Pseudocode", "Structured control flow reconstructed from disassembly", v -> {
             dialog.dismiss();
             showPseudoCppDialog();
         }));
 
-        itemsList.addView(createFunctionToolRow("▤", "GraphView", "Control flow graph (IDA-style)", v -> {
+        if (isArm64 && soFile != null && GhidraDecompiler.isAvailable()
+                && GhidraDecompiler.supportsFile(soFile)) {
+            itemsList.addView(createFunctionToolRow("⚙", "Decompile (Ghidra)",
+                    "AArch64 pseudocode from the native Ghidra engine", v -> {
+                        dialog.dismiss();
+                        showGhidraDecompileDialog();
+                    }));
+        }
+
+        itemsList.addView(createFunctionToolRow("▤", "Control-flow graph", "Blocks, branches and loops", v -> {
             dialog.dismiss();
             showGraphViewDialog();
         }));
@@ -4323,37 +4338,95 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
         copyToClipboard(sb.toString(), "AI Prompt");
         new MaterialAlertDialogBuilder(this)
-                .setTitle("AI Decompiler Prompt")
-                .setMessage("Function assembly copied to clipboard ready for Gemini AI analysis.\n\nFunction: " + currentFunction.getDisplayName() + " (" + currentInstructions.size() + " instructions)")
+                .setTitle("Assembly prompt")
+                .setMessage("Function assembly copied to the clipboard. Paste it into any external assistant or decompiler prompt.\n\nFunction: " + currentFunction.getDisplayName() + " (" + currentInstructions.size() + " instructions)")
                 .setPositiveButton("OK", null)
                 .show();
     }
 
+    /** Snapshot of the decoded instruction list in the shared analysis model. */
+    private List<DisasmInsn> currentDisasmInsns() {
+        List<DisasmInsn> out = new ArrayList<>();
+        synchronized (currentInstructions) {
+            for (Arm64Instruction inst : currentInstructions) {
+                int size = inst.rawBytes != null && inst.rawBytes.length > 0
+                        ? inst.rawBytes.length : (inst.isThumb ? 2 : 4);
+                out.add(new DisasmInsn(inst.address, size, inst.fullAsm));
+            }
+        }
+        return out;
+    }
+
+    private NativeAnalyzer.Function currentFunctionModel() {
+        String name = currentFunction.getDisplayName();
+        return CfgGraph.fromInstructions(currentFunction.vaddr, currentDisasmInsns())
+                .asFunction(name);
+    }
+
     private void showPseudoCppDialog() {
         if (currentFunction == null) return;
+        NativeAnalyzer.Function model = currentFunctionModel();
+        String text = Pseudocode.render(model, null);
+        TextView code = new TextView(this);
+        code.setText(text);
+        code.setTextSize(11);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setTextIsSelectable(true);
+        code.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(code);
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Decompile C++ (" + currentFunction.getDisplayName() + ")")
-                .setMessage("Control-flow and high-level C++ recovery:\n\n// Signature\nvoid " + currentFunction.getDisplayName() + "() {\n    // " + currentInstructions.size() + " instructions analyzed\n}\n\nTap 'AI Decompile' for full neural semantic decompilation.")
-                .setPositiveButton("OK", null)
+                .setTitle("Pseudocode · " + currentFunction.getDisplayName())
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Copy", (d, w) -> copyToClipboard(text, "Pseudocode"))
                 .show();
     }
 
     private void showGraphViewDialog() {
         if (currentFunction == null) return;
-        int blocks = 1;
-        synchronized (currentInstructions) {
-            for (Arm64Instruction inst : currentInstructions) {
-                if (inst.mnemonic != null && (inst.mnemonic.startsWith("B") || inst.mnemonic.startsWith("CB") || inst.mnemonic.startsWith("TB") || inst.mnemonic.equals("RET"))) {
-                    blocks++;
-                }
+        CfgGraph graph = CfgGraph.fromInstructions(currentFunction.vaddr, currentDisasmInsns());
+        CfgDialog.show(this, currentFunction.getDisplayName() + " · CFG", graph);
+    }
+
+    private void showGhidraDecompileDialog() {
+        if (currentFunction == null || soFile == null) return;
+        TextView code = new TextView(this);
+        code.setText("Decompiling with Ghidra " + GhidraDecompiler.GHIDRA_VERSION + "…");
+        code.setTextSize(11);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setTextIsSelectable(true);
+        code.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(code);
+        final String[] output = {null};
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Decompile · " + currentFunction.getDisplayName())
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Copy", (d, w) -> {
+                    if (output[0] != null) copyToClipboard(output[0], "Decompiled function");
+                })
+                .create();
+        dialog.show();
+        final String name = currentFunction.getDisplayName();
+        final long address = currentFunction.vaddr;
+        final File file = soFile;
+        AppExecutors.io().execute(() -> {
+            String text;
+            try {
+                text = GhidraDecompiler.decompile(Arm64DisassemblerActivity.this, file, name, address);
+            } catch (Throwable t) {
+                String message = t.getMessage();
+                text = "// Decompilation failed: "
+                        + (message == null ? t.getClass().getSimpleName() : message);
             }
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("GraphView CFG")
-                .setMessage(String.format(Locale.ROOT, "Function: %s\nVirtual Address: %s\nTotal Blocks: %d\nInstructions: %d",
-                        currentFunction.getDisplayName(), currentFunction.getFormattedAddress(), blocks, currentInstructions.size()))
-                .setPositiveButton("OK", null)
-                .show();
+            final String result = text;
+            AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
+                output[0] = result;
+                code.setText(result);
+            });
+        });
     }
 
     private void filterStringsAsync(String query) {

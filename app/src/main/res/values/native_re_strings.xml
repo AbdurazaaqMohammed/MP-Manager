@@ -21,6 +21,7 @@
         <item>Exports</item>
         <item>Strings</item>
         <item>Xrefs</item>
+        <item>JNI</item>
         <item>Report</item>
     </string-array>
 
@@ -66,4 +67,40 @@
     <string name="native_re_close">Close</string>
     <string name="native_re_function_meta">0x%1$x · %2$d bytes · %3$d blocks · %4$d instructions%5$s</string>
     <string name="native_re_jni_suffix"> · JNI</string>
+    <string name="native_re_cfg">CFG</string>
+    <string name="native_re_cfg_fit">Fit</string>
+    <string name="native_re_cfg_dot">Copy DOT</string>
+    <string name="native_re_cfg_title">Control flow graph</string>
+    <string name="native_re_decompile">Decompile</string>
+    <string name="native_re_decompiling">Decompiling with Ghidra…</string>
+    <string name="native_re_decompile_note">Ghidra %1$s native decompiler · AArch64 · runs on this device.</string>
+    <string name="native_re_decompile_failed">Decompilation failed: %1$s</string>
+
+    <string name="native_re_compare">Compare with another ELF…</string>
+
+    <string name="elf_compare_title">ELF Comparison</string>
+    <string name="elf_compare_pick_left">Select the first ELF file</string>
+    <string name="elf_compare_pick_right">Select the second ELF file to compare</string>
+    <string name="elf_compare_analyzing">Analysing files…</string>
+    <string name="elf_compare_comparing">Comparing structures…</string>
+    <string name="elf_compare_failed">Comparison failed: %1$s</string>
+    <string name="elf_compare_done">%1$d section changes · %2$d symbol changes · %3$d function changes</string>
+    <string name="elf_compare_no_result">No comparison yet</string>
+    <string name="elf_compare_identical">No structural differences</string>
+    <string name="elf_compare_static_note">Static comparison only; neither file was executed. Byte-level differences belong to the hex diff screen.</string>
+    <string name="elf_compare_files_line">A: %1$s\nB: %2$s</string>
+    <string name="elf_compare_totals">Change totals</string>
+    <string name="elf_compare_totals_line">Sections +%1$d −%2$d ~%3$d\nSymbols +%4$d −%5$d ~%6$d\nFunctions +%7$d −%8$d ~%9$d</string>
+    <string name="elf_compare_truncated">Change lists were capped at %1$d entries.</string>
+    <string name="elf_compare_tab_summary">Summary</string>
+    <string name="elf_compare_tab_sections">Sections</string>
+    <string name="elf_compare_tab_symbols">Symbols</string>
+    <string name="elf_compare_tab_functions">Functions</string>
+    <string name="elf_compare_tag_pair">PAIR</string>
+    <string name="elf_compare_tag_changed">CHANGED</string>
+    <string name="elf_compare_tag_added">ADDED</string>
+    <string name="elf_compare_tag_removed">REMOVED</string>
+    <string name="elf_compare_section">section</string>
+    <string name="elf_compare_symbol">symbol</string>
+    <string name="elf_compare_function">function</string>
 </resources>

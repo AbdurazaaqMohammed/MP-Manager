@@ -20,10 +20,13 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,6 +44,17 @@ public final class FunctionDetailDialog {
     public static void show(Activity activity, NativeAnalyzer.Function function,
                             NativeAnalyzer.Result result, Runnable openDisassembler,
                             Runnable openHex) {
+        show(activity, function, result, null, openDisassembler, openHex);
+    }
+
+    /**
+     * @param elf source ELF file, or null when only the in-memory analysis is
+     *            available; the native decompiler tab is offered only when the
+     *            file is an AArch64 ELF and the native core loaded.
+     */
+    public static void show(Activity activity, NativeAnalyzer.Function function,
+                            NativeAnalyzer.Result result, File elf,
+                            Runnable openDisassembler, Runnable openHex) {
         if (activity == null || function == null) return;
         float density = activity.getResources().getDisplayMetrics().density;
         int pad = dp(density, 18);
@@ -68,6 +82,8 @@ public final class FunctionDetailDialog {
 
         String disassembly = renderDisassembly(function, result);
         String pseudocode = Pseudocode.render(function, result == null ? null : result.byAddress);
+        final boolean canDecompile = elf != null && GhidraDecompiler.isAvailable()
+                && GhidraDecompiler.supportsFile(elf);
 
         LinearLayout tabs = new LinearLayout(activity);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
@@ -76,6 +92,11 @@ public final class FunctionDetailDialog {
         MaterialButton pseudoTab = tab(activity, activity.getString(R.string.native_re_pseudocode));
         tabs.addView(disasmTab);
         tabs.addView(pseudoTab);
+        MaterialButton decompileTab = null;
+        if (canDecompile) {
+            decompileTab = tab(activity, activity.getString(R.string.native_re_decompile));
+            tabs.addView(decompileTab);
+        }
         root.addView(tabs);
 
         TextView note = new TextView(activity);
@@ -106,29 +127,67 @@ public final class FunctionDetailDialog {
         actions.setGravity(Gravity.END);
         actions.setPadding(0, dp(density, 4), 0, 0);
         if (openHex != null) actions.addView(action(activity, activity.getString(R.string.native_re_hex), openHex));
+        actions.addView(action(activity, activity.getString(R.string.native_re_cfg),
+                () -> CfgDialog.show(activity, function)));
         if (openDisassembler != null) {
             actions.addView(action(activity, activity.getString(R.string.native_re_disassembler), openDisassembler));
         }
         actions.addView(action(activity, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
         root.addView(actions);
 
-        final boolean[] pseudo = {false};
+        final String[] decompiled = {null};
+        final boolean[] decompiling = {false};
+        final MaterialButton decompileButton = decompileTab;
         Runnable selectDisasm = () -> {
-            pseudo[0] = false;
             code.setText(disassembly);
             note.setVisibility(View.GONE);
             styleTab(activity, disasmTab, true);
             styleTab(activity, pseudoTab, false);
+            if (decompileButton != null) styleTab(activity, decompileButton, false);
         };
         Runnable selectPseudo = () -> {
-            pseudo[0] = true;
             code.setText(pseudocode);
+            note.setText(R.string.native_re_pseudocode_note);
             note.setVisibility(View.VISIBLE);
             styleTab(activity, disasmTab, false);
             styleTab(activity, pseudoTab, true);
+            if (decompileButton != null) styleTab(activity, decompileButton, false);
         };
         disasmTab.setOnClickListener(v -> selectDisasm.run());
         pseudoTab.setOnClickListener(v -> selectPseudo.run());
+        if (decompileButton != null) {
+            Runnable startDecompile = () -> {
+                code.setText(decompiled[0] != null ? decompiled[0]
+                        : activity.getString(R.string.native_re_decompiling));
+                note.setText(activity.getString(R.string.native_re_decompile_note,
+                        GhidraDecompiler.GHIDRA_VERSION));
+                note.setVisibility(View.VISIBLE);
+                styleTab(activity, disasmTab, false);
+                styleTab(activity, pseudoTab, false);
+                styleTab(activity, decompileButton, true);
+                if (decompiled[0] != null || decompiling[0]) return;
+                decompiling[0] = true;
+                final String label = function.displayName;
+                final long address = function.address;
+                AppExecutors.io().execute(() -> {
+                    String text;
+                    try {
+                        text = GhidraDecompiler.decompile(activity, elf, label, address);
+                    } catch (Throwable t) {
+                        String message = t.getMessage();
+                        text = activity.getString(R.string.native_re_decompile_failed,
+                                message == null ? t.getClass().getSimpleName() : message);
+                    }
+                    final String output = text;
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        decompiling[0] = false;
+                        decompiled[0] = output;
+                        code.setText(output);
+                    });
+                });
+            };
+            decompileButton.setOnClickListener(v -> startDecompile.run());
+        }
         selectDisasm.run();
 
         new MaterialAlertDialogBuilder(activity)

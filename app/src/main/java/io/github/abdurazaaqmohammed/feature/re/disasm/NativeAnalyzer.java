@@ -692,7 +692,7 @@ public final class NativeAnalyzer {
         return isX86Jump(mnemonic);
     }
 
-    static boolean endsBlock(String mnemonic) {
+    public static boolean endsBlock(String mnemonic) {
         if (mnemonic == null) return false;
         if ("ret".equals(mnemonic) || mnemonic.startsWith("ret")) return true;
         if ("br".equals(mnemonic) || "bx".equals(mnemonic)) return true;
