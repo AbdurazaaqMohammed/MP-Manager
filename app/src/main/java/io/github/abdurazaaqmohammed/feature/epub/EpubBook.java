@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.epub;
 
 import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlPullParserFactory;
 
 import java.io.File;
@@ -224,7 +225,13 @@ public final class EpubBook implements AutoCloseable {
         XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
         factory.setNamespaceAware(true);
         XmlPullParser parser = factory.newPullParser();
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
+        try {
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
+        } catch (XmlPullParserException unsupported) {
+            // KXml2 leaves DTD processing off but does not support setting this feature.
+            // Fail if it is enabled; next() also rejects every DOCDECL token.
+            if (parser.getFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL)) throw unsupported;
+        }
         parser.setInput(in, null);
         return parser;
     }
