@@ -111,15 +111,18 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 Current slice: StorageManager single/batch delete confirmations. The preceding
 SetEdit/Logcat checkpoint is preserved in commit `540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 10s** (169 actionable tasks; 12 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.StorageManagerDeleteDialogsInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (18.202s suite; build successful in 34s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.StorageManagerDeleteDialogsInstrumentedTest.html`.
+- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 9s** (169 actionable tasks; 12 executed).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.StorageManagerDeleteDialogsInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (19.079s suite; build successful in 34s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.StorageManagerDeleteDialogsInstrumentedTest.html`.
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
 
 Coverage verifies the single/batch dialog title, message and actions; shared horizontal
 button-bar layout; light/dark/black themes with default and bundled app fonts; app-font
-emphasis, accessible action labels, 48dp actions and unclipped text. Empty visible
-selection opens no dialog, and Cancel and Back preserve visible/hidden selection, row
-snapshots and exact fixture bytes. Positive Delete is never invoked. Actual deletion,
+emphasis, accessible action labels, 48dp actions and unclipped text. It clicks the
+Delete Selected button and dispatches the file list's configured long-click listener
+to open the confirmations. Empty visible selection disables the action and opens no
+dialog; Cancel and Back preserve visible/hidden selection, row snapshots and exact
+fixture bytes. Cleanup attempts host, preference/theme and fixture restoration
+independently. Positive Delete is never invoked. Actual deletion/result messaging,
 scanner/root behavior, StorageManager page/cache chrome and restoration, accents/theme
 packs/system theme, large-font, narrow/landscape, IME, RTL and TalkBack acceptance
 remain outside this slice.

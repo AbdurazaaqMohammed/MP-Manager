@@ -25,7 +25,10 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.appcompat.view.WindowCallbackWrapper;
@@ -116,27 +119,62 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
         });
     }
 
-    @After public void tearDown() throws InterruptedException {
-        // Dismiss owned dialogs and destroy the real host before restoring shared state.
-        finishHost();
+    @After public void tearDown() throws Exception {
+        // Each cleanup stage runs even if closing the host or an earlier restore fails.
+        Throwable failure = null;
         try {
-            if (defaultsBefore != null) {
+            finishHost();
+        } catch (Throwable cleanupFailure) {
+            failure = appendFailure(failure, cleanupFailure);
+        }
+
+        if (defaultsBefore != null) {
+            try {
                 restorePreferences(prefs, defaultsBefore);
+            } catch (Throwable cleanupFailure) {
+                failure = appendFailure(failure, cleanupFailure);
+            }
+            try {
                 restorePreferences(packPrefs, packsBefore);
+            } catch (Throwable cleanupFailure) {
+                failure = appendFailure(failure, cleanupFailure);
+            }
+            try {
                 ThemePacks.invalidateCachedSnapshot();
+            } catch (Throwable cleanupFailure) {
+                failure = appendFailure(failure, cleanupFailure);
+            }
+            try {
                 instrumentation.runOnMainSync(() -> {
                     AppFont.invalidate();
                     ThemeRegistry.reload(context);
                 });
-            }
-        } finally {
-            for (File file : ownedFiles) {
-                if (file.exists()) assertTrue("Owned fixture removed: " + file.getName(), file.delete());
-            }
-            if (fixtureDirectory != null && fixtureDirectory.exists()) {
-                assertTrue("Private fixture directory removed", fixtureDirectory.delete());
+            } catch (Throwable cleanupFailure) {
+                failure = appendFailure(failure, cleanupFailure);
             }
         }
+
+        for (File file : ownedFiles) {
+            try {
+                if (file.exists() && !file.delete()) {
+                    throw new AssertionError("Owned fixture removed: " + file.getName());
+                }
+            } catch (Throwable cleanupFailure) {
+                failure = appendFailure(failure, cleanupFailure);
+            }
+        }
+        try {
+            if (fixtureDirectory != null && fixtureDirectory.exists() && !fixtureDirectory.delete()) {
+                throw new AssertionError("Private fixture directory removed");
+            }
+        } catch (Throwable cleanupFailure) {
+            failure = appendFailure(failure, cleanupFailure);
+        }
+
+        if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+        if (failure instanceof Exception exception) throw exception;
+        if (failure instanceof Error error) throw error;
+        if (failure != null) throw new AssertionError("Cleanup failed", failure);
     }
 
     @Test public void emptyVisibleSelectionHasNoDialogAndCancelOrBackPreservesSnapshot() throws Exception {
@@ -147,6 +185,7 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
 
         // The only checked row is present in largeFiles but absent from largeVisible.
         assertBatchState(fixtures, false);
+        assertDeleteSelectedButtonEnabled(false);
         invokeSelectedConfirmation();
         instrumentation.waitForIdleSync();
         instrumentation.runOnMainSync(() -> assertNull("Empty visible selection opens no confirmation",
@@ -177,7 +216,7 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
                 installRows(fixtures);
                 setVisibleSelection(fixtures, true);
 
-                invokeSelectedConfirmation();
+                assertTrue("Delete Selected click opens the batch confirmation", invokeSelectedConfirmation());
                 View batch = requireDialog(context.getString(R.string.storage_delete_n_files, 2));
                 assertBatchContract(batch, fixtures, theme, customFont, defaultStyles);
                 cancelDialog(batch);
@@ -277,6 +316,12 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
                 largeFiles.addAll(rowObjects(fixtures.allRows()));
                 largeVisible.clear();
                 largeVisible.addAll(rowObjects(fixtures.visibleRows()));
+                ListView list = (ListView) storageRowsField("largeList").get(host);
+                list.setVisibility(View.VISIBLE);
+                ((BaseAdapter) list.getAdapter()).notifyDataSetChanged();
+                View deleteButton = (View) storageRowsField("deleteSelectedBtn").get(host);
+                deleteButton.setVisibility(View.VISIBLE);
+                invokePrivate("updateDeleteSelectedBtn", new Class<?>[0]);
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError("Cannot install synthetic StorageManager rows", e);
             }
@@ -302,6 +347,7 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
             try {
                 checkedField.setBoolean(fixtures.visibleCheckedA.row, checked);
                 checkedField.setBoolean(fixtures.visibleCheckedB.row, checked);
+                invokePrivate("updateDeleteSelectedBtn", new Class<?>[0]);
             } catch (IllegalAccessException e) {
                 throw new AssertionError("Cannot update synthetic row selection", e);
             }
@@ -345,12 +391,56 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
         return rows.get();
     }
 
-    private void invokeSelectedConfirmation() {
-        instrumentation.runOnMainSync(() -> invokePrivate("confirmDeleteSelected", new Class<?>[0]));
+    private boolean invokeSelectedConfirmation() {
+        AtomicBoolean clicked = new AtomicBoolean();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                View deleteButton = (View) storageRowsField("deleteSelectedBtn").get(host);
+                clicked.set(deleteButton.performClick());
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("Cannot click Delete Selected", e);
+            }
+        });
+        return clicked.get();
+    }
+
+    private void assertDeleteSelectedButtonEnabled(boolean expected) {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                View deleteButton = (View) storageRowsField("deleteSelectedBtn").get(host);
+                assertEquals("Delete Selected reflects visible checked rows", expected, deleteButton.isEnabled());
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("Cannot inspect Delete Selected", e);
+            }
+        });
     }
 
     private void invokeSingleConfirmation(File file) {
-        instrumentation.runOnMainSync(() -> invokePrivate("confirmDeleteFile", new Class<?>[]{File.class}, file));
+        AtomicBoolean handled = new AtomicBoolean();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                ListView list = (ListView) storageRowsField("largeList").get(host);
+                int position = -1;
+                for (int index = 0; index < list.getAdapter().getCount(); index++) {
+                    Object row = list.getAdapter().getItem(index);
+                    Field rowFile = row.getClass().getDeclaredField("file");
+                    rowFile.setAccessible(true);
+                    if (file.equals(rowFile.get(row))) {
+                        position = index;
+                        break;
+                    }
+                }
+                assertTrue("Requested fixture appears in the visible list", position >= 0);
+                AdapterView.OnItemLongClickListener listener = list.getOnItemLongClickListener();
+                assertNotNull("File list long-click listener is installed", listener);
+                View rowView = list.getAdapter().getView(position, null, list);
+                handled.set(listener.onItemLongClick(list, rowView, position,
+                        list.getAdapter().getItemId(position)));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("Cannot dispatch file-row long click", e);
+            }
+        });
+        assertTrue("File-row long click is handled", handled.get());
     }
 
     private void invokePrivate(String name, Class<?>[] parameterTypes, Object... arguments) {
@@ -363,8 +453,14 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
         }
     }
 
+    private static Throwable appendFailure(Throwable previous, Throwable next) {
+        if (previous == null) return next;
+        previous.addSuppressed(next);
+        return previous;
+    }
+
     private View openSelectedConfirmation(FixtureSet fixtures) throws InterruptedException {
-        invokeSelectedConfirmation();
+        assertTrue("Delete Selected click opens the batch confirmation", invokeSelectedConfirmation());
         View dialog = requireDialog(context.getString(R.string.storage_delete_n_files, 2));
         assertBatchContract(dialog, fixtures, BuiltInThemes.LIGHT_ID, false, new HashMap<>());
         return dialog;
