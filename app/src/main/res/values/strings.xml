@@ -278,6 +278,11 @@
     <string name="media_player">Media player</string>
     <string name="apk_info">APK info</string>
     <string name="pdf_viewer">PDF viewer</string>
+    <string name="epub_reader">EPUB reader</string>
+    <string name="epub_previous">Previous</string>
+    <string name="epub_next">Next</string>
+    <string name="epub_chapter_progress">%1$d / %2$d</string>
+    <string name="epub_open_failed">This EPUB could not be parsed. It may be DRM-protected or damaged.</string>
     <string name="html_viewer">HTML preview</string>
     <string name="html_menu_refresh">Reload</string>
     <string name="html_menu_view_source">View source</string>
