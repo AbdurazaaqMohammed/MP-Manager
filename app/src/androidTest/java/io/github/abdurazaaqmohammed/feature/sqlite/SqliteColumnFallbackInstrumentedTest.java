@@ -5,14 +5,19 @@ import android.database.MatrixCursor;
 import android.database.sqlite.SQLiteDatabase;
 
 import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -60,6 +65,102 @@ public class SqliteColumnFallbackInstrumentedTest {
                     "PRAGMA table_info('we''ird \"table\"')"), queries);
         } finally {
             emptyXinfo.close();
+        }
+    }
+
+    @Test
+    public void emptyVendorXinfoPreservesNamedCompositeKeyAndPersistsCellUpdate() throws Exception {
+        File fixture = File.createTempFile("sqlite-composite-fallback-", ".db",
+                InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir());
+        try {
+            try (SQLiteDatabase database = SQLiteDatabase.openOrCreateDatabase(fixture, null)) {
+                // Declaration order differs from PK order; each key component is shared by a neighbor.
+                database.execSQL("CREATE TABLE \"composite rows\" (part_no INTEGER, tenant TEXT,"
+                        + " payload TEXT NOT NULL, CONSTRAINT \"pk tenant part\""
+                        + " PRIMARY KEY (tenant, part_no)) WITHOUT ROWID");
+                database.execSQL("INSERT INTO \"composite rows\" VALUES"
+                        + " (7, 'beta', 'other tenant'),"
+                        + " (8, 'alpha', 'other part'),"
+                        + " (7, 'alpha', 'before')");
+            }
+            try (SqliteEditor editor = new SqliteEditor(fixture);
+                 MatrixCursor emptyXinfo = new MatrixCursor(new String[0])) {
+                editor.open();
+                Field sessionField = SqliteEditor.class.getDeclaredField("db");
+                sessionField.setAccessible(true);
+                SqliteSession realSession = (SqliteSession) sessionField.get(editor);
+                List<String> pragmas = new ArrayList<>();
+                SqliteSession vendorSession = (SqliteSession) Proxy.newProxyInstance(
+                        SqliteSession.class.getClassLoader(), new Class<?>[]{SqliteSession.class},
+                        (proxy, method, args) -> {
+                            if ("rawQuery".equals(method.getName())) {
+                                String sql = (String) args[0];
+                                if (sql.startsWith("PRAGMA table_xinfo(")) {
+                                    pragmas.add(sql);
+                                    return emptyXinfo;
+                                }
+                                if (sql.startsWith("PRAGMA table_info(")) {
+                                    pragmas.add(sql);
+                                    assertTrue("Empty xinfo closed before fallback", emptyXinfo.isClosed());
+                                }
+                            }
+                            try {
+                                return method.invoke(realSession, args);
+                            } catch (InvocationTargetException failure) {
+                                throw failure.getCause();
+                            }
+                        });
+                sessionField.set(editor, vendorSession);
+
+                SqliteEditor.TableInfo table = editor.loadTable("composite rows");
+
+                assertTrue(table.withoutRowId);
+                assertTrue(table.editable);
+                assertNull(table.rowIdAlias);
+                assertEquals(2, table.primaryKeyColumns.size());
+                assertEquals("tenant", table.primaryKeyColumns.get(0).name);
+                assertEquals(1, table.primaryKeyColumns.get(0).primaryKey);
+                assertEquals("part_no", table.primaryKeyColumns.get(1).name);
+                assertEquals(2, table.primaryKeyColumns.get(1).primaryKey);
+                assertEquals(Arrays.asList("PRAGMA table_xinfo('composite rows')",
+                        "PRAGMA table_info('composite rows')"), pragmas);
+
+                SqliteEditor.Page page = editor.loadPage(table, "", null, true, 0, 1);
+                assertEquals(3, page.totalRows);
+                assertEquals(3, page.pageCount);
+                assertEquals(1, page.rows.size());
+                assertEquals(Arrays.asList("part_no", "tenant", "payload"), page.columnNames);
+                assertFalse(page.keys.get(0).usesRowId());
+                assertArrayEquals(new Object[]{"alpha", 7L}, page.keys.get(0).primaryKeyValues);
+                assertEquals("before", page.rows.get(0)[2].text);
+                SqliteEditor.Page next = editor.loadPage(table, "", null, true, 1, 1);
+                assertArrayEquals(new Object[]{"alpha", 8L}, next.keys.get(0).primaryKeyValues);
+
+                editor.updateCell(table, page.keys.get(0), "payload", "after");
+                SqliteEditor.Page updated = editor.loadPage(table, "", null, true, 0, 1);
+                assertEquals("after", updated.rows.get(0)[2].text);
+            }
+            // Reopen after the real session closes: only the full composite key's row changed.
+            try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                    fixture.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                 Cursor rows = database.rawQuery("SELECT tenant, part_no, payload"
+                         + " FROM \"composite rows\" ORDER BY tenant, part_no", null)) {
+                assertTrue(rows.moveToNext());
+                assertEquals("alpha", rows.getString(0));
+                assertEquals(7L, rows.getLong(1));
+                assertEquals("after", rows.getString(2));
+                assertTrue(rows.moveToNext());
+                assertEquals("alpha", rows.getString(0));
+                assertEquals(8L, rows.getLong(1));
+                assertEquals("other part", rows.getString(2));
+                assertTrue(rows.moveToNext());
+                assertEquals("beta", rows.getString(0));
+                assertEquals(7L, rows.getLong(1));
+                assertEquals("other tenant", rows.getString(2));
+                assertFalse(rows.moveToNext());
+            }
+        } finally {
+            SQLiteDatabase.deleteDatabase(fixture);
         }
     }
 
