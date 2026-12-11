@@ -14,6 +14,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -148,7 +151,9 @@ public final class HttpFileServerActivityInstrumentedTest {
         configure(port);
         assertFalse(ui().writable);
         instrumentation.runOnMainSync(() -> {
-            assertTrue(activity.findViewById(R.id.httpServerWritable).performClick());
+            // MaterialCheckBox has no OnClickListener, so performClick() returns false
+            // without toggling; only a real touch drives CompoundButton toggling.
+            tap(activity.findViewById(R.id.httpServerWritable));
         });
         assertTrue(ui().writable);
         assertFalse("editing the option does not start a service", HttpFileServerService.isActive());
@@ -170,7 +175,7 @@ public final class HttpFileServerActivityInstrumentedTest {
         }
         await("recreated screen reports its running service", () -> ui().running(true));
         assertEquals(port, new URI(ui().address).getPort());
-        assertEquals(root.getCanonicalPath(), ui().root);
+        assertEquals(root.getCanonicalPath(), new File(ui().root).getCanonicalPath());
         assertArrayEquals(REPLACEMENT, request(url, "GET", filePath(), new byte[0]).body);
         instrumentation.runOnMainSync(activity::finish);
         instrumentation.waitForIdleSync();
@@ -190,6 +195,29 @@ public final class HttpFileServerActivityInstrumentedTest {
         assertEquals(403, request(readOnly, "PUT", filePath(), ORIGINAL).status);
         assertArrayEquals(REPLACEMENT, Files.readAllBytes(fixture.toPath()));
         stop(readOnly);
+    }
+
+    private static void tap(View view) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent.PointerProperties[] properties = { new MotionEvent.PointerProperties() };
+        properties[0].id = 0;
+        properties[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords[] coordinates = { new MotionEvent.PointerCoords() };
+        coordinates[0].x = view.getWidth() / 2f;
+        coordinates[0].y = view.getHeight() / 2f;
+        coordinates[0].pressure = 1f;
+        coordinates[0].size = 1f;
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 1,
+                properties, coordinates, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, 1,
+                properties, coordinates, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try {
+            view.dispatchTouchEvent(down);
+            view.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
     }
 
     private void launch() {
