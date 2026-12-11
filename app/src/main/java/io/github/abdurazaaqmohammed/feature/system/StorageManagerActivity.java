@@ -45,7 +45,9 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceManager;
 
@@ -73,6 +75,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
@@ -950,7 +954,7 @@ public class StorageManagerActivity extends BaseActivity {
         if (targets.isEmpty()) return;
         long total = 0;
         for (FileRow row : targets) total += row.size;
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.storage_delete_n_files, targets.size()))
                 .setMessage(getString(R.string.storage_will_be_freed, FileSize.getHumanReadableFileSize(total)))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -967,12 +971,15 @@ public class StorageManagerActivity extends BaseActivity {
                         Extensions.showMessage(StorageManagerActivity.this, getString(R.string.storage_deleted_x, done, targets.size()));
                     });
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void confirmDeleteFile(File file) {
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.delete))
                 .setMessage(file.getAbsolutePath() + "\n" + FileSize.getHumanReadableFileSize(file.length()))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -985,8 +992,11 @@ public class StorageManagerActivity extends BaseActivity {
                         }
                     });
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private BaseAdapter cacheAdapter() {
