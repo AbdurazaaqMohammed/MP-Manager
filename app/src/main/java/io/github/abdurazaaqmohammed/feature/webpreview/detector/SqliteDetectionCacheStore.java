@@ -18,7 +18,7 @@ public final class SqliteDetectionCacheStore extends SQLiteOpenHelper implements
     private static final String DB_NAME = "web_preview_detection_cache.db";
     // Bump whenever dependency detection changes meaning, so previously cached
     // reports (for example false "missing dependency" warnings) are discarded.
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     private static final String TABLE_DETECTIONS = "detection_cache";
     private static final String TABLE_ARCHIVES = "archive_cache";

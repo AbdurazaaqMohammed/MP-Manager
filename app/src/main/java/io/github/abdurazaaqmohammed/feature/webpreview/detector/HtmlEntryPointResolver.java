@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.webpreview.detector;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,13 +27,21 @@ public final class HtmlEntryPointResolver {
 
     private static final int MAX_PARSE_BYTES = 512 * 1024;
 
+    // Possessive repetition keeps saved pages with many quoted attributes from
+    // growing the regex backtracking stack once per attribute.
+    private static final Pattern HTML_TAG_PATTERN = Pattern.compile(
+            "(?is)<!--.*?-->|<([a-z][a-z0-9:-]*)\\b((?:[^>\"']++|\"[^\"]*\"|'[^']*')*+)>");
     private static final Pattern HTML_ATTR_PATTERN = Pattern.compile(
-            "(?is)\\b(?:href|src|poster|data-src)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))");
+            "(?is)(?:^|\\s)([a-z_:][a-z0-9_.:-]*)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))");
+    private static final Pattern RAW_TEXT_END_TAG_PATTERN = Pattern.compile(
+            "(?is)</(script|style|textarea|title)\\s*>");
     private static final Pattern CSS_URL_PATTERN = Pattern.compile(
             "(?is)url\\(\\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\"']+))\\s*\\)|@import\\s+(?:\"([^\"]*)\"|'([^']*)')");
 
     private static final Set<String> IMAGE_EXTS = Set.of("png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "bmp", "avif");
     private static final Set<String> FONT_EXTS = Set.of("woff", "woff2", "ttf", "otf", "eot");
+    private static final Set<String> HTML_RESOURCE_ATTRS = Set.of("href", "src", "poster", "data-src", "srcset", "data-srcset");
+    private static final Set<String> RAW_TEXT_TAGS = Set.of("script", "style", "textarea", "title");
 
     private HtmlEntryPointResolver() {}
 
@@ -121,36 +130,69 @@ public final class HtmlEntryPointResolver {
     public static List<String> extractLocalHtmlReferences(String htmlContent) {
         if (htmlContent == null || htmlContent.isEmpty()) return Collections.emptyList();
         Set<String> refs = new LinkedHashSet<>();
-        Matcher m = HTML_ATTR_PATTERN.matcher(htmlContent);
-        while (m.find()) {
-            if (isAnchorNavigation(htmlContent, m)) continue;
-            String val = m.group(1);
-            if (val == null) val = m.group(2);
-            if (val == null) val = m.group(3);
-            String cleaned = cleanReference(val);
-            if (cleaned != null) refs.add(cleaned);
+        Matcher tags = HTML_TAG_PATTERN.matcher(htmlContent);
+        while (tags.find()) {
+            if (tags.group(1) == null) continue; // HTML comment
+            String tag = tags.group(1).toLowerCase(Locale.ROOT);
+            Matcher attrs = HTML_ATTR_PATTERN.matcher(tags.group(2));
+            while (attrs.find()) {
+                String attribute = attrs.group(1).toLowerCase(Locale.ROOT);
+                if (!HTML_RESOURCE_ATTRS.contains(attribute)) continue;
+                if ("href".equals(attribute) && ("a".equals(tag) || "area".equals(tag))) continue;
+                String val = attrs.group(2);
+                if (val == null) val = attrs.group(3);
+                if (val == null) val = attrs.group(4);
+                if ("srcset".equals(attribute) || "data-srcset".equals(attribute)) {
+                    addSrcsetReferences(val, refs);
+                } else {
+                    String cleaned = cleanReference(val);
+                    if (cleaned != null) refs.add(cleaned);
+                }
+            }
+            if (RAW_TEXT_TAGS.contains(tag)) {
+                // Markup inside scripts, styles and text-only elements is not another HTML tag.
+                Matcher endTag = RAW_TEXT_END_TAG_PATTERN.matcher(htmlContent);
+                endTag.region(tags.end(), htmlContent.length());
+                boolean foundEnd = false;
+                while (endTag.find()) {
+                    if (!tag.equalsIgnoreCase(endTag.group(1))) continue;
+                    tags.region(endTag.end(), htmlContent.length());
+                    foundEnd = true;
+                    break;
+                }
+                if (!foundEnd) break;
+            }
         }
         return new ArrayList<>(refs);
     }
 
-    private static boolean isAnchorNavigation(String html, Matcher attribute) {
-        String matched = attribute.group(0).toLowerCase(Locale.ROOT);
-        if (!matched.startsWith("href")) return false;
-        int tagStart = html.lastIndexOf('<', attribute.start());
-        if (tagStart < 0) return false;
-        int i = tagStart + 1;
-        int length = html.length();
-        while (i < length && Character.isWhitespace(html.charAt(i))) i++;
-        if (i < length && (html.charAt(i) == '/' || html.charAt(i) == '!')) i++;
-        int nameStart = i;
-        while (i < length) {
-            char c = html.charAt(i);
-            if (Character.isLetterOrDigit(c) || c == '-' || c == ':') i++;
-            else break;
+    private static void addSrcsetReferences(String srcset, Set<String> refs) {
+        int i = 0;
+        while (i < srcset.length()) {
+            while (i < srcset.length() && (isHtmlWhitespace(srcset.charAt(i)) || srcset.charAt(i) == ',')) i++;
+            int start = i;
+            while (i < srcset.length() && !isHtmlWhitespace(srcset.charAt(i))) i++;
+            String url = srcset.substring(start, i);
+            boolean endsWithComma = url.endsWith(",");
+            while (url.endsWith(",")) url = url.substring(0, url.length() - 1);
+            String cleaned = cleanReference(url);
+            if (cleaned != null) refs.add(cleaned);
+            if (endsWithComma) continue;
+
+            // Skip density/width descriptors, keeping commas inside the URL
+            // (notably data:) intact rather than treating them as candidates.
+            int parentheses = 0;
+            while (i < srcset.length()) {
+                char c = srcset.charAt(i++);
+                if (c == '(') parentheses++;
+                else if (c == ')' && parentheses > 0) parentheses--;
+                else if (c == ',' && parentheses == 0) break;
+            }
         }
-        if (nameStart == i) return false;
-        String tag = html.substring(nameStart, i).toLowerCase(Locale.ROOT);
-        return "a".equals(tag) || "area".equals(tag);
+    }
+
+    private static boolean isHtmlWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
     }
 
     public static List<String> extractLocalCssReferences(String cssContent) {
@@ -238,22 +280,17 @@ public final class HtmlEntryPointResolver {
         List<String> missing = new ArrayList<>();
         Set<String> checked = new HashSet<>();
         for (String ref : extractLocalHtmlReferences(entryHtmlContent)) {
-            String resolved = resolveRelativeReference(entryRelPath, ref);
+            String resolved = resolveRelativeReference(entryRelPath, decodeReferencePath(ref));
             if (resolved == null) {
-                if (isNavigationRouteOrSnapshotAsset(ref)) continue;
                 missing.add(ref);
                 continue;
             }
             if (resolved.isEmpty() || !checked.add(resolved)) continue;
-            // Routes and saved-page asset folders are not project files. Reporting
-            // them turns complete archives of saved web pages into "incomplete
-            // projects" even though nothing the page loads is damaged.
-            if (isNavigationRouteOrSnapshotAsset(resolved)) continue;
             boolean exists = (availableRelativeFiles != null && availableRelativeFiles.contains(resolved))
                     || lowerSet.contains(resolved.toLowerCase(Locale.ROOT));
             if (!exists && optionalDiskRoot != null) {
                 File candidate = new File(optionalDiskRoot, resolved);
-                exists = candidate.exists();
+                exists = candidate.isFile();
             }
             if (!exists) {
                 missing.add(resolved);
@@ -262,19 +299,13 @@ public final class HtmlEntryPointResolver {
         return missing;
     }
 
-    /**
-     * True for links that address routes rather than files (no file extension,
-     * e.g. {@code groups/1798157957799769/user/100009108654928}) and for
-     * references inside browser "save page" asset folders ({@code *_files/}),
-     * which only exist when the page was saved with its assets.
-     */
-    private static boolean isNavigationRouteOrSnapshotAsset(String path) {
-        if (path == null || path.isEmpty()) return true;
-        if (extensionOf(path).isEmpty()) return true;
-        for (String segment : path.split("/")) {
-            if (segment.toLowerCase(Locale.ROOT).endsWith("_files")) return true;
+    private static String decodeReferencePath(String path) {
+        try {
+            // URL paths encode spaces as %20; a literal '+' remains part of the filename.
+            return URLDecoder.decode(path.replace("+", "%2B"), StandardCharsets.UTF_8.name());
+        } catch (Exception ignored) {
+            return path;
         }
-        return false;
     }
 
     public static DetectionStatus computeStatus(List<HtmlEntryPoint> entries, List<String> missingDeps) {
