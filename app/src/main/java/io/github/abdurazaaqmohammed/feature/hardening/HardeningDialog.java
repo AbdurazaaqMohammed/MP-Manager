@@ -142,10 +142,12 @@ public final class HardeningDialog {
             try {
                 File source = apk;
                 int encrypted = 0;
+                int serializationSkippedDex = 0;
                 if (encryptStrings) {
                     encryptedDex = new File(activity.getCacheDir(),
                             "strings-" + System.nanoTime() + ".apk");
                     StringEncryptor.Result strings = StringEncryptor.apply(apk, encryptedDex, null);
+                    serializationSkippedDex = strings.serializationSkippedDex();
                     if (strings.output() != null) {
                         source = strings.output();
                         encrypted = strings.encrypted();
@@ -173,7 +175,11 @@ public final class HardeningDialog {
                     manifestChanges = 0;
                 }
                 String message;
-                if (!wrote) {
+                String skippedMessage = serializationSkippedDex == 0 ? null : activity.getString(
+                        R.string.hardening_strings_serialization_skipped, serializationSkippedDex);
+                if (!wrote && skippedMessage != null) {
+                    message = skippedMessage;
+                } else if (!wrote) {
                     message = activity.getString(R.string.hardening_no_changes);
                 } else if (manifestChanges > 0) {
                     message = activity.getString(R.string.hardening_done_mixed,
@@ -182,10 +188,12 @@ public final class HardeningDialog {
                     message = activity.getString(R.string.hardening_done_strings,
                             written.getName(), encrypted);
                 }
+                if (wrote && skippedMessage != null) message += "\n" + skippedMessage;
+                String feedback = message;
                 File result = written;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    MpFeedback.show(activity, message, null);
+                    MpFeedback.show(activity, feedback, null);
                     if (result != null) {
                         if (onApplied != null) onApplied.run();
                         if (signAfter) {

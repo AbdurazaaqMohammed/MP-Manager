@@ -13,12 +13,18 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.reference.StringReference;
+import com.android.tools.smali.dexlib2.immutable.ImmutableAnnotation;
+import com.android.tools.smali.dexlib2.immutable.ImmutableAnnotationElement;
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod;
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation;
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x;
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31c;
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc;
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference;
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableArrayEncodedValue;
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.Smali;
@@ -221,10 +227,177 @@ public class StringEncryptorTest {
         assertEquals(3, result.encrypted());
         assertEquals(2, result.methods());
         assertEquals(1, result.dexFiles());
+        assertEquals(0, result.serializationSkippedDex());
         try (ZipFile zip = new ZipFile(output)) {
             assertBranchFixture(in, new DexBackedDexFile(Opcodes.forApi(21),
                     readAll(zip.getInputStream(zip.getEntry("classes.dex")))));
         }
+    }
+
+    @Test public void finalPoolOverflowPreservesFirstDexAndDefersHelperAndCounts() throws Exception {
+        File dir = Files.createTempDirectory("string-encryptor-final-pool").toFile();
+        byte[] first = finalPoolFixture(dir);
+        File safe = assembleHighRegisterFixture(dir); // Exactly one supported literal in classes2.dex.
+        File apk = writeDexApk(dir, first, Files.readAllBytes(safe.toPath()));
+        byte[] inputBytes = Files.readAllBytes(apk.toPath());
+        File output = new File(dir, "encrypted.apk");
+        StringEncryptor.Result result = StringEncryptor.apply(apk, output, null);
+        assertEquals(output, result.output());
+        assertEquals(1, result.encrypted());
+        assertEquals(1, result.methods());
+        assertEquals(1, result.dexFiles());
+        assertEquals(1, result.serializationSkippedDex());
+        assertArrayEquals(inputBytes, Files.readAllBytes(apk.toPath()));
+        try (ZipFile zip = new ZipFile(output)) {
+            assertArrayEquals(first, readAll(zip.getInputStream(zip.getEntry("classes.dex"))));
+            DexBackedDexFile second = new DexBackedDexFile(Opcodes.forApi(21),
+                    readAll(zip.getInputStream(zip.getEntry("classes2.dex"))));
+            assertNotNull(findClass(second, StringEncryptor.HELPER_TYPE));
+            assertEquals(1, countPayloadInstructions(second));
+            Method take = namedMethod(findClass(second, "Lfixture/Wide;"), "take");
+            assertEquals("wide-register-string", StringEncryptor.decode(methodString(take)));
+            assertTrue(instructionSnapshot(take).stream().anyMatch(value -> value.startsWith("invoke-static/range")));
+        }
+        IOException failure = assertThrows(IOException.class,
+                () -> StringEncryptor.apply(output, new File(dir, "again.apk"), null));
+        assertTrue(failure.getMessage().contains("already contains"));
+        assertFalse(new File(dir, "again.apk").exists());
+    }
+
+    @Test public void allFinalPoolOverflowsReturnSkipInfoAndKeepInputAndOutputUnchanged() throws Exception {
+        File dir = Files.createTempDirectory("string-encryptor-final-pool-only").toFile();
+        byte[] first = finalPoolFixture(dir);
+        File apk = writeDexApk(dir, first);
+        byte[] inputBytes = Files.readAllBytes(apk.toPath());
+        File output = new File(dir, "encrypted.apk");
+        byte[] sentinel = {7, 8, 9};
+        Files.write(output.toPath(), sentinel);
+        StringEncryptor.Result result = StringEncryptor.apply(apk, output, null);
+        assertEquals(null, result.output());
+        assertEquals(0, result.encrypted());
+        assertEquals(0, result.methods());
+        assertEquals(0, result.dexFiles());
+        assertEquals(1, result.serializationSkippedDex());
+        assertArrayEquals(inputBytes, Files.readAllBytes(apk.toPath()));
+        assertArrayEquals(sentinel, Files.readAllBytes(output.toPath()));
+
+        File inDex = new File(dir, "threshold.dex");
+        Files.write(inDex.toPath(), first);
+        File outDex = new File(dir, "output.dex");
+        Files.write(outDex.toPath(), sentinel);
+        assertEquals(0, StringEncryptor.encryptDexFile(inDex, outDex, null));
+        assertArrayEquals(first, Files.readAllBytes(inDex.toPath()));
+        assertArrayEquals(sentinel, Files.readAllBytes(outDex.toPath()));
+        File absentOutput = new File(dir, "absent.dex");
+        assertEquals(0, StringEncryptor.encryptDexFile(inDex, absentOutput, null));
+        assertFalse(absentOutput.exists());
+    }
+
+    /** Pool padding lives in annotation values, which the feature preserves without encryption. */
+    private static byte[] finalPoolFixture(File dir) throws Exception {
+        String literal = "zzzz-boundary";
+        String source = ".class public Lfixture/FinalPool;\n.super Ljava/lang/Object;\n"
+                + ".method public static boundary(I)Ljava/lang/String;\n    .locals 1\n"
+                + "    if-eqz p0, :far\n    const-string v0, \"" + literal + "\"\n"
+                + "    nop\n".repeat(32763)
+                + "    :far\n    const-string v0, \"neighbor\"\n    return-object v0\n.end method\n"
+                + ".method public static neighbor()Ljava/lang/String;\n    .locals 1\n"
+                + "    const-string v0, \"neighbor\"\n    return-object v0\n.end method\n";
+        File selectedFile = new File(dir, "FinalPool.smali");
+        Files.writeString(selectedFile.toPath(), source);
+        ClassDef selected = findClass(assembleDex(selectedFile, new File(dir, "selected.dex")), "Lfixture/FinalPool;");
+        File helperFile = new File(dir, "AutoCrypt.smali");
+        Files.writeString(helperFile.toPath(), StringEncryptor.helperSmali());
+        DexBackedDexFile helperDex = assembleDex(helperFile, new File(dir, "helper.dex"));
+        ClassDef helper = findClass(helperDex, StringEncryptor.HELPER_TYPE);
+        List<ImmutableStringEncodedValue> padding = new ArrayList<>();
+        // Preseed helper metadata and preserve the neighbor's original literal so
+        // the candidate adds exactly one lower string: its encrypted payload.
+        helperDex.getStringReferences().forEach(string -> padding.add(new ImmutableStringEncodedValue(string.getString())));
+        padding.add(new ImmutableStringEncodedValue("neighbor"));
+        DexPool base = new DexPool(Opcodes.forApi(21));
+        base.internClass(selected);
+        base.internClass(poolPaddingClass(padding));
+        int below = (int) base.stringSection.getItems().stream()
+                .filter(item -> item.getKey().compareTo(literal) < 0).count();
+        for (int i = below; i < 65535; i++) padding.add(new ImmutableStringEncodedValue("!pad" + i));
+        ClassDef library = poolPaddingClass(padding);
+        DexPool pool = new DexPool(Opcodes.forApi(21));
+        pool.internClass(selected);
+        pool.internClass(library);
+        MemoryDataStore store = new MemoryDataStore();
+        pool.writeTo(store);
+        byte[] original = Arrays.copyOf(store.getData(), store.getSize());
+        assertEquals(65535, pool.stringSection.getItemIndex(new ImmutableStringReference(literal)));
+        DexBackedDexFile originalDex = new DexBackedDexFile(Opcodes.forApi(21), original);
+        Method boundary = namedMethod(findClass(originalDex, "Lfixture/FinalPool;"), "boundary");
+        assertEquals(32767, branchOffset(boundary));
+        assertEquals(Opcode.CONST_STRING, boundaryStringInstruction(boundary).getOpcode());
+
+        // Assemble the same committed-method shape with a retained boundary and
+        // one encrypted neighbor, then exercise real final-pool serialization.
+        int flags = AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue();
+        Method neighbor = new ImmutableMethod(selected.getType(), "neighbor", null, "Ljava/lang/String;",
+                flags, null, null, new ImmutableMethodImplementation(1, List.of(
+                        new ImmutableInstruction31c(Opcode.CONST_STRING_JUMBO, 0,
+                                new ImmutableStringReference(StringEncryptor.encode("neighbor", 0x11))),
+                        new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 1,
+                                new ImmutableMethodReference(StringEncryptor.HELPER_TYPE, StringEncryptor.HELPER_NAME,
+                                        List.of("Ljava/lang/String;"), "Ljava/lang/String;")),
+                        new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null));
+        DexPool candidate = new DexPool(Opcodes.forApi(21));
+        candidate.internClass(new ImmutableClassDef(selected.getType(), 1, "Ljava/lang/Object;",
+                null, null, null, null, List.of(boundary, neighbor)));
+        candidate.internClass(library);
+        candidate.internClass(helper);
+        RuntimeException failure = assertThrows(RuntimeException.class, () -> candidate.writeTo(new MemoryDataStore()));
+        assertEquals(65536, candidate.stringSection.getItemIndex(new ImmutableStringReference(literal)));
+        assertSigned16SerializationFailure(failure);
+        return original;
+    }
+
+    private static Instruction boundaryStringInstruction(Method method) {
+        for (Instruction instruction : method.getImplementation().getInstructions()) {
+            if (instruction.getOpcode() == Opcode.CONST_STRING) return instruction;
+        }
+        throw new AssertionError("Missing original const-string");
+    }
+
+    private static DexBackedDexFile assembleDex(File smali, File dex) throws IOException {
+        SmaliOptions options = new SmaliOptions();
+        options.outputDexFile = dex.getPath();
+        options.jobs = 1;
+        options.apiLevel = 21;
+        assertTrue(Smali.assemble(options, smali.getPath()));
+        return DexFileFactory.loadDexFile(dex, null);
+    }
+
+    private static ClassDef poolPaddingClass(List<ImmutableStringEncodedValue> padding) {
+        ImmutableAnnotation annotation = new ImmutableAnnotation(1, "Landroid/PoolPadding;",
+                List.of(new ImmutableAnnotationElement("value", new ImmutableArrayEncodedValue(padding))));
+        return new ImmutableClassDef("Landroid/PoolPadding;", 1, "Ljava/lang/Object;",
+                null, null, List.of(annotation), null, null);
+    }
+
+    private static void assertSigned16SerializationFailure(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause.getMessage() != null && cause.getMessage().contains("Invalid instruction offset: 32768.")
+                    && cause.getMessage().contains("Offset must be in [-32768, 32767]")) return;
+        }
+        throw new AssertionError("Expected final jumbo promotion to overflow IF by one unit", failure);
+    }
+
+    private static File writeDexApk(File dir, byte[]... dexFiles) throws IOException {
+        File apk = new File(dir, "threshold.apk");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(apk))) {
+            for (int i = 0; i < dexFiles.length; i++) {
+                zip.putNextEntry(new ZipEntry(i == 0 ? "classes.dex" : "classes" + (i + 1) + ".dex"));
+                zip.write(dexFiles[i]);
+                zip.closeEntry();
+            }
+        }
+        return apk;
     }
 
     private static File assembleBranchFixture(File dir) throws IOException {

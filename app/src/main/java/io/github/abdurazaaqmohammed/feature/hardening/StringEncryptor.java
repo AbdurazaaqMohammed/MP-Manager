@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
+import com.android.tools.smali.util.ExceptionWithContext;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -81,8 +82,9 @@ public final class StringEncryptor {
         }
     }
 
-    /** {@code output} is null when no literal was replaced. */
-    public record Result(File output, int encrypted, int methods, int dexFiles) {}
+    /** {@code output} is null when no literal was replaced; skipped DEX files remain original. */
+    public record Result(File output, int encrypted, int methods, int dexFiles,
+                         int serializationSkippedDex) {}
 
     private StringEncryptor() {}
 
@@ -102,6 +104,7 @@ public final class StringEncryptor {
         Map<String, Integer> methods = new HashMap<>();
         int totalEncrypted = 0;
         int totalMethods = 0;
+        int serializationSkippedDex = 0;
         boolean helperWritten = false;
         try {
             for (String entry : dexEntries) {
@@ -125,24 +128,32 @@ public final class StringEncryptor {
                 if (encrypted == 0) continue;
                 if (!helperWritten) {
                     pool.internClass(loadHelperClass(work));
-                    helperWritten = true;
                 }
                 MemoryDataStore store = new MemoryDataStore();
-                pool.writeTo(store);
+                try {
+                    pool.writeTo(store);
+                } catch (RuntimeException e) {
+                    if (!isBranchOffsetOverflow(e)) throw e;
+                    // Pool-wide jumbo promotion can invalidate a retained original
+                    // method. Omit this replacement, its helper and all its counts.
+                    serializationSkippedDex++;
+                    continue;
+                }
                 byte[] bytes = Arrays.copyOf(store.getData(), store.getSize());
                 File outDex = new File(work, entry + ".out");
                 write(outDex, bytes);
                 replacements.put(entry, outDex);
+                helperWritten = true;
                 methods.put(entry, 8);
                 totalEncrypted += encrypted;
                 totalMethods += changedMethods;
             }
             if (replacements.isEmpty()) {
-                return new Result(null, 0, 0, 0);
+                return new Result(null, 0, 0, 0, serializationSkippedDex);
             }
             ApkZipAlignUtil.rebuildApk(apk, output, replacements, methods, null, null);
             int dexFiles = replacements.size();
-            return new Result(output, totalEncrypted, totalMethods, dexFiles);
+            return new Result(output, totalEncrypted, totalMethods, dexFiles, serializationSkippedDex);
         } finally {
             deleteTree(work);
         }
@@ -168,12 +179,29 @@ public final class StringEncryptor {
             if (encrypted == 0) return 0;
             pool.internClass(loadHelperClass(work));
             MemoryDataStore store = new MemoryDataStore();
-            pool.writeTo(store);
+            try {
+                pool.writeTo(store);
+            } catch (RuntimeException e) {
+                if (!isBranchOffsetOverflow(e)) throw e;
+                return 0;
+            }
             write(out, Arrays.copyOf(store.getData(), store.getSize()));
             return encrypted;
         } finally {
             deleteTree(work);
         }
+    }
+
+    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
+                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
+            for (StackTraceElement frame : cause.getStackTrace()) {
+                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
+                        && frame.getMethodName().equals("getCodeOffset")) return true;
+            }
+        }
+        return false;
     }
 
     /** Decodes a payload exactly like the injected smali helper. */
