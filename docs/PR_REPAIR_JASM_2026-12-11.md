@@ -1,4 +1,4 @@
-# PR review repair notes — #193 and #195
+# PR repair supplement — #193 and #195
 
 This scoped supplement addresses the #193/#195 findings in the parent's full
 2026-12-11 review. It is not a remote merge decision or a combined validation
