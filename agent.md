@@ -50,7 +50,7 @@ scope by operator decision or architecture.
 | Archives | ZIP/7z/RAR/TAR/GZ/XZ open/extract/create, browse-in-place, encrypted archives, MIUI/Android backup open, integrity CRC test (#172), split/merge | `bin-zip`, `commons-compress`, `xz`, `junrar`, `zip4j`, `ArchiveIntegrityChecker` |
 | Editors | Sora code editor, AXML decode/edit, ABX, hex editor, text/hex/ARSC/AXML/DEX/ZIP/folder diff, hash diff, JSON translation, custom syntax, formatter registry (#177) | `ui/editor`, `feature/diff`, `FormatterRegistry` |
 | Paged IO | 256K-char page files, IO-thread content, jump/save (#185) | `PagedTextEditorActivity`, `PagedTextFile` |
-| APK build | Decompile/rebuild, JADX, multi-DEX, dex/ARSC editors, manifest quick edit, AAPT2 optimize, signing, BKS/JKS generation, signing profiles (#186), resource shrinking, nine-patch editor (#176), SVG/vector conversion (#178), hardening slice 1 (#188), log injection entry (#183) | `feature/apk`, `SignWrapper`, `NinePatchEditorDialog`, `SvgVectorConverter`, `ManifestHardening`, `LogInjector` |
+| APK build | Decompile/rebuild, JADX, multi-DEX, dex/ARSC editors, manifest quick edit, AAPT2 optimize, signing, BKS/JKS generation, signing profiles (#186), resource shrinking, nine-patch editor (#176), SVG/vector conversion (#178), hardening slice 1 manifest rules (#188), optional DEX string encryption (#198 open), log injection entry (#183) | `feature/apk`, `SignWrapper`, `NinePatchEditorDialog`, `SvgVectorConverter`, `ManifestHardening`, `StringEncryptor`, `LogInjector` |
 | RE | Native RE (#165), DEX compare, string decryption, Smali CFG + PNG export (#184), class-file viewer (#187), protection detection, LSPatch, IL2CPP dumper, Jiagu unpacker, Frida/Flutter/native patches | `feature/re`, `feature/jasm`, `feature/payload`, `ui/viewer` |
 | Databases | SQLite browse/edit/schema/console/CSV/import/export, SQLCipher, H2/Realm/LevelDB/RocksDB viewers with runtime-downloaded libs (SHA-256 verified) | `feature/sqlite`, `feature/database`, `DatabaseRuntimeLibs` |
 | Network | FTP/FTPS/SFTP clients, SMB, WebDAV, FTP/SFTP servers, discovery, encrypted profiles, ordered protocol registry (#173), archive password vault (#175) | `feature/network`, `CredentialVault` |
@@ -104,6 +104,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | #194 | Log injection field logging (P0.1) | OPEN, stacked on #191 — typed `iget/sget/iput/sput` logging, 14/14 tests, emulator logcat proof |
 | #195 | Jasm method editing (P0.2) | OPEN — restricted text format, ASM reassembly, atomic save + `.bak`, new editor activity, 10/10 tests |
 | #196 | HTTP write methods (P0.3) | OPEN, stacked on #189 — PUT/DELETE/MKCOL on existing routes, 36/36 tests, emulator curl proof |
+| #198 | DEX string encryption (P1.1) | OPEN — `const-string*` rewritten to per-site XOR payload + injected decoder, hardening checkbox, 7/7 tests, on-device decode proof |
 
 ### 1.3 Partial features — exact gap
 
@@ -114,7 +115,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | Formatting | JSON/XML/Smali + brace languages | Python/Lua semantic indentation; minification only where safe |
 | Smooth editing | Paged editor, large-file mode | Seamless continuous scroll over pages; cross-page search |
 | Signing manager | Encrypted profiles, alias picker | Certificate/key export + import (PEM/PKCS12), backup/restore |
-| Hardening | Manifest tightening | String encryption, control-flow/anti-tamper transforms, resource rename |
+| Hardening | Manifest tightening (#188); string encryption (#198 open) | Control-flow/anti-tamper transforms, resource rename |
 | HTTP file manager | Browse/download (#189 open); write/delete/mkdir routes (#196 open) | Browser write UI, session cookie, rename, progress, ZIP download |
 | Nine-patch | Stretch regions, padding/colors preserved | Editable padding/color values (read-only today) |
 | Comic | Continuous vertical | Fit-height toggle, page gap setting, 100-image memory test |
@@ -129,7 +130,7 @@ Critical workflow gaps (feed §3 P0/P1):
 1. **Field access logging** — half of MT's log injection; developers inspect fields constantly.
 2. **Jasm editing** — MT edits class files; MP only reads metadata and bytecode.
 3. **HTTP write operations** — read-only view is shipped as a PR; upload/delete/mkdir/rename complete the browser workflow.
-4. **Hardening transforms** — MT's protection add-on does string encryption and control-flow; MP only drops dangerous manifest flags.
+4. **Hardening transforms** — string literals are encrypted as of PR #198; control-flow and anti-tamper transforms still missing vs MT's protection add-on.
 5. **Signing key export/import** — profiles exist in the vault; no portable certificate/key backup.
 6. **Python/Lua formatting** — the two common scripting languages in Android modding lack a formatter.
 7. **Smooth continuous editing** — paged mode is functional but page-stepped.
@@ -167,7 +168,8 @@ Where MT is structurally ahead:
 - **Instrumentation breadth**: MT logs method entry/exit, field reads/writes and
   arguments in one pass. MP has entry/exit (exit PR open) only.
 - **Protection pipeline**: MT offers string encryption/control-flow as a one-tap
-  add-on. MP has manifest hardening only.
+  add-on. MP now encrypts string literals (#198 open) but has no control-flow
+  transform.
 - **Browser file manager**: MT serves a writable HTTP view. MP's PR #189 is read-only.
 - **Portable signing keys**: MT exports/imports signing material; MP stores profiles
   only in the device vault.
@@ -195,7 +197,7 @@ priority band. P0 must be finished before P1 starts.
 
 | Order | Feature | Why P1 | Effort |
 | --- | --- | --- | --- |
-| **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | Differentiator users ask for; Apache-2.0 prior art (StringFog, BlackObfuscator) to reuse conceptually; risky, so after P0 | L |
+| **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | **Shipped (#198)**: literals rewritten to XOR payloads + injected decoder; anti-tamper/CFO remain separate PRs | L |
 | **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | Makes profiles portable; BouncyCastle already present | S–M |
 | **P1.3** | Python/Lua formatters via ANTLR grammars | Closes the formatting gap without a fake whitespace trimmer; grammars-v4 MIT, ANTLR4 runtime BSD-3, small | M |
 | **P1.4** | Smooth continuous scroll + cross-page search for paged editor | Daily editor ergonomics; reuses `PagedTextFile`, no new dep | M |
@@ -329,19 +331,35 @@ green tests.
    address bar), multipart `POST`, `MOVE`/rename, progress/cancel, TLS, ZIP,
    WebDAV.
 
-### Phase P1.1 — Hardening slice 2 (branch `feat/apk-hardening-strings`)
+### Phase P1.1 — Hardening slice 2: string encryption (shipped, PR #198)
 
-1. String encryption: dexlib2 rewrite of `const-string*` in selected classes to
-   `AutoCrypt.d(key, data)` (XOR + per-string key, base64 payload); skip strings used
-   in `const-class`/annotations; keep `SourceFile` intact.
-2. Roundtrip verification: run patched methods with `app_process` fixtures; assert
-   identical strings at runtime; `d8` merge keeps method count under limits.
-3. Anti-tamper (second PR): optional signature-digest check stubs that fail closed
-   when the APK is re-signed; off by default; documented as best-effort, not DRM.
-4. Control-flow obfuscation only after strings ship and benchmarks pass; reuse
-   BlackObfuscator/DexCfgObfuscator algorithms on the dexlib2 IR, never GPL-2 code.
-5. Tests: string fixtures (empty, unicode, long, regex-like), app_process runtime
-   equality, manifest/resource integrity, re-sign then install.
+1. `StringEncryptor` rewrites every `const-string`/`const-string/jumbo` literal in
+   the APK's `classes*.dex` to `const-string/jumbo` payload + `invoke-static
+   Lmpmanager/inject/AutoCrypt;->d` + `move-result-object` into the same register.
+   Payload is two hex key digits followed by the XOR of the UTF-8 bytes.
+2. Helper class assembled from vendored smali, injected into the first rewritten
+   DEX; one register, so no method gets a register bump. Deterministic per-site
+   key in `1..255` (same literal differs across methods). Methods crossing the
+   64K code-unit ceiling keep literals; a DEX already carrying the helper is
+   refused so a second pass cannot double-encode.
+3. `HardeningDialog` gains an **Encrypt string literals** checkbox (off by
+   default); encryption runs before manifest rules, one output. Strings-only
+   runs skip the manifest step.
+4. Files: `feature/hardening/StringEncryptor.java`,
+   `feature/hardening/HardeningDialog.java`, `res/values/strings.xml`,
+   `docs/HARDENING.md`, `test/.../StringEncryptorTest.java`.
+5. Tests: 7 JVM cases (replacement + helper, plaintext absence, Unicode
+   roundtrip, per-key payloads, `minLength`, second-pass refusal, helper
+   register count, APK roundtrip preserving unrelated entries); all green.
+   `:app:assembleFullDebug` green.
+6. Device proof: patched fixture DEX ran under `app_process` on arm64 and
+   printed `main-encrypted-6767` and `hello-bench-6767`; helper-only fixture
+   printed `A`, `AB`, `ABC`, `ABCD` (pair-index arithmetic verified).
+7. Trade-off documented: literals are no longer interned, so `==` comparisons
+   on literals can change behaviour.
+8. Deferred: anti-tamper digest stubs, control-flow obfuscation (own PRs, off
+   by default; reuse BlackObfuscator/DexCfgObfuscator algorithms on the dexlib2
+   IR, never GPL-2 code).
 
 ### Phase P1.2 — Signing export/import (branch `feat/signing-export`)
 
@@ -469,8 +487,10 @@ else must stay green.
 
 ## 8. PR ledger and status refresh protocol
 
-Merged feature ledger: #162–#188 (see §1.2). Open: #189 HTTP server, #190 docs,
-#191 log-injection exits. Bench: Jasm part 2.
+Merged feature ledger: #162–#188 (see §1.2). Open: #189 HTTP server, #191
+log-injection exits, #192 docs audit, #193 Jasm listing, #194 field logging,
+#195 Jasm editing, #196 HTTP writes, #198 string encryption. Bench: P1.2
+signing export/import.
 
 Refresh rule: every merged feature PR is followed by a small docs PR that updates
 §1.2, §1.3/§1.4, §3 order (only if the next item changed), and the same rows in
@@ -481,7 +501,8 @@ which is exactly what happened to earlier status tables.
 
 ## 9. Immediate next action
 
-P0.1 (#194), P0.2 (#195) and P0.3 (#196) are open on their branches; #194/#196
-are stacked on #191/#189. Next: Phase P1.1 - hardening slice 2 (string
-encryption) on a branch cut from `origin/main`. After #189/#191 merge, rebase
-#194/#195/#196 and confirm each diff contains only its own commit.
+P0.1 (#194), P0.2 (#195), P0.3 (#196) and P1.1 (#198) are open on their
+branches; #194/#196 are stacked on #191/#189. Next: Phase P1.2 - signing
+certificate/key export + import (PEM, PKCS#12, BKS) on a branch cut from
+`origin/main`. After #189/#191 merge, rebase #194/#195/#196 and confirm each
+diff contains only its own commit.

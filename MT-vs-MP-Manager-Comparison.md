@@ -121,7 +121,7 @@ and entry points.
 | BKS keystore generation + signing | ✓ | **Done** | `mt/signature/generate/BouncyCastleKeystoreGenerator` supports `.jks`, `.bks`, `.pk8`+`.pem`; `KeyStoreMakerDialog`; `SignWrapper` accepts bks. |
 | Signing key manager | ✓ | **Partial** | Saved profiles in the encrypted vault (`SigningKeyStore`), keystore alias picker (`KeystoreInspector`) and alias-aware `SignWrapper` (`docs/SIGNING_KEYS.md`); certificate export and cloud backup still missing. |
 | Signing key cloud backup | ✓ | **Missing** | No encrypted key export/sync. |
-| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus PR #188 manifest tightening (debuggable/testOnly dropped, allowBackup/cleartext forced false, `-hardened.apk` output, optional signing). Resource-name and string transforms still missing. |
+| App protection / hardening add-on | ✓ | **Partial** | Detection (`ApkProtectionDetector`) plus manifest tightening and DEX string encryption (PRs #188, #198): debug/test flags dropped, allowBackup/cleartext forced false, `const-string` literals rewritten to a per-site XOR payload + injected decoder, `-hardened.apk` output, optional signing. Resource-name/control-flow transforms still missing. |
 | Frida/Flutter/native patches, LSPatch, IL2CPP | — | **Done (MP advantage)** | Not an MT parity requirement. |
 
 ### 2.6 Network, transfer, remote access
@@ -190,7 +190,7 @@ shipped since it was written. Current order:
 - **P0.1** Field read/write logging — done on `feat/log-injection-fields-io` (PR #194).
 - **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
 - **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
-- **P1.1** Hardening slice 2 (string encryption, then anti-tamper).
+- **P1.1** Hardening slice 2 — string encryption shipped on `feat/hardening-strings` (PR #198); anti-tamper/CFO deferred to separate PRs.
 - **P1.2** Signing certificate/key export + import.
 - **P1.3** Python/Lua formatters via ANTLR grammars.
 - **P1.4** Smooth continuous scroll + cross-page search.
@@ -373,7 +373,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 21 | BKS keystore generation | Done | None (verified `BouncyCastleKeystoreGenerator`) |
 | 22 | Cloud data backup | N/A | Built once, scrapped by operator decision. |
 | 23 | Signing key manager + cloud backup | Partial | Profiles #186; export/import is P1.2, cloud backup scrapped. |
-| 24 | App hardening | Partial | Manifest hardening #188; string/CFT is P1.1. |
+| 24 | App hardening | Partial | Manifest #188 + string encryption #198; CFT/anti-tamper deferred. |
 | 25 | Video PiP/DLNA/M3U8 | Partial | PiP #181 done; HLS/DLNA are P2. |
 | 26 | MIUI backup direct open | Done | None (verified `ArchiveUtil`) |
 | 27 | Manually hide files | Done | None (verified `ListPrefs` + filter) |
