@@ -150,6 +150,8 @@ public class PdfZoomImageView extends AppCompatImageView {
 
     /** When true the page is scaled to fit entirely inside the viewport. */
     public void setFitPage(boolean fitPage) {
+        // Reapplying the reading style must not discard the user's zoom or pan.
+        if (this.fitPage == fitPage) return;
         this.fitPage = fitPage;
         updateBaseMatrix();
     }
@@ -165,7 +167,7 @@ public class PdfZoomImageView extends AppCompatImageView {
             });
             result.set(invert);
         }
-        if (Math.abs(contrast - 1.0f) > 0.01f) {
+        if (contrast != 1.0f) {
             float offset = 128f * (1f - contrast);
             ColorMatrix adjust = new ColorMatrix(new float[]{
                     contrast, 0f, 0f, 0f, offset,
@@ -176,7 +178,7 @@ public class PdfZoomImageView extends AppCompatImageView {
             adjust.preConcat(result);
             result.set(adjust);
         }
-        if (isNightMode || Math.abs(contrast - 1.0f) > 0.01f) {
+        if (isNightMode || contrast != 1.0f) {
             setColorFilter(new ColorMatrixColorFilter(result));
         } else {
             clearColorFilter();

@@ -44,8 +44,8 @@
 
                 <ImageButton
                     android:id="@+id/btnSettings"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/pdf_reader_settings"
                     android:src="@drawable/baseline_settings_24"

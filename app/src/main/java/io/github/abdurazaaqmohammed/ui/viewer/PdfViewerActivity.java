@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -26,12 +27,15 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceManager;
@@ -39,9 +43,18 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.slider.Slider;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import java.io.File;
@@ -219,7 +232,7 @@ public class PdfViewerActivity extends BaseActivity {
         isEyeProtection = prefs.getBoolean(PREF_EYE_PROTECTION, false);
         eyeComfortIntensity = prefs.getInt(PREF_EYE_COMFORT_INTENSITY, 30);
         readerBrightness = prefs.getInt(PREF_READER_BRIGHTNESS, 100);
-        readerContrast = prefs.getInt(PREF_READER_CONTRAST, 100);
+        readerContrast = Math.max(50, Math.min(150, prefs.getInt(PREF_READER_CONTRAST, 100)));
         fitPage = prefs.getBoolean(PREF_READER_FIT_PAGE, false);
 
         applyNightMode(isNightMode);
@@ -237,15 +250,23 @@ public class PdfViewerActivity extends BaseActivity {
         return readerContrast / 100f;
     }
 
-    private void applyReaderLookToVisiblePages() {
+    private void applyReaderContrastToVisiblePages() {
         RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
         if (rv == null) return;
         for (int i = 0; i < rv.getChildCount(); i++) {
             PdfZoomImageView img = rv.getChildAt(i).findViewById(R.id.pageImageView);
             if (img != null) {
                 img.setContrast(contrastFactor());
-                img.setFitPage(fitPage);
             }
+        }
+    }
+
+    private void applyReaderFitToVisiblePages() {
+        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        if (rv == null) return;
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            PdfZoomImageView img = rv.getChildAt(i).findViewById(R.id.pageImageView);
+            if (img != null) img.setFitPage(fitPage);
         }
     }
 
@@ -317,93 +338,105 @@ public class PdfViewerActivity extends BaseActivity {
     }
 
     private void showReaderSettings() {
-        int pad = dp(20);
-        LinearLayout box = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        int pad = UiButtons.dp(dialogContext, 20);
+        LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, dp(8), pad, 0);
+        box.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, UiButtons.dp(dialogContext, 8));
 
-        TextView brightnessLabel = new TextView(this);
-        brightnessLabel.setTextSize(14f);
+        TextView brightnessLabel = readerSettingsLabel(dialogContext);
         box.addView(brightnessLabel);
 
-        SeekBar brightnessBar = new SeekBar(this);
-        brightnessBar.setMax(80);
-        brightnessBar.setProgress(readerBrightness - 20);
+        Slider brightnessBar = MpFields.integerSlider(dialogContext, 20, 100, readerBrightness, value -> {
+            applyReaderBrightness(value);
+            prefs.edit().putInt(PREF_READER_BRIGHTNESS, readerBrightness).apply();
+            brightnessLabel.setText(getString(R.string.pdf_settings_brightness) + "  " + readerBrightness + "%");
+        });
+        labelReaderSlider(brightnessLabel, brightnessBar, R.string.pdf_settings_brightness);
         box.addView(brightnessBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView contrastLabel = new TextView(this);
-        contrastLabel.setTextSize(14f);
-        contrastLabel.setPadding(0, dp(14), 0, 0);
+        TextView contrastLabel = readerSettingsLabel(dialogContext);
+        contrastLabel.setPadding(0, UiButtons.dp(dialogContext, 14), 0, 0);
         box.addView(contrastLabel);
 
-        SeekBar contrastBar = new SeekBar(this);
-        contrastBar.setMax(100);
-        contrastBar.setProgress(readerContrast - 50);
+        Slider contrastBar = MpFields.integerSlider(dialogContext, 50, 150, readerContrast, value -> {
+            readerContrast = value;
+            prefs.edit().putInt(PREF_READER_CONTRAST, readerContrast).apply();
+            applyReaderContrastToVisiblePages();
+            contrastLabel.setText(getString(R.string.pdf_settings_contrast) + "  " + readerContrast + "%");
+        });
+        labelReaderSlider(contrastLabel, contrastBar, R.string.pdf_settings_contrast);
         box.addView(contrastBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView fitLabel = new TextView(this);
+        TextView fitLabel = readerSettingsLabel(dialogContext);
         fitLabel.setText(R.string.pdf_settings_fit);
-        fitLabel.setTextSize(14f);
-        fitLabel.setPadding(0, dp(14), 0, dp(4));
+        fitLabel.setPadding(0, UiButtons.dp(dialogContext, 14), 0, UiButtons.dp(dialogContext, 4));
         box.addView(fitLabel);
 
-        android.widget.RadioGroup fitGroup = new android.widget.RadioGroup(this);
-        fitGroup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        android.widget.RadioButton fitWidth = new android.widget.RadioButton(this);
+        RadioGroup fitGroup = new RadioGroup(dialogContext);
+        fitGroup.setId(View.generateViewId());
+        fitGroup.setOrientation(RadioGroup.HORIZONTAL);
+        fitLabel.setLabelFor(fitGroup.getId());
+        MaterialRadioButton fitWidth = new MaterialRadioButton(dialogContext);
         fitWidth.setText(R.string.pdf_settings_fit_width);
         fitWidth.setId(View.generateViewId());
-        android.widget.RadioButton fitWhole = new android.widget.RadioButton(this);
+        MaterialRadioButton fitWhole = new MaterialRadioButton(dialogContext);
         fitWhole.setText(R.string.pdf_settings_fit_page);
         fitWhole.setId(View.generateViewId());
-        fitGroup.addView(fitWidth);
-        fitGroup.addView(fitWhole);
+        for (MaterialRadioButton option : new MaterialRadioButton[]{fitWidth, fitWhole}) {
+            option.setMinimumHeight(UiButtons.dp(dialogContext, 48));
+            option.setSingleLine(false);
+            AppFont.applyTo(option);
+            fitGroup.addView(option, new RadioGroup.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
         fitGroup.check(fitPage ? fitWhole.getId() : fitWidth.getId());
-        box.addView(fitGroup);
-
-        Runnable refreshLabels = () -> {
-            brightnessLabel.setText(getString(R.string.pdf_settings_brightness)
-                    + "  " + readerBrightness + "%");
-            contrastLabel.setText(getString(R.string.pdf_settings_contrast)
-                    + "  " + readerContrast + "%");
-        };
-        refreshLabels.run();
-
-        brightnessBar.setOnSeekBarChangeListener(new SimpleSeekListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                applyReaderBrightness(progress + 20);
-                prefs.edit().putInt(PREF_READER_BRIGHTNESS, readerBrightness).apply();
-                refreshLabels.run();
-            }
-        });
-
-        contrastBar.setOnSeekBarChangeListener(new SimpleSeekListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                readerContrast = progress + 50;
-                prefs.edit().putInt(PREF_READER_CONTRAST, readerContrast).apply();
-                applyReaderLookToVisiblePages();
-                refreshLabels.run();
-            }
-        });
+        box.addView(fitGroup, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        brightnessLabel.setText(getString(R.string.pdf_settings_brightness) + "  " + readerBrightness + "%");
+        contrastLabel.setText(getString(R.string.pdf_settings_contrast) + "  " + readerContrast + "%");
 
         fitGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            fitPage = checkedId == fitWhole.getId();
+            boolean nextFitPage = checkedId == fitWhole.getId();
+            if (fitPage == nextFitPage) return;
+            fitPage = nextFitPage;
             prefs.edit().putBoolean(PREF_READER_FIT_PAGE, fitPage).apply();
-            applyReaderLookToVisiblePages();
+            applyReaderFitToVisiblePages();
         });
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        ScrollView scroll = new ScrollView(dialogContext);
+        scroll.addView(box);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.pdf_reader_settings)
-                .setView(box)
+                .setView(scroll)
                 .setPositiveButton(R.string.done, null)
-                .setNeutralButton(R.string.pdf_settings_reset, (dialog, which) -> resetReaderSettings())
-                .show();
+                .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> resetReaderSettings()));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private TextView readerSettingsLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextSize(14f);
+        label.setTextColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+        AppFont.applyTo(label);
+        return label;
+    }
+
+    private void labelReaderSlider(TextView label, Slider slider, int labelRes) {
+        slider.setId(View.generateViewId());
+        label.setLabelFor(slider.getId());
+        slider.setContentDescription(getString(labelRes));
+        slider.setLabelFormatter(value -> Math.round(value) + "%");
+        slider.setMinimumHeight(UiButtons.dp(slider.getContext(), 48));
     }
 
     private void resetReaderSettings() {
+        boolean fitChanged = fitPage;
         readerBrightness = 100;
         readerContrast = 100;
         fitPage = false;
@@ -413,21 +446,8 @@ public class PdfViewerActivity extends BaseActivity {
                 .putBoolean(PREF_READER_FIT_PAGE, fitPage)
                 .apply();
         applyReaderBrightness(readerBrightness);
-        applyReaderLookToVisiblePages();
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private abstract static class SimpleSeekListener implements SeekBar.OnSeekBarChangeListener {
-        @Override
-        public void onStartTrackingTouch(SeekBar seekBar) {
-        }
-
-        @Override
-        public void onStopTrackingTouch(SeekBar seekBar) {
-        }
+        applyReaderContrastToVisiblePages();
+        if (fitChanged) applyReaderFitToVisiblePages();
     }
 
 
@@ -607,10 +627,16 @@ public class PdfViewerActivity extends BaseActivity {
             @Override
             public void onPageSelected(int position) {
                 pageInfo.setText((position + 1) + " / " + pageCount);
-                // Ensure page swiping is enabled on newly selected page
-                viewPager.setUserInputEnabled(true);
+                updatePagerInputForCurrentPage();
             }
         });
+    }
+
+    private void updatePagerInputForCurrentPage() {
+        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(viewPager.getCurrentItem());
+        PdfZoomImageView image = holder == null ? null : holder.itemView.findViewById(R.id.pageImageView);
+        viewPager.setUserInputEnabled(image == null || image.getCurrentScale() <= 1.05f);
     }
 
     private class PdfPageAdapter extends RecyclerView.Adapter<PdfPageAdapter.PageViewHolder> {
@@ -632,7 +658,9 @@ public class PdfViewerActivity extends BaseActivity {
 
             holder.pageImageView.setScaleChangeListener(scale -> {
                 // Disable ViewPager2 horizontal intercept when zoomed in so user can pan freely
-                viewPager.setUserInputEnabled(scale <= 1.05f);
+                if (holder.getBindingAdapterPosition() == viewPager.getCurrentItem()) {
+                    viewPager.setUserInputEnabled(scale <= 1.05f);
+                }
             });
 
             Bitmap cached = bitmapCache.get(pos);
@@ -693,6 +721,16 @@ public class PdfViewerActivity extends BaseActivity {
                     }
                 });
             });
+        }
+
+        @Override
+        public void onViewAttachedToWindow(@NonNull PageViewHolder holder) {
+            super.onViewAttachedToWindow(holder);
+            // RecyclerView can return a cached, already-bound page without onBindViewHolder.
+            holder.pageImageView.setNightMode(isNightMode);
+            holder.pageImageView.setContrast(contrastFactor());
+            holder.pageImageView.setFitPage(fitPage);
+            updatePagerInputForCurrentPage();
         }
 
         @Override
