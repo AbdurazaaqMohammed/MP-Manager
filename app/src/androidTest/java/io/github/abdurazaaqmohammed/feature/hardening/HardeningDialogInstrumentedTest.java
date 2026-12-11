@@ -15,7 +15,10 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -53,6 +56,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -152,13 +156,14 @@ public class HardeningDialogInstrumentedTest {
                 for (int i = 0; i < LABELS.length; i++) {
                     MaterialCheckBox box = box(i);
                     reveal(box);
-                    instrumentation.runOnMainSync(() -> {
-                        boolean checked = box.isChecked();
-                        assertTrue("Rule click handled", box.performClick());
-                        assertEquals("Each rule toggles", !checked, box.isChecked());
-                        box.performClick();
-                        assertEquals("Second click restores selection", checked, box.isChecked());
-                    });
+                    AtomicBoolean checked = new AtomicBoolean();
+                    instrumentation.runOnMainSync(() -> checked.set(box.isChecked()));
+                    tap(box);
+                    instrumentation.runOnMainSync(() ->
+                            assertEquals("Each rule toggles", !checked.get(), box.isChecked()));
+                    tap(box);
+                    instrumentation.runOnMainSync(() ->
+                            assertEquals("Second click restores selection", checked.get(), box.isChecked()));
                     assertActions();
                 }
                 cancel(false);
@@ -172,7 +177,7 @@ public class HardeningDialogInstrumentedTest {
         show();
         assertDefaultsAndChrome(true);
         reveal(box(4));
-        instrumentation.runOnMainSync(() -> box(4).performClick());
+        tap(box(4));
         // Includes a landscape-shaped window, a narrow window and their combined
         // constraint. Resizing the real window also exercises remeasurement.
         for (int[] size : new int[][]{{640, 320}, {240, 480}, {240, 440}}) {
@@ -215,7 +220,7 @@ public class HardeningDialogInstrumentedTest {
             for (int i = 0; i < LABELS.length; i++) {
                 MaterialCheckBox box = box(i);
                 reveal(box);
-                instrumentation.runOnMainSync(box::performClick);
+                tap(box);
             }
             cancel(back);
             assertNoWork();
@@ -327,13 +332,66 @@ public class HardeningDialogInstrumentedTest {
     }
 
     private void reveal(MaterialCheckBox box) throws Exception {
-        instrumentation.runOnMainSync(() -> box.requestRectangleOnScreen(
-                new Rect(0, 0, box.getWidth(), box.getHeight()), true));
+        // requestRectangleOnScreen's scroll delta does not land reliably for
+        // this NestedScrollView/dialog geometry (box left below the viewport
+        // with only a sliver visible); scroll deterministically instead.
+        instrumentation.runOnMainSync(() -> {
+            NestedScrollView scroll = body();
+            if (scroll.getChildCount() == 0 || scroll.getChildAt(0).getHeight() == 0) {
+                box.requestRectangleOnScreen(
+                        new Rect(0, 0, box.getWidth(), box.getHeight()), false);
+                return;
+            }
+            int[] b = new int[2];
+            int[] s = new int[2];
+            box.getLocationOnScreen(b);
+            scroll.getLocationOnScreen(s);
+            int topInContent = b[1] - s[1] + scroll.getScrollY();
+            int maxScroll = Math.max(0, scroll.getChildAt(0).getHeight() - scroll.getHeight());
+            int target = Math.max(0, Math.min(
+                    topInContent - Math.max(0, (scroll.getHeight() - box.getHeight()) / 2),
+                    maxScroll));
+            scroll.scrollTo(0, target);
+        });
         settle();
         instrumentation.runOnMainSync(() -> {
             assertFullyVisible(box);
             assertReadable(box);
         });
+    }
+
+    // CompoundButton toggles from its touch handling and production registers
+    // no OnClickListener, so performClick() does not toggle it. Dispatch a
+    // real touch tap at the checkbox center instead. View posts the click
+    // on ACTION_UP, so idle-sync after dispatching flushes the toggle before
+    // callers assert checked state in a later main-sync block.
+    private void tap(View view) throws Exception {
+        instrumentation.runOnMainSync(() -> dispatchTap(view));
+        instrumentation.waitForIdleSync();
+    }
+
+    private static void dispatchTap(View view) {
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent.PointerProperties[] properties = {new MotionEvent.PointerProperties()};
+        properties[0].id = 0;
+        properties[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords[] coords = {new MotionEvent.PointerCoords()};
+        coords[0].x = view.getWidth() / 2f;
+        coords[0].y = view.getHeight() / 2f;
+        coords[0].pressure = 1f;
+        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN,
+                1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_TOUCHSCREEN, 0);
+        MotionEvent up = MotionEvent.obtain(downTime, downTime + 50, MotionEvent.ACTION_UP,
+                1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try {
+            view.dispatchTouchEvent(down);
+            view.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
     }
 
     private void cancel(boolean back) throws Exception {
