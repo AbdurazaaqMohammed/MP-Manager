@@ -974,6 +974,11 @@ Layout Inspector
     <string name="dhizuku_pending">Dhizuku permission not granted</string>
     <string name="dhizuku_granted">Dhizuku permission granted</string>
     <string name="dhizuku_denied">Dhizuku permission denied</string>
+    <string name="dhizuku_mode">Dhizuku</string>
+    <string name="dhizuku_channel_hint">Device-owner channel: powers the app permissions manager (grant/revoke, app ops, freeze, uninstall) when neither Root nor Shizuku is enabled.</string>
+    <string name="dhizuku_not_installed">Dhizuku app not installed</string>
+    <string name="channel_checking">Checking…</string>
+    <string name="channel_unavailable">Unavailable</string>
     <string name="shizuku_file_operations">Shizuku file operations (Android/data, obb, media)</string>
     <string name="pick_file_activity_label">MP Manager</string>
     <string name="storage_provider_label">MP Manager</string>

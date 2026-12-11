@@ -1,0 +1,242 @@
+package io.github.abdurazaaqmohammed.feature.files;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+
+/**
+ * The three privilege-channel cards on the settings Root page: switch-off
+ * collapses everything below, switch-on reveals the status line, grant
+ * button and per-channel features. The switches are probe-gated but
+ * intent-preserving: on a device without a working su / Dhizuku / Shizuku
+ * server the switch greys out (disabled) while the pref stays on, so the
+ * channel — and everything derived from it, like the document-provider
+ * roots — self-heals when the environment recovers.
+ */
+@SdkSuppress(minSdkVersion = 30)
+public class PrivilegeChannelsInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private MainSettingsActivity activity;
+    private Map<String, ?> preferencesBefore;
+
+    @Before
+    public void setUp() {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        preferencesBefore = new HashMap<>(prefs().getAll());
+        instrumentation.runOnMainSync(() ->
+                prefs().edit()
+                        .putString("working_mode", "non_root")
+                        .putBoolean("privilege_channels_migrated", true)
+                        .putBoolean("root_channel_enabled", false)
+                        .putBoolean("dhizuku_channel_enabled", false)
+                        .putBoolean("shizuku_channel_enabled", false)
+                        .commit());
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        try {
+            close();
+        } finally {
+            instrumentation.runOnMainSync(() -> {
+                SharedPreferences.Editor e = prefs().edit();
+                for (String key : new String[]{
+                        "root_channel_enabled", "dhizuku_channel_enabled", "shizuku_channel_enabled",
+                        "privilege_channels_migrated"}) {
+                    if (preferencesBefore.containsKey(key)) {
+                        Object v = preferencesBefore.get(key);
+                        if (v instanceof Boolean) e.putBoolean(key, (Boolean) v);
+                    } else {
+                        e.remove(key);
+                    }
+                }
+                if (preferencesBefore.containsKey("working_mode")) {
+                    e.putString("working_mode", String.valueOf(preferencesBefore.get("working_mode")));
+                } else {
+                    e.remove("working_mode");
+                }
+                e.commit();
+            });
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return PreferenceManager.getDefaultSharedPreferences(context);
+    }
+
+    // ---- helpers ----
+
+    private void open() throws Exception {
+        activity = (MainSettingsActivity) instrumentation.startActivitySync(
+                new Intent(context, MainSettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void close() throws Exception {
+        if (activity == null) return;
+        instrumentation.runOnMainSync(() -> activity.finish());
+        instrumentation.waitForIdleSync();
+        activity = null;
+    }
+
+    /** Selects the Root tab, then finds views inside the elevated-access card. */
+    private View rootPageView(int viewId) {
+        AtomicReference<View> found = new AtomicReference<>(null);
+        instrumentation.runOnMainSync(() -> {
+            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+            found.set(decor.findViewById(viewId));
+        });
+        return found.get();
+    }
+
+    private void setSwitch(MaterialSwitch sw, boolean checked) throws Exception {
+        instrumentation.runOnMainSync(() -> sw.setChecked(checked));
+        instrumentation.waitForIdleSync();
+    }
+
+    /**
+     * Turns a switch off the way a re-render does (listener runs, pref
+     * written) — used to close a channel whose switch the probe has
+     * disabled, where performClick would be a no-op.
+     */
+    private void suppressOff(MaterialSwitch sw) throws Exception {
+        setSwitch(sw, false);
+    }
+
+    // ---- tests ----
+
+    @Test
+    public void switchOffCollapsesEverythingBelow() throws Exception {
+        open();
+        MaterialSwitch rootToggle = (MaterialSwitch) rootPageView(R.id.rootChannelToggle);
+        MaterialSwitch dhizukuToggle = (MaterialSwitch) rootPageView(R.id.dhizukuChannelToggle);
+        MaterialSwitch shizukuToggle = (MaterialSwitch) rootPageView(R.id.shizukuChannelToggle);
+        assertNotNull(rootToggle);
+        assertNotNull(dhizukuToggle);
+        assertNotNull(shizukuToggle);
+        View rootGroup = rootPageView(R.id.groupRootChannel);
+        View dhizukuGroup = rootPageView(R.id.groupDhizukuChannel);
+        View shizukuGroup = rootPageView(R.id.groupShizukuChannel);
+        assertEquals(View.GONE, rootGroup.getVisibility());
+        assertEquals(View.GONE, dhizukuGroup.getVisibility());
+        assertEquals(View.GONE, shizukuGroup.getVisibility());
+    }
+
+    @Test
+    public void rootSwitchOnRevealsGroupAndPersists() throws Exception {
+        open();
+        MaterialSwitch rootToggle = (MaterialSwitch) rootPageView(R.id.rootChannelToggle);
+        setSwitch(rootToggle, true);
+        // Probe-gated switch: with a working su the group stays expanded and
+        // the pref persists; without one (this emulator's su does not accept
+        // -c) the switch springs back off and the channel rolls back.
+        boolean suWorks = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Root.isRootAvailable(context);
+        instrumentation.waitForIdleSync();
+        if (suWorks) {
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
+            assertEquals(Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+            // Feature toggles present inside the expanded card.
+            assertNotNull(rootPageView(R.id.suCommandEt));
+            assertNotNull(rootPageView(R.id.silentInstallToggle));
+            assertTrue(rootToggle.isEnabled());
+        } else {
+            // Intent-preserving: switch and group stay on with the
+            // "unavailable" status line, but the switch greys out so the
+            // channel self-heals when su starts working.
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
+            assertEquals("Pref keeps the user intent without su",
+                    Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+            assertFalse("Switch disabled while the probe says no su", rootToggle.isEnabled());
+        }
+        // A disabled switch cannot be clicked back off programmatically via
+        // performClick; setChecked bypasses that, mirroring a re-render.
+        suppressOff(rootToggle);
+        assertEquals(View.GONE, rootPageView(R.id.groupRootChannel).getVisibility());
+        assertEquals(Boolean.FALSE, prefs().getBoolean("root_channel_enabled", true));
+    }
+
+    @Test
+    public void dhizukuSwitchOnRevealsGrantFlow() throws Exception {
+        open();
+        MaterialSwitch dhizukuToggle = (MaterialSwitch) rootPageView(R.id.dhizukuChannelToggle);
+        setSwitch(dhizukuToggle, true);
+        // Probe-gated switch: no Dhizuku server on this device means the
+        // switch springs back off; with one installed the group stays
+        // expanded with the hint text and the pref persists.
+        boolean installed = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Dhizuku.isAvailable(context);
+        instrumentation.waitForIdleSync();
+        if (installed) {
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
+            assertEquals(Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
+            assertTrue(dhizukuToggle.isEnabled());
+        } else {
+            // Intent-preserving: switch and group stay on with the
+            // "not installed" status line, switch greyed out.
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
+            assertEquals("Pref keeps the user intent while Dhizuku is absent",
+                    Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
+            assertFalse("Switch disabled while Dhizuku is absent", dhizukuToggle.isEnabled());
+        }
+        suppressOff(dhizukuToggle);
+        assertEquals(View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
+        assertEquals(Boolean.FALSE, prefs().getBoolean("dhizuku_channel_enabled", true));
+    }
+
+    @Test
+    public void shizukuSwitchOnPersistsAndCollapsesBack() throws Exception {
+        open();
+        MaterialSwitch shizukuToggle = (MaterialSwitch) rootPageView(R.id.shizukuChannelToggle);
+        setSwitch(shizukuToggle, true);
+        // Probe-gated switch: without the Shizuku server running the switch
+        // springs back off; with it running the pref persists.
+        boolean running = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Shizuku.isRunning();
+        instrumentation.waitForIdleSync();
+        if (running) {
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupShizukuChannel).getVisibility());
+            assertEquals(Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
+            assertTrue(shizukuToggle.isEnabled());
+        } else {
+            // Intent-preserving: switch and group stay on with the
+            // "not running" status line, switch greyed out.
+            assertEquals(View.VISIBLE, rootPageView(R.id.groupShizukuChannel).getVisibility());
+            assertEquals("Pref keeps the user intent while Shizuku is not running",
+                    Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
+            assertFalse("Switch disabled while Shizuku is not running", shizukuToggle.isEnabled());
+        }
+        suppressOff(shizukuToggle);
+        assertEquals(View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
+        assertEquals(Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
+    }
+}

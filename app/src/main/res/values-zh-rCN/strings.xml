@@ -740,6 +740,11 @@ Layout Inspector
     <string name="dhizuku_pending">Dhizuku 权限未授予</string>
     <string name="dhizuku_granted">Dhizuku 权限已授予</string>
     <string name="dhizuku_denied">Dhizuku 权限被拒绝</string>
+    <string name="dhizuku_mode">Dhizuku</string>
+    <string name="dhizuku_channel_hint">设备所有者通道：在未启用 Root 和 Shizuku 时，为应用权限管理（授权/撤销、AppOps、冻结、卸载）提供支持。</string>
+    <string name="dhizuku_not_installed">Dhizuku 应用未安装</string>
+    <string name="channel_checking">检查中…</string>
+    <string name="channel_unavailable">不可用</string>
     <string name="shizuku_file_operations">Shizuku 文件操作（Android/data、obb、media）</string>
     <string name="su_command">Root (su) 命令 · 留空 = 自动 (su)</string>
     <string name="appearance">外观</string>

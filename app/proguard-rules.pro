@@ -259,3 +259,11 @@
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
 # loading. Its stock loader searches bundled JNI libraries and exits on failure.
 -keep class org.videolan.libvlc.LibVLC { private static boolean sLoaded; }
+
+# --- Dhizuku (device-owner delegation) ---
+# Dhizuku.init() reflectively touches the hidden android.app.ActivityThread;
+# the reference is compile-time only and fails gracefully at runtime.
+-dontwarn android.app.ActivityThread
+# The API parcelles AIDL types across the binder to the Dhizuku server app;
+# field-based reflection keeps the request-permission bundle intact.
+-keep class com.rosan.dhizuku.** { *; }

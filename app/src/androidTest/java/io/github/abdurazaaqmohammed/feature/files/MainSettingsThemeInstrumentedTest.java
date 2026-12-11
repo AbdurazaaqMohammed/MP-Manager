@@ -171,10 +171,17 @@ public class MainSettingsThemeInstrumentedTest {
                     backup[0].performClick();
                     assertFalse(prefs().getBoolean("gen_backup", true));
                 } else if (selected == 1) {
-                    AutoCompleteTextView workingMode = activity.findViewById(R.id.workingModeTv);
-                    assertNotNull("Root page retains its controller callback", workingMode.getOnItemClickListener());
-                    assertEquals(activity.getString(R.string.non_root), workingMode.getText().toString());
-                } else if (selected == 2) {
+                    // The working-mode dropdown is gone; the Root page now
+                    // exposes the three always-visible channel switches.
+                    MaterialSwitch rootChannel = activity.findViewById(R.id.rootChannelToggle);
+                    MaterialSwitch dhizukuChannel = activity.findViewById(R.id.dhizukuChannelToggle);
+                    MaterialSwitch shizukuChannel = activity.findViewById(R.id.shizukuChannelToggle);
+                    assertNotNull("Root page retains its channel switches", rootChannel);
+                    assertNotNull(dhizukuChannel);
+                    assertNotNull(shizukuChannel);
+                    assertFalse("Fresh install keeps every channel off", rootChannel.isChecked());
+                    assertFalse(dhizukuChannel.isChecked());
+                    assertFalse(shizukuChannel.isChecked());
                     MaterialButtonToggleGroup themes = activity.findViewById(R.id.themeToggleGroup);
                     assertEquals(R.id.lightThemeButton, themes.getCheckedButtonId());
                     assertTrue(activity.findViewById(R.id.accentColorRow).hasOnClickListeners());
