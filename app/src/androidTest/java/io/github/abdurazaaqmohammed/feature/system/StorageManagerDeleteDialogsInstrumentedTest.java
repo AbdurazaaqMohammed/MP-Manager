@@ -25,6 +25,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.view.WindowCallbackWrapper;
@@ -413,6 +414,10 @@ public class StorageManagerDeleteDialogsInstrumentedTest {
             assertEquals("Exact confirmation message", expectedMessage, message.getText().toString());
             assertEquals("Positive action remains Delete", host.getString(R.string.delete), positive.getText().toString());
             assertEquals("Negative action remains Cancel", host.getString(android.R.string.cancel), negative.getText().toString());
+            assertTrue("Actions share a button bar", positive.getParent() instanceof LinearLayout);
+            assertEquals("Actions share the same button bar", positive.getParent(), negative.getParent());
+            assertEquals("Dialog helper keeps actions horizontal", LinearLayout.HORIZONTAL,
+                    ((LinearLayout) positive.getParent()).getOrientation());
 
             Typeface selectedFont = AppFont.typeface(host);
             if (customFont) {
