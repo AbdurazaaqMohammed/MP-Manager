@@ -770,7 +770,7 @@ Layout Inspector
     <string name="choose_action">Choose Action</string>
     <string name="username">Username</string>
     <string name="rename_pattern">Rename pattern</string>
-    <string name="rename_pattern_help">{P} name without extension  \u00b7  {S} extension  \u00b7  {N} number  \u00b7  {zN} zero-padded number</string>
+    <string name="rename_pattern_help">{P} name without extension  \u00b7  {S} extension  \u00b7  {0} number starting at 0  \u00b7  {z0} zero-padded number</string>
     <string name="pattern">Pattern</string>
     <string name="find_and_replace">Find and replace</string>
     <string name="regex">Use regex</string>

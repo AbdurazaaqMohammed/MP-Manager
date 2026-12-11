@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="batch_rename_natural_sort">Natural numeric order (1, 2, …, 10)</string>
+    <string name="batch_rename_drag_hint">Drag rows to set the order used by numbering tokens. Ticking natural order re-sorts the list once; dragging afterwards keeps your order.</string>
+    <string name="batch_rename_drag_handle">Drag handle</string>
 </resources>

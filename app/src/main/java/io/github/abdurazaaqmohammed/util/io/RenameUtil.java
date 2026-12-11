@@ -19,6 +19,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.annotation.NonNull;
@@ -102,6 +105,61 @@ public class RenameUtil {
         MaterialCheckBox naturalSortCheck = view.findViewById(R.id.natural_sort_checkbox);
         patternInput.setText("{P}{S}");
 
+        // Live order that numbering tokens follow. Drag handles reorder it;
+        // ticking natural order re-sorts once instead of overriding drags at
+        // apply time, so manual order and the checkbox cannot fight.
+        final List<Object> workingOrder = new ArrayList<>(items);
+        if (naturalSortCheck.isChecked()) {
+            List<Object> naturallySorted = BatchRenameNaturalSorter.sortNaturally(workingOrder);
+            workingOrder.clear();
+            workingOrder.addAll(naturallySorted);
+        }
+        RecyclerView orderList = view.findViewById(R.id.rename_order_list);
+        orderList.setLayoutManager(new LinearLayoutManager(dialogContext));
+        OrderAdapter orderAdapter = new OrderAdapter(dialogContext, workingOrder);
+        orderList.setAdapter(orderAdapter);
+
+        ItemTouchHelper.SimpleCallback dragCallback = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                int from = viewHolder.getBindingAdapterPosition();
+                int to = target.getBindingAdapterPosition();
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false;
+                Collections.swap(workingOrder, from, to);
+                orderAdapter.notifyItemMoved(from, to);
+                // RecyclerView moves views without rebinding them, so the
+                // position labels would go stale after a drag. Rebind the
+                // affected span so the visible order always matches the plan.
+                int first = Math.min(from, to);
+                orderAdapter.notifyItemRangeChanged(first, Math.abs(from - to) + 1);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return false;
+            }
+        };
+        ItemTouchHelper dragHelper = new ItemTouchHelper(dragCallback);
+        dragHelper.attachToRecyclerView(orderList);
+        orderAdapter.setDragHelper(dragHelper);
+
+        naturalSortCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                List<Object> naturallySorted = BatchRenameNaturalSorter.sortNaturally(workingOrder);
+                workingOrder.clear();
+                workingOrder.addAll(naturallySorted);
+                orderAdapter.notifyDataSetChanged();
+            }
+        });
+
         int[] quickButtonIds = {R.id.btn_insert_empty, R.id.btn_insert_prefix, R.id.btn_insert_suffix, R.id.btn_insert_number, R.id.btn_insert_padded_number};
         String[] quickButtonTokens = {"{}", "{P}", "{S}", "{0}", "{z0}"};
         for (int i = 0; i < quickButtonIds.length; i++) {
@@ -138,16 +196,12 @@ public class RenameUtil {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            List<Object> ordered = naturalSortCheck.isChecked()
-                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
-            showRenamePreview(context, ordered,
+            showRenamePreview(context, new ArrayList<>(workingOrder),
                     patternInput.getText().toString(), findInput.getText().toString(),
                     replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]);
         });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            List<Object> ordered = naturalSortCheck.isChecked()
-                    ? BatchRenameNaturalSorter.sortNaturally(items) : items;
-            executeRename(context, buildRenamePlan(ordered,
+            executeRename(context, buildRenamePlan(new ArrayList<>(workingOrder),
                     patternInput.getText().toString(), findInput.getText().toString(),
                     replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]);
         });
@@ -535,6 +589,62 @@ public class RenameUtil {
         InputMethodManager imm = (InputMethodManager) editText.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {
+        private final LayoutInflater inflater;
+        private final List<Object> rows;
+        private ItemTouchHelper dragHelper;
+
+        OrderAdapter(Context context, List<Object> rows) {
+            this.inflater = LayoutInflater.from(context);
+            this.rows = rows;
+        }
+
+        void setDragHelper(ItemTouchHelper helper) {
+            this.dragHelper = helper;
+        }
+
+        private static String nameOf(Object item) {
+            return item instanceof File ? ((File) item).getName() : ((ZipEntryInfo) item).getName();
+        }
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new Holder(inflater.inflate(R.layout.item_batch_rename_order, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            holder.name.setText(nameOf(rows.get(position)));
+            holder.position.setText(String.valueOf(position + 1));
+            holder.handle.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && dragHelper != null) {
+                    dragHelper.startDrag(holder);
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return rows.size();
+        }
+
+        static class Holder extends RecyclerView.ViewHolder {
+            final TextView name;
+            final TextView position;
+            final android.widget.ImageView handle;
+
+            Holder(@NonNull View itemView) {
+                super(itemView);
+                name = itemView.findViewById(R.id.rename_order_name);
+                position = itemView.findViewById(R.id.rename_order_position);
+                handle = itemView.findViewById(R.id.rename_order_handle);
+            }
         }
     }
 
