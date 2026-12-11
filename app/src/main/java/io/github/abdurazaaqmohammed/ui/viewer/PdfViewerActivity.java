@@ -24,6 +24,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -65,6 +66,9 @@ public class PdfViewerActivity extends BaseActivity {
     private static final String PREF_NIGHT_MODE = "pdf_night_mode_enabled";
     private static final String PREF_EYE_PROTECTION = "pdf_eye_protection_enabled";
     private static final String PREF_EYE_COMFORT_INTENSITY = "pdf_eye_comfort_intensity";
+    private static final String PREF_READER_BRIGHTNESS = "pdf_reader_brightness";
+    private static final String PREF_READER_CONTRAST = "pdf_reader_contrast";
+    private static final String PREF_READER_FIT_PAGE = "pdf_reader_fit_page";
     private static final long EYE_COMFORT_AUTO_DISMISS_MS = 2500L;
     private static final long PILL_AUTO_DISMISS_MS = 1800L;
     private static final int BITMAP_CACHE_CAPACITY = 8;
@@ -84,6 +88,8 @@ public class PdfViewerActivity extends BaseActivity {
     private ImageButton btnShare;
     private ImageButton btnFullscreen;
     private ImageButton btnOpenWith;
+    private ImageButton btnSettings;
+    private View brightnessOverlay;
 
     private View contentArea;
     private ViewPager2 viewPager;
@@ -101,6 +107,9 @@ public class PdfViewerActivity extends BaseActivity {
     private boolean isNightMode = false;
     private boolean isEyeProtection = false;
     private int eyeComfortIntensity = 30;
+    private int readerBrightness = 100;
+    private int readerContrast = 100;
+    private boolean fitPage = false;
     private boolean isFullscreen = false;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -183,6 +192,8 @@ public class PdfViewerActivity extends BaseActivity {
         btnShare = findViewById(R.id.btnShare);
         btnFullscreen = findViewById(R.id.btnFullscreen);
         btnOpenWith = findViewById(R.id.btnOpenWith);
+        btnSettings = findViewById(R.id.btnSettings);
+        brightnessOverlay = findViewById(R.id.brightnessOverlay);
 
         contentArea = findViewById(R.id.contentArea);
         viewPager = findViewById(R.id.viewPager);
@@ -207,9 +218,35 @@ public class PdfViewerActivity extends BaseActivity {
         isNightMode = prefs.getBoolean(PREF_NIGHT_MODE, false);
         isEyeProtection = prefs.getBoolean(PREF_EYE_PROTECTION, false);
         eyeComfortIntensity = prefs.getInt(PREF_EYE_COMFORT_INTENSITY, 30);
+        readerBrightness = prefs.getInt(PREF_READER_BRIGHTNESS, 100);
+        readerContrast = prefs.getInt(PREF_READER_CONTRAST, 100);
+        fitPage = prefs.getBoolean(PREF_READER_FIT_PAGE, false);
 
         applyNightMode(isNightMode);
         applyEyeProtection(isEyeProtection);
+        applyReaderBrightness(readerBrightness);
+    }
+
+    private void applyReaderBrightness(int percent) {
+        readerBrightness = Math.max(20, Math.min(100, percent));
+        int alpha = Math.round((100 - readerBrightness) * 2.55f);
+        brightnessOverlay.setBackgroundColor(Color.argb(alpha, 0, 0, 0));
+    }
+
+    private float contrastFactor() {
+        return readerContrast / 100f;
+    }
+
+    private void applyReaderLookToVisiblePages() {
+        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        if (rv == null) return;
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            PdfZoomImageView img = rv.getChildAt(i).findViewById(R.id.pageImageView);
+            if (img != null) {
+                img.setContrast(contrastFactor());
+                img.setFitPage(fitPage);
+            }
+        }
     }
 
     private void setupActions() {
@@ -227,6 +264,7 @@ public class PdfViewerActivity extends BaseActivity {
         btnShare.setOnClickListener(v -> sharePdfFile());
         btnFullscreen.setOnClickListener(v -> toggleFullscreen());
         btnOpenWith.setOnClickListener(v -> openWithExternalApp());
+        btnSettings.setOnClickListener(v -> showReaderSettings());
 
         fabEyeComfort.setOnClickListener(v -> {
             isEyeProtection = !isEyeProtection;
@@ -277,6 +315,121 @@ public class PdfViewerActivity extends BaseActivity {
             }
         });
     }
+
+    private void showReaderSettings() {
+        int pad = dp(20);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, dp(8), pad, 0);
+
+        TextView brightnessLabel = new TextView(this);
+        brightnessLabel.setTextSize(14f);
+        box.addView(brightnessLabel);
+
+        SeekBar brightnessBar = new SeekBar(this);
+        brightnessBar.setMax(80);
+        brightnessBar.setProgress(readerBrightness - 20);
+        box.addView(brightnessBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView contrastLabel = new TextView(this);
+        contrastLabel.setTextSize(14f);
+        contrastLabel.setPadding(0, dp(14), 0, 0);
+        box.addView(contrastLabel);
+
+        SeekBar contrastBar = new SeekBar(this);
+        contrastBar.setMax(100);
+        contrastBar.setProgress(readerContrast - 50);
+        box.addView(contrastBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView fitLabel = new TextView(this);
+        fitLabel.setText(R.string.pdf_settings_fit);
+        fitLabel.setTextSize(14f);
+        fitLabel.setPadding(0, dp(14), 0, dp(4));
+        box.addView(fitLabel);
+
+        android.widget.RadioGroup fitGroup = new android.widget.RadioGroup(this);
+        fitGroup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
+        android.widget.RadioButton fitWidth = new android.widget.RadioButton(this);
+        fitWidth.setText(R.string.pdf_settings_fit_width);
+        fitWidth.setId(View.generateViewId());
+        android.widget.RadioButton fitWhole = new android.widget.RadioButton(this);
+        fitWhole.setText(R.string.pdf_settings_fit_page);
+        fitWhole.setId(View.generateViewId());
+        fitGroup.addView(fitWidth);
+        fitGroup.addView(fitWhole);
+        fitGroup.check(fitPage ? fitWhole.getId() : fitWidth.getId());
+        box.addView(fitGroup);
+
+        Runnable refreshLabels = () -> {
+            brightnessLabel.setText(getString(R.string.pdf_settings_brightness)
+                    + "  " + readerBrightness + "%");
+            contrastLabel.setText(getString(R.string.pdf_settings_contrast)
+                    + "  " + readerContrast + "%");
+        };
+        refreshLabels.run();
+
+        brightnessBar.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                applyReaderBrightness(progress + 20);
+                prefs.edit().putInt(PREF_READER_BRIGHTNESS, readerBrightness).apply();
+                refreshLabels.run();
+            }
+        });
+
+        contrastBar.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                readerContrast = progress + 50;
+                prefs.edit().putInt(PREF_READER_CONTRAST, readerContrast).apply();
+                applyReaderLookToVisiblePages();
+                refreshLabels.run();
+            }
+        });
+
+        fitGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            fitPage = checkedId == fitWhole.getId();
+            prefs.edit().putBoolean(PREF_READER_FIT_PAGE, fitPage).apply();
+            applyReaderLookToVisiblePages();
+        });
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.pdf_reader_settings)
+                .setView(box)
+                .setPositiveButton(R.string.done, null)
+                .setNeutralButton(R.string.pdf_settings_reset, (dialog, which) -> resetReaderSettings())
+                .show();
+    }
+
+    private void resetReaderSettings() {
+        readerBrightness = 100;
+        readerContrast = 100;
+        fitPage = false;
+        prefs.edit()
+                .putInt(PREF_READER_BRIGHTNESS, readerBrightness)
+                .putInt(PREF_READER_CONTRAST, readerContrast)
+                .putBoolean(PREF_READER_FIT_PAGE, fitPage)
+                .apply();
+        applyReaderBrightness(readerBrightness);
+        applyReaderLookToVisiblePages();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private abstract static class SimpleSeekListener implements SeekBar.OnSeekBarChangeListener {
+        @Override
+        public void onStartTrackingTouch(SeekBar seekBar) {
+        }
+
+        @Override
+        public void onStopTrackingTouch(SeekBar seekBar) {
+        }
+    }
+
 
     private void applyNightMode(boolean night) {
         if (night) {
@@ -472,6 +625,8 @@ public class PdfViewerActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull PageViewHolder holder, int position) {
             holder.pageImageView.setNightMode(isNightMode);
+            holder.pageImageView.setContrast(contrastFactor());
+            holder.pageImageView.setFitPage(fitPage);
             holder.pageImageView.setOnClickListener(v -> toggleFullscreen());
             final int pos = position;
 

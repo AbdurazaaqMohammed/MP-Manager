@@ -278,6 +278,13 @@
     <string name="media_player">Media player</string>
     <string name="apk_info">APK info</string>
     <string name="pdf_viewer">PDF viewer</string>
+    <string name="pdf_reader_settings">Reading settings</string>
+    <string name="pdf_settings_brightness">Brightness</string>
+    <string name="pdf_settings_contrast">Contrast</string>
+    <string name="pdf_settings_fit">Page fit</string>
+    <string name="pdf_settings_fit_width">Fit width</string>
+    <string name="pdf_settings_fit_page">Fit page</string>
+    <string name="pdf_settings_reset">Reset to defaults</string>
     <string name="html_viewer">HTML preview</string>
     <string name="html_menu_refresh">Reload</string>
     <string name="html_menu_view_source">View source</string>
