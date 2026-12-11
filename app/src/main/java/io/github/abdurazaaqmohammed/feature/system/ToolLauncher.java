@@ -75,6 +75,8 @@ public final class ToolLauncher {
             case "storagemanager" -> StorageManagerActivity.class;
             case "wifi" -> WifiManagerActivity.class;
             case "mcp_server" -> McpServerActivity.class;
+            case "lan_transfer" ->
+                    io.github.abdurazaaqmohammed.feature.lan.LanTransferActivity.class;
             case "logcat" -> LogcatActivity.class;
             case "frida_console" -> FridaConsoleActivity.class;
             case "command_shell" -> CommandShellActivity.class;

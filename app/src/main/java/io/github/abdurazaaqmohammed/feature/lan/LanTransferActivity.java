@@ -1,0 +1,706 @@
+package io.github.abdurazaaqmohammed.feature.lan;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.OpenableColumns;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
+/**
+ * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it
+ * over NSD, and sends files or text to another MP Manager instance. The
+ * receiver lives only while this screen is open, so nothing listens in the
+ * background.
+ */
+public class LanTransferActivity extends BaseActivity {
+
+    private record Peer(String name, String host, int port) {
+    }
+
+    private record Target(String host, int port, String pin) {
+    }
+
+    private final SecureRandom random = new SecureRandom();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<File> sharedFiles = new ArrayList<>();
+    private final Map<String, Peer> peers = new LinkedHashMap<>();
+    private final LanTransferClient client = new LanTransferClient();
+
+    private MaterialSwitch serverSwitch;
+    private TextView serverStatus;
+    private TextView pinView;
+    private TextView addressView;
+    private TextView incomingView;
+    private TextView sendStatus;
+    private LinearLayout sharesContainer;
+    private TextInputEditText hostInput;
+    private TextInputEditText portInput;
+    private TextInputEditText pinInput;
+    private ProgressBar progress;
+
+    private LanTransferServer server;
+    private LanTransferNsd.Registration advertisement;
+    private LanTransferNsd.Registration discovery;
+    private String sessionPin;
+    private File incomingDir;
+    private File downloadsDir;
+    private boolean peerTimerScheduled;
+
+    private final ActivityResultLauncher<String[]> sharePicker = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) addShare(uri);
+            });
+
+    private final ActivityResultLauncher<String[]> sendPicker = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) sendFile(uri);
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_lan_transfer);
+
+        MaterialToolbar toolbar = findViewById(R.id.lanToolbar);
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationOnClickListener(v -> finish());
+
+        serverSwitch = findViewById(R.id.lanServerSwitch);
+        serverStatus = findViewById(R.id.lanServerStatus);
+        pinView = findViewById(R.id.lanPin);
+        addressView = findViewById(R.id.lanAddress);
+        incomingView = findViewById(R.id.lanIncoming);
+        sendStatus = findViewById(R.id.lanSendStatus);
+        sharesContainer = findViewById(R.id.lanSharesContainer);
+        hostInput = findViewById(R.id.lanHostInput);
+        portInput = findViewById(R.id.lanPortInput);
+        pinInput = findViewById(R.id.lanPinInput);
+        progress = findViewById(R.id.lanProgress);
+        MaterialButton addShare = findViewById(R.id.lanAddShare);
+        MaterialButton discover = findViewById(R.id.lanDiscover);
+        MaterialButton browse = findViewById(R.id.lanBrowse);
+        MaterialButton sendFile = findViewById(R.id.lanSendFile);
+        MaterialButton sendText = findViewById(R.id.lanSendText);
+
+        sessionPin = String.format(Locale.US, "%06d", random.nextInt(1_000_000));
+        pinView.setText(getString(R.string.lan_pin_label, sessionPin));
+        incomingDir = new File(sharedRoot(), "lan_received");
+        downloadsDir = new File(sharedRoot(), "lan_downloads");
+        incomingView.setText(getString(R.string.lan_incoming_label, incomingDir.getAbsolutePath()));
+        portInput.setText(String.valueOf(LanTransferProtocol.DEFAULT_PORT));
+        addressView.setText(getString(R.string.lan_address_label, "—"));
+
+        serverSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) startServer();
+            else stopServer();
+        });
+        addShare.setOnClickListener(v -> sharePicker.launch(new String[]{"*/*"}));
+        sendFile.setOnClickListener(v -> sendPicker.launch(new String[]{"*/*"}));
+        sendText.setOnClickListener(v -> showSendTextDialog());
+        discover.setOnClickListener(v -> discoverPeers());
+        browse.setOnClickListener(v -> browseShares());
+        refreshShares();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        stopDiscovery();
+        stopServer();
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------
+    // receive server
+
+    private void startServer() {
+        Integer port = parsePort();
+        if (port == null) {
+            serverSwitch.setChecked(false);
+            MpFeedback.show(this, getString(R.string.lan_bad_port), null);
+            return;
+        }
+        serverSwitch.setEnabled(false);
+        serverStatus.setText(getString(R.string.lan_server_running, port));
+        final String deviceName = shortenedDeviceName();
+        AppExecutors.io().execute(() -> {
+            LanTransferServer created = new LanTransferServer(
+                    incomingDir, deviceName, sessionPin, port);
+            created.setListener(file -> AppExecutors.runOnUiIfAlive(this,
+                    () -> MpFeedback.show(this,
+                            getString(R.string.lan_upload_received, file.getName()), null)));
+            Exception failure = null;
+            try {
+                created.start();
+            } catch (Exception e) {
+                failure = e;
+            }
+            final Exception error = failure;
+            if (!AppExecutors.isActivityAlive(this)) {
+                created.close();
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                serverSwitch.setEnabled(true);
+                if (error != null) {
+                    created.close();
+                    serverSwitch.setChecked(false);
+                    serverStatus.setText(getString(R.string.lan_server_error, message(error)));
+                    return;
+                }
+                server = created;
+                for (File file : sharedFiles) {
+                    try {
+                        created.share(file);
+                    } catch (Exception ignored) {
+                    }
+                }
+                advertisement = LanTransferNsd.register(this,
+                        deviceName, created.port());
+                serverStatus.setText(getString(R.string.lan_server_running, created.port()));
+                addressView.setText(getString(R.string.lan_address_label,
+                        localAddresses(created.port())));
+            });
+        });
+    }
+
+    private void stopServer() {
+        stopDiscovery();
+        if (advertisement != null) {
+            advertisement.stop();
+            advertisement = null;
+        }
+        LanTransferServer running = server;
+        server = null;
+        if (running != null) running.close();
+        if (serverStatus != null) serverStatus.setText(R.string.lan_server_stopped);
+        if (addressView != null) {
+            addressView.setText(getString(R.string.lan_address_label, "—"));
+        }
+        if (serverSwitch != null && serverSwitch.isChecked()) {
+            serverSwitch.setOnCheckedChangeListener(null);
+            serverSwitch.setChecked(false);
+            serverSwitch.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) startServer();
+                else stopServer();
+            });
+        }
+    }
+
+    private void addShare(Uri uri) {
+        final String name = displayName(uri);
+        AppExecutors.io().execute(() -> {
+            File target = null;
+            Exception failure = null;
+            try {
+                target = copyUri(uri, new File(getCacheDir(), "lan_shared"), name);
+            } catch (Exception e) {
+                failure = e;
+            }
+            final File copied = target;
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (error != null) {
+                    MpFeedback.show(this, getString(R.string.lan_error, message(error)), null);
+                    return;
+                }
+                sharedFiles.add(copied);
+                if (server != null) {
+                    try {
+                        server.share(copied);
+                    } catch (Exception ignored) {
+                    }
+                }
+                refreshShares();
+            });
+        });
+    }
+
+    private void refreshShares() {
+        sharesContainer.removeAllViews();
+        if (sharedFiles.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.lan_shares_empty);
+            empty.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            empty.setAlpha(0.7f);
+            sharesContainer.addView(empty);
+            return;
+        }
+        for (File file : sharedFiles) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = new TextView(this);
+            label.setText(file.getName() + "\n" + formatBytes(file.length()));
+            label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            row.addView(label, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            MaterialButton remove = new MaterialButton(this, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            remove.setText(R.string.lan_remove_share);
+            remove.setOnClickListener(v -> removeShare(file));
+            row.addView(remove, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            sharesContainer.addView(row);
+        }
+    }
+
+    private void removeShare(File file) {
+        sharedFiles.remove(file);
+        if (server != null) {
+            for (LanTransferServer.Share share : server.shares()) {
+                if (share.file().getAbsolutePath().equals(file.getAbsolutePath())) {
+                    server.unshare(share.token());
+                    break;
+                }
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+        refreshShares();
+    }
+
+    // ------------------------------------------------------------------
+    // sending
+
+    private void showSendTextDialog() {
+        final Target target = targetOrWarn();
+        if (target == null) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context context = builder.getContext();
+        TextInputLayout textField = MpFields.outlinedText(context,
+                getString(R.string.lan_text_hint), null, true);
+        TextInputLayout nameField = MpFields.outlinedText(context,
+                getString(R.string.lan_text_name_hint), null, false);
+        final TextInputEditText text = (TextInputEditText) textField.getEditText();
+        final TextInputEditText name = (TextInputEditText) nameField.getEditText();
+        if (name != null) {
+            name.setText("note-" + System.currentTimeMillis() + ".txt");
+        }
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(textField);
+        container.addView(nameField);
+        builder.setTitle(R.string.lan_send_text)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    String body = text == null || text.getText() == null
+                            ? "" : text.getText().toString();
+                    if (body.isEmpty()) {
+                        MpFeedback.show(this, getString(R.string.lan_text_empty), null);
+                        return;
+                    }
+                    String fileName = name == null || name.getText() == null
+                            ? "note.txt" : name.getText().toString();
+                    sendText(target, fileName, body);
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
+    }
+
+    private void sendText(Target target, String name, String body) {
+        showProgress(getString(R.string.lan_sending, name));
+        AtomicInteger lastPercent = new AtomicInteger(-1);
+        LanTransferClient.Progress listener = (done, total) ->
+                publishPercent(lastPercent, done, total);
+        AppExecutors.io().execute(() -> {
+            Exception failure = null;
+            LanTransferClient.UploadResult result = null;
+            try {
+                result = client.uploadText(target.host(), target.port(),
+                        target.pin(), name, body, listener);
+            } catch (Exception e) {
+                failure = e;
+            }
+            final LanTransferClient.UploadResult uploaded = result;
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                hideProgress();
+                if (error != null) {
+                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    return;
+                }
+                sendStatus.setText(getString(R.string.lan_sent, uploaded.name()));
+            });
+        });
+    }
+
+    private void sendFile(Uri uri) {
+        final Target target = targetOrWarn();
+        if (target == null) return;
+        final String name = displayName(uri);
+        AppExecutors.io().execute(() -> {
+            File staged = null;
+            Exception failure = null;
+            try {
+                staged = copyUri(uri, new File(getCacheDir(), "lan_outgoing"), name);
+            } catch (Exception e) {
+                failure = e;
+            }
+            final File file = staged;
+            final Exception copyError = failure;
+            if (copyError != null) {
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    sendStatus.setText(getString(R.string.lan_error, message(copyError)));
+                    MpFeedback.show(this, getString(R.string.lan_error, message(copyError)), null);
+                });
+                return;
+            }
+            final AtomicInteger lastPercent = new AtomicInteger(-1);
+            AppExecutors.runOnUiIfAlive(this,
+                    () -> showProgress(getString(R.string.lan_sending, file.getName())));
+            Exception uploadFailure = null;
+            LanTransferClient.UploadResult result = null;
+            try {
+                result = client.upload(target.host(), target.port(), target.pin(), file,
+                        (done, total) -> publishPercent(lastPercent, done, total));
+            } catch (Exception e) {
+                uploadFailure = e;
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+            final LanTransferClient.UploadResult uploaded = result;
+            final Exception error = uploadFailure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                hideProgress();
+                if (error != null) {
+                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    return;
+                }
+                sendStatus.setText(getString(R.string.lan_sent, uploaded.name()));
+            });
+        });
+    }
+
+    private void browseShares() {
+        final Target target = targetOrWarn();
+        if (target == null) return;
+        sendStatus.setText(R.string.lan_searching);
+        AppExecutors.io().execute(() -> {
+            List<LanTransferClient.Share> shares = null;
+            Exception failure = null;
+            try {
+                shares = client.shares(target.host(), target.port(), target.pin());
+            } catch (Exception e) {
+                failure = e;
+            }
+            final List<LanTransferClient.Share> found = shares;
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                sendStatus.setText("");
+                if (error != null) {
+                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    return;
+                }
+                if (found == null || found.isEmpty()) {
+                    MpFeedback.show(this, getString(R.string.lan_no_shares), null);
+                    return;
+                }
+                CharSequence[] labels = new CharSequence[found.size()];
+                for (int i = 0; i < found.size(); i++) {
+                    LanTransferClient.Share share = found.get(i);
+                    labels[i] = share.name() + " · " + formatBytes(share.size());
+                }
+                DialogUtil.showHorizontal(BaseDialog.builder(this)
+                        .setTitle(R.string.lan_shares_title)
+                        .setItems(labels, (dialog, which) -> download(target, found.get(which)))
+                        .setNegativeButton(android.R.string.cancel, null));
+            });
+        });
+    }
+
+    private void download(Target target, LanTransferClient.Share share) {
+        if (!downloadsDir.isDirectory() && !downloadsDir.mkdirs()
+                && !downloadsDir.isDirectory()) {
+            sendStatus.setText(getString(R.string.lan_error,
+                    "Cannot create " + downloadsDir));
+            return;
+        }
+        File destination = uniqueDownload(LanTransferServer.safeName(share.name()));
+        showProgress(getString(R.string.lan_downloading, share.name()));
+        AtomicInteger lastPercent = new AtomicInteger(-1);
+        AppExecutors.io().execute(() -> {
+            Exception failure = null;
+            try {
+                client.download(target.host(), target.port(), target.pin(), share,
+                        destination, (done, total) -> publishPercent(lastPercent, done, total));
+            } catch (Exception e) {
+                failure = e;
+            }
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                hideProgress();
+                if (error != null) {
+                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    return;
+                }
+                sendStatus.setText(getString(R.string.lan_downloaded,
+                        destination.getAbsolutePath()));
+            });
+        });
+    }
+
+    private File uniqueDownload(String name) {
+        File target = new File(downloadsDir, name);
+        if (!target.exists()) return target;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        for (int index = 1; index < 1000; index++) {
+            target = new File(downloadsDir, base + " (" + index + ")" + extension);
+            if (!target.exists()) return target;
+        }
+        return new File(downloadsDir, System.currentTimeMillis() + "-" + name);
+    }
+
+    // ------------------------------------------------------------------
+    // discovery
+
+    private void discoverPeers() {
+        stopDiscovery();
+        peers.clear();
+        peerTimerScheduled = false;
+        sendStatus.setText(R.string.lan_searching);
+        discovery = LanTransferNsd.discover(this, new LanTransferNsd.DiscoveryListener() {
+            @Override public void onPeer(String name, String host, int port) {
+                AppExecutors.runOnUiIfAlive(LanTransferActivity.this, () -> {
+                    peers.put(host + ":" + port, new Peer(name, host, port));
+                    if (!peerTimerScheduled) {
+                        peerTimerScheduled = true;
+                        handler.postDelayed(LanTransferActivity.this::showPeers, 3_000);
+                    }
+                });
+            }
+
+            @Override public void onError(String message) {
+                AppExecutors.runOnUiIfAlive(LanTransferActivity.this, () -> {
+                    sendStatus.setText(getString(R.string.lan_error, message));
+                });
+            }
+        });
+    }
+
+    private void showPeers() {
+        stopDiscovery();
+        sendStatus.setText("");
+        if (peers.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.lan_no_peers), null);
+            return;
+        }
+        List<Peer> found = new ArrayList<>(peers.values());
+        CharSequence[] labels = new CharSequence[found.size()];
+        for (int i = 0; i < found.size(); i++) {
+            Peer peer = found.get(i);
+            labels[i] = getString(R.string.lan_peer_label,
+                    peer.name(), peer.host(), peer.port());
+        }
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.lan_devices)
+                .setItems(labels, (dialog, which) -> {
+                    Peer peer = found.get(which);
+                    hostInput.setText(peer.host());
+                    portInput.setText(String.valueOf(peer.port()));
+                    checkPeer(peer);
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private void checkPeer(Peer peer) {
+        AppExecutors.io().execute(() -> {
+            String detail;
+            try {
+                LanTransferClient.Info info = client.info(peer.host(), peer.port());
+                detail = getString(R.string.lan_peer_info, info.name(), info.version());
+            } catch (Exception e) {
+                detail = getString(R.string.lan_error, message(e));
+            }
+            final String text = detail;
+            AppExecutors.runOnUiIfAlive(this, () -> sendStatus.setText(text));
+        });
+    }
+
+    private void stopDiscovery() {
+        if (discovery != null) {
+            discovery.stop();
+            discovery = null;
+        }
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    // ------------------------------------------------------------------
+    // helpers
+
+    private Target targetOrWarn() {
+        String host = text(hostInput).trim();
+        if (host.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.lan_bad_host), null);
+            return null;
+        }
+        Integer port = parsePort();
+        if (port == null) {
+            MpFeedback.show(this, getString(R.string.lan_bad_port), null);
+            return null;
+        }
+        String pin = text(pinInput).trim();
+        if (pin.length() < 4) {
+            MpFeedback.show(this, getString(R.string.lan_bad_pin), null);
+            return null;
+        }
+        return new Target(host, port, pin);
+    }
+
+    private Integer parsePort() {
+        try {
+            int port = Integer.parseInt(text(portInput).trim());
+            return port >= 1024 && port <= 65535 ? port : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void showProgress(String label) {
+        progress.setVisibility(android.view.View.VISIBLE);
+        progress.setProgress(0);
+        sendStatus.setText(label);
+    }
+
+    private void hideProgress() {
+        progress.setVisibility(android.view.View.GONE);
+    }
+
+    private void publishPercent(AtomicInteger last, long done, long total) {
+        if (total <= 0) return;
+        int percent = (int) Math.min(100, done * 100 / total);
+        if (last.getAndSet(percent) == percent) return;
+        AppExecutors.runOnUiIfAlive(this, () -> {
+            progress.setVisibility(android.view.View.VISIBLE);
+            progress.setProgress(percent);
+        });
+    }
+
+    private File copyUri(Uri uri, File directory, String fallbackName) throws IOException {
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
+            throw new IOException("Cannot create " + directory);
+        }
+        String name = LanTransferServer.safeName(fallbackName);
+        File target = new File(directory,
+                System.currentTimeMillis() + "-" + name);
+        ContentResolver resolver = getContentResolver();
+        try (InputStream in = resolver.openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(target)) {
+            if (in == null) throw new IOException("Cannot read the picked file");
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+        }
+        return target;
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getString(0);
+            }
+        } catch (Exception ignored) {
+        }
+        String last = uri.getLastPathSegment();
+        return last == null ? "payload.bin" : last;
+    }
+
+    private String shortenedDeviceName() {
+        String model = Build.MODEL == null ? "Android" : Build.MODEL.trim();
+        if (model.isEmpty()) model = "Android";
+        return model + " (MP Manager)";
+    }
+
+    private File sharedRoot() {
+        File external = getExternalFilesDir(null);
+        return external != null ? external : getFilesDir();
+    }
+
+    private static String localAddresses(int port) {
+        StringBuilder builder = new StringBuilder();
+        try {
+            for (NetworkInterface network : Collections.list(
+                    NetworkInterface.getNetworkInterfaces())) {
+                if (!network.isUp() || network.isLoopback()) continue;
+                for (InetAddress address : Collections.list(network.getInetAddresses())) {
+                    if (!(address instanceof Inet4Address) || address.isLoopbackAddress()) {
+                        continue;
+                    }
+                    if (builder.length() > 0) builder.append(", ");
+                    builder.append("http://").append(address.getHostAddress())
+                            .append(':').append(port);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (builder.length() == 0) builder.append("http://127.0.0.1:").append(port);
+        return builder.toString();
+    }
+
+    private static String text(TextInputEditText input) {
+        return input == null || input.getText() == null ? "" : input.getText().toString();
+    }
+
+    private static String message(Exception error) {
+        String detail = error.getMessage();
+        return detail == null || detail.isEmpty() ? error.toString() : detail;
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024f);
+        if (bytes < 1024L * 1024 * 1024) {
+            return String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f));
+        }
+        return String.format(Locale.US, "%.1f GB", bytes / (1024f * 1024f * 1024f));
+    }
+}
