@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -13,11 +14,19 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+import com.android.tools.smali.dexlib2.immutable.ImmutableAnnotation;
+import com.android.tools.smali.dexlib2.immutable.ImmutableAnnotationElement;
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableArrayEncodedValue;
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue;
 import com.android.tools.smali.dexlib2.writer.builder.DexBuilder;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
+import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.smaliFlexLexer;
 import com.android.tools.smali.smali.smaliParser;
 import com.android.tools.smali.smali.smaliTreeWalker;
+import com.android.tools.smali.util.ExceptionWithContext;
 
 import org.antlr.runtime.CommonTokenStream;
 import org.antlr.runtime.tree.CommonTreeNodeStream;
@@ -32,13 +41,19 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+
+import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
 
 /** Assembles the real patchClass output, including methods rejected by its safety checks. */
 public class LogInjectorRegisterTest {
@@ -270,6 +285,7 @@ public class LogInjectorRegisterTest {
         assertEquals(2, fixture.patch.methods());
         assertEquals(3, fixture.patch.returns());
         assertEquals(2, fixture.patch.skipped().size());
+        assertEquals(2, fixture.patch.touchedMethods());
         assertSkipped(fixture, "forward", "signed 16-bit offset");
         assertSkipped(fixture, "backward", "signed 16-bit offset");
         assertEquals(32767, branchOffset(method(fixture.after, "forward")));
@@ -323,6 +339,184 @@ public class LogInjectorRegisterTest {
             assertEquals(32767, branchOffset(method(after, "fits")));
             assertEquals(2, helperCalls(method(after, "neighbor")));
         }
+    }
+
+    @Test
+    public void finalMergeOverflowPreservesFirstDexAndDefersHelperAndCounters() throws Exception {
+        assertSerializationFallback(true, false);
+    }
+
+    @Test
+    public void finalMergeOverflowCountsExitOnlyTouchedMethods() throws Exception {
+        assertSerializationFallback(false, false);
+    }
+
+    @Test
+    public void miniAssemblyOverflowPreservesFirstDexAndDefersHelperAndCounters() throws Exception {
+        assertSerializationFallback(true, true);
+    }
+
+    @Test
+    public void miniAssemblyOverflowCountsExitOnlyTouchedMethods() throws Exception {
+        assertSerializationFallback(false, true);
+    }
+
+    private void assertSerializationFallback(boolean logEntry, boolean paddingInside) throws Exception {
+        byte[] first = serializationPoolFixture(logEntry, paddingInside);
+        byte[] second = assemble(".class public Lcom/example/Safe;\n.super Ljava/lang/Object;\n"
+                + ".method public static neighbor()V\n    .locals 0\n    return-void\n.end method\n");
+        File apk = writeApk("final-pool.apk", first, second);
+        byte[] inputBytes = Files.readAllBytes(apk.toPath());
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = logEntry;
+        LogInjector.Result result = LogInjector.inject(apk, new File(temporary.getRoot(), "work"), options, null);
+        assertEquals(1, result.dexFilesPatched);
+        assertEquals(1, result.classesPatched);
+        assertEquals(logEntry ? 1 : 0, result.methodsPatched);
+        assertEquals(1, result.returnSites);
+        assertEquals(0, result.fieldSites);
+        assertEquals(2, result.methodsSkipped); // boundary preflight + touched neighbor rollback.
+        assertArrayEquals(inputBytes, Files.readAllBytes(apk.toPath()));
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(result.apk)) {
+            assertArrayEquals(first, zip.getInputStream(zip.getEntry("classes.dex")).readAllBytes());
+            DexBackedDexFile patched = new DexBackedDexFile(Opcodes.forApi(API),
+                    zip.getInputStream(zip.getEntry("classes2.dex")).readAllBytes());
+            assertNotNull(findClass(patched, LogInjector.HELPER_TYPE));
+            assertEquals(logEntry ? 2 : 1,
+                    helperCalls(method(findClass(patched, "Lcom/example/Safe;"), "neighbor")));
+        }
+    }
+
+    @Test
+    public void allFinalMergeOverflowsReportSkipsWithoutCreatingAnApk() throws Exception {
+        assertAllSerializationOverflows(false);
+    }
+
+    @Test
+    public void allMiniAssemblyOverflowsReportSkipsWithoutCreatingAnApk() throws Exception {
+        assertAllSerializationOverflows(true);
+    }
+
+    private void assertAllSerializationOverflows(boolean paddingInside) throws Exception {
+        File apk = writeApk("final-pool-only.apk", serializationPoolFixture(true, paddingInside));
+        byte[] inputBytes = Files.readAllBytes(apk.toPath());
+        File existingOutput = temporary.newFile("final-pool-only_logged.apk");
+        byte[] sentinel = {7, 8, 9};
+        Files.write(existingOutput.toPath(), sentinel);
+        IOException failure = assertThrows(IOException.class, () -> LogInjector.inject(apk,
+                new File(temporary.getRoot(), "work"), new LogInjector.Options(), null));
+        assertTrue(failure.getMessage(), failure.getMessage().contains("No methods were eligible"));
+        assertTrue(failure.getMessage(), failure.getMessage().contains("2 methods skipped"));
+        assertArrayEquals(sentinel, Files.readAllBytes(existingOutput.toPath()));
+        assertArrayEquals(inputBytes, Files.readAllBytes(apk.toPath()));
+        assertEquals(2, temporary.getRoot().listFiles((dir, name) -> name.endsWith(".apk")).length);
+    }
+
+    /** Padding in the selected class overflows mini assembly; library padding overflows only merge. */
+    private byte[] serializationPoolFixture(boolean logEntry, boolean paddingInside) throws Exception {
+        String literal = logEntry ? "->neighbor() " : "->neighbor() exit!";
+        String source = ".class public Lcom/example/FinalPool;\n.super Ljava/lang/Object;\n"
+                + ".method public static boundary()V\n    .locals 256\n    const/4 v0, 0x0\n"
+                + "    if-eqz v0, :far\n    const-string v0, \"" + literal + "\"\n"
+                + "    nop\n".repeat(32763) + "    :far\n    return-void\n.end method\n"
+                + ".method public static neighbor()V\n    .locals 0\n    return-void\n.end method\n";
+        ClassDef selected = classDef(assemble(source));
+        if (paddingInside) selected = withPaddingAnnotation(selected, List.of());
+        DexPool pool = new DexPool(Opcodes.forApi(API));
+        pool.internClass(selected);
+        if (!paddingInside) pool.internClass(paddingClass(List.of()));
+        int below = (int) pool.stringSection.getItems().stream()
+                .filter(item -> item.getKey().compareTo(literal) < 0).count();
+        List<ImmutableStringEncodedValue> padding = new ArrayList<>();
+        for (int i = below; i < 65535; i++) padding.add(new ImmutableStringEncodedValue("!pad" + i));
+        ClassDef library = paddingClass(padding);
+        if (paddingInside) selected = withPaddingAnnotation(selected, padding);
+        pool = new DexPool(Opcodes.forApi(API));
+        pool.internClass(selected);
+        if (!paddingInside) pool.internClass(library);
+        MemoryDataStore store = new MemoryDataStore();
+        pool.writeTo(store);
+        byte[] original = Arrays.copyOf(store.getData(), store.getSize());
+        assertEquals(65535, pool.stringSection.getItemIndex(new ImmutableStringReference(literal)));
+        DexBackedDexFile dex = new DexBackedDexFile(Opcodes.forApi(API), original);
+        Method boundary = method(findClass(dex, "Lcom/example/FinalPool;"), "boundary");
+        assertEquals(32767, branchOffset(boundary));
+        assertNotNull(instruction(boundary, Opcode.CONST_STRING));
+
+        File patchDir = temporary.newFolder("pool-" + logEntry);
+        File smali = FastDexPatch.disassembleClasses(dex, Set.of(selected.getType()), patchDir,
+                FastDexPatch.defaultBaksmaliOptions(), null).get(selected.getType());
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = logEntry;
+        LogInjector.Patch patch = LogInjector.patchClass(smali, options);
+        assertEquals(logEntry ? 1 : 0, patch.methods());
+        assertEquals(1, patch.touchedMethods());
+        assertEquals(1, patch.skipped().size());
+        if (paddingInside) {
+            // Exercise the actual Smali/FastDexPatch wrapper, including its cause and stack frames.
+            ExceptionWithContext failure = assertThrows(ExceptionWithContext.class,
+                    () -> FastDexPatch.assembleMiniDex(patchDir, API, null));
+            assertSigned16SerializationFailure(failure);
+            assertTrue(Arrays.stream(failure.getStackTrace()).anyMatch(frame ->
+                    frame.getClassName().equals(FastDexPatch.class.getName())
+                            && frame.getMethodName().equals("assembleMiniDex")));
+            return original;
+        }
+        // Real patched mini DEX assembly succeeds; only its merge with library padding fails.
+        File mini = FastDexPatch.assembleMiniDex(patchDir, API, null);
+        byte[] miniBytes = Files.readAllBytes(mini.toPath());
+        RuntimeException failure = assertThrows(RuntimeException.class,
+                () -> FastDexPatch.mergeDex(dex, mini, API));
+        assertSigned16SerializationFailure(failure);
+        DexPool candidate = new DexPool(Opcodes.forApi(API));
+        candidate.internClass(classDef(miniBytes));
+        candidate.internClass(library);
+        assertThrows(RuntimeException.class, () -> candidate.writeTo(new MemoryDataStore()));
+        assertEquals(65536, candidate.stringSection.getItemIndex(new ImmutableStringReference(literal)));
+        return original;
+    }
+
+    private static ClassDef withPaddingAnnotation(ClassDef selected,
+                                                 List<ImmutableStringEncodedValue> padding) {
+        return new ImmutableClassDef(selected.getType(), selected.getAccessFlags(), selected.getSuperclass(),
+                selected.getInterfaces(), selected.getSourceFile(), paddingClass(padding).getAnnotations(),
+                selected.getFields(), selected.getMethods());
+    }
+
+    private static ClassDef paddingClass(List<ImmutableStringEncodedValue> padding) {
+        ImmutableAnnotation annotation = new ImmutableAnnotation(1, "Landroid/PoolPadding;",
+                List.of(new ImmutableAnnotationElement("value", new ImmutableArrayEncodedValue(padding))));
+        return new ImmutableClassDef("Landroid/PoolPadding;", 1, "Ljava/lang/Object;",
+                null, null, List.of(annotation), null, null);
+    }
+
+    private static void assertSigned16SerializationFailure(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ExceptionWithContext && cause.getMessage() != null
+                    && cause.getMessage().contains("Invalid instruction offset: 32768.")
+                    && cause.getMessage().contains("Offset must be in [-32768, 32767]")
+                    && Arrays.stream(cause.getStackTrace()).anyMatch(frame ->
+                            frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
+                                    && frame.getMethodName().equals("getCodeOffset"))) return;
+        }
+        throw new AssertionError("Expected jumbo promotion to overflow IF by one unit", failure);
+    }
+
+    private File writeApk(String name, byte[]... dexFiles) throws IOException {
+        File apk = temporary.newFile(name);
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(apk.toPath()))) {
+            for (int i = 0; i < dexFiles.length; i++) {
+                zip.putNextEntry(new ZipEntry(i == 0 ? "classes.dex" : "classes" + (i + 1) + ".dex"));
+                zip.write(dexFiles[i]);
+                zip.closeEntry();
+            }
+        }
+        return apk;
+    }
+
+    private static ClassDef findClass(DexBackedDexFile dex, String type) {
+        for (ClassDef classDef : dex.getClasses()) if (classDef.getType().equals(type)) return classDef;
+        throw new AssertionError("Missing " + type);
     }
 
     private static String branchFixture() {
