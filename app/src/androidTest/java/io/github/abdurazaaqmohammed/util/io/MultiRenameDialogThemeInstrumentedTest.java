@@ -201,8 +201,10 @@ public class MultiRenameDialogThemeInstrumentedTest {
         await(() -> findMoveMenu() != null, "Keyboard activation opens move actions");
         instrumentation.runOnMainSync(() -> {
             ListView menu = findMoveMenu();
-            assertFalse("Move up is disabled at the start", menu.getAdapter().isEnabled(0));
-            assertTrue("Move down is enabled at the start", menu.getAdapter().isEnabled(1));
+            assertFalse("Move up is disabled at the start",
+                    ((android.view.MenuItem) menu.getAdapter().getItem(0)).isEnabled());
+            assertTrue("Move down is enabled at the start",
+                    ((android.view.MenuItem) menu.getAdapter().getItem(1)).isEnabled());
             menu.requestFocus();
             menu.setSelection(1);
         });
@@ -221,8 +223,10 @@ public class MultiRenameDialogThemeInstrumentedTest {
         await(() -> findMoveMenu() != null, "Last row opens its keyboard menu");
         instrumentation.runOnMainSync(() -> {
             ListView menu = findMoveMenu();
-            assertTrue("Move up is enabled at the end", menu.getAdapter().isEnabled(0));
-            assertFalse("Move down is disabled at the end", menu.getAdapter().isEnabled(1));
+            assertTrue("Move up is enabled at the end",
+                    ((android.view.MenuItem) menu.getAdapter().getItem(0)).isEnabled());
+            assertFalse("Move down is disabled at the end",
+                    ((android.view.MenuItem) menu.getAdapter().getItem(1)).isEnabled());
         });
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         await(() -> findMoveMenu() == null, "Back closes the move menu");
