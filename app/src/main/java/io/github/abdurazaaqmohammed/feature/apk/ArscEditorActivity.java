@@ -776,46 +776,19 @@ public class ArscEditorActivity extends BaseActivity {
             if (sourceFilePath != null) {
                 // Standalone file opened from the browser: edits live in the
                 // staged copy, so write it back over the original on exit.
+                // On failure stay open so the user can retry exiting.
                 AppExecutors.io().execute(() -> {
-                    writeBackToSource();
-                    AppExecutors.runOnUiIfAlive(this, this::finish);
+                    try {
+                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        AppExecutors.runOnUiIfAlive(this, this::finish);
+                    } catch (Exception e) {
+                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+                    }
                 });
                 return;
             }
         }
         finish();
-    }
-
-    private void writeBackToSource() {
-        File source = new File(sourceFilePath);
-        File backup = new File(sourceFilePath + ".bak");
-        boolean backedUp = false;
-        try {
-            if (source.isFile()) {
-                copyFile(source, backup);
-                backedUp = true;
-            }
-            copyFile(data.arscFile, source);
-            if (backedUp) backup.delete();
-        } catch (Exception e) {
-            if (backedUp) {
-                try {
-                    copyFile(backup, source);
-                } catch (Exception ignored) {
-                }
-                backup.delete();
-            }
-            AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
-        }
-    }
-
-    private static void copyFile(File in, File out) throws java.io.IOException {
-        try (java.io.InputStream is = new java.io.BufferedInputStream(new java.io.FileInputStream(in));
-             java.io.OutputStream os = new java.io.BufferedOutputStream(new java.io.FileOutputStream(out))) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = is.read(buffer)) > 0) os.write(buffer, 0, read);
-        }
     }
 
     private void showMainMenu() {

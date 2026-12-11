@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.feature.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -86,6 +87,7 @@ public class ArscTranslationActivity extends BaseActivity {
     private File arscFile;
     private File apkFile;
     private String zipEntryPath;
+    private String sourceFilePath;
     private boolean dirty;
     private boolean savedThisSession;
 
@@ -99,6 +101,7 @@ public class ArscTranslationActivity extends BaseActivity {
         String arscPath = launch.getStringExtra("path");
         String apkPath = launch.getStringExtra("apkPath");
         zipEntryPath = launch.getStringExtra("zipEntryPath");
+        sourceFilePath = launch.getStringExtra("sourceFilePath");
         if (arscPath == null || arscPath.isEmpty()) {
             Extensions.showMessage(this, getString(R.string.file_no_longer_available));
             finish();
@@ -551,50 +554,22 @@ public class ArscTranslationActivity extends BaseActivity {
                 finish();
                 return;
             }
-            String sourcePath = getIntent().getStringExtra("sourceFilePath");
-            if (sourcePath != null) {
+            if (sourceFilePath != null) {
+                // Standalone file opened from the browser: edits live in the
+                // staged copy, so write it back over the original on exit.
+                // On failure stay open so the user can retry exiting.
                 AppExecutors.io().execute(() -> {
-                    boolean ok = writeBackToSource(sourcePath);
-                    AppExecutors.runOnUiIfAlive(this, this::finish);
+                    try {
+                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        AppExecutors.runOnUiIfAlive(this, this::finish);
+                    } catch (Exception e) {
+                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+                    }
                 });
                 return;
             }
         }
         finish();
-    }
-
-    private boolean writeBackToSource(String sourcePath) {
-        File source = new File(sourcePath);
-        File backup = new File(sourcePath + ".bak");
-        boolean backedUp = false;
-        try {
-            if (source.isFile()) {
-                copyFile(source, backup);
-                backedUp = true;
-            }
-            copyFile(data.arscFile, source);
-            if (backedUp) backup.delete();
-            return true;
-        } catch (Exception e) {
-            if (backedUp) {
-                try {
-                    copyFile(backup, source);
-                } catch (Exception ignored) {
-                }
-                backup.delete();
-            }
-            AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
-            return false;
-        }
-    }
-
-    private static void copyFile(File in, File out) throws java.io.IOException {
-        try (java.io.InputStream is = new java.io.BufferedInputStream(new java.io.FileInputStream(in));
-             java.io.OutputStream os = new java.io.BufferedOutputStream(new java.io.FileOutputStream(out))) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = is.read(buffer)) > 0) os.write(buffer, 0, read);
-        }
     }
 
     @Override
