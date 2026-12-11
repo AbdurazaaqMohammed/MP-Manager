@@ -512,7 +512,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     pm.dismiss();
                     dirty = false;
-                    if (data.apkFile != null) savedThisSession = true;
+                    savedThisSession = true;
                     refreshConfigList();
                     updateToolbarSubtitle();
                     Extensions.showMessage(this, getString(R.string.saved));
@@ -541,14 +541,60 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void finishWithApkResult() {
-        if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
-            Intent result = new Intent();
-            result.setData(Uri.fromFile(data.arscFile));
-            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
-            setEditorResult(757, result);
+        if (data != null && savedThisSession && data.arscFile != null) {
+            if (data.apkFile != null) {
+                Intent result = new Intent();
+                result.setData(Uri.fromFile(data.arscFile));
+                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                setEditorResult(757, result);
+                finish();
+                return;
+            }
+            String sourcePath = getIntent().getStringExtra("sourceFilePath");
+            if (sourcePath != null) {
+                AppExecutors.io().execute(() -> {
+                    boolean ok = writeBackToSource(sourcePath);
+                    AppExecutors.runOnUiIfAlive(this, this::finish);
+                });
+                return;
+            }
         }
         finish();
+    }
+
+    private boolean writeBackToSource(String sourcePath) {
+        File source = new File(sourcePath);
+        File backup = new File(sourcePath + ".bak");
+        boolean backedUp = false;
+        try {
+            if (source.isFile()) {
+                copyFile(source, backup);
+                backedUp = true;
+            }
+            copyFile(data.arscFile, source);
+            if (backedUp) backup.delete();
+            return true;
+        } catch (Exception e) {
+            if (backedUp) {
+                try {
+                    copyFile(backup, source);
+                } catch (Exception ignored) {
+                }
+                backup.delete();
+            }
+            AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+            return false;
+        }
+    }
+
+    private static void copyFile(File in, File out) throws java.io.IOException {
+        try (java.io.InputStream is = new java.io.BufferedInputStream(new java.io.FileInputStream(in));
+             java.io.OutputStream os = new java.io.BufferedOutputStream(new java.io.FileOutputStream(out))) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = is.read(buffer)) > 0) os.write(buffer, 0, read);
+        }
     }
 
     @Override
