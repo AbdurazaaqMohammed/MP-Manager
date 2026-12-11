@@ -75,6 +75,7 @@ public class ArscEditorActivity extends BaseActivity {
 
     private MaterialToolbar toolbar;
     private String fileName = "resources.arsc";
+    private String sourceFilePath;
     private LinearLayout filterWrap;
     private EditText filterInput;
     private RecyclerView rv;
@@ -159,6 +160,7 @@ public class ArscEditorActivity extends BaseActivity {
         String path = getIntent().getStringExtra("path");
         String apkPath = getIntent().getStringExtra("apkPath");
         String entryPath = getIntent().getStringExtra("zipEntryPath");
+        sourceFilePath = getIntent().getStringExtra("sourceFilePath");
         if (path == null) {
             finish();
             return;
@@ -748,7 +750,7 @@ public class ArscEditorActivity extends BaseActivity {
                 data.save();
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {
                     dirty = false;
-                    if (data.apkFile != null) savedThisSession = true;
+                    savedThisSession = true;
                     toolbar.setSubtitle(fileName);
                     render(false);
                     Extensions.showMessage(this, getString(R.string.arsc_saved));
@@ -761,14 +763,59 @@ public class ArscEditorActivity extends BaseActivity {
     }
 
     void finishWithApkResult() {
-        if (data != null && data.apkFile != null && savedThisSession && data.arscFile != null) {
-            Intent result = new Intent();
-            result.setData(Uri.fromFile(data.arscFile));
-            result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-            if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
-            setEditorResult(757, result);
+        if (data != null && savedThisSession && data.arscFile != null) {
+            if (data.apkFile != null) {
+                Intent result = new Intent();
+                result.setData(Uri.fromFile(data.arscFile));
+                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
+                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                setEditorResult(757, result);
+                finish();
+                return;
+            }
+            if (sourceFilePath != null) {
+                // Standalone file opened from the browser: edits live in the
+                // staged copy, so write it back over the original on exit.
+                AppExecutors.io().execute(() -> {
+                    writeBackToSource();
+                    AppExecutors.runOnUiIfAlive(this, this::finish);
+                });
+                return;
+            }
         }
         finish();
+    }
+
+    private void writeBackToSource() {
+        File source = new File(sourceFilePath);
+        File backup = new File(sourceFilePath + ".bak");
+        boolean backedUp = false;
+        try {
+            if (source.isFile()) {
+                copyFile(source, backup);
+                backedUp = true;
+            }
+            copyFile(data.arscFile, source);
+            if (backedUp) backup.delete();
+        } catch (Exception e) {
+            if (backedUp) {
+                try {
+                    copyFile(backup, source);
+                } catch (Exception ignored) {
+                }
+                backup.delete();
+            }
+            AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+        }
+    }
+
+    private static void copyFile(File in, File out) throws java.io.IOException {
+        try (java.io.InputStream is = new java.io.BufferedInputStream(new java.io.FileInputStream(in));
+             java.io.OutputStream os = new java.io.BufferedOutputStream(new java.io.FileOutputStream(out))) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = is.read(buffer)) > 0) os.write(buffer, 0, read);
+        }
     }
 
     private void showMainMenu() {
