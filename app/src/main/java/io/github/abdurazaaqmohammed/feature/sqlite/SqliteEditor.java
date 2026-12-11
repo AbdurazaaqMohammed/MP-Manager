@@ -31,6 +31,18 @@ public final class SqliteEditor implements Closeable {
     public static final int PAGE_SIZE = 100;
     public static final int MAX_RESULT_ROWS = 500;
 
+    /**
+     * Objects the schema browser and the Info count agree on: everything that
+     * carries a definition, plus the automatic indexes SQLite stores with a
+     * NULL sql (only their generated name identifies them). Internal
+     * bookkeeping objects stay hidden. {@code android_metadata} is added by the
+     * Android framework when it opens a copy and is not part of the file.
+     */
+    private static final String SCHEMA_OBJECT_FILTER =
+            "name <> 'android_metadata'"
+                    + " AND ((type = 'index' AND name LIKE 'sqlite_autoindex_%')"
+                    + " OR (sql IS NOT NULL AND name NOT LIKE 'sqlite_%'))";
+
     private final File file;
     private final String passphrase;
     private final Context context;
@@ -240,7 +252,7 @@ public final class SqliteEditor implements Closeable {
         info.put("SQLite version", queryValue("SELECT sqlite_version()"));
         int objects = 0;
         try (Cursor c = db.rawQuery(
-                "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view','index','trigger')",
+                "SELECT count(*) FROM sqlite_master WHERE " + SCHEMA_OBJECT_FILTER,
                 null)) {
             if (c.moveToFirst()) objects = c.getInt(0);
         } catch (Exception ignored) {
@@ -394,8 +406,9 @@ public final class SqliteEditor implements Closeable {
         try (Cursor c = db.rawQuery(
                 "SELECT name, type, sql FROM sqlite_master"
                         + " WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'"
-                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
-                        + " CASE type WHEN 'table' THEN 0 ELSE 1 END, name COLLATE NOCASE",
+                        + " AND name <> 'android_metadata'"
+                        + " ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END,"
+                        + " name COLLATE NOCASE",
                 null)) {
             while (c.moveToNext()) {
                 found++;
@@ -624,9 +637,8 @@ public final class SqliteEditor implements Closeable {
         if (db == null) return result;
         try (Cursor c = db.rawQuery(
                 "SELECT type, name, tbl_name, sql FROM sqlite_master"
-                        + " WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
-                        + " ORDER BY CASE WHEN name = 'android_metadata' THEN 1 ELSE 0 END,"
-                        + " CASE type"
+                        + " WHERE " + SCHEMA_OBJECT_FILTER
+                        + " ORDER BY CASE type"
                         + " WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END,"
                         + " name COLLATE NOCASE",
                 null)) {
