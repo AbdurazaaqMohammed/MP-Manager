@@ -47,10 +47,11 @@ final class ClassTextActions {
 
     static Intent shareIntent(Context context, File file, String label) {
         Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", file);
-        return new Intent(Intent.ACTION_SEND).setType("text/plain")
+        Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_STREAM, uri)
-                .setClipData(ClipData.newUri(context.getContentResolver(), label, uri))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.setClipData(ClipData.newUri(context.getContentResolver(), label, uri));
+        return intent;
     }
 
     static void share(BaseActivity activity, String label, String text) {
