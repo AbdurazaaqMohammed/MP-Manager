@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.Assert.*;
 
@@ -39,6 +40,7 @@ public class S3RemoteClientTest {
     private volatile String failCopyKey;
     private volatile String lateSourceKey;
     private volatile String listingFailure;
+    private volatile String gzipKey;
     private volatile boolean malformedPagination;
     private volatile boolean repeatToken;
     private volatile int pageLimit = 2;
@@ -265,6 +267,29 @@ public class S3RemoteClientTest {
         }
     }
 
+    @Test public void downloadPreservesGzipEncodedObjectBytesAndListedSize() throws Exception {
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(compressed)) {
+            gzip.write("compressible object contents\n".repeat(100).getBytes(StandardCharsets.UTF_8));
+        }
+        byte[] stored = compressed.toByteArray();
+        gzipKey = "base/encoded.gz";
+        objects.put(gzipKey, stored);
+        RemoteEntry listed = client.list("").get(0);
+        assertEquals("encoded.gz", listed.path);
+        assertEquals(stored.length, listed.size);
+
+        ByteArrayOutputStream downloaded = new ByteArrayOutputStream();
+        client.download(listed.path, downloaded);
+
+        assertArrayEquals(stored, downloaded.toByteArray());
+        assertEquals(listed.size, downloaded.size());
+        RecordedRequest download = requests.stream().filter(r -> "GET".equals(r.getMethod())
+                && r.getRequestUrl().encodedPath().endsWith("/encoded.gz")).findFirst().get();
+        assertEquals("identity", download.getHeader("Accept-Encoding"));
+        assertTrue(download.getHeader("Authorization").contains("SignedHeaders=accept-encoding;"));
+    }
+
     private MockResponse serve(RecordedRequest request) {
         HttpUrl url = request.getRequestUrl();
         String key = URI.create(url.toString()).getPath().substring("/bucket".length());
@@ -275,9 +300,11 @@ public class S3RemoteClientTest {
                         .setHeader("Content-Length", objects.containsKey(key) ? objects.get(key).length : 0);
             case "GET":
                 if ("2".equals(url.queryParameter("list-type"))) return listing(url);
-                return objects.containsKey(key) ? new MockResponse().setBody(new Buffer().write(objects.get(key)))
-                        .setHeader("Content-Type", "text/plain").setHeader("x-amz-meta-note", "preserved")
-                        : reply(404, "");
+                if (!objects.containsKey(key)) return reply(404, "");
+                MockResponse object = new MockResponse().setBody(new Buffer().write(objects.get(key)))
+                        .setHeader("Content-Type", "text/plain").setHeader("x-amz-meta-note", "preserved");
+                if (key.equals(gzipKey)) object.setHeader("Content-Encoding", "gzip");
+                return object;
             case "PUT":
                 if (key.equals(raceKey)) objects.put(key, DESTINATION);
                 if (!"*".equals(request.getHeader("If-None-Match"))) return reply(400, "Missing destination precondition");

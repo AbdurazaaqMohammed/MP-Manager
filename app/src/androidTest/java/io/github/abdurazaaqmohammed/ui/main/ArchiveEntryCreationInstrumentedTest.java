@@ -5,6 +5,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,9 +23,15 @@ import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.feature.files.OpenWithOrder;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import net.lingala.zip4j.ZipFile;
+import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.AesKeyStrength;
+import net.lingala.zip4j.model.enums.AesVersion;
+import net.lingala.zip4j.model.enums.CompressionMethod;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
 import org.junit.After;
 import org.junit.Before;
@@ -32,9 +39,13 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -52,6 +63,8 @@ public class ArchiveEntryCreationInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> previousPrefs;
     private File fixtures;
+    private char[] outerPassword;
+    private final List<File> nestedStages = new ArrayList<>();
 
     @Before public void start() throws Exception {
         context = instrumentation.getTargetContext();
@@ -65,12 +78,14 @@ public class ArchiveEntryCreationInstrumentedTest {
         instrumentation.waitForIdleSync();
         fixtures = new File(context.getCacheDir(), "archive-create-test-" + System.nanoTime());
         assertTrue(fixtures.mkdirs());
+        outerPassword = ("outer-key-" + System.nanoTime()).toCharArray();
     }
 
     @After public void stop() {
         if (activity != null && !activity.isDestroyed()) instrumentation.runOnMainSync(activity::finish);
         instrumentation.waitForIdleSync();
         if (previousPrefs != null) restorePreferences();
+        for (File stage : nestedStages) remove(stage);
         remove(fixtures);
     }
 
@@ -94,6 +109,145 @@ public class ArchiveEntryCreationInstrumentedTest {
         });
         try (ZipFile zip = new ZipFile(outer)) { assertArrayEquals(bytes("outer"), read(zip, "keep")); }
         assertTrue(new File(inner.getPath() + ".bak").isFile());
+    }
+
+    @Test public void createInAesEncryptedOuterPreservesEntrySettingsAndSiblingBytes() throws Exception {
+        encryptedNestedCreate(EncryptionMethod.AES);
+    }
+
+    @Test public void createInZipCryptoOuterPreservesEntrySettingsAndSiblingBytes() throws Exception {
+        encryptedNestedCreate(EncryptionMethod.ZIP_STANDARD);
+    }
+
+    private void encryptedNestedCreate(EncryptionMethod encryption) throws Exception {
+        File source = zip("inner.zip", "keep", "inner");
+        File outer = encryptedOuter(source, encryption, true);
+        byte[] original = Files.readAllBytes(outer.toPath());
+        byte[] sibling = rawPayload(outer, "keep");
+        MainFilesArrayAdapter adapter = openNested(outer, true);
+        File inner = adapter.getUpZipFile();
+        try (ZipFile zip = new ZipFile(inner)) { assertFalse(zip.isEncrypted()); }
+        assertArrayEquals(outerPassword, ArchiveBrowseUtil.getCachedPassword(outer));
+
+        create(adapter, "created", false);
+        click(dialog(context.getString(R.string.add)), android.R.id.button1);
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        await(() -> nestedHasEntry(outer, "created")
+                && Arrays.equals(outerPassword, ArchiveBrowseUtil.getCachedPassword(outer)));
+
+        assertOuterEntry(outer, encryption, true);
+        assertArrayEquals(sibling, rawPayload(outer, "keep"));
+        assertArrayEquals(original, Files.readAllBytes(new File(outer.getPath() + ".bak").toPath()));
+        assertTrue(new File(inner.getPath() + ".bak").isFile());
+        // The retained key must also open a later extraction of the modified outer.
+        File reopened = new File(fixtures, "cached-reopen.zip");
+        ArchiveBrowseUtil.extractEntry(outer, "nested/inner.zip", reopened);
+        try (ZipFile zip = new ZipFile(reopened)) {
+            assertNotNull(zip.getFileHeader("created"));
+            assertArrayEquals(bytes("inner"), read(zip, "keep"));
+        }
+    }
+
+    @Test public void plaintextNestedEntryStaysPlaintextInMixedEncryptedOuter() throws Exception {
+        File outer = encryptedOuter(zip("inner.zip", "keep", "inner"), EncryptionMethod.AES, false);
+        byte[] sibling = rawPayload(outer, "keep");
+        MainFilesArrayAdapter adapter = openNested(outer, false);
+        create(adapter, "created", false);
+        click(dialog(context.getString(R.string.add)), android.R.id.button1);
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        await(() -> nestedHasEntry(outer, "created"));
+        assertOuterEntry(outer, EncryptionMethod.NONE, false);
+        assertArrayEquals(sibling, rawPayload(outer, "keep"));
+    }
+
+    @Test public void siblingWithDifferentPasswordDoesNotChangeNestedEntryKey() throws Exception {
+        File outer = encryptedOuter(zip("inner.zip", "keep", "inner"), EncryptionMethod.AES, true);
+        char[] siblingPassword = "different sibling key".toCharArray();
+        try (ZipFile zip = new ZipFile(outer, siblingPassword)) {
+            ZipParameters parameters = new ZipParameters();
+            parameters.setFileNameInZip("other-key");
+            parameters.setEncryptFiles(true);
+            parameters.setEncryptionMethod(EncryptionMethod.AES);
+            zip.addStream(new ByteArrayInputStream(bytes("x")), parameters);
+        }
+        byte[] sibling = rawPayload(outer, "other-key");
+        MainFilesArrayAdapter adapter = openNested(outer, true);
+        create(adapter, "created", false);
+        click(dialog(context.getString(R.string.add)), android.R.id.button1);
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        await(() -> nestedHasEntry(outer, "created"));
+        assertOuterEntry(outer, EncryptionMethod.AES, true);
+        assertArrayEquals(sibling, rawPayload(outer, "other-key"));
+        try (ZipFile zip = new ZipFile(outer, siblingPassword)) { assertArrayEquals(bytes("x"), read(zip, "other-key")); }
+    }
+
+    @Test public void wrongOuterPasswordAndCancelLeaveOuterAndBackupUntouched() throws Exception {
+        File outer = encryptedOuter(zip("inner.zip", "keep", "inner"), EncryptionMethod.AES, true);
+        byte[] original = Files.readAllBytes(outer.toPath());
+        MainFilesArrayAdapter adapter = openNested(outer, true);
+        File inner = adapter.getUpZipFile();
+        create(adapter, "created", false);
+        click(dialog(context.getString(R.string.add)), android.R.id.button1);
+        View update = dialog(context.getString(R.string.add_to_outer_title));
+        ArchiveBrowseUtil.putCachedPassword(outer, "wrong cached key".toCharArray());
+        click(update, android.R.id.button1);
+        View prompt = dialog(context.getString(R.string.password));
+        assertArrayEquals(original, Files.readAllBytes(outer.toPath()));
+        assertFalse(new File(outer.getPath() + ".bak").exists());
+        click(prompt, android.R.id.button2);
+        assertArrayEquals(original, Files.readAllBytes(outer.toPath()));
+        assertFalse(new File(outer.getPath() + ".bak").exists());
+
+        instrumentation.runOnMainSync(() -> activity.offerOuterUpdate(inner, true));
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        enterPassword(new String(outerPassword));
+        await(() -> nestedHasEntry(outer, "created"));
+        assertOuterEntry(outer, EncryptionMethod.AES, true);
+        assertArrayEquals(original, Files.readAllBytes(new File(outer.getPath() + ".bak").toPath()));
+    }
+
+    @Test public void nativeResultWritebackAlsoPreservesEncryptedOuterEntry() throws Exception {
+        String nativeEntry = "lib/arm64-v8a/libfixture.so";
+        File source = zip("inner.zip", nativeEntry, "original native bytes");
+        File outer = encryptedOuter(source, EncryptionMethod.AES, true);
+        byte[] sibling = rawPayload(outer, "keep");
+        MainFilesArrayAdapter adapter = openNested(outer, true);
+        File inner = adapter.getUpZipFile();
+        File patched = new File(fixtures, "libfixture.so");
+        byte[] modified = bytes("patched native bytes");
+        Files.write(patched.toPath(), modified);
+        // Arm64DisassemblerActivity returns this staged URI plus these two paths.
+        instrumentation.runOnMainSync(() -> activity.handleModifiedFileResult(
+                Uri.fromFile(patched), nativeEntry, inner.getAbsolutePath()));
+        click(dialog(context.getString(R.string.file_modified)), android.R.id.button1);
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        await(() -> {
+            File reopened = extractNested(outer);
+            try (ZipFile zip = new ZipFile(reopened)) { return Arrays.equals(modified, read(zip, nativeEntry)); }
+        });
+        assertOuterEntry(outer, EncryptionMethod.AES, true);
+        assertArrayEquals(sibling, rawPayload(outer, "keep"));
+    }
+
+    @Test public void createInNestedZipAutosignsOuterApk() throws Exception {
+        File inner = zip("inner.zip", "keep", "inner");
+        File outer = apk("outer.apk");
+        try (ZipFile zip = new ZipFile(outer)) {
+            ZipParameters parameters = new ZipParameters();
+            parameters.setFileNameInZip("nested/inner.zip");
+            zip.addFile(inner, parameters);
+        }
+        prefs.edit().putBoolean("autosign", true).putBoolean("v1", true).putBoolean("v2", true)
+                .putBoolean("v3", false).putBoolean("v4", false).remove("keyPath").commit();
+        MainFilesArrayAdapter adapter = openNested(outer, false);
+        create(adapter, "created", false);
+        click(dialog(context.getString(R.string.add)), android.R.id.button1);
+        click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
+        await(() -> nestedHasEntry(outer, "created")
+                && new ApkVerifier.Builder(outer).setMinCheckedPlatformVersion(23).build().verify().isVerified());
+        ApkVerifier.Result verified = new ApkVerifier.Builder(outer).setMinCheckedPlatformVersion(23).build().verify();
+        assertTrue("Outer APK must verify: " + verified.getErrors(), verified.isVerified());
+        assertTrue(new File(outer.getPath() + ".bak").isFile());
     }
 
     @Test public void impliedDirectoryCollisionGetsSuffixAndKeepsChild() throws Exception {
@@ -148,16 +302,7 @@ public class ArchiveEntryCreationInstrumentedTest {
     }
 
     @Test public void apkCreationUsesConfiguredAutosignAndProducesVerifiedApk() throws Exception {
-        File apk = new File(fixtures, "fixture.apk");
-        byte[] manifest = new aXMLEncoder().encodeString(
-                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"io.fixture.create\">"
-                        + "<uses-sdk android:minSdkVersion=\"23\"/><application android:label=\"Fixture\"/></manifest>",
-                context, null, StringPoolChunk.Encoding.UTF8);
-        try (ZipFile zip = new ZipFile(apk)) {
-            ZipParameters parameters = new ZipParameters();
-            parameters.setFileNameInZip("AndroidManifest.xml");
-            zip.addStream(new ByteArrayInputStream(manifest), parameters);
-        }
+        File apk = apk("fixture.apk");
         prefs.edit().putBoolean("autosign", true).putBoolean("v1", true).putBoolean("v2", true)
                 .putBoolean("v3", false).putBoolean("v4", false).remove("keyPath").commit();
         MainFilesArrayAdapter adapter = open(apk);
@@ -169,14 +314,124 @@ public class ArchiveEntryCreationInstrumentedTest {
         assertTrue(new File(apk.getPath() + ".bak").isFile());
     }
 
+    private File apk(String name) throws Exception {
+        File apk = new File(fixtures, name);
+        byte[] manifest = new aXMLEncoder().encodeString(
+                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"io.fixture.create\">"
+                        + "<uses-sdk android:minSdkVersion=\"23\"/><application android:label=\"Fixture\"/></manifest>",
+                context, null, StringPoolChunk.Encoding.UTF8);
+        try (ZipFile zip = new ZipFile(apk)) {
+            ZipParameters parameters = new ZipParameters();
+            parameters.setFileNameInZip("AndroidManifest.xml");
+            zip.addStream(new ByteArrayInputStream(manifest), parameters);
+        }
+        return apk;
+    }
+
     private MainFilesArrayAdapter open(File archive) throws Exception {
+        return open(archive, "");
+    }
+
+    private MainFilesArrayAdapter open(File archive, String path) throws Exception {
         CountDownLatch bound = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.loadZipFolderInPane(archive, "", true, false, bound::countDown));
+        instrumentation.runOnMainSync(() -> activity.loadZipFolderInPane(archive, path, true, false, bound::countDown));
         assertTrue("Archive pane bound", bound.await(30, TimeUnit.SECONDS));
         AtomicReference<MainFilesArrayAdapter> result = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> result.set((MainFilesArrayAdapter)
                 ((RecyclerView) activity.findViewById(R.id.listViewPane1)).getAdapter()));
         return result.get();
+    }
+
+    private MainFilesArrayAdapter openNested(File outer, boolean passwordPrompt) throws Exception {
+        prefs.edit().putString("openwith_builtin_zip", OpenWithOrder.BUILTIN_ARCHIVE).commit();
+        MainFilesArrayAdapter outerAdapter = open(outer, "nested/");
+        AtomicReference<MainFilesArrayAdapter> nested = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            for (Object item : outerAdapter.values) {
+                if (item instanceof ZipEntryInfo entry && "inner.zip".equals(entry.getName())) {
+                    outerAdapter.getFileOperations().handleZipEntryClick(entry);
+                    return;
+                }
+            }
+            fail("Nested archive entry missing");
+        });
+        if (passwordPrompt) enterPassword(new String(outerPassword));
+        await(() -> {
+            instrumentation.runOnMainSync(() -> {
+                MainFilesArrayAdapter adapter = (MainFilesArrayAdapter)
+                        ((RecyclerView) activity.findViewById(R.id.listViewPane1)).getAdapter();
+                File archive = adapter.getUpZipFile();
+                MainActivity.ArchiveParent parent = archive == null ? null : activity.archiveParentOf(archive.getPath());
+                if (parent != null && outer.equals(parent.outerZip())) nested.set(adapter);
+            });
+            return nested.get() != null;
+        });
+        nestedStages.add(nested.get().getUpZipFile().getParentFile());
+        return nested.get();
+    }
+
+    private void enterPassword(String password) throws Exception {
+        View prompt = dialog(context.getString(R.string.password));
+        instrumentation.runOnMainSync(() -> find(prompt, TextInputLayout.class).getEditText().setText(password));
+        click(prompt, android.R.id.button1);
+    }
+
+    private File encryptedOuter(File inner, EncryptionMethod encryption, boolean encryptInner) throws Exception {
+        File outer = new File(fixtures, "outer.zip");
+        try (ZipFile zip = new ZipFile(outer, outerPassword)) {
+            ZipParameters parameters = new ZipParameters();
+            parameters.setFileNameInZip("keep");
+            parameters.setEncryptFiles(true);
+            parameters.setEncryptionMethod(encryption);
+            parameters.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_128);
+            parameters.setAesVersion(AesVersion.ONE);
+            parameters.setCompressionMethod(CompressionMethod.STORE);
+            zip.addStream(new ByteArrayInputStream(bytes("outer sibling")), parameters);
+            parameters.setFileNameInZip("nested/inner.zip");
+            parameters.setEncryptFiles(encryptInner);
+            zip.addFile(inner, parameters);
+        }
+        return outer;
+    }
+
+    private void assertOuterEntry(File outer, EncryptionMethod encryption, boolean encrypted) throws Exception {
+        try (ZipFile zip = new ZipFile(outer, outerPassword)) {
+            FileHeader header = zip.getFileHeader("nested/inner.zip");
+            assertEquals(encrypted, header.isEncrypted());
+            assertEquals(encryption, header.getEncryptionMethod());
+            if (encryption == EncryptionMethod.AES) {
+                assertEquals(AesKeyStrength.KEY_STRENGTH_128, header.getAesExtraDataRecord().getAesKeyStrength());
+                assertEquals(AesVersion.ONE, header.getAesExtraDataRecord().getAesVersion());
+                assertEquals(CompressionMethod.STORE, header.getAesExtraDataRecord().getCompressionMethod());
+            } else assertEquals(CompressionMethod.STORE, header.getCompressionMethod());
+            assertArrayEquals(bytes("outer sibling"), read(zip, "keep"));
+        }
+    }
+
+    private File extractNested(File outer) throws Exception {
+        File reopened = new File(fixtures, "reopened.zip");
+        try (ZipFile zip = new ZipFile(outer, outerPassword)) {
+            Files.write(reopened.toPath(), read(zip, "nested/inner.zip"));
+        }
+        return reopened;
+    }
+
+    private boolean nestedHasEntry(File outer, String entry) throws Exception {
+        try (ZipFile zip = new ZipFile(extractNested(outer))) { return zip.getFileHeader(entry) != null; }
+    }
+
+    /** Includes encryption salt/authentication bytes, so a sibling rewrite fails too. */
+    private static byte[] rawPayload(File archive, String entry) throws Exception {
+        try (ZipFile zip = new ZipFile(archive); RandomAccessFile input = new RandomAccessFile(archive, "r")) {
+            FileHeader header = zip.getFileHeader(entry);
+            input.seek(header.getOffsetLocalHeader() + 26);
+            int nameLength = input.readUnsignedByte() | input.readUnsignedByte() << 8;
+            int extraLength = input.readUnsignedByte() | input.readUnsignedByte() << 8;
+            input.seek(header.getOffsetLocalHeader() + 30 + nameLength + extraLength);
+            byte[] payload = new byte[Math.toIntExact(header.getCompressedSize())];
+            input.readFully(payload);
+            return payload;
+        }
     }
 
     private void create(MainFilesArrayAdapter adapter, String name, boolean directory) {

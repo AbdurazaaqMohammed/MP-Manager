@@ -180,7 +180,9 @@ public final class S3RemoteClient implements RemoteClient {
     public void download(String path, OutputStream destination) throws IOException {
         String normalized = RemotePath.normalize(path);
         if (normalized.isEmpty()) throw new IOException("Cannot download the bucket root");
-        Response response = execute(signed("GET", objectKey(normalized), null, new byte[0]));
+        // Download stored object bytes even when its metadata says gzip.
+        Response response = execute(signed("GET", objectKey(normalized), null, new byte[0],
+                Map.of("Accept-Encoding", "identity")));
         try {
             if (response.code() == 404) throw new IOException("Not found: " + normalized);
             requireSuccess(response, "download " + normalized);

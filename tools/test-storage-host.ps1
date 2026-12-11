@@ -1,6 +1,12 @@
 param(
     [string]$Cache = "$env:USERPROFILE/.gradle/caches/modules-2/files-2.1",
-    [string]$Output = "$env:LOCALAPPDATA/Temp/opencode/mp-storage-host"
+    [string]$Output = "$env:LOCALAPPDATA/Temp/opencode/mp-storage-host",
+    [string[]]$TestClasses = @(
+        'io.github.abdurazaaqmohammed.feature.files.network.s3.S3SignerTest',
+        'io.github.abdurazaaqmohammed.feature.files.network.s3.S3RemoteClientTest',
+        'io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistryTest',
+        'io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreationTest'
+    )
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -82,11 +88,7 @@ $resourceFields = for ($i = 0; $i -lt $resourceNames.Count; $i++) {
 $sources += $resourceStub
 & javac --release 17 -encoding UTF-8 -cp $classpath -d $Output @sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed: $LASTEXITCODE" }
-& java "-Djava.io.tmpdir=$Output" -cp "$Output$([IO.Path]::PathSeparator)$classpath" org.junit.runner.JUnitCore `
-    io.github.abdurazaaqmohammed.feature.files.network.s3.S3SignerTest `
-    io.github.abdurazaaqmohammed.feature.files.network.s3.S3RemoteClientTest `
-    io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistryTest `
-    io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreationTest
+& java "-Djava.io.tmpdir=$Output" -cp "$Output$([IO.Path]::PathSeparator)$classpath" org.junit.runner.JUnitCore @TestClasses
 if ($LASTEXITCODE -ne 0) { throw "JUnit failed: $LASTEXITCODE" }
 # Parse Android integration sources without resolving framework types. The
 # parent owns Android compilation/runtime; this catches syntax damage locally.
@@ -112,6 +114,7 @@ public class StorageSourceParser {
 }
 '@)
 & java $parser `
+    "$main/feature/apk/ApkResultHandler.java" `
     "$main/ui/main/FileOperationsHelper.java" `
     "$main/ui/main/MainActivity.java" `
     "$main/feature/files/network/NetworkConnectionsDialog.java" `
