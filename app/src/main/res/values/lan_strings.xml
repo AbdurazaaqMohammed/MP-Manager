@@ -32,6 +32,7 @@
     <string name="lan_bad_pin">The PIN must have at least 4 characters</string>
     <string name="lan_bad_port">Choose a port from 1024 to 65535</string>
     <string name="lan_server_stopped">Receive is off</string>
+    <string name="lan_server_stopping">Stopping receiving…</string>
     <string name="lan_server_running">Receiving on port %1$d</string>
     <string name="lan_server_error">Cannot start receiving: %1$s</string>
     <string name="lan_upload_received">Received %1$s</string>

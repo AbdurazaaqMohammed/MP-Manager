@@ -19,6 +19,8 @@ import java.lang.reflect.Field;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
@@ -61,6 +63,7 @@ public class LanTransferActivityInstrumentedTest {
             instrumentation.runOnMainSync(activity::finish);
             await(() -> activity.isDestroyed(), "activity destruction");
         }
+        shutdown().get(5, TimeUnit.SECONDS);
     }
 
     @Test public void deniedReceiveDiscoverBrowseAndSendNeverStartNetworkWork() {
@@ -149,7 +152,11 @@ public class LanTransferActivityInstrumentedTest {
             receive().setChecked(true);
             stopped.set(server());
             receive().setChecked(false); // Explicit Stop while its startup task is still queued.
-            assertTrue(receive().isEnabled());
+            assertFalse("restart waits for terminal close", receive().isEnabled());
+            assertSame("shutdown retains ownership", stopped.get(), server());
+        });
+        awaitOnMain(() -> receive().isEnabled(), "queued receiver closed");
+        instrumentation.runOnMainSync(() -> {
             receive().setChecked(true);
             replacement.set(server());
             assertNotSame(stopped.get(), replacement.get());
@@ -170,6 +177,7 @@ public class LanTransferActivityInstrumentedTest {
             assertFalse(replacement.get().isRunning());
             assertTrue(services.advertisementStopped);
         });
+        shutdown().get(5, TimeUnit.SECONDS);
         assertPortReleased();
     }
 
@@ -194,6 +202,7 @@ public class LanTransferActivityInstrumentedTest {
             activity.finish();
         });
         await(() -> activity.isDestroyed(), "activity destruction after startup");
+        shutdown().get(5, TimeUnit.SECONDS);
         assertFalse("receiver closed despite dropped callback", owned.get().isRunning());
         assertEquals(0, services.advertisements);
         assertPortReleased();
@@ -214,11 +223,12 @@ public class LanTransferActivityInstrumentedTest {
             // Same production hook used when returning from the system permission settings.
             activity.onResume();
             assertFalse(receive().isChecked());
-            assertTrue(receive().isEnabled());
+            assertFalse("shutdown is asynchronous", receive().isEnabled());
             assertTrue(services.advertisementStopped);
             assertTrue(services.discoveries.get(0).stopped);
             assertEquals(activity.getString(R.string.lan_permission_denied), status());
         });
+        awaitOnMain(() -> receive().isEnabled(), "revoked receiver closed");
         assertFalse(owned.get().isRunning());
         assertPortReleased();
     }
@@ -290,6 +300,12 @@ public class LanTransferActivityInstrumentedTest {
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
+    }
+
+    private CompletableFuture<?> shutdown() throws ReflectiveOperationException {
+        Field field = LanTransferActivity.class.getDeclaredField("receiverShutdown");
+        field.setAccessible(true);
+        return (CompletableFuture<?>) field.get(null);
     }
 
     private void assertPortReleased() throws Exception {

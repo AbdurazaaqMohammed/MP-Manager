@@ -245,6 +245,21 @@ public class LanTransferServerTest {
     }
 
     @Test
+    public void stopSignalPreventsQueuedStartupBeforeCloseRuns() throws Exception {
+        LanTransferServer queued = new LanTransferServer(incoming, "Queued", PIN, 0);
+        queued.requestStop();
+        try {
+            queued.start();
+            fail("a cancellation signal must prevent binding before asynchronous close runs");
+        } catch (IOException expected) {
+            assertFalse(queued.isRunning());
+            assertEquals(-1, queued.port());
+        } finally {
+            queued.close();
+        }
+    }
+
+    @Test
     public void stopClosesActiveUploadsAndQueuedRequestsWithoutPublishingTheirBytes() throws Exception {
         File base = new File(incoming, "report");
         File part = new File(incoming, "report.part");

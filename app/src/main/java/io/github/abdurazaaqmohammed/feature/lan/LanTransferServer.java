@@ -66,6 +66,7 @@ public final class LanTransferServer implements AutoCloseable {
     private final List<Share> shares = new CopyOnWriteArrayList<>();
     private final Set<Socket> clients = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean running = new AtomicBoolean();
+    private volatile boolean stopRequested;
     private boolean closed;
 
     private volatile ServerSocket serverSocket;
@@ -96,7 +97,7 @@ public final class LanTransferServer implements AutoCloseable {
 
     /** Binds the socket and starts accepting. Call from a worker thread. */
     public synchronized void start() throws IOException {
-        if (closed) throw new IOException("Receiver is closed");
+        if (closed || stopRequested) throw new IOException("Receiver is closed");
         if (running.get()) return;
         if (!incomingDir.isDirectory() && !incomingDir.mkdirs() && !incomingDir.isDirectory()) {
             throw new IOException("Cannot create " + incomingDir);
@@ -121,6 +122,10 @@ public final class LanTransferServer implements AutoCloseable {
                     return thread;
                 }, new ThreadPoolExecutor.AbortPolicy());
         running.set(true);
+        if (stopRequested) {
+            close();
+            throw new IOException("Receiver stopped during startup");
+        }
         acceptThread = new Thread(this::acceptLoop, "mp-lan-accept");
         acceptThread.setDaemon(true);
         acceptThread.start();
@@ -166,12 +171,18 @@ public final class LanTransferServer implements AutoCloseable {
         return List.copyOf(shares);
     }
 
+    /** Nonblocking cancellation signal. Only close() guarantees publication has finished. */
+    void requestStop() {
+        stopRequested = true;
+        listener = null;
+        running.set(false);
+    }
+
     /** Cancels pending transfers and waits for any publication already in progress. */
     @Override
     public synchronized void close() {
         closed = true;
-        listener = null;
-        running.set(false);
+        requestStop();
         ServerSocket socket = serverSocket;
         serverSocket = null;
         if (socket != null) {

@@ -40,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -54,10 +55,13 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 /**
  * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it
  * over NSD, and sends files or text to another MP Manager instance. The
- * receiver lives only while this screen is open, so nothing listens in the
- * background.
+ * receiver stops when this screen closes. A publication already in progress
+ * may finish on a worker before shutdown completes.
  */
 public class LanTransferActivity extends BaseActivity {
+    // Shared across screen recreation: no receiver can restart until all previous
+    // close() calls have returned, including an admitted exclusive-copy publication.
+    private static volatile CompletableFuture<Void> receiverShutdown = CompletableFuture.completedFuture(null);
 
     private record Peer(String name, String host, int port) {
     }
@@ -83,6 +87,10 @@ public class LanTransferActivity extends BaseActivity {
         LanTransferNsd.Registration discover(Context context, LanTransferNsd.DiscoveryListener listener);
     }
 
+    interface ReceiverFactory {
+        LanTransferServer create(File directory, String name, String pin, int port);
+    }
+
     PermissionAccess permissionAccess = new PermissionAccess() {
         @Override public boolean isGranted() {
             return LanTransferPermission.hasAccess(Build.VERSION.SDK_INT,
@@ -106,6 +114,7 @@ public class LanTransferActivity extends BaseActivity {
         }
     };
     Executor receiverExecutor = AppExecutors.io();
+    ReceiverFactory receiverFactory = LanTransferServer::new;
     long discoveryWindowMillis = 3_000;
 
     private MaterialSwitch serverSwitch;
@@ -121,6 +130,8 @@ public class LanTransferActivity extends BaseActivity {
     private ProgressBar progress;
 
     private LanTransferServer server;
+    private boolean stoppingReceiver;
+    private CompletableFuture<Void> watchedShutdown;
     private LanTransferNsd.Registration advertisement;
     private LanTransferNsd.Registration discovery;
     private String sessionPin;
@@ -188,11 +199,13 @@ public class LanTransferActivity extends BaseActivity {
         discover.setOnClickListener(v -> discoverPeers());
         browse.setOnClickListener(v -> browseShares());
         refreshShares();
+        showReceiverStopped();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (server == null || stoppingReceiver) showReceiverStopped();
         if (pendingNetworkAction == null && (server != null || discovery != null)
                 && !permissionAccess.isGranted()) {
             stopServer();
@@ -213,10 +226,18 @@ public class LanTransferActivity extends BaseActivity {
     // receive server
 
     private void startServer() {
+        if (stoppingReceiver || !receiverShutdown.isDone()) {
+            showReceiverStopped();
+            return;
+        }
         withLocalNetworkAccess(this::startServerGranted);
     }
 
     private void startServerGranted() {
+        if (stoppingReceiver || !receiverShutdown.isDone()) {
+            showReceiverStopped();
+            return;
+        }
         if (server != null || !serverSwitch.isChecked()) return;
         Integer port = parsePort();
         if (port == null) {
@@ -227,11 +248,13 @@ public class LanTransferActivity extends BaseActivity {
         serverSwitch.setEnabled(false);
         serverStatus.setText(getString(R.string.lan_server_running, port));
         final String deviceName = shortenedDeviceName();
-        LanTransferServer created = new LanTransferServer(
+        LanTransferServer created = receiverFactory.create(
                 incomingDir, deviceName, sessionPin, port);
         created.setListener(file -> AppExecutors.runOnUiIfAlive(this,
-                () -> MpFeedback.show(this,
-                        getString(R.string.lan_upload_received, file.getName()), null)));
+                () -> {
+                    if (server == created && !stoppingReceiver) MpFeedback.show(this,
+                            getString(R.string.lan_upload_received, file.getName()), null);
+                }));
         // Own the resource BEFORE starting it. Destruction always closes it, even if
         // the worker has not run yet or its eventual UI callback is dropped.
         server = created;
@@ -249,10 +272,9 @@ public class LanTransferActivity extends BaseActivity {
                 return;
             }
             AppExecutors.runOnUiIfAlive(this, () -> {
-                if (server != created) {
-                    created.close();
-                    return;
-                }
+                // Stop retains ownership until its background close completes. An
+                // obsolete callback must never block the UI by closing that receiver.
+                if (server != created || stoppingReceiver) return;
                 if (!permissionAccess.isGranted()) {
                     stopServer();
                     showPermissionDenied();
@@ -260,7 +282,7 @@ public class LanTransferActivity extends BaseActivity {
                 }
                 serverSwitch.setEnabled(true);
                 if (error != null) {
-                    created.close();
+                    server = null; // The startup worker already closed this failed receiver.
                     serverSwitch.setChecked(false);
                     serverStatus.setText(getString(R.string.lan_server_error, message(error)));
                     return;
@@ -286,11 +308,37 @@ public class LanTransferActivity extends BaseActivity {
             advertisement.stop();
             advertisement = null;
         }
-        LanTransferServer running = server;
-        server = null;
-        if (running != null) running.close();
-        if (serverSwitch != null) serverSwitch.setEnabled(true);
-        if (serverStatus != null) serverStatus.setText(R.string.lan_server_stopped);
+        if (server != null && !stoppingReceiver) {
+            LanTransferServer stopping = server;
+            stoppingReceiver = true;
+            // Signal even a queued startup immediately, without waiting for a commit's
+            // monitor. close() remains the terminal barrier and always runs off the UI.
+            stopping.requestStop();
+            CompletableFuture<Void> closed = new CompletableFuture<>();
+            receiverShutdown = CompletableFuture.allOf(receiverShutdown, closed);
+            AppExecutors.io().execute(() -> {
+                try {
+                    stopping.close();
+                } finally {
+                    closed.complete(null);
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (server != stopping) return;
+                        server = null;
+                        stoppingReceiver = false;
+                        showReceiverStopped();
+                    });
+                }
+            });
+        }
+        showReceiverStopped();
+    }
+
+    private void showReceiverStopped() {
+        CompletableFuture<Void> shutdown = receiverShutdown;
+        boolean pending = stoppingReceiver || !shutdown.isDone();
+        if (serverSwitch != null) serverSwitch.setEnabled(!pending);
+        if (serverStatus != null) serverStatus.setText(pending
+                ? R.string.lan_server_stopping : R.string.lan_server_stopped);
         if (addressView != null) {
             addressView.setText(getString(R.string.lan_address_label, "—"));
         }
@@ -301,6 +349,12 @@ public class LanTransferActivity extends BaseActivity {
                 if (checked) startServer();
                 else stopServer();
             });
+        }
+        if (pending && watchedShutdown != shutdown) {
+            watchedShutdown = shutdown;
+            shutdown.thenRun(() -> AppExecutors.runOnUiIfAlive(this, () -> {
+                if (server == null || stoppingReceiver) showReceiverStopped();
+            }));
         }
     }
 
