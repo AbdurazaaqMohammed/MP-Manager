@@ -85,9 +85,9 @@ public class LanTransferActivity extends BaseActivity {
 
     PermissionAccess permissionAccess = new PermissionAccess() {
         @Override public boolean isGranted() {
-            return !LanTransferPermission.isRequired(Build.VERSION.SDK_INT,
-                    getApplicationInfo().targetSdkVersion)
-                    || checkSelfPermission(LanTransferPermission.NAME) == PackageManager.PERMISSION_GRANTED;
+            return LanTransferPermission.hasAccess(Build.VERSION.SDK_INT,
+                    getApplicationInfo().targetSdkVersion,
+                    checkSelfPermission(LanTransferPermission.NAME) == PackageManager.PERMISSION_GRANTED);
         }
 
         @Override public void request() {

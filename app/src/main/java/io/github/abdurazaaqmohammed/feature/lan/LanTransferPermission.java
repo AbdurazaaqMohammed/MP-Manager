@@ -10,4 +10,8 @@ final class LanTransferPermission {
     static boolean isRequired(int deviceSdk, int targetSdk) {
         return deviceSdk >= 37 && targetSdk >= 37;
     }
+
+    static boolean hasAccess(int deviceSdk, int targetSdk, boolean granted) {
+        return !isRequired(deviceSdk, targetSdk) || granted;
+    }
 }

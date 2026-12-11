@@ -8,12 +8,22 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.OutputStream;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonParser;
 
@@ -186,6 +196,141 @@ public class LanTransferServerTest {
     }
 
     @Test
+    public void saturationRejectsExcessSocketsAndQueuedRequestsRecover() throws Exception {
+        ThreadPoolExecutor pool = workerPool();
+        List<Socket> admitted = new ArrayList<>();
+        try {
+            for (int i = 0; i < LanTransferServer.WORKER_COUNT; i++) admitted.add(connect());
+            await(() -> pool.getActiveCount() == LanTransferServer.WORKER_COUNT,
+                    "all workers stalled on unauthenticated headers");
+            for (int i = 0; i < LanTransferServer.MAX_QUEUED_CONNECTIONS; i++) {
+                Socket queued = connect();
+                admitted.add(queued);
+                requestInfo(queued);
+            }
+            await(() -> pool.getQueue().size() == LanTransferServer.MAX_QUEUED_CONNECTIONS,
+                    "pending queue saturated");
+            assertEquals(LanTransferServer.WORKER_COUNT + LanTransferServer.MAX_QUEUED_CONNECTIONS,
+                    acceptedSockets().size());
+            for (int i = 0; i < 16; i++) {
+                try (Socket overflow = connect()) {
+                    assertPeerClosed(overflow); // Must reject promptly, without a worker becoming free.
+                }
+                assertEquals(LanTransferServer.MAX_QUEUED_CONNECTIONS, pool.getQueue().size());
+                assertTrue("accepted descriptors stay bounded", acceptedSockets().size()
+                        <= LanTransferServer.WORKER_COUNT + LanTransferServer.MAX_QUEUED_CONNECTIONS);
+            }
+            assertEquals(LanTransferServer.WORKER_COUNT, pool.getLargestPoolSize());
+            assertEquals(0, pool.getQueue().remainingCapacity());
+            for (int i = 0; i < LanTransferServer.WORKER_COUNT; i++) admitted.get(i).close();
+            for (int i = LanTransferServer.WORKER_COUNT; i < admitted.size(); i++) {
+                String response = new String(admitted.get(i).getInputStream().readAllBytes(),
+                        StandardCharsets.UTF_8);
+                assertTrue("queued request succeeds after capacity returns: " + response,
+                        response.startsWith("HTTP/1.1 200 "));
+            }
+            await(() -> pool.getActiveCount() == 0 && pool.getQueue().isEmpty(), "workers released");
+            assertEquals("server still accepts legitimate requests", LanTransferProtocol.VERSION,
+                    client.info(HOST, server.port()).version());
+        } finally {
+            for (Socket socket : admitted) socket.close();
+        }
+    }
+
+    @Test
+    public void stopClosesActiveUploadsAndQueuedRequestsWithoutPublishingTheirBytes() throws Exception {
+        File base = new File(incoming, "report");
+        File part = new File(incoming, "report.part");
+        Files.writeString(base.toPath(), "existing base");
+        Files.writeString(part.toPath(), "existing part");
+        AtomicInteger saved = new AtomicInteger();
+        server.setListener(file -> saved.incrementAndGet());
+        ThreadPoolExecutor pool = workerPool();
+        int port = server.port();
+        List<Socket> peers = new ArrayList<>();
+        try {
+            for (int i = 0; i < LanTransferServer.WORKER_COUNT; i++) {
+                Socket active = beginUpload("report", 1024);
+                peers.add(active);
+                active.getOutputStream().write(1);
+            }
+            await(() -> pool.getActiveCount() == LanTransferServer.WORKER_COUNT
+                    && incoming.list().length == 2 + LanTransferServer.WORKER_COUNT,
+                    "all active uploads have independent incomplete staging");
+            for (int i = 0; i < LanTransferServer.MAX_QUEUED_CONNECTIONS; i++) {
+                Socket queued = beginUpload("queued-" + i, 1);
+                peers.add(queued);
+                queued.getOutputStream().write(42); // A complete request must never execute after Stop.
+            }
+            await(() -> pool.getQueue().size() == LanTransferServer.MAX_QUEUED_CONNECTIONS,
+                    "complete uploads queued behind active transfers");
+            List<Socket> owned = acceptedSockets();
+            assertEquals(peers.size(), owned.size());
+            server.close();
+            server.close(); // Stop remains idempotent.
+            assertFalse(server.isRunning());
+            assertEquals(-1, server.port());
+            assertTrue(pool.isShutdown());
+            assertTrue("queued tasks removed without execution", pool.getQueue().isEmpty());
+            assertTrue("active handlers terminate after socket close", pool.awaitTermination(5, TimeUnit.SECONDS));
+            for (Socket socket : owned) assertTrue("active and queued sockets closed", socket.isClosed());
+            for (Socket peer : peers) assertPeerClosed(peer);
+            assertTrue(acceptedSockets().isEmpty());
+            assertEquals("existing base", Files.readString(base.toPath()));
+            assertEquals("existing part", Files.readString(part.toPath()));
+            assertEquals("no queued result or incomplete staging remains", 2, incoming.list().length);
+            assertEquals(0, saved.get());
+            try (ServerSocket rebound = new ServerSocket(port)) {
+                assertEquals("listening descriptor released", port, rebound.getLocalPort());
+            }
+        } finally {
+            for (Socket peer : peers) peer.close();
+        }
+    }
+
+    @Test
+    public void stopInterruptsAnInProgressDownloadAndReleasesItsWorker() throws Exception {
+        File shared = write("large-shared.bin", 8 * 1024 * 1024);
+        LanTransferServer.Share share = server.share(shared);
+        ThreadPoolExecutor pool = workerPool();
+        try (Socket peer = new Socket()) {
+            peer.setReceiveBufferSize(1024);
+            peer.connect(new InetSocketAddress(HOST, server.port()), 2_000);
+            peer.setSoTimeout(2_000);
+            await(() -> pool.getActiveCount() == 1, "download worker admitted");
+            List<Socket> owned = acceptedSockets();
+            assertEquals(1, owned.size());
+            owned.get(0).setSendBufferSize(1024);
+            peer.getOutputStream().write(("GET " + LanTransferProtocol.API_PREFIX + "/file/"
+                    + share.token() + " HTTP/1.1\r\nHost: localhost\r\n"
+                    + LanTransferProtocol.PIN_HEADER + ": " + PIN + "\r\n\r\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+            InputStream in = peer.getInputStream();
+            int matched = 0;
+            byte[] delimiter = "\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
+            while (matched < delimiter.length) {
+                int next = in.read();
+                assertTrue("download response header received", next >= 0);
+                matched = next == delimiter[matched] ? matched + 1 : next == '\r' ? 1 : 0;
+            }
+            assertEquals("large response still occupies its worker", 1, pool.getActiveCount());
+            server.close();
+            assertTrue("blocked writer terminates", pool.awaitTermination(5, TimeUnit.SECONDS));
+            assertTrue(owned.get(0).isClosed());
+            long received = 0;
+            try {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) received += read;
+            } catch (SocketException reset) {
+                // Closing with unread data may reset the connection on some platforms.
+            }
+            assertTrue("Stop prevents the full download", received < shared.length());
+            assertTrue(acceptedSockets().isEmpty());
+        }
+    }
+
+    @Test
     public void sharedFileDownloadsBackWithMatchingBytes() throws Exception {
         File shared = write("remote.bin", 200 * 1024);
         server.share(shared);
@@ -273,8 +418,7 @@ public class LanTransferServerTest {
     }
 
     private Socket beginUpload(String name, int length) throws IOException {
-        Socket socket = new Socket(HOST, server.port());
-        socket.setSoTimeout(5_000);
+        Socket socket = connect();
         OutputStream out = socket.getOutputStream();
         out.write(("POST " + LanTransferProtocol.API_PREFIX + "/upload?name=" + name
                 + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: " + length + "\r\n"
@@ -282,6 +426,47 @@ public class LanTransferServerTest {
                 .getBytes(StandardCharsets.US_ASCII));
         out.flush();
         return socket;
+    }
+
+    private Socket connect() throws IOException {
+        Socket socket = new Socket();
+        socket.connect(new InetSocketAddress(HOST, server.port()), 2_000);
+        socket.setSoTimeout(2_000);
+        return socket;
+    }
+
+    private static void requestInfo(Socket socket) throws IOException {
+        socket.getOutputStream().write(("GET " + LanTransferProtocol.API_PREFIX
+                + "/info HTTP/1.1\r\nHost: localhost\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static void assertPeerClosed(Socket socket) throws IOException {
+        try {
+            assertEquals("peer sees immediate EOF", -1, socket.getInputStream().read());
+        } catch (SocketException reset) {
+            // EOF and connection reset both prove closure; a read timeout fails the test.
+        }
+    }
+
+    private ThreadPoolExecutor workerPool() throws ReflectiveOperationException {
+        Field field = LanTransferServer.class.getDeclaredField("workers");
+        field.setAccessible(true);
+        return (ThreadPoolExecutor) field.get(server);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Socket> acceptedSockets() throws ReflectiveOperationException {
+        synchronized (server) {
+            Field field = LanTransferServer.class.getDeclaredField("clients");
+            field.setAccessible(true);
+            return new ArrayList<>((Set<Socket>) field.get(server));
+        }
+    }
+
+    private static void await(BooleanSupplier condition, String description) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!condition.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(10);
+        assertTrue(description, condition.getAsBoolean());
     }
 
     private static String uploadResponseName(Socket socket) throws IOException {

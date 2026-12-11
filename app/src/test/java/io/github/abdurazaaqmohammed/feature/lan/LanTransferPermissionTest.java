@@ -13,4 +13,13 @@ public class LanTransferPermissionTest {
         assertTrue(LanTransferPermission.isRequired(38, 37));
         assertTrue(LanTransferPermission.isRequired(37, 38));
     }
+
+    @Test public void target37GrantAndDenialUseTheSamePolicyAsTheScreen() {
+        assertFalse(LanTransferPermission.hasAccess(37, 37, false));
+        assertTrue(LanTransferPermission.hasAccess(37, 37, true));
+        assertFalse(LanTransferPermission.hasAccess(38, 37, false));
+        assertTrue(LanTransferPermission.hasAccess(38, 37, true));
+        assertTrue(LanTransferPermission.hasAccess(36, 37, false));
+        assertTrue(LanTransferPermission.hasAccess(37, 36, false));
+    }
 }

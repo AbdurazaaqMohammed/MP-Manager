@@ -46,6 +46,9 @@ public class LanTransferActivityInstrumentedTest {
                 new Intent(context, LanTransferActivity.class).addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.runOnMainSync(() -> {
+            assertEquals("tests exercise the actual target-37 build", 37,
+                    activity.getApplicationInfo().targetSdkVersion);
+            permission.targetSdk = activity.getApplicationInfo().targetSdkVersion;
             activity.permissionAccess = permission;
             activity.networkServices = services;
             activity.receiverExecutor = startups::add;
@@ -136,6 +139,38 @@ public class LanTransferActivityInstrumentedTest {
             assertEquals(activity.getString(R.string.lan_server_running, port),
                     ((TextView) activity.findViewById(R.id.lanServerStatus)).getText().toString());
         });
+    }
+
+    @Test public void stopBeforeQueuedStartupCannotReplaceOrCloseTheNextReceiver() throws Exception {
+        AtomicReference<LanTransferServer> stopped = new AtomicReference<>();
+        AtomicReference<LanTransferServer> replacement = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            permission.granted = true;
+            receive().setChecked(true);
+            stopped.set(server());
+            receive().setChecked(false); // Explicit Stop while its startup task is still queued.
+            assertTrue(receive().isEnabled());
+            receive().setChecked(true);
+            replacement.set(server());
+            assertNotSame(stopped.get(), replacement.get());
+            assertEquals(2, startups.size());
+        });
+        startups.get(1).run();
+        awaitOnMain(() -> receive().isEnabled(), "replacement startup callback");
+        startups.get(0).run(); // Deliberately execute the obsolete startup after its replacement.
+        instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> {
+            assertSame(replacement.get(), server());
+            assertTrue(replacement.get().isRunning());
+            assertFalse(stopped.get().isRunning());
+            assertEquals(-1, stopped.get().port());
+            assertEquals("only the replacement advertised", 1, services.advertisements);
+            assertTrue(receive().isChecked());
+            receive().setChecked(false);
+            assertFalse(replacement.get().isRunning());
+            assertTrue(services.advertisementStopped);
+        });
+        assertPortReleased();
     }
 
     @Test public void destroyedBeforePostedOwnershipCallbackStillClosesStartedReceiver() throws Exception {
@@ -278,9 +313,15 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     private static final class Permission implements LanTransferActivity.PermissionAccess {
+        // Simulate the device boundary, retaining the real app target and production policy.
+        // This establishes controlled grant/deny behavior on older test hardware, not API-37 OS enforcement.
+        final int deviceSdk = 37;
+        int targetSdk = 37;
         boolean granted;
         int requests;
-        @Override public boolean isGranted() { return granted; }
+        @Override public boolean isGranted() {
+            return LanTransferPermission.hasAccess(deviceSdk, targetSdk, granted);
+        }
         @Override public void request() { requests++; }
     }
 

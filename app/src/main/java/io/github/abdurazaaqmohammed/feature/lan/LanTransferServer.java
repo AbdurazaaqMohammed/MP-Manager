@@ -25,11 +25,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -44,6 +45,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * do not support atomic hard-link publication.</p>
  */
 public final class LanTransferServer implements AutoCloseable {
+
+    static final int WORKER_COUNT = 4;
+    static final int MAX_QUEUED_CONNECTIONS = 4;
+    private static final int READ_TIMEOUT_MILLIS = 30_000;
 
     public interface Listener {
         void onUploadSaved(File file);
@@ -62,7 +67,7 @@ public final class LanTransferServer implements AutoCloseable {
     private boolean closed;
 
     private volatile ServerSocket serverSocket;
-    private volatile ExecutorService workers;
+    private volatile ThreadPoolExecutor workers;
     private volatile Thread acceptThread;
     private volatile Listener listener;
 
@@ -101,11 +106,12 @@ public final class LanTransferServer implements AutoCloseable {
             throw e;
         }
         serverSocket = socket;
-        workers = Executors.newFixedThreadPool(4, runnable -> {
-            Thread thread = new Thread(runnable, "mp-lan-io");
-            thread.setDaemon(true);
-            return thread;
-        });
+        workers = new ThreadPoolExecutor(WORKER_COUNT, WORKER_COUNT, 0L, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(MAX_QUEUED_CONNECTIONS), runnable -> {
+                    Thread thread = new Thread(runnable, "mp-lan-io");
+                    thread.setDaemon(true);
+                    return thread;
+                }, new ThreadPoolExecutor.AbortPolicy());
         running.set(true);
         acceptThread = new Thread(this::acceptLoop, "mp-lan-accept");
         acceptThread.setDaemon(true);
@@ -165,6 +171,11 @@ public final class LanTransferServer implements AutoCloseable {
             } catch (IOException ignored) {
             }
         }
+        // Remove queued requests before closing active sockets can free their workers.
+        ThreadPoolExecutor pool = workers;
+        workers = null;
+        if (pool != null) pool.shutdownNow();
+        // Every admitted socket is tracked, including tasks removed by shutdownNow().
         for (Socket client : clients) {
             try {
                 client.close();
@@ -172,9 +183,6 @@ public final class LanTransferServer implements AutoCloseable {
             }
         }
         clients.clear();
-        ExecutorService pool = workers;
-        workers = null;
-        if (pool != null) pool.shutdownNow();
         Thread thread = acceptThread;
         acceptThread = null;
         if (thread != null) thread.interrupt();
@@ -189,16 +197,18 @@ public final class LanTransferServer implements AutoCloseable {
                 ServerSocket accepting = serverSocket;
                 if (accepting == null) return;
                 Socket client = accepting.accept();
+                long acceptedAt = System.nanoTime();
                 synchronized (this) {
-                    ExecutorService pool = workers;
+                    ThreadPoolExecutor pool = workers;
                     if (!running.get() || pool == null) {
                         client.close();
                         return;
                     }
                     clients.add(client);
                     try {
-                        pool.execute(() -> handle(client));
-                    } catch (RejectedExecutionException stopped) {
+                        pool.execute(() -> handle(client, acceptedAt));
+                    } catch (RejectedExecutionException fullOrStopped) {
+                        // Never block the acceptor or run a stalled request on it.
                         clients.remove(client);
                         client.close();
                     }
@@ -211,9 +221,15 @@ public final class LanTransferServer implements AutoCloseable {
         }
     }
 
-    private void handle(Socket client) {
+    private void handle(Socket client, long acceptedAt) {
         try (Socket socket = client) {
-            socket.setSoTimeout(30_000);
+            if (!running.get()) return;
+            long remaining = READ_TIMEOUT_MILLIS
+                    - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - acceptedAt);
+            if (remaining <= 0) return;
+            // Time spent queued consumes the initial read timeout rather than granting
+            // a fresh timeout to a connection which already waited behind stalled peers.
+            socket.setSoTimeout((int) remaining);
             InputStream in = new BufferedInputStream(socket.getInputStream());
             OutputStream out = new BufferedOutputStream(socket.getOutputStream());
             String requestLine = readLine(in, LanTransferProtocol.MAX_HEADER_BYTES);
