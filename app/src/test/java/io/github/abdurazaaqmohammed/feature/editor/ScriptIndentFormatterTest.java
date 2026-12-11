@@ -25,7 +25,7 @@ public class ScriptIndentFormatterTest {
                 + "        return name\n"
                 + "    else:\n"
                 + "        return \"guest\"";
-        assertEquals(expected, ScriptIndentFormatter.formatPython(raw));
+        assertPythonFormat(expected, raw);
     }
 
     @Test
@@ -37,6 +37,303 @@ public class ScriptIndentFormatterTest {
                 + "    b()\n"
                 + "c()";
         assertEquals(raw, ScriptIndentFormatter.formatPython(raw));
+    }
+
+    @Test
+    public void pythonMatchCasesKeepFollowingReturnInsideFunction() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  match value:\n"
+                + "    case 1:\n"
+                + "      return 'one'\n"
+                + "    case _:\n"
+                + "      return 'other'\n"
+                + "  return 'after'\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    match value:\n"
+                + "        case 1:\n"
+                + "            return 'one'\n"
+                + "        case _:\n"
+                + "            return 'other'\n"
+                + "    return 'after'\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonMatchCasesKeepFollowingStatementInsideIf() {
+        String raw = ""
+                + "if ready:\n"
+                + "  match value:\n"
+                + "    case 1:\n"
+                + "      action()\n"
+                + "    case _:\n"
+                + "      fallback()\n"
+                + "  after()\n"
+                + "done()\n";
+        String expected = ""
+                + "if ready:\n"
+                + "    match value:\n"
+                + "        case 1:\n"
+                + "            action()\n"
+                + "        case _:\n"
+                + "            fallback()\n"
+                + "    after()\n"
+                + "done()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonNestedMatchCasesKeepEnclosingSuites() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  match value:\n"
+                + "    case [first, *rest]:\n"
+                + "      match first:\n"
+                + "        case 1:\n"
+                + "          return rest\n"
+                + "        case _:\n"
+                + "          return []\n"
+                + "    case _:\n"
+                + "      return None\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    match value:\n"
+                + "        case [first, *rest]:\n"
+                + "            match first:\n"
+                + "                case 1:\n"
+                + "                    return rest\n"
+                + "                case _:\n"
+                + "                    return []\n"
+                + "        case _:\n"
+                + "            return None\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonModuleMatchCasesDedentFollowingStatement() {
+        String raw = ""
+                + "match value:\n"
+                + "  case 1:\n"
+                + "    result = 'one'\n"
+                + "  case _:\n"
+                + "    result = 'other'\n"
+                + "after()\n";
+        String expected = ""
+                + "match value:\n"
+                + "    case 1:\n"
+                + "        result = 'one'\n"
+                + "    case _:\n"
+                + "        result = 'other'\n"
+                + "after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonInlineMatchCasesKeepEnclosingFunction() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  match value:\n"
+                + "    case 1: return 'one'\n"
+                + "    case _: return 'other'\n"
+                + "  return 'after'\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    match value:\n"
+                + "        case 1: return 'one'\n"
+                + "        case _: return 'other'\n"
+                + "    return 'after'\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonMatchGuardContinuationKeepsEnclosingSuites() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  match value:\n"
+                + "    case [first, *rest] if (\n"
+                + "first > 0\n"
+                + "):\n"
+                + "      return rest\n"
+                + "    case _:\n"
+                + "      return []\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    match value:\n"
+                + "        case [first, *rest] if (\n"
+                + "            first > 0\n"
+                + "            ):\n"
+                + "            return rest\n"
+                + "        case _:\n"
+                + "            return []\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonFormfeedIndentationReturnsWholeBufferUnchanged() {
+        String raw = "def f():\n  if ready:\n    action()\n\f  after()\n";
+        assertPythonFormat(raw, raw);
+    }
+
+    @Test
+    public void pythonTabIndentationReturnsWholeBufferUnchanged() {
+        String raw = "def f():\n\tif ready:\n\t\taction()\n\tafter()\n";
+        assertPythonFormat(raw, raw);
+    }
+
+    @Test
+    public void pythonMixedTabStopsReturnWholeBufferUnchanged() {
+        String raw = ""
+                + "def f():\n"
+                + "       \t       \tif ready:\n"
+                + "\t                action()\n"
+                + "       \t       \tafter()\n";
+        assertPythonFormat(raw, raw);
+    }
+
+    @Test
+    public void pythonInlineIfThenBlockElseKeepsEnclosingFunction() {
+        String raw = ""
+                + "def f(a):\n"
+                + "  if a: action()\n"
+                + "  else:\n"
+                + "    fallback()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(a):\n"
+                + "    if a: action()\n"
+                + "    else:\n"
+                + "        fallback()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonInlineIfThenBlockElifKeepsEnclosingFunction() {
+        String raw = ""
+                + "def f(a):\n"
+                + "  if a == 1: action()\n"
+                + "  elif a == 2:\n"
+                + "    fallback()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(a):\n"
+                + "    if a == 1: action()\n"
+                + "    elif a == 2:\n"
+                + "        fallback()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonInlineTryThenBlockExceptKeepsEnclosingFunction() {
+        String raw = ""
+                + "def f():\n"
+                + "  try: action()\n"
+                + "  except ValueError:\n"
+                + "    recover()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f():\n"
+                + "    try: action()\n"
+                + "    except ValueError:\n"
+                + "        recover()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonInlineTryThenBlockFinallyKeepsEnclosingFunction() {
+        String raw = ""
+                + "def f():\n"
+                + "  try: action()\n"
+                + "  finally:\n"
+                + "    cleanup()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f():\n"
+                + "    try: action()\n"
+                + "    finally:\n"
+                + "        cleanup()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonInlineCaseThenBlockCaseKeepsMatchSuite() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  match value:\n"
+                + "    case 1: action()\n"
+                + "    case _:\n"
+                + "      fallback()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    match value:\n"
+                + "        case 1: action()\n"
+                + "        case _:\n"
+                + "            fallback()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonMatchThenOuterElseKeepsEnclosingSuites() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  if ready:\n"
+                + "    match value:\n"
+                + "      case 1:\n"
+                + "        action()\n"
+                + "      case _:\n"
+                + "        fallback()\n"
+                + "  else:\n"
+                + "    outer_fallback()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    if ready:\n"
+                + "        match value:\n"
+                + "            case 1:\n"
+                + "                action()\n"
+                + "            case _:\n"
+                + "                fallback()\n"
+                + "    else:\n"
+                + "        outer_fallback()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
+    }
+
+    @Test
+    public void pythonMatchThenOuterExceptKeepsEnclosingSuites() {
+        String raw = ""
+                + "def f(value):\n"
+                + "  try:\n"
+                + "    match value:\n"
+                + "      case 1:\n"
+                + "        action()\n"
+                + "      case _:\n"
+                + "        fallback()\n"
+                + "  except ValueError:\n"
+                + "    recover()\n"
+                + "  after()\n";
+        String expected = ""
+                + "def f(value):\n"
+                + "    try:\n"
+                + "        match value:\n"
+                + "            case 1:\n"
+                + "                action()\n"
+                + "            case _:\n"
+                + "                fallback()\n"
+                + "    except ValueError:\n"
+                + "        recover()\n"
+                + "    after()\n";
+        assertPythonFormat(expected, raw);
     }
 
     @Test
@@ -205,7 +502,7 @@ public class ScriptIndentFormatterTest {
                 + "if a and \\\n"
                 + "    b:\n"
                 + "    pass";
-        assertEquals(expected, ScriptIndentFormatter.formatPython(raw));
+        assertPythonFormat(expected, raw);
     }
 
     @Test
@@ -247,7 +544,7 @@ public class ScriptIndentFormatterTest {
                 + "def f():\n"
                 + "    # note\n"
                 + "    pass";
-        assertEquals(expected, ScriptIndentFormatter.formatPython(raw));
+        assertPythonFormat(expected, raw);
     }
 
     @Test

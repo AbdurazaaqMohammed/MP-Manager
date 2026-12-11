@@ -24,7 +24,8 @@ import modder.hub.dexeditor.smali.SmaliIndentFormatter;
  * one level for their own line and open a new one; brackets and trailing
  * backslashes indent continuation lines one extra level; original source
  * indentation is used as a dedent signal so normal code keeps its structure.
- * Lines inside triple-quoted strings are never touched.
+ * Lines inside triple-quoted strings are never touched. Source with leading
+ * tabs outside those strings or formfeeds is returned unchanged.
  *
  * <p>Lua rules: {@code function}, {@code then}, {@code do} and {@code repeat}
  * open a level; {@code end} and {@code until} close one; {@code else} and
@@ -80,6 +81,8 @@ public final class ScriptIndentFormatter {
 
         String format(String raw) {
             if (raw == null || raw.isEmpty()) return raw;
+            // Formfeeds can reset Python's indentation column; preserve the whole buffer.
+            if (python && raw.indexOf('\f') >= 0) return raw;
             String[] lines = raw.split("\n", -1);
             boolean trailingNewline = raw.endsWith("\n");
             if (trailingNewline) {
@@ -100,6 +103,11 @@ public final class ScriptIndentFormatter {
 
         private String formatLine(String line) {
             boolean startedInside = activeDelimiter != null;
+            // Python tabs use eight-column stops; do not rewrite unsupported indentation.
+            if (python && !startedInside && hasLeadingTab(line)) {
+                failed = true;
+                return line;
+            }
             int sourceIndent = sourceIndent(line);
             boolean wasContinuation = continuation();
             backslashContinuation = false;
@@ -148,8 +156,12 @@ public final class ScriptIndentFormatter {
             // Physical continuation lines cannot change the enclosing suite's indentation.
             if (wasContinuation) return currentOut() + UNIT.length();
             String first = firstWord(code);
-            if (PYTHON_DEDENT.contains(first) && code.endsWith(":")
-                    && pythonBlocks.size() > 1) {
+            // Only repair a flattened suite here. Source dedents below close real suites;
+            // the first case and clauses after inline suites have no body block to close.
+            if (pendingOut < 0 && PYTHON_DEDENT.contains(first) && code.endsWith(":")
+                    && pythonBlocks.size() > 1
+                    && sourceIndent == pythonBlocks.get(pythonBlocks.size() - 1).source()
+                    && sourceIndent == pythonBlocks.get(pythonBlocks.size() - 2).source()) {
                 pythonBlocks.remove(pythonBlocks.size() - 1);
             }
             while (pythonBlocks.size() > 1
@@ -363,6 +375,15 @@ public final class ScriptIndentFormatter {
                         break;
                 }
             }
+        }
+
+        private static boolean hasLeadingTab(String line) {
+            for (int i = 0; i < line.length(); i++) {
+                char c = line.charAt(i);
+                if (c == '\t') return true;
+                if (c != ' ') return false;
+            }
+            return false;
         }
 
         private static int sourceIndent(String line) {
