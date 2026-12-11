@@ -94,4 +94,27 @@
     <string name="sftp_server_notification_stop">Stop</string>
     <string name="sftp_server_started">SFTP server started on port %1$d</string>
     <string name="sftp_server_stopped_toast">SFTP server stopped</string>
+    <string name="http_file_server">HTTP file server</string>
+    <string name="http_file_server_subtitle">Browse and download files from a browser on your network</string>
+    <string name="http_server_status_stopped">HTTP file server is stopped</string>
+    <string name="http_server_status_starting">Starting HTTP file server…</string>
+    <string name="http_server_status_stopping">Stopping HTTP file server…</string>
+    <string name="http_server_status_running">HTTP file server is running</string>
+    <string name="http_server_status_error">Could not start HTTP file server: %1$s</string>
+    <string name="http_server_port">Port</string>
+    <string name="http_server_root_hint">Folder path to expose</string>
+    <string name="http_server_root_note">The selected folder is the HTTP root. Browsers cannot leave it.</string>
+    <string name="http_server_pin">PIN (4 to 12 digits)</string>
+    <string name="http_server_pin_note">Open the address in any browser and enter this PIN. The PIN is stored in app settings.</string>
+    <string name="http_server_security_note">Read-only access: anyone with the address and PIN can list and download files inside the shared folder. Only enable the server on a trusted network.</string>
+    <string name="http_server_start">Start HTTP server</string>
+    <string name="http_server_stop">Stop HTTP server</string>
+    <string name="http_server_port_invalid">Choose a port from 1024 to 65535</string>
+    <string name="http_server_pin_invalid">Use a PIN of 4 to 12 digits</string>
+    <string name="http_server_root_invalid">Choose an existing readable folder</string>
+    <string name="http_server_notification_channel">HTTP file server</string>
+    <string name="http_server_notification_permission">Allow notifications to keep the running server visible and easy to stop.</string>
+    <string name="http_server_notification_text">Serving files over HTTP on port %1$d</string>
+    <string name="http_server_notification_stop">Stop</string>
+    <string name="http_server_stopped_toast">HTTP file server stopped</string>
 </resources>

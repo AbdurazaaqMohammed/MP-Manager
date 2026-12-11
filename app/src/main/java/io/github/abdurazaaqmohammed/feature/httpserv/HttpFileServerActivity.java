@@ -1,0 +1,247 @@
+package io.github.abdurazaaqmohammed.feature.httpserv;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.ClipboardManager;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+
+import java.io.File;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.Locale;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+
+/** Configuration panel for the read-only HTTP file server. */
+public final class HttpFileServerActivity extends BaseActivity {
+    private static final String PREFS = "http_server_settings";
+    private static final String PREF_PORT = "port";
+    private static final String PREF_PIN = "pin";
+    private static final String PREF_ROOT = "root";
+
+    private TextView status;
+    private TextView address;
+    private MaterialButton toggle;
+    private EditText portInput;
+    private EditText rootInput;
+    private EditText pinInput;
+    private ActivityResultLauncher<String> localNetworkPermission;
+    private ActivityResultLauncher<String> notificationPermission;
+
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() {
+            refreshStatus();
+            handler.postDelayed(this, 1200);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_http_file_server);
+        localNetworkPermission = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (granted) requestStartPermissions();
+                    else Toast.makeText(this, R.string.network_permission_denied, Toast.LENGTH_LONG).show();
+                });
+        notificationPermission = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (!granted) {
+                        Toast.makeText(this, R.string.http_server_notification_permission,
+                                Toast.LENGTH_LONG).show();
+                    }
+                    // The stop action is useful, but notification access must not
+                    // prevent the explicitly requested server from starting.
+                    startServerFromForm();
+                });
+
+        MaterialToolbar toolbar = findViewById(R.id.httpServerToolbar);
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationOnClickListener(v -> finish());
+        status = findViewById(R.id.httpServerStatus);
+        address = findViewById(R.id.httpServerAddress);
+        toggle = findViewById(R.id.httpServerToggle);
+        portInput = findViewById(R.id.httpServerPort);
+        rootInput = findViewById(R.id.httpServerRoot);
+        pinInput = findViewById(R.id.httpServerPin);
+
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        portInput.setText(String.valueOf(prefs.getInt(PREF_PORT, HttpServerConfig.DEFAULT_PORT)));
+        rootInput.setText(prefs.getString(PREF_ROOT, defaultRoot().getAbsolutePath()));
+        pinInput.setText(prefs.getString(PREF_PIN, randomPin()));
+        if (HttpFileServerService.isActive()) {
+            portInput.setText(String.valueOf(HttpFileServerService.getActivePort()));
+            rootInput.setText(HttpFileServerService.getActiveRoot());
+        }
+        address.setOnClickListener(v -> copy(address.getText().toString()));
+        toggle.setOnClickListener(v -> {
+            if (HttpFileServerService.isActive()) {
+                stopService(new Intent(this, HttpFileServerService.class));
+                Toast.makeText(this, R.string.http_server_stopped_toast, Toast.LENGTH_SHORT).show();
+            } else {
+                requestStartPermissions();
+            }
+            refreshStatus();
+        });
+    }
+
+    private void requestStartPermissions() {
+        if (Build.VERSION.SDK_INT >= 37
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK)
+                != PackageManager.PERMISSION_GRANTED) {
+            localNetworkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        startServerFromForm();
+    }
+
+    private void startServerFromForm() {
+        final int port;
+        try {
+            port = Integer.parseInt(portInput.getText().toString().trim());
+            if (port < 1024 || port > 65535) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            portInput.setError(getString(R.string.http_server_port_invalid));
+            portInput.requestFocus();
+            return;
+        }
+
+        String pin = pinInput.getText().toString().trim();
+        if (!HttpServerConfig.isValidPin(pin)) {
+            pinInput.setError(getString(R.string.http_server_pin_invalid));
+            pinInput.requestFocus();
+            return;
+        }
+        File root = new File(rootInput.getText().toString().trim());
+        if (!HttpServerConfig.isValidRoot(root)) {
+            rootInput.setError(getString(R.string.http_server_root_invalid));
+            rootInput.requestFocus();
+            return;
+        }
+
+        final HttpServerConfig config;
+        try {
+            config = new HttpServerConfig(port, pin, root);
+        } catch (IllegalArgumentException e) {
+            rootInput.setError(getString(R.string.http_server_root_invalid));
+            rootInput.requestFocus();
+            return;
+        }
+
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(PREF_PORT, config.port)
+                .putString(PREF_PIN, config.pin)
+                .putString(PREF_ROOT, config.root.getAbsolutePath())
+                .apply();
+        ContextCompat.startForegroundService(this, HttpFileServerService.startIntent(this, config));
+        // Startup is reported asynchronously through the service state, so the
+        // screen never claims success before the listener is bound.
+        refreshStatus();
+    }
+
+    private File defaultRoot() {
+        File external = getExternalFilesDir(null);
+        File root = external == null
+                ? new File(getFilesDir(), "HttpShared")
+                : new File(external, "HttpShared");
+        if (!root.isDirectory()) root.mkdirs();
+        return root;
+    }
+
+    private static String randomPin() {
+        return String.format(Locale.ROOT, "%04d", new SecureRandom().nextInt(10000));
+    }
+
+    private void refreshStatus() {
+        boolean active = HttpFileServerService.isActive();
+        String currentState = HttpFileServerService.getState();
+        if ("starting".equals(currentState)) status.setText(R.string.http_server_status_starting);
+        else if ("running".equals(currentState)) status.setText(R.string.http_server_status_running);
+        else if ("stopping".equals(currentState)) status.setText(R.string.http_server_status_stopping);
+        else if ("error".equals(currentState)) {
+            status.setText(getString(R.string.http_server_status_error,
+                    HttpFileServerService.getLastError()));
+        } else status.setText(R.string.http_server_status_stopped);
+
+        int port = active ? HttpFileServerService.getActivePort() : parsePortOrDefault();
+        address.setText("http://" + currentAddress() + ":" + port);
+        toggle.setText(active ? R.string.http_server_stop : R.string.http_server_start);
+        portInput.setEnabled(!active);
+        rootInput.setEnabled(!active);
+        pinInput.setEnabled(!active);
+    }
+
+    private int parsePortOrDefault() {
+        try {
+            return Integer.parseInt(portInput.getText().toString().trim());
+        } catch (Exception ignored) {
+            return HttpServerConfig.DEFAULT_PORT;
+        }
+    }
+
+    private String currentAddress() {
+        try {
+            for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!network.isUp() || network.isLoopback()) continue;
+                for (InetAddress candidate : Collections.list(network.getInetAddresses())) {
+                    if (candidate instanceof Inet4Address && candidate.isSiteLocalAddress()
+                            && !candidate.isLoopbackAddress()) return candidate.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        if (wifi != null) {
+            int ip = wifi.getConnectionInfo().getIpAddress();
+            if (ip != 0) return (ip & 0xff) + "." + ((ip >> 8) & 0xff) + "."
+                    + ((ip >> 16) & 0xff) + "." + ((ip >> 24) & 0xff);
+        }
+        return "127.0.0.1";
+    }
+
+    @SuppressWarnings("deprecation")
+    private void copy(String text) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setText(text);
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        refreshStatus();
+        handler.postDelayed(refresh, 1200);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(refresh);
+    }
+}
