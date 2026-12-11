@@ -1536,20 +1536,6 @@ Layout Inspector
     <string name="storage_type_images">图片</string>
     <string name="storage_type_other">其他</string>
     <string name="storage_type_videos">视频</string>
-    <string name="plugin_hook_actions">插件操作</string>
-    <string name="plugin_show_action">显示操作</string>
-    <string name="plugin_hide_action">隐藏操作</string>
-    <string name="plugin_move_up">上移</string>
-    <string name="plugin_move_down">下移</string>
-    <string name="plugin_action_hidden">已隐藏：%1$s — %2$s</string>
-    <string name="plugin_action_slot">%1$s — %2$s</string>
-    <string name="plugin_events_enable">允许自动事件</string>
-    <string name="plugin_events_disable">禁用自动事件</string>
-    <string name="plugin_events_trust_first">请先信任此插件，然后才能允许自动事件。</string>
-    <string name="plugin_events_consent">允许 %1$s 在您使用 MP Manager 期间接收这些事件？\n\n%2$s\n\n事件包含当前调色板，对于 file.opened 还包括文件显示名称和 MIME 类型。它们不包含文件内容、文件路径、编辑器文本或文件访问授权。这与允许您点击的操作权限相互独立。</string>
-    <string name="plugin_apply_theme">应用插件主题？</string>
-    <string name="plugin_apply_theme_message">%1$s 请求使用其已安装的主题“%2$s”。MP Manager 只会导入经过校验的外观数据，不会在 MP Manager 中运行任何插件代码。</string>
-    <string name="plugin_apply_theme_failed">无法应用所请求的插件主题。</string>
     <string name="tool_default_title">工具</string>
     <string name="tool_failed_load">工具加载失败</string>
     <string name="tool_missing">已安装的包未提供“%1$s”工具。</string>
@@ -3113,8 +3099,8 @@ Layout Inspector
         <item quantity="other">%1$d 行 · %2$d 列</item>
     </plurals>
     <plurals name="sqlite_filtered_info">
-        <item quantity="one">第 %1$d / %2$d 行 · %3$d 列</item>
-        <item quantity="other">第 %1$d / %2$d 行 · %3$d 列</item>
+        <item quantity="one">匹配 %1$d / %2$d 行 · %3$d 列</item>
+        <item quantity="other">匹配 %1$d / %2$d 行 · %3$d 列</item>
     </plurals>
     <string name="sqlite_page_info">%1$d / %2$d</string>
     <string name="sqlite_no_matches">没有匹配此搜索的行</string>
