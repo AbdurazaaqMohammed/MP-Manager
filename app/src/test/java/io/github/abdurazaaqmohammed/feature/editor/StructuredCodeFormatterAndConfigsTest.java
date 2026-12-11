@@ -82,7 +82,7 @@ public class StructuredCodeFormatterAndConfigsTest {
         String languagesJson = Files.readString(new File(assets, "languages.json").toPath());
         JsonObject root = JsonParser.parseString(languagesJson).getAsJsonObject();
         JsonArray langs = root.getAsJsonArray("languages");
-        assertEquals(14, langs.size());
+        assertEquals(15, langs.size());
 
         for (JsonElement elem : langs) {
             JsonObject lang = elem.getAsJsonObject();

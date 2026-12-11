@@ -37,6 +37,12 @@
       "scopeName": "source.python"
     },
     {
+      "grammar": "syntaxes/grammars/lua.tmLanguage.json",
+      "languageConfiguration": "syntaxes/configs/lua.json",
+      "name": "Lua",
+      "scopeName": "source.lua"
+    },
+    {
       "grammar": "syntaxes/grammars/javascript.tmLanguage.json",
       "languageConfiguration": "syntaxes/configs/c-like.json",
       "name": "JavaScript",

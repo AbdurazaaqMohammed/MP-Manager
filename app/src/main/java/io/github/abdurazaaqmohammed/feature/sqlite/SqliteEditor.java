@@ -466,26 +466,53 @@ public final class SqliteEditor implements Closeable {
     }
 
     private List<Column> readColumns(String name) {
-        List<Column> columns = new ArrayList<>();
-        Cursor c = null;
-        boolean hasHidden = true;
+        return readColumns(db, name);
+    }
+
+    /** Stateless entry point shared with the cursor compatibility tests. */
+    static List<Column> readColumns(SqliteSession session, String name) {
+        String argument = SqliteSqlUtils.quoteStringLiteral(name);
+        Exception xinfoFailure;
         try {
-            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", null);
+            return readPragmaColumns(session, "PRAGMA table_xinfo(" + argument + ")", true);
         } catch (Exception e) {
-            hasHidden = false;
-            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", null);
+            xinfoFailure = e;
         }
         try {
+            return readPragmaColumns(session, "PRAGMA table_info(" + argument + ")", false);
+        } catch (Exception e) {
+            IllegalStateException failure = new IllegalStateException(
+                    "Could not read columns for " + name + ": " + message(e), e);
+            failure.addSuppressed(xinfoFailure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Requires usable column metadata before accepting a PRAGMA cursor.
+     *
+     * <p>An unknown PRAGMA is not an error in SQLite: it succeeds without rows,
+     * and Android then exposes a cursor with no columns at all. Older vendor
+     * SQLite builds without {@code table_xinfo} therefore need a fallback even
+     * when {@code rawQuery} succeeds. A cursor with metadata but no usable rows
+     * also needs the fallback.</p>
+     */
+    private static List<Column> readPragmaColumns(SqliteSession session, String statement,
+                                                 boolean hasHidden) {
+        List<Column> columns = new ArrayList<>();
+        try (Cursor c = session.rawQuery(statement, null)) {
             int nameIdx = c.getColumnIndexOrThrow("name");
             int typeIdx = c.getColumnIndexOrThrow("type");
             int notNullIdx = c.getColumnIndexOrThrow("notnull");
             int defaultIdx = c.getColumnIndexOrThrow("dflt_value");
             int pkIdx = c.getColumnIndexOrThrow("pk");
-            int hiddenIdx = hasHidden ? c.getColumnIndex("hidden") : -1;
+            int hiddenIdx = hasHidden ? c.getColumnIndexOrThrow("hidden") : -1;
             while (c.moveToNext()) {
+                String columnName = c.getString(nameIdx);
+                if (columnName == null) continue;
                 int hidden = hiddenIdx >= 0 ? c.getInt(hiddenIdx) : 0;
                 columns.add(new Column(
-                        c.getString(nameIdx),
+                        columnName,
                         c.isNull(typeIdx) ? "" : c.getString(typeIdx),
                         c.getInt(notNullIdx) != 0,
                         c.getInt(pkIdx),
@@ -493,8 +520,9 @@ public final class SqliteEditor implements Closeable {
                         hidden == 2 || hidden == 3,
                         hidden == 1));
             }
-        } finally {
-            c.close();
+        }
+        if (columns.isEmpty()) {
+            throw new IllegalStateException(statement + " returned no usable columns");
         }
         return columns;
     }

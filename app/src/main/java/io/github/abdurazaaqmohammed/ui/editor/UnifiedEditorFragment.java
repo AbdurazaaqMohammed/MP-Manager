@@ -309,12 +309,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     // a worker thread the first time highlighting is requested and then cached per scope.
     private static boolean syntaxGrammarsLoaded = false;
     private static final String[] SYNTAX_LABELS = {
-            "Plain Text", "Smali", "XML", "AXML", "Java", "C", "C++", "Python", "JavaScript",
+            "Plain Text", "Smali", "XML", "AXML", "Java", "C", "C++", "Python", "Lua", "JavaScript",
             "HTML", "CSS", "Markdown", "JSON", "Rust", "Shell", "Prop"
     };
     private static final String[] SYNTAX_SCOPES = {
             null, "source.smali", "text.xml", "text.xml", "source.java", "source.c", "source.cpp", "source.python",
-            "source.js", "text.html.basic", "source.css", "text.html.markdown", "source.json",
+            "source.lua", "source.js", "text.html.basic", "source.css", "text.html.markdown", "source.json",
             "source.rust", "source.shell", "source.prop"
     };
 
@@ -2748,6 +2748,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             case "hh": return "source.cpp";
             case "py":
             case "pyw": return "source.python";
+            case "lua": return "source.lua";
             case "js":
             case "mjs":
             case "cjs":

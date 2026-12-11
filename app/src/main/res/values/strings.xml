@@ -1646,6 +1646,17 @@ Strings are sent to the external service you configured.</string>
     <string name="key_alias_unreadable">Could not read aliases: %1$s</string>
     <string name="signing_profile_key_missing">Choose an existing key file first</string>
     <string name="signing_profile_not_saved">Profile is not saved yet</string>
+    <string name="signing_export">Export</string>
+    <string name="signing_import">Import key</string>
+    <string name="signing_export_title">Export signing material</string>
+    <string name="signing_export_pass">Passphrase for the exported PKCS#12 file</string>
+    <string name="signing_export_short_pass">Use at least 6 characters</string>
+    <string name="signing_export_done">Exported %1$s into the keys folder</string>
+    <string name="signing_export_failed">Export failed: %1$s</string>
+    <string name="signing_import_title">Import signing key</string>
+    <string name="signing_import_pass">Store passphrase</string>
+    <string name="signing_import_done">Imported %1$s and saved a profile</string>
+    <string name="signing_import_failed">Import failed: %1$s</string>
     <string name="sig_auth_error">Authentication error: %1$s</string>
     <string name="sig_auth_ok">Authentication succeeded!</string>
     <string name="sig_auth_failed">Authentication failed</string>

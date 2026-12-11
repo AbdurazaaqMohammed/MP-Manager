@@ -6,6 +6,30 @@ Latest Wave C continuation: KeyValue programmatic chrome app-font conformance (�
 
 Latest (2026-12-10): PRs #175–#181, #182 and #183–#188 all merged after review; their new UI surfaces are inventoried in §8.67–§8.78 as **pending migration** — a merged feature is not a completed theme migration. The six initially-held PRs (#175, #176, #178, #182, #183, #185) merged after pre-merge blocker fixes on the integration branch (recorded per-section in §8.74–§8.78 and in §10); #182 merged with its `agent.md` refresh. #177 and #182 add no UI.
 
+### PR feature intake — 2026-12-11
+
+The active UI plan governs feature adoption separately from `agent.md`'s parity
+roadmap. A feature merge does not complete migration, restoration or accessibility
+acceptance. The following surfaces enter the inventory while their PRs are repaired;
+held rows are conditional until merged. Preserve this inventory if the plan is
+compacted into an active checklist plus historical evidence archive.
+
+| Wave | Incoming or corrected feature UI | Remaining adoption / restoration gate |
+| --- | --- | --- |
+| A/B | #205 theme color/syntax editor | Chip labels/state, app font, large fonts, draft/reset/cancel and imported/provider scrim Save/reopen |
+| C | #191/#194/#213 logging; #198 hardening; #199 signing import/export; #208 archive entry creation; #218 batch-rename order | Shared builder context, MpFields, app font/actions, bounded scroll/focus/IME, drafts; protected export; encrypted nested write-back/autosign; accessible ordering and no-clobber preview/apply |
+| D | #207/#209/#212 SQLite metadata/schema/Info | Existing database page/search/edit/restoration gates; no new screen |
+| E | #193/#195 Jasm listing/editor; #200 formatter picker; #201/#202 paged cache/search/results | Shared chrome, bounded copy/share, drafts, search/query/case restoration, exact Save/Discard/cache/session bytes across recreation |
+| F | #189/#196 HTTP; #203 LAN; #204 S3 region/profile; #210 web detection; #211 native RE; #216 EPUB; #217 PDF settings | Theme/app-font/shared chrome; truthful access and permission feedback; Stop/lifecycle ownership, source-file write-back, CFG selection, chapter/scroll and bitmap/zoom/fit/settings restoration |
+
+#197/#206/#215 remain in existing menu/rename/Open With scope. #214 PDF artwork
+belongs to icon/type-pack checks. #219 translates existing controls and adds no
+surface. Full theme/pack/large-font/narrow-window/TalkBack acceptance remains open.
+EPUB's reading palette and toolbar/actions need migration; its behavioral repair
+does not establish theme conformance. PDF settings are live: dismissal preserves
+their existing persistence contract. Local UI implementation checkpoints remain
+authoritative for their respective slices; this intake does not supersede them.
+
 ### First milestone boundary
 
 - **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
@@ -1490,6 +1514,7 @@ Cross-cutting for §8.67–§8.78: PR #177 (formatter registry, merged `4f500204
 
 - Scope: `activity_paged_editor.xml` is largely compliant (`MaterialToolbar`, `?attr` colors, 48dp `ImageButton`s), but `showJumpDialog` uses a raw `new EditText(this)` and all dialogs use direct `new MaterialAlertDialogBuilder(this)`; confirmations use `Extensions.showMessage`.
 - Fixed pre-merge (`c0afcd93`): `session.properties` is read with a UTF-8 `Reader` matching `writeInfo`'s UTF-8 `Writer` (non-ASCII source paths no longer lose committed page edits on recreate); `create()` deletes partial sessions on failure and the activity deletes `sessionDir` on finish even when open failed before `paged` was set; reloading a dirty page asks for discard confirmation and the "Page reloaded" message shows only after a successful load.
+- Local #201/#202 repair (2026-12-11, pending integration): page caching/prefetch retains the existing editor chrome. The new Search all pages input and result dialogs adopt `BaseDialog`/`DialogUtil`, builder-context content, `MpFields.outlinedText`/`checkBox`, app fonts and `MpFeedback`; the menu icon uses `?attr/colorOnSurface`. Search scans an immutable dirty-page override without changing the session's Reload/Discard baseline. Page writes replace cached text under the same IO lock used by prefetch. Focused host cache/search tests pass (18); actual search/cancel/Reload flows and queued-prefetch/save/revisit/recreate have instrumented coverage prepared for the parent validation run. This records component adoption only: Android build/device execution, light/dark/black and theme-pack rendering, large fonts/narrow windows, RTL and accessibility acceptance remain pending.
 - Pending: migrate the jump field to `MpFields.outlinedText(...)` with `BaseDialog.builder` builder-context content and shared responsive actions; route confirmations via `MpFeedback`. Deferred follow-ups recorded at review (not blockers for merge): `replaceWithBackup` rename-swap loses mode/ownership/symlink identity; paging through the editor normalises untouched pages' line endings via the Sora round-trip; `onSaveInstanceState` does synchronous disk IO on the main thread; deterministic session keys let two instances of the same file share a session; no size/free-space guard on the (up to ~3×) cache duplication.
 
 ### 8.79 Wave C — #188 hardening, #183 log-injection, #185 paged jump and #178/#176 choosers migrated (2026-12-10)

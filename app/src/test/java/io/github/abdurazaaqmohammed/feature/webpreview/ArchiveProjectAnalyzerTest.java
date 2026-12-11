@@ -12,6 +12,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -68,6 +69,60 @@ public class ArchiveProjectAnalyzerTest {
         assertEquals(DetectionStatus.SUPPORTED, result.subProjects.get(0).report.status);
         assertEquals("site-b/", result.subProjects.get(1).subdirPrefix);
         assertEquals(DetectionStatus.PARTIALLY_SUPPORTED, result.subProjects.get(1).report.status);
+    }
+
+    @Test
+    public void reportsMissingSavedPageAndExtensionlessAssetsInArchive() throws Exception {
+        File zipFile = temp.newFile("incomplete_saved_page.zip");
+        String html = "<a href=\"/groups/123/user/456\">Profile</a>"
+                + "<a href=\"member.html\">Member</a><area href=\"/members/123\">"
+                + "<script src=\"page_files/app.js\"></script>"
+                + "<img src=\"/avatars/current\">"
+                + "<script src=\"runtime\"></script>"
+                + "<link rel=\"stylesheet\" href=\"theme\">"
+                + "<img srcset=\"page_files/available 1x, page_files/retina 2x\">"
+                + "<video poster=\"page_files/poster\"></video>"
+                + "<link rel=\"stylesheet\" href=\"https://cdn.example.com/theme\">"
+                + "<script src=\"//cdn.example.com/runtime\"></script>";
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
+            writeEntry(zos, "index.html", html);
+            writeEntry(zos, "page_files/available", "image");
+            writeEntry(zos, "page_files/poster", "poster");
+        }
+
+        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+
+        assertEquals(DetectionStatus.PARTIALLY_SUPPORTED, result.overallReport.status);
+        assertEquals(Arrays.asList("page_files/app.js", "avatars/current", "runtime", "theme", "page_files/retina"),
+                result.overallReport.missingDependencies);
+        assertEquals(1, result.subProjects.size());
+        assertEquals(result.overallReport.missingDependencies, result.subProjects.get(0).report.missingDependencies);
+    }
+
+    @Test
+    public void acceptsSavedPageArchiveWithAvailableAssetsAndNavigationLinks() throws Exception {
+        File zipFile = temp.newFile("complete_saved_page.zip");
+        String html = "<a href=\"/groups/123/user/456\">Profile</a>"
+                + "<a href=\"https://example.com/member\">Member</a>"
+                + "<script src=\"Saved%20Page_files/app.js\"></script>"
+                + "<link rel=\"stylesheet\" href=\"Saved%20Page_files/theme\">"
+                + "<img src=\"Saved%20Page_files/avatar+icon\" "
+                + "srcset=\"Saved%20Page_files/avatar+icon 1x, https://cdn.example.com/avatar 2x\">"
+                + "<video poster=\"//cdn.example.com/poster\"></video>";
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
+            writeEntry(zos, "saved/dialog.html", html);
+            writeEntry(zos, "saved/Saved Page_files/app.js", "console.log('saved');");
+            writeEntry(zos, "saved/Saved Page_files/theme", "body { color: black; }");
+            writeEntry(zos, "saved/Saved Page_files/avatar+icon", "image");
+        }
+
+        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+
+        assertEquals(DetectionStatus.SUPPORTED, result.overallReport.status);
+        assertTrue(result.overallReport.missingDependencies.isEmpty());
+        assertEquals(1, result.subProjects.size());
+        assertEquals("saved/", result.subProjects.get(0).subdirPrefix);
+        assertTrue(result.subProjects.get(0).report.missingDependencies.isEmpty());
     }
 
     @Test

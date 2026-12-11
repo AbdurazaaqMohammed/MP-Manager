@@ -381,6 +381,28 @@ public final class ThemeEditorDialog {
             colorMore.setPadding(dp(activity, 4), 0, 0, 0);
             root.addView(colorMore);
 
+            // Editor syntax: one chip per category, stored in editorSyntax.
+            addSectionHeader(root, R.string.theme_editor_section_syntax);
+            HorizontalScrollViewHost syntaxScroller =
+                    new HorizontalScrollViewHost(activity);
+            syntaxScroller.setHorizontalScrollBarEnabled(false);
+            LinearLayout syntaxRow = new LinearLayout(activity);
+            syntaxRow.setOrientation(LinearLayout.HORIZONTAL);
+            for (String token : SYNTAX_TOKENS) {
+                syntaxRow.addView(syntaxChip(activity, token));
+            }
+            syntaxScroller.addView(syntaxRow, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(syntaxScroller, marginParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, padSmall));
+            TextView syntaxHint = new TextView(activity);
+            syntaxHint.setText(R.string.theme_editor_syntax_hint);
+            syntaxHint.setTextSize(12);
+            syntaxHint.setPadding(dp(activity, 4), 0, 0, 0);
+            root.addView(syntaxHint);
+
             // Images.
             addSectionHeader(root, R.string.theme_editor_section_images);
             imageRows.clear();
@@ -500,12 +522,59 @@ public final class ThemeEditorDialog {
             return chip;
         }
 
+        /** One labeled chip for an editor syntax category. */
+        private View syntaxChip(AppCompatActivity activity, String token) {
+            LinearLayout chip = new LinearLayout(activity);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                    dp(activity, 52), ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = dp(activity, 6);
+            chip.setLayoutParams(chipParams);
+
+            View swatch = new View(activity);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(dp(activity, 10));
+            Integer value = draft.editorSyntax.get(token);
+            bg.setColor(value == null ? 0xFF757575 : value);
+            bg.setStroke(dp(activity, 1), 0x66808080);
+            swatch.setBackground(bg);
+            chip.addView(swatch, new LinearLayout.LayoutParams(
+                    dp(activity, 44), dp(activity, 44)));
+
+            TextView caption = new TextView(activity);
+            caption.setTextSize(10);
+            caption.setGravity(Gravity.CENTER_HORIZONTAL);
+            caption.setMaxLines(1);
+            caption.setText(syntaxLabel(activity, token));
+            chip.addView(caption, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            String key = "syntax:" + token;
+            chip.setContentDescription(activity.getString(
+                    R.string.theme_editor_color_description,
+                    syntaxLabel(activity, token),
+                    value == null ? activity.getString(R.string.theme_editor_default)
+                            : hex(value)));
+            chip.setOnClickListener(v -> showColorEditor(key, token, swatch, caption,
+                    draft.editorSyntax, true));
+            chipSwatches.put(key, swatch);
+            chipCaptions.put(key, caption);
+            return chip;
+        }
+
         /** Updates a chip's swatch/caption after the wheel dialog applied. */
         private void updateChip(String token) {
-            View swatch = chipSwatches.get(token);
-            TextView caption = chipCaptions.get(token);
+            updateChip(token, token, draft.colors);
+        }
+
+        private void updateChip(String key, String token, Map<String, Integer> store) {
+            View swatch = chipSwatches.get(key);
+            TextView caption = chipCaptions.get(key);
             if (swatch == null) return;
-            Integer value = draft.colors.get(token);
+            Integer value = store.get(token);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
             bg.setCornerRadius(dp(activity, 10));
@@ -524,7 +593,13 @@ public final class ThemeEditorDialog {
 
         /** Full color editor: wheel + hex + reset to default. */
         private void showColorEditor(String token, View chipSwatch, TextView chipCaption) {
-            Integer initial = draft.colors.get(token);
+            showColorEditor(token, token, chipSwatch, chipCaption, draft.colors, false);
+        }
+
+        private void showColorEditor(String key, String token, View chipSwatch,
+                                     TextView chipCaption, Map<String, Integer> store,
+                                     boolean syntax) {
+            Integer initial = store.get(token);
             MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
             Context dialogContext = builder.getContext();
             int pad = dp(dialogContext, 16);
@@ -590,17 +665,25 @@ public final class ThemeEditorDialog {
             wheel.setColor(initial == null ? 0xFF6750A4 : initial);
             sync.run();
 
-            builder.setTitle(colorLabel(activity, token))
+            builder.setTitle(syntax ? syntaxLabel(activity, token)
+                            : colorLabel(activity, token))
                     .setView(root)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
-                        draft.colors.put(token, chosen[0]);
-                        updateChip(token);
+                        store.put(token, chosen[0]);
+                        // LocalThemes mirrors this field over the token on save.
+                        if (!syntax && "wallpaper_scrim".equals(token)) {
+                            draft.scrim = chosen[0];
+                        }
+                        updateChip(key, token, store);
                     })
                     .setNegativeButton(android.R.string.cancel, null);
             if (initial != null) {
                 builder.setNeutralButton(R.string.theme_editor_reset, (d, w) -> {
-                    draft.colors.remove(token);
-                    updateChip(token);
+                    store.remove(token);
+                    if (!syntax && "wallpaper_scrim".equals(token)) {
+                        draft.scrim = null;
+                    }
+                    updateChip(key, token, store);
                 });
             }
             DialogUtil.showHorizontal(builder);
@@ -1610,13 +1693,38 @@ public final class ThemeEditorDialog {
 
     // ---------- misc ----------
 
-    /** Chip strip order (primary colors first). */
+    /**
+     * Chip strip order: every canonical color token the theme contract
+     * accepts, so the built-in editor can set the same slots an imported or
+     * provider pack can. Order mirrors the Material palette first, then app
+     * chrome tokens, then editor surface tokens.
+     */
     private static final String[] CHIP_TOKENS = {
             "colorPrimary", "colorOnPrimary", "colorPrimaryContainer",
-            "colorOnPrimaryContainer", "colorSecondary", "colorSecondaryContainer",
-            "colorTertiary", "colorSurface", "colorOnSurface",
-            "colorSurfaceContainer", "colorOnSurfaceVariant", "colorOutline",
-            "nav_bar", "status_bar", "folder_icon_bg", "file_icon_bg",
+            "colorOnPrimaryContainer", "colorSecondary", "colorOnSecondary",
+            "colorSecondaryContainer", "colorOnSecondaryContainer",
+            "colorTertiary", "colorOnTertiary", "colorTertiaryContainer",
+            "colorOnTertiaryContainer", "colorError", "colorOnError",
+            "colorErrorContainer", "colorOnErrorContainer",
+            "colorSurface", "colorOnSurface", "colorSurfaceVariant",
+            "colorOnSurfaceVariant", "colorSurfaceContainerLowest",
+            "colorSurfaceContainerLow", "colorSurfaceContainer",
+            "colorSurfaceContainerHigh", "colorSurfaceContainerHighest",
+            "colorSurfaceDim", "colorSurfaceBright", "colorSurfaceInverse",
+            "colorOnSurfaceInverse", "colorPrimaryInverse",
+            "colorOutline", "colorOutlineVariant",
+            "nav_bar", "status_bar", "list_highlight", "folder_icon_bg",
+            "file_icon_bg", "wallpaper_scrim",
+            "editor_background", "editor_text", "editor_gutter",
+            "editor_line_number", "editor_line_number_current",
+            "editor_selection", "editor_current_line",
+            "editor_match_highlight",
+    };
+
+    /** Editor syntax categories accepted by the theme contract. */
+    private static final String[] SYNTAX_TOKENS = {
+            "comment", "keyword", "string", "number",
+            "type", "function", "operator", "variable",
     };
 
     /** HorizontalScrollView constructor without theme attribute noise. */
@@ -1651,6 +1759,29 @@ public final class ThemeEditorDialog {
         root.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private static String syntaxLabel(Context context, String token) {
+        switch (token) {
+            case "comment":
+                return context.getString(R.string.theme_editor_syntax_comment);
+            case "keyword":
+                return context.getString(R.string.theme_editor_syntax_keyword);
+            case "string":
+                return context.getString(R.string.theme_editor_syntax_string);
+            case "number":
+                return context.getString(R.string.theme_editor_syntax_number);
+            case "type":
+                return context.getString(R.string.theme_editor_syntax_type);
+            case "function":
+                return context.getString(R.string.theme_editor_syntax_function);
+            case "operator":
+                return context.getString(R.string.theme_editor_syntax_operator);
+            case "variable":
+                return context.getString(R.string.theme_editor_syntax_variable);
+            default:
+                return capitalize(token);
+        }
     }
 
     private static String colorLabel(Context context, String token) {
