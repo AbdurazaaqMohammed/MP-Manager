@@ -11,8 +11,9 @@ logcat.
 `Log injection` appears in the APK "more" menu (`ApkMoreMenuOrder.LOG_INJECT`,
 icon `code_24px`). The flow is scan first, options second, patch third:
 
-1. `LogInjector.scan` counts eligible classes, methods and DEX files without
-   writing anything.
+1. `LogInjector.scan` counts candidate classes, methods and DEX files without
+   writing anything. Register and constructor safety checks run when patching;
+   the scan is an upper bound, not a promise that every method can be patched.
 2. The dialog shows the counts and seven switches.
 3. `LogInjector.inject` writes `name_logged.apk` next to the input and the
    normal autosign setting applies.
@@ -69,15 +70,19 @@ stays legal on older devices. The message is the method name plus pretty-printed
 parameter types; array types get `[]` suffixes and inner classes use `.` instead
 of `$`.
 
-Constructors are instrumented after their `invoke-direct {p0}, ...-><init>`
-call, not before it. An object cannot log before its superclass constructor has
-run, and the verifier rejects reads of an uninitialized `this` in some shapes.
+Constructor entry logging follows the one direct super/this constructor call
+whose receiver is `p0` (including `/range`). Calls that initialize other objects
+do not move this anchor. Constructors with aliased receivers or multiple possible
+initialization calls are skipped. The supported prefix must be straight-line
+code that does not use or alias `p0` before that call. If a requested field log
+would precede this initialization, the entire constructor is skipped to avoid passing an
+uninitialized value to the helper.
 Static initializers are opt-in because they run during class loading and can
 flood the log.
 
-Methods with a `.registers` directive are skipped. Growing a `.registers` count
-would shift the parameter mapping, so only `.locals` methods are patched; the
-assembler recomputes parameter registers from the declarations either way.
+Methods with a `.registers` directive are skipped. Growing either `.locals` or
+`.registers` shifts the parameter window; `.locals` methods are patched only
+after the checks below succeed.
 
 The filter switches:
 
@@ -97,25 +102,33 @@ want them).
 
 ## Register safety
 
-The patch appends locals instead of guessing free registers. A method that
-declares `.locals N` is rewritten to `.locals N+2` for entry logging,
-`.locals N+4` when both entry and exit logging are on, and up to `.locals N+8`
-when field logging needs its four-register block. Entry uses `vN` and `vN+1`;
-exit uses the next pair; field sites use the four registers above those. A
-method whose count would exceed the format limit is left untouched.
+The patch appends two locals for entry, two for exit, and four for field logging
+when those sites exist. These are separate scratch windows, shared by all sites
+of the same kind. No original opcode or register operand is rewritten.
 
-The exit registers are fresh locals that no existing instruction writes or
-reads, so writing them immediately before any return cannot clobber a live
-value, and the verifier already sees them as uninitialized above the old local
-range. Returns are inserted bottom-up so earlier line indices stay valid.
-Parameter references use `pN` in Smali, so growing the local range never aliases
-`p0`. This matches the invariant used by
-[Almavj/android-instrument](https://github.com/Almavj/android-instrument)
-(`smali_utils.py`): the new locals always sit above the existing local range.
+Before changing a method, the engine checks:
 
-`const-string/jumbo` plus `invoke-static/range` are used because a plain
-`const-string` needs a string index below 65536 and a non-range invoke caps out
-at five register arguments; neither limit matters here.
+- `const-string/jumbo` destinations and field `move*/from16` destinations must
+  fit in 8 bits (`v0` through `v255`). Jumbo widens the string index only.
+  A wide copy may start at `v255` and occupy `v256` as its implicit high word;
+  the reserved locals and range invocation must include that word.
+- The total register count, including the receiver and both words of each
+  non-array `long`/`double` parameter, must fit the DEX limit of 65535.
+- If a method has parameters (including `this`), every shifted parameter must
+  remain below `v16`. This deliberately conservative rule protects existing
+  compact invokes, field operations, moves and other 4-bit operands. It also
+  skips methods whose individual instructions could have used larger registers.
+- Explicit `vN` references into the original parameter window are rejected.
+  A wide instruction that could straddle the locals/parameters boundary is
+  rejected too; its implicit high word can alias a parameter even when its
+  written operand names a local.
+- A `/range` spanning locals and parameters is rejected, because adding scratch
+  locals would insert extra argument words into that range.
+
+Unsupported methods remain unchanged while other methods can be patched. Each
+skip logs the class, signature and reason; `Result.methodsSkipped` and the final
+dialog report the total. A run that skips every candidate fails without writing
+an output APK. Exit and field site counts include only inserted logging calls.
 
 ## Helper class
 
@@ -188,13 +201,28 @@ or in a logcat viewer, filter `tag:MP/`.
 - disabling all directions is rejected;
 - a second run refuses the already patched APK.
 
-The emulator smoke test pulls a real APK, injects, signs, installs, and checks
-that the `MP/` lines appear in logcat, including `exit` lines for methods that
-return.
+`LogInjectorRegisterTest` also loads the checked-in Smali fixtures under
+`app/src/test/resources/loginjection/`. It passes both original source and actual
+`patchClass` output through the vendored `smaliFlexLexer`, `smaliParser`,
+`smaliTreeWalker` and `DexBuilder`, writes DEX bytes and inspects the resulting
+instructions. The cases cover entry/exit destinations at `v255` and beyond,
+every typed field helper including a wide copy into `v255`/`v256`, combined
+scratch windows, shifted compact operands, explicit and implicit parameter
+aliases, mixed ranges, wide/array parameter counts, constructor entry and field
+paths, and unchanged rejected methods. An APK pipeline fixture checks skip
+accounting through disassembly, patch assembly and merge.
+
+The December 11 register repair adds these fixtures; execution of the combined
+unit suites is owned by the integrating session. No Gradle or device validation
+was run for this repair. Device verification still needs injection, signing,
+installation and logcat checks on a real APK, including exit and field lines.
 
 ## Limits
 
 - `.registers` methods are skipped by design.
+- Methods requiring parameter opcode widening/remapping, explicit parameter
+  aliases, mixed register ranges and ambiguous constructors are skipped; the
+  engine does not perform register allocation or constructor control-flow analysis.
 - Arrays log their identity string, not their contents.
 - Reads inside a try block keep their log call inside the same protected range;
   an exception thrown by `Log.d` itself would be caught by the app handler.

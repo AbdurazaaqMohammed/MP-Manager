@@ -83,11 +83,11 @@ public final class LogInjectionDialog {
                 R.string.log_inject_skip_libraries, PREF_SKIP_LIBRARIES, true);
         MaterialSwitch synthetic = switchFor(dialogContext,
                 R.string.log_inject_synthetic, PREF_SYNTHETIC, false);
-        MaterialSwitch exit = switchFor(context,
+        MaterialSwitch exit = switchFor(dialogContext,
                 R.string.log_inject_exit, PREF_EXIT, true);
-        MaterialSwitch fieldReads = switchFor(context,
+        MaterialSwitch fieldReads = switchFor(dialogContext,
                 R.string.log_inject_field_reads, PREF_FIELD_READS, false);
-        MaterialSwitch fieldWrites = switchFor(context,
+        MaterialSwitch fieldWrites = switchFor(dialogContext,
                 R.string.log_inject_field_writes, PREF_FIELD_WRITES, false);
 
         layout.addView(constructors);
@@ -145,6 +145,10 @@ public final class LogInjectionDialog {
                     if (result.fieldSites > 0) {
                         done += " " + context.getString(
                                 R.string.log_inject_field_count, result.fieldSites);
+                    }
+                    if (result.methodsSkipped > 0) {
+                        done += " " + context.getString(
+                                R.string.log_inject_skipped_count, result.methodsSkipped);
                     }
                     if (!autosign) {
                         // rebuildApk copies the original META-INF verbatim, so
