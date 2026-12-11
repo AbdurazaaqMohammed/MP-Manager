@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.MethodImplementation;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.reference.StringReference;
@@ -193,6 +194,106 @@ public class StringEncryptorTest {
         assertEquals(0, StringEncryptor.encryptDexFile(in, out,
                 new StringEncryptor.Options(32)));
         assertFalse(out.exists());
+    }
+
+    @Test public void branchOverflowKeepsWholeMethodsWhileSupportedNeighborsSerialize() throws Exception {
+        File dir = Files.createTempDirectory("string-encryptor-branches").toFile();
+        File in = assembleBranchFixture(dir);
+        File out = new File(dir, "patched.dex");
+        // Only fits (two literals) and neighbor (one literal) count. The tentative
+        // rewrites of both signed16 boundary methods must be discarded in full.
+        assertEquals(3, StringEncryptor.encryptDexFile(in, out, null));
+        assertBranchFixture(in, DexFileFactory.loadDexFile(out, null));
+    }
+
+    @Test public void apkBranchFallbackReportsOnlyCommittedEncryptionCounts() throws Exception {
+        File dir = Files.createTempDirectory("string-encryptor-branches-apk").toFile();
+        File in = assembleBranchFixture(dir);
+        File apk = new File(dir, "branches.apk");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(apk))) {
+            zip.putNextEntry(new ZipEntry("classes.dex"));
+            zip.write(Files.readAllBytes(in.toPath()));
+            zip.closeEntry();
+        }
+        File output = new File(dir, "encrypted.apk");
+        StringEncryptor.Result result = StringEncryptor.apply(apk, output, null);
+        assertEquals(output, result.output());
+        assertEquals(3, result.encrypted());
+        assertEquals(2, result.methods());
+        assertEquals(1, result.dexFiles());
+        try (ZipFile zip = new ZipFile(output)) {
+            assertBranchFixture(in, new DexBackedDexFile(Opcodes.forApi(21),
+                    readAll(zip.getInputStream(zip.getEntry("classes.dex")))));
+        }
+    }
+
+    private static File assembleBranchFixture(File dir) throws IOException {
+        File smali = new File(dir, "Branches.smali");
+        Files.writeString(smali.toPath(),
+                ".class public Lfixture/Branches;\n.super Ljava/lang/Object;\n"
+                + ".method public static forward(I)Ljava/lang/String;\n    .locals 1\n"
+                + "    if-eqz p0, :far\n    const-string v0, \"x\"\n"
+                + "    nop\n".repeat(32763)
+                + "    :far\n    const-string v0, \"y\"\n    return-object v0\n.end method\n"
+                + ".method public static backward(I)Ljava/lang/String;\n    .locals 1\n"
+                + "    :near\n    const-string v0, \"backward\"\n" + "    nop\n".repeat(32766)
+                + "    if-nez p0, :near\n    return-object v0\n.end method\n"
+                + ".method public static fits(I)Ljava/lang/String;\n    .locals 1\n"
+                + "    if-eqz p0, :far\n    const-string v0, \"fits-first\"\n"
+                + "    nop\n".repeat(32758)
+                + "    :far\n    const-string v0, \"fits-last\"\n    return-object v0\n.end method\n"
+                + ".method public static neighbor()Ljava/lang/String;\n    .locals 1\n"
+                + "    const-string v0, \"neighbor\"\n    return-object v0\n.end method\n");
+        File dex = new File(dir, "branches.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.outputDexFile = dex.getPath();
+        options.jobs = 1;
+        options.apiLevel = 21;
+        assertTrue(Smali.assemble(options, smali.getPath()));
+        return dex;
+    }
+
+    private static void assertBranchFixture(File original, DexBackedDexFile patched) throws IOException {
+        ClassDef before = findClass(DexFileFactory.loadDexFile(original, null), "Lfixture/Branches;");
+        ClassDef after = findClass(patched, "Lfixture/Branches;");
+        assertNotNull(after);
+        for (String name : List.of("forward", "backward")) {
+            Method oldMethod = namedMethod(before, name);
+            Method kept = namedMethod(after, name);
+            assertEquals(oldMethod.getImplementation().getRegisterCount(), kept.getImplementation().getRegisterCount());
+            assertEquals(instructionSnapshot(oldMethod), instructionSnapshot(kept));
+        }
+        assertEquals(32767, branchOffset(namedMethod(after, "forward")));
+        assertEquals(-32768, branchOffset(namedMethod(after, "backward")));
+        assertEquals(32767, branchOffset(namedMethod(after, "fits")));
+        assertEquals("fits-first", StringEncryptor.decode(methodString(namedMethod(after, "fits"))));
+        assertEquals("neighbor", StringEncryptor.decode(methodString(namedMethod(after, "neighbor"))));
+        assertEquals(3, countPayloadInstructions(patched));
+    }
+
+    private static Method namedMethod(ClassDef classDef, String name) {
+        for (Method method : classDef.getMethods()) if (method.getName().equals(name)) return method;
+        throw new AssertionError("Missing " + name);
+    }
+
+    private static int branchOffset(Method method) {
+        for (Instruction instruction : method.getImplementation().getInstructions()) {
+            if (instruction.getOpcode().name.startsWith("if-")) {
+                return ((OffsetInstruction) instruction).getCodeOffset();
+            }
+        }
+        throw new AssertionError("Missing conditional in " + method.getName());
+    }
+
+    private static List<String> instructionSnapshot(Method method) {
+        List<String> snapshot = new ArrayList<>();
+        for (Instruction instruction : method.getImplementation().getInstructions()) {
+            String value = instruction.getOpcode().name;
+            if (instruction instanceof OffsetInstruction offset) value += ":" + offset.getCodeOffset();
+            if (instruction instanceof ReferenceInstruction reference) value += ":" + reference.getReference();
+            snapshot.add(value);
+        }
+        return snapshot;
     }
 
     @Test public void secondPassIsRefused() throws Exception {

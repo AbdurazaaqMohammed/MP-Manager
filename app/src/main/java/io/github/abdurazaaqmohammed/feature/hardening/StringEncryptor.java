@@ -4,6 +4,7 @@ import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c;
@@ -61,8 +62,9 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
  * destination register is simply reused. The rewritten instruction holds the
  * payload; the decoder rebuilds the literal's exact UTF-16 code units and
  * interns the result, preserving {@code const-string} reference identity.
- * Methods whose code units would overflow the DEX 64K limit keep their
- * literals. A DEX that already carries the helper class is refused, so a
+ * Methods whose code units would overflow the DEX 64K limit, or whose
+ * conditional branches would exceed signed 16-bit offsets, keep their literals.
+ * A DEX that already carries the helper class is refused, so a
  * second pass cannot double-encode payloads.</p>
  */
 public final class StringEncryptor {
@@ -303,6 +305,19 @@ public final class StringEncryptor {
         }
 
         if (encrypted == 0) return new MethodRewrite(method, 0);
+        // getInstructions settles goto widening and payload alignment first. The
+        // builder has no equivalent widening for IF instructions; retaining the
+        // original method also discards its tentative encryption counts.
+        for (BuilderInstruction instruction : mutable.getInstructions()) {
+            if (instruction instanceof BuilderOffsetInstruction branch
+                    && instruction.getCodeUnits() == 2) {
+                long offset = (long) branch.getTarget().getCodeAddress()
+                        - branch.getLocation().getCodeAddress();
+                if (offset < Short.MIN_VALUE || offset > Short.MAX_VALUE) {
+                    return new MethodRewrite(method, 0);
+                }
+            }
+        }
         Method rewritten = new ImmutableMethod(
                 method.getDefiningClass(),
                 method.getName(),
