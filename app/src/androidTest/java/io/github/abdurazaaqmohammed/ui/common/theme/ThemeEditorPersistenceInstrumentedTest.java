@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -39,20 +40,20 @@ import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 
 /** Real imports, color OK/Reset, asynchronous editor Save, and the reopened saved draft. */
 @SdkSuppress(minSdkVersion = 29)
 public class ThemeEditorPersistenceInstrumentedTest {
+    private static final String TAG = "ThemePersistenceTest";
     private static final String SCRIM = "wallpaper_scrim";
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final Set<String> themeIds = new LinkedHashSet<>();
     private Context context;
     private String previousTheme;
     private String previousLauncher;
-    private ComponentGalleryActivity activity;
+    private ThemePackPaletteTestActivity activity;
     private LocalThemes.Draft draft;
     private View editorRoot;
     private View colorRoot;
@@ -62,6 +63,7 @@ public class ThemeEditorPersistenceInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Run only with the isolated editorRegressionBuild",
                 context.getPackageName().endsWith(".editorregression"));
+        phase("setUp");
         previousTheme = ThemeRegistry.getCurrentId(context);
         previousLauncher = LauncherIcons.selection(context);
         ThemePacks.deactivate(context);
@@ -71,12 +73,13 @@ public class ThemeEditorPersistenceInstrumentedTest {
 
     @After public void tearDown() {
         if (context == null || !context.getPackageName().endsWith(".editorregression")) return;
+        phase("tearDown: close windows");
         instrumentation.runOnMainSync(() -> {
             cancelIfAttached(colorRoot);
             cancelIfAttached(editorRoot);
             if (activity != null) activity.finish();
         });
-        instrumentation.waitForIdleSync();
+        phase("tearDown: delete fixtures");
         LocalThemes.discard(draft);
         if (draft != null && draft.key != null) themeIds.add("local." + draft.key);
         for (String id : themeIds) LocalThemes.delete(context, id);
@@ -85,6 +88,7 @@ public class ThemeEditorPersistenceInstrumentedTest {
             if (previousTheme != null) ThemeRegistry.setCurrentId(context, previousTheme);
             LauncherIcons.setSelection(context, previousLauncher);
         });
+        phase("tearDown: complete");
     }
 
     @Test public void importedScrimEditsAndResetSurviveEditorSaveReopen() throws Exception {
@@ -125,15 +129,18 @@ public class ThemeEditorPersistenceInstrumentedTest {
                 imported.theme.editorSyntax.size());
         exerciseScrim(LocalThemes.draftFrom(context, imported.theme.id));
         assertNull("Editor Save does not activate an imported local theme", ThemePacks.active(context));
+        phase("imported: complete");
     }
 
     @Test public void providerScrimEditsAndResetSurviveEditorSaveReopen() throws Exception {
+        phase("provider: discover and import");
         ThemePacks.Entry sample = null;
         for (ThemePacks.Entry entry : ThemePacks.discover(context)) {
             if ("com.example.mpthemesample".equals(entry.packageName)) sample = entry;
         }
         assertNotNull("Install samples/theme-sample before running this test", sample);
         assertTrue("Import the actual provider row and artwork", ThemePacks.importAndSelect(context, sample));
+        phase("provider: imported");
         ThemePacks.Snapshot provider = ThemePacks.active(context);
         assertNotNull(provider);
         assertNotNull("Regression requires a nonnull provider scrim field", provider.scrim);
@@ -150,6 +157,7 @@ public class ThemeEditorPersistenceInstrumentedTest {
                 stillSelected.packageName);
         assertTrue("Editing a copy preserves the provider snapshot", provider.sameState(stillSelected));
         assertEquals(provider.revision, stillSelected.revision);
+        phase("provider: complete");
     }
 
     private void exerciseScrim(LocalThemes.Draft source) throws Exception {
@@ -237,6 +245,7 @@ public class ThemeEditorPersistenceInstrumentedTest {
 
     private void assertRoundTrip(LocalThemes.LocalTheme saved, Map<String, Integer> colors,
                                  Map<String, Integer> syntax) {
+        phase("document: export " + saved.id);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         assertTrue(LocalThemes.exportTheme(context, saved, output));
         LocalThemes.ImportResult imported = importDocument(output.toByteArray());
@@ -245,18 +254,26 @@ public class ThemeEditorPersistenceInstrumentedTest {
     }
 
     private LocalThemes.ImportResult importDocument(byte[] document) {
+        phase("document: import " + document.length + " bytes");
         LocalThemes.ImportResult result = LocalThemes.importTheme(context,
                 new ByteArrayInputStream(document));
         assertNotNull("Import failed: " + result.error, result.theme);
         themeIds.add(result.theme.id);
         assertFalse(result.rejected);
+        phase("document: imported " + result.theme.id);
         return result;
     }
 
     private void showEditor() throws Exception {
-        activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
-                new Intent(context, ComponentGalleryActivity.class)
+        // This host applies the real theme without inflating the unrelated gallery controls.
+        phase("host: launch");
+        activity = (ThemePackPaletteTestActivity) instrumentation.startActivitySync(
+                new Intent(context, ThemePackPaletteTestActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        View[] hostRoot = {null};
+        instrumentation.runOnMainSync(() -> hostRoot[0] = activity.getWindow().getDecorView());
+        awaitWindowReady(hostRoot[0], "host");
+        phase("editor: show");
         Method show = ThemeEditorDialog.class.getDeclaredMethod("showEditor", AppCompatActivity.class,
                 SettingsController.ExternalSettingLauncher.class, Runnable.class, LocalThemes.Draft.class);
         show.setAccessible(true);
@@ -277,14 +294,18 @@ public class ThemeEditorPersistenceInstrumentedTest {
             assertNotNull("Editor exposes the wallpaper scrim chip", caption);
             scrimChip = (View) caption.getParent();
         });
+        phase("editor: ready");
     }
 
     private void openScrim() {
+        phase("scrim: open");
         instrumentation.runOnMainSync(() -> assertTrue(scrimChip.performClick()));
         colorRoot = awaitWindow(true);
+        phase("scrim: ready");
     }
 
     private void setHex(String value) {
+        phase("scrim: enter " + value);
         instrumentation.runOnMainSync(() -> find(colorRoot, TextInputLayout.class)
                 .getEditText().setText(value));
     }
@@ -295,13 +316,17 @@ public class ThemeEditorPersistenceInstrumentedTest {
     }
 
     private void resolveColor(int action) {
+        phase("scrim: resolve action " + action);
         View resolved = colorRoot;
         instrumentation.runOnMainSync(() -> assertTrue(resolved.findViewById(action).performClick()));
         awaitDetached(resolved);
         colorRoot = null;
+        awaitWindowReady(editorRoot, "editor after scrim action");
+        phase("scrim: resolved");
     }
 
     private LocalThemes.LocalTheme saveAndReopen() {
+        phase("editor: save");
         View previous = editorRoot;
         instrumentation.runOnMainSync(() ->
                 assertTrue(previous.findViewById(android.R.id.button1).performClick()));
@@ -312,6 +337,7 @@ public class ThemeEditorPersistenceInstrumentedTest {
         bindEditor();
         LocalThemes.LocalTheme saved = LocalThemes.read(context, id);
         assertNotNull("Read the actual committed snapshot", saved);
+        phase("editor: reopened " + id + " revision " + saved.revision);
         return saved;
     }
 
@@ -331,8 +357,19 @@ public class ThemeEditorPersistenceInstrumentedTest {
             if (found[0] == null) SystemClock.sleep(20);
         }
         assertNotNull("Expected theme editor window", found[0]);
-        instrumentation.waitForIdleSync();
+        awaitWindowReady(found[0], color ? "scrim" : "editor");
         return found[0];
+    }
+
+    private void awaitWindowReady(View root, String name) {
+        boolean[] ready = {false};
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        while (!ready[0] && SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> ready[0] = root.isAttachedToWindow()
+                    && root.isShown() && root.isLaidOut() && root.hasWindowFocus());
+            if (!ready[0]) SystemClock.sleep(20);
+        }
+        assertTrue(name + " window has layout and focus", ready[0]);
     }
 
     private void awaitDetached(View root) {
@@ -343,7 +380,10 @@ public class ThemeEditorPersistenceInstrumentedTest {
             if (attached[0]) SystemClock.sleep(20);
         }
         assertFalse("Resolved editor window closes", attached[0]);
-        instrumentation.waitForIdleSync();
+    }
+
+    private static void phase(String message) {
+        Log.i(TAG, SystemClock.uptimeMillis() + " " + message);
     }
 
     private static void cancelIfAttached(View root) {
