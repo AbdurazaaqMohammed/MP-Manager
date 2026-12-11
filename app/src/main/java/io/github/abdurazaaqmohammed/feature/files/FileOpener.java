@@ -1952,6 +1952,14 @@ public class FileOpener {
         }
     }
 
+    private static boolean isOfficeDocumentExt(String ext) {
+        return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext)
+                || ".xls".equals(ext) || ".xlsx".equals(ext) || ".ods".equals(ext)
+                || ".ppt".equals(ext) || ".pptx".equals(ext) || ".odp".equals(ext)
+                || ".pages".equals(ext) || ".numbers".equals(ext) || ".key".equals(ext)
+                || ".epub".equals(ext);
+    }
+
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
@@ -2027,7 +2035,12 @@ public class FileOpener {
                 notifyFileOpened(readable);
             });
         } else {
-            if (fileName.endsWith(".arsc")) {
+            if (isOfficeDocumentExt(ext)) {
+                // OOXML and ODF files are zip containers, but a document is
+                // expected to open in a reader or the user's office app, not
+                // the archive browser listing word/document.xml.
+                openWithDefaultOrDialog(file, fileName);
+            } else if (fileName.endsWith(".arsc")) {
                 withReadableCopy(file, readable -> showArscOpenWith(readable, null, "resources.arsc"));
             } else if (ArchiveUtil.isSupportedArchive(fileName)) {
                 // Extension says archive: honor the user's default app first,
