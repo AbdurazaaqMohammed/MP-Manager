@@ -328,6 +328,11 @@
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name="io.github.abdurazaaqmohammed.feature.lan.LanTransferActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection"
+            android:exported="false" />
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.feature.system.LogcatActivity"
             android:label="@string/sidebar_logcat"
             android:taskAffinity="io.github.abdurazaaqmohammed.MPManager.logcat"
