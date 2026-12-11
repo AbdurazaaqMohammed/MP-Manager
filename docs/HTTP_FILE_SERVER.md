@@ -1,8 +1,8 @@
 # HTTP file server
 
 The HTTP file server exposes one folder to a web browser on the same network.
-It is read-only: visitors can list folders and download or stream files, and
-cannot write, rename, or delete anything. The implementation uses the JDK's
+Visitors can list folders, stream files, and - in this slice - upload, delete,
+and create folders through the same PIN gate. The implementation uses the JDK's
 own sockets and streams, so it adds no library, no native component, and no
 Gradle dependency.
 
@@ -30,11 +30,29 @@ it, open it in a browser, and enter the PIN.
 | `GET /f?p=<path>&pin=<pin>` | File download (inline MIME type) |
 | `HEAD` on either route | Same headers, no body |
 | `Range: bytes=...` on `/f` | Single-range `206 Partial Content` for media and resume |
+| `PUT /f?p=<path>&pin=<pin>` | Write the body to the file; `201 Created` or `204 No Content` |
+| `DELETE /f?p=<path>&pin=<pin>` | Remove a file; `204 No Content` |
+| `DELETE /b?p=<path>&pin=<pin>` | Remove an empty folder; `204 No Content` |
+| `MKCOL /b?p=<path>&pin=<pin>` | Create one folder; `201 Created` |
 
 Paths are relative to the configured root. A `/` prefix is accepted and
 ignored, so `/f?p=/Download/file.txt` and `/f?p=Download/file.txt` mean the
 same entry. Invalid paths return `404` rather than disclosing whether a file
 outside the root exists.
+
+Write rules:
+
+- `PUT` requires `Content-Length`; chunked bodies get `411`. Bodies above
+  2 GiB get `413`. The parent folder must already exist (`409` otherwise).
+- `PUT` streams to a `.upload-*.tmp` sibling and moves it into place only after
+  every declared byte arrived, so a dropped transfer never truncates the
+  existing file. Replacing an existing file keeps the same path and returns
+  `204`; a new file returns `201`.
+- An upload is refused with `507` when the volume does not have the body size
+  plus 64 MiB of headroom.
+- `DELETE` refuses the shared root (`400`) and non-empty folders (`409`).
+- `MKCOL` creates exactly one level; a missing parent is `409`, an existing
+  path is `405`.
 
 ## How access is controlled
 
@@ -42,9 +60,12 @@ outside the root exists.
   `pin` query parameter; listing and download links carry it forward.
 - The request path is resolved with `File.getCanonicalFile()` and must remain
   inside the canonical root. `..` segments, encoded traversal (`%2e%2e`), and
-  symbolic links that point outside the root are rejected.
-- Only `GET` and `HEAD` are implemented. Other methods get `405` with
-  `Allow: GET, HEAD`; there is no upload or mutation route to reach.
+  symbolic links that point outside the root are rejected. The same check runs
+  for every write and delete target.
+- Implemented methods are `GET`, `HEAD`, `PUT`, `DELETE`, and `MKCOL`. Anything
+  else gets `405` with `Allow: GET, HEAD, PUT, DELETE, MKCOL`.
+- Writes re-check the target after resolving: the root itself cannot be
+  replaced or deleted, and a folder cannot be overwritten by `PUT`.
 - Request lines are capped at 8 KiB and the combined headers at 32 KiB.
   Socket reads time out after 15 seconds, and the worker pool is fixed at six
   threads, so a stalled or oversized request cannot consume the process.
@@ -70,30 +91,36 @@ listener:
 The suite covers root and subfolder listings, HTML escaping, PIN form and
 wrong-PIN rejection, exact download bytes, spaces and ampersands in names,
 `HEAD`, traversal and symlink escape, method rejection, suffix and open-ended
-ranges, unsatisfiable ranges, missing files, and configuration validation.
+ranges, unsatisfiable ranges, missing files, configuration validation, and the
+write slice: PUT create/replace, traversal, missing parent, missing or chunked
+length, oversize body, root refusal, PIN refusal, DELETE file/folder/empty/
+non-empty/root/missing, and MKCOL create/exists/missing-parent/wrong-route.
 
-Emulator check with the server rooted at `/sdcard/Download/httpbench`:
+Emulator check with the server rooted at `/sdcard/httptest`:
 
 ```powershell
-adb forward tcp:18090 tcp:8090
-curl.exe -i "http://127.0.0.1:18090/"
-curl.exe "http://127.0.0.1:18090/?pin=<pin>"
-curl.exe -i -H "Range: bytes=0-4" "http://127.0.0.1:18090/f?p=hello.txt&pin=<pin>"
-adb forward --remove tcp:18090
+adb forward tcp:18099 tcp:8099
+curl.exe -i -X PUT --data-binary "first-write" "http://127.0.0.1:18099/f?p=/up1.txt&pin=<pin>"
+curl.exe -i -X PUT --data-binary "second-write-longer" "http://127.0.0.1:18099/f?p=/up1.txt&pin=<pin>"
+curl.exe -X DELETE "http://127.0.0.1:18099/f?p=/up1.txt&pin=<pin>"
+curl.exe -i -X MKCOL "http://127.0.0.1:18099/b?p=/made-dir&pin=<pin>"
+curl.exe -X DELETE "http://127.0.0.1:18099/b?p=/made-dir&pin=<pin>"
+adb forward --remove tcp:18099
 ```
 
-Observed on API 35: no-PIN request returned `401` with the form, listing and
-download returned the expected files, `HEAD` returned correct length without a
-body, `Range` returned `206`, wrong PIN `401`, traversal `404`, `POST` `405`,
-an empty file downloaded with length `0`, and both the activity button and the
-notification **Stop** action removed the listener and foreground service.
+Observed on API 35: PUT returned `201` for a new file and `204` for a replace,
+and the device file held the second body; wrong PIN `401`, traversal `404`,
+missing parent `409`, non-empty folder delete `409`, root delete `400`, and
+MKCOL `201`/`405`/`409` for create/existing/missing-parent. Listing the root
+after cleanup returned `200` with an empty directory.
 
 ## Limits and follow-ups
 
-This first slice is intentionally read-only and has no archive browsing. The
-next useful additions, in order:
+The server speaks plain HTTP/1.1 with a shared PIN and no session cookie, and
+the browser UI still only browses and downloads. The next useful additions, in
+order:
 
-1. Upload/delete with the same canonical-path guard and explicit confirmation.
+1. A browser upload/delete UI on top of the existing routes, with confirmation.
 2. A session cookie so the PIN does not stay in the address bar.
 3. Optional TLS with a generated self-signed certificate.
 4. ZIP download of a selected folder.
@@ -102,10 +129,10 @@ next useful additions, in order:
 ## Files
 
 - `feature/httpserv/FileHttpServer.java` — listener, request parsing, auth,
-  listing, download, ranges, MIME, escaping.
+  listing, download, ranges, MIME, escaping, PUT/DELETE/MKCOL.
 - `feature/httpserv/HttpServerConfig.java` — validated port, PIN, root.
 - `feature/httpserv/HttpFileServerService.java` — foreground service and
   notification stop action.
 - `feature/httpserv/HttpFileServerActivity.java` — configuration screen.
 - `res/layout/activity_http_file_server.xml` — screen layout.
-- `feature/httpserv/FileHttpServerTest.java` — 16 loopback tests.
+- `feature/httpserv/FileHttpServerTest.java` — 36 loopback tests.

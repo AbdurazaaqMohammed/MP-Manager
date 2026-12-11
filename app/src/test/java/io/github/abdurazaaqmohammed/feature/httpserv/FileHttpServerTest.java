@@ -126,7 +126,128 @@ public class FileHttpServerTest {
     @Test public void postIsRejectedWithAllowHeader() throws Exception {
         Response response = request("POST / HTTP/1.1\r\nHost: test\r\nContent-Length: 0\r\n\r\n", true);
         assertEquals(405, response.status);
-        assertEquals("GET, HEAD", response.header("allow"));
+        assertEquals("GET, HEAD, PUT, DELETE, MKCOL", response.header("allow"));
+    }
+
+    @Test public void putCreatesFileAndReturns201() throws Exception {
+        Response response = put("/f?p=upload.txt&pin=1234", "fresh bytes");
+        assertEquals(201, response.status);
+        assertEquals(0, response.body.length);
+        assertEquals("fresh bytes", Files.readString(new File(root, "upload.txt").toPath()));
+    }
+
+    @Test public void putReplacesFileAndReturns204() throws Exception {
+        Response response = put("/f?p=alpha.txt&pin=1234", "replaced");
+        assertEquals(204, response.status);
+        assertEquals(0, response.body.length);
+        assertEquals("replaced", Files.readString(new File(root, "alpha.txt").toPath()));
+    }
+
+    @Test public void putRejectsTraversalWith404() throws Exception {
+        File outside = new File(root.getParentFile(), root.getName() + "-put-target.txt");
+        Response response = put("/f?p=../" + outside.getName() + "&pin=1234", "nope");
+        assertEquals(404, response.status);
+        assertFalse(outside.exists());
+    }
+
+    @Test public void putRequiresExistingParent() throws Exception {
+        Response response = put("/f?p=no-such-dir/file.txt&pin=1234", "data");
+        assertEquals(409, response.status);
+        assertFalse(new File(root, "no-such-dir/file.txt").exists());
+    }
+
+    @Test public void putRequiresContentLength() throws Exception {
+        Response response = request("PUT /f?p=upload.txt&pin=1234 HTTP/1.1\r\nHost: test\r\n\r\n", true);
+        assertEquals(411, response.status);
+        assertFalse(new File(root, "upload.txt").exists());
+    }
+
+    @Test public void putRejectsChunkedTransferEncoding() throws Exception {
+        Response response = request("PUT /f?p=upload.txt&pin=1234 HTTP/1.1\r\nHost: test\r\n"
+                + "Transfer-Encoding: chunked\r\n\r\n", true);
+        assertEquals(411, response.status);
+        assertFalse(new File(root, "upload.txt").exists());
+    }
+
+    @Test public void putRejectsBodyOverLimit() throws Exception {
+        Response response = request("PUT /f?p=upload.txt&pin=1234 HTTP/1.1\r\nHost: test\r\n"
+                + "Content-Length: " + (FileHttpServer.MAX_WRITE_BYTES + 1) + "\r\n\r\n", true);
+        assertEquals(413, response.status);
+        assertFalse(new File(root, "upload.txt").exists());
+    }
+
+    @Test public void putRefusesToReplaceRoot() throws Exception {
+        Response response = put("/f?p=/&pin=1234", "data");
+        assertEquals(400, response.status);
+    }
+
+    @Test public void putRequiresPin() throws Exception {
+        Response response = put("/f?p=upload.txt&pin=9999", "data");
+        assertEquals(401, response.status);
+        assertFalse(new File(root, "upload.txt").exists());
+    }
+
+    @Test public void putOnDirectoryRouteIsRejected() throws Exception {
+        Response response = put("/b?p=upload.txt&pin=1234", "data");
+        assertEquals(405, response.status);
+        assertFalse(new File(root, "upload.txt").exists());
+    }
+
+    @Test public void deleteRemovesFileAndReturns204() throws Exception {
+        Response response = delete("/f?p=alpha.txt&pin=1234");
+        assertEquals(204, response.status);
+        assertFalse(new File(root, "alpha.txt").exists());
+    }
+
+    @Test public void deleteRemovesEmptyDirectory() throws Exception {
+        File empty = new File(root, "empty-dir");
+        assertTrue(empty.mkdir());
+        Response response = delete("/b?p=empty-dir&pin=1234");
+        assertEquals(204, response.status);
+        assertFalse(empty.exists());
+    }
+
+    @Test public void deleteRefusesNonEmptyDirectory() throws Exception {
+        Response response = delete("/b?p=sub&pin=1234");
+        assertEquals(409, response.status);
+        assertTrue(new File(root, "sub/beta.bin").exists());
+    }
+
+    @Test public void deleteRefusesRoot() throws Exception {
+        Response response = delete("/b?p=/&pin=1234");
+        assertEquals(400, response.status);
+        assertTrue(new File(root, "alpha.txt").exists());
+    }
+
+    @Test public void deleteMissingPathIs404() throws Exception {
+        assertEquals(404, delete("/f?p=missing.txt&pin=1234").status);
+    }
+
+    @Test public void mkcolCreatesDirectoryAndReturns201() throws Exception {
+        Response response = mkcol("/b?p=new-dir&pin=1234");
+        assertEquals(201, response.status);
+        assertTrue(new File(root, "new-dir").isDirectory());
+    }
+
+    @Test public void mkcolRequiresExistingParent() throws Exception {
+        Response response = mkcol("/b?p=missing/child&pin=1234");
+        assertEquals(409, response.status);
+        assertFalse(new File(root, "missing").exists());
+    }
+
+    @Test public void mkcolOnExistingPathIs405() throws Exception {
+        assertEquals(405, mkcol("/b?p=sub&pin=1234").status);
+        assertTrue(new File(root, "sub").isDirectory());
+    }
+
+    @Test public void mkcolRefusesRoot() throws Exception {
+        assertEquals(405, mkcol("/b?p=/&pin=1234").status);
+    }
+
+    @Test public void mkcolOnFileRouteIsRejected() throws Exception {
+        Response response = mkcol("/f?p=new-dir&pin=1234");
+        assertEquals(405, response.status);
+        assertFalse(new File(root, "new-dir").exists());
     }
 
     @Test public void rangeReturnsPartialContent() throws Exception {
@@ -176,15 +297,35 @@ public class FileHttpServerTest {
                 () -> new HttpServerConfig(8090, "abcd", folder));
     }
 
+    private Response put(String target, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        return requestBytes(("PUT " + target + " HTTP/1.1\r\nHost: test\r\n"
+                + "Content-Length: " + bytes.length + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1),
+                bytes, true);
+    }
+
+    private Response delete(String target) throws IOException {
+        return request("DELETE " + target + " HTTP/1.1\r\nHost: test\r\n\r\n", true);
+    }
+
+    private Response mkcol(String target) throws IOException {
+        return request("MKCOL " + target + " HTTP/1.1\r\nHost: test\r\n\r\n", true);
+    }
+
     private Response get(String target) throws IOException {
         return request("GET " + target + " HTTP/1.1\r\nHost: test\r\n\r\n", true);
     }
 
     private Response request(String raw, boolean readBody) throws IOException {
+        return requestBytes(raw.getBytes(StandardCharsets.ISO_8859_1), new byte[0], readBody);
+    }
+
+    private Response requestBytes(byte[] head, byte[] body, boolean readBody) throws IOException {
         try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
             socket.setSoTimeout(5000);
             OutputStream out = socket.getOutputStream();
-            out.write(raw.getBytes(StandardCharsets.ISO_8859_1));
+            out.write(head);
+            if (body.length > 0) out.write(body);
             out.flush();
             InputStream in = socket.getInputStream();
             ByteArrayOutputStream headers = new ByteArrayOutputStream();
