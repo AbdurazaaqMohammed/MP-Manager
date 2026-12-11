@@ -48,9 +48,9 @@ Research date: 2026-12-09.
 - Repo: https://github.com/NationalSecurityAgency/ghidra
 - License: Apache-2.0.
 - What it is: Full RE suite (Java/Swing desktop) with the best open decompiler (C-like output) for many architectures. Headless mode (`analyzeHeadless`) runs analysis from CLI.
-- Android feasibility: **not practically embeddable in-app.** It is a desktop Java application expecting a JVM/Swing stack and significant heap; Android's runtime is not a drop-in JVM. Experiments exist (Termux + ARM64 ports, e.g. Ghidra-Termux-ARM64) but they are hobby-grade, not embeddable libraries. The decompiler core is C++ (decompiler native module) and is not shipped with an Android build or JNI surface.
-- What is reusable: feature model and analysis concepts (function discovery, xrefs, data types), the `ghidra-native` integration source (radareorg/ghidra-native) if a future native decompiler path is ever attempted — still desktop-scale effort.
-- Role: **reference only** for UI/feature vocabulary. No in-app dependency.
+- Android feasibility: **the desktop application is not embeddable**, but the decompiler is a self-contained C++ core under `Ghidra/Features/Decompiler/src/decompile/cpp`. Stage 2 built that core with the NDK and added a small JNI bridge, shipping it for `arm64-v8a` and `x86_64`; 32-bit ABIs fall back to structural pseudocode.
+- What is used: `libmp_ghidra.so` (decompiler core + JNI bridge) and the AArch64 SLEIGH language files. The Java/Swing application, project database and scripting runtime are not included.
+- Role: **native decompiler engine** for supported AArch64 ELF files, invoked from the function detail dialog.
 
 ### 1.5 Androguard
 
@@ -77,7 +77,7 @@ Research date: 2026-12-09.
 | **binutils / libbfd / libopcodes** | GPL-3.0 | ELF parsing + disassembly | Buildable but GPL obligations are the strictest | Not selected. |
 | **ELFIO** (serge1/ELFIO) | MIT | Header-only C++ ELF reader/writer | Yes | Not needed; pure-Java engine is smaller and already integrated. |
 | **Unicorn** | GPL-2.0 | CPU emulation | Yes | Not selected — emulation is out of scope and GPL. |
-| **Ghidra-native** (radareorg) | Apache-2.0 (mirror of Ghidra decompiler sources) | Native decompiler core for embedding in third-party frontends | No maintained Android target | Watchlist only. |
+| **Ghidra-native** (radareorg) | Apache-2.0 (mirror of Ghidra decompiler sources) | Native decompiler core for embedding in third-party frontends | Buildable with NDK | Upstream Ghidra sources were used directly for the shipped decompiler core; the mirror was not needed. |
 | **OpenAI/other Java ELF libs** | varies | Mostly incomplete or stale | — | Not needed; own parser exists. |
 
 ---
@@ -92,24 +92,24 @@ Legend: **Y** = native support, **P** = partial, **—** = not provided.
 | Sections/segments/program headers | — | Y | Y | Y | — | Y | **Y** |
 | Symbols / dynsym | — | Y | Y | Y | — | Y | **Y** |
 | Imports / exports / DT_NEEDED | — | Y | Y | Y | — | Y | **Y (SONAME/NEEDED)** |
-| Relocations | — | Y | Y | Y | — | Y | **P (planned Stage 1)** |
-| PLT/GOT | — | Y | Y | Y | — | Y | **P (planned Stage 1)** |
-| GNU symbol versioning | — | Y | Y | Y | — | Y | **— (planned Stage 1)** |
+| Relocations | — | Y | Y | Y | — | Y | **Y** |
+| PLT/GOT | — | Y | Y | Y | — | Y | **Y** |
+| GNU symbol versioning | — | Y | Y | Y | — | Y | **Y** |
 | Build ID | — | Y | Y | Y | — | Y | **Y** |
-| JNI symbol detection | — | P | P | P | — | — | **— (planned Stage 1)** |
-| ARM32 disassembly | Y | Y | Y | Y | — | Y | **P (subset)** |
-| ARM64 disassembly | Y | Y | Y | Y | — | Y | **P (subset)** |
-| x86 / x86-64 disassembly | Y | Y | Y | Y | — | Y | **— (raw bytes)** |
-| Instruction operand detail | Y | Y | Y | Y | — | P | **P** |
-| Function discovery | — | Y | Y | Y | — | — | **— (planned Stage 2)** |
-| Basic blocks / CFG | — | Y | Y | Y | — | — | **— (planned Stage 2)** |
-| Cross-references | — | Y | Y | Y | — | — | **— (planned Stage 2)** |
-| C-like decompiler | — | P | P | **Y** | P (DEX only) | — | **— (not feasible, see §4)** |
+| JNI symbol detection | — | P | P | P | — | — | **Y (JniNames + JNI tab)** |
+| ARM32 disassembly | Y | Y | Y | Y | — | Y | **Y (Capstone + Java fallback)** |
+| ARM64 disassembly | Y | Y | Y | Y | — | Y | **Y (Capstone + Java fallback)** |
+| x86 / x86-64 disassembly | Y | Y | Y | Y | — | Y | **Y (Capstone)** |
+| Instruction operand detail | Y | Y | Y | Y | — | P | **Y** |
+| Function discovery | — | Y | Y | Y | — | — | **Y (NativeAnalyzer)** |
+| Basic blocks / CFG | — | Y | Y | Y | — | — | **Y (CfgGraph + Canvas view)** |
+| Cross-references | — | Y | Y | Y | — | — | **Y** |
+| C-like decompiler | — | P | P | **Y** | P (DEX only) | — | **Y (AArch64, arm64-v8a/x86_64)** |
 | DEX/APK analysis | — | Y | Y | P | Y | Y (DEX/OAT/VDEX) | **Y (existing MP features)** |
 | Hex editing | — | P | P | P | — | — | **Y (HexEditorActivity)** |
-| Binary diff | — | Y | Y | P | — | — | **Y (Hex Diff, PR #164)** |
-| Android NDK build | **Y** | Y (meson) | Y (make) | — | — | Y (SDK) | **Y (existing JNI)** |
-| In-app embeddable | **Y** | P | P | — | — | Y | — |
+| Binary diff | — | Y | Y | P | — | — | **Y (hex diff + structural ElfComparer)** |
+| Android NDK build | **Y** | Y (meson) | Y (make) | Y (decompiler core) | — | Y (SDK) | **Y (existing JNI)** |
+| In-app embeddable | **Y** | P | P | Y (core only) | — | Y | — |
 | License | BSD-3 | LGPL-3.0 | LGPL-3.0 | Apache-2.0 | Apache-2.0 | Apache-2.0 | — |
 | Redistribution burden | Low | Medium (LGPL) | Medium (LGPL) | n/a | n/a | Low | — |
 
@@ -131,9 +131,15 @@ Legend: **Y** = native support, **P** = partial, **—** = not provided.
    - Symbol-table-driven function seeds + linear sweep with branch-target promotion covers Android `.so` code well.
    - Escalate to Rizin only if measured gaps are unacceptable; that decision is gated in Stage 2 and documented before adding an LGPL dependency.
 
-4. **Decompiler — no in-app engine; ship an honest pseudocode view only.**
-   - Ghidra's decompiler is not embeddable on Android today; Rizin/radare2 do not ship a production ARM decompiler equivalent; Androguard is DEX-only.
-   - The UI will label disassembly-derived summaries as **Pseudocode (disassembly-derived)**, never “decompiled.” Real decompilation remains explicitly out of scope until an embeddable engine exists.
+4. **Decompiler — embed the Ghidra decompiler core for AArch64.**
+   - Stage 2 built `Ghidra/Features/Decompiler/src/decompile/cpp` with the NDK
+     and a minimal JNI bridge (`libmp_ghidra.so`). The desktop Ghidra stack is
+     still not embeddable, but the decompiler core is self-contained.
+   - Packaging is limited to `arm64-v8a` and `x86_64` to keep the APK bounded;
+     32-bit ABIs and non-AArch64 files keep the structural pseudocode view.
+   - The UI labels engine and version on the decompile tab and only offers it
+     when the core loaded and the file is supported. Structural pseudocode
+     remains labelled as disassembly-derived.
 
 5. **Desktop GUIs (Ghidra, Cutter) — feature/UX reference only.** No code, no dependency.
 
@@ -145,11 +151,11 @@ Legend: **Y** = native support, **P** = partial, **—** = not provided.
 
 | Claim | Reality |
 |---|---|
-| “Ghidra can run inside Android apps” | No. Java desktop application; only hobby Termux ports exist; decompiler native core has no Android/JNI packaging. |
+| “Ghidra can run inside Android apps” | The desktop application cannot, but the decompiler C++ core was built with the NDK and embedded behind JNI for `arm64-v8a`/`x86_64`. |
 | “Rizin has a decompiler” | Rizin has analysis + ESIL and optional decompiler plugins (e.g. rz-ghidra) that are **desktop** builds; not packaged for Android. |
 | “radare2 has a decompiler” | Same as Rizin: plugins/desktop; pdc/r2dec are limited and not production ARM decompilers. |
 | “Androguard decompiles” | DEX/ODEX only (basic); not native ARM code. |
-| What MP Manager can honestly ship | Disassembly (Capstone), CFG, xrefs, symbol/pseudocode annotations, and a clearly labeled “Pseudocode” summary derived from instructions. |
+| What MP Manager ships | Disassembly (Capstone), CFG rendering, xrefs, JNI decoding, AArch64 decompilation via the Ghidra core on 64-bit ABIs, structural pseudocode fallback, and structural ELF comparison. |
 
 ---
 
@@ -158,6 +164,7 @@ Legend: **Y** = native support, **P** = partial, **—** = not provided.
 | Dependency | License | Obligations | Artifact |
 |---|---|---|---|
 | Capstone | BSD-3-Clause | Ship `LICENSE.TXT`; retain copyright notice | `libmp_capstone_jni.so` + notice |
+| Ghidra decompiler | Apache-2.0 | Ship license text + notices; state modifications | `libmp_ghidra.so` + `assets/ghidra/*` |
 | LIEF (if adopted) | Apache-2.0 | NOTICE file, license text, patent grant | native lib + notice |
 | Rizin (if adopted) | LGPL-3.0 | Dynamic linking, provide relink ability, publish modifications to LGPL parts, license text | separate `.so` + `LICENSING.md` |
 | Existing pure-Java code | project license | none beyond repo | — |
@@ -175,4 +182,4 @@ Deliverables in Stage 6: `docs/reverse-engineering/LICENSING.md`, updated `THIRD
 5. **minSdk 23** — no Java 17 APIs at runtime beyond desugaring already configured; verify bytecode desugaring for any new APIs.
 6. **Native lib size** — Capstone per ABI is roughly 1–3 MB stripped; acceptable next to existing native libs but must be documented.
 7. **LineageOS/older devices with 16 KB pages** — ensure `.so` alignment compatible with 16 KB page devices (NDK 29 default is fine; verify).
-8. **Decompiler expectation management** — UI copy must never imply Ghidra-class output.
+8. **Decompiler expectation management** — the decompile tab names its engine and version and appears only for supported AArch64 ELF files on 64-bit ABIs; the structural pseudocode tab keeps its disassembly-derived label.

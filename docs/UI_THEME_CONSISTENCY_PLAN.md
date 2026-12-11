@@ -6,6 +6,30 @@ Latest Wave C continuation: KeyValue programmatic chrome app-font conformance (�
 
 Latest (2026-12-10): PRs #175–#181, #182 and #183–#188 all merged after review; their new UI surfaces are inventoried in §8.67–§8.78 as **pending migration** — a merged feature is not a completed theme migration. The six initially-held PRs (#175, #176, #178, #182, #183, #185) merged after pre-merge blocker fixes on the integration branch (recorded per-section in §8.74–§8.78 and in §10); #182 merged with its `agent.md` refresh. #177 and #182 add no UI.
 
+### PR feature intake — 2026-12-11
+
+The active UI plan governs feature adoption separately from `agent.md`'s parity
+roadmap. A feature merge does not complete migration, restoration or accessibility
+acceptance. The following surfaces enter the inventory while their PRs are repaired;
+held rows are conditional until merged. Preserve this inventory if the plan is
+compacted into an active checklist plus historical evidence archive.
+
+| Wave | Incoming or corrected feature UI | Remaining adoption / restoration gate |
+| --- | --- | --- |
+| A/B | #205 theme color/syntax editor | Chip labels/state, app font, large fonts, draft/reset/cancel and imported/provider scrim Save/reopen |
+| C | #191/#194/#213 logging; #198 hardening; #199 signing import/export; #208 archive entry creation; #218 batch-rename order | Shared builder context, MpFields, app font/actions, bounded scroll/focus/IME, drafts; protected export; encrypted nested write-back/autosign; accessible ordering and no-clobber preview/apply |
+| D | #207/#209/#212 SQLite metadata/schema/Info | Existing database page/search/edit/restoration gates; no new screen |
+| E | #193/#195 Jasm listing/editor; #200 formatter picker; #201/#202 paged cache/search/results | Shared chrome, bounded copy/share, drafts, search/query/case restoration, exact Save/Discard/cache/session bytes across recreation |
+| F | #189/#196 HTTP; #203 LAN; #204 S3 region/profile; #210 web detection; #211 native RE; #216 EPUB; #217 PDF settings | Theme/app-font/shared chrome; truthful access and permission feedback; Stop/lifecycle ownership, source-file write-back, CFG selection, chapter/scroll and bitmap/zoom/fit/settings restoration |
+
+#197/#206/#215 remain in existing menu/rename/Open With scope. #214 PDF artwork
+belongs to icon/type-pack checks. #219 translates existing controls and adds no
+surface. Full theme/pack/large-font/narrow-window/TalkBack acceptance remains open.
+EPUB's reading palette and toolbar/actions need migration; its behavioral repair
+does not establish theme conformance. PDF settings are live: dismissal preserves
+their existing persistence contract. Local UI implementation checkpoints remain
+authoritative for their respective slices; this intake does not supersede them.
+
 ### First milestone boundary
 
 - **Included:** `MpFields` (+ two small outlined-field XML templates), `SettingsPageScaffold`, debug-only `ComponentGalleryActivity`, debug manifest entry, focused instrumentation with top/bottom screenshots in light/dark/black, `UiButtons` local type alignment (no production checkbox migration), `ProfileHelper` redundant color override removal.
@@ -1822,6 +1846,20 @@ Cross-cutting for §8.67–§8.78: PR #177 (formatter registry, merged `4f500204
 ---
 
 ## 10. Progress log
+
+### Local review intake — #193/#195 (2026-12-11, validation pending)
+
+- Wave C/E: BytecodeViewerActivity reuses the migrated ClassFileViewer layout,
+  MaterialToolbar, monospace body and menu tint. Both viewers use MpFeedback
+  for bounded-copy/share errors and the existing FileProvider for sharing.
+- ClassMethodEditActivity keeps the PR's method picker and code editor flow,
+  uses MaterialToolbar and app-font spinner rows, and adopts BaseDialog plus
+  DialogUtil for save errors and Save/Discard/Cancel. No shared component is
+  redesigned. The code body intentionally keeps MONOSPACE; theme text reads
+  colorOnSurface. Picker styling, full app-font chrome, narrow/large-font/theme
+  appearance and accessibility acceptance remain pending designer review.
+- Draft/save/discard/recreation and IPC regression sources are added, not
+  device-executed by the repair worker. See PR_REVIEW_2026-12-11.md and JASM.md.
 
 ### Open-PR UI inventory (reviewed 2026-12-09)
 

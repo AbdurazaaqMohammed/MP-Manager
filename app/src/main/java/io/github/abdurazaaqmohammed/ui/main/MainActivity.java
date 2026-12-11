@@ -1501,8 +1501,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (multiSelect.isActive()) {
                     multiSelect.exitAll();
                     return;
-                } else if(getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
-                    adapter.setMultiSelectMode(true);
+                } else if(getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip && !adapter.archiveMutable) {
+                    Extensions.showMessage(this, R.string.archive_not_editable);
                     return;
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.enter_name, null);
@@ -1516,6 +1516,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                              String rawInput = input.getText().toString().trim();
                              if (ogFolder instanceof RemoteFile remote) {
                                  network.create(remote, rawInput.isEmpty() ? "Folder" : rawInput, true, isPane1);
+                                 return;
+                             }
+                             if (getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter zipAdapter && zipAdapter.isInZip) {
+                                 zipAdapter.getFileOperations().createArchiveEntry(
+                                         rawInput.isEmpty() ? "Folder" : rawInput, true);
                                  return;
                              }
                              String name = resolveNewEntryName(ogFolder, rawInput, true);
@@ -1537,6 +1542,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                              String rawInput = input.getText().toString().trim();
                              if (ogFolder instanceof RemoteFile remote) {
                                  network.create(remote, rawInput.isEmpty() ? "File" : rawInput, false, isPane1);
+                                 return;
+                             }
+                             if (getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter zipAdapter && zipAdapter.isInZip) {
+                                 zipAdapter.getFileOperations().createArchiveEntry(
+                                         rawInput.isEmpty() ? "File" : rawInput, false);
                                  return;
                              }
                              String name = resolveNewEntryName(ogFolder, rawInput, false);

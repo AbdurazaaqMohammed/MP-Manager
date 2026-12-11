@@ -56,6 +56,16 @@
     <string name="theme_editor_color_editor_slot">Editor: %1$s</string>
 
     <string name="theme_editor_section_images">Images</string>
+<string name="theme_editor_section_syntax">Editor syntax colors</string>
+<string name="theme_editor_syntax_hint">Applies to code highlighting in the editor. Unset categories use the app defaults.</string>
+<string name="theme_editor_syntax_comment">Comment</string>
+<string name="theme_editor_syntax_keyword">Keyword</string>
+<string name="theme_editor_syntax_string">String</string>
+<string name="theme_editor_syntax_number">Number</string>
+<string name="theme_editor_syntax_type">Type</string>
+<string name="theme_editor_syntax_function">Function</string>
+<string name="theme_editor_syntax_operator">Operator</string>
+<string name="theme_editor_syntax_variable">Variable</string>
     <string name="theme_editor_wallpaper">Wallpaper</string>
     <string name="theme_editor_wallpaper_pick">Pick image</string>
     <string name="theme_editor_wallpaper_scope">Wallpaper applies to</string>

@@ -198,6 +198,333 @@ public class LogInjectorTest {
                 firstInstruction(plain.getImplementation()).getOpcode());
     }
 
+    @Test
+    public void injectsExitLoggingBeforeEveryReturn() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                new LogInjector.Options(), null);
+        assertEquals(5, result.methodsPatched);
+        assertEquals(5, result.returnSites);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef sample = findClass(dex, "Lcom/example/Sample;");
+        assertNotNull(sample);
+
+        Method add = findMethod(sample, "add");
+        List<Instruction> insns = instructions(add);
+        assertEquals(8, insns.size());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
+        assertEquals(Opcode.ADD_INT, insns.get(3).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(4).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(5).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(6).getOpcode());
+        assertEquals(Opcode.RETURN, insns.get(7).getOpcode());
+        assertTrue(message(insns.get(5)).contains("->add(int, int) exit"));
+    }
+
+    @Test
+    public void entryOnlyOptionLeavesReturnsAlone() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logExit = false;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(0, result.returnSites);
+
+        Method add = findMethod(findClass(readClassesDex(result.apk), "Lcom/example/Sample;"),
+                "add");
+        List<Instruction> insns = instructions(add);
+        assertEquals(5, insns.size());
+        assertEquals(Opcode.ADD_INT, insns.get(3).getOpcode());
+        assertEquals(Opcode.RETURN, insns.get(4).getOpcode());
+    }
+
+    @Test
+    public void exitOnlyOptionKeepsBodyAfterLocalsBump() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(0, result.methodsPatched);
+        assertEquals(5, result.returnSites);
+
+        Method add = findMethod(findClass(readClassesDex(result.apk), "Lcom/example/Sample;"),
+                "add");
+        List<Instruction> insns = instructions(add);
+        assertEquals(5, insns.size());
+        assertEquals(Opcode.ADD_INT, insns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(3).getOpcode());
+        assertEquals(Opcode.RETURN, insns.get(4).getOpcode());
+    }
+
+    @Test
+    public void logsBothReturnPathsOfBranchingMethod() throws Exception {
+        File apk = buildBranchingFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(2, result.returnSites);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef cls = findClass(dex, "Lcom/example/Branchy;");
+        assertNotNull(cls);
+        Method choose = findMethod(cls, "choose");
+        int exitCalls = 0;
+        for (Instruction instruction : choose.getImplementation().getInstructions()) {
+            if (instruction.getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
+            exitCalls++;
+        }
+        assertEquals(2, exitCalls);
+    }
+
+    @Test(expected = IOException.class)
+    public void bothDirectionsOffIsRejected() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        options.logExit = false;
+        LogInjector.inject(apk, new File(dir, "work"), options, null);
+    }
+
+    @Test
+    public void fieldReadsAreLoggedAfterEachAccess() throws Exception {
+        File apk = buildFieldFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        options.logExit = false;
+        options.logFieldReads = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(0, result.methodsPatched);
+        assertEquals(0, result.returnSites);
+        assertEquals(3, result.fieldSites);
+
+        Method read = findMethod(findClass(readClassesDex(result.apk),
+                "Lcom/example/Fieldy;"), "read");
+        List<Instruction> insns = instructions(read);
+        assertEquals(Opcode.IGET, insns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(2).getOpcode());
+        assertEquals(Opcode.MOVE_FROM16, insns.get(3).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(4).getOpcode());
+        assertEquals("i", invokedName(insns.get(4)));
+        assertTrue(message(insns.get(2)).startsWith("field com.example.Fieldy.count:int ="));
+
+        assertEquals(Opcode.IGET_OBJECT, insns.get(5).getOpcode());
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, insns.get(8).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(9).getOpcode());
+        assertEquals("l", invokedName(insns.get(9)));
+    }
+
+    @Test
+    public void fieldWritesAreLoggedBeforeEachAccess() throws Exception {
+        File apk = buildFieldFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        options.logExit = false;
+        options.logFieldWrites = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(0, result.methodsPatched);
+        assertEquals(0, result.returnSites);
+        assertEquals(5, result.fieldSites);
+
+        Method write = findMethod(findClass(readClassesDex(result.apk),
+                "Lcom/example/Fieldy;"), "write");
+        List<Instruction> insns = instructions(write);
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
+        assertEquals(Opcode.MOVE_FROM16, insns.get(2).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(3).getOpcode());
+        assertEquals(Opcode.IPUT, insns.get(4).getOpcode());
+
+        assertEquals(Opcode.CONST_WIDE_16, insns.get(5).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(6).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(7).getOpcode());
+        assertEquals(Opcode.MOVE_WIDE_FROM16, insns.get(8).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(9).getOpcode());
+        assertEquals("j", invokedName(insns.get(9)));
+        assertEquals(Opcode.SPUT_WIDE, insns.get(10).getOpcode());
+        assertTrue(message(insns.get(7)).startsWith("field com.example.Fieldy.total:long ="));
+    }
+
+    @Test
+    public void helperCarriesTypedFieldOverloads() throws Exception {
+        File apk = buildFieldFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logFieldReads = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+
+        ClassDef helper = findClass(readClassesDex(result.apk), LogInjector.HELPER_TYPE);
+        assertNotNull(helper);
+        assertNotNull(findMethod(helper, "d"));
+        assertNotNull(findMethod(helper, "i"));
+        assertNotNull(findMethod(helper, "j"));
+        assertNotNull(findMethod(helper, "f"));
+        assertNotNull(findMethod(helper, "x"));
+        assertNotNull(findMethod(helper, "l"));
+    }
+
+    @Test
+    public void fieldAndEntryLoggingShareFreshHighRegisters() throws Exception {
+        File apk = buildFieldFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logFieldReads = true;
+        options.logFieldWrites = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(4, result.methodsPatched);
+        assertEquals(4, result.returnSites);
+        assertEquals(8, result.fieldSites);
+
+        Method write = findMethod(findClass(readClassesDex(result.apk),
+                "Lcom/example/Fieldy;"), "write");
+        List<Instruction> insns = instructions(write);
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(2).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(3).getOpcode());
+        assertEquals(Opcode.IPUT, insns.get(7).getOpcode());
+    }
+
+    private static String invokedName(Instruction instruction) {
+        return ((MethodReference) ((ReferenceInstruction) instruction).getReference())
+                .getName();
+    }
+
+    private File buildFieldFixtureApk() throws Exception {
+        File smaliDir = new File(dir, "field-smali");
+        File cls = new File(smaliDir, "com/example/Fieldy.smali");
+        assertTrue(cls.getParentFile().mkdirs());
+        String smali =
+                ".class public Lcom/example/Fieldy;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".field private count:I\n"
+                + ".field private name:Ljava/lang/String;\n"
+                + ".field private static total:J\n"
+                + "\n"
+                + ".method public constructor <init>()V\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n"
+                + "    const/4 v0, 0x1\n"
+                + "    iput v0, p0, Lcom/example/Fieldy;->count:I\n"
+                + "    const-string v0, \"x\"\n"
+                + "    iput-object v0, p0, Lcom/example/Fieldy;->name:Ljava/lang/String;\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public read()V\n"
+                + "    .locals 2\n"
+                + "\n"
+                + "    iget v0, p0, Lcom/example/Fieldy;->count:I\n"
+                + "    iget-object v1, p0, Lcom/example/Fieldy;->name:Ljava/lang/String;\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public write(I)V\n"
+                + "    .locals 2\n"
+                + "\n"
+                + "    iput p1, p0, Lcom/example/Fieldy;->count:I\n"
+                + "    const-wide/16 v0, 0x2\n"
+                + "    sput-wide v0, Lcom/example/Fieldy;->total:J\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public static bump()V\n"
+                + "    .locals 2\n"
+                + "\n"
+                + "    sget-wide v0, Lcom/example/Fieldy;->total:J\n"
+                + "    sput-wide v0, Lcom/example/Fieldy;->total:J\n"
+                + "    return-void\n"
+                + ".end method\n";
+        Files.write(cls.toPath(), smali.getBytes(StandardCharsets.UTF_8));
+
+        File dex = new File(dir, "field-classes.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.apiLevel = 28;
+        options.jobs = 1;
+        options.outputDexFile = dex.getPath();
+        assertTrue("field fixture assembly failed",
+                Smali.assemble(options, smaliDir.getPath()));
+
+        File apk = new File(dir, "field-fixture.apk");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(apk))) {
+            out.putNextEntry(new ZipEntry("classes.dex"));
+            try (InputStream in = new FileInputStream(dex)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            out.closeEntry();
+        }
+        return apk;
+    }
+
+    private File buildBranchingFixtureApk() throws Exception {
+        File smaliDir = new File(dir, "branchy-smali");
+        File cls = new File(smaliDir, "com/example/Branchy.smali");
+        assertTrue(cls.getParentFile().mkdirs());
+        String smali =
+                ".class public Lcom/example/Branchy;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".method public choose(I)Ljava/lang/String;\n"
+                + "    .locals 1\n"
+                + "\n"
+                + "    if-eqz p1, :zero\n"
+                + "\n"
+                + "    const-string v0, \"one\"\n"
+                + "\n"
+                + "    return-object v0\n"
+                + "\n"
+                + "    :zero\n"
+                + "    const-string v0, \"zero\"\n"
+                + "\n"
+                + "    return-object v0\n"
+                + ".end method\n";
+        Files.write(cls.toPath(), smali.getBytes(StandardCharsets.UTF_8));
+
+        File dex = new File(dir, "branchy-classes.dex");
+        SmaliOptions options = new SmaliOptions();
+        options.apiLevel = 28;
+        options.jobs = 1;
+        options.outputDexFile = dex.getPath();
+        assertTrue("branchy fixture assembly failed",
+                Smali.assemble(options, smaliDir.getPath()));
+
+        File apk = new File(dir, "branchy-fixture.apk");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(apk))) {
+            out.putNextEntry(new ZipEntry("classes.dex"));
+            try (InputStream in = new FileInputStream(dex)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            out.closeEntry();
+        }
+        return apk;
+    }
+
+    private static List<Instruction> instructions(Method method) {
+        List<Instruction> insns = new ArrayList<>();
+        for (Instruction instruction : method.getImplementation().getInstructions()) {
+            insns.add(instruction);
+        }
+        return insns;
+    }
+
+    private static String message(Instruction instruction) {
+        Object reference = ((ReferenceInstruction) instruction).getReference();
+        return ((com.android.tools.smali.dexlib2.iface.reference.StringReference) reference)
+                .getString();
+    }
+
     private File buildAnnotatedFixtureApk() throws Exception {
         File smaliDir = new File(dir, "annotated-smali");
         File annotated = new File(smaliDir, "com/example/Annotated.smali");

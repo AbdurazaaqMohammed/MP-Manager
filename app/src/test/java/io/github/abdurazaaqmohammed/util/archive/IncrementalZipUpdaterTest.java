@@ -121,6 +121,34 @@ public class IncrementalZipUpdaterTest {
     }
 
     @Test
+    public void fileBackedDeflateFallbackPreservesPayloadAndCrc() throws Exception {
+        File src = tempFolder.newFile("deflate-fallback.zip");
+        String name = "lib/arm64-v8a/libfixture.so";
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(src))) {
+            writeDeflated(zos, name, "original native bytes".getBytes(StandardCharsets.UTF_8));
+        }
+        File replacement = tempFolder.newFile("libfixture.so");
+        // These 20 bytes deflate to 22 bytes, forcing the STORE fallback.
+        byte[] payload = "patched native bytes".getBytes(StandardCharsets.UTF_8);
+        Files.write(replacement.toPath(), payload);
+        CRC32 crc = new CRC32();
+        crc.update(payload);
+        File target = tempFolder.newFile("deflate-fallback-copy.zip");
+
+        new IncrementalZipUpdater(src)
+                .addOrReplace(name, replacement, true)
+                .commitTo(target);
+
+        try (ZipFile updated = new ZipFile(target)) {
+            ZipEntry entry = updated.getEntry(name);
+            assertNotNull(entry);
+            assertEquals(ZipEntry.STORED, entry.getMethod());
+            assertArrayEquals(payload, readEntryBytes(updated, entry));
+            assertEquals(crc.getValue(), entry.getCrc());
+        }
+    }
+
+    @Test
     public void detectsZip64ExtraFields() {
         // ZIP64 extended information (0x0001), 16 bytes of placeholder data.
         byte[] zip64 = new byte[20];

@@ -34,6 +34,7 @@ import net.lingala.zip4j.model.enums.EncryptionMethod;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
@@ -41,6 +42,7 @@ import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -334,31 +336,62 @@ public class ApkResultHandler {
                         ProgressManager pm = new ProgressManager(activity, true).show();
                         pm.setText(activity.rss.getString(R.string.adding, innerName));
                         AppExecutors.io().execute(() -> {
-                            try (ZipFile zf = new ZipFile(parent.outerZip())) {
-                                // An unchanged inner archive must not rewrite the
-                                // outer one or trigger a pointless re-sign.
-                                if (!ArchiveBackupUtil.isEntryChanged(zf, parent.entryPath(), innerZip)) {
-                                    pm.dismiss();
-                                    activity.handler.post(() -> chainUpdateOuter(parent.outerZip(), wrapper, sign, pane1, depth + 1));
-                                    return;
-                                }
-                                if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(parent.outerZip());
-                                ZipParameters zp = new ZipParameters();
-                                zp.setCompressionMethod(CompressionMethod.DEFLATE);
-                                zp.setFileNameInZip(parent.entryPath());
-                                zf.addFile(innerZip.getAbsolutePath(), zp);
-                                if (sign && outerApk && wrapper[0] != null)
-                                    wrapper[0].signApk(parent.outerZip());
+                            try {
+                                boolean[] changed = {false};
+                                // Nested extraction caches the password on the outer
+                                // archive, independently of the inner archive's key.
+                                ArchivePasswordPrompt.runWithPassword(activity, parent.outerZip(), false, pm::dismiss, password -> {
+                                    try (ZipFile zf = ZipCompat.openZip(parent.outerZip(), password)) {
+                                        FileHeader original = zf.getFileHeader(parent.entryPath());
+                                        if (original != null) {
+                                            // Read this entry with the cached key before
+                                            // any mutation. The CRC helper hides read
+                                            // errors, and a sibling may use another key.
+                                            CRC32 stored = new CRC32();
+                                            try (InputStream input = ZipCompat.openEntry(parent.outerZip(), parent.entryPath(), password)) {
+                                                byte[] buffer = new byte[16384];
+                                                int count;
+                                                while ((count = input.read(buffer)) != -1) stored.update(buffer, 0, count);
+                                            }
+                                            // Unchanged bytes must not rewrite or re-sign.
+                                            if (stored.getValue() == ArchiveBackupUtil.crc32Of(innerZip)) return;
+                                        }
+                                        ZipParameters zp = new ZipParameters();
+                                        zp.setFileNameInZip(parent.entryPath());
+                                        if (original != null) {
+                                            // AES stores the real compression method in
+                                            // its extra record (the header method is 99).
+                                            zp.setCompressionMethod(original.getAesExtraDataRecord() != null
+                                                    ? original.getAesExtraDataRecord().getCompressionMethod()
+                                                    : original.getCompressionMethod());
+                                            zp.setEncryptFiles(original.isEncrypted());
+                                            if (original.isEncrypted()) {
+                                                zp.setEncryptionMethod(original.getEncryptionMethod());
+                                                if (original.getAesExtraDataRecord() != null) {
+                                                    zp.setAesKeyStrength(original.getAesExtraDataRecord().getAesKeyStrength());
+                                                    zp.setAesVersion(original.getAesExtraDataRecord().getAesVersion());
+                                                }
+                                            }
+                                        }
+                                        if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(parent.outerZip());
+                                        zf.addFile(innerZip, zp);
+                                    }
+                                    if (sign && outerApk && wrapper[0] != null)
+                                        wrapper[0].signApk(parent.outerZip());
+                                    ArchiveBrowseUtil.invalidateCache(parent.outerZip());
+                                    ArchiveBrowseUtil.putCachedPassword(parent.outerZip(), password);
+                                    changed[0] = true;
+                                });
                                 pm.dismiss();
                                 activity.handler.post(() -> {
                                     try {
-                                        Extensions.showMessage(activity, activity.rss.getString(R.string.outer_updated_f, innerName, outerName));
+                                        if (changed[0]) Extensions.showMessage(activity, activity.rss.getString(R.string.outer_updated_f, innerName, outerName));
                                     } catch (Exception ignored) {}
                                     chainUpdateOuter(parent.outerZip(), wrapper, sign, pane1, depth + 1);
                                 });
                             } catch (Exception e) {
                                 pm.dismiss();
-                                new ErrorUtil(activity).showError(e);
+                                if (!TransferCancelledException.isCancellation(e)) new ErrorUtil(activity).showError(e);
                             }
                         });
                     };
