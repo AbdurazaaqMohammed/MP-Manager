@@ -32,16 +32,12 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.BaseAdapter;
-import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.ArrayAdapter;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -54,8 +50,9 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -75,6 +72,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -107,6 +105,7 @@ public class StorageManagerActivity extends BaseActivity {
     private MaterialButton scanBtn;
     private MaterialButton stopBtn;
     private MaterialButton deleteSelectedBtn;
+    private TextInputLayout clearModeField;
     private String typeFilter;
     private Map<String, Long> lastBuckets = new HashMap<>();
     private long lastGrand;
@@ -144,9 +143,14 @@ public class StorageManagerActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE));
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int onVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
         MaterialToolbar toolbar = new MaterialToolbar(this);
         toolbar.setTitle(getString(R.string.storage_manager));
         toolbar.setSubtitle(getString(R.string.storage_free_up));
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> finish());
         root.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -166,6 +170,8 @@ public class StorageManagerActivity extends BaseActivity {
         scanStatus = new TextView(this);
         scanStatus.setText(getString(R.string.storage_not_scanned));
         scanStatus.setTextSize(13);
+        scanStatus.setTextColor(onSurface);
+        AppFont.applyTo(scanStatus);
         box.addView(scanStatus);
         scanBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         scanBar.setMax(100);
@@ -173,8 +179,10 @@ public class StorageManagerActivity extends BaseActivity {
         ResponsiveButtonBar scanRow = UiButtons.createResponsiveBar(this, false);
         scanRow.setPadding(0, dp(6), 0, dp(4));
         scanBtn = UiButtons.create(this, getString(R.string.storage_scan_now), UiButtons.Variant.PRIMARY);
+        AppFont.applyTo(scanBtn);
         scanRow.addView(scanBtn);
         stopBtn = UiButtons.create(this, getString(R.string.stop), UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(stopBtn);
         UiButtons.applyErrorStyle(stopBtn, true);
         scanRow.addView(stopBtn);
         box.addView(scanRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -187,6 +195,8 @@ public class StorageManagerActivity extends BaseActivity {
         TextView typeHint = new TextView(this);
         typeHint.setText(getString(R.string.storage_tap_type_hint));
         typeHint.setTextSize(12);
+        typeHint.setTextColor(onVariant);
+        AppFont.applyTo(typeHint);
         box.addView(typeHint);
         largeTitle = section(box, getString(R.string.storage_largest_files));
         View.OnTouchListener nestedScrollFix = (v, event) -> {
@@ -216,6 +226,7 @@ public class StorageManagerActivity extends BaseActivity {
         });
         deleteSelectedBtn = UiButtons.create(
                 this, getString(R.string.storage_delete_selected), R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+        AppFont.applyTo(deleteSelectedBtn);
         UiButtons.applyErrorStyle(deleteSelectedBtn, false);
         deleteSelectedBtn.setVisibility(View.GONE);
         LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
@@ -227,36 +238,28 @@ public class StorageManagerActivity extends BaseActivity {
         section(box, getString(R.string.storage_app_caches));
         cacheStatus = new TextView(this);
         cacheStatus.setTextSize(13);
+        cacheStatus.setTextColor(onSurface);
+        AppFont.applyTo(cacheStatus);
         box.addView(cacheStatus);
-        TextView modeLabel = new TextView(this);
-        modeLabel.setText(getString(R.string.storage_clear_mode));
-        modeLabel.setTextSize(13);
-        box.addView(modeLabel);
-        Spinner modeSpinner = new Spinner(this);
-        ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, new String[]{getString(R.string.storage_mode_root), getString(R.string.storage_mode_accessibility)});
-        modeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        modeSpinner.setAdapter(modeAdapter);
         final SharedPreferences clearModePrefs = PreferenceManager.getDefaultSharedPreferences(this);
         int modeIndex = clearModePrefs.getInt("cache_clear_mode", 0);
-        modeSpinner.setSelection(modeIndex);
-        modeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                clearModePrefs.edit().putInt("cache_clear_mode", position).apply();
-            }
-
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        box.addView(modeSpinner);
+        clearModeField = MpFields.exposedSelect(this, getString(R.string.storage_clear_mode),
+                new String[]{getString(R.string.storage_mode_root), getString(R.string.storage_mode_accessibility)},
+                modeIndex,
+                position -> clearModePrefs.edit().putInt("cache_clear_mode", position).apply());
+        box.addView(clearModeField);
         ResponsiveButtonBar cacheRow = UiButtons.createResponsiveBar(this, false);
         cacheRow.setPadding(0, dp(6), 0, dp(4));
         MaterialButton loadCache = UiButtons.create(this, getString(R.string.storage_load), UiButtons.Variant.TONAL);
+        AppFont.applyTo(loadCache);
         cacheRow.addView(loadCache);
         MaterialButton clearSel = UiButtons.create(this, getString(R.string.storage_clear_selected), UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(clearSel);
         cacheRow.addView(clearSel);
         box.addView(cacheRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         MaterialButton clearAll = UiButtons.create(
                 this, getString(R.string.storage_clear_all), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(clearAll);
         UiButtons.applyErrorStyle(clearAll, true);
         LinearLayout.LayoutParams caLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -383,7 +386,7 @@ public class StorageManagerActivity extends BaseActivity {
         }
         if (!CacheCleaner.isServiceEnabled(this)) {
             boolean elevated = PrivilegeManager.Permissions.hasElevatedShell(this);
-            new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_enable_autoclear))
                     .setMessage(elevated ? getString(R.string.storage_autoclear_need_elevated) : getString(R.string.storage_autoclear_need))
                     .setPositiveButton(elevated ? getString(R.string.storage_enable_auto) : getString(R.string.storage_open_settings), (d, w) -> {
@@ -399,16 +402,16 @@ public class StorageManagerActivity extends BaseActivity {
                             CacheCleaner.openAccessibilitySettings(StorageManagerActivity.this);
                         }
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyDialogChrome(dialog);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_auto_selected) : getString(R.string.storage_auto_all))
                 .setMessage(getString(R.string.storage_autoclear_apps, targets.size()))
                 .setPositiveButton(getString(R.string.start), (d, w) -> startAutoClear(targets))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(dialog);
     }
 
     private void startAutoClear(List<CacheCleaner.QueueItem> targets) {
@@ -494,6 +497,7 @@ public class StorageManagerActivity extends BaseActivity {
         t.setText(text);
         t.setTextSize(18);
         t.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(t);
         t.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(0, dp(16), 0, dp(8));
@@ -518,6 +522,8 @@ public class StorageManagerActivity extends BaseActivity {
                     TextView name = new TextView(this);
                     name.setText(si.name + "  " + si.path);
                     name.setTypeface(null, Typeface.BOLD);
+                    AppFont.applyTo(name);
+                    name.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
                     inner.addView(name);
                     ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                     bar.setMax(100);
@@ -526,8 +532,12 @@ public class StorageManagerActivity extends BaseActivity {
                     TextView detail = new TextView(this);
                     detail.setText(getString(R.string.uff, FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.totalBytes), si.usedPercent(), FileSize.getHumanReadableFileSize(si.freeBytes)));
                     detail.setTextSize(13);
+                    detail.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+                    AppFont.applyTo(detail);
                     inner.addView(detail);
                     card.addView(inner);
+                    card.setFocusable(true);
+                    card.setContentDescription(name.getText() + " " + detail.getText());
                     card.setOnClickListener(v -> startScan());
                     volumeBox.addView(card);
                 }
@@ -715,14 +725,19 @@ public class StorageManagerActivity extends BaseActivity {
         row.setBackgroundResource(android.R.color.transparent);
         row.setClickable(true);
         row.setFocusable(true);
+        row.setMinimumHeight(dp(48));
+        row.setSelected(name.equals(typeFilter));
         TextView label = new TextView(this);
         int pct = grand <= 0 ? 0 : (int) (value * 100 / grand);
         label.setText(bucketLabel(name) + "  " + FileSize.getHumanReadableFileSize(value) + "  " + pct + "%");
         label.setTextSize(14);
+        label.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         if (name.equals(typeFilter)) {
             label.setTypeface(null, Typeface.BOLD);
             label.setTextColor(MaterialColors.getColor(this, android.R.attr.colorPrimary, Color.BLUE));
         }
+        AppFont.applyTo(label);
+        row.setContentDescription(label.getText());
         row.addView(label);
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
@@ -744,7 +759,7 @@ public class StorageManagerActivity extends BaseActivity {
         ImageView thumb;
         TextView name;
         TextView path;
-        CheckBox box;
+        MaterialCheckBox box;
     }
 
     private void ensureThumbCache() {
@@ -829,14 +844,16 @@ public class StorageManagerActivity extends BaseActivity {
                     text.setLayoutParams(tp);
                     TextView name = new TextView(StorageManagerActivity.this);
                     name.setTypeface(null, Typeface.BOLD);
+                    AppFont.applyTo(name);
                     name.setTextColor(onSurface);
                     text.addView(name);
                     TextView path = new TextView(StorageManagerActivity.this);
                     path.setTextSize(12);
                     path.setTextColor(onVariant);
+                    AppFont.applyTo(path);
                     text.addView(path);
                     line.addView(text);
-                    CheckBox box = new CheckBox(StorageManagerActivity.this);
+                    MaterialCheckBox box = MpFields.checkBox(StorageManagerActivity.this, null, false, null);
                     box.setFocusable(false);
                     line.addView(box);
                     card.addView(line);
@@ -852,6 +869,8 @@ public class StorageManagerActivity extends BaseActivity {
                 }
                 holder.name.setText(row.file.getName() + "  " + FileSize.getHumanReadableFileSize(row.size));
                 holder.path.setText(row.file.getAbsolutePath());
+                holder.thumb.setContentDescription(row.file.getName());
+                holder.box.setContentDescription(row.file.getName());
                 holder.box.setOnCheckedChangeListener(null);
                 holder.box.setChecked(row.checked);
                 holder.box.setOnCheckedChangeListener((b, checked) -> {
@@ -972,10 +991,7 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        applyDialogChrome(dialog);
     }
 
     private void confirmDeleteFile(File file) {
@@ -993,6 +1009,11 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(dialog);
+    }
+
+    private void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -1021,10 +1042,11 @@ public class StorageManagerActivity extends BaseActivity {
                 LinearLayout line = new LinearLayout(StorageManagerActivity.this);
                 line.setOrientation(LinearLayout.HORIZONTAL);
                 line.setGravity(Gravity.CENTER_VERTICAL);
+                line.setMinimumHeight(dp(48));
                 line.setPadding((int) (8 * density), (int) (8 * density), (int) (8 * density), (int) (8 * density));
-                CheckBox box = new CheckBox(StorageManagerActivity.this);
-                box.setChecked(row.checked);
+                MaterialCheckBox box = MpFields.checkBox(StorageManagerActivity.this, null, row.checked, null);
                 box.setFocusable(false);
+                box.setContentDescription(row.label);
                 line.addView(box);
                 LinearLayout text = new LinearLayout(StorageManagerActivity.this);
                 text.setOrientation(LinearLayout.VERTICAL);
@@ -1032,11 +1054,13 @@ public class StorageManagerActivity extends BaseActivity {
                 TextView name = new TextView(StorageManagerActivity.this);
                 name.setText(row.label);
                 name.setTextColor(onSurface);
+                AppFont.applyTo(name);
                 text.addView(name);
                 TextView sub = new TextView(StorageManagerActivity.this);
                 sub.setText(row.packageName + "  " + FileSize.getHumanReadableFileSize(row.cacheBytes));
                 sub.setTextSize(12);
                 sub.setTextColor(onVariant);
+                AppFont.applyTo(sub);
                 text.addView(sub);
                 line.addView(text);
                 box.setOnCheckedChangeListener((b, checked) -> row.checked = checked);
@@ -1102,6 +1126,7 @@ public class StorageManagerActivity extends BaseActivity {
                                 StorageManagerActivity.this,
                                 getString(R.string.storage_grant_usage_btn),
                                 io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
+                        AppFont.applyTo(grant);
                         grant.setOnClickListener(v -> PrivilegeManager.Permissions.ensureUsageAccess(StorageManagerActivity.this));
                         ((ViewGroup) cacheList.getParent()).addView(grant, ((ViewGroup) cacheList.getParent()).indexOfChild(cacheList));
                     } else {
@@ -1173,15 +1198,15 @@ public class StorageManagerActivity extends BaseActivity {
             return;
         }
         if (!PrivilegeManager.Permissions.isRootShellReady(this)) {
-            new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_root_needed))
                     .setMessage(getString(R.string.storage_root_need_msg))
                     .setPositiveButton(getString(R.string.storage_use_autoclear), (d, w) -> autoClearCaches(selectedOnly))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyDialogChrome(dialog);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog clearDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_clear_sel) : getString(R.string.storage_clear_all_caches))
                 .setMessage(getString(R.string.storage_apps_n, targets.size()))
                 .setPositiveButton(getString(R.string.clear), (d, w) -> AppExecutors.io().execute(() -> {
@@ -1249,18 +1274,18 @@ public class StorageManagerActivity extends BaseActivity {
                                 if (i > 0) names.append(", ");
                                 names.append(failedPkgs.get(i));
                             }
-                            new MaterialAlertDialogBuilder(StorageManagerActivity.this)
+                            AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(StorageManagerActivity.this)
                                     .setTitle(getString(R.string.storage_some_not_cleared))
                                     .setMessage(getString(R.string.storage_apps_failed, failedPkgs.size(), names.length() == 0 ? "" : ": " + names, errText.isEmpty() ? "" : "\n\n" + errText))
-                                    .setPositiveButton(android.R.string.ok, null)
-                                    .show();
+                                    .setPositiveButton(android.R.string.ok, null));
+                            applyDialogChrome(failedDialog);
                         }
                         loadCaches();
                         refreshVolumes();
                     });
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(clearDialog);
     }
 
     private void openAppInfo(String pkg) {
