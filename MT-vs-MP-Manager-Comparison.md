@@ -13,6 +13,14 @@ document is based on **actual source files and UI runs**, not README claims.
 `agent.md` is authoritative for current priority order and per-feature plans; this
 file keeps the long-form inventory and historical roadmap.
 
+The audit and branch sketches below are historical as of 2026-12-10. An open PR's
+implementation or author-reported tests do not establish shipped acceptance.
+Current reviewed heads, defects, independent checks and merges are recorded in
+`docs/PR_REVIEW_2026-12-11.md`. UI/theme work follows
+`docs/UI_THEME_CONSISTENCY_PLAN.md`; new surfaces enter its adoption inventory in
+the same implementation change. Preserve the history archive referenced by the
+active plan when it is compacted.
+
 Status legend:
 
 | Status | Meaning |
@@ -190,9 +198,9 @@ shipped since it was written. Current order:
 - **P0.1** Field read/write logging — done on `feat/log-injection-fields-io` (PR #194).
 - **P0.2** Jasm edit → assemble → save — done on `feat/jasm-edit-assemble` (PR #195).
 - **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
-- **P1.1** Hardening slice 2 — string encryption shipped on `feat/hardening-strings` (PR #198); anti-tamper/CFO deferred to separate PRs.
-- **P1.2** Signing certificate/key export + import — shipped on `feat/signing-export` (PR #199).
-- **P1.3** Python/Lua formatters — shipped on `feat/formatter-python-lua` (PR #200).
+- **P1.1** Hardening slice 2 — string encryption proposed on `feat/hardening-strings` (PR #198); review requires literal identity and exact UTF-16 preservation. Anti-tamper/CFO remain separate work.
+- **P1.2** Signing certificate/key export + import — merged after repair (PR #199); protected P12 and public certificate export preserve independent PEM import.
+- **P1.3** Python/Lua formatters — merged after repair (PR #200); literal/continuation/clause fixtures and Python AST checks passed.
 - **P1.4** Smooth continuous scroll + cross-page search.
 - **P1.5** Quick LAN transfer (LocalSend-compatible subset).
 - **P1.6** S3 / R2 profile.

@@ -1,15 +1,25 @@
 # AGENT.md — MP Manager vs MT Manager: Audit, Priorities, Research, Roadmap
 
-Status date: **2026-12-10**. Comparator: **MT Manager 2.26.12** (`bin.mt.plus`), the
+Audit date: **2026-12-10**; PR disposition refreshed **2026-12-11**. Comparator: **MT Manager 2.26.12** (`bin.mt.plus`), the
 capability list verified against the English changelog (releases through 2026-12-03),
 decoded MT resources, and live UI on the API 35 emulator. MP side: `origin/main`
 @ `13d8fa16` plus the open PRs listed in §1.2. Status in this document describes
 **actual source files and emulator runs**, never README claims.
 
-This file is the single working plan. Lowercase `agent.md` in git is the same file;
-it fulfils the "AGENT.md" deliverable. `MT-vs-MP-Manager-Comparison.md` keeps the
-long historical audit; this document is authoritative for current status and order
-of work.
+This is the feature roadmap. Lowercase `agent.md` in git is the same file; it
+fulfils the "AGENT.md" deliverable. `MT-vs-MP-Manager-Comparison.md` keeps the
+historical parity audit. UI/theme implementation is governed separately by
+[`docs/UI_THEME_CONSISTENCY_PLAN.md`](docs/UI_THEME_CONSISTENCY_PLAN.md);
+Historical §8 evidence stays in the active plan until its separate compaction
+change moves it to `docs/UI_THEME_CONSISTENCY_HISTORY.md`; preserve that archive
+and its references when present.
+New screens and dialogs enter the active plan's adoption inventory in the same
+change that implements them. A feature merge does not establish theme migration.
+
+The implementation sketches and original author test counts below describe branch
+proposals at the audit date. They are not merge or acceptance evidence. Current
+review findings, independently executed checks and merge SHAs are recorded in
+[`docs/PR_REVIEW_2026-12-11.md`](docs/PR_REVIEW_2026-12-11.md).
 
 Status legend: **Done** = implemented and exercised; **Partial** = some part ships,
 a named gap remains; **Missing** = no working implementation; **N/A** = out of
@@ -24,8 +34,8 @@ scope by operator decision or architecture.
    record the verdict in §4, and state why we reuse or rebuild.
 2. **One feature = one PR** rebased on current `origin/main`; the diff contains only
    that feature (plus its tests and docs).
-3. **Priority order is strict.** Do not start a P1 item while a P0 item is unfinished.
-   Do not start anything at all before this audit was written (done: this file).
+3. **Priority order guides new feature work.** Explicit operator direction, active
+   UI work and repair/merge work take precedence over the proposed P0/P1 sequence.
 4. **No fake commits.** Real code, real tests, real emulator evidence. No empty
    commits, no “trigger build” noise.
 5. **Preserve working features.** Every change runs at least the touched feature's
@@ -35,8 +45,11 @@ scope by operator decision or architecture.
    (dynamic), GPL-3.0. GPL-2.0-only is **not** linkable; AGPL is avoided.
 7. **Performance budgets are enforced** (§7.3), not aspirational.
 8. **Test on the emulator** for every user-visible flow, not just JVM tests.
-9. Keep `CONTRIBUTORS_CHANGELOG.txt`, `app/src/androidTest/.../database/`, and
-   `docs/screenshots/` untouched.
+9. Keep `CONTRIBUTORS_CHANGELOG.txt` and `docs/screenshots/` untouched in feature
+   branches. Database androidTests may change for database-runtime work; preserve
+   unrelated coverage.
+10. **Same-change UI intake.** Preserve the active UI plan's authority, shared
+    `MpFields`, builder-context construction and adoption/restoration gates.
 
 ---
 
@@ -50,7 +63,7 @@ scope by operator decision or architecture.
 | Archives | ZIP/7z/RAR/TAR/GZ/XZ open/extract/create, browse-in-place, encrypted archives, MIUI/Android backup open, integrity CRC test (#172), split/merge | `bin-zip`, `commons-compress`, `xz`, `junrar`, `zip4j`, `ArchiveIntegrityChecker` |
 | Editors | Sora code editor, AXML decode/edit, ABX, hex editor, text/hex/ARSC/AXML/DEX/ZIP/folder diff, hash diff, JSON translation, custom syntax, formatter registry (#177) | `ui/editor`, `feature/diff`, `FormatterRegistry` |
 | Paged IO | 256K-char page files, IO-thread content, jump/save (#185) | `PagedTextEditorActivity`, `PagedTextFile` |
-| APK build | Decompile/rebuild, JADX, multi-DEX, dex/ARSC editors, manifest quick edit, AAPT2 optimize, signing, BKS/JKS generation, signing profiles (#186), resource shrinking, nine-patch editor (#176), SVG/vector conversion (#178), hardening slice 1 manifest rules (#188), optional DEX string encryption (#198 open), log injection entry (#183) | `feature/apk`, `SignWrapper`, `NinePatchEditorDialog`, `SvgVectorConverter`, `ManifestHardening`, `StringEncryptor`, `LogInjector` |
+| APK build | Decompile/rebuild, JADX, multi-DEX, dex/ARSC editors, manifest quick edit, AAPT2 optimize, signing, BKS/JKS generation, signing profiles (#186), resource shrinking, nine-patch editor (#176), SVG/vector conversion (#178), hardening slice 1 manifest rules (#188), log injection entry (#183) | `feature/apk`, `SignWrapper`, `NinePatchEditorDialog`, `SvgVectorConverter`, `ManifestHardening`, `LogInjector` |
 | RE | Native RE (#165), DEX compare, string decryption, Smali CFG + PNG export (#184), class-file viewer (#187), protection detection, LSPatch, IL2CPP dumper, Jiagu unpacker, Frida/Flutter/native patches | `feature/re`, `feature/jasm`, `feature/payload`, `ui/viewer` |
 | Databases | SQLite browse/edit/schema/console/CSV/import/export, SQLCipher, H2/Realm/LevelDB/RocksDB viewers with runtime-downloaded libs (SHA-256 verified) | `feature/sqlite`, `feature/database`, `DatabaseRuntimeLibs` |
 | Network | FTP/FTPS/SFTP clients, SMB, WebDAV, FTP/SFTP servers, discovery, encrypted profiles, ordered protocol registry (#173), archive password vault (#175) | `feature/network`, `CredentialVault` |
@@ -92,21 +105,31 @@ Merged PRs:
 | #187 | Jasm part 1 | Dependency-free `.class` parser + viewer |
 | #188 | Hardening slice 1 | Manifest tightening, `-hardened.apk`, optional signing |
 
-Open PRs (not on `main` yet, do not count as shipped):
+Repair/merge snapshot, 2026-12-11 after #205 (refresh when this queue settles):
 
 | PR | Feature | State |
 | --- | --- | --- |
-| #189 | HTTP file server (read-only) | OPEN, MERGEABLE/CLEAN — GET/HEAD, PIN gate, ranges, foreground service, browser UI |
-| #190 | Docs parity refresh | OPEN — superseded by #192; close after #192 lands |
-| #191 | Log injection exits | OPEN — logs every `return*`, fresh high locals, handler guard, dialog switch, 10/10 tests, on-device logcat proof |
-| #192 | Docs audit | OPEN — this file + comparison refresh |
-| #193 | Jasm part 2 (bytecode listing) | OPEN — ASM 9.8 `TraceClassVisitor` listing, dedicated viewer, 7/7 tests |
-| #194 | Log injection field logging (P0.1) | OPEN, stacked on #191 — typed `iget/sget/iput/sput` logging, 14/14 tests, emulator logcat proof |
-| #195 | Jasm method editing (P0.2) | OPEN — restricted text format, ASM reassembly, atomic save + `.bak`, new editor activity, 10/10 tests |
-| #196 | HTTP write methods (P0.3) | OPEN, stacked on #189 — PUT/DELETE/MKCOL on existing routes, 36/36 tests, emulator curl proof |
-| #198 | DEX string encryption (P1.1) | OPEN — `const-string*` rewritten to per-site XOR payload + injected decoder, hardening checkbox, 7/7 tests, on-device decode proof |
-| #199 | Signing material export/import (P1.2) | OPEN — PKCS#12 + PEM export, keystore/PEM import verified before save, 9 JVM + 1 device test |
-| #200 | Python/Lua formatters (P1.3) | OPEN — structural indent scanners, Lua grammar/config/language entry, 13 JVM + 3 device tests |
+| #189/#196 | HTTP server and writes | OPEN — bounded clients, Stop, active documents and read-only defaults under verification |
+| #191/#194/#213 | Log exits/fields/options | OPEN — register and branch encoding plus bounded dialog under verification |
+| #192 | Docs audit | OPEN — restore UI-plan authority and refresh reviewed status |
+| #193/#195 | Jasm listing/editor | OPEN — model/IPC bounds, frame preservation, literal parsing and drafts under verification |
+| #198 | DEX string encryption | OPEN — literal identity, UTF-16 and branch encoding under verification |
+| #199 | Signing material export/import | MERGED after protected-export repair; independent PEM import preserved |
+| #200 | Python/Lua formatters | MERGED after semantic/literal/continuation repair |
+| #201/#202 | Paged editor cache/search | MERGED after Save/revisit and search/Discard repair |
+| #203 | LAN transfer | OPEN — staging, lifecycle, permission and Stop/publication under verification |
+| #204/#208 | S3/R2 and archive creation | OPEN — no-clobber folders, region and encrypted nested write-back under verification |
+| #205 | Theme color/syntax editor | MERGED after imported/provider scrim Save/reopen/Reset repair |
+| #210/#212 | Web detection / SQLite metadata | MERGED after dependency-role and PRAGMA fallback repairs |
+| #211 | Native RE | OPEN — UI thread, source/write-back and save recreation under verification |
+| #216 | EPUB reader | OPEN — bounded reads, paths, resource boundary and lifecycle under verification; theme adoption pending |
+| #217 | PDF reader settings | OPEN — contrast/zoom, fit and shared control repairs under verification |
+| #218 | Batch rename order | OPEN — nonadjacent moves, accessible actions and destination protection under verification |
+| #219 | Simplified Chinese translation | OPEN — duplicate resource and filtered-count repair under verification |
+
+#197/#206/#207/#209/#214/#215 are also merged. Review findings and exact independent
+evidence belong in `docs/PR_REVIEW_2026-12-11.md`; rows marked under verification are
+not acceptance claims. Later branch implementation sketches retain historical context.
 
 ### 1.3 Partial features — exact gap
 
@@ -114,9 +137,9 @@ Open PRs (not on `main` yet, do not count as shipped):
 | --- | --- | --- |
 | Log injection | Method entry (#183); exits (#191 open); field reads/writes (#194 open) | Argument/return-value dump; configurable level |
 | Jasm | Class summary (#187); bytecode listing (#193 open); method-body editing (#195 open) | Method/field creation; header edits; switch/`invokedynamic` text forms; archive write-back |
-| Formatting | JSON/XML/Smali + brace languages | Python/Lua semantic indentation; minification only where safe |
-| Smooth editing | Paged editor, large-file mode | Seamless continuous scroll over pages; cross-page search |
-| Signing manager | Encrypted profiles, alias picker; PKCS#12/PEM export + import (#199 open) | Cloud backup stays scrapped |
+| Formatting | JSON/XML/Smali + brace languages; repaired Python/Lua (#200) | Minification only where safe |
+| Smooth editing | Paged editor, large-file mode; repaired cache/search (#201/#202) | Broader continuous-scroll/restoration acceptance |
+| Signing manager | Encrypted profiles, alias picker; protected P12/public certificate export and keystore/PEM import (#199) | Cloud backup stays scrapped |
 | Hardening | Manifest tightening (#188); string encryption (#198 open) | Control-flow/anti-tamper transforms, resource rename |
 | HTTP file manager | Browse/download (#189 open); write/delete/mkdir routes (#196 open) | Browser write UI, session cookie, rename, progress, ZIP download |
 | Nine-patch | Stretch regions, padding/colors preserved | Editable padding/color values (read-only today) |
@@ -132,10 +155,10 @@ Critical workflow gaps (feed §3 P0/P1):
 1. **Field access logging** — half of MT's log injection; developers inspect fields constantly.
 2. **Jasm editing** — MT edits class files; MP only reads metadata and bytecode.
 3. **HTTP write operations** — read-only view is shipped as a PR; upload/delete/mkdir/rename complete the browser workflow.
-4. **Hardening transforms** — string literals are encrypted as of PR #198; control-flow and anti-tamper transforms still missing vs MT's protection add-on.
-5. **Signing key export/import** — profiles exist in the vault and now export/import as PKCS#12 + PEM (#199 open).
-6. **Python/Lua formatting** — the two common scripting languages in Android modding lack a formatter.
-7. **Smooth continuous editing** — paged mode is functional but page-stepped.
+4. **Hardening transforms** — PR #198 proposes string encryption; control-flow and anti-tamper transforms remain separate gaps.
+5. **Signing key export/import** — profiles exist in the vault; PR #199 adds protected PKCS#12 and public certificate export plus keystore/PEM import.
+6. **Python/Lua formatting** — repaired scanner formatters merged in #200; broader language formatting remains incremental.
+7. **Smooth continuous editing** — cache/search repairs merged in #201/#202; broader ergonomics remain incremental.
 8. **Quick LAN transfer** — no phone↔PC/phone peer flow without a configured server.
 9. **S3/R2 storage** — requested explicitly; blocked on nothing technical now that the network registry exists.
 10. **SSH jump host + SSH shell** — SFTP exists; bastion chaining and an in-app SSH terminal do not.
@@ -185,7 +208,7 @@ IL2CPP/Frida tooling, boot/partition tools, PDF/OCR. No work needed there.
 
 Ranking rule: unblock the flagship RE workflow first, then daily file/transfer work,
 then protection and long-tail parity. Effort is the deciding tiebreaker inside a
-priority band. P0 must be finished before P1 starts.
+priority band. Active operator-directed repair and UI work takes precedence.
 
 ### P0 — finish the flagship RE workflow (all three slices on PR branches)
 
@@ -199,9 +222,9 @@ priority band. P0 must be finished before P1 starts.
 
 | Order | Feature | Why P1 | Effort |
 | --- | --- | --- | --- |
-| **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | **Shipped (#198)**: literals rewritten to XOR payloads + injected decoder; anti-tamper/CFO remain separate PRs | L |
-| **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | **Shipped (#199)**: PKCS#12 + PEM export, keystore/PEM import verified before saving | S–M |
-| **P1.3** | Python/Lua formatters | **Shipped (#200)**: structural scanner formatters; Lua grammar/config/languages entry added; ANTLR rejected (token spans only) | M |
+| **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | PR #198 under repair; anti-tamper/CFO remain separate work | L |
+| **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | PR #199 merged after repair; protected P12 + public certificate export, keystore/PEM import | S–M |
+| **P1.3** | Python/Lua formatters | PR #200 merged after literal/continuation/clause repair and semantic checks | M |
 | **P1.4** | Smooth continuous scroll + cross-page search for paged editor | Daily editor ergonomics; reuses `PagedTextFile`, no new dep | M |
 | **P1.5** | Quick LAN transfer (LocalSend protocol subset) | High daily value; NSD + existing sockets; Apache-2.0 reference | M–L |
 | **P1.6** | S3 / R2 network profile (minio-java) | Explicitly requested storage class; fits `NetworkProtocolRegistry` | M |
@@ -333,7 +356,7 @@ green tests.
    address bar), multipart `POST`, `MOVE`/rename, progress/cancel, TLS, ZIP,
    WebDAV.
 
-### Phase P1.1 — Hardening slice 2: string encryption (shipped, PR #198)
+### Phase P1.1 — Hardening slice 2: string encryption (branch proposal, PR #198)
 
 1. `StringEncryptor` rewrites every `const-string`/`const-string/jumbo` literal in
    the APK's `classes*.dex` to `const-string/jumbo` payload + `invoke-static
@@ -363,11 +386,12 @@ green tests.
    by default; reuse BlackObfuscator/DexCfgObfuscator algorithms on the dexlib2
    IR, never GPL-2 code).
 
-### Phase P1.2 — Signing export/import (shipped, PR #199)
+### Phase P1.2 — Signing export/import (branch proposal, PR #199)
 
 1. `SigningMaterialIO` (pure Java + BouncyCastle) reads JKS/BKS/PKCS#12 and
    writes `<base>.p12` (protected by a fresh passphrase), `<base>-cert.pem`
-   (chain, leaf first) and `<base>-key.pem` (PKCS#8). Blank alias picks the
+    (public chain, leaf first). Protected export must not also emit an unencrypted
+    private key. Blank alias picks the
    single private-key entry; duplicate names get `-1` suffixes.
 2. Import rewrites any keystore as a local PKCS#12, re-opens and unlocks it to
    verify, then saves a profile with the same passphrase. `importPem` builds
@@ -384,7 +408,7 @@ green tests.
    passphrase floor, sanitize) + 1 device case on RMX3939/Android 16.
 6. No new dependency: `bcprov-jdk18on` was already present.
 
-### Phase P1.3 — Python/Lua formatters (shipped, PR #200)
+### Phase P1.3 — Python/Lua formatters (branch proposal, PR #200)
 
 1. `ScriptIndentFormatter`: hand-written scanner, no ANTLR. Python opens a block
    on a logical line ending in `:`, closes on `else`/`elif`/`except`/`finally`/
@@ -511,7 +535,8 @@ else must stay green.
   feature + tests + docs.
 - PR body: summary, scope, verification (tests + emulator evidence), dependency/license
   note, known limits.
-- After merge: docs PR updating this file's status table and the comparison doc.
+- Update feature status and affected comparison rows in the same change. New UI
+  enters the active UI plan in that change, with acceptance still explicitly open.
 
 ---
 
@@ -523,17 +548,19 @@ log-injection exits, #192 docs audit, #193 Jasm listing, #194 field logging,
 export/import, #200 Python/Lua formatters. Bench: P1.4 paged smooth scroll +
 cross-page search.
 
-Refresh rule: every merged feature PR is followed by a small docs PR that updates
-§1.2, §1.3/§1.4, §3 order (only if the next item changed), and the same rows in
-`MT-vs-MP-Manager-Comparison.md`. This keeps the audit from drifting behind the code,
-which is exactly what happened to earlier status tables.
+Refresh rule: update §1.2, §1.3/§1.4 and affected comparison rows with the change
+that changes status; update §3 only when the next item changes. Preserve the
+same-change UI adoption inventory. Record actual reviewed heads and merge evidence
+in the PR review report; branch code or an author's test count alone is not shipped
+acceptance. Keep the original audit's implementation sketches separate from that
+execution evidence.
 
 ---
 
 ## 9. Immediate next action
 
-P0.1 (#194), P0.2 (#195), P0.3 (#196), P1.1 (#198), P1.2 (#199) and P1.3
-(#200) are open on their branches; #194/#196 are stacked on #191/#189. Next:
-Phase P1.4 - paged editor smooth scroll + cross-page search on a branch cut
-from `origin/main`. After #189/#191 merge, rebase #194/#195/#196 and confirm
-each diff contains only its own commit.
+Finish the reviewed repair and merge queue in `docs/PR_REVIEW_2026-12-11.md` while
+preserving the active UI implementation. #194/#196 depend on #191/#189; validate
+their combined behavior before merging. Do not open duplicate paged/search or other
+features already present in the queue. Refresh factual statuses from GitHub after
+each verified batch; leave unresolved acceptance gates explicit.
