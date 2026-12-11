@@ -423,7 +423,7 @@ public final class SqliteEditor implements Closeable {
         boolean virtual = upper.startsWith("CREATE VIRTUAL TABLE");
         boolean withoutRowId = !view && upper.contains("WITHOUT ROWID");
 
-        List<Column> all = readColumns(name);
+        List<Column> all = readColumns(name, sql);
         List<Column> visible = new ArrayList<>();
         List<Column> pk = new ArrayList<>();
         for (Column column : all) {
@@ -440,22 +440,50 @@ public final class SqliteEditor implements Closeable {
                 visible, pk, rowIdAlias, editable);
     }
 
-    private List<Column> readColumns(String name) {
-        List<Column> columns = new ArrayList<>();
-        Cursor c = null;
-        boolean hasHidden = true;
-        try {
-            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
-        } catch (Exception e) {
-            hasHidden = false;
-            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+    private List<Column> readColumns(String name, @Nullable String createSql) {
+        // Absolute PRAGMA syntax works on every SQLite, but table_xinfo (SQLite
+        // 3.26+) is the only one that reports hidden and generated columns.
+        List<Column> columns = readPragmaColumns(
+                "PRAGMA table_xinfo(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", true);
+        if (columns == null) {
+            columns = readPragmaColumns(
+                    "PRAGMA table_info(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", false);
         }
-        try {
-            int nameIdx = c.getColumnIndexOrThrow("name");
-            int typeIdx = c.getColumnIndexOrThrow("type");
-            int notNullIdx = c.getColumnIndexOrThrow("notnull");
-            int defaultIdx = c.getColumnIndexOrThrow("dflt_value");
-            int pkIdx = c.getColumnIndexOrThrow("pk");
+        if (columns == null) {
+            columns = readPragmaColumns(
+                    "PRAGMA table_info(" + SqliteSqlUtils.quoteIdentifier(name) + ")", false);
+        }
+        if (columns == null) {
+            // Last resort: rebuild the column list from the stored CREATE
+            // statement when the engine understands neither PRAGMA.
+            columns = columnsFromCreateTable(createSql);
+        }
+        return columns == null ? Collections.emptyList() : columns;
+    }
+
+    /**
+     * Reads one PRAGMA cursor, or returns {@code null} when this SQLite build
+     * does not understand the statement.
+     *
+     * <p>An unknown PRAGMA is not an error in SQLite: it succeeds without rows,
+     * and Android then exposes a cursor with no columns at all. Older vendor
+     * SQLite builds (for example Android 10 with a pre-3.26 SQLite, where
+     * {@code table_xinfo} does not exist) took the whole table list down with
+     * "column 'name' does not exist. Available columns: []" because the old
+     * fallback only ran when {@code rawQuery} threw.</p>
+     */
+    @Nullable
+    private List<Column> readPragmaColumns(String statement, boolean hasHidden) {
+        List<Column> columns = new ArrayList<>();
+        try (Cursor c = db.rawQuery(statement, null)) {
+            int nameIdx = c.getColumnIndex("name");
+            int typeIdx = c.getColumnIndex("type");
+            int notNullIdx = c.getColumnIndex("notnull");
+            int defaultIdx = c.getColumnIndex("dflt_value");
+            int pkIdx = c.getColumnIndex("pk");
+            if (nameIdx < 0 || typeIdx < 0 || notNullIdx < 0 || defaultIdx < 0 || pkIdx < 0) {
+                return null;
+            }
             int hiddenIdx = hasHidden ? c.getColumnIndex("hidden") : -1;
             while (c.moveToNext()) {
                 int hidden = hiddenIdx >= 0 ? c.getInt(hiddenIdx) : 0;
@@ -468,10 +496,254 @@ public final class SqliteEditor implements Closeable {
                         hidden == 2 || hidden == 3,
                         hidden == 1));
             }
-        } finally {
-            c.close();
+        } catch (Exception e) {
+            return null;
         }
         return columns;
+    }
+
+    private static final Set<String> COLUMN_CONSTRAINTS = new java.util.HashSet<>(
+            java.util.Arrays.asList("CONSTRAINT", "NOT", "PRIMARY", "UNIQUE", "CHECK",
+                    "DEFAULT", "COLLATE", "REFERENCES", "GENERATED", "AS"));
+
+    /**
+     * Best-effort column list from a stored {@code CREATE TABLE} statement,
+     * used only when the runtime SQLite has no usable PRAGMA. Quoted names,
+     * parenthesised types, NOT NULL, inline/table primary keys and defaults
+     * are handled; virtual tables have no reliable SQL grammar here and are
+     * left empty (their PRAGMAs exist on every SQLite that supports them).
+     */
+    @Nullable
+    static List<Column> columnsFromCreateTable(@Nullable String sql) {
+        if (sql == null) return null;
+        String upper = sql.toUpperCase(Locale.ROOT);
+        if (!upper.startsWith("CREATE") || upper.startsWith("CREATE VIRTUAL TABLE")) {
+            return null;
+        }
+        int open = sql.indexOf('(');
+        if (open < 0) return null;
+        int close = matchingParen(sql, open);
+        if (close < 0) return null;
+
+        List<String> primaryKeys = new ArrayList<>();
+        List<Column> columns = new ArrayList<>();
+        for (String chunk : splitTopLevel(sql.substring(open + 1, close))) {
+            String definition = chunk.trim();
+            if (definition.isEmpty()) continue;
+            String head = firstWord(definition).toUpperCase(Locale.ROOT);
+            if ("CONSTRAINT".equals(head)) {
+                int afterName = skipWord(definition);
+                head = firstWord(definition.substring(afterName)).toUpperCase(Locale.ROOT);
+                definition = definition.substring(afterName).trim();
+            }
+            if (isConstraintHead(head)) {
+                if ("PRIMARY".equals(head)) {
+                    int listStart = definition.indexOf('(');
+                    int listEnd = listStart < 0 ? -1 : matchingParen(definition, listStart);
+                    if (listEnd > listStart) {
+                        for (String key : splitTopLevel(
+                                definition.substring(listStart + 1, listEnd))) {
+                            primaryKeys.add(unquoteIdentifier(key.trim()));
+                        }
+                    }
+                }
+                continue;
+            }
+            Column column = parseColumnDefinition(definition);
+            if (column != null) columns.add(column);
+        }
+        if (!primaryKeys.isEmpty()) {
+            List<Column> withKeys = new ArrayList<>(columns.size());
+            for (Column column : columns) {
+                int position = 0;
+                for (int i = 0; i < primaryKeys.size(); i++) {
+                    if (primaryKeys.get(i).equalsIgnoreCase(column.name)) {
+                        position = i + 1;
+                        break;
+                    }
+                }
+                withKeys.add(position == column.primaryKey ? column : new Column(
+                        column.name, column.declaredType, column.notNull, position,
+                        column.defaultValue, column.generated, column.hidden));
+            }
+            columns = withKeys;
+        }
+        return columns;
+    }
+
+    private static boolean isConstraintHead(String word) {
+        return "PRIMARY".equals(word) || "UNIQUE".equals(word)
+                || "CHECK".equals(word) || "FOREIGN".equals(word);
+    }
+
+    @Nullable
+    private static Column parseColumnDefinition(String definition) {
+        String name;
+        int cursor;
+        char first = definition.charAt(0);
+        if (first == '"' || first == '\'' || first == '`' || first == '[') {
+            int end = quotedEnd(definition, 0);
+            if (end < 0) return null;
+            name = unquoteIdentifier(definition.substring(0, end + 1));
+            cursor = end + 1;
+        } else {
+            int space = 0;
+            while (space < definition.length() && !Character.isWhitespace(definition.charAt(space))) {
+                space++;
+            }
+            name = definition.substring(0, space);
+            cursor = space;
+        }
+        if (name.isEmpty()) return null;
+
+        String rest = definition.substring(cursor).trim();
+        int constraintAt = constraintIndex(rest);
+        String type = rest.substring(0, constraintAt).trim();
+        String constraints = rest.substring(constraintAt);
+
+        boolean notNull = constraints.toUpperCase(Locale.ROOT).contains("NOT NULL");
+        boolean generated = constraints.toUpperCase(Locale.ROOT).contains("GENERATED");
+        int primaryKey = 0;
+        if (constraints.toUpperCase(Locale.ROOT).contains("PRIMARY KEY")) primaryKey = 1;
+        String defaultValue = extractDefault(constraints);
+        return new Column(name, type, notNull, primaryKey, defaultValue, generated, false);
+    }
+
+    /** Index where the first column-constraint keyword starts, ignoring quotes. */
+    private static int constraintIndex(String text) {
+        int depth = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '\'' || ch == '"' || ch == '`' || ch == '[') {
+                int end = quotedEnd(text, i);
+                if (end < 0) return text.length();
+                i = end;
+            } else if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth--;
+            } else if (depth == 0 && Character.isLetter(ch)) {
+                int start = i;
+                while (i < text.length()
+                        && (Character.isLetterOrDigit(text.charAt(i)) || text.charAt(i) == '_')) {
+                    i++;
+                }
+                if (COLUMN_CONSTRAINTS.contains(text.substring(start, i).toUpperCase(Locale.ROOT))) {
+                    return start;
+                }
+                i--;
+            }
+        }
+        return text.length();
+    }
+
+    @Nullable
+    private static String extractDefault(String constraints) {
+        String upper = constraints.toUpperCase(Locale.ROOT);
+        int keyword = upper.indexOf("DEFAULT");
+        if (keyword < 0) return null;
+        int i = keyword + "DEFAULT".length();
+        while (i < constraints.length() && Character.isWhitespace(constraints.charAt(i))) i++;
+        if (i >= constraints.length()) return null;
+        char ch = constraints.charAt(i);
+        if (ch == '(') {
+            int end = matchingParen(constraints, i);
+            return end < 0 ? null : constraints.substring(i, end + 1).trim();
+        }
+        if (ch == '\'' || ch == '"' || ch == '`' || ch == '[') {
+            int end = quotedEnd(constraints, i);
+            return end < 0 ? null : constraints.substring(i, end + 1).trim();
+        }
+        int end = i;
+        while (end < constraints.length() && !Character.isWhitespace(constraints.charAt(end))) end++;
+        return constraints.substring(i, end).trim();
+    }
+
+    private static int matchingParen(String text, int open) {
+        int depth = 0;
+        for (int i = open; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '\'' || ch == '"' || ch == '`' || ch == '[') {
+                int end = quotedEnd(text, i);
+                if (end < 0) return -1;
+                i = end;
+            } else if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth--;
+                if (depth == 0) return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int quotedEnd(String text, int start) {
+        char open = text.charAt(start);
+        char close = open == '[' ? ']' : open;
+        for (int i = start + 1; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == close) {
+                if (close != ']' && i + 1 < text.length() && text.charAt(i + 1) == close) {
+                    i++;
+                    continue;
+                }
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static List<String> splitTopLevel(String text) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '\'' || ch == '"' || ch == '`' || ch == '[') {
+                int end = quotedEnd(text, i);
+                if (end < 0) break;
+                i = end;
+            } else if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth--;
+            } else if (ch == ',' && depth == 0) {
+                parts.add(text.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(text.substring(start));
+        return parts;
+    }
+
+    private static String unquoteIdentifier(String value) {
+        if (value.length() < 2) return value;
+        char first = value.charAt(0);
+        char last = value.charAt(value.length() - 1);
+        if (first == '[' && last == ']') return value.substring(1, value.length() - 1);
+        if ((first == '"' || first == '\'' || first == '`') && last == first) {
+            String inner = value.substring(1, value.length() - 1);
+            String doubled = String.valueOf(first) + first;
+            return inner.replace(doubled, String.valueOf(first));
+        }
+        return value;
+    }
+
+    private static String firstWord(String text) {
+        int end = 0;
+        while (end < text.length()) {
+            char ch = text.charAt(end);
+            if (Character.isWhitespace(ch) || ch == '(') break;
+            end++;
+        }
+        return text.substring(0, end);
+    }
+
+    private static int skipWord(String text) {
+        int i = 0;
+        while (i < text.length() && !Character.isWhitespace(text.charAt(i))) i++;
+        while (i < text.length() && Character.isWhitespace(text.charAt(i))) i++;
+        return i;
     }
 
     private static String chooseRowIdAlias(List<Column> columns) {
@@ -627,7 +899,7 @@ public final class SqliteEditor implements Closeable {
                 List<Column> columns = Collections.emptyList();
                 if ("table".equals(type) || "view".equals(type)) {
                     try {
-                        List<Column> all = readColumns(name);
+                        List<Column> all = readColumns(name, sql);
                         List<Column> visible = new ArrayList<>();
                         for (Column column : all) if (!column.hidden) visible.add(column);
                         columns = visible;
