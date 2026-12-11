@@ -1,12 +1,16 @@
 package io.github.abdurazaaqmohammed.feature.hardening;
 
 import android.content.Context;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -61,9 +65,17 @@ public final class HardeningDialog {
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
 
+        // Six rules plus the intro are taller than a short screen; capping the
+        // body keeps the Apply row visible and lets the rules scroll.
+        NestedScrollView scroll = new NestedScrollView(activity);
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        capContentHeight(activity, scroll, root);
+
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.hardening_title)
-                .setView(root)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.hardening_apply, (dialog, which) -> {
                     Set<ManifestHardening.Rule> rules = EnumSet.noneOf(ManifestHardening.Rule.class);
@@ -81,8 +93,23 @@ public final class HardeningDialog {
                 .show();
     }
 
-    private static CheckBox rule(Context context, int labelRes) {
-        CheckBox box = new CheckBox(context);
+    /**
+     * Reserves a little over half the screen for the rule list, so the dialog
+     * button bar stays inside the window on short or narrow displays.
+     */
+    private static void capContentHeight(Context context, NestedScrollView scroll, View content) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int maxHeight = Math.round(metrics.heightPixels * 0.55f);
+        int width = metrics.widthPixels - Math.round(88 * metrics.density);
+        content.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        scroll.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.min(content.getMeasuredHeight(), maxHeight)));
+    }
+
+    private static CheckBox rule(Context context, int labelRes) {        CheckBox box = new CheckBox(context);
         box.setText(labelRes);
         box.setChecked(true);
         return box;
