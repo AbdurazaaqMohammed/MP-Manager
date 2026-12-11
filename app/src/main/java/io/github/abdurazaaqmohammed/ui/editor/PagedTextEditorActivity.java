@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -80,6 +81,9 @@ public class PagedTextEditorActivity extends BaseActivity
     private boolean busy;
     private boolean saving;
     private boolean sessionCleanedUp;
+
+    /** Text of recently viewed pages, so neighbour switches skip disk IO. */
+    private final PagedPageCache pageCache = new PagedPageCache();
 
     private MaterialToolbar toolbar;
     private TextView pageLabel;
@@ -207,6 +211,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     return;
                 }
                 paged = result;
+                pageCache.clear();
                 int page = Math.max(0, Math.min(targetPage, result.pageCount() - 1));
                 dirty = restoreDirty;
                 loadPageText(page, dirty);
@@ -243,6 +248,7 @@ public class PagedTextEditorActivity extends BaseActivity
             Exception failure = null;
             try {
                 String text = paged.readPage(page);
+                pageCache.put(page, text);
                 // Building the document is the expensive part on big pages;
                 // keep it off the UI thread like the tabbed editor does.
                 content = new Content(text != null ? text : "");
@@ -262,6 +268,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = keepDirty;
                 updateSubtitle();
                 updateControls();
+                prefetchNeighbours(page);
                 if (onLoaded != null) onLoaded.run();
             });
         });
@@ -276,19 +283,35 @@ public class PagedTextEditorActivity extends BaseActivity
         // (CRLF -> LF) even though the user changed nothing.
         final boolean wasDirty = dirty;
         final int from = currentPage;
+        final String cached = pageCache.get(target);
+        final boolean showProgress = cached == null;
         setBusy(true);
+        final ProgressManager progress = showProgress
+                ? new ProgressManager(this, true)
+                        .setText(getString(R.string.paged_editor_loading_page))
+                        .show()
+                : null;
         AppExecutors.io().execute(() -> {
             Content content = null;
             Exception failure = null;
             try {
-                if (wasDirty && text != null) paged.writePage(from, text);
-                content = new Content(paged.readPage(target));
+                if (wasDirty && text != null) {
+                    paged.writePage(from, text);
+                    pageCache.put(from, text);
+                }
+                String pageText = cached;
+                if (pageText == null) {
+                    pageText = paged.readPage(target);
+                    pageCache.put(target, pageText);
+                }
+                content = new Content(pageText);
             } catch (Exception e) {
                 failure = e;
             }
             final Content pageContent = content;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
+                if (progress != null) progress.dismiss();
                 setBusy(false);
                 if (error != null) {
                     new ErrorUtil(this).showError(error);
@@ -301,7 +324,32 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = false;
                 updateSubtitle();
                 updateControls();
+                prefetchNeighbours(target);
             });
+        });
+    }
+
+    /**
+     * Reads the pages either side of the one on screen into the cache so the
+     * next page turn is a cache hit: no read, no progress dialog, no busy
+     * lock beyond building the document. Runs on the IO executor; a page that
+     * is already cached is left alone.
+     */
+    private void prefetchNeighbours(int page) {
+        if (paged == null) return;
+        final PagedTextFile target = paged;
+        final int[] missing = pageCache.missingNeighbours(page, target.pageCount());
+        if (missing.length == 0) return;
+        AppExecutors.io().execute(() -> {
+            for (int neighbour : missing) {
+                if (pageCache.contains(neighbour)) continue;
+                try {
+                    pageCache.put(neighbour, target.readPage(neighbour));
+                } catch (Exception ignored) {
+                    // A failed prefetch is harmless: the page turn falls back
+                    // to a blocking read with the progress dialog.
+                }
+            }
         });
     }
 
