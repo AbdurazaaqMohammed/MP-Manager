@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
@@ -1398,7 +1399,7 @@ public class FileOpener {
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
         if (isValidElfFile(file)) {
-            openArm64Disassembler(file, originalFile);
+            openNativeRe(file, originalFile);
         } else {
             openHexEditorWithOriginal(file, originalFile);
         }
@@ -1457,10 +1458,12 @@ public class FileOpener {
                 optionsList.clear();
                 optionActions.clear();
                 if (elf) {
-                    String disasmLabel = machine == 0x28
+                    optionsList.add("Native Reverse Engineering");
+                    optionActions.add(() -> openNativeRe(file, originalFile));
+                    String altLabel = machine == 0x28
                             ? "ARM32 Disassembler"
                             : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
-                    optionsList.add(disasmLabel);
+                    optionsList.add(altLabel);
                     optionActions.add(() -> openArm64Disassembler(file, originalFile));
                 }
                 appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile);
@@ -1597,6 +1600,13 @@ public class FileOpener {
                     .intent(context, readable, fileName));
             notifyFileOpened(readable);
         });
+    }
+
+    private void openNativeRe(File file, File originalFile) {
+        Intent intent = new Intent(context, NativeReActivity.class)
+                .putExtra(NativeReActivity.EXTRA_PATH, file.getAbsolutePath());
+        context.startActivity(intent);
+        notifyFileOpened(file);
     }
 
     private void openArm64Disassembler(File file, File originalFile) {
