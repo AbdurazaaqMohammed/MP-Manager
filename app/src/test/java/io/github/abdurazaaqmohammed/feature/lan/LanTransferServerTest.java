@@ -7,9 +7,15 @@ import org.junit.Test;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.io.OutputStream;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.google.gson.JsonParser;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -109,6 +115,77 @@ public class LanTransferServerTest {
     }
 
     @Test
+    public void partThenBaseNamePreservesBothPayloads() throws Exception {
+        client.uploadText(HOST, server.port(), PIN, "report.part", "first payload", null);
+        client.uploadText(HOST, server.port(), PIN, "report", "second payload", null);
+
+        assertEquals("first payload", Files.readString(new File(incoming, "report.part").toPath()));
+        assertEquals("second payload", Files.readString(new File(incoming, "report").toPath()));
+        assertEquals(2, incoming.list().length);
+    }
+
+    @Test
+    public void simultaneousSameNameUploadsCommitDistinctExactFiles() throws Exception {
+        byte[] first = new byte[128 * 1024];
+        byte[] second = new byte[first.length];
+        Arrays.fill(first, (byte) 17);
+        Arrays.fill(second, (byte) 92);
+        Files.write(new File(incoming, "report").toPath(), new byte[]{7, 8, 9});
+        try (Socket one = beginUpload("report", first.length);
+             Socket two = beginUpload("report", second.length)) {
+            one.getOutputStream().write(first, 0, 1);
+            two.getOutputStream().write(second, 0, 1);
+            // Keep both requests incomplete until each receiver has its own staging file.
+            // The former implementation shared report (1).part and fails this bound.
+            long deadline = System.nanoTime() + 5_000_000_000L;
+            while (incoming.list().length < 3 && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals("two independent in-flight uploads", 3, incoming.list().length);
+            one.getOutputStream().write(first, 1, first.length - 1);
+            two.getOutputStream().write(second, 1, second.length - 1);
+            String firstName = uploadResponseName(one);
+            String secondName = uploadResponseName(two);
+            assertNotEquals(firstName, secondName);
+            assertArrayEquals(first, Files.readAllBytes(new File(incoming, firstName).toPath()));
+            assertArrayEquals(second, Files.readAllBytes(new File(incoming, secondName).toPath()));
+        }
+        assertArrayEquals(new byte[]{7, 8, 9}, Files.readAllBytes(new File(incoming, "report").toPath()));
+        assertEquals("no staging files left", 3, incoming.list().length);
+    }
+
+    @Test
+    public void truncatedUploadPreservesBaseAndPartFilesAndRemovesOnlyItsStaging() throws Exception {
+        File base = new File(incoming, "report");
+        File part = new File(incoming, "report.part");
+        Files.writeString(base.toPath(), "existing base");
+        Files.writeString(part.toPath(), "existing part");
+        AtomicInteger saved = new AtomicInteger();
+        server.setListener(file -> saved.incrementAndGet());
+        try (Socket socket = beginUpload("report", 100)) {
+            socket.getOutputStream().write(new byte[]{1, 2, 3});
+            socket.shutdownOutput();
+            assertEquals("failed upload has no success response", 0,
+                    socket.getInputStream().readAllBytes().length);
+        }
+        assertEquals("existing base", Files.readString(base.toPath()));
+        assertEquals("existing part", Files.readString(part.toPath()));
+        assertEquals(0, saved.get());
+        assertEquals("partial data cleaned", 2, incoming.list().length);
+    }
+
+    @Test
+    public void closedBeforeStartCannotLaterBind() throws Exception {
+        LanTransferServer queued = new LanTransferServer(incoming, "Queued", PIN, 0);
+        queued.close();
+        try {
+            queued.start();
+            fail("a queued startup must not outlive its owner");
+        } catch (IOException expected) {
+            assertFalse(queued.isRunning());
+            assertEquals(-1, queued.port());
+        }
+    }
+
+    @Test
     public void sharedFileDownloadsBackWithMatchingBytes() throws Exception {
         File shared = write("remote.bin", 200 * 1024);
         server.share(shared);
@@ -193,6 +270,25 @@ public class LanTransferServerTest {
             }
         }
         return file;
+    }
+
+    private Socket beginUpload(String name, int length) throws IOException {
+        Socket socket = new Socket(HOST, server.port());
+        socket.setSoTimeout(5_000);
+        OutputStream out = socket.getOutputStream();
+        out.write(("POST " + LanTransferProtocol.API_PREFIX + "/upload?name=" + name
+                + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: " + length + "\r\n"
+                + LanTransferProtocol.PIN_HEADER + ": " + PIN + "\r\n\r\n")
+                .getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        return socket;
+    }
+
+    private static String uploadResponseName(Socket socket) throws IOException {
+        String response = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertTrue(response, response.startsWith("HTTP/1.1 200 "));
+        return JsonParser.parseString(response.substring(response.indexOf("\r\n\r\n") + 4))
+                .getAsJsonObject().get("name").getAsString();
     }
 
     private static void deleteRecursively(File file) {

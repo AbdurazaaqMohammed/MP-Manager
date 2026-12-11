@@ -10,7 +10,6 @@ import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -83,30 +82,24 @@ public final class LanTransferClient {
         try {
             requireOk(connection);
             long total = connection.getContentLengthLong();
-            File parent = destination.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs()
-                    && !parent.isDirectory()) {
-                throw new IOException("Cannot create " + parent);
-            }
-            File temp = new File(parent, destination.getName() + ".part");
-            try (InputStream in = new BufferedInputStream(connection.getInputStream());
-                 OutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
-                byte[] buffer = new byte[BUFFER_SIZE];
+            try (LanTransferFiles staged = new LanTransferFiles(
+                    destination.getAbsoluteFile().getParentFile())) {
                 long done = 0;
-                int read;
-                while ((read = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, read);
-                    done += read;
-                    if (progress != null) progress.onProgress(done, total);
+                try (InputStream in = new BufferedInputStream(connection.getInputStream());
+                     OutputStream out = staged.output()) {
+                    byte[] buffer = new byte[BUFFER_SIZE];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        done += read;
+                        if (progress != null) progress.onProgress(done, total);
+                    }
                 }
-            }
-            if (!temp.renameTo(destination)) {
-                if (!destination.delete() || !temp.renameTo(destination)) {
-                    if (!temp.delete()) temp.deleteOnExit();
-                    throw new IOException("Cannot write " + destination);
+                if ((total >= 0 && done != total) || (share.size() >= 0 && done != share.size())) {
+                    throw new IOException("Truncated or changed download");
                 }
+                return staged.commit(destination);
             }
-            return destination;
         } finally {
             connection.disconnect();
         }

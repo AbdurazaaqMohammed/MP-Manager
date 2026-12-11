@@ -5,6 +5,7 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** mDNS advertisement and peer discovery for the LAN transfer screen. */
 public final class LanTransferNsd {
@@ -71,11 +72,13 @@ public final class LanTransferNsd {
             return () -> {
             };
         }
+        AtomicBoolean active = new AtomicBoolean(true);
         NsdManager.DiscoveryListener discovery = new NsdManager.DiscoveryListener() {
             @Override public void onDiscoveryStarted(String serviceType) {
             }
 
             @Override public void onServiceFound(NsdServiceInfo serviceInfo) {
+                if (!active.get()) return;
                 if (!LanTransferProtocol.SERVICE_TYPE.equals(serviceInfo.getServiceType())) return;
                 try {
                     nsd.resolveService(serviceInfo, new NsdManager.ResolveListener() {
@@ -83,6 +86,7 @@ public final class LanTransferNsd {
                         }
 
                         @Override public void onServiceResolved(NsdServiceInfo info) {
+                            if (!active.get()) return;
                             Map<String, byte[]> attributes = info.getAttributes();
                             byte[] revision = attributes == null ? null : attributes.get("v");
                             if (revision != null && !String.valueOf(LanTransferProtocol.VERSION)
@@ -95,7 +99,7 @@ public final class LanTransferNsd {
                         }
                     });
                 } catch (Exception e) {
-                    listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
+                    if (active.get()) listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
                 }
             }
 
@@ -106,7 +110,7 @@ public final class LanTransferNsd {
             }
 
             @Override public void onStartDiscoveryFailed(String serviceType, int errorCode) {
-                listener.onError("Discovery failed (" + errorCode + ")");
+                if (active.get()) listener.onError("Discovery failed (" + errorCode + ")");
             }
 
             @Override public void onStopDiscoveryFailed(String serviceType, int errorCode) {
@@ -116,11 +120,13 @@ public final class LanTransferNsd {
             nsd.discoverServices(LanTransferProtocol.SERVICE_TYPE,
                     NsdManager.PROTOCOL_DNS_SD, discovery);
         } catch (Exception e) {
+            active.set(false);
             listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
             return () -> {
             };
         }
         return () -> {
+            if (!active.getAndSet(false)) return;
             try {
                 nsd.stopServiceDiscovery(discovery);
             } catch (Exception ignored) {

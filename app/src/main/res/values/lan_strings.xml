@@ -24,6 +24,7 @@
     <string name="lan_text_name_hint">File name on the other device</string>
     <string name="lan_searching">Searching the local network…</string>
     <string name="lan_no_peers">No devices found</string>
+    <string name="lan_permission_denied">Allow local network access to send, receive, or discover devices</string>
     <string name="lan_devices">Devices</string>
     <string name="lan_peer_label">%1$s (%2$s:%3$d)</string>
     <string name="lan_peer_info">%1$s · protocol v%2$d</string>
