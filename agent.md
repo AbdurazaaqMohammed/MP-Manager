@@ -106,6 +106,7 @@ Open PRs (not on `main` yet, do not count as shipped):
 | #196 | HTTP write methods (P0.3) | OPEN, stacked on #189 — PUT/DELETE/MKCOL on existing routes, 36/36 tests, emulator curl proof |
 | #198 | DEX string encryption (P1.1) | OPEN — `const-string*` rewritten to per-site XOR payload + injected decoder, hardening checkbox, 7/7 tests, on-device decode proof |
 | #199 | Signing material export/import (P1.2) | OPEN — PKCS#12 + PEM export, keystore/PEM import verified before save, 9 JVM + 1 device test |
+| #200 | Python/Lua formatters (P1.3) | OPEN — structural indent scanners, Lua grammar/config/language entry, 13 JVM + 3 device tests |
 
 ### 1.3 Partial features — exact gap
 
@@ -200,7 +201,7 @@ priority band. P0 must be finished before P1 starts.
 | --- | --- | --- | --- |
 | **P1.1** | Hardening slice 2: string encryption, then anti-tamper/control-flow | **Shipped (#198)**: literals rewritten to XOR payloads + injected decoder; anti-tamper/CFO remain separate PRs | L |
 | **P1.2** | Signing certificate/key export + import (PEM, PKCS#12, BKS) | **Shipped (#199)**: PKCS#12 + PEM export, keystore/PEM import verified before saving | S–M |
-| **P1.3** | Python/Lua formatters via ANTLR grammars | Closes the formatting gap without a fake whitespace trimmer; grammars-v4 MIT, ANTLR4 runtime BSD-3, small | M |
+| **P1.3** | Python/Lua formatters | **Shipped (#200)**: structural scanner formatters; Lua grammar/config/languages entry added; ANTLR rejected (token spans only) | M |
 | **P1.4** | Smooth continuous scroll + cross-page search for paged editor | Daily editor ergonomics; reuses `PagedTextFile`, no new dep | M |
 | **P1.5** | Quick LAN transfer (LocalSend protocol subset) | High daily value; NSD + existing sockets; Apache-2.0 reference | M–L |
 | **P1.6** | S3 / R2 network profile (minio-java) | Explicitly requested storage class; fits `NetworkProtocolRegistry` | M |
@@ -383,15 +384,30 @@ green tests.
    passphrase floor, sanitize) + 1 device case on RMX3939/Android 16.
 6. No new dependency: `bcprov-jdk18on` was already present.
 
-### Phase P1.3 — Python/Lua formatters (branch `feat/formatter-python-lua`)
+### Phase P1.3 — Python/Lua formatters (shipped, PR #200)
 
-1. Add ANTLR4 runtime (BSD-3) + Python3/Lua lexer grammars (MIT); generate lexers at
-   build time or vendor generated sources (no runtime grammar parsing).
-2. Formatter computes indentation from INDENT/DEDENT (Python) and block tokens (Lua),
-   preserves string literals, comments and blank-line policy; minify only whitespace
-   outside strings.
-3. Golden tests from real scripts; idempotence (format twice = one pass); malformed
-   input leaves the buffer untouched with an error.
+1. `ScriptIndentFormatter`: hand-written scanner, no ANTLR. Python opens a block
+   on a logical line ending in `:`, closes on `else`/`elif`/`except`/`finally`/
+   `case`, honors bracket and backslash continuations, and uses source
+   indentation as the dedent signal. Lua opens on `function`/`then`/`do`/
+   `repeat`, closes on `end`/`until`, treats `else`/`elseif` as close-and-open.
+   Triple-quoted strings and Lua long strings/comments are byte-for-byte.
+   Malformed input returns the document unchanged; formatting is idempotent.
+2. `FormatterRegistry` routes `source.python` and `source.lua` through the Sora
+   `AsyncFormatter` bridge.
+3. Lua had no language entry: added `syntaxes/grammars/lua.tmLanguage.json`,
+   `syntaxes/configs/lua.json`, the `languages.json` entry, `.lua` scope
+   detection and the syntax picker label.
+4. Files: `feature/editor/ScriptIndentFormatter.java`,
+   `feature/editor/FormatterRegistry.java`,
+   `ui/editor/UnifiedEditorFragment.java`, the Lua assets, `docs/FORMATTERS.md`.
+5. Tests: 13 JVM cases in `ScriptIndentFormatterTest`; 3 device cases in
+   `ScriptFormatterDeviceTest` on RMX3939/Android 16 (assets packaged, TM4E
+   config load, both formatters under ART, registry routing).
+   `:app:assembleFullDebug` green.
+6. ANTLR rejected: the format action needs token spans, not a parse tree;
+   the runtime plus generated lexers would add roughly 350 KB and a build step
+   for no behavioural gain. Rationale documented.
 
 ### Phase P1.4 — Smooth paged editing (branch `feat/paged-smooth-scroll`)
 
@@ -504,7 +520,8 @@ else must stay green.
 Merged feature ledger: #162–#188 (see §1.2). Open: #189 HTTP server, #191
 log-injection exits, #192 docs audit, #193 Jasm listing, #194 field logging,
 #195 Jasm editing, #196 HTTP writes, #198 string encryption, #199 signing
-export/import. Bench: P1.3 Python/Lua formatters.
+export/import, #200 Python/Lua formatters. Bench: P1.4 paged smooth scroll +
+cross-page search.
 
 Refresh rule: every merged feature PR is followed by a small docs PR that updates
 §1.2, §1.3/§1.4, §3 order (only if the next item changed), and the same rows in
@@ -515,8 +532,8 @@ which is exactly what happened to earlier status tables.
 
 ## 9. Immediate next action
 
-P0.1 (#194), P0.2 (#195), P0.3 (#196), P1.1 (#198) and P1.2 (#199) are open
-on their branches; #194/#196 are stacked on #191/#189. Next: Phase P1.3 -
-Python/Lua formatters (ANTLR lexers) on a branch cut from `origin/main`.
-After #189/#191 merge, rebase #194/#195/#196 and confirm each diff contains
-only its own commit.
+P0.1 (#194), P0.2 (#195), P0.3 (#196), P1.1 (#198), P1.2 (#199) and P1.3
+(#200) are open on their branches; #194/#196 are stacked on #191/#189. Next:
+Phase P1.4 - paged editor smooth scroll + cross-page search on a branch cut
+from `origin/main`. After #189/#191 merge, rebase #194/#195/#196 and confirm
+each diff contains only its own commit.

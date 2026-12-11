@@ -81,7 +81,7 @@ and entry points.
 | Syntax highlighting, custom syntax | ✓ | **Done** | Sora editor, `CustomSyntaxManager`, TextMate packs. |
 | Find/replace regex, whole word, jump to line | ✓ | **Done** | `TextEditorActivity`, `UnifiedEditorFragment`. |
 | Format: JSON / XML / Smali / plain text | ✓ | **Done** | `CodeFormatter` (`SmaliIndentFormatter`, JSON, XML). |
-| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Partial** | Brace languages (Java, JS/JSX, TS/TSX, C/C++, CSS/SCSS/Less, Kotlin, Go, Rust, Swift) re-indent through `FormatterRegistry` + `BraceFormatter`; XML/HTML/JSON/Smali formatting already existed. Python and Lua are not shipped: their indentation is semantic and a whitespace trim dressed as a formatter would be worse than nothing. |
+| Format/minify: Java, JavaScript, HTML, CSS, Python, Lua, TypeScript | ✓ | **Partial** | Brace languages (Java, JS/JSX, TS/TSX, C/C++, CSS/SCSS/Less, Kotlin, Go, Rust, Swift) re-indent through `FormatterRegistry` + `BraceFormatter`; XML/HTML/JSON/Smali formatting already existed. Python and Lua use `ScriptIndentFormatter` (#200 open): structural keyword indentation, string/comment passthrough, malformed input returned unchanged. Lua grammar and language config ship with it. |
 | Minify JSON/XML/Smali/text | ✓ | **Done** | `CodeFormatter.compress()`. |
 | Smooth mode + paginated mode for huge text | ✓ | **Partial** | Paged editor (`PagedTextEditorActivity`, `docs/PAGED_EDITOR.md`) edits huge UTF-8 files one 256K-char page at a time with page navigation, jump, and write-back. Smooth seamless scrolling over an unbounded document is still missing; `largeFileMode` remains for the tabbed editor. |
 | Indent guides, ASCII control char display | ✓ | **Partial** | `IndentGuideCodeEditor` exists; NUL/control rendering not verified. |
@@ -192,7 +192,7 @@ shipped since it was written. Current order:
 - **P0.3** HTTP file manager write slice — done on `feat/http-file-manager-write` (PR #196, stacked on #189).
 - **P1.1** Hardening slice 2 — string encryption shipped on `feat/hardening-strings` (PR #198); anti-tamper/CFO deferred to separate PRs.
 - **P1.2** Signing certificate/key export + import — shipped on `feat/signing-export` (PR #199).
-- **P1.3** Python/Lua formatters via ANTLR grammars.
+- **P1.3** Python/Lua formatters — shipped on `feat/formatter-python-lua` (PR #200).
 - **P1.4** Smooth continuous scroll + cross-page search.
 - **P1.5** Quick LAN transfer (LocalSend-compatible subset).
 - **P1.6** S3 / R2 profile.
@@ -355,7 +355,7 @@ Licenses checked against upstream project pages; verify at integration time.
 | 3 | Hex Diff | Done | Byte compare with synchronized scroll (#164) |
 | 4 | Log Injection | Partial | Entry #183; exits #191 and field read/write #194 open. |
 | 5 | Smooth + paginated text | Partial | Phase 2.6 |
-| 6 | Code formatting/minification | Partial | Python/Lua formatters (semantic indentation) |
+| 6 | Code formatting/minification | Partial | Python/Lua structural formatters #200 open; TS/JS reuse brace formatter |
 | 7 | APK resource shrinking | Done | None |
 | 8 | Nine-patch editor | Done | None (padding colors read-only) |
 | 9 | HTTP remote management | Partial | Server #189 (read) and #196 (write routes) open; browser write UI still missing. |
