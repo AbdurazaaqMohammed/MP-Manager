@@ -88,6 +88,35 @@ public class WebProjectDetectorTest {
     }
 
     @Test
+    public void reportsOnlyMissingSavedPageAndExtensionlessAssetsInFolder() throws Exception {
+        WebProjectDetector.clearCache();
+        File siteDir = temp.newFolder("mixedSavedPage");
+        File savedAssets = new File(siteDir, "page_files");
+        assertTrue(savedAssets.mkdirs());
+        writeFile(new File(savedAssets, "available.js"), "console.log('saved');");
+        writeFile(new File(siteDir, "avatar-present"), "image");
+        writeFile(new File(siteDir, "runtime-present"), "console.log('runtime');");
+        writeFile(new File(siteDir, "theme-present"), "body { color: black; }");
+        writeFile(new File(siteDir, "index.html"),
+                "<a href=\"/groups/123/user/456\">Profile</a>"
+                        + "<a href=\"member.html\">Member</a><area href=\"/members/123\">"
+                        + "<script src=\"page_files/available.js\"></script>"
+                        + "<script src=\"page_files/app.js\"></script>"
+                        + "<img src=\"avatar-present\"><img src=\"avatar-missing\">"
+                        + "<script src=\"runtime-present\"></script><script src=\"runtime-missing\"></script>"
+                        + "<link rel=\"stylesheet\" href=\"theme-present\"><link rel=\"stylesheet\" href=\"theme-missing\">"
+                        + "<script src=\"//cdn.example.com/runtime\"></script>");
+
+        ProjectStructureReport report = WebProjectDetector.detectSync(siteDir);
+
+        assertEquals(DetectionStatus.PARTIALLY_SUPPORTED, report.status);
+        assertTrue(report.isPreviewable());
+        assertEquals("index.html", report.selectedEntry);
+        assertEquals(List.of("page_files/app.js", "avatar-missing", "runtime-missing", "theme-missing"),
+                report.missingDependencies);
+    }
+
+    @Test
     public void detectsIndividualHtmlFileWithSiblingAssets() throws Exception {
         WebProjectDetector.clearCache();
         File dir = temp.newFolder("single");
