@@ -1,0 +1,131 @@
+{
+  "scopeName": "source.lua",
+  "name": "Lua",
+  "fileTypes": ["lua"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#long-strings" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "begin": "--\\[(=*)\\[",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.lua" }
+          },
+          "end": "\\]\\1\\]",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.comment.end.lua" }
+          },
+          "name": "comment.block.lua"
+        },
+        {
+          "begin": "--",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.lua" }
+          },
+          "end": "$",
+          "name": "comment.line.double-dash.lua"
+        }
+      ]
+    },
+    "long-strings": {
+      "patterns": [
+        {
+          "begin": "\\[(=*)\\[",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.lua" }
+          },
+          "end": "\\]\\1\\]",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lua" }
+          },
+          "name": "string.quoted.other.multiline.lua"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.lua" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lua" }
+          },
+          "name": "string.quoted.double.lua",
+          "patterns": [
+            { "match": "\\\\.", "name": "constant.character.escape.lua" }
+          ]
+        },
+        {
+          "begin": "'",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.lua" }
+          },
+          "end": "'",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lua" }
+          },
+          "name": "string.quoted.single.lua",
+          "patterns": [
+            { "match": "\\\\.", "name": "constant.character.escape.lua" }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b0[xX][0-9a-fA-F]+(\\.[0-9a-fA-F]*)?([pP][+-]?\\d+)?\\b",
+          "name": "constant.numeric.hex.lua"
+        },
+        {
+          "match": "\\b\\d+(\\.\\d+)?([eE][+-]?\\d+)?\\b",
+          "name": "constant.numeric.lua"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "\\b(and|break|do|else|elseif|end|for|function|goto|if|in|local|not|or|repeat|return|then|until|while)\\b",
+          "name": "keyword.control.lua"
+        },
+        {
+          "match": "\\b(require|pcall|xpcall|error|assert|type|tostring|tonumber|pairs|ipairs|next|select|unpack|rawget|rawset|rawequal|rawlen|setmetatable|getmetatable)\\b",
+          "name": "support.function.builtin.lua"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        { "match": "\\b(true|false)\\b", "name": "constant.language.boolean.lua" },
+        { "match": "\\bnil\\b", "name": "constant.language.nil.lua" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "\\b(function)\\s+([A-Za-z_][A-Za-z0-9_.:]*)",
+          "captures": {
+            "1": { "name": "storage.type.function.lua" },
+            "2": { "name": "entity.name.function.lua" }
+          }
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_.:]*)\\s*(?=\\()",
+          "name": "entity.name.function.call.lua"
+        }
+      ]
+    }
+  }
+}
