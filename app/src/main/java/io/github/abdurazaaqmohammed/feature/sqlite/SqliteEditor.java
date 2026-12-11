@@ -389,6 +389,8 @@ public final class SqliteEditor implements Closeable {
     public List<TableInfo> loadTables() {
         List<TableInfo> result = new ArrayList<>();
         if (db == null) return result;
+        Exception firstFailure = null;
+        int found = 0;
         try (Cursor c = db.rawQuery(
                 "SELECT name, type, sql FROM sqlite_master"
                         + " WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'"
@@ -396,13 +398,22 @@ public final class SqliteEditor implements Closeable {
                         + " CASE type WHEN 'table' THEN 0 ELSE 1 END, name COLLATE NOCASE",
                 null)) {
             while (c.moveToNext()) {
+                found++;
                 String name = c.getString(0);
                 try {
                     result.add(loadTable(name));
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    if (firstFailure == null) firstFailure = e;
                     // A malformed object must not hide every other table.
                 }
             }
+        }
+        if (result.isEmpty() && found > 0 && firstFailure != null) {
+            // Every object failed to load: surface the first failure instead
+            // of reporting an empty (but actually unreadable) schema.
+            throw new IllegalStateException(
+                    "Could not load any table definitions (first failure: "
+                            + firstFailure.getMessage() + ")", firstFailure);
         }
         return result;
     }
@@ -445,10 +456,10 @@ public final class SqliteEditor implements Closeable {
         Cursor c = null;
         boolean hasHidden = true;
         try {
-            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+            c = db.rawQuery("PRAGMA table_xinfo(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", null);
         } catch (Exception e) {
             hasHidden = false;
-            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteIdentifier(name) + ")", null);
+            c = db.rawQuery("PRAGMA table_info(" + SqliteSqlUtils.quoteStringLiteral(name) + ")", null);
         }
         try {
             int nameIdx = c.getColumnIndexOrThrow("name");

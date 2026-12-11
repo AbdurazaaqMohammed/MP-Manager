@@ -147,15 +147,7 @@ public class EntryDialogs {
         rnm.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
         EditText renameInput = rnm.getEditText();
         if (renameInput == null) return;
-        renameInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            renameInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        }
-        ViewGroup.MarginLayoutParams inputLayoutParams =
-                (ViewGroup.MarginLayoutParams) renameInput.getLayoutParams();
-        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
-        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
-        renameInput.setLayoutParams(inputLayoutParams);
+        renameInput.setSingleLine(true);
         renameInput.setText(fileName);
         boolean renameIsFile = isInZip ? (entry != null && !entry.isDirectory()) : (file != null && file.isFile());
         renameInput.setOnLongClickListener(v -> {
@@ -844,15 +836,7 @@ public class EntryDialogs {
         nameField.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT);
         EditText input = nameField.getEditText();
         if (input == null) return;
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        }
-        ViewGroup.MarginLayoutParams inputLayoutParams =
-                (ViewGroup.MarginLayoutParams) input.getLayoutParams();
-        int inputMargin = (int) (5 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
-        inputLayoutParams.setMargins(inputMargin, inputMargin, inputMargin, inputMargin);
-        input.setLayoutParams(inputLayoutParams);
+        input.setSingleLine(true);
         input.setText(defaultRestoreName(backupName));
         restoreDialog
                 .setTitle(context.rss.getString(R.string.restore_backup))
