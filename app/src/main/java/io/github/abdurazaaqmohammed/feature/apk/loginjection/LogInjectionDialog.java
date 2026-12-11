@@ -1,10 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
 import android.content.Context;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -15,6 +22,7 @@ import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -75,6 +83,15 @@ public final class LogInjectionDialog {
         int pad = Extensions.dp2px(dialogContext, 20);
         layout.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
 
+        TextView summary = new TextView(dialogContext);
+        summary.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        summary.setTextColor(MaterialColors.getColor(summary,
+                com.google.android.material.R.attr.colorOnSurface));
+        summary.setText(dialogContext.getString(R.string.log_inject_summary,
+                scan.classes, scan.methods, scan.dexFiles));
+        AppFont.applyTo(summary);
+        layout.addView(summary);
+
         MaterialSwitch constructors = switchFor(dialogContext,
                 R.string.log_inject_constructors, PREF_CONSTRUCTORS, true);
         MaterialSwitch staticInit = switchFor(dialogContext,
@@ -83,11 +100,11 @@ public final class LogInjectionDialog {
                 R.string.log_inject_skip_libraries, PREF_SKIP_LIBRARIES, true);
         MaterialSwitch synthetic = switchFor(dialogContext,
                 R.string.log_inject_synthetic, PREF_SYNTHETIC, false);
-        MaterialSwitch exit = switchFor(context,
+        MaterialSwitch exit = switchFor(dialogContext,
                 R.string.log_inject_exit, PREF_EXIT, true);
-        MaterialSwitch fieldReads = switchFor(context,
+        MaterialSwitch fieldReads = switchFor(dialogContext,
                 R.string.log_inject_field_reads, PREF_FIELD_READS, false);
-        MaterialSwitch fieldWrites = switchFor(context,
+        MaterialSwitch fieldWrites = switchFor(dialogContext,
                 R.string.log_inject_field_writes, PREF_FIELD_WRITES, false);
 
         layout.addView(constructors);
@@ -98,10 +115,14 @@ public final class LogInjectionDialog {
         layout.addView(fieldReads);
         layout.addView(fieldWrites);
 
+        NestedScrollView scroll = new OptionsScrollView(dialogContext,
+                context.getWindow().getDecorView());
+        scroll.setFillViewport(false);
+        scroll.addView(layout, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         builder.setTitle(R.string.log_inject_title)
-                .setMessage(context.getString(R.string.log_inject_summary,
-                        scan.classes, scan.methods, scan.dexFiles))
-                .setView(layout)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.log_inject_docs, (d, w) ->
                         MpFeedback.show(context,
@@ -176,6 +197,66 @@ public final class LogInjectionDialog {
                 new ErrorUtil(context).showError(e);
             }
         });
+    }
+
+    /**
+     * AppCompat replaces the custom root's LayoutParams when attaching it.
+     * Enforce the bound on every measure instead, using the current window and
+     * reserving the full title/action panels (including stacked shared actions).
+     */
+    private static final class OptionsScrollView extends NestedScrollView {
+        private final View hostDecor;
+        private final Rect visibleFrame = new Rect();
+
+        OptionsScrollView(Context context, View hostDecor) {
+            super(context);
+            this.hostDecor = hostDecor;
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            hostDecor.getWindowVisibleDisplayFrame(visibleFrame);
+            int windowHeight = visibleFrame.height();
+            if (windowHeight <= 0) windowHeight = getResources().getDisplayMetrics().heightPixels;
+            View root = getRootView();
+            ViewGroup.LayoutParams windowParams = root.getLayoutParams();
+            if (windowParams != null && windowParams.height > 0) {
+                windowHeight = Math.min(windowHeight, windowParams.height);
+            }
+
+            int reserved = panelHeight(root.findViewById(androidx.appcompat.R.id.topPanel),
+                    widthMeasureSpec)
+                    + panelHeight(root.findViewById(androidx.appcompat.R.id.buttonPanel),
+                    widthMeasureSpec);
+            // Include custom-panel, dialog and window background insets. These
+            // are outside the scroll viewport and must fit alongside the actions.
+            View child = this;
+            for (ViewParent parent = getParent(); parent instanceof View; parent = child.getParent()) {
+                View ancestor = (View) parent;
+                reserved += ancestor.getPaddingTop() + ancestor.getPaddingBottom();
+                if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
+                    reserved += margins.topMargin + margins.bottomMargin;
+                }
+                child = ancestor;
+            }
+            int maxHeight = Math.max(0, Math.min(Math.round(windowHeight * 0.55f),
+                    windowHeight - reserved));
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                maxHeight = Math.min(maxHeight, MeasureSpec.getSize(heightMeasureSpec));
+            }
+            super.onMeasure(widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+        }
+
+        private static int panelHeight(View panel, int widthMeasureSpec) {
+            if (panel == null || panel.getVisibility() == View.GONE) return 0;
+            panel.measure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int height = panel.getMeasuredHeight();
+            if (panel.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
+                height += margins.topMargin + margins.bottomMargin;
+            }
+            return height;
+        }
     }
 
     private static MaterialSwitch switchFor(Context context, int label,
