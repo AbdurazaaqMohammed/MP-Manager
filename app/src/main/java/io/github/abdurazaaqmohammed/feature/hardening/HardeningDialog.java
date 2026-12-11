@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.hardening;
 
 import android.content.Context;
-import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -75,13 +74,30 @@ public final class HardeningDialog {
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
 
-        // Six rules plus the intro are taller than a short screen; capping the
-        // body keeps the Apply row visible and lets the rules scroll.
-        NestedScrollView scroll = new NestedScrollView(context);
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int maxHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
         scroll.setFillViewport(false);
         scroll.addView(root, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        capContentHeight(context, scroll, root);
 
         builder.setTitle(R.string.hardening_title)
                 .setView(scroll)
@@ -102,20 +118,13 @@ public final class HardeningDialog {
         DialogUtil.showHorizontal(builder);
     }
 
-    /**
-     * Reserves a little over half the screen for the rule list, so the dialog
-     * button bar stays inside the window on short or narrow displays.
-     */
-    private static void capContentHeight(Context context, NestedScrollView scroll, View content) {
-        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int maxHeight = Math.round(metrics.heightPixels * 0.55f);
-        int width = metrics.widthPixels - Math.round(88 * metrics.density);
-        content.measure(
-                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
-        scroll.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.min(content.getMeasuredHeight(), maxHeight)));
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private static MaterialCheckBox rule(Context context, int labelRes) {
