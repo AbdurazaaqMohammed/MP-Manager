@@ -232,7 +232,7 @@ public final class LogInjector {
         public int returnSites;
         /** Number of field accesses that received a read/write log. */
         public int fieldSites;
-        /** Candidate methods left unchanged by method or final DEX serialization safety checks. */
+        /** Candidate methods left unchanged by method or DEX serialization safety checks. */
         public int methodsSkipped;
     }
 
@@ -336,16 +336,19 @@ public final class LogInjector {
                     writeBytes(helper, HELPER_SMALI.getBytes(StandardCharsets.UTF_8));
                 }
 
-                File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
                 byte[] merged;
+                String serializationStage = "mini DEX";
                 try {
+                    File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
+                    serializationStage = "final DEX";
                     merged = FastDexPatch.mergeDex(dex, miniDex, api);
                 } catch (RuntimeException e) {
                     if (!isBranchOffsetOverflow(e)) throw e;
-                    // Final string indexes can promote an original const-string to
-                    // jumbo even in an untouched method. Preserve this whole DEX.
+                    // Either writer can promote an original const-string to jumbo
+                    // even in an untouched method. Preserve this whole DEX.
                     result.methodsSkipped += dexTouchedMethods;
-                    log(logger, "skipped " + entry + ": final DEX serialization exceeds a signed 16-bit "
+                    log(logger, "skipped " + entry + ": " + serializationStage
+                            + " serialization exceeds a signed 16-bit "
                             + "branch offset; preserved original DEX, " + dexTouchedMethods
                             + " additional methods skipped");
                     continue;
