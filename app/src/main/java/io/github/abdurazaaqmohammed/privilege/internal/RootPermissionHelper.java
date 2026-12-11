@@ -21,6 +21,7 @@ import android.text.TextUtils;
 import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.ratul.topactivity.utils.PermissionUtil;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 
 public class RootPermissionHelper {
     private static final String ACCESSIBILITY_SERVICE = "io.github.ratul.topactivity.services.AccessibilityMonitoringService";
@@ -81,10 +82,10 @@ public class RootPermissionHelper {
                 rm.autoEnableRootIfAvailable();
             } catch (Exception ignored) {
             }
-            // Mode first (short-circuit): never exec su unless Root mode was
-            // selected in Settings. autoEnable above is pref-gated/default-off.
-            return rm.getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT
-                    && rm.isRootAvailable();
+            // Channel switch first (short-circuit): never exec su unless the
+            // root channel is enabled. autoEnable above is pref-gated/off.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
+            return rm.isRootMode() && rm.isRootAvailable();
         } catch (Exception e) {
             return false;
         }
@@ -95,7 +96,7 @@ public class RootPermissionHelper {
             RootManager rm = RootManager.getInstance(context);
             boolean fileOps = false;
             try {
-                fileOps = rm.getWorkingMode() == WorkingModePrefs.WorkingMode.SHIZUKU;
+                fileOps = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
             } catch (Exception ignored) {
             }
             return (fileOps || !isRootShellReady(context)) && ShizukuManager.ready();

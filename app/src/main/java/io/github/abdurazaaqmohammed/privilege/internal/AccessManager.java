@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 
@@ -40,20 +41,32 @@ import java.util.Map;
 
 public final class AccessManager {
 
-    public enum Backend { NONE, ROOT, SHIZUKU }
+    public enum Backend { NONE, ROOT, SHIZUKU, DHIZUKU }
 
     private AccessManager() {
     }
 
     public static Backend active(Context context) {
         if (context == null) return Backend.NONE;
-        RootManager rm = RootManager.getInstance(context);
-        WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
-        if (mode == WorkingModePrefs.WorkingMode.ROOT) {
-            return rm.isRootAvailable() ? Backend.ROOT : Backend.NONE;
+        // Channel switches are authoritative; Root > Dhizuku > Shizuku.
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
+            RootManager rm = RootManager.getInstance(context);
+            if (rm.isRootMode() && rm.isRootAvailable()) return Backend.ROOT;
         }
-        if (mode == WorkingModePrefs.WorkingMode.SHIZUKU && Build.VERSION.SDK_INT >= 23) {
-            return ShizukuManager.ready() ? Backend.SHIZUKU : Backend.NONE;
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                // Through the backend, not the raw API: Dhizuku's
+                // isPermissionGranted throws IllegalStateException
+                // ("binder haven't been received") while the server
+                // connection is still pending; the backend swallows that
+                // and this falls through to the next channel.
+                && io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend.get()
+                        .isAuthorized(context)) {
+            return Backend.DHIZUKU;
+        }
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                && Build.VERSION.SDK_INT >= 23
+                && ShizukuManager.ready()) {
+            return Backend.SHIZUKU;
         }
         return Backend.NONE;
     }
@@ -68,9 +81,11 @@ public final class AccessManager {
 
     public static boolean extractorOn(Context context) {
         if (context == null) return false;
+        // Root extractor is a root-channel feature; coexisting channels don't
+        // suppress it (it no longer keys off the derived working mode).
+        if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
         RootManager rm = RootManager.getInstance(context);
-        if (rm.getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT) return rm.isRootExtractorEnabled();
-        return false;
+        return rm.isRootMode() && rm.isRootExtractorEnabled();
     }
 
     public static boolean needsElevated(Context context, String absPath) {
@@ -257,6 +272,9 @@ public final class AccessManager {
     private static boolean rootOpsEnabled(Context context) {
         if (context == null) return false;
         RootManager rm = RootManager.getInstance(context);
+        // Coexistence: the root file-ops toggle governs the root channel
+        // independently of which other channels are on.
+        if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
         if (!rm.isRootMode()) return false;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
@@ -273,7 +291,10 @@ public final class AccessManager {
     private static boolean canUseShizuku(Context context) {
         try {
             RootManager rm = RootManager.getInstance(context);
-            if (rm.getWorkingMode() != WorkingModePrefs.WorkingMode.SHIZUKU) return false;
+            // Coexistence: the Shizuku file-ops toggle governs its channel
+            // independently of the root channel state.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) return false;
+            if (!rm.isShizukuMode()) return false;
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             return prefs.getBoolean("shizuku_file_ops", false) && ShizukuManager.ready();
         } catch (Exception e) {
@@ -1107,18 +1128,18 @@ public final class AccessManager {
      */
     public static boolean fileOpsConfigured(Context context) {
         if (context == null) return false;
-        RootManager rm = RootManager.getInstance(context);
-        WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
-        if (mode == WorkingModePrefs.WorkingMode.ROOT) {
-            if (rm.isRootAvailableCached()) {
-                return rootOpsEnabled(context);
-            }
+        // Per-channel decision, not the derived legacy mode: root and
+        // Shizuku coexist, and either one with its file-ops preference on
+        // is enough. The Dhizuku device-owner shell cannot do file ops.
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
+            RootManager rm = RootManager.getInstance(context);
+            if (rm.isRootAvailableCached()) return rootOpsEnabled(context);
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            return prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
+            if (prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"))) return true;
         }
-        if (mode == WorkingModePrefs.WorkingMode.SHIZUKU) {
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            return prefs.getBoolean("shizuku_file_ops", false);
+            if (prefs.getBoolean("shizuku_file_ops", false)) return true;
         }
         return false;
     }

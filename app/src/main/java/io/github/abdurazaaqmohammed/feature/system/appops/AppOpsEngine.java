@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.privilege.spi.PrivilegeBackend;
 
 public class AppOpsEngine {
 
@@ -70,19 +71,37 @@ public class AppOpsEngine {
         lastError = "";
         ShellSession.ShellResult result;
         try {
-            WorkingModePrefs.WorkingMode mode = WorkingModePrefs.get(context);
-            if (mode == WorkingModePrefs.WorkingMode.ROOT) {
+            // Channel-aware routing (Root > Dhizuku > Shizuku): the app
+            // permissions surface works through whichever channel the user
+            // enabled and authorized, including Dhizuku's device-owner
+            // shell (pm grant/revoke, cmd appops, pm suspend/... — commands
+            // the device-owner UID may run; failures surface verbatim
+            // through lastError as with every other backend).
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
                 if (!PrivilegeManager.Root.isRootAvailable(context)) {
                     result = new ShellSession.ShellResult(-1, "", "Root is not available");
                 } else {
                     result = PrivilegeManager.Root.execute(context, cmd, timeoutSeconds);
                 }
-            } else if (mode == WorkingModePrefs.WorkingMode.SHIZUKU) {
+            } else if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                    && PrivilegeManager.Dhizuku.isPermissionGranted(context)) {
+                ShellSession dhizuku = shellViaDhizuku();
+                if (dhizuku != null) {
+                    ShellSession.Result r = dhizuku.exec(cmd, timeoutSeconds);
+                    result = new ShellSession.ShellResult(r.exitCode, r.stdout, r.stderr);
+                } else {
+                    // Registry could not hand out the Dhizuku session (e.g.
+                    // the server app vanished between the grant check and
+                    // the lookup) — fail the command like every other
+                    // backend instead of crashing.
+                    result = new ShellSession.ShellResult(-1, "", "Dhizuku session unavailable");
+                }
+            } else if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) {
                 PrivilegeManager.shizuku().warmUp(context);
                 ShellSession.Result r = PrivilegeManager.shizuku().exec(cmd, timeoutSeconds);
                 result = new ShellSession.ShellResult(r.exitCode, r.stdout, r.stderr);
             } else {
-                result = new ShellSession.ShellResult(-1, "", "Requires root or Shizuku");
+                result = new ShellSession.ShellResult(-1, "", "Requires root, Dhizuku or Shizuku");
             }
         } catch (Exception e) {
             result = new ShellSession.ShellResult(-1, "", e.getMessage() == null ? "Command failed" : e.getMessage());
@@ -93,12 +112,30 @@ public class AppOpsEngine {
         return result;
     }
 
-    /** True when the current working mode has an elevated backend ready to run commands. */
+    /** The Dhizuku-backed shell session when the Dhizuku channel serves it; null otherwise. */
+    private static ShellSession shellViaDhizuku() {
+        try {
+            PrivilegeBackend backend = io.github.abdurazaaqmohammed.privilege.internal.Registry
+                    .forCapability(io.github.ratul.topactivity.App.getInstance(),
+                            io.github.abdurazaaqmohammed.privilege.spi.ShellCap.class);
+            if (backend instanceof io.github.abdurazaaqmohammed.privilege.spi.ShellCap
+                    && "dhizuku".equals(backend.id())) {
+                return ((io.github.abdurazaaqmohammed.privilege.spi.ShellCap) backend).openShell();
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /** True when any enabled channel has an elevated backend ready to run commands. */
     public static boolean hasElevatedBackend(Context context) {
         try {
-            WorkingModePrefs.WorkingMode mode = WorkingModePrefs.get(context);
-            if (mode == WorkingModePrefs.WorkingMode.ROOT) return PrivilegeManager.Root.isRootAvailable(context);
-            if (mode == WorkingModePrefs.WorkingMode.SHIZUKU) return PrivilegeManager.Shizuku.ready();
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
+                    && PrivilegeManager.Root.isRootAvailable(context)) return true;
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                    && PrivilegeManager.Dhizuku.isPermissionGranted(context)) return true;
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                    && PrivilegeManager.Shizuku.ready()) return true;
         } catch (Exception ignored) {
         }
         return false;

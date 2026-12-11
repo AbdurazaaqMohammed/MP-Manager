@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession.ShellResult;
@@ -122,7 +123,9 @@ public class RootManager {
     }
 
     public boolean isRootMode() {
-        return getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT;
+        // Channel switches are authoritative; the derived working mode is
+        // only a legacy mirror.
+        return PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
     }
 
     /** True when configured for root and root access has been verified on this device. */
@@ -131,7 +134,7 @@ public class RootManager {
     }
 
     public boolean isShizukuMode() {
-        return getWorkingMode() == WorkingModePrefs.WorkingMode.SHIZUKU;
+        return PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
     }
 
     public String suBinary() {

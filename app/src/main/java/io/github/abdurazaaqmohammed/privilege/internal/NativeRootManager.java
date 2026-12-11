@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.NativeCopyException;
@@ -119,12 +120,14 @@ public final class NativeRootManager {
 
     private static Channel resolveChannel(Context context) {
         if (context != null) {
-            RootManager rm = RootManager.getInstance(context);
-            WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
-            if (mode == WorkingModePrefs.WorkingMode.ROOT && rm.isRootAvailable()) {
-                return Channel.ROOT;
+            // Channel switches are authoritative (Root > Shizuku here; the
+            // native serve layer has no Dhizuku client).
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
+                RootManager rm = RootManager.getInstance(context);
+                if (rm.isRootAvailable()) return Channel.ROOT;
             }
-            if (mode == WorkingModePrefs.WorkingMode.SHIZUKU && ShizukuShell.isGranted()) {
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                    && ShizukuShell.isGranted()) {
                 return Channel.SHIZUKU;
             }
         }

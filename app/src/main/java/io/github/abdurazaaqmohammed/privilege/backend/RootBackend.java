@@ -9,6 +9,7 @@ package io.github.abdurazaaqmohammed.privilege.backend;
 
 import android.content.Context;
 
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootSessions;
@@ -41,7 +42,9 @@ public final class RootBackend implements PrivilegeBackend, ShellCap, FileOpsCap
 
     @Override
     public int priorityFor(Class<? extends Capability> capability) {
-        return 10; // last resort: only when SHIZUKU/DHIZUKU cannot serve
+        // Channel routing priority: ROOT > DHIZUKU > SHIZUKU. The user's
+        // explicit choice: root serves every capability it has first.
+        return 30;
     }
 
     @Override
@@ -59,6 +62,9 @@ public final class RootBackend implements PrivilegeBackend, ShellCap, FileOpsCap
     @Override
     public boolean isAuthorized(Context context) {
         try {
+            // Channel switch first: an authorized backend the user turned
+            // off must never be selected by the registry.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
             RootManager rm = RootManager.getInstance(context);
             return rm.isRootMode() && rm.isRootAvailable();
         } catch (Exception e) {
