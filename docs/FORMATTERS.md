@@ -18,7 +18,10 @@ it cannot parse.
 ## Rules
 
 Unit is `SmaliIndentFormatter.INDENT_UNIT` (4 spaces); existing tabs become
-spaces only inside leading whitespace that is rewritten.
+spaces only inside leading whitespace that is rewritten. All bytes after that
+leading whitespace are retained, including trailing spaces in comments and
+multiline literal opening lines. String-only lines count as code; their
+contents never act as block keywords or join adjacent keywords.
 
 ### Python
 
@@ -26,7 +29,7 @@ spaces only inside leading whitespace that is rewritten.
 | --- | --- |
 | Logical line ending in `:` | Opens one level for the following lines. |
 | `else:`, `elif …:`, `except …:`, `finally:`, `case …:` | Close one level for their own line, then open a new body. |
-| Line starting while a bracket is open, or after a trailing backslash | Indented one level past the current block. |
+| Line starting while a bracket is open, or after a trailing backslash | Indented one level past the current block; its source column never dedents that block. |
 | Source indentation smaller than the current block | Dedents back to the matching block, so already-correct code is stable. |
 | Logical line ending in `:` while inside brackets | No block is opened (dict/slice literals are not headers). |
 | `"""…"""` / `'''…'''` | Content and closing line are byte-for-byte; nothing inside is re-indented. |
@@ -39,7 +42,7 @@ spaces only inside leading whitespace that is rewritten.
 | `function`, `then`, `do`, `repeat` | Open one level. |
 | `end`, `until` | Close one level. |
 | `else`, `elseif` | Close for their line, then open a new body. |
-| `[[…]]`, `[=[…]=]`, `--[[…]]` | Copied verbatim, including the opening line and every line until the closing bracket. |
+| `[[…]]`, `[=[…]=]`, `--[[…]]` | Only leading indentation on the opening line can change; literal/comment bytes, content lines and closing line are retained. |
 | Line starting while a bracket is open | One level deeper than the block. |
 
 ## Failure behaviour
@@ -72,21 +75,29 @@ original text and the action is a no-op.
 
 ## Tests
 
-Host (`ScriptIndentFormatterTest`, 13 cases): Python reindent from scratch,
+Host (`ScriptIndentFormatterTest`): Python reindent from scratch,
 source dedents, triple-quoted passthrough, bracket continuation, backslash
 continuation, comment indent, malformed passthrough, Lua keyword blocks,
 `repeat`/`until`, long strings and comments, malformed passthrough,
-idempotency, and registry routing.
+idempotency, and registry routing. Regression fixtures cover string-only list
+and table lines, one-line and multiline docstrings, escaped triple quotes,
+column-zero nested continuations, CRLF and trailing comment bytes, and Lua
+keywords adjacent to strings and long comments. Each regression fixture also
+checks formatting a second time.
 
 `FormatterRegistryTest` covers both scopes; `StructuredCodeFormatterAndConfigsTest`
 verifies every `languages.json` entry (now 15) has a loadable TM4E
 configuration with folding and indentation rules.
 
-Device (`ScriptFormatterDeviceTest`, 3 cases, RMX3939 / Android 16): the Lua
+Device (`ScriptFormatterDeviceTest`): the Lua
 grammar and config are present in the APK and loadable by TM4E, both formatters
-run under ART, and the registry resolves `source.lua`.
+run under ART, and the registry resolves `source.lua`. The literal and
+continuation regression fixtures also check expected output and idempotence
+under ART.
 
-`:app:assembleFullDebug` green.
+The original three device cases passed on RMX3939 / Android 16 and
+`:app:assembleFullDebug` was green before the regression repair. The added
+regression cases require fresh host and device execution.
 
 ## Files
 

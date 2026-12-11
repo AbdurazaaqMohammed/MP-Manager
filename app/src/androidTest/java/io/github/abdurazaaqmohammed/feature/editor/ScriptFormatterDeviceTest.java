@@ -79,6 +79,66 @@ public class ScriptFormatterDeviceTest {
     }
 
     @Test
+    public void pythonDocstringsAndColumnZeroContinuationsSurviveOnDevice() {
+        String raw = ""
+                + "def values():\n"
+                + "  \"\"\"\n"
+                + "  documentation  \n"
+                + "  \"\"\"\n"
+                + "  items = [\n"
+                + "'first' # keep comment  \n"
+                + "\"second\"\n"
+                + "]\n"
+                + "  return items";
+        String expected = ""
+                + "def values():\n"
+                + "    \"\"\"\n"
+                + "  documentation  \n"
+                + "  \"\"\"\n"
+                + "    items = [\n"
+                + "        'first' # keep comment  \n"
+                + "        \"second\"\n"
+                + "        ]\n"
+                + "    return items";
+        String formatted = ScriptIndentFormatter.formatPython(raw);
+        assertEquals(expected, formatted);
+        assertEquals(formatted, ScriptIndentFormatter.formatPython(formatted));
+    }
+
+    @Test
+    public void luaLiteralLinesAndKeywordBoundariesSurviveOnDevice() {
+        String raw = ""
+                + "function values()\n"
+                + "if[[end then]]then\n"
+                + "local items = {\n"
+                + "'first' ..\n"
+                + "\"second\", -- keep comment  \n"
+                + "[=[opening  \n"
+                + "  literal end then  \n"
+                + "]=]\n"
+                + "}\n"
+                + "return items\n"
+                + "end\n"
+                + "end";
+        String expected = ""
+                + "function values()\n"
+                + "    if[[end then]]then\n"
+                + "        local items = {\n"
+                + "            'first' ..\n"
+                + "            \"second\", -- keep comment  \n"
+                + "            [=[opening  \n"
+                + "  literal end then  \n"
+                + "]=]\n"
+                + "            }\n"
+                + "        return items\n"
+                + "    end\n"
+                + "end";
+        String formatted = ScriptIndentFormatter.formatLua(raw);
+        assertEquals(expected, formatted);
+        assertEquals(formatted, ScriptIndentFormatter.formatLua(formatted));
+    }
+
+    @Test
     public void registryRoutesLuaScopeOnDevice() {
         assertNotNull(FormatterRegistry.forScope("source.lua"));
         assertEquals("repeat\n    x = 1\nuntil x",

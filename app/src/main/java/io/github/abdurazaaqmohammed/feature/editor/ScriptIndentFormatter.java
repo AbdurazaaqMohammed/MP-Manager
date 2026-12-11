@@ -38,6 +38,8 @@ import modder.hub.dexeditor.smali.SmaliIndentFormatter;
 public final class ScriptIndentFormatter {
 
     private static final String UNIT = SmaliIndentFormatter.INDENT_UNIT;
+    // Keep literals as opaque tokens: they are code and separate adjacent keywords.
+    private static final String LITERAL_TOKEN = " 0 ";
     private static final Set<String> PYTHON_DEDENT = new HashSet<>(
             Arrays.asList("else", "elif", "except", "finally", "case"));
     private static final Pattern LUA_KEYWORD = Pattern.compile(
@@ -66,6 +68,8 @@ public final class ScriptIndentFormatter {
         private boolean backslashContinuation;
         private int pendingOut = -1;
         private String activeDelimiter;
+        private int literalOut;
+        private boolean literalContinuation;
         private boolean failed;
 
         Scanner(boolean python) {
@@ -99,32 +103,33 @@ public final class ScriptIndentFormatter {
             int sourceIndent = sourceIndent(line);
             boolean wasContinuation = continuation();
             backslashContinuation = false;
-            Scan scan = scan(line, sourceIndent);
+            Scan scan = scan(line);
             if (failed) return line;
 
             if (startedInside) {
                 // Content of a multi-line literal: byte-for-byte.
-                applyAfter(scan.code.toString().trim(), 0, false);
+                String code = scan.code.toString().trim();
+                if (!python) luaIndent(code, wasContinuation);
+                applyAfter(code, literalOut, literalContinuation);
                 return line;
             }
             String code = scan.code.toString().trim();
+            String body = stripLeadingIndent(line);
             if (code.isEmpty()) {
-                if (scan.hadComment && !scan.commentText.trim().isEmpty()) {
+                if (scan.hadComment || scan.hadLongComment) {
                     int base = pendingOut >= 0 ? pendingOut : currentOut();
                     if (wasContinuation) base += UNIT.length();
-                    return indentText(base) + scan.commentText.trim();
+                    return indentText(base) + body;
                 }
-                if (scan.hadLongComment) {
-                    int base = currentOut();
-                    if (wasContinuation) base += UNIT.length();
-                    return indentText(base) + line.trim();
-                }
-                return "";
+                return body;
             }
             int out = python ? pythonIndent(code, sourceIndent, wasContinuation)
                     : luaIndent(code, wasContinuation);
+            if (activeDelimiter != null) {
+                literalOut = out;
+                literalContinuation = wasContinuation;
+            }
             applyAfter(code, out, wasContinuation);
-            String body = line.trim();
             return indentText(out) + body;
         }
 
@@ -140,6 +145,8 @@ public final class ScriptIndentFormatter {
         }
 
         private int pythonIndent(String code, int sourceIndent, boolean wasContinuation) {
+            // Physical continuation lines cannot change the enclosing suite's indentation.
+            if (wasContinuation) return currentOut() + UNIT.length();
             String first = firstWord(code);
             if (PYTHON_DEDENT.contains(first) && code.endsWith(":")
                     && pythonBlocks.size() > 1) {
@@ -153,7 +160,6 @@ public final class ScriptIndentFormatter {
                 pythonBlocks.add(new Block(pendingOut, sourceIndent));
                 pendingOut = -1;
             }
-            if (wasContinuation) return currentOut() + UNIT.length();
             return currentOut();
         }
 
@@ -183,13 +189,14 @@ public final class ScriptIndentFormatter {
             return luaBlocks.get(luaBlocks.size() - 1);
         }
 
-        private Scan scan(String line, int sourceIndent) {
+        private Scan scan(String line) {
             Scan scan = new Scan();
             StringBuilder code = scan.code;
             int i = 0;
             while (i < line.length()) {
                 if (activeDelimiter != null) {
-                    int close = line.indexOf(activeDelimiter, i);
+                    int close = python ? stringEnd(line, i, activeDelimiter)
+                            : line.indexOf(activeDelimiter, i);
                     if (close < 0) return scan;
                     i = close + activeDelimiter.length();
                     activeDelimiter = null;
@@ -199,15 +206,17 @@ public final class ScriptIndentFormatter {
                 if (python) {
                     if (c == '#') {
                         scan.hadComment = true;
-                        scan.commentText = line.substring(i);
                         break;
                     }
-                    if (c == '\\' && i + 1 >= line.length()) {
+                    if (c == '\\' && (i + 1 == line.length()
+                            || (i + 2 == line.length() && line.charAt(i + 1) == '\r'))) {
                         backslashContinuation = true;
+                        code.append(c);
                         i++;
                         continue;
                     }
                     if (c == '"' || c == '\'') {
+                        code.append(LITERAL_TOKEN);
                         i = consumeString(line, i, c);
                         continue;
                     }
@@ -228,17 +237,18 @@ public final class ScriptIndentFormatter {
                     int[] longComment = longBracket(line, i + 2);
                     if (longComment != null) {
                         scan.hadLongComment = true;
+                        code.append(' ');
                         activeDelimiter = closing(longComment[1]);
                         i = longComment[0];
                         continue;
                     }
                     scan.hadComment = true;
-                    scan.commentText = line.substring(i);
                     break;
                 }
                 if (c == '[') {
                     int[] longString = longBracket(line, i);
                     if (longString != null) {
+                        code.append(LITERAL_TOKEN);
                         activeDelimiter = closing(longString[1]);
                         i = longString[0];
                         continue;
@@ -249,6 +259,7 @@ public final class ScriptIndentFormatter {
                     continue;
                 }
                 if (c == '"' || c == '\'') {
+                    code.append(LITERAL_TOKEN);
                     i = consumeSimpleString(line, i, c);
                     continue;
                 }
@@ -273,12 +284,23 @@ public final class ScriptIndentFormatter {
             boolean triple = line.startsWith("" + quote + quote + quote, start);
             if (!triple) return consumeSimpleString(line, start, quote);
             String delimiter = "" + quote + quote + quote;
-            int close = line.indexOf(delimiter, start + 3);
+            int close = stringEnd(line, start + 3, delimiter);
             if (close < 0) {
                 activeDelimiter = delimiter;
                 return line.length();
             }
             return close + 3;
+        }
+
+        private static int stringEnd(String line, int start, String delimiter) {
+            for (int i = start; i < line.length(); i++) {
+                if (line.charAt(i) == '\\') {
+                    i++;
+                } else if (line.startsWith(delimiter, i)) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         private int consumeSimpleString(String line, int start, char quote) {
@@ -292,6 +314,8 @@ public final class ScriptIndentFormatter {
                 if (c == quote) return i + 1;
                 i++;
             }
+            // Unsupported or unfinished quoted strings must not be partially formatted.
+            failed = true;
             return line.length();
         }
 
@@ -300,14 +324,12 @@ public final class ScriptIndentFormatter {
             List<String> keywords = new ArrayList<>();
             while (matcher.find()) keywords.add(matcher.group(1));
             int start = 0;
-            boolean reopenElse = false;
-            while (start < keywords.size()
-                    && (keywords.get(start).equals("end")
-                    || keywords.get(start).equals("until")
-                    || keywords.get(start).equals("else")
-                    || keywords.get(start).equals("elseif"))) {
-                if (keywords.get(start).equals("else")) reopenElse = true;
-                start++;
+            if (LUA_LEADING.matcher(code).find()) {
+                // luaIndent already consumed exactly one leading closing keyword.
+                if (keywords.get(0).equals("else")) {
+                    luaBlocks.add(luaTop() + UNIT.length());
+                }
+                start = 1;
             }
             for (int i = start; i < keywords.size(); i++) {
                 String keyword = keywords.get(i);
@@ -341,7 +363,6 @@ public final class ScriptIndentFormatter {
                         break;
                 }
             }
-            if (reopenElse) luaBlocks.add(luaTop() + UNIT.length());
         }
 
         private static int sourceIndent(String line) {
@@ -353,6 +374,14 @@ public final class ScriptIndentFormatter {
                 else break;
             }
             return count;
+        }
+
+        private static String stripLeadingIndent(String line) {
+            int i = 0;
+            while (i < line.length() && (line.charAt(i) == ' ' || line.charAt(i) == '\t')) {
+                i++;
+            }
+            return line.substring(i);
         }
 
         private static String indentText(int count) {
@@ -391,6 +420,5 @@ public final class ScriptIndentFormatter {
         final StringBuilder code = new StringBuilder();
         boolean hadComment;
         boolean hadLongComment;
-        String commentText = "";
     }
 }
