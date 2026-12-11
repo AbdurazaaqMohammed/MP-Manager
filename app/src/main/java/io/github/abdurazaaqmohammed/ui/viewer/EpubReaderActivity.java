@@ -1,15 +1,12 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -21,9 +18,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executor;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
@@ -48,8 +43,14 @@ public class EpubReaderActivity extends BaseActivity {
 
     private File epubFile;
     private String displayName;
-    private EpubBook book;
+    private volatile EpubBook book;
     private int chapterIndex;
+    private long openGeneration;
+    private long chapterGeneration;
+    private boolean destroyed;
+    // Package access permits deterministic completion ordering in instrumentation tests.
+    Executor bookExecutor = AppExecutors.io();
+    Executor chapterExecutor = AppExecutors.io();
 
     private Toolbar toolbar;
     private WebView webView;
@@ -135,9 +136,15 @@ public class EpubReaderActivity extends BaseActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(false);
         settings.setAllowContentAccess(false);
-        settings.setAllowFileAccess(true);
-        settings.setAllowFileAccessFromFileURLs(true);
+        // Local content is supplied exclusively by the client's containment-checked interceptor.
+        settings.setAllowFileAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setDomStorageEnabled(false);
+        settings.setDatabaseEnabled(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSaveFormData(false);
         settings.setGeolocationEnabled(false);
         settings.setBuiltInZoomControls(false);
@@ -146,45 +153,36 @@ public class EpubReaderActivity extends BaseActivity {
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setTextZoom(100);
         webView.setBackgroundColor(readerBackground());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme();
-                if ("file".equals(scheme)) {
-                    String target = uri.getPath();
-                    if (target != null && book != null) {
-                        for (int i = 0; i < book.chapters.size(); i++) {
-                            File chapter = new File(book.rootDir, book.chapters.get(i));
-                            if (chapter.getAbsolutePath().equals(target)) {
-                                loadChapter(i);
-                                return true;
-                            }
-                        }
-                    }
-                    return true;
-                }
-                // http(s), mailto and intent links stay out of the reading surface.
-                return true;
-            }
-        });
+        webView.setWebViewClient(new EpubWebViewClient(() -> book,
+                (index, fragment) -> loadChapter(index, fragment)));
     }
 
     private void openBook() {
+        long generation = ++openGeneration;
+        ++chapterGeneration;
+        EpubBook previous = book;
+        book = null;
+        if (previous != null) AppExecutors.io().execute(previous::close);
         progressBar.setVisibility(View.VISIBLE);
-        AppExecutors.io().execute(() -> {
+        bookExecutor.execute(() -> {
             EpubBook opened;
             try {
                 File cache = new File(getCacheDir(), "epub");
                 opened = EpubBook.open(epubFile, cache);
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(this, () -> {
+                AppExecutors.mainHandler().post(() -> {
+                    if (!isCurrentOpen(generation)) return;
                     progressBar.setVisibility(View.GONE);
                     Toast.makeText(this, R.string.epub_open_failed, Toast.LENGTH_LONG).show();
                 });
                 return;
             }
-            AppExecutors.runOnUiIfAlive(this, () -> {
+            // Always dispatch: a lifecycle-filtered dispatcher would silently drop ownership.
+            AppExecutors.mainHandler().post(() -> {
+                if (!isCurrentOpen(generation)) {
+                    AppExecutors.io().execute(opened::close);
+                    return;
+                }
                 book = opened;
                 progressBar.setVisibility(View.GONE);
                 toolbar.setTitle(opened.title);
@@ -195,6 +193,10 @@ public class EpubReaderActivity extends BaseActivity {
         });
     }
 
+    private boolean isCurrentOpen(long generation) {
+        return !destroyed && generation == openGeneration && AppExecutors.isActivityAlive(this);
+    }
+
     private void goToChapter(int index) {
         if (book == null) return;
         if (index < 0 || index >= book.chapters.size()) return;
@@ -202,65 +204,47 @@ public class EpubReaderActivity extends BaseActivity {
     }
 
     private void loadChapter(int index) {
-        if (book == null) return;
+        loadChapter(index, null);
+    }
+
+    private void loadChapter(int index, String fragment) {
+        EpubBook session = book;
+        if (destroyed || session == null || index < 0 || index >= session.chapters.size()) return;
+        long generation = ++chapterGeneration;
         chapterIndex = index;
         chapterLabel.setText(getString(R.string.epub_chapter_progress,
-                index + 1, book.chapters.size()));
+                index + 1, session.chapters.size()));
         prevButton.setEnabled(index > 0);
-        nextButton.setEnabled(index < book.chapters.size() - 1);
-        prefs.edit().putInt(progressKey(), index).apply();
+        nextButton.setEnabled(index < session.chapters.size() - 1);
+        String style = readingStyle();
 
-        File chapter = new File(book.rootDir, book.chapters.get(index));
-        AppExecutors.io().execute(() -> {
+        chapterExecutor.execute(() -> {
             File styled;
+            String url;
             try {
-                styled = writeStyledChapter(chapter);
+                styled = session.prepareChapter(index, style);
+                url = session.resourceUrl(styled);
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(this, () ->
-                        Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show());
+                AppExecutors.mainHandler().post(() -> {
+                    if (isCurrentChapter(session, generation)) {
+                        Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+                    }
+                });
                 return;
             }
-            AppExecutors.runOnUiIfAlive(this, () ->
-                    webView.loadUrl(Uri.fromFile(styled).toString()));
+            AppExecutors.mainHandler().post(() -> {
+                if (!isCurrentChapter(session, generation)) return;
+                Uri.Builder uri = Uri.parse(url).buildUpon();
+                if (fragment != null) uri.fragment(fragment);
+                webView.loadUrl(uri.build().toString());
+                prefs.edit().putInt(progressKey(), index).apply();
+            });
         });
     }
 
-    /**
-     * Writes a copy of the chapter with the reading stylesheet injected, next
-     * to the original, so relative images and stylesheets keep resolving.
-     * {@code loadDataWithBaseURL} was tried first and cannot read {@code file:}
-     * subresources, which left cover pages and every illustration blank.
-     */
-    private File writeStyledChapter(File chapter) throws Exception {
-        String html = readChapter(chapter);
-        File styled = new File(chapter.getParentFile(), ".mpm-reader-" + chapter.getName());
-        try (java.io.FileOutputStream out = new java.io.FileOutputStream(styled)) {
-            out.write(html.getBytes(StandardCharsets.UTF_8));
-        }
-        return styled;
-    }
-
-    private String readChapter(File chapter) throws Exception {
-        StringBuilder raw = new StringBuilder();
-        try (InputStream in = new FileInputStream(chapter)) {
-            byte[] buffer = new byte[16 * 1024];
-            int n;
-            while ((n = in.read(buffer)) != -1) {
-                raw.append(new String(buffer, 0, n, StandardCharsets.UTF_8));
-            }
-        }
-        String html = raw.toString();
-        String style = readingStyle();
-        String head = html;
-        int headEnd = html.toLowerCase(java.util.Locale.ROOT).indexOf("</head>");
-        if (headEnd >= 0) {
-            return html.substring(0, headEnd) + style + html.substring(headEnd);
-        }
-        int body = html.toLowerCase(java.util.Locale.ROOT).indexOf("<body");
-        if (body >= 0) {
-            return html.substring(0, body) + style + html.substring(body);
-        }
-        return "<html><head>" + style + "</head>" + html;
+    private boolean isCurrentChapter(EpubBook session, long generation) {
+        return !destroyed && AppExecutors.isActivityAlive(this) && webView != null
+                && book == session && chapterGeneration == generation;
     }
 
     private String readingStyle() {
@@ -299,11 +283,18 @@ public class EpubReaderActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        ++openGeneration;
+        ++chapterGeneration;
+        EpubBook closing = book;
+        book = null;
         if (webView != null) {
             webView.stopLoading();
+            webView.setWebViewClient(new android.webkit.WebViewClient());
             webView.destroy();
             webView = null;
         }
+        if (closing != null) AppExecutors.io().execute(closing::close);
         super.onDestroy();
     }
 }
