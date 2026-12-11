@@ -1,10 +1,19 @@
 package io.github.abdurazaaqmohammed.feature.apk.loginjection;
 
 import android.content.Context;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.Window;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -15,6 +24,7 @@ import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -75,6 +85,15 @@ public final class LogInjectionDialog {
         int pad = Extensions.dp2px(dialogContext, 20);
         layout.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
 
+        TextView summary = new TextView(dialogContext);
+        summary.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        summary.setTextColor(MaterialColors.getColor(summary,
+                com.google.android.material.R.attr.colorOnSurface));
+        summary.setText(dialogContext.getString(R.string.log_inject_summary,
+                scan.classes, scan.methods, scan.dexFiles));
+        AppFont.applyTo(summary);
+        layout.addView(summary);
+
         MaterialSwitch constructors = switchFor(dialogContext,
                 R.string.log_inject_constructors, PREF_CONSTRUCTORS, true);
         MaterialSwitch staticInit = switchFor(dialogContext,
@@ -98,10 +117,20 @@ public final class LogInjectionDialog {
         layout.addView(fieldReads);
         layout.addView(fieldWrites);
 
+        OptionsScrollView scroll = new OptionsScrollView(dialogContext,
+                context.getWindow().getDecorView());
+        scroll.setFillViewport(false);
+        scroll.addView(layout, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
         builder.setTitle(R.string.log_inject_title)
-                .setMessage(context.getString(R.string.log_inject_summary,
-                        scan.classes, scan.methods, scan.dexFiles))
-                .setView(layout)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.log_inject_docs, (d, w) ->
                         MpFeedback.show(context,
@@ -118,7 +147,8 @@ public final class LogInjectionDialog {
                     saveOptions(context, options);
                     run(context, file, options);
                 });
-        DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        scroll.setDialogWindow(dialog.getWindow());
     }
 
     private static void run(MainActivity context, File file, LogInjector.Options options) {
@@ -180,6 +210,122 @@ public final class LogInjectionDialog {
                 new ErrorUtil(context).showError(e);
             }
         });
+    }
+
+    /**
+     * AppCompat replaces the custom root's LayoutParams when attaching it.
+     * Enforce the bound on every measure instead, using the current window and
+     * reserving the full title/action panels (including stacked shared actions).
+     */
+    private static final class OptionsScrollView extends NestedScrollView {
+        private final View hostDecor;
+        private final Rect visibleFrame = new Rect();
+
+        OptionsScrollView(Context context, View hostDecor) {
+            super(context);
+            this.hostDecor = hostDecor;
+        }
+
+        private int lastRelayoutKey = Integer.MIN_VALUE;
+        private Window dialogWindow;
+
+        void setDialogWindow(Window window) {
+            this.dialogWindow = window;
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            hostDecor.getWindowVisibleDisplayFrame(visibleFrame);
+            int windowHeight = visibleFrame.height();
+            int metricsHeight = getResources().getDisplayMetrics().heightPixels;
+            if (windowHeight <= 0) {
+                windowHeight = metricsHeight;
+            } else {
+                // The host decor can extend under the navigation bar while the
+                // dialog window is framed inside it. Display metrics exclude
+                // the nav inset, so metrics minus the status offset is the
+                // dialog's real available height; never plan taller than it.
+                int dialogAvailable = metricsHeight - visibleFrame.top;
+                if (dialogAvailable > 0) windowHeight = Math.min(windowHeight, dialogAvailable);
+            }
+            View root = getRootView();
+            ViewGroup.LayoutParams windowParams = root.getLayoutParams();
+            if (windowParams != null && windowParams.height > 0) {
+                windowHeight = Math.min(windowHeight, windowParams.height);
+            }
+
+            int topPanelH = panelHeight(root.findViewById(androidx.appcompat.R.id.topPanel),
+                    widthMeasureSpec);
+            int buttonPanelH = panelHeight(root.findViewById(androidx.appcompat.R.id.buttonPanel),
+                    widthMeasureSpec);
+            int reserved = topPanelH + buttonPanelH;
+            // Include custom-panel, dialog and window background insets. These
+            // are outside the scroll viewport and must fit alongside the actions.
+            View child = this;
+            for (ViewParent parent = getParent(); parent instanceof View; parent = child.getParent()) {
+                View ancestor = (View) parent;
+                reserved += ancestor.getPaddingTop() + ancestor.getPaddingBottom();
+                if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
+                    reserved += margins.topMargin + margins.bottomMargin;
+                }
+                child = ancestor;
+            }
+            int cap55 = Math.round(windowHeight * 0.55f);
+            int maxHeight = Math.max(0, Math.min(cap55, windowHeight - reserved));
+            if (windowHeight > 0) {
+                // Never let panel/inset accounting (or AppCompat allocating this
+                // viewport 0px during a resize) collapse the options to nothing:
+                // keep a sane minimum viewport, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+            }
+            // AppCompat's AlertDialogLayout distributes its height spec between
+            // the panels and this viewport. During a display resize that spec
+            // can lag the settled window (stale metrics/frame), squeezing the
+            // action panel even though the settled window has room. Measure to
+            // our own cap regardless of the allocation, and request one fresh
+            // pass when the allocation cannot hold viewport + actions; the
+            // settled pass then allocates correctly. Guarded per
+            // window/metrics/panel state so it cannot loop.
+            int specMode = MeasureSpec.getMode(heightMeasureSpec);
+            int specSize = MeasureSpec.getSize(heightMeasureSpec);
+            if (specMode != MeasureSpec.UNSPECIFIED && specSize != maxHeight
+                    && specSize < maxHeight + buttonPanelH) {
+                int key = windowHeight;
+                key = key * 31 + getResources().getDisplayMetrics().heightPixels;
+                key = key * 31 + getResources().getDisplayMetrics().widthPixels;
+                key = key * 31 + topPanelH + buttonPanelH;
+                if (key != lastRelayoutKey) {
+                    lastRelayoutKey = key;
+                    post(() -> {
+                        // requestLayout alone remeasures within the stale window
+                        // frame; re-setting the wrap-content layout forces the
+                        // window manager to recompute the frame for the settled
+                        // display, after which the panels allocate correctly.
+                        if (dialogWindow != null) {
+                            dialogWindow.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT);
+                        } else {
+                            View r = getRootView();
+                            if (r != null) r.requestLayout();
+                        }
+                    });
+                }
+            }
+            super.onMeasure(widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+        }
+
+        private static int panelHeight(View panel, int widthMeasureSpec) {
+            if (panel == null || panel.getVisibility() == View.GONE) return 0;
+            panel.measure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int height = panel.getMeasuredHeight();
+            if (panel.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
+                height += margins.topMargin + margins.bottomMargin;
+            }
+            return height;
+        }
     }
 
     private static MaterialSwitch switchFor(Context context, int label,
