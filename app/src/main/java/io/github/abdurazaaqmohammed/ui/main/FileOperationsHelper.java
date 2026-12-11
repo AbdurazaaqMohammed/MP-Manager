@@ -65,6 +65,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.io.DestSizePoller;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -1533,6 +1534,11 @@ public class FileOperationsHelper {
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {
+        return copyToZip(items, zipFile, currentPath, !adapter.pane1, false);
+    }
+
+    private boolean copyToZip(List items, File zipFile, String currentPath,
+                              boolean destinationPane1, boolean createOnly) throws IOException {
         final boolean isApk = zipFile.getName().endsWith(".apk");
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final CountDownLatch latch = new CountDownLatch(1);
@@ -1543,6 +1549,10 @@ public class FileOperationsHelper {
 
         dismissActiveProgress();
         context.handler.post(() -> {
+            if (context.isFinishing() || context.isDestroyed()) {
+                latch.countDown();
+                return;
+            }
             LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.dialog_add_to_zip, null);
             ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
 
@@ -1582,6 +1592,7 @@ public class FileOperationsHelper {
                         latch.countDown();
                     })
                     .setNegativeButton(android.R.string.cancel, (d, w) -> latch.countDown())
+                    .setOnDismissListener(d -> latch.countDown())
                     .create();
             dialogUtil.styleAlertDialog(dialog);
         });
@@ -1593,35 +1604,69 @@ public class FileOperationsHelper {
         }
         if (!proceed[0]) return false;
 
-        showActiveProgress(context.rss.getString(R.string.adding_to, summarizeItems(items), zipFile.getName()));
-
-        performAddToZip(items, zipFile, currentPath, compressionLevel[0], updateMode[0]);
-
-        if (isApk && autosign[0]) context.handler.post(() ->
-                SignWrapper.requireAuth(context, sw -> {
-                    activeProgress.setText(context.rss.getString(R.string.signing, zipFile.getName()));
-                    AppExecutors.io().execute(() -> {
+        // Authorize before editing so abandoning APK signing cancels creation
+        // without leaving an unsigned change in the original archive.
+        SignWrapper signer = isApk && autosign[0] ? requireZipSigner() : null;
+        try {
+            ArchivePasswordPrompt.runWithPassword(context, zipFile, true, this::dismissActiveProgress, password -> {
+                // Adding a new encrypted entry does not read old payloads.
+                // Verify first; otherwise even a wrong cached password can
+                // silently create an entry encrypted under a different key.
+                ArchiveBrowseUtil.verifyPassword(zipFile, password);
+                showActiveProgress(context.rss.getString(R.string.adding_to, summarizeItems(items), zipFile.getName()));
+                ArchiveEntryCreation.Edit edit = working -> {
+                    performAddToZip(items, working, currentPath, compressionLevel[0], updateMode[0], password, createOnly);
+                    if (signer != null) {
+                        activeProgress.setText(context.rss.getString(R.string.signing, zipFile.getName()));
                         try {
-                            sw.signApk(zipFile);
-                            dismissActiveProgress();
+                            signer.signApk(working);
                         } catch (Exception e) {
-                            dismissActiveProgress();
-                            new ErrorUtil(context).showError(e);
-                            return;
+                            throw new IOException("Could not sign " + zipFile.getName(), e);
                         }
-                        openZipFile(zipFile, currentPath);
-                        context.offerOuterUpdate(zipFile, adapter.pane1);
-                    });
-                }));
-        else {
-            openZipFile(zipFile, currentPath);
-            context.offerOuterUpdate(zipFile, adapter.pane1);
+                    }
+                };
+                if (createOnly) {
+                    ArchiveEntryCreation.commit(zipFile, UiPrefs.genBackup(context), transferControl(),
+                            FileUtils::backupCopy, edit);
+                } else edit.run(zipFile);
+                ArchiveBrowseUtil.invalidateCache(zipFile);
+                ArchiveBrowseUtil.putCachedPassword(zipFile, password);
+            });
+        } finally {
+            finishActiveProgress();
         }
+        context.handler.post(() -> {
+            context.loadZipFolderInPane(zipFile, currentPath == null ? "" : currentPath, destinationPane1, false);
+            context.offerOuterUpdate(zipFile, destinationPane1);
+        });
         return true;
     }
 
-    private void performAddToZip(List items, File zipFile, String currentPath, CompressionLevel compressionLevel, int updateMode) throws IOException {
-        char[] destPassword = ArchiveBrowseUtil.getCachedPassword(zipFile);
+    private SignWrapper requireZipSigner() throws IOException {
+        SignWrapper[] signer = new SignWrapper[1];
+        CountDownLatch ready = new CountDownLatch(1);
+        context.handler.post(() -> {
+            if (context.isFinishing() || context.isDestroyed()) {
+                ready.countDown();
+                return;
+            }
+            SignWrapper.requireAuth(context, sw -> {
+                signer[0] = sw;
+                ready.countDown();
+            }, ready::countDown);
+        });
+        try {
+            ready.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new TransferCancelledException();
+        }
+        if (signer[0] == null) throw new TransferCancelledException();
+        return signer[0];
+    }
+
+    private void performAddToZip(List items, File zipFile, String currentPath, CompressionLevel compressionLevel,
+                                  int updateMode, char[] destPassword, boolean createOnly) throws IOException {
         ZipParameters zipParameters = new ZipParameters();
         zipParameters.setCompressionLevel(compressionLevel);
         if (compressionLevel == CompressionLevel.NO_COMPRESSION)
@@ -1631,7 +1676,7 @@ public class FileOperationsHelper {
                 : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
 
         File bak = new File(zipFile.getParent(), zipFile.getName() + ".bak");
-        if (UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
+        if (!createOnly && UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
         File tempFileDir = null;
         // Lets the dialog pause and stop the work while the archive is written.
         ZipTransferControl zipControl = null;
@@ -1639,12 +1684,9 @@ public class FileOperationsHelper {
         // names the user saw while browsing (legacy Chinese zips).
         try (ZipFile sourceZip = ZipCompat.openZip(zipFile, destPassword)) {
             if (destPassword != null && destPassword.length > 0) {
-                try {
-                    if (sourceZip.isEncrypted()) {
-                        zipParameters.setEncryptFiles(true);
-                        zipParameters.setEncryptionMethod(EncryptionMethod.AES);
-                    }
-                } catch (Exception ignored) {
+                if (sourceZip.isEncrypted()) {
+                    zipParameters.setEncryptFiles(true);
+                    zipParameters.setEncryptionMethod(EncryptionMethod.AES);
                 }
             }
             zipControl = ZipTransferControl.attach(sourceZip, transferControl());
@@ -1660,6 +1702,13 @@ public class FileOperationsHelper {
                 String name = fh.getFileName().replace('\\', '/');
                 existingEntries.put(name, fh.getLastModifiedTime());
                 ourKeyByName.put(name, ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader()));
+            }
+            if (createOnly) {
+                for (Object item : items) {
+                    ArchiveEntryCreation.addStagedEntry(sourceZip, (File) item, currentPath,
+                            zipParameters, existingEntries.keySet());
+                }
+                return;
             }
             Map<String, String> zip4jNameByKey = new LinkedHashMap<>();
             for (FileHeader fh : sourceZip.getFileHeaders()) {
@@ -1931,10 +1980,6 @@ public class FileOperationsHelper {
         }
     }
 
-    private void openZipFile(File zipFile, String path) {
-        context.loadZipFolderInPane(zipFile, path != null ? path : "", !adapter.pane1, false);
-    }
-
     public void deleteZipEntry(ZipEntryInfo... entryToDelete) throws IOException {
         File f = entryToDelete[0].getZipFile();
         if (!ArchiveBrowseUtil.isZipLike(f))
@@ -1991,72 +2036,27 @@ public class FileOperationsHelper {
             return;
         }
         AppExecutors.io().execute(() -> {
+            File stage = new File(context.getCacheDir(), "archive_create_" + UUID.randomUUID());
             try {
-                performCreateArchiveEntry(zipFile, currentPath, requested, directory);
+                List<String> existing = new ArrayList<>();
+                for (FileHeader header : ZipCompat.listHeaders(zipFile)) existing.add(header.getFileName());
+                String name = ArchiveEntryCreation.unusedName(existing, currentPath, requested);
+                if (!stage.mkdirs()) throw new IOException("Could not create staging folder");
+                File empty = new File(stage, name);
+                if (!(directory ? empty.mkdir() : empty.createNewFile())) {
+                    throw new IOException("Could not stage the new entry");
+                }
+                // Use the same add/compression/password/backup/APK signing and
+                // outer-archive writeback path as adding an existing file.
+                copyToZip(List.of(empty), zipFile, currentPath, adapter.pane1, true);
             } catch (Exception e) {
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
-                return;
+                if (!TransferCancelledException.isCancellation(e)) {
+                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
+            } finally {
+                Util.deleteDir(stage);
             }
-            context.handler.post(() ->
-                    context.loadZipFolderInPane(zipFile, currentPath, adapter.pane1, false));
         });
-    }
-
-    private void performCreateArchiveEntry(File zipFile, String currentPath,
-                                           String requested, boolean directory) throws IOException {
-        final String targetDir = TextUtils.isEmpty(currentPath) ? ""
-                : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
-        final char[] password = ArchiveBrowseUtil.getCachedPassword(zipFile);
-        // The pane shows per-entry decoded names; uniqueness is checked against
-        // that same spelling so the suffix matches what the user can see.
-        Set<String> existing = new LinkedHashSet<>();
-        for (FileHeader fh : ZipCompat.listHeaders(zipFile)) {
-            String name = fh.getFileName().replace('\\', '/');
-            if (name.endsWith("/")) name = name.substring(0, name.length() - 1);
-            existing.add(name);
-        }
-        String name = requested;
-        int suffix = 1;
-        while (existing.contains(targetDir + name)) {
-            name = requested + " (" + suffix++ + ")";
-        }
-
-        File stage = new File(context.getCacheDir(), "archive_create_" + UUID.randomUUID());
-        if (!stage.mkdirs()) throw new IOException("Could not create staging folder");
-        try {
-            ZipParameters params = new ZipParameters();
-            File bak = new File(zipFile.getParentFile(), zipFile.getName() + ".bak");
-            if (UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
-            try (ZipFile zip = ZipCompat.openZip(zipFile, password)) {
-                if (password != null && password.length > 0) {
-                    try {
-                        if (zip.isEncrypted()) {
-                            params.setEncryptFiles(true);
-                            params.setEncryptionMethod(EncryptionMethod.AES);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-                if (directory) {
-                    // zip4j can only add a directory it can see on disk, so a
-                    // scratch one is staged with the wanted leaf name.
-                    File scratch = new File(stage, name);
-                    if (!scratch.mkdirs()) throw new IOException("Could not stage the new folder");
-                    if (!targetDir.isEmpty()) {
-                        params.setRootFolderNameInZip(targetDir.substring(0, targetDir.length() - 1));
-                    }
-                    zip.addFolder(scratch, params);
-                } else {
-                    File empty = new File(stage, "empty");
-                    if (!empty.createNewFile()) throw new IOException("Could not stage the new file");
-                    params.setFileNameInZip(targetDir + name);
-                    zip.addFile(empty, params);
-                }
-            }
-            ArchiveBrowseUtil.invalidateCache(zipFile);
-        } finally {
-            Util.deleteDir(stage);
-        }
     }
 
     public void extractArchive(File archive) {
