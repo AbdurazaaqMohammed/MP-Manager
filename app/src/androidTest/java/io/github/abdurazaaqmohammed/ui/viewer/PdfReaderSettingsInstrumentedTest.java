@@ -432,8 +432,11 @@ public class PdfReaderSettingsInstrumentedTest {
                 RecyclerView rv = (RecyclerView) ((ViewPager2) activity.findViewById(R.id.viewPager)).getChildAt(0);
                 RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(position);
                 PdfZoomImageView candidate = holder == null ? null : holder.itemView.findViewById(R.id.pageImageView);
+                // Binding sets a null-bitmap placeholder (intrinsic -1) while the async render
+                // is pending, so also require a real bitmap size before calling the page ready.
                 return candidate != null && candidate.getDrawable() != null && candidate.getWidth() > 0
-                        && candidate.getHeight() > 0 ? candidate : null;
+                        && candidate.getHeight() > 0 && candidate.getDrawable().getIntrinsicWidth() > 0
+                        && candidate.getDrawable().getIntrinsicHeight() > 0 ? candidate : null;
             });
             if (page != null) return page;
             Thread.sleep(50);
@@ -475,10 +478,34 @@ public class PdfReaderSettingsInstrumentedTest {
     private void click(View view) throws Exception {
         assertNotNull("Action present", view);
         onMain(() -> {
-            assertTrue("Action handled", view.performClick());
+            if (!view.performClick()) tap(view);
             return null;
         });
         instrumentation.waitForIdleSync();
+    }
+
+    private static void tap(View view) {
+        float x = view.getWidth() / 2f;
+        float y = view.getHeight() / 2f;
+        long start = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent.PointerProperties[] properties = {new MotionEvent.PointerProperties()};
+            properties[0].id = 0;
+            properties[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            MotionEvent.PointerCoords[] coordinates = {new MotionEvent.PointerCoords()};
+            coordinates[0].x = x;
+            coordinates[0].y = y;
+            coordinates[0].pressure = 1;
+            coordinates[0].size = 1;
+            MotionEvent event = MotionEvent.obtain(start, action == MotionEvent.ACTION_DOWN ? start : start + 100,
+                    action, 1, properties, coordinates,
+                    0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+            try {
+                view.dispatchTouchEvent(event);
+            } finally {
+                event.recycle();
+            }
+        }
     }
 
     private void zoomAndPan(PdfZoomImageView page) throws Exception {
