@@ -42,6 +42,8 @@ public final class ToolRegistry {
                     R.drawable.lock_24px, R.string.cat_storage, "tools", false, false),
             new Definition("ftp_server", R.string.ftp_server, R.string.tool_ftp_subtitle,
                     R.drawable.cloud_upload_24px, R.string.cat_network, "tools", true, false),
+            new Definition("http_server", R.string.http_file_server, R.string.http_file_server_subtitle,
+                    R.drawable.cloud_upload_24px, R.string.cat_network, "tools", true, false),
             new Definition("lan_transfer", R.string.lan_transfer_title,
                     R.string.lan_transfer_subtitle,
                     R.drawable.cloud_upload_24px, R.string.cat_network, "tools", true, false),
