@@ -3,6 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_bytecode_class"
+        android:icon="@drawable/code_24px"
+        android:title="@string/class_menu_bytecode"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_copy_class"
         android:icon="@drawable/baseline_content_copy_24"
         android:title="@string/class_menu_copy"
