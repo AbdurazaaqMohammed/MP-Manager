@@ -1822,6 +1822,20 @@ Cross-cutting for §8.67–§8.78: PR #177 (formatter registry, merged `4f500204
 
 ## 10. Progress log
 
+### Local review intake — #193/#195 (2026-12-11, validation pending)
+
+- Wave C/E: BytecodeViewerActivity reuses the migrated ClassFileViewer layout,
+  MaterialToolbar, monospace body and menu tint. Both viewers use MpFeedback
+  for bounded-copy/share errors and the existing FileProvider for sharing.
+- ClassMethodEditActivity keeps the PR's method picker and code editor flow,
+  uses MaterialToolbar and app-font spinner rows, and adopts BaseDialog plus
+  DialogUtil for save errors and Save/Discard/Cancel. No shared component is
+  redesigned. The code body intentionally keeps MONOSPACE; theme text reads
+  colorOnSurface. Picker styling, full app-font chrome, narrow/large-font/theme
+  appearance and accessibility acceptance remain pending designer review.
+- Draft/save/discard/recreation and IPC regression sources are added, not
+  device-executed by the repair worker. See PR_REVIEW_2026-12-11.md and JASM.md.
+
 ### Open-PR UI inventory (reviewed 2026-12-09)
 
 These are **conditional, pending** surfaces from the reviewed PRs; a merged feature is not a completed theme migration. See [the PR review report](PR_REVIEW_2026-12-09.md) for exact reviewed heads, defects and merge decisions. Merged #146 and #157 add no UI. Do not advance the activity-monitor settings milestone (§8.20) because #156 changes its service.

@@ -3555,6 +3555,16 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="bytecode_unreadable">Cannot disassemble class file: %1$s</string>
     <string name="bytecode_menu_copy">Copy bytecode</string>
     <string name="bytecode_menu_share">Share bytecode</string>
+    <string name="class_menu_edit">Edit method body</string>
+    <string name="jasm_method_loading">Reading method…</string>
+    <string name="jasm_no_methods">This class has no methods to edit.</string>
+    <string name="jasm_save">Save method</string>
+    <string name="jasm_saved">Method saved. Structural backup kept as .bak.</string>
+    <string name="jasm_save_failed">Method not saved</string>
+    <string name="jasm_editor_title">Jasm method editor</string>
+    <string name="jasm_unsaved_message">Save or discard this method draft before continuing?</string>
+    <string name="jasm_clipboard_truncated">Copied the first 65,536 characters. Share the listing for the complete displayed text.</string>
+    <string name="jasm_text_action_failed">Cannot copy or share text: %1$s</string>
     <string name="hardening_title">Harden APK</string>
     <string name="hardening_intro">Writes a tightened copy next to the original. The source APK is not modified. Unchecked rules are left as they are.</string>
     <string name="hardening_rule_debuggable">Drop android:debuggable when it is true</string>

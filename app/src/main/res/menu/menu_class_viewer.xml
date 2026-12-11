@@ -6,6 +6,14 @@
         android:id="@+id/action_bytecode_class"
         android:icon="@drawable/code_24px"
         android:title="@string/class_menu_bytecode"
+        app:iconTint="?attr/colorOnSurface"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_edit_class"
+        android:icon="@drawable/edit_24px"
+        android:title="@string/class_menu_edit"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="ifRoom" />
 
     <item

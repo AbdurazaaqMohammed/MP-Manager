@@ -1,19 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.MenuItem;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
+import com.google.android.material.appbar.MaterialToolbar;
 
 import java.io.File;
 
@@ -46,36 +40,14 @@ public class BytecodeViewerActivity extends BaseActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        Toolbar toolbar = new Toolbar(this);
-        toolbar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dpPx(56)));
+        setContentView(R.layout.activity_class_file_viewer);
+        MaterialToolbar toolbar = findViewById(R.id.classFileToolbar);
         toolbar.setNavigationIcon(R.drawable.ic_back);
         toolbar.setNavigationContentDescription(R.string.close);
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.inflateMenu(R.menu.menu_bytecode_viewer);
         toolbar.setOnMenuItemClickListener(this::onToolbarAction);
-        root.addView(toolbar);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        scroll.setFillViewport(true);
-
-        content = new TextView(this);
-        content.setLayoutParams(new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        content.setPadding(dpPx(16), dpPx(12), dpPx(16), dpPx(24));
-        content.setTextIsSelectable(true);
-        content.setTypeface(Typeface.MONOSPACE);
-        content.setTextSize(12);
-        scroll.addView(content);
-        root.addView(scroll);
-        setContentView(root);
+        content = findViewById(R.id.classFileContent);
 
         String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PATH);
         String label = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_LABEL);
@@ -90,19 +62,11 @@ public class BytecodeViewerActivity extends BaseActivity {
     private boolean onToolbarAction(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_copy_bytecode) {
-            ClipboardManager clipboard =
-                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText(
-                        getString(R.string.bytecode_viewer), displayText));
-            }
+            ClassTextActions.copy(this, getString(R.string.bytecode_viewer), displayText);
             return true;
         }
         if (id == R.id.action_share_bytecode) {
-            Intent share = new Intent(Intent.ACTION_SEND)
-                    .setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, displayText);
-            startActivity(Intent.createChooser(share, getString(R.string.bytecode_viewer)));
+            ClassTextActions.share(this, getString(R.string.bytecode_viewer), displayText);
             return true;
         }
         return false;

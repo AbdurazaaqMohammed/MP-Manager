@@ -70,7 +70,8 @@ public class BytecodeDisassemblerTest {
 
         assertTrue(listing.length() > 64);
         assertTrue(listing, listing.contains("listing truncated at 64 characters"));
-        assertTrue(listing, listing.contains("the class file disassembles to more than"));
+        assertTrue(listing, listing.contains("model budget reached"));
+        assertTrue(listing.length() < 256);
     }
 
     @Test
@@ -125,5 +126,65 @@ public class BytecodeDisassemblerTest {
         // never carries unpaired surrogates from ASM.
         byte[] roundTrip = listing.getBytes(StandardCharsets.UTF_8);
         assertEquals(listing, new String(roundTrip, StandardCharsets.UTF_8));
+    }
+
+    @Test(timeout = 10_000)
+    public void repeatedLongLiteralIsBoundedBeforeTextifierAccumulation() throws Exception {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "LargeListing", null, "java/lang/Object", null);
+        String literal = "x".repeat(30_000);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "()V", null, null);
+        method.visitCode();
+        for (int i = 0; i < 16_000; i++) {
+            method.visitLdcInsn(literal);
+            method.visitInsn(Opcodes.POP);
+        }
+        method.visitInsn(Opcodes.RETURN);
+        method.visitMaxs(1, 0);
+        method.visitEnd();
+        writer.visitEnd();
+        byte[] fixture = writer.toByteArray();
+        // Valid executable input expands to ~480M characters in an unbounded Textifier.
+        new ClassLoader() {
+            Class<?> loadFixture() { return defineClass("LargeListing", fixture, 0, fixture.length); }
+        }.loadFixture().getMethod("run").invoke(null);
+        for (int cap : new int[]{64, 4096, BytecodeDisassembler.DEFAULT_MAX_CHARS}) {
+            String listing = BytecodeDisassembler.disassemble(fixture, cap);
+            assertTrue(listing, listing.contains("listing truncated"));
+            assertTrue(listing.length() <= cap + 128);
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void repeatedBootstrapArgumentsCannotExpandOneEventWithoutLimit() throws Exception {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "BootstrapListing", null, "java/lang/Object", null);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "()V", null, null);
+        method.visitCode();
+        Object[] arguments = new Object[4000];
+        java.util.Arrays.fill(arguments, "a".repeat(30_000));
+        method.visitInvokeDynamicInsn("call", "()V", new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
+                "MissingBootstrap", "bootstrap", "()Ljava/lang/invoke/CallSite;", false), arguments);
+        method.visitInsn(Opcodes.RETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
+        writer.visitEnd();
+        String listing = BytecodeDisassembler.disassemble(writer.toByteArray(), 4096);
+        assertTrue(listing, listing.contains("listing truncated"));
+        assertTrue(listing.length() <= 4096 + 128);
+    }
+
+    @Test
+    public void callerCannotRaiseGlobalOutputLimit() throws Exception {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "ManyMethods", null, "java/lang/Object", null);
+        for (int i = 0; i < 6000; i++) {
+            MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run" + i, "()V", null, null);
+            method.visitCode(); method.visitInsn(Opcodes.RETURN); method.visitMaxs(0, 0); method.visitEnd();
+        }
+        writer.visitEnd();
+        String listing = BytecodeDisassembler.disassemble(writer.toByteArray(), Integer.MAX_VALUE);
+        assertTrue(listing, listing.contains("listing truncated"));
+        assertTrue(listing.length() <= BytecodeDisassembler.DEFAULT_MAX_CHARS + 128);
     }
 }
