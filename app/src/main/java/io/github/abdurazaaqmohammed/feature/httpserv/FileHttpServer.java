@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.httpserv;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -17,26 +18,30 @@ import java.net.SocketException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Dependency-free, read-only HTTP file server rooted at a single folder.
+ * Dependency-free HTTP file server rooted at a single folder, read-only by default.
  *
  * <p>Requests are handled on a small bounded worker pool, one connection per
- * request (HTTP/1.1 with {@code Connection: close}). Only {@code GET} and
- * {@code HEAD} are accepted. Every request must carry the configured numeric
+ * request (HTTP/1.1 with {@code Connection: close}). Writes require an explicit
+ * writable configuration. Every request must carry the configured numeric
  * PIN, either as the {@code pin} query parameter or through the login form at
  * {@code /}. Paths are resolved canonically and must stay inside the configured
  * root, so {@code ..} segments and symlinks cannot escape it.</p>
@@ -50,7 +55,9 @@ public final class FileHttpServer implements Closeable {
     static final int MAX_LISTING_ENTRIES = 2000;
     private static final int SOCKET_TIMEOUT_MS = 15_000;
     private static final int COPY_BUFFER_BYTES = 64 * 1024;
-    private static final int WORKER_THREADS = 6;
+    static final int WORKER_THREADS = 6;
+    static final int QUEUED_CONNECTIONS = 6;
+    static final int MAX_CONNECTIONS = WORKER_THREADS + QUEUED_CONNECTIONS;
     /** Largest single PUT body; the browser UI is not expected to exceed this. */
     static final long MAX_WRITE_BYTES = 2L * 1024 * 1024 * 1024;
     /** Keep this much headroom on the volume after an upload. */
@@ -62,7 +69,10 @@ public final class FileHttpServer implements Closeable {
             "PUT", Boolean.TRUE,
             "DELETE", Boolean.TRUE,
             "MKCOL", Boolean.TRUE);
-    private static final String ALLOW_HEADER = "GET, HEAD, PUT, DELETE, MKCOL";
+    private static final String READ_ONLY_ALLOW = "GET, HEAD";
+    private static final String WRITABLE_ALLOW = "GET, HEAD, PUT, DELETE, MKCOL";
+    private static final String DOWNLOAD_POLICY = "sandbox; default-src 'none'; "
+            + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
     private static final String CONTENT_TYPE_HTML = "text/html; charset=utf-8";
     private static final String CONTENT_TYPE_TEXT = "text/plain; charset=utf-8";
@@ -70,12 +80,21 @@ public final class FileHttpServer implements Closeable {
     private final int requestedPort;
     private final String pin;
     private final File root;
-    private final ExecutorService workers;
+    private final boolean writable;
+    private final ThreadPoolExecutor workers;
+    // Guarded by this, together with admission, Stop and every filesystem commit.
+    private final Set<Socket> connections = new HashSet<>();
+    private final Set<File> stagedUploads = new HashSet<>();
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private boolean closed;
     private volatile ServerSocket serverSocket;
     private volatile Thread acceptor;
 
     public FileHttpServer(int port, String pin, File root) {
+        this(port, pin, root, false);
+    }
+
+    public FileHttpServer(int port, String pin, File root, boolean writable) {
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Choose a port from 1024 to 65535");
         }
@@ -85,6 +104,9 @@ public final class FileHttpServer implements Closeable {
         if (!HttpServerConfig.isValidRoot(root)) {
             throw new IllegalArgumentException("Choose an existing readable folder");
         }
+        if (writable && !root.canWrite()) {
+            throw new IllegalArgumentException("Choose a writable folder to allow changes");
+        }
         try {
             this.root = root.getCanonicalFile();
         } catch (IOException e) {
@@ -92,7 +114,9 @@ public final class FileHttpServer implements Closeable {
         }
         this.requestedPort = port;
         this.pin = pin;
-        this.workers = Executors.newFixedThreadPool(WORKER_THREADS, runnable -> {
+        this.writable = writable;
+        this.workers = new ThreadPoolExecutor(WORKER_THREADS, WORKER_THREADS,
+                0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(QUEUED_CONNECTIONS), runnable -> {
             Thread thread = new Thread(runnable, "HttpFileServer-Worker");
             thread.setDaemon(true);
             return thread;
@@ -101,13 +125,19 @@ public final class FileHttpServer implements Closeable {
 
     /** Starts the listener. Port {@code 0} asks the OS for an ephemeral port. */
     public synchronized void start() throws IOException {
+        if (closed) throw new IllegalStateException("Server is closed; create a new instance");
         if (running.get()) throw new IllegalStateException("Server is already running");
         ServerSocket socket = new ServerSocket();
-        socket.setReuseAddress(true);
-        socket.bind(new InetSocketAddress(requestedPort), 50);
+        try {
+            socket.setReuseAddress(true);
+            socket.bind(new InetSocketAddress(requestedPort), MAX_CONNECTIONS);
+        } catch (IOException e) {
+            socket.close();
+            throw e;
+        }
         serverSocket = socket;
         running.set(true);
-        Thread thread = new Thread(this::acceptLoop, "HttpFileServer-Acceptor");
+        Thread thread = new Thread(() -> acceptLoop(socket), "HttpFileServer-Acceptor");
         thread.setDaemon(true);
         acceptor = thread;
         thread.start();
@@ -115,6 +145,7 @@ public final class FileHttpServer implements Closeable {
 
     @Override
     public synchronized void close() {
+        closed = true;
         running.set(false);
         ServerSocket socket = serverSocket;
         serverSocket = null;
@@ -124,6 +155,8 @@ public final class FileHttpServer implements Closeable {
             } catch (IOException ignored) {
             }
         }
+        for (Socket connection : connections) closeQuietly(connection);
+        connections.clear();
         workers.shutdownNow();
     }
 
@@ -141,14 +174,46 @@ public final class FileHttpServer implements Closeable {
         return root;
     }
 
-    private void acceptLoop() {
+    public boolean isWritable() {
+        return writable;
+    }
+
+    synchronized int connectionCount() {
+        return connections.size();
+    }
+
+    boolean awaitTermination(long timeoutMillis) throws InterruptedException {
+        long started = System.nanoTime();
+        if (!workers.awaitTermination(timeoutMillis, TimeUnit.MILLISECONDS)) return false;
+        Thread listener = acceptor;
+        if (listener == null) return true;
+        long remaining = TimeUnit.MILLISECONDS.toNanos(timeoutMillis) - (System.nanoTime() - started);
+        if (remaining > 0) listener.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining)));
+        return !listener.isAlive();
+    }
+
+    private String allowHeader() {
+        return writable ? WRITABLE_ALLOW : READ_ONLY_ALLOW;
+    }
+
+    private void acceptLoop(ServerSocket listener) {
         while (running.get()) {
             try {
-                Socket socket = serverSocket.accept();
-                try {
-                    workers.execute(() -> serve(socket));
-                } catch (RejectedExecutionException e) {
-                    closeQuietly(socket);
+                Socket socket = listener.accept();
+                synchronized (this) {
+                    if (!running.get() || connections.size() >= MAX_CONNECTIONS) {
+                        closeQuietly(socket);
+                        continue;
+                    }
+                    try {
+                        socket.setSoTimeout(SOCKET_TIMEOUT_MS);
+                        socket.setTcpNoDelay(true);
+                        connections.add(socket);
+                        workers.execute(() -> serve(socket));
+                    } catch (IOException | RejectedExecutionException e) {
+                        connections.remove(socket);
+                        closeQuietly(socket);
+                    }
                 }
             } catch (SocketException e) {
                 break;
@@ -166,8 +231,7 @@ public final class FileHttpServer implements Closeable {
 
     private void serve(Socket socket) {
         try (Socket connection = socket) {
-            connection.setSoTimeout(SOCKET_TIMEOUT_MS);
-            connection.setTcpNoDelay(true);
+            if (!running.get()) return;
             Request request;
             try {
                 request = readRequest(connection.getInputStream());
@@ -181,7 +245,7 @@ public final class FileHttpServer implements Closeable {
             }
             if (!ALLOWED_METHODS.containsKey(request.method)) {
                 writeText(connection, request, 405, "Method not allowed",
-                        "Allow", ALLOW_HEADER);
+                        "Allow", allowHeader());
                 return;
             }
             try {
@@ -200,6 +264,10 @@ public final class FileHttpServer implements Closeable {
                 writeText(socket, null, 500, "Internal error");
             } catch (Exception ignored) {
             }
+        } finally {
+            synchronized (this) {
+                connections.remove(socket);
+            }
         }
     }
 
@@ -213,6 +281,12 @@ public final class FileHttpServer implements Closeable {
             } else {
                 writeText(socket, request, 401, "Unauthorized. Open / and enter the PIN.");
             }
+            return;
+        }
+
+        if (!writable && !"GET".equals(request.method) && !"HEAD".equals(request.method)) {
+            writeText(socket, request, 403, "Read-only access. Changes are disabled.",
+                    "Allow", READ_ONLY_ALLOW);
             return;
         }
 
@@ -246,7 +320,7 @@ public final class FileHttpServer implements Closeable {
             throws IOException {
         if (!"/f".equals(request.path)) {
             writeText(socket, request, 405, "PUT targets /f?p=path only",
-                    "Allow", "GET, HEAD, PUT, DELETE, MKCOL");
+                    "Allow", allowHeader());
             return;
         }
         if (request.headers.containsKey("transfer-encoding")) {
@@ -288,23 +362,43 @@ public final class FileHttpServer implements Closeable {
             writeText(socket, request, 507, "Not enough free space");
             return;
         }
-        boolean existed = target.isFile();
-        File temp = File.createTempFile(".upload-", ".tmp", parent);
+        File temp;
+        synchronized (this) {
+            requireWritableRunning();
+            temp = File.createTempFile(".upload-", ".tmp", parent);
+            stagedUploads.add(temp); // The parent is already canonical and absolute.
+        }
         boolean moved = false;
+        boolean existed;
         try {
             try (OutputStream out = new java.io.BufferedOutputStream(
                     new FileOutputStream(temp), COPY_BUFFER_BYTES)) {
                 copyRequired(request.bodyStream(socket), out, length);
+            } catch (EOFException e) {
+                writeText(socket, request, 400, "Body shorter than Content-Length");
+                return;
             }
             if (temp.length() != length) {
                 writeText(socket, request, 400, "Body shorter than Content-Length");
                 return;
             }
-            java.nio.file.Files.move(temp.toPath(), target.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            moved = true;
+            synchronized (this) {
+                requireWritableRunning();
+                // Recheck containment and conflicts after streaming, before replacing any bytes.
+                if (!target.equals(resolve(relative)) || target.isDirectory()) {
+                    throw new IOException("Upload target changed");
+                }
+                existed = target.isFile();
+                // No delete/copy fallback: an unsupported atomic replacement must preserve the old file.
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+                moved = true;
+            }
         } finally {
             if (!moved) temp.delete();
+            synchronized (this) {
+                stagedUploads.remove(temp);
+            }
         }
         writeHead(socket, existed ? 204 : 201, CONTENT_TYPE_TEXT, 0, false);
         socket.getOutputStream().flush();
@@ -317,28 +411,28 @@ public final class FileHttpServer implements Closeable {
             writeText(socket, request, 404, "Not found");
             return;
         }
-        File target = resolve(relative);
-        if (target.equals(root)) {
-            writeText(socket, request, 400, "Cannot delete the shared root");
-            return;
+        int status;
+        synchronized (this) {
+            requireWritableRunning();
+            File target = resolve(relative);
+            if (target.equals(root)) {
+                status = 400;
+            } else if (target.isDirectory()) {
+                String[] children = target.list();
+                status = children != null && children.length > 0 ? 409
+                        : target.delete() ? 204 : 409;
+            } else if (target.isFile()) {
+                status = target.delete() ? 204 : 409;
+            } else {
+                status = 404;
+            }
         }
-        if (target.isDirectory()) {
-            String[] children = target.list();
-            if (children != null && children.length > 0) {
-                writeText(socket, request, 409, "Folder is not empty");
-                return;
-            }
-            if (!target.delete()) {
-                writeText(socket, request, 409, "Could not delete folder");
-                return;
-            }
-        } else if (target.isFile()) {
-            if (!target.delete()) {
-                writeText(socket, request, 409, "Could not delete file");
-                return;
-            }
-        } else {
-            writeText(socket, request, 404, "Not found");
+        if (status != 204) {
+            writeText(socket, request, status, switch (status) {
+                case 400 -> "Cannot delete the shared root";
+                case 409 -> "Could not delete file or empty folder";
+                default -> "Not found";
+            });
             return;
         }
         writeHead(socket, 204, CONTENT_TYPE_TEXT, 0, false);
@@ -350,29 +444,33 @@ public final class FileHttpServer implements Closeable {
             throws IOException {
         if (!"/b".equals(request.path)) {
             writeText(socket, request, 405, "MKCOL targets /b?p=path only",
-                    "Allow", "GET, HEAD, PUT, DELETE, MKCOL");
+                    "Allow", allowHeader());
             return;
         }
-        File target = resolve(relative);
-        if (target.equals(root)) {
-            writeText(socket, request, 405, "The shared root already exists");
-            return;
+        int status;
+        synchronized (this) {
+            requireWritableRunning();
+            File target = resolve(relative);
+            File parent = target.getParentFile();
+            if (target.equals(root) || target.exists()) {
+                status = 405;
+            } else if (parent == null || !parent.isDirectory()) {
+                status = 409;
+            } else {
+                status = target.mkdir() ? 201 : 409;
+            }
         }
-        if (target.exists()) {
-            writeText(socket, request, 405, "Path already exists");
-            return;
-        }
-        File parent = target.getParentFile();
-        if (parent == null || !parent.isDirectory()) {
-            writeText(socket, request, 409, "Parent folder does not exist");
-            return;
-        }
-        if (!target.mkdir()) {
-            writeText(socket, request, 409, "Could not create folder");
+        if (status != 201) {
+            writeText(socket, request, status,
+                    status == 405 ? "Path already exists" : "Could not create folder");
             return;
         }
         writeHead(socket, 201, CONTENT_TYPE_TEXT, 0, false);
         socket.getOutputStream().flush();
+    }
+
+    private void requireWritableRunning() throws IOException {
+        if (!running.get() || !writable) throw new IOException("Server is stopped or read-only");
     }
 
     private void serveListing(Socket socket, Request request, String relative) throws IOException {
@@ -418,8 +516,16 @@ public final class FileHttpServer implements Closeable {
             }
             long length = size == 0 ? 0 : end - start + 1;
             String contentRange = partial ? "bytes " + start + "-" + end + "/" + size : null;
+            List<String> headers = new ArrayList<>(Arrays.asList(
+                    "Content-Disposition", "attachment; filename=\"download\"; filename*=UTF-8''"
+                            + encodeQuery(target.getName()).replace("+", "%20"),
+                    "Content-Security-Policy", DOWNLOAD_POLICY));
+            if (contentRange != null) {
+                headers.add("Content-Range");
+                headers.add(contentRange);
+            }
             writeHead(socket, partial ? 206 : 200, contentType(target.getName()), length,
-                    true, contentRange == null ? null : new String[]{"Content-Range", contentRange});
+                    true, headers.toArray(new String[0]));
             if (!"HEAD".equals(request.method) && length > 0) {
                 skipFully(file, start);
                 copyLimited(file, socket.getOutputStream(), length);
@@ -439,6 +545,9 @@ public final class FileHttpServer implements Closeable {
         String resolved = canonical.getPath();
         if (!resolved.equals(base) && !resolved.startsWith(base + File.separator)) {
             throw new SecurityException("Path outside root");
+        }
+        synchronized (this) {
+            if (stagedUploads.contains(canonical)) throw new SecurityException("Upload in progress");
         }
         return canonical;
     }
@@ -484,7 +593,10 @@ public final class FileHttpServer implements Closeable {
     private String listingPage(String displayPath, File directory) {
         File[] rawEntries = directory.listFiles();
         List<File> entries = rawEntries == null
-                ? Collections.emptyList() : new ArrayList<>(Arrays.asList(rawEntries));
+                ? new ArrayList<>() : new ArrayList<>(Arrays.asList(rawEntries));
+        synchronized (this) {
+            entries.removeIf(entry -> stagedUploads.contains(entry.getAbsoluteFile()));
+        }
         entries.sort(Comparator
                 .comparing((File file) -> !file.isDirectory())
                 .thenComparing(File::getName, String.CASE_INSENSITIVE_ORDER));
@@ -499,7 +611,12 @@ public final class FileHttpServer implements Closeable {
                 .append(PAGE_STYLE).append("</head><body><main>")
                 .append("<h1>MP Manager HTTP File Server</h1>")
                 .append("<p class=\"path\">").append(escape(displayPath)).append("</p>")
-                .append("<p class=\"hint\">Read-only. Tap a file to download or open it.</p>");
+                .append("<p class=\"hint\">")
+                .append(writable
+                        ? "Writable access: clients with this PIN can upload, replace and delete files, "
+                                + "and create folders. Tap a file to download it."
+                        : "Read-only access. Tap a file to download it.")
+                .append("</p>");
 
         if (!"/".equals(displayPath)) {
             String parent = parentPath(displayPath);
@@ -582,6 +699,7 @@ public final class FileHttpServer implements Closeable {
         head.append("Content-Length: ").append(length).append("\r\n");
         head.append("Cache-Control: no-store\r\n");
         head.append("X-Content-Type-Options: nosniff\r\n");
+        head.append("Referrer-Policy: no-referrer\r\n");
         head.append("Server: MP-Manager\r\n");
         head.append("Connection: close\r\n");
         if (ranges) head.append("Accept-Ranges: bytes\r\n");
@@ -604,6 +722,7 @@ public final class FileHttpServer implements Closeable {
             case 206 -> "Partial Content";
             case 400 -> "Bad Request";
             case 401 -> "Unauthorized";
+            case 403 -> "Forbidden";
             case 404 -> "Not Found";
             case 405 -> "Method Not Allowed";
             case 409 -> "Conflict";
@@ -810,7 +929,7 @@ public final class FileHttpServer implements Closeable {
         while (remaining > 0) {
             int requested = (int) Math.min(buffer.length, remaining);
             int read = input.read(buffer, 0, requested);
-            if (read == -1) throw new IOException("Body ended before Content-Length");
+            if (read == -1) throw new EOFException("Body ended before Content-Length");
             output.write(buffer, 0, read);
             remaining -= read;
         }

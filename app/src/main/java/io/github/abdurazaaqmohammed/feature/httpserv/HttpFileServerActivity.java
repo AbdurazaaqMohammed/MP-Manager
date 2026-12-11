@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.io.File;
 import java.net.Inet4Address;
@@ -31,7 +32,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 
-/** Configuration panel for the read-only HTTP file server. */
+/** Configuration panel for the HTTP file server, read-only until explicitly enabled. */
 public final class HttpFileServerActivity extends BaseActivity {
     private static final String PREFS = "http_server_settings";
     private static final String PREF_PORT = "port";
@@ -44,6 +45,8 @@ public final class HttpFileServerActivity extends BaseActivity {
     private EditText portInput;
     private EditText rootInput;
     private EditText pinInput;
+    private MaterialCheckBox writableInput;
+    private TextView securityNote;
     private ActivityResultLauncher<String> localNetworkPermission;
     private ActivityResultLauncher<String> notificationPermission;
 
@@ -84,6 +87,9 @@ public final class HttpFileServerActivity extends BaseActivity {
         portInput = findViewById(R.id.httpServerPort);
         rootInput = findViewById(R.id.httpServerRoot);
         pinInput = findViewById(R.id.httpServerPin);
+        writableInput = findViewById(R.id.httpServerWritable);
+        securityNote = findViewById(R.id.httpServerSecurityNote);
+        writableInput.setOnCheckedChangeListener((button, checked) -> updateSecurityNote());
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         portInput.setText(String.valueOf(prefs.getInt(PREF_PORT, HttpServerConfig.DEFAULT_PORT)));
@@ -92,6 +98,7 @@ public final class HttpFileServerActivity extends BaseActivity {
         if (HttpFileServerService.isActive()) {
             portInput.setText(String.valueOf(HttpFileServerService.getActivePort()));
             rootInput.setText(HttpFileServerService.getActiveRoot());
+            writableInput.setChecked(HttpFileServerService.isWritable());
         }
         address.setOnClickListener(v -> copy(address.getText().toString()));
         toggle.setOnClickListener(v -> {
@@ -147,9 +154,10 @@ public final class HttpFileServerActivity extends BaseActivity {
 
         final HttpServerConfig config;
         try {
-            config = new HttpServerConfig(port, pin, root);
+            config = new HttpServerConfig(port, pin, root, writableInput.isChecked());
         } catch (IllegalArgumentException e) {
-            rootInput.setError(getString(R.string.http_server_root_invalid));
+            rootInput.setError(getString(writableInput.isChecked()
+                    ? R.string.http_server_root_writable_invalid : R.string.http_server_root_invalid));
             rootInput.requestFocus();
             return;
         }
@@ -182,7 +190,8 @@ public final class HttpFileServerActivity extends BaseActivity {
         boolean active = HttpFileServerService.isActive();
         String currentState = HttpFileServerService.getState();
         if ("starting".equals(currentState)) status.setText(R.string.http_server_status_starting);
-        else if ("running".equals(currentState)) status.setText(R.string.http_server_status_running);
+        else if ("running".equals(currentState)) status.setText(HttpFileServerService.isWritable()
+                ? R.string.http_server_status_writable : R.string.http_server_status_running);
         else if ("stopping".equals(currentState)) status.setText(R.string.http_server_status_stopping);
         else if ("error".equals(currentState)) {
             status.setText(getString(R.string.http_server_status_error,
@@ -195,6 +204,14 @@ public final class HttpFileServerActivity extends BaseActivity {
         portInput.setEnabled(!active);
         rootInput.setEnabled(!active);
         pinInput.setEnabled(!active);
+        writableInput.setEnabled(!active);
+        if (active) writableInput.setChecked(HttpFileServerService.isWritable());
+        updateSecurityNote();
+    }
+
+    private void updateSecurityNote() {
+        securityNote.setText(writableInput.isChecked()
+                ? R.string.http_server_security_writable_note : R.string.http_server_security_note);
     }
 
     private int parsePortOrDefault() {

@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 
-/** User-started foreground service that keeps the read-only HTTP file server alive. */
+/** User-started foreground service that keeps the HTTP file server alive. */
 public final class HttpFileServerService extends Service {
     public static final String ACTION_STOP = "io.github.abdurazaaqmohammed.MPManager.HTTP_FILE_SERVER_STOP";
 
@@ -30,6 +30,7 @@ public final class HttpFileServerService extends Service {
     private static final String EXTRA_PORT = "port";
     private static final String EXTRA_PIN = "pin";
     private static final String EXTRA_ROOT = "root";
+    private static final String EXTRA_WRITABLE = "writable";
     private static final Object SERVER_LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService STARTER = Executors.newSingleThreadExecutor(runnable -> {
@@ -39,11 +40,12 @@ public final class HttpFileServerService extends Service {
     });
 
     private static volatile HttpFileServerService owner;
-    private FileHttpServer activeServer; // All lifecycle work runs on STARTER.
+    private FileHttpServer activeServer; // Guarded by SERVER_LOCK.
     private static volatile String state = "stopped";
     private static volatile String lastError = "";
     private static volatile String activeRoot = "";
     private static volatile int activePort = HttpServerConfig.DEFAULT_PORT;
+    private static volatile boolean activeWritable;
     private volatile boolean stopRequested;
     private boolean startRequested;
 
@@ -55,12 +57,14 @@ public final class HttpFileServerService extends Service {
     public static String getLastError() { return lastError; }
     public static String getActiveRoot() { return activeRoot; }
     public static int getActivePort() { return activePort; }
+    public static boolean isWritable() { return activeWritable; }
 
     public static Intent startIntent(Context context, HttpServerConfig config) {
         return new Intent(context, HttpFileServerService.class)
                 .putExtra(EXTRA_PORT, config.port)
                 .putExtra(EXTRA_PIN, config.pin)
-                .putExtra(EXTRA_ROOT, config.root.getAbsolutePath());
+                .putExtra(EXTRA_ROOT, config.root.getAbsolutePath())
+                .putExtra(EXTRA_WRITABLE, config.writable);
     }
 
     @Override
@@ -79,6 +83,7 @@ public final class HttpFileServerService extends Service {
         owner = this;
         activePort = intent == null ? HttpServerConfig.DEFAULT_PORT
                 : intent.getIntExtra(EXTRA_PORT, HttpServerConfig.DEFAULT_PORT);
+        activeWritable = intent != null && intent.getBooleanExtra(EXTRA_WRITABLE, false);
         state = "starting";
         try {
             startAsForeground(buildNotification());
@@ -101,7 +106,7 @@ public final class HttpFileServerService extends Service {
         final HttpServerConfig config;
         try {
             config = new HttpServerConfig(activePort, pin,
-                    activeRoot == null ? null : new File(activeRoot));
+                    activeRoot == null ? null : new File(activeRoot), activeWritable);
         } catch (Exception e) {
             failStart(e);
             return START_NOT_STICKY;
@@ -114,17 +119,17 @@ public final class HttpFileServerService extends Service {
         if (stopRequested || owner != this) return;
         FileHttpServer candidate = null;
         try {
-            candidate = new FileHttpServer(config.port, config.pin, config.root);
-            candidate.start();
+            candidate = new FileHttpServer(config.port, config.pin, config.root, config.writable);
             synchronized (SERVER_LOCK) {
                 if (stopRequested || owner != this) {
                     candidate.close();
                     return;
                 }
+                candidate.start();
                 activeServer = candidate;
                 state = "running";
+                updateNotification(buildNotification());
             }
-            updateNotification(buildNotification());
         } catch (Exception | LinkageError e) {
             if (candidate != null) {
                 try {
@@ -151,8 +156,6 @@ public final class HttpFileServerService extends Service {
         synchronized (SERVER_LOCK) {
             stopRequested = true;
             if (owner == this && !"error".equals(state)) state = "stopping";
-        }
-        STARTER.execute(() -> {
             FileHttpServer server = activeServer;
             activeServer = null;
             if (server != null) {
@@ -165,10 +168,8 @@ public final class HttpFileServerService extends Service {
                     }
                 }
             }
-            synchronized (SERVER_LOCK) {
-                if (owner == this && !"error".equals(state)) state = "stopped";
-            }
-        });
+            if (owner == this && !"error".equals(state)) state = "stopped";
+        }
     }
 
     private void startAsForeground(Notification notification) {
@@ -188,7 +189,9 @@ public final class HttpFileServerService extends Service {
                 new Intent(this, HttpFileServerActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.http_file_server))
-                .setContentText(getString(R.string.http_server_notification_text, activePort))
+                .setContentText(getString(activeWritable
+                        ? R.string.http_server_notification_writable
+                        : R.string.http_server_notification_text, activePort))
                 .setContentIntent(open)
                 .setSmallIcon(R.drawable.cloud_upload_24px)
                 .setOngoing(true)
