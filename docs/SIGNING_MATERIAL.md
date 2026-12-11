@@ -11,24 +11,23 @@ signing identity can be used on another device or restored after a reinstall.
 ## Export
 
 Reads the profile's key file, unlocks the selected private-key entry, and
-writes three files into the app keys directory:
+writes two files into the app keys directory:
 
 | File | Contents |
 | --- | --- |
 | `<profile>.p12` | PKCS#12 store with the private key and full certificate chain, protected by the passphrase entered in the dialog (minimum 6 characters). |
-| `<profile>-cert.pem` | The certificate chain as PEM blocks, leaf first. |
-| `<profile>-key.pem` | The private key as unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). |
+| `<profile>-cert.pem` | The public certificate chain as PEM blocks, leaf first. |
 
 - Source formats: JKS, BKS and PKCS#12/PFX. The loader probes all three, so an
   unknown extension still works.
-- A blank alias (PK8/PEM profiles) picks the first private-key entry.
+- A blank alias picks the first private-key entry.
 - The source store passphrase comes from the saved profile; the export
   passphrase only protects the new PKCS#12 file.
 - Existing names get `-1`, `-2` … appended, so repeated exports never overwrite
   each other.
-- The unencrypted key PEM exists for toolchains that require it (for example
-  `apksigner` accepts the PKCS#12 directly). Keep it in app-private storage;
-  the PKCS#12 file is the protected copy.
+- The private key is exported only inside the protected PKCS#12 file. No
+  unencrypted private-key file is written. Import the `.p12` on the receiving
+  device to restore the signing identity.
 
 Errors surface as plain messages: wrong password, missing key entry, unreadable
 store.
@@ -51,12 +50,17 @@ rejected with a message that points at the PKCS#12 route.
 
 ## Tests
 
-Host (`SigningMaterialIOTest`, 9 cases):
+Host (`SigningMaterialIOTest`, 11 cases):
 
-- JKS → PKCS#12 + PEM: store opens with the export passphrase, subject and
-  serial match, private key PEM header is correct.
-- PEM → PKCS#12: imported key signs data that the imported certificate
-  verifies (SHA-256/RSA).
+- JKS → protected PKCS#12 + public certificate PEM: exactly two files, no
+  plaintext PKCS#8 bytes, private-key PEM blocks or Base64 private key in
+  either file. The source passphrase, empty passphrase and missing passphrase
+  cannot open the exported store; the export passphrase succeeds.
+- Protected PKCS#12 export → import: alias, private key and certificate match
+  the source; the restored key signs data verified by the source certificate
+  (SHA-256/RSA).
+- External PKCS#8 and PKCS#1 PEM fixtures → PKCS#12: imported keys retain the
+  signing identity and sign data verified by the source certificate.
 - JKS imported as PKCS#12 with alias preserved.
 - Wrong import passphrase fails.
 - BKS source exports.
@@ -65,11 +69,18 @@ Host (`SigningMaterialIOTest`, 9 cases):
 - `sanitize` keeps `[A-Za-z0-9._-]`, replaces runs, falls back for junk.
 - Blank alias picks the single entry.
 
-Device (`SigningMaterialDeviceTest`, 1 case, RMX3939 / Android 16): the whole
-JKS → PKCS#12 + PEM → import roundtrip runs under the real Android runtime and
-BouncyCastle provider, then asserts the imported entry exists.
+Device (`SigningMaterialDeviceTest`, 1 case): the JKS → protected PKCS#12 +
+public certificate PEM → PKCS#12 import roundtrip checks the exact file count,
+absence of plaintext key material, passphrase protection, restored key and
+certificate identity, and signing under the Android runtime and bundled
+BouncyCastle provider.
 
-`:app:assembleFullDebug` green.
+Run the targeted regressions:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests io.github.abdurazaaqmohammed.util.security.SigningMaterialIOTest
+.\gradlew.bat :app:connectedFullDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.util.security.SigningMaterialDeviceTest
+```
 
 ## Files
 
@@ -77,5 +88,5 @@ BouncyCastle provider, then asserts the imported entry exists.
 - `ui/common/SigningProfilesDialog.java` — header Import button, per-row Export
   action, passphrase prompts, IO executor calls.
 - `res/values/strings.xml` — dialog labels and result messages.
-- `test/.../SigningMaterialIOTest.java` — 9 JVM cases.
+- `test/.../SigningMaterialIOTest.java` — 11 JVM cases.
 - `androidTest/.../SigningMaterialDeviceTest.java` — device roundtrip.

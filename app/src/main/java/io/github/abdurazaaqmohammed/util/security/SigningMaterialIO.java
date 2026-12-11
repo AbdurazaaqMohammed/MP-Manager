@@ -27,7 +27,7 @@ import java.util.List;
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
 /**
- * Portable signing material: PKCS#12 store plus PEM certificate/key export,
+ * Portable signing material: protected PKCS#12 store plus public PEM certificate export,
  * and import back into a local PKCS#12 file.
  *
  * <p>Export reads a JKS/BKS/PKCS#12 store (or the first private-key entry when
@@ -35,8 +35,7 @@ import mt.signature.generate.BouncyCastleKeystoreGenerator;
  *
  * <ul>
  *   <li>{@code <base>.p12} — PKCS#12 protected by the export passphrase;</li>
- *   <li>{@code <base>-cert.pem} — the certificate chain, leaf first;</li>
- *   <li>{@code <base>-key.pem} — the private key as unencrypted PKCS#8 PEM.</li>
+ *   <li>{@code <base>-cert.pem} — the public certificate chain, leaf first.</li>
  * </ul>
  *
  * <p>Import accepts a PKCS#12/PFX/JKS/BKS store, copies it into a local
@@ -50,10 +49,10 @@ import mt.signature.generate.BouncyCastleKeystoreGenerator;
  */
 public final class SigningMaterialIO {
 
-    /** Files written by {@link #export}; all three are always present. */
-    public record Export(File pkcs12, File certificatePem, File privateKeyPem) {
+    /** Files written by {@link #export}; the private key is only in the protected store. */
+    public record Export(File pkcs12, File certificatePem) {
         public Export {
-            if (pkcs12 == null || certificatePem == null || privateKeyPem == null) {
+            if (pkcs12 == null || certificatePem == null) {
                 throw new IllegalArgumentException("export files required");
             }
         }
@@ -68,7 +67,7 @@ public final class SigningMaterialIO {
     private SigningMaterialIO() {}
 
     /**
-     * Exports one private-key entry to PKCS#12 + PEM.
+     * Exports one private-key entry to protected PKCS#12 plus its public certificate PEM.
      *
      * @param source      existing keystore
      * @param alias       entry alias; blank picks the first private-key entry
@@ -101,7 +100,6 @@ public final class SigningMaterialIO {
         }
         File pkcs12 = unused(new File(outDir, stem + ".p12"));
         File certPem = unused(new File(outDir, stem + "-cert.pem"));
-        File keyPem = unused(new File(outDir, stem + "-key.pem"));
 
         BouncyCastleKeystoreGenerator.ensureProviderRegistered();
         KeyStore portable = BouncyCastleKeystoreGenerator.newKeyStore("PKCS12");
@@ -113,8 +111,7 @@ public final class SigningMaterialIO {
         }
 
         writePem(certPem, "CERTIFICATE", encodedChain(entry));
-        writePem(keyPem, "PRIVATE KEY", entry.getPrivateKey().getEncoded());
-        return new Export(pkcs12, certPem, keyPem);
+        return new Export(pkcs12, certPem);
     }
 
     /**
@@ -245,10 +242,6 @@ public final class SigningMaterialIO {
         }
         if (chain.isEmpty()) chain.add(entry.getCertificate().getEncoded());
         return chain;
-    }
-
-    private static void writePem(File file, String label, byte[] der) throws IOException {
-        writePem(file, label, List.of(der));
     }
 
     private static void writePem(File file, String label, List<byte[]> blocks) throws IOException {

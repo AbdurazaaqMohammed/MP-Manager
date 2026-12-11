@@ -222,9 +222,9 @@ public final class SigningProfilesDialog {
     }
 
     /**
-     * Exports a saved profile's key as PKCS#12 plus PEM certificate/key into
-     * the app's keys directory, protected by a fresh passphrase. The source
-     * store passphrase comes from the profile itself.
+     * Exports a saved profile's key as PKCS#12 protected by a fresh passphrase,
+     * plus its public certificate PEM, into the app's keys directory. The
+     * source store passphrase comes from the profile itself.
      */
     private static void showExport(Activity activity, Context context, Credential entry) {
         String path = SigningKeyStore.keyPathOf(entry);
@@ -263,8 +263,7 @@ public final class SigningProfilesDialog {
                                     storePass.toCharArray(), storePass.toCharArray(),
                                     UiPrefs.keysDir(activity), entry.label, pass.toCharArray());
                             String files = export.pkcs12().getName() + ", "
-                                    + export.certificatePem().getName() + ", "
-                                    + export.privateKeyPem().getName();
+                                    + export.certificatePem().getName();
                             AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                                     activity.getString(R.string.signing_export_done, files), null));
                         } catch (Exception e) {

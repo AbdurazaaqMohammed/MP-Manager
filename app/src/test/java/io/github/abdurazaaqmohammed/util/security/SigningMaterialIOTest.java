@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.util.security;
 
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.util.encoders.Base64;
 import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
@@ -20,9 +22,12 @@ import java.util.List;
 
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -65,14 +70,35 @@ public class SigningMaterialIOTest {
     }
 
     @Test
-    public void exportWritesPortableStoreAndPem() throws Exception {
+    public void exportWritesOnlyProtectedStoreAndPublicCertificate() throws Exception {
         File jks = generate("JKS", "release", "Export Test");
+        KeyStore.PrivateKeyEntry original = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(
+                SigningMaterialIO.loadAny(jks, STORE_PASS), STORE_PASS, "release");
+        File outDir = folder.newFolder("out");
         SigningMaterialIO.Export export = SigningMaterialIO.export(jks, "release",
-                STORE_PASS, STORE_PASS, folder.newFolder("out"), "release-key", EXPORT_PASS);
+                STORE_PASS, STORE_PASS, outDir, "release-key", EXPORT_PASS);
 
         assertTrue(export.pkcs12().isFile());
         assertTrue(export.certificatePem().isFile());
-        assertTrue(export.privateKeyPem().isFile());
+        File[] files = outDir.listFiles();
+        assertNotNull(files);
+        assertEquals(2, files.length);
+        byte[] privateKeyDer = original.getPrivateKey().getEncoded();
+        for (File file : files) {
+            // ISO-8859-1 preserves every byte so this also detects raw DER in the P12.
+            String contents = new String(Files.readAllBytes(file.toPath()),
+                    StandardCharsets.ISO_8859_1);
+            assertFalse("Plaintext PKCS#8 in " + file.getName(),
+                    contents.contains(new String(privateKeyDer, StandardCharsets.ISO_8859_1)));
+            assertFalse("Private-key PEM in " + file.getName(),
+                    contents.contains("PRIVATE KEY-----"));
+            assertFalse("Base64 private key in " + file.getName(),
+                    contents.replaceAll("\\s", "").contains(Base64.toBase64String(privateKeyDer)));
+        }
+
+        for (char[] password : new char[][] {STORE_PASS, new char[0], null}) {
+            assertThrows(Exception.class, () -> openPkcs12(export.pkcs12(), password));
+        }
 
         KeyStore portable = openPkcs12(export.pkcs12(), EXPORT_PASS);
         assertTrue(portable.containsAlias("release"));
@@ -80,32 +106,75 @@ public class SigningMaterialIOTest {
         X509Certificate cert = (X509Certificate) portable.getCertificate("release");
         assertTrue(cert.getSubjectX500Principal().getName().contains("Export Test"));
 
-        String pemText = Files.readString(export.privateKeyPem().toPath(), StandardCharsets.US_ASCII);
-        assertTrue(pemText.startsWith("-----BEGIN PRIVATE KEY-----"));
-
         try (InputStream in = new FileInputStream(export.certificatePem())) {
             X509Certificate parsed = (X509Certificate) CertificateFactory
                     .getInstance("X.509").generateCertificate(in);
-            assertEquals(cert.getSerialNumber(), parsed.getSerialNumber());
+            assertArrayEquals(original.getCertificate().getEncoded(), parsed.getEncoded());
         }
     }
 
     @Test
-    public void exportedPemImportsIntoSignedPkcs12() throws Exception {
+    public void protectedPkcs12RoundtripPreservesSigningIdentity() throws Exception {
         File jks = generate("JKS", "release", "Roundtrip Test");
+        KeyStore.PrivateKeyEntry original = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(
+                SigningMaterialIO.loadAny(jks, STORE_PASS), STORE_PASS, "release");
         SigningMaterialIO.Export export = SigningMaterialIO.export(jks, "release",
                 STORE_PASS, STORE_PASS, folder.newFolder("out"), "roundtrip", EXPORT_PASS);
 
-        SigningMaterialIO.Imported imported = SigningMaterialIO.importPem(
-                export.certificatePem(), export.privateKeyPem(), EXPORT_PASS,
-                folder.newFolder("imported"), "from-pem");
-        assertEquals("imported", imported.alias());
+        SigningMaterialIO.Imported imported = SigningMaterialIO.importKeyStore(
+                export.pkcs12(), EXPORT_PASS, folder.newFolder("imported"), "from-p12");
+        assertEquals("release", imported.alias());
         assertTrue(imported.subject().contains("Roundtrip Test"));
+        assertSigningIdentity(original, imported);
+        assertThrows(Exception.class, () -> openPkcs12(imported.keystore(), STORE_PASS));
+    }
 
+    @Test
+    public void pkcs8PemImportsIntoSigningPkcs12() throws Exception {
+        assertPemImportsAndSigns("PRIVATE KEY");
+    }
+
+    @Test
+    public void pkcs1PemImportsIntoSigningPkcs12() throws Exception {
+        assertPemImportsAndSigns("RSA PRIVATE KEY");
+    }
+
+    private void assertPemImportsAndSigns(String keyLabel) throws Exception {
+        File jks = generate("JKS", "release", "Pem Import Test");
+        KeyStore.PrivateKeyEntry original = BouncyCastleKeystoreGenerator.readPrivateKeyEntry(
+                SigningMaterialIO.loadAny(jks, STORE_PASS), STORE_PASS, "release");
+        File fixtures = folder.newFolder("pem-fixtures");
+        File certificatePem = new File(fixtures, "certificate.pem");
+        File privateKeyPem = new File(fixtures, "private-key.pem");
+        byte[] keyDer = original.getPrivateKey().getEncoded();
+        if ("RSA PRIVATE KEY".equals(keyLabel)) {
+            keyDer = PrivateKeyInfo.getInstance(keyDer).parsePrivateKey()
+                    .toASN1Primitive().getEncoded();
+        }
+        // External PEM inputs are independent of the protected export path.
+        writePemFixture(certificatePem, "CERTIFICATE", original.getCertificate().getEncoded());
+        writePemFixture(privateKeyPem, keyLabel, keyDer);
+        SigningMaterialIO.Imported imported = SigningMaterialIO.importPem(
+                certificatePem, privateKeyPem, EXPORT_PASS, folder.newFolder("imported"), "from-pem");
+        assertEquals("imported", imported.alias());
+        assertTrue(imported.subject().contains("Pem Import Test"));
+        assertSigningIdentity(original, imported);
+    }
+
+    private static void writePemFixture(File file, String label, byte[] der) throws Exception {
+        Files.writeString(file.toPath(), "-----BEGIN " + label + "-----\n"
+                + Base64.toBase64String(der) + "\n-----END " + label + "-----\n",
+                StandardCharsets.US_ASCII);
+    }
+
+    private void assertSigningIdentity(KeyStore.PrivateKeyEntry original,
+                                       SigningMaterialIO.Imported imported) throws Exception {
         KeyStore store = openPkcs12(imported.keystore(), EXPORT_PASS);
         PrivateKey key = (PrivateKey) store.getKey(imported.alias(), EXPORT_PASS);
         X509Certificate cert = (X509Certificate) store.getCertificate(imported.alias());
         assertNotNull(key);
+        assertArrayEquals(original.getPrivateKey().getEncoded(), key.getEncoded());
+        assertArrayEquals(original.getCertificate().getEncoded(), cert.getEncoded());
 
         byte[] data = "signing-material".getBytes(StandardCharsets.UTF_8);
         Signature signer = Signature.getInstance("SHA256withRSA");
@@ -113,7 +182,7 @@ public class SigningMaterialIOTest {
         signer.update(data);
         byte[] signature = signer.sign();
         Signature verifier = Signature.getInstance("SHA256withRSA");
-        verifier.initVerify(cert.getPublicKey());
+        verifier.initVerify(original.getCertificate().getPublicKey());
         verifier.update(data);
         assertTrue(verifier.verify(signature));
     }
@@ -164,8 +233,10 @@ public class SigningMaterialIOTest {
                 STORE_PASS, STORE_PASS, dir, "dup", EXPORT_PASS);
         assertNotEquals(first.pkcs12(), second.pkcs12());
         assertNotEquals(first.certificatePem(), second.certificatePem());
-        assertNotEquals(first.privateKeyPem(), second.privateKeyPem());
         assertTrue(second.pkcs12().getName().startsWith("dup-1"));
+        File[] files = dir.listFiles();
+        assertNotNull(files);
+        assertEquals(4, files.length);
     }
 
     @Test
