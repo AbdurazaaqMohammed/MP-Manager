@@ -40,16 +40,28 @@ Android-free model:
 - Page size is **256K characters** (roughly 256 KB–1 MB depending on content),
   chosen after the ANR repro; a 4.2 MB / 60k-line sample becomes 16 pages and
   splits in ~13 s on the API 35 emulator (debug build).
-- Switching pages commits the current page to the session (`writePage`) and
-  loads the target from disk; the current page is committed again on
-  `onSaveInstanceState` so theme recreate or process death restores the
-  in-flight text.
-- Toolbar: save, undo, redo, search (host search panel), page jump dialog, and
-  "reload page from disk".
+- Switching pages commits an edited current page to the session (`writePage`).
+  A three-page LRU cache holds recently viewed pages and prefetches neighbours.
+  Reads plus cache insertion and writes plus cache replacement share a background
+  IO lock, so prefetch cannot put old text back after a save or page edit.
+- `onSaveInstanceState` posts dirty-page writes to the IO executor; a recreated
+  activity awaits pending writes before reopening its session. Untouched pages
+  are not rewritten, preserving their original line endings.
+- Toolbar: save, undo, redo, search (host search panel), Search all pages, page
+  jump dialog, and "reload page from disk".
+- Search all pages performs a bounded literal scan, with optional case matching
+  and at most 200 results. A dirty current page is searched through an immutable
+  text override without writing page files, session metadata, or the cache.
+  Cancelling results or finding no matches preserves the dirty buffer. Choosing
+  a result on another page commits edits through the usual page-switch path;
+  choosing a current-page result only changes the selection.
+- Reload discards the current buffer back to the last session page, including
+  any earlier navigation or recreate commit. Search does not change that baseline.
 - The subtitle shows `•` while there are unsaved changes; back triggers a
   Save / Close without saving / Cancel dialog.
 - Saving writes the staged file, then for privileged sources streams it back
   through `PrivilegeManager.Staging.writeBack(sourceFile, rootOriginalPath)`.
+  The saved page also replaces its cached text before another page can load it.
 - The session directory is deleted when the editor closes (with or without
   saving); stale sessions are rebuilt from the source.
 - Archive entries are not routed here: an entry has no writable path to stream
@@ -61,17 +73,27 @@ Android-free model:
   the paged editor refuses rather than guessing and corrupting on save.
 - Undo history is per page: switching pages clears it along with the Sora
   document.
-- Search runs inside the current page only. Cross-page search would need a
-  page-by-page iterator and is not implemented yet.
+- File-wide search is literal, capped at 200 hits, and does not report a match
+  spanning page boundaries. The existing editor search panel remains page-local.
 - The initial split is O(file size) with one full stream pass and is not
   incremental; a progress spinner covers it. For multi-GB files a foreground
   service would be the next step.
 
 ## Tests
 
-- `app/src/test/.../util/io/PagedTextFileTest.java` (7 JVM tests): byte-exact
+- `app/src/test/.../util/io/PagedTextFileTest.java`: byte-exact
   round-trip, line-boundary splits, surrogate safety, line offsets, edit +
   reopen, empty file, BOM restore, invalid-UTF-8 rejection.
+- `PagedPageCacheTest` covers bounded caching and replacement of saved page text.
+  `PagedSearchTest` covers ordered literal matches and current-page snapshot
+  overrides that leave exact BOM/CRLF page and session metadata bytes unchanged.
+- `PagedPageCacheInstrumentedTest` exercises edit → Save with queued neighbour
+  prefetch → next page → previous page → recreate, checking saved editor, session,
+  and cache text plus exact source bytes. The search flow tests
+  in `PagedCrossSearchInstrumentedTest` use the actual menu, input, result list,
+  and Reload/Discard dialog: no-match and cancelled searches preserve dirty state
+  and exact source/session bytes; a current-page result keeps the Reload baseline,
+  and selecting another page commits edits only through normal navigation.
 - Emulator (API 35): 4.2 MB UTF-8 file split into 16 pages; page 1 rendered
   with non-ASCII intact; edit → save persisted marker with exact byte delta;
   edit → page switch → back preserved the edit and saved it; jump dialog

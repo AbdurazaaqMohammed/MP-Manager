@@ -16,11 +16,13 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -33,6 +35,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
+import io.github.abdurazaaqmohammed.util.io.PagedSearch;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -80,6 +84,15 @@ public class PagedTextEditorActivity extends BaseActivity
     private boolean busy;
     private boolean saving;
     private boolean sessionCleanedUp;
+
+    /** Serializes session IO and cache updates on the pooled IO executor. */
+    private final Object pageIoLock = new Object();
+
+    /** Text of recently viewed pages, so neighbour switches skip disk IO. */
+    private final PagedPageCache pageCache = new PagedPageCache();
+
+    /** Match chosen in the cross-page result list, applied after its page loads. */
+    private PagedSearch.Match pendingSearchMatch;
 
     private MaterialToolbar toolbar;
     private TextView pageLabel;
@@ -207,6 +220,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     return;
                 }
                 paged = result;
+                pageCache.clear();
                 int page = Math.max(0, Math.min(targetPage, result.pageCount() - 1));
                 dirty = restoreDirty;
                 loadPageText(page, dirty);
@@ -234,6 +248,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void loadPageText(final int page, final boolean keepDirty, final Runnable onLoaded) {
         if (paged == null) return;
+        final PagedTextFile target = paged;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
                 .setText(getString(R.string.paged_editor_loading_page))
@@ -242,7 +257,11 @@ public class PagedTextEditorActivity extends BaseActivity
             Content content = null;
             Exception failure = null;
             try {
-                String text = paged.readPage(page);
+                final String text;
+                synchronized (pageIoLock) {
+                    text = target.readPage(page);
+                    pageCache.put(page, text);
+                }
                 // Building the document is the expensive part on big pages;
                 // keep it off the UI thread like the tabbed editor does.
                 content = new Content(text != null ? text : "");
@@ -262,6 +281,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = keepDirty;
                 updateSubtitle();
                 updateControls();
+                prefetchNeighbours(page);
                 if (onLoaded != null) onLoaded.run();
             });
         });
@@ -270,27 +290,48 @@ public class PagedTextEditorActivity extends BaseActivity
     private void switchToPage(final int target) {
         if (busy || saving || paged == null) return;
         if (target < 0 || target >= paged.pageCount() || target == currentPage) return;
+        final PagedTextFile session = paged;
         final String text = editorText();
         // Only an actually-edited page is written back (§8.121): round-tripping
         // an untouched page through the editor normalizes its line endings
         // (CRLF -> LF) even though the user changed nothing.
         final boolean wasDirty = dirty;
         final int from = currentPage;
+        final boolean showProgress = !pageCache.contains(target);
         setBusy(true);
+        final ProgressManager progress = showProgress
+                ? new ProgressManager(this, true)
+                        .setText(getString(R.string.paged_editor_loading_page))
+                        .show()
+                : null;
         AppExecutors.io().execute(() -> {
             Content content = null;
             Exception failure = null;
             try {
-                if (wasDirty && text != null) paged.writePage(from, text);
-                content = new Content(paged.readPage(target));
+                final String pageText;
+                synchronized (pageIoLock) {
+                    if (wasDirty && text != null) {
+                        session.writePage(from, text);
+                        pageCache.put(from, text);
+                    }
+                    String cached = pageCache.get(target);
+                    if (cached == null) {
+                        cached = session.readPage(target);
+                        pageCache.put(target, cached);
+                    }
+                    pageText = cached;
+                }
+                content = new Content(pageText);
             } catch (Exception e) {
                 failure = e;
             }
             final Content pageContent = content;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
+                if (progress != null) progress.dismiss();
                 setBusy(false);
                 if (error != null) {
+                    pendingSearchMatch = null;
                     new ErrorUtil(this).showError(error);
                     return;
                 }
@@ -301,7 +342,38 @@ public class PagedTextEditorActivity extends BaseActivity
                 dirty = false;
                 updateSubtitle();
                 updateControls();
+                prefetchNeighbours(target);
+                applyPendingSearchMatch(target);
             });
+        });
+    }
+
+    /**
+     * Reads the pages either side of the one on screen into the cache so the
+     * next page turn is a cache hit: no read, no progress dialog, no busy
+     * lock beyond building the document. Runs on the IO executor; a page that
+     * is already cached is left alone.
+     */
+    private void prefetchNeighbours(int page) {
+        if (paged == null) return;
+        final PagedTextFile target = paged;
+        final int[] missing = pageCache.missingNeighbours(page, target.pageCount());
+        if (missing.length == 0) return;
+        AppExecutors.io().execute(() -> {
+            for (int neighbour : missing) {
+                try {
+                    // Keep the read and insertion together with writes. A
+                    // prefetch queued before Save must never insert old text
+                    // after the saved page has replaced its cached version.
+                    synchronized (pageIoLock) {
+                        if (pageCache.contains(neighbour)) continue;
+                        pageCache.put(neighbour, target.readPage(neighbour));
+                    }
+                } catch (Exception ignored) {
+                    // A failed prefetch is harmless: the page turn falls back
+                    // to a blocking read with the progress dialog.
+                }
+            }
         });
     }
 
@@ -339,6 +411,7 @@ public class PagedTextEditorActivity extends BaseActivity
         if (busy || saving || paged == null) return;
         final String text = editorText();
         if (text == null) return;
+        final PagedTextFile target = paged;
         final int page = currentPage;
         saving = true;
         setBusy(true);
@@ -348,8 +421,11 @@ public class PagedTextEditorActivity extends BaseActivity
         AppExecutors.io().execute(() -> {
             Exception failure = null;
             try {
-                paged.writePage(page, text);
-                paged.saveTo(sourceFile);
+                synchronized (pageIoLock) {
+                    target.writePage(page, text);
+                    pageCache.put(page, text);
+                    target.saveTo(sourceFile);
+                }
                 if (rootOriginalPath != null) {
                     PrivilegeManager.Staging.writeBack(
                             PagedTextEditorActivity.this, sourceFile, rootOriginalPath);
@@ -451,7 +527,10 @@ public class PagedTextEditorActivity extends BaseActivity
         AppExecutors.io().execute(() -> {
             try {
                 if (previous != null) awaitQuietly(previous);
-                target.writePage(page, text);
+                synchronized (pageIoLock) {
+                    target.writePage(page, text);
+                    pageCache.put(page, text);
+                }
             } catch (Exception ignored) {
                 // The restore reopens the last completed page state.
             } finally {
@@ -484,7 +563,7 @@ public class PagedTextEditorActivity extends BaseActivity
         sessionCleanedUp = true;
         if (paged != null) {
             PagedTextFile toDelete = paged;
-            AppExecutors.io().execute(toDelete::deleteSession);
+            deleteSessionAsync(toDelete);
         } else if (sessionDir != null) {
             File dirToDelete = sessionDir;
             AppExecutors.io().execute(() -> PagedTextFile.deleteRecursively(dirToDelete));
@@ -495,9 +574,18 @@ public class PagedTextEditorActivity extends BaseActivity
         if (paged != null && !sessionCleanedUp) {
             sessionCleanedUp = true;
             PagedTextFile toDelete = paged;
-            AppExecutors.io().execute(toDelete::deleteSession);
+            deleteSessionAsync(toDelete);
         }
         finish();
+    }
+
+    private void deleteSessionAsync(PagedTextFile target) {
+        AppExecutors.io().execute(() -> {
+            synchronized (pageIoLock) {
+                target.deleteSession();
+                pageCache.clear();
+            }
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -577,6 +665,10 @@ public class PagedTextEditorActivity extends BaseActivity
             if (editorFragment != null) editorFragment.showSearchPanel();
             return true;
         }
+        if (id == R.id.action_search_all) {
+            showCrossPageSearchDialog();
+            return true;
+        }
         if (id == R.id.action_jump) {
             showJumpDialog();
             return true;
@@ -630,6 +722,119 @@ public class PagedTextEditorActivity extends BaseActivity
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // cross-page search
+
+    private void showCrossPageSearchDialog() {
+        if (paged == null || busy || saving) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.paged_editor_search_hint), null, false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        AppFont.applyTo(input);
+        final MaterialCheckBox matchCase = MpFields.checkBox(dialogContext,
+                getString(R.string.paged_editor_search_case), false, null);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        container.addView(matchCase, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.paged_editor_search_all)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String query = input.getText() == null ? "" : input.getText().toString();
+                    if (query.isEmpty()) {
+                        MpFeedback.show(this,
+                                getString(R.string.paged_editor_search_empty), null);
+                        return;
+                    }
+                    runCrossPageSearch(query, matchCase.isChecked());
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
+    }
+
+    private void runCrossPageSearch(String query, boolean matchCase) {
+        if (paged == null || busy || saving) return;
+        final PagedTextFile target = paged;
+        final int page = currentPage;
+        // Search an immutable copy of the visible edits without committing
+        // them: Reload/Discard must still restore the prior session page.
+        final String editedPage = dirty ? editorText() : null;
+        setBusy(true);
+        final ProgressManager progress = new ProgressManager(this, true)
+                .setText(getString(R.string.paged_editor_search_scanning))
+                .show();
+        AppExecutors.io().execute(() -> {
+            List<PagedSearch.Match> matches = null;
+            Exception failure = null;
+            try {
+                synchronized (pageIoLock) {
+                    matches = PagedSearch.findAll(target, query, matchCase,
+                            PagedSearch.DEFAULT_MAX_RESULTS, page, editedPage);
+                }
+            } catch (Exception e) {
+                failure = e;
+            }
+            final List<PagedSearch.Match> found = matches;
+            final Exception error = failure;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                progress.dismiss();
+                setBusy(false);
+                if (error != null) {
+                    new ErrorUtil(this).showError(error);
+                    return;
+                }
+                showSearchResults(found);
+            });
+        });
+    }
+
+    private void showSearchResults(List<PagedSearch.Match> matches) {
+        if (matches == null || matches.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.paged_editor_search_no_results), null);
+            return;
+        }
+        CharSequence[] labels = new CharSequence[matches.size()];
+        for (int i = 0; i < matches.size(); i++) {
+            PagedSearch.Match match = matches.get(i);
+            labels[i] = getString(R.string.paged_editor_search_result,
+                    match.page + 1, match.startLine + 1, match.snippet);
+        }
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(getString(R.string.paged_editor_search_results, matches.size()))
+                .setItems(labels, (d, which) -> openSearchMatch(matches.get(which)))
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private void openSearchMatch(PagedSearch.Match match) {
+        if (paged == null || busy || saving) return;
+        if (match.page == currentPage) {
+            selectSearchMatch(match);
+            return;
+        }
+        pendingSearchMatch = match;
+        switchToPage(match.page);
+    }
+
+    /** Applies a result chosen before its page finished loading, then clears it. */
+    private void applyPendingSearchMatch(int page) {
+        PagedSearch.Match match = pendingSearchMatch;
+        if (match == null) return;
+        pendingSearchMatch = null;
+        if (match.page == page) selectSearchMatch(match);
+    }
+
+    private void selectSearchMatch(PagedSearch.Match match) {
+        if (editorFragment == null || editorFragment.getEditor() == null) return;
+        editorFragment.getEditor().setSelectionRegion(
+                match.startLine, match.startColumn, match.endLine, match.endColumn);
     }
 
     private void setBusy(boolean value) {
