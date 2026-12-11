@@ -8,8 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -17,6 +19,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -35,6 +39,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -127,6 +132,326 @@ public class MultiRenameDialogThemeInstrumentedTest {
         }
     }
 
+    @Test public void nonAdjacentDragMatchesPreviewAndDirectRenameInBothDirections() throws Exception {
+        for (boolean down : new boolean[]{true, false}) {
+            File[] sources = createOrderFiles("drag_" + down, "a.txt", "b.txt", "c.txt", "d.txt");
+            openHost(BuiltInThemes.LIGHT_ID);
+            showForm(sources);
+            setPattern("{0}{S}");
+            moveRow(down ? 0 : 2, down ? 2 : 0);
+            int[] order = down ? new int[]{1, 2, 0, 3} : new int[]{2, 0, 1, 3};
+            assertOrder(sources, order);
+            showPreview();
+            assertNumberedPreview(sources, order);
+            cancelPreview();
+            assertSourcesUnchanged(sources);
+            confirmRename();
+            awaitNumberedRename(sources, order);
+            cancelForm();
+            closeHost();
+            deleteTestDirectory();
+        }
+    }
+
+    @Test public void previewConfirmationUsesCapturedNonAdjacentOrder() throws Exception {
+        File[] sources = createOrderFiles("preview_order", "a.txt", "b.txt", "c.txt", "d.txt");
+        openHost(BuiltInThemes.LIGHT_ID);
+        showForm(sources);
+        setPattern("{0}{S}");
+        moveRow(0, 2);
+        int[] capturedOrder = {1, 2, 0, 3};
+        showPreview();
+        assertNumberedPreview(sources, capturedOrder);
+        assertSourcesUnchanged(sources);
+        // A preview owns its plan even if the underlying draft changes later.
+        moveRow(2, 0);
+        setPattern("changed-{0}{S}");
+        assertNumberedPreview(sources, capturedOrder);
+        instrumentation.runOnMainSync(() ->
+                assertTrue(previewRoot.findViewById(android.R.id.button1).performClick()));
+        awaitNumberedRename(sources, capturedOrder);
+        cancelForm();
+    }
+
+    @Test public void accessibleMovesAndKeyboardMenuRespectBoundariesAndCancelPreservesBytes() throws Exception {
+        File[] sources = createOrderFiles("accessible_order", "a.txt", "b.txt", "c.txt", "d.txt");
+        openHost(BuiltInThemes.LIGHT_ID);
+        showForm(sources);
+        setPattern("{0}{S}");
+        assertMoveActions(0, false, true);
+        assertMoveActions(1, true, true);
+        assertMoveActions(3, true, false);
+        scrollToRow(0);
+        instrumentation.runOnMainSync(() -> {
+            assertFalse(handle(0).performAccessibilityAction(R.id.rename_order_move_up, null));
+            assertTrue(handle(0).performAccessibilityAction(R.id.rename_order_move_down, null));
+        });
+        settle();
+        assertOrder(sources, new int[]{1, 0, 2, 3});
+        assertMoveActions(0, false, true);
+        assertMoveActions(1, true, true);
+        instrumentation.runOnMainSync(() ->
+                assertTrue(handle(1).performAccessibilityAction(R.id.rename_order_move_up, null)));
+        settle();
+        assertOrder(sources, new int[]{0, 1, 2, 3});
+
+        scrollToRow(0);
+        instrumentation.runOnMainSync(() -> assertTrue(handle(0).requestFocusFromTouch()));
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        await(() -> findMoveMenu() != null, "Keyboard activation opens move actions");
+        instrumentation.runOnMainSync(() -> {
+            ListView menu = findMoveMenu();
+            assertFalse("Move up is disabled at the start", menu.getAdapter().isEnabled(0));
+            assertTrue("Move down is enabled at the start", menu.getAdapter().isEnabled(1));
+            menu.requestFocus();
+            menu.setSelection(1);
+        });
+        settle();
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        await(() -> findMoveMenu() == null, "Keyboard selection dismisses the move menu");
+        settle();
+        assertOrder(sources, new int[]{1, 0, 2, 3});
+
+        scrollToRow(3);
+        instrumentation.runOnMainSync(() -> {
+            assertFalse(handle(3).performAccessibilityAction(R.id.rename_order_move_down, null));
+            assertTrue(handle(3).requestFocusFromTouch());
+        });
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        await(() -> findMoveMenu() != null, "Last row opens its keyboard menu");
+        instrumentation.runOnMainSync(() -> {
+            ListView menu = findMoveMenu();
+            assertTrue("Move up is enabled at the end", menu.getAdapter().isEnabled(0));
+            assertFalse("Move down is disabled at the end", menu.getAdapter().isEnabled(1));
+        });
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> findMoveMenu() == null, "Back closes the move menu");
+        moveRow(0, 2);
+        showPreview();
+        assertNumberedPreview(sources, new int[]{0, 2, 1, 3});
+        cancelPreview();
+        cancelForm();
+        assertSourcesUnchanged(sources);
+        showForm(sources);
+        assertOrder(sources, new int[]{0, 1, 2, 3});
+        cancelForm();
+        showForm(sources[0]);
+        scrollToRow(0);
+        instrumentation.runOnMainSync(() -> assertFalse("One item cannot be moved", handle(0).isEnabled()));
+        assertMoveActions(0, false, false);
+        cancelForm();
+        assertSourcesUnchanged(sources);
+    }
+
+    @Test public void constantNameCannotOverwriteAnUnchangedSourceInEitherOrder() throws Exception {
+        for (boolean reversed : new boolean[]{false, true}) {
+            File[] sources = createOrderFiles("noop_" + reversed, "a.txt", "b.txt");
+            openHost(BuiltInThemes.LIGHT_ID);
+            showForm(sources);
+            if (reversed) moveRow(0, 1);
+            setPattern("b.txt");
+            showPreview();
+            instrumentation.runOnMainSync(() -> {
+                ListView list = all(previewRoot, ListView.class).get(0);
+                assertEquals(2, list.getAdapter().getCount());
+                assertPreviewRow(list, reversed ? 1 : 0, "a.txt", "b.txt (1)");
+                View unchanged = list.getAdapter().getView(reversed ? 0 : 1, null, list);
+                assertEquals("b.txt", ((TextView) unchanged.findViewById(R.id.preview_old)).getText().toString());
+                assertEquals(context.getString(R.string.x_unchanged, "b.txt"),
+                        ((TextView) unchanged.findViewById(R.id.preview_new)).getText().toString());
+            });
+            assertSourcesUnchanged(sources);
+            if (reversed) {
+                instrumentation.runOnMainSync(() ->
+                        assertTrue(previewRoot.findViewById(android.R.id.button1).performClick()));
+            } else {
+                cancelPreview();
+                confirmRename();
+            }
+            File renamed = new File(testDirectory, "b.txt (1)");
+            await(() -> renamed.isFile() && !sources[0].exists(), "Constant-name rename finishes");
+            settle();
+            assertArrayEquals("Renamed source retains every byte", orderBytes(0),
+                    java.nio.file.Files.readAllBytes(renamed.toPath()));
+            assertArrayEquals("Unchanged destination retains every byte", orderBytes(1),
+                    java.nio.file.Files.readAllBytes(sources[1].toPath()));
+            assertDirectoryNames("b.txt", "b.txt (1)");
+            assertNoRenameTemporaryFiles();
+            cancelForm();
+            closeHost();
+            deleteTestDirectory();
+        }
+    }
+
+    private File[] createOrderFiles(String tag, String... names) throws Exception {
+        testDirectory = new File(context.getCacheDir(), "multi_rename_" + tag + "_" + UUID.randomUUID());
+        assertTrue("Create isolated order fixture", testDirectory.mkdir());
+        File[] sources = new File[names.length];
+        for (int i = 0; i < names.length; i++) {
+            sources[i] = new File(testDirectory, names[i]);
+            try (FileOutputStream output = new FileOutputStream(sources[i])) {
+                output.write(orderBytes(i));
+            }
+        }
+        return sources;
+    }
+
+    private static byte[] orderBytes(int index) {
+        return new byte[]{0, (byte) index, (byte) 0xff, (byte) 0x80, 42, 10};
+    }
+
+    private void setPattern(String pattern) throws Exception {
+        instrumentation.runOnMainSync(() ->
+                ((TextInputEditText) formRoot.findViewById(R.id.rename_pattern_input)).setText(pattern));
+        settle();
+    }
+
+    private RecyclerView orderList() { return formRoot.findViewById(R.id.rename_order_list); }
+
+    private void scrollToRow(int position) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView list = orderList();
+            list.requestRectangleOnScreen(new android.graphics.Rect(0, 0, list.getWidth(), list.getHeight()), true);
+            list.scrollToPosition(position);
+        });
+        settle();
+        instrumentation.runOnMainSync(() ->
+                assertNotNull("Requested order row is bound", orderList().findViewHolderForAdapterPosition(position)));
+    }
+
+    private View handle(int position) {
+        RecyclerView.ViewHolder holder = orderList().findViewHolderForAdapterPosition(position);
+        assertNotNull("Order row is bound: " + position, holder);
+        return holder.itemView.findViewById(R.id.rename_order_handle);
+    }
+
+    private void moveRow(int from, int to) throws Exception {
+        // Invoke the attached helper's real callback with nonadjacent holders;
+        // pointer drags may generate intermediate adjacent callbacks instead.
+        scrollToRow(0);
+        Field callbackField = ItemTouchHelper.class.getDeclaredField("mCallback");
+        callbackField.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView list = orderList();
+            ItemTouchHelper helper = null;
+            for (int i = 0; i < list.getItemDecorationCount(); i++) {
+                if (list.getItemDecorationAt(i) instanceof ItemTouchHelper itemTouchHelper) helper = itemTouchHelper;
+            }
+            assertNotNull("Real drag helper is attached", helper);
+            RecyclerView.ViewHolder source = list.findViewHolderForAdapterPosition(from);
+            RecyclerView.ViewHolder target = list.findViewHolderForAdapterPosition(to);
+            assertNotNull(source);
+            assertNotNull(target);
+            try {
+                ItemTouchHelper.Callback callback = (ItemTouchHelper.Callback) callbackField.get(helper);
+                assertTrue("Nonadjacent drag is accepted", callback.onMove(list, source, target));
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        });
+        settle();
+    }
+
+    private void assertOrder(File[] sources, int[] indices) throws Exception {
+        instrumentation.runOnMainSync(() -> assertEquals(indices.length, orderList().getAdapter().getItemCount()));
+        for (int position = 0; position < indices.length; position++) {
+            int index = position;
+            scrollToRow(index);
+            instrumentation.runOnMainSync(() -> {
+                View row = orderList().findViewHolderForAdapterPosition(index).itemView;
+                assertEquals(sources[indices[index]].getName(),
+                        ((TextView) row.findViewById(R.id.rename_order_name)).getText().toString());
+                assertEquals("Visible numbering is rebound", String.valueOf(index + 1),
+                        ((TextView) row.findViewById(R.id.rename_order_position)).getText().toString());
+            });
+        }
+    }
+
+    private void assertNumberedPreview(File[] sources, int[] indices) {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = all(previewRoot, ListView.class).get(0);
+            assertEquals(indices.length, list.getAdapter().getCount());
+            for (int i = 0; i < indices.length; i++) assertPreviewRow(list, i, sources[indices[i]].getName(), i + ".txt");
+        });
+    }
+
+    private void assertSourcesUnchanged(File[] sources) throws Exception {
+        String[] names = new String[sources.length];
+        for (int i = 0; i < sources.length; i++) {
+            names[i] = sources[i].getName();
+            assertArrayEquals("Draft and cancel preserve source bytes: " + names[i], orderBytes(i),
+                    java.nio.file.Files.readAllBytes(sources[i].toPath()));
+        }
+        assertDirectoryNames(names);
+        assertNoRenameTemporaryFiles();
+    }
+
+    private void awaitNumberedRename(File[] sources, int[] indices) throws Exception {
+        await(() -> {
+            for (int i = 0; i < indices.length; i++) {
+                if (sources[i].exists() || !new File(testDirectory, i + ".txt").isFile()) return false;
+            }
+            return true;
+        }, "Numbered rename completes");
+        settle();
+        String[] names = new String[indices.length];
+        for (int i = 0; i < indices.length; i++) {
+            names[i] = i + ".txt";
+            assertArrayEquals("Numbering follows the staged source order", orderBytes(indices[i]),
+                    java.nio.file.Files.readAllBytes(new File(testDirectory, names[i]).toPath()));
+        }
+        assertDirectoryNames(names);
+        assertNoRenameTemporaryFiles();
+    }
+
+    private void assertDirectoryNames(String... expected) {
+        String[] names = testDirectory.list();
+        assertNotNull(names);
+        assertEquals("Only expected files remain", new HashSet<>(Arrays.asList(expected)),
+                new HashSet<>(Arrays.asList(names)));
+    }
+
+    private void assertMoveActions(int position, boolean up, boolean down) throws Exception {
+        scrollToRow(position);
+        instrumentation.runOnMainSync(() -> {
+            View handle = handle(position);
+            int minTarget = Math.round(48 * handle.getResources().getDisplayMetrics().density);
+            assertTrue("Handle is at least 48dp wide", handle.getWidth() >= minTarget);
+            assertTrue("Handle is at least 48dp tall", handle.getHeight() >= minTarget);
+            assertTrue("Handle is keyboard focusable", handle.isFocusable());
+            AccessibilityNodeInfo node = handle.createAccessibilityNodeInfo();
+            TextView name = orderList().findViewHolderForAdapterPosition(position).itemView
+                    .findViewById(R.id.rename_order_name);
+            assertEquals("Handle describes the current item and position", context.getString(
+                    R.string.batch_rename_reorder_item, name.getText(), position + 1,
+                    orderList().getAdapter().getItemCount()), node.getContentDescription());
+            assertEquals(up, hasAction(node, R.id.rename_order_move_up, R.string.plugin_move_up));
+            assertEquals(down, hasAction(node, R.id.rename_order_move_down, R.string.plugin_move_down));
+        });
+    }
+
+    private boolean hasAction(AccessibilityNodeInfo node, int id, int label) {
+        for (AccessibilityNodeInfo.AccessibilityAction action : node.getActionList()) {
+            if (action.getId() == id) {
+                assertEquals("Accessible action uses its localized label", context.getString(label), action.getLabel());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ListView findMoveMenu() {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (!root.isAttachedToWindow() || !root.isShown()) continue;
+            for (ListView list : all(root, ListView.class)) {
+                if (list.isShown() && list.getAdapter() != null && list.getAdapter().getCount() == 2
+                        && list.getAdapter().getItem(0) instanceof android.view.MenuItem first
+                        && first.getItemId() == R.id.rename_order_move_up) return list;
+            }
+        }
+        return null;
+    }
+
     private void createFiles(String theme) throws Exception {
         testDirectory = new File(context.getCacheDir(),
                 "multi_rename_" + theme + "_" + UUID.randomUUID());
@@ -149,8 +474,17 @@ public class MultiRenameDialogThemeInstrumentedTest {
     }
 
     private void showForm() throws Exception {
-        Set<Integer> selected = new HashSet<>(Arrays.asList(2, 1));
-        Object[] values = {new File(testDirectory, ".."), firstFile, secondFile};
+        showForm(firstFile, secondFile);
+    }
+
+    private void showForm(File... files) throws Exception {
+        Set<Integer> selected = new HashSet<>();
+        Object[] values = new Object[files.length + 1];
+        values[0] = new File(testDirectory, "..");
+        for (int i = 0; i < files.length; i++) {
+            values[i + 1] = files[i];
+            selected.add(i + 1);
+        }
         instrumentation.runOnMainSync(() -> RenameUtil.showMultiRenameDialog(
                 activity, selected, false, values, true, null));
         await(() -> (formRoot = findWindowContaining(R.id.rename_pattern_input)) != null,

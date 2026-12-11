@@ -8,11 +8,13 @@
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
-    <ImageView
+    <ImageButton
         android:id="@+id/rename_order_handle"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/batch_rename_drag_handle"
+        android:padding="12dp"
         android:src="@drawable/ic_drag_vertical_24"
         app:tint="?attr/colorOnSurfaceVariant" />
 

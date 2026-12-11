@@ -21,4 +21,6 @@
     <item name="tag_overflow_touch_hooked" type="id" />
     <!-- One-shot per-visit guard tag for EditorLongPressHints -->
     <item name="tag_long_press_hint_shown" type="id" />
+    <item name="rename_order_move_up" type="id" />
+    <item name="rename_order_move_down" type="id" />
 </resources>
