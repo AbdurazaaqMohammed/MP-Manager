@@ -1,0 +1,473 @@
+/**
+ * Release optimization pipeline.
+ *
+ * Keeps the readable source tree as the single development source of truth and
+ * makes every release build self-documenting:
+ *
+ *  - R8 mapping, resource-shrinker report and AAPT2 resource-path map are
+ *    archived per version/commit under release-optimization/ (git-ignored).
+ *  - Every APK is measured (DEX/arsc/res/native/assets), checked for duplicate
+ *    payloads, zip-aligned and signature-verified with the SDK tools.
+ *  - ABI splits are opt-in: -Pmp.abiSplits=true builds per-ABI APKs plus a
+ *    universal APK, so the default artifact layout stays unchanged.
+ *
+ * Nothing here writes to src/. Generated names live only in build outputs and
+ * are always accompanied by the mapping that produced them.
+ */
+
+import groovy.json.JsonOutput
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def appDir = project.projectDir
+def appBuild = layout.buildDirectory.get().asFile
+def repoRoot = rootProject.projectDir
+
+def versionName = android.defaultConfig.versionName ?: 'unknown'
+def versionCode = android.defaultConfig.versionCode ?: 0
+
+// ---------------------------------------------------------------------------
+// Optional ABI splits. Off by default so normal release builds keep producing
+// exactly one universal APK; enable with -Pmp.abiSplits=true.
+// ---------------------------------------------------------------------------
+def abiSplitsEnabled = providers.gradleProperty('mp.abiSplits')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+if (abiSplitsEnabled) {
+    android.splits.abi {
+        enable true
+        reset()
+        include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        universalApk true
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Git identity for the archive folder. Tracked-file changes only: untracked
+// local notes and screenshots must not fork the archive path.
+// ---------------------------------------------------------------------------
+def execText = { List<String> cmd ->
+    try {
+        def pb = new ProcessBuilder(cmd)
+        pb.directory(repoRoot)
+        pb.redirectErrorStream(true)
+        def p = pb.start()
+        def text = p.inputStream.getText('UTF-8')
+        p.waitFor()
+        return text != null ? text.trim() : ''
+    } catch (Exception ignored) {
+        return ''
+    }
+}
+
+def gitSha = execText(['git', 'rev-parse', 'HEAD'])
+def gitBranch = execText(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+def gitDirty = execText(['git', 'status', '--porcelain', '--untracked-files=no']).length() > 0
+def gitShort = gitSha ? gitSha.substring(0, Math.min(10, gitSha.length())) : 'nogit'
+
+def stamp = new Date().format("yyyyMMdd-HHmmss")
+def archiveBase = new File(repoRoot, 'release-optimization')
+def archiveName = "${versionName}-${versionCode}-${gitShort}${gitDirty ? '-dirty' : ''}"
+def archiveDir = new File(archiveBase, archiveName)
+
+def mappingRoot = new File(appBuild, 'outputs/mapping')
+def apkRoot = new File(appBuild, 'outputs/apk')
+def resMapRoot = new File(appBuild, 'reports/resources_config_map_file')
+
+def sha256 = { File f ->
+    def md = MessageDigest.getInstance('SHA-256')
+    f.withInputStream { input ->
+        byte[] buf = new byte[1 << 16]
+        int n
+        while ((n = input.read(buf)) > 0) md.update(buf, 0, n)
+    }
+    return md.digest().collect { String.format('%02x', it) }.join('')
+}
+
+def streamSha256 = { InputStream input ->
+    def md = MessageDigest.getInstance('SHA-256')
+    byte[] buf = new byte[1 << 16]
+    int n
+    while ((n = input.read(buf)) > 0) md.update(buf, 0, n)
+    return md.digest().collect { String.format('%02x', it) }.join('')
+}
+
+def agpVersion = {
+    try {
+        def clazz = Class.forName('com.android.build.api.extension.impl.CurrentAndroidGradlePluginVersion')
+        def value = clazz.getField('CURRENT_AGP_VERSION').get(null)
+        return value != null ? value.toString() : 'unknown'
+    } catch (Throwable ignored) {
+        return 'unknown'
+    }
+}
+
+def findSdkTool = { String tool ->
+    def sdkCandidates = []
+    def localProps = new File(repoRoot, 'local.properties')
+    if (localProps.isFile()) {
+        def props = new Properties()
+        localProps.withInputStream { props.load(it) }
+        def sdk = props.getProperty('sdk.dir')
+        if (sdk) sdkCandidates << sdk
+    }
+    ['ANDROID_HOME', 'ANDROID_SDK_ROOT'].each { name ->
+        def value = System.getenv(name)
+        if (value) sdkCandidates << value
+    }
+    def localAppData = System.getenv('LOCALAPPDATA')
+    if (localAppData) sdkCandidates << new File(localAppData, 'Android/Sdk').absolutePath
+
+    def versionKey = { String name ->
+        name.tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 }
+    }
+    def compareDesc = { String a, String b ->
+        def pa = versionKey(a)
+        def pb = versionKey(b)
+        int count = Math.max(pa.size(), pb.size())
+        for (int i = 0; i < count; i++) {
+            int va = i < pa.size() ? pa[i] : 0
+            int vb = i < pb.size() ? pb[i] : 0
+            if (va != vb) return vb <=> va
+        }
+        return 0
+    }
+
+    for (sdk in sdkCandidates) {
+        def buildTools = new File(sdk, 'build-tools')
+        if (!buildTools.isDirectory()) continue
+        def dirs = buildTools.listFiles().findAll { it.isDirectory() }.sort { a, b -> compareDesc(a.name, b.name) }
+        for (dir in dirs) {
+            def exe = new File(dir, isWindows ? tool + '.exe' : tool)
+            if (exe.isFile()) return exe
+            def bat = new File(dir, tool + '.bat')
+            if (bat.isFile()) return bat
+        }
+    }
+    return null
+}
+
+def runTool = { File tool, List<String> args ->
+    if (tool == null) return [exit: -1, output: 'tool not found']
+    def command = []
+    if (isWindows && tool.name.toLowerCase().endsWith('.bat')) {
+        command << 'cmd' << '/c' << tool.absolutePath
+    } else {
+        command << tool.absolutePath
+    }
+    command.addAll(args)
+    try {
+        def pb = new ProcessBuilder(command)
+        pb.redirectErrorStream(true)
+        def p = pb.start()
+        def text = p.inputStream.getText('UTF-8')
+        int exit = p.waitFor()
+        return [exit: exit, output: text]
+    } catch (Exception e) {
+        return [exit: -1, output: e.message ?: e.class.simpleName]
+    }
+}
+
+def zipAlignment = { File apk ->
+    def zipalign = findSdkTool('zipalign')
+    def result = runTool(zipalign, ['-c', '-v', '4', apk.absolutePath])
+    if (result.exit == 0) return 'OK (4-byte aligned)'
+    def detail = result.output.readLines().findAll { it.trim() }.take(4).join(' | ')
+    return "FAILED (exit ${result.exit}) ${detail}".toString()
+}
+
+def signatureState = { File apk ->
+    def apksigner = findSdkTool('apksigner')
+    def result = runTool(apksigner, ['verify', '--verbose', '--print-certs', apk.absolutePath])
+    if (result.exit == 0) {
+        def schemes = result.output.readLines().findAll { it.startsWith('Verified using') }.collect { it.trim() }
+        def cert = result.output.readLines().find { it.contains('certificate SHA-256 digest') }
+        return "signed${schemes ? ' [' + schemes.join('; ') + ']' : ''}${cert ? ' ' + cert.trim() : ''}".toString()
+    }
+    return "unsigned/invalid (exit ${result.exit})".toString()
+}
+
+def variantBuildType = { String variantName ->
+    def buildTypes = android.buildTypes.names.sort { a, b -> b.length() <=> a.length() }
+    for (bt in buildTypes) {
+        def suffix = bt.substring(0, 1).toUpperCase() + bt.substring(1)
+        if (variantName.endsWith(suffix)) {
+            return [buildType: bt, flavor: variantName.substring(0, variantName.length() - suffix.length())]
+        }
+    }
+    return [buildType: null, flavor: variantName]
+}
+
+def apksForVariant = { String variantName ->
+    def info = variantBuildType(variantName)
+    if (info.buildType == null) return []
+    def result = []
+    if (!apkRoot.isDirectory()) return result
+    apkRoot.eachFileRecurse { f ->
+        if (!f.isFile() || !f.name.toLowerCase().endsWith('.apk')) return
+        def rel = apkRoot.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+        def parts = rel.split('/') as List
+        if (parts.size() < 2) return
+        def buildTypeDir = parts[parts.size() - 2]
+        def flavorDir = parts.size() >= 3 ? parts[0] : ''
+        if (buildTypeDir == info.buildType && flavorDir == info.flavor) result << f
+    }
+    return result.sort { it.name }
+}
+
+def categoryFor = { String name ->
+    if (name.startsWith('classes') && name.endsWith('.dex')) return 'dex'
+    if (name == 'resources.arsc') return 'arsc'
+    if (name.startsWith('lib/')) return 'native'
+    if (name.startsWith('res/')) return 'res'
+    if (name.startsWith('assets/')) return 'assets'
+    if (name.startsWith('META-INF/')) return 'meta'
+    return 'other'
+}
+
+def analyzeApk = { File apk ->
+    long totalCompressed = 0
+    long totalUncompressed = 0
+    int entryCount = 0
+    def categories = [:]
+    def hashes = [:].withDefault { [] }
+    def zip = new ZipFile(apk)
+    try {
+        def entries = []
+        zip.entries().each { entries << it }
+        entries.each { entry ->
+            if (entry.isDirectory()) return
+            def cat = categoryFor(entry.name)
+            def bucket = categories.computeIfAbsent(cat) { [count: 0, compressed: 0L, uncompressed: 0L] }
+            bucket.count++
+            bucket.compressed += entry.compressedSize
+            bucket.uncompressed += entry.size
+            totalCompressed += entry.compressedSize
+            totalUncompressed += entry.size
+            entryCount++
+            if (entry.size > 0) {
+                def digest = zip.getInputStream(entry).withCloseable { streamSha256(it) }
+                hashes[digest] << [name: entry.name, compressed: entry.compressedSize, size: entry.size]
+            }
+        }
+    } finally {
+        zip.close()
+    }
+
+    def duplicateGroups = hashes.findAll { _, list -> list.size() > 1 }
+            .collect { digest, list ->
+                long wasted = list.drop(1).sum(0L) { it.compressed as long }
+                [digest: digest, count: list.size(), wasted: wasted, names: list.collect { it.name }]
+            }
+            .sort { a, b -> b.wasted <=> a.wasted }
+
+    return [
+            apk             : apk,
+            size            : apk.length(),
+            entries         : entryCount,
+            categories      : categories,
+            duplicates      : duplicateGroups,
+            duplicateWaste  : duplicateGroups.sum(0L) { it.wasted as long },
+            alignment       : zipAlignment(apk),
+            signature       : signatureState(apk)
+    ]
+}
+
+def fmtMiB = { long bytes -> String.format('%.2f MiB', bytes / 1024.0 / 1024.0) }
+
+def writeVariantReport = { File dir, String reportBase, String variantName, Map analysis, Map mappingFiles, File resMap ->
+    def lines = []
+    lines << "MP-Manager release optimization report"
+    lines << "Variant      : ${variantName}"
+    lines << "Version      : ${versionName} (${versionCode})"
+    lines << "Git          : ${gitSha ?: 'unknown'} ${gitBranch ? '(' + gitBranch + ')' : ''}${gitDirty ? ' [tracked changes]' : ''}"
+    lines << "Generated    : ${new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")}"
+    lines << "Archive      : ${dir.absolutePath}"
+    lines << ''
+    def apk = analysis.apk
+    lines << "APK          : ${apk.name}"
+    lines << "Size         : ${fmtMiB(analysis.size)} (${analysis.size} bytes)"
+    lines << "SHA-256      : ${sha256(apk)}"
+    lines << "ZIP entries  : ${analysis.entries}"
+    lines << "zipalign     : ${analysis.alignment}"
+    lines << "signature    : ${analysis.signature}"
+    lines << ''
+    lines << String.format('%-10s %8s %14s %16s', 'Category', 'Entries', 'Compressed', 'Uncompressed')
+    analysis.categories.sort { a, b -> b.value.compressed <=> a.value.compressed }.each { name, c ->
+        lines << String.format('%-10s %8d %14s %16s', name, c.count, fmtMiB(c.compressed), fmtMiB(c.uncompressed))
+    }
+    lines << ''
+    if (analysis.duplicates.isEmpty()) {
+        lines << 'Duplicates   : none (all payload entries have unique content)'
+    } else {
+        lines << "Duplicates   : ${analysis.duplicates.size()} groups, ${fmtMiB(analysis.duplicateWaste)} reclaimable compressed bytes"
+        analysis.duplicates.take(25).each { group ->
+            lines << "  ${group.count}x ${fmtMiB(group.wasted)} wasted  ${group.names.take(4).join(', ')}${group.names.size() > 4 ? ' ...' : ''}"
+        }
+    }
+    lines << ''
+    lines << 'Preserved optimization metadata:'
+    mappingFiles.keySet().sort().each { name ->
+        def f = mappingFiles[name]
+        lines << "  ${name}  (${f.length()} bytes, sha256 ${sha256(f)})"
+    }
+    if (resMap != null && resMap.isFile()) {
+        lines << "  resource-path-map.txt  (${resMap.length()} bytes, sha256 ${sha256(resMap)})"
+    }
+    lines << ''
+    lines << 'Retrace a release stack trace:'
+    lines << "  app/build/outputs/mapping/${variantName}/mapping.txt  (archived here as mapping.txt)"
+    lines << '  java -jar retrace.jar mapping.txt obfuscated-stacktrace.txt'
+    new File(dir, reportBase + '.txt').text = lines.join(System.lineSeparator()) + System.lineSeparator()
+
+    def json = [
+            variant         : variantName,
+            versionName     : versionName,
+            versionCode     : versionCode,
+            gitSha          : gitSha,
+            gitBranch       : gitBranch,
+            gitDirty        : gitDirty,
+            generatedAt     : new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX"),
+            apk             : [name: apk.name, size: analysis.size, sha256: sha256(apk),
+                               entries: analysis.entries, zipalign: analysis.alignment,
+                               signature: analysis.signature],
+            categories      : analysis.categories.collectEntries { k, v -> [(k): [count: v.count, compressed: v.compressed, uncompressed: v.uncompressed]] },
+            duplicates      : [groups: analysis.duplicates.size(), wastedBytes: analysis.duplicateWaste],
+            mappingFiles    : mappingFiles.collectEntries { k, v -> [(k): [size: v.length(), sha256: sha256(v)]] },
+            resourcePathMap : resMap != null && resMap.isFile() ? [size: resMap.length(), sha256: sha256(resMap)] : null
+    ]
+    new File(dir, reportBase + '.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(json)) + System.lineSeparator()
+}
+
+tasks.register('archiveReleaseOptimization') {
+    group = 'release optimization'
+    description = 'Archives R8/resource mappings and generates size, duplicate, alignment and signature reports for release APKs.'
+
+    inputs.dir(mappingRoot)
+    inputs.dir(apkRoot)
+    inputs.dir(resMapRoot)
+    inputs.property('versionName', versionName)
+    inputs.property('versionCode', versionCode)
+    inputs.property('gitSha', gitSha)
+    outputs.dir(archiveDir)
+
+    doLast {
+        def mappingDirs = mappingRoot.isDirectory()
+                ? mappingRoot.listFiles().findAll { it.isDirectory() && it.name.endsWith('Release') }
+                : []
+        if (mappingDirs.isEmpty()) {
+            throw new GradleException("No release mapping output found under ${mappingRoot}. Run a release assemble first.")
+        }
+
+        archiveDir.mkdirs()
+        def variants = []
+        def lines = []
+        lines << "MP-Manager release optimization archive"
+        lines << "Version: ${versionName} (${versionCode})"
+        lines << "Git: ${gitSha ?: 'unknown'} ${gitBranch ? '(' + gitBranch + ')' : ''}${gitDirty ? ' [tracked changes]' : ''}"
+        lines << "Generated: ${new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")}"
+        lines << ""
+
+        mappingDirs.sort { it.name }.each { mappingDir ->
+            def variantName = mappingDir.name
+            def apks = apksForVariant(variantName)
+            if (apks.isEmpty()) {
+                logger.lifecycle("Release optimization: no APK for ${variantName}; skipping mapping archive.")
+                return
+            }
+
+            def variantDir = new File(archiveDir, variantName)
+            variantDir.mkdirs()
+
+            def mappingFiles = [:]
+            ['mapping.txt', 'resources.txt', 'seeds.txt', 'usage.txt', 'configuration.txt'].each { name ->
+                def source = new File(mappingDir, name)
+                if (source.isFile()) {
+                    def target = new File(variantDir, name)
+                    Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    mappingFiles[name] = target
+                }
+            }
+            if (!mappingFiles.containsKey('mapping.txt')) {
+                throw new GradleException("R8 mapping.txt is missing for ${variantName}; release builds must keep their mapping.")
+            }
+
+            def resMapSource = new File(new File(resMapRoot, variantName), 'resources.cfg')
+            File resMap = null
+            if (resMapSource.isFile()) {
+                resMap = new File(variantDir, 'resource-path-map.txt')
+                Files.copy(resMapSource.toPath(), resMap.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+
+            def checksums = []
+            mappingFiles.keySet().sort().each { name ->
+                checksums << "${sha256(mappingFiles[name])}  ${name}"
+            }
+            if (resMap != null) checksums << "${sha256(resMap)}  resource-path-map.txt"
+            new File(variantDir, 'checksums.sha256').text = checksums.join(System.lineSeparator()) + System.lineSeparator()
+
+            apks.eachWithIndex { apk, index ->
+                def analysis = analyzeApk(apk)
+                def reportBase = apks.size() == 1
+                        ? 'size-report'
+                        : 'size-report-' + apk.name.replaceAll(/\.apk$/, '').replaceAll(/[^A-Za-z0-9._-]/, '_')
+                writeVariantReport(variantDir, reportBase, variantName, analysis, mappingFiles, resMap)
+                lines << "== ${variantName} / ${apk.name} =="
+                lines << "  size      : ${fmtMiB(analysis.size)} (${analysis.size} bytes)"
+                lines << "  sha256    : ${sha256(apk)}"
+                lines << "  zipalign  : ${analysis.alignment}"
+                lines << "  signature : ${analysis.signature}"
+                lines << "  duplicates: ${analysis.duplicates.size()} groups, ${fmtMiB(analysis.duplicateWaste)}"
+                lines << ''
+            }
+            variants << variantName
+        }
+
+        def buildInfo = [
+                versionName : versionName,
+                versionCode : versionCode,
+                gitSha      : gitSha,
+                gitBranch   : gitBranch,
+                gitDirty    : gitDirty,
+                generatedAt : new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX"),
+                gradle      : project.gradle.gradleVersion,
+                agp         : agpVersion(),
+                java        : System.getProperty('java.version'),
+                abiSplits   : abiSplitsEnabled,
+                variants    : variants
+        ]
+        new File(archiveDir, 'build-info.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(buildInfo)) + System.lineSeparator()
+
+        def readme = [
+                'Release optimization archive',
+                '============================',
+                '',
+                'Generated automatically by assemble*Release + finalizedBy archiveReleaseOptimization.',
+                'The source tree is the development source of truth; these files only describe release outputs.',
+                '',
+                'mapping.txt          R8 obfuscation map. Keep it with the matching APK. Use it with retrace.',
+                'resources.txt        Resource shrinker report: which resources were removed and why.',
+                'resource-path-map.txt AAPT2 resource path shortening map (logical names are unchanged).',
+                'seeds.txt / usage.txt / configuration.txt  R8 inputs, when emitted by AGP.',
+                'checksums.sha256     SHA-256 of every preserved metadata file.',
+                'size-report-*.txt    Component sizes, duplicates, zipalign and signature state per APK.',
+                'report.json          Machine-readable version of the same report.',
+                '',
+                'Restore/update procedure: edit src/ normally, rebuild, and archive the new folder.',
+                'Never edit build outputs by hand and never commit this folder (it is git-ignored).'
+        ].join(System.lineSeparator())
+        new File(archiveDir, 'README.txt').text = readme + System.lineSeparator()
+
+        lines << "Archive: ${archiveDir.absolutePath}"
+        def summary = lines.join(System.lineSeparator()) + System.lineSeparator()
+        new File(archiveDir, 'summary.txt').text = summary
+        logger.lifecycle(summary)
+    }
+}
+
+tasks.matching { it.name ==~ /assemble[A-Z].*Release/ }.configureEach {
+    finalizedBy(tasks.named('archiveReleaseOptimization'))
+}

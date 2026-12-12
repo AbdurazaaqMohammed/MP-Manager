@@ -22,8 +22,8 @@
 # Tool packs are separate dex files loaded at runtime; R8 cannot see their
 # subclasses or instantiations and its closed-world optimizations (method
 # finalization, class abstracting/merging) break them with VerificationError /
-# InstantiationError. Keep code optimizations off for the host.
--dontoptimize
+# InstantiationError. Code optimizations stay off by default; the opt-in switch
+# lives in proguard-no-optimize.pro so it can be excluded with -Pmp.r8Optimize=true.
 
 # Release stack traces keep method line numbers.
 # Signature/InnerClasses/EnclosingMethod are REQUIRED at runtime: Chunk

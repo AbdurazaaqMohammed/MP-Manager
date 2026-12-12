@@ -4,6 +4,13 @@ plugins {
 
 apply from: rootProject.file('gradle/optional-codecs.gradle')
 
+// R8 code optimizations are opt-in: they shrink the release by ~1.16 MiB in
+// local 1.1.4 measurements but have not been validated against every
+// runtime-loaded tool pack. See proguard-no-optimize.pro.
+def mpR8Optimize = providers.gradleProperty('mp.r8Optimize')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+
 android {
     compileSdk 37
     lint {
@@ -34,7 +41,11 @@ android {
 
     signingConfigs {
         release {
-            def keystoreFile = file("release.keystore")
+            // Default stays app/release.keystore; CI/local signing can point at
+            // another keystore without editing the project (RELEASE_STORE_FILE).
+            def keystorePath = System.getenv("RELEASE_STORE_FILE")
+                    ?: (project.findProperty("RELEASE_STORE_FILE") ?: "release.keystore")
+            def keystoreFile = file(keystorePath)
             if (keystoreFile.exists()) {
                 storeFile keystoreFile
                 storePassword System.getenv("RELEASE_STORE_PASSWORD") ?: (project.findProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD") ?: "")
@@ -59,6 +70,21 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (!mpR8Optimize) {
+                proguardFiles 'proguard-no-optimize.pro'
+            }
+        }
+        // Release-equivalent variant with an isolated applicationId and the
+        // debug signature, so optimization work can be installed and measured
+        // on a device that already carries a differently signed release.
+        // It never replaces the production application and is only built when
+        // assemble*Benchmark is requested explicitly.
+        benchmark {
+            initWith release
+            applicationIdSuffix '.benchmark'
+            versionNameSuffix '-benchmark'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 
@@ -295,3 +321,8 @@ dependencies {
     androidTestImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
 }
+
+// Release optimization/protection pipeline: archives R8 + resource mappings,
+// emits size/duplicate/alignment/signature reports and keeps source untouched.
+// See docs/RELEASE_OPTIMIZATION.md. ABI splits are opt-in with -Pmp.abiSplits=true.
+apply from: rootProject.file('gradle/release-optimization.gradle')
