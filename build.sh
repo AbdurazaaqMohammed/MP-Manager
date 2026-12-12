@@ -103,7 +103,7 @@ echo "  Size: $(du -h "$DEST" | cut -f1)"
 if [ -n "$RES_LOCALE_ARGS" ]; then
     AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -1)
     if [ -n "$AAPT2" ]; then
-        echo "  Locales: $("$AAPT2" dump badging "$DEST" 2>/dev/null | grep -oP "locales: '\K[^']*")"
+        echo "  Locales: $("$AAPT2" dump badging "$DEST" 2>/dev/null | grep -oP "locales: \K.*")"
     fi
 fi
 echo "=========================================="
