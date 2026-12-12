@@ -41,11 +41,13 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -519,6 +521,7 @@ public class FileSearchController {
         titleText.setText("search results (" + filteredResults.size() + ")");
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
 
@@ -636,13 +639,16 @@ public class FileSearchController {
                 TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(title);
 
                 TextView sub = new TextView(dialogContext);
                 sub.setTextSize(12);
-                sub.setTextColor(Color.GRAY);
+                sub.setTextColor(MaterialColors.getColor(sub,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant));
+                AppFont.applyTo(sub);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.START);
                 textCol.addView(sub);
@@ -715,7 +721,7 @@ public class FileSearchController {
         }
 
         refineBtn.setOnClickListener(v -> showRefineResultsDialog(
-                dialogContext, allResults, filteredResults, refinedBase, contentSnippets,
+                allResults, filteredResults, refinedBase, contentSnippets,
                 titleText, adapter));
 
         if (searchResultsScrollState != null) {
@@ -736,73 +742,101 @@ public class FileSearchController {
      * refined set replaces the visible rows and becomes the base for further
      * refinements until Reset restores the full list.
      */
-    private void showRefineResultsDialog(Context ctx, List<File> allResults,
+    private void showRefineResultsDialog(List<File> allResults,
             List<File> filteredResults, List<File> refinedBase,
             Map<File, String> contentSnippets, TextView titleText,
             RecyclerView.Adapter<?> adapter) {
         List<File> scope = new ArrayList<>(filteredResults);
-        int pad = dp(16);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        int pad = Extensions.dp2px(dialogContext, 16);
 
-        LinearLayout root = new LinearLayout(ctx);
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, dp(4), pad, 0);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 4), pad, 0);
 
-        TextInputLayout modeLayout = UiFields.dropdownBox(ctx, ctx.getString(R.string.search_type));
         final String[] modeLabels = {
-                ctx.getString(R.string.refine_mode_content),
-                ctx.getString(R.string.refine_mode_name),
-                ctx.getString(R.string.refine_mode_size)
+                dialogContext.getString(R.string.refine_mode_content),
+                dialogContext.getString(R.string.refine_mode_name),
+                dialogContext.getString(R.string.refine_mode_size)
         };
-        MaterialAutoCompleteTextView modeView = new MaterialAutoCompleteTextView(modeLayout.getContext());
-        UiFields.ensureInputPadding(modeView);
-        modeView.setInputType(InputType.TYPE_NULL);
-        modeView.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_list_item_1, modeLabels));
-        modeView.setText(modeLabels[0], false);
-        modeView.setOnClickListener(v -> modeView.showDropDown());
-        modeView.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) modeView.showDropDown();
-        });
-        modeLayout.addView(modeView);
-        root.addView(modeLayout);
 
-        TextInputLayout queryBox = UiFields.box(ctx, ctx.getString(R.string.refine_query_content));
-        EditText queryInput = UiFields.field(queryBox, InputType.TYPE_CLASS_TEXT);
-        root.addView(queryBox);
+        TextInputLayout queryBox = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.refine_query_content), null, false);
+        EditText queryInput = queryBox.getEditText();
+        queryInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams queryLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        queryLp.topMargin = Extensions.dp2px(dialogContext, 8);
 
-        TextView sizeHelp = new TextView(ctx);
+        TextView sizeHelp = smallLabel(dialogContext);
         sizeHelp.setText(R.string.refine_size_help);
-        sizeHelp.setTextSize(12);
+        sizeHelp.setPadding(0, Extensions.dp2px(dialogContext, 4), 0, 0);
         sizeHelp.setVisibility(View.GONE);
-        root.addView(sizeHelp);
 
-        MaterialCheckBox regexCheck = new MaterialCheckBox(ctx);
-        regexCheck.setText(R.string.regex);
-        root.addView(regexCheck);
+        MaterialCheckBox regexCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.regex), false, null);
 
-        MaterialCheckBox caseCheck = new MaterialCheckBox(ctx);
-        caseCheck.setText(R.string.match_case);
-        root.addView(caseCheck);
+        MaterialCheckBox caseCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
 
         final int[] mode = {0};
-        modeView.setOnItemClickListener((parent, view, position, id) -> {
+        TextInputLayout modeLayout = MpFields.exposedSelect(dialogContext,
+                dialogContext.getString(R.string.search_type), modeLabels, 0, position -> {
             mode[0] = position;
             boolean size = position == 2;
-            queryBox.setHint(ctx.getString(size ? R.string.refine_query_size
+            queryBox.setHint(dialogContext.getString(size ? R.string.refine_query_size
                     : position == 0 ? R.string.refine_query_content : R.string.refine_query_name));
             sizeHelp.setVisibility(size ? View.VISIBLE : View.GONE);
             regexCheck.setVisibility(size ? View.GONE : View.VISIBLE);
             caseCheck.setVisibility(size ? View.GONE : View.VISIBLE);
         });
+        root.addView(modeLayout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(queryBox, queryLp);
+        root.addView(sizeHelp);
+        root.addView(regexCheck);
+        root.addView(caseCheck);
 
-        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
-                .setTitle(ctx.getString(R.string.refine_scope_count, scope.size()))
-                .setView(root)
+        // Bound measurement because AppCompat replaces custom-view LayoutParams.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout initially reserves only the footer minimum.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = builder
+                .setTitle(dialogContext.getString(R.string.refine_scope_count, scope.size()))
+                .setView(scroll)
                 .setPositiveButton(R.string.refine_search, null)
                 .setNeutralButton(R.string.refine_reset, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        activity.dialogUtil.styleAlertDialog(dialog);
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             refinedBase.clear();
@@ -825,7 +859,7 @@ public class FileSearchController {
                 try {
                     range = SizeFilter.parse(q);
                 } catch (IllegalArgumentException e) {
-                    queryBox.setError(ctx.getString(R.string.refine_invalid_size));
+                    queryBox.setError(dialogContext.getString(R.string.refine_invalid_size));
                     return;
                 }
                 List<File> matched = new ArrayList<>();
@@ -846,14 +880,14 @@ public class FileSearchController {
             }
 
             if (q.isEmpty()) {
-                queryBox.setError(ctx.getString(R.string.refine_empty_query));
+                queryBox.setError(dialogContext.getString(R.string.refine_empty_query));
                 return;
             }
             if (regex) {
                 try {
                     Pattern.compile(q, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
                 } catch (Exception e) {
-                    queryBox.setError(ctx.getString(R.string.invalid_regex));
+                    queryBox.setError(dialogContext.getString(R.string.invalid_regex));
                     return;
                 }
             }
@@ -878,7 +912,7 @@ public class FileSearchController {
                     .setControllable(true)
                     .setConfirmCancel(false)
                     .show();
-            pm.setText(activity.getString(R.string.refine_searching_content, scope.size()));
+            pm.setText(dialogContext.getString(R.string.refine_searching_content, scope.size()));
             TransferControl control = pm.control();
             final String needle = q;
             final boolean fCase = matchCase;
@@ -919,6 +953,33 @@ public class FileSearchController {
                 });
             });
         });
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static TextView smallLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
+        return label;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void applyRefinement(List<File> matched, Map<File, String> newSnippets,

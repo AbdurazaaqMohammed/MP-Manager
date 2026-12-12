@@ -58,7 +58,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog (current slice) | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts (current slice) | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: comic tune dialog (Wave F, #227).
-Class-editor evidence is preserved in commit `f5a210ee`;
+Current slice: search-within-results refine dialog (Wave F, #221).
+Comic tune evidence is preserved in commit `f8904e5a`;
+class-editor evidence is preserved in commit `f5a210ee`;
 bulk-AXML evidence is preserved in commit `c7e6346f`;
 saved-dictionary evidence is preserved in commit `688942d8`;
 batch text-replace evidence is preserved in commit `9f25b157`;
@@ -268,31 +269,34 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.viewer.ImageViewerComicModeInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped** (existing toggle/recreation test + the new comic tune dialog test; the first run failed 1/2 on the fit buttons' missing app font, fixed and re-verified), **BUILD SUCCESSFUL in 35s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.files.FileSearchRefineDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 31s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`refineChromeModeSwitchAndNameRefineAcrossThemes` 12.994s, `contentRefineNarrowsWithSnippets` 1.971s).
 - Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
-- Class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The comic tune dialog (`ImageViewerActivity.showComicOptions`) now sits
-in the bounded scroll viewport from `HardeningDialog` (55% cap, 48dp
-minimum viewport, 24dp background insets) with its OK action outside it;
-the hint and spacing labels use the shared BodySmall
-`colorOnSurfaceVariant` small-label treatment with app font, and explicit
-app-font chrome covers the title and action. The fit toggle group carries
-the hint as its visible label (`setLabelFor`), and both fit buttons get
-`AppFont.applyTo` (the first device run caught them missing it). The
-spacing slider keeps a 48dp minimum height, its label is associated via
-`setLabelFor`, and its content description tracks the formatted
-`comic_spacing_value` text, so accessibility announcements carry the
-current value. Fit/spacing persistence and immediate re-layout are
-unchanged. The extended `ImageViewerComicModeInstrumentedTest` adds
-`comicTuneDialogAcrossThemes`: with the bundled app font it verifies, in
-light/dark/black over a real viewer, the scroll container, hint/label/
-button/title/action fonts and 48dp targets, fit-width initial state, the
-slider's label association and initial value, an accessibility
-set-progress change (8 → 14dp) updating label, content description and
-the persisted preference, and fit-height selection persisting. Header
-crowding at narrow widths, recreation with the dialog open, accents/theme
-packs and real TalkBack speech/gesture acceptance remain open.
+The search-within-results refine dialog now builds through its own
+`BaseDialog.builder(activity)` context (no longer the results dialog's
+builder context via `DialogUtil.getDialogBuilder()`): the mode selector
+is `MpFields.exposedSelect`, the query is `MpFields.outlinedText`, the
+regex/match-case controls are `MpFields.checkBox` (48dp targets), the
+size help uses the shared BodySmall small-label treatment, and the body
+sits in the bounded scroll viewport from `HardeningDialog` (55% cap,
+48dp minimum viewport, 24dp background insets) with Search/Reset/Cancel
+actions outside it and explicit app-font chrome. Mode switching (query
+hint, size-help and checkbox visibility), keep-open validation (empty
+query, invalid size, invalid regex), the async content search, and
+Reset/apply semantics are unchanged. The results dialog's title and row
+title/subtitle now also receive `AppFont.applyTo` (bold preserved), and
+the row subtitle's hardcoded gray moves to the
+`colorOnSurfaceVariant` token. New `FileSearchRefineDialogInstrumentedTest`
+drives a real MainActivity results dialog over a fixture folder with the
+bundled app font: chrome/fonts and 48dp targets across light/dark/black,
+mode-switch hint/visibility transitions, empty-query and invalid-size
+keep-open errors, name refinement to one row, Reset restoring all rows,
+and content refinement narrowing to the two `hello` files with snippets.
+Refined-state restoration across recreation (the results dialog rebuilds
+from the unrefined result list; `refinedBase` is local), large-font
+behavior beyond the bounded viewport, accents/theme packs and real
+TalkBack acceptance remain open.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,
