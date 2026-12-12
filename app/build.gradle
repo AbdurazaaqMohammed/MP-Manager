@@ -20,6 +20,13 @@ android {
         versionCode 14
         versionName "1.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // Locale pruning, opt-in via -PresLocales=en,zh-rCN (build.sh passes
+        // it for release builds). Unset (IDE/debug builds) keeps every
+        // language so development and instrumented tests are untouched.
+        def resLocales = project.findProperty('resLocales')
+        if (resLocales != null) {
+            resourceConfigurations += resLocales.split(',').collect { it.trim() }
+        }
         // Sentinel CMake arguments: part of AGP's native configuration hash,
         // so adding/removing the arm64 prebuilts forces a CMake reconfigure
         // instead of silently reusing a stale .cxx cache built the other way.
