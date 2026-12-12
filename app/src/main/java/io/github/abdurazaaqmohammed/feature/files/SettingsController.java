@@ -458,13 +458,6 @@ public class SettingsController {
             });
         }
 
-        CompoundButton showRestoreDialogToggle = settingsDialog.findViewById(R.id.showRestoreDialogToggle);
-        if (showRestoreDialogToggle != null) {
-            showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
-            showRestoreDialogToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
-                    settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, isChecked).apply());
-        }
-
         EditText searchHistoryLimitEt = settingsDialog.findViewById(R.id.searchHistoryLimitEt);
         if (searchHistoryLimitEt != null) {
             int limit = settings.getInt("search_history_limit", 50);
@@ -1479,6 +1472,14 @@ public class SettingsController {
         backupSwitch.setChecked(settings.getBoolean("gen_backup", true));
         backupSwitch.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean("gen_backup", checked).apply());
+
+        // Sits right under the .bak-backup switch: the restore dialog is the
+        // companion behavior for editor .bak files (moved from the behavior
+        // page; same id and pref key, so behavior is unchanged).
+        CompoundButton showRestoreDialogToggle = root.findViewById(R.id.showRestoreDialogToggle);
+        showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
+        showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
+                settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
 
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
