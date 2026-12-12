@@ -72,6 +72,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -81,7 +82,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewOpeningDialog;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
@@ -394,6 +398,139 @@ public class WebPreviewDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    @Test public void openingDialogPreserveBehaviorAcrossThemesAndFonts() throws Exception {
+        ProjectStructureReport report = new ProjectStructureReport();
+        report.displayTitle = "Fixture structure";
+        report.rootPath = fixtureDirectory.getAbsolutePath();
+        report.status = DetectionStatus.SUPPORTED;
+        report.selectedEntry = ENTRIES.get(1);
+        report.htmlCount = 2;
+        report.entryPoints.add(new HtmlEntryPoint(ENTRIES.get(0), "Index", 0, true));
+        report.entryPoints.add(new HtmlEntryPoint(ENTRIES.get(1), "About", 0, false));
+        File target = new File(fixtureDirectory, "fixture-page.html");
+        WebPreviewEligibilityChecker.EligibilityResult eligible =
+                new WebPreviewEligibilityChecker.EligibilityResult(true,
+                        FileTypeResolver.FileKind.HTML_FILE, report, false, 0);
+        for (String id : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            for (boolean useFont : new boolean[]{false, true}) {
+                configureAppearance(id, useFont);
+                seedLibrary();
+                host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                        StorageManagerActivity.class).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+
+                List<String> preview = new ArrayList<>();
+                AtomicInteger standard = new AtomicInteger();
+                instrumentation.runOnMainSync(() -> WebPreviewOpeningDialog.show(host, target,
+                        WebPreviewEligibilityChecker.EligibilityResult.ineligible(
+                                FileTypeResolver.FileKind.HTML_FILE),
+                        preview::add, standard::incrementAndGet));
+                assertEquals("Ineligible target falls back to standard open", 1, standard.get());
+                assertTrue("Ineligible fallback never previews", preview.isEmpty());
+
+                View primary = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                instrumentation.runOnMainSync(() -> {
+                    TextView title = primary.findViewById(R.id.wp_open_item_title);
+                    assertEquals("Item title is the target name", target.getName(),
+                            title.getText().toString());
+                    assertFont(title, "opening/item-title");
+                    TextView primaryTitle = primary.findViewById(R.id.wp_open_primary_title);
+                    assertEquals("Primary choice for HTML files",
+                            host.getString(R.string.wp_open_choice_preview_code),
+                            primaryTitle.getText().toString());
+                    assertFont(primaryTitle, "opening/primary-title");
+                    TextView secondaryTitle = primary.findViewById(R.id.wp_open_secondary_title);
+                    assertEquals("Secondary choice for HTML files",
+                            host.getString(R.string.wp_open_choice_open_file),
+                            secondaryTitle.getText().toString());
+                    assertFont(secondaryTitle, "opening/secondary-title");
+                    TextView cancel = primary.findViewById(R.id.wp_open_cancel_btn);
+                    assertTrue("Cancel keeps a 48dp target", cancel.getHeight() >= dp(48));
+                    assertFont(cancel, "opening/cancel");
+                    assertTrue("Rendering selects nothing",
+                            preview.isEmpty() && standard.get() == 1);
+                });
+                clickView(primary, R.id.wp_open_primary_card);
+                awaitDismissed(primary);
+                assertEquals("Preview delivers the report entry exactly once",
+                        List.of(ENTRIES.get(1)), preview);
+                assertEquals("Preview does not run standard open", 1, standard.get());
+
+                preview.clear();
+                View secondary = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(secondary, R.id.wp_open_secondary_card);
+                awaitDismissed(secondary);
+                assertEquals("Standard card runs standard open once", 2, standard.get());
+                assertTrue("Standard card never previews", preview.isEmpty());
+
+                View canceled = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(canceled, R.id.wp_open_cancel_btn);
+                awaitDismissed(canceled);
+                assertEquals("Cancel runs neither callback",
+                        2, standard.get());
+                assertTrue("Cancel never previews", preview.isEmpty());
+
+                View info = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(info, R.id.wp_open_info_btn);
+                View structure = pollDialogByTitle(report.displayTitle, 15_000);
+                assertNotNull("Info opens the structure dialog", structure);
+                clickButton(structure, android.R.id.button1);
+                awaitDismissed(info);
+                assertEquals("Nested structure choice previews exactly once",
+                        List.of(ENTRIES.get(1)), preview);
+                assertEquals("Nested choice does not run standard open", 2, standard.get());
+                finishHost();
+            }
+        }
+    }
+
+    private void clickView(View dialog, int id) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View view = dialog.findViewById(id);
+            assertNotNull("View present: " + id, view);
+            assertTrue("Click handled: " + id, view.performClick());
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View showOpeningDialog(File target,
+                                   WebPreviewEligibilityChecker.EligibilityResult eligibility,
+                                   Consumer<String> preview, Runnable standard) throws Exception {
+        instrumentation.runOnMainSync(() -> WebPreviewOpeningDialog.show(
+                host, target, eligibility, preview, standard));
+        View found = null;
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView title = root.findViewById(R.id.wp_open_item_title);
+                if (title != null && target.getName().contentEquals(title.getText())) {
+                    found = root;
+                    break;
+                }
+            }
+            if (found != null) break;
+            Thread.sleep(200);
+        }
+        assertNotNull("Opening dialog shown for " + target.getName(), found);
+        return found;
+    }
+
+    private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate != null && title.contentEquals(candidate.getText())) return root;
+            }
+            Thread.sleep(200);
+        }
+        return null;
     }
 
     private void checkStudioImportDialogs() throws Exception {
