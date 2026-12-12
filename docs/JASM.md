@@ -45,10 +45,29 @@ double and quoted String constant substitutions of the **same verifier type**.
 The parser preserves `#` inside quoted strings, escaped quotes/backslashes,
 control escapes and UTF-16 code units. `#` outside a string begins a comment.
 
+`invokedynamic` has an editable text form. One line carries the call-site
+name, descriptor, bootstrap handle and bootstrap arguments:
+
+```text
+invokedynamic run ()Ljava/lang/Runnable; handle(invokestatic,java/lang/invoke/LambdaMetafactory.metafactory(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;) type(()V) handle(invokestatic,com/example/F.body()V) type(()V)
+```
+
+Method handles render as `handle(kind,owner.name desc)`, field handles as
+`handle(getfield,owner.name:desc)`, and types as `type(desc)`. Kinds are
+`getfield`, `getstatic`, `putfield`, `putstatic`, `invokevirtual`,
+`invokestatic`, `invokespecial`, `newinvokespecial` and `invokeinterface`,
+with an optional `|itf` suffix. Class-literal `ldc` values use the same
+`type(desc)` token. Bootstrap arguments are limited to 64; `ConstantDynamic`
+stays read-only.
+
+Editing a call site may change constant content only: the name, descriptor,
+handle kind and each argument's verifier class must stay the same. Changing
+the call-site name or a handle kind is rejected before the file is written.
+
 Structural edits are rejected before writing: instruction insertion/removal,
 branch target changes, calls, types, handlers, `.locals` and `.stack` must stay
 unchanged. Abstract/native methods and methods without a supported text form
-(including switches, invokedynamic and nonliteral ldc constants) stay read-only.
+(including switches and nonliteral ldc constants) stay read-only.
 Method text above 256 Ki characters is also read-only.
 
 `ClassAssembler` retains the edited method's original labels, stack-map frames,

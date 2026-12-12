@@ -1,11 +1,14 @@
 package io.github.abdurazaaqmohammed.feature.jasm;
 
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
@@ -39,7 +42,11 @@ import java.util.Map;
  *
  * <p>Operands follow javap: {@code invokevirtual java/io/PrintStream.println:(Ljava/lang/String;)V},
  * {@code getstatic java/lang/System.out:Ljava/io/PrintStream;},
- * {@code goto L0}, {@code iinc 1 2}, {@code ldc "text"}.</p>
+ * {@code goto L0}, {@code iinc 1 2}, {@code ldc "text"},
+ * {@code ldc type(Ljava/lang/String;)},
+ * {@code invokedynamic run ()Ljava/lang/Runnable; handle(invokestatic,com/example/F.body()V)}.
+ * Handle arguments use {@code handle(kind,owner.name desc)}, field handles
+ * {@code handle(getfield,owner.name:desc)}, and types {@code type(desc)}.</p>
  */
 public final class JasmMethodParser {
 
@@ -75,6 +82,7 @@ public final class JasmMethodParser {
 
     private static final Map<String, Integer> OPCODES = buildOpcodeMap();
     private static final Map<Integer, String> NAMES = buildNameMap();
+    private static final Map<String, Integer> HANDLE_KINDS = buildHandleKinds();
 
     private JasmMethodParser() {}
 
@@ -195,8 +203,12 @@ public final class JasmMethodParser {
             throw new JasmSyntaxException(lineNo, "unknown mnemonic: " + mnemonic);
         }
         int op = boxed;
-        if (isSwitchOrDynamic(op)) {
+        if (op == Opcodes.TABLESWITCH || op == Opcodes.LOOKUPSWITCH) {
             throw new JasmSyntaxException(lineNo, mnemonic + " is not editable here");
+        }
+        if (op == Opcodes.INVOKEDYNAMIC) {
+            out.add(parseInvokeDynamic(operand, lineNo));
+            return;
         }
 
         if (isNoOperand(op)) {
@@ -287,6 +299,149 @@ public final class JasmMethodParser {
         throw new JasmSyntaxException(lineNo, mnemonic + " is not editable here");
     }
 
+    private static InvokeDynamicInsnNode parseInvokeDynamic(String operand, int lineNo)
+            throws JasmSyntaxException {
+        List<String> tokens = splitTokens(operand, lineNo);
+        if (tokens.size() < 3) {
+            throw new JasmSyntaxException(lineNo,
+                    "invokedynamic needs <name> <descriptor> <handle> [argument]...");
+        }
+        String name = tokens.get(0);
+        if (name.isEmpty() || name.indexOf('(') >= 0 || name.indexOf('.') >= 0
+                || name.indexOf(';') >= 0 || name.indexOf('[') >= 0) {
+            throw new JasmSyntaxException(lineNo, "bad invokedynamic name: " + name);
+        }
+        String desc = tokens.get(1);
+        try {
+            Type.getMethodType(desc);
+        } catch (RuntimeException e) {
+            throw new JasmSyntaxException(lineNo, "bad invokedynamic descriptor: " + desc);
+        }
+        Handle bsm = parseHandle(tokens.get(2), lineNo);
+        int argCount = tokens.size() - 3;
+        if (argCount > JasmMethodWriter.MAX_BOOTSTRAP_ARGS) {
+            throw new JasmSyntaxException(lineNo, "invokedynamic has " + argCount
+                    + " bootstrap arguments; editable text allows at most "
+                    + JasmMethodWriter.MAX_BOOTSTRAP_ARGS);
+        }
+        Object[] args = new Object[argCount];
+        for (int i = 0; i < argCount; i++) {
+            args[i] = parseBootstrapArgument(tokens.get(i + 3), lineNo);
+        }
+        return new InvokeDynamicInsnNode(name, desc, bsm, args);
+    }
+
+    private static Object parseBootstrapArgument(String token, int lineNo)
+            throws JasmSyntaxException {
+        if (token.startsWith("handle(")) return parseHandle(token, lineNo);
+        if (token.startsWith("type(")) return parseType(token, lineNo);
+        return parseConstant(token, lineNo);
+    }
+
+    private static Handle parseHandle(String token, int lineNo) throws JasmSyntaxException {
+        if (!token.startsWith("handle(") || !token.endsWith(")")) {
+            throw new JasmSyntaxException(lineNo, "expected handle(kind,owner.name desc)");
+        }
+        String inner = token.substring(7, token.length() - 1);
+        int comma = inner.indexOf(',');
+        if (comma <= 0 || comma == inner.length() - 1) {
+            throw new JasmSyntaxException(lineNo, "expected handle(kind,owner.name desc)");
+        }
+        String kind = inner.substring(0, comma);
+        boolean itf = kind.endsWith("|itf");
+        if (itf) kind = kind.substring(0, kind.length() - 4);
+        Integer tag = HANDLE_KINDS.get(kind);
+        if (tag == null) {
+            throw new JasmSyntaxException(lineNo, "unknown handle kind: " + kind);
+        }
+        if (itf && JasmMethodWriter.isFieldHandle(tag)) {
+            throw new JasmSyntaxException(lineNo, "field handles cannot be interface handles");
+        }
+        String member = inner.substring(comma + 1);
+        String owner;
+        String memberName;
+        String memberDesc;
+        int dot;
+        if (JasmMethodWriter.isFieldHandle(tag)) {
+            int colon = member.lastIndexOf(':');
+            dot = colon < 0 ? -1 : member.lastIndexOf('.', colon);
+            if (colon <= 0 || dot <= 0) {
+                throw new JasmSyntaxException(lineNo,
+                        "expected handle(getfield,owner.name:desc)");
+            }
+            owner = member.substring(0, dot);
+            memberName = member.substring(dot + 1, colon);
+            memberDesc = member.substring(colon + 1);
+        } else {
+            int paren = member.indexOf('(');
+            dot = paren < 0 ? -1 : member.lastIndexOf('.', paren);
+            if (paren <= 0 || dot <= 0) {
+                throw new JasmSyntaxException(lineNo,
+                        "expected handle(invokestatic,owner.name desc)");
+            }
+            owner = member.substring(0, dot);
+            memberName = member.substring(dot + 1, paren);
+            memberDesc = member.substring(paren);
+            try {
+                Type.getMethodType(memberDesc);
+            } catch (RuntimeException e) {
+                throw new JasmSyntaxException(lineNo, "bad handle descriptor: " + memberDesc);
+            }
+        }
+        return new Handle(tag, owner, memberName, memberDesc, itf);
+    }
+
+    private static Type parseType(String token, int lineNo) throws JasmSyntaxException {
+        if (!token.startsWith("type(") || !token.endsWith(")")) {
+            throw new JasmSyntaxException(lineNo, "expected type(descriptor)");
+        }
+        String desc = token.substring(5, token.length() - 1);
+        try {
+            return Type.getType(desc);
+        } catch (RuntimeException e) {
+            throw new JasmSyntaxException(lineNo, "bad type descriptor: " + desc);
+        }
+    }
+
+    /** Splits an operand list, keeping quoted strings and parenthesised groups whole. */
+    private static List<String> splitTokens(String text, int lineNo)
+            throws JasmSyntaxException {
+        List<String> out = new ArrayList<>();
+        StringBuilder token = new StringBuilder();
+        boolean quoted = false;
+        boolean escaped = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quoted) {
+                token.append(c);
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    quoted = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                quoted = true;
+                token.append(c);
+            } else if (c == ' ' || c == '\t') {
+                if (token.length() > 0) {
+                    out.add(token.toString());
+                    token.setLength(0);
+                }
+            } else {
+                token.append(c);
+            }
+        }
+        if (quoted) {
+            throw new JasmSyntaxException(lineNo, "unterminated string constant");
+        }
+        if (token.length() > 0) out.add(token.toString());
+        return out;
+    }
+
     private static String withoutComment(String line) {
         boolean quoted = false;
         boolean escaped = false;
@@ -335,6 +490,9 @@ public final class JasmMethodParser {
     private static Object parseConstant(String token, int lineNo) throws JasmSyntaxException {
         if (token.startsWith("\"")) {
             return parseQuoted(token, lineNo);
+        }
+        if (token.startsWith("type(")) {
+            return parseType(token, lineNo);
         }
         try {
             if (token.endsWith("f") || token.endsWith("F")) {
@@ -418,9 +576,18 @@ public final class JasmMethodParser {
         return true;
     }
 
-    private static boolean isSwitchOrDynamic(int op) {
-        return op == Opcodes.INVOKEDYNAMIC || op == Opcodes.TABLESWITCH
-                || op == Opcodes.LOOKUPSWITCH;
+    private static Map<String, Integer> buildHandleKinds() {
+        Map<String, Integer> map = new HashMap<>();
+        map.put("getfield", Opcodes.H_GETFIELD);
+        map.put("getstatic", Opcodes.H_GETSTATIC);
+        map.put("putfield", Opcodes.H_PUTFIELD);
+        map.put("putstatic", Opcodes.H_PUTSTATIC);
+        map.put("invokevirtual", Opcodes.H_INVOKEVIRTUAL);
+        map.put("invokestatic", Opcodes.H_INVOKESTATIC);
+        map.put("invokespecial", Opcodes.H_INVOKESPECIAL);
+        map.put("newinvokespecial", Opcodes.H_NEWINVOKESPECIAL);
+        map.put("invokeinterface", Opcodes.H_INVOKEINTERFACE);
+        return map;
     }
 
     private static boolean isNoOperand(int op) {
