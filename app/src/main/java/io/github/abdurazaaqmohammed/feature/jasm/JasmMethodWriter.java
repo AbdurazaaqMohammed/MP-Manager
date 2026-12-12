@@ -11,9 +11,11 @@ import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.MultiANewArrayInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -27,12 +29,14 @@ import java.util.Map;
  * Renders one {@link MethodNode} body as the restricted Jasm text format the
  * app can parse back. One instruction per line, javap-shaped operands.
  *
- * <p>The format is intentionally narrower than Jasmin: switches and
- * {@code invokedynamic} have no text form here, because the parser would have
- * to invent pad bytes and bootstrap tables. A method that contains either is
- * refused with {@link JasmUnsupportedException} and stays read-only in the UI;
- * everything else (labels, jumps, try/catch, ldc constants, wide locals)
- * round-trips.</p>
+ * <p>Switches use one line each: {@code tableswitch <default> <low> <high>
+ * <label>...} and {@code lookupswitch <default> <key>:<label>...}. They are
+ * bounded to {@link #MAX_SWITCH_CASES} cases and must keep their exact shape,
+ * so a switch stays part of the text while edits remain constant substitutions.
+ * {@code invokedynamic} has no text form here, because the parser would have
+ * to invent a bootstrap table entry; a method that contains it is refused with
+ * {@link JasmUnsupportedException} and stays read-only in the UI. Everything
+ * else (labels, jumps, try/catch, ldc constants, wide locals) round-trips.</p>
  *
  * <p>Frames and line numbers are omitted from text. The assembler retains the
  * original nodes and accepts only substitutions that preserve verifier types.</p>
@@ -40,6 +44,9 @@ import java.util.Map;
 public final class JasmMethodWriter {
 
     public static final int MAX_METHOD_CHARS = 256 * 1024;
+
+    /** Cases per switch that may appear in editable text. */
+    public static final int MAX_SWITCH_CASES = 4096;
 
     private JasmMethodWriter() {}
 
@@ -124,6 +131,38 @@ public final class JasmMethodWriter {
         }
         if (insn instanceof JumpInsnNode) {
             return mnemonic + " " + labelName(labelNames, ((JumpInsnNode) insn).label);
+        }
+        if (insn instanceof TableSwitchInsnNode) {
+            TableSwitchInsnNode table = (TableSwitchInsnNode) insn;
+            int cases = table.labels.size();
+            if (cases > MAX_SWITCH_CASES) {
+                throw new JasmUnsupportedException("tableswitch has " + cases
+                        + " cases; editable text allows at most " + MAX_SWITCH_CASES);
+            }
+            StringBuilder text = new StringBuilder(cases * 9 + 40);
+            text.append(mnemonic).append(' ')
+                    .append(labelName(labelNames, table.dflt)).append(' ')
+                    .append(table.min).append(' ').append(table.max);
+            for (LabelNode label : table.labels) {
+                text.append(' ').append(labelName(labelNames, label));
+            }
+            return text.toString();
+        }
+        if (insn instanceof LookupSwitchInsnNode) {
+            LookupSwitchInsnNode lookup = (LookupSwitchInsnNode) insn;
+            int cases = lookup.labels.size();
+            if (cases > MAX_SWITCH_CASES) {
+                throw new JasmUnsupportedException("lookupswitch has " + cases
+                        + " cases; editable text allows at most " + MAX_SWITCH_CASES);
+            }
+            StringBuilder text = new StringBuilder(cases * 16 + 40);
+            text.append(mnemonic).append(' ')
+                    .append(labelName(labelNames, lookup.dflt));
+            for (int i = 0; i < cases; i++) {
+                text.append(' ').append(lookup.keys.get(i)).append(':')
+                        .append(labelName(labelNames, lookup.labels.get(i)));
+            }
+            return text.toString();
         }
         if (insn instanceof LdcInsnNode) {
             return mnemonic + " " + ldcText(((LdcInsnNode) insn).cst);

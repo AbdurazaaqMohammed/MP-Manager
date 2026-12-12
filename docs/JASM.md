@@ -42,13 +42,26 @@ The method picker opens a bounded monospace editor:
 
 Changing `iconst_1` to `bipush 42` is supported. So are integer, long, float,
 double and quoted String constant substitutions of the **same verifier type**.
-The parser preserves `#` inside quoted strings, escaped quotes/backslashes,
-control escapes and UTF-16 code units. `#` outside a string begins a comment.
+Switch methods get their own lines and keep them exactly:
+
+```text
+    tableswitch L3 0 2 L0 L1 L2
+    lookupswitch L3 10:L0 100:L1 1000:L2
+```
+
+Case bodies are ordinary instructions, so a constant inside a case is edited
+like any other constant. The parser preserves `#` inside quoted strings,
+escaped quotes/backslashes, control escapes and UTF-16 code units. `#` outside
+a string begins a comment.
 
 Structural edits are rejected before writing: instruction insertion/removal,
 branch target changes, calls, types, handlers, `.locals` and `.stack` must stay
-unchanged. Abstract/native methods and methods without a supported text form
-(including switches, invokedynamic and nonliteral ldc constants) stay read-only.
+unchanged. `tableswitch` and `lookupswitch` are now part of the text form, one
+line each with their exact case shape; their cases may not be added, removed,
+reordered or retargeted. `invokedynamic` and nonliteral `ldc` constants stay
+read-only because they need bootstrap-table or constant-pool entries the text
+format does not carry. A switch above 4,096 cases is also read-only. Abstract
+and native methods, and methods without a supported text form, stay read-only.
 Method text above 256 Ki characters is also read-only.
 
 `ClassAssembler` retains the edited method's original labels, stack-map frames,
@@ -82,7 +95,9 @@ that draft. The editor body never enters the view-hierarchy saved-state parcel.
   argument expansion and a many-method global-cap fixture.
 - `ClassAssemblerTest`: original/rewrite JVM loads, constants, quoted hashes and
   escapes, constructor/branch/handler/interface/negation round trips, unsafe edit
-  rejection, and unrelated absent hierarchy plus interface/array frames.
+  rejection, unrelated absent hierarchy plus interface/array frames, and switch
+  text round trips, a constant edit inside a switch case, swapped switch targets
+  rejected before writing, and an above-limit switch staying read-only.
 - `ClassMethodDraftTest`: save/discard baselines, exact UTF-16 file restoration,
   failed-save state and newer edits surviving an older save completion.
 - `ClassMethodEditInstrumentedTest`: actual editor/picker/confirmation paths,

@@ -9,8 +9,10 @@ import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MultiANewArrayInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -39,7 +41,9 @@ import java.util.Map;
  *
  * <p>Operands follow javap: {@code invokevirtual java/io/PrintStream.println:(Ljava/lang/String;)V},
  * {@code getstatic java/lang/System.out:Ljava/io/PrintStream;},
- * {@code goto L0}, {@code iinc 1 2}, {@code ldc "text"}.</p>
+ * {@code goto L0}, {@code iinc 1 2}, {@code ldc "text"},
+ * {@code tableswitch Ldefault 0 2 L0 L1 L2},
+ * {@code lookupswitch Ldefault 1:L0 3:L1}.</p>
  */
 public final class JasmMethodParser {
 
@@ -195,8 +199,16 @@ public final class JasmMethodParser {
             throw new JasmSyntaxException(lineNo, "unknown mnemonic: " + mnemonic);
         }
         int op = boxed;
-        if (isSwitchOrDynamic(op)) {
+        if (op == Opcodes.INVOKEDYNAMIC) {
             throw new JasmSyntaxException(lineNo, mnemonic + " is not editable here");
+        }
+        if (op == Opcodes.TABLESWITCH) {
+            out.add(parseTableSwitch(operand, lineNo, labels));
+            return;
+        }
+        if (op == Opcodes.LOOKUPSWITCH) {
+            out.add(parseLookupSwitch(operand, lineNo, labels));
+            return;
         }
 
         if (isNoOperand(op)) {
@@ -285,6 +297,74 @@ public final class JasmMethodParser {
             return;
         }
         throw new JasmSyntaxException(lineNo, mnemonic + " is not editable here");
+    }
+
+    private static TableSwitchInsnNode parseTableSwitch(String operand, int lineNo,
+                                                        Map<String, LabelNode> labels)
+            throws JasmSyntaxException {
+        String[] parts = operand.isEmpty() ? new String[0] : operand.split("\\s+");
+        if (parts.length < 4) {
+            throw new JasmSyntaxException(lineNo,
+                    "tableswitch needs <default> <low> <high> <label>...");
+        }
+        int low = parseInt(parts[1], lineNo, "tableswitch low");
+        int high = parseInt(parts[2], lineNo, "tableswitch high");
+        if (low > high) {
+            throw new JasmSyntaxException(lineNo, "tableswitch low is above high");
+        }
+        long cases = (long) high - low + 1;
+        if (cases > JasmMethodWriter.MAX_SWITCH_CASES) {
+            throw new JasmSyntaxException(lineNo, "tableswitch has " + cases
+                    + " cases; editable text allows at most "
+                    + JasmMethodWriter.MAX_SWITCH_CASES);
+        }
+        if (parts.length != 3 + cases) {
+            throw new JasmSyntaxException(lineNo, "tableswitch needs " + cases
+                    + " labels for " + low + ".." + high + ", got " + (parts.length - 3));
+        }
+        LabelNode[] targets = new LabelNode[(int) cases];
+        for (int i = 0; i < cases; i++) {
+            targets[i] = labelRef(parts[3 + i], lineNo, labels);
+        }
+        return new TableSwitchInsnNode(low, high, labelRef(parts[0], lineNo, labels), targets);
+    }
+
+    private static LookupSwitchInsnNode parseLookupSwitch(String operand, int lineNo,
+                                                          Map<String, LabelNode> labels)
+            throws JasmSyntaxException {
+        String[] parts = operand.isEmpty() ? new String[0] : operand.split("\\s+");
+        if (parts.length < 2) {
+            throw new JasmSyntaxException(lineNo,
+                    "lookupswitch needs <default> <key>:<label>...");
+        }
+        int pairs = parts.length - 1;
+        if (pairs > JasmMethodWriter.MAX_SWITCH_CASES) {
+            throw new JasmSyntaxException(lineNo, "lookupswitch has " + pairs
+                    + " cases; editable text allows at most "
+                    + JasmMethodWriter.MAX_SWITCH_CASES);
+        }
+        List<Integer> keys = new ArrayList<>(pairs);
+        List<LabelNode> targets = new ArrayList<>(pairs);
+        int previous = Integer.MIN_VALUE;
+        for (int i = 0; i < pairs; i++) {
+            String token = parts[1 + i];
+            int colon = token.indexOf(':');
+            if (colon <= 0 || colon == token.length() - 1) {
+                throw new JasmSyntaxException(lineNo, "expected <key>:<label>, got '" + token + "'");
+            }
+            int key = parseInt(token.substring(0, colon), lineNo, "lookupswitch key");
+            if (i > 0 && key <= previous) {
+                throw new JasmSyntaxException(lineNo,
+                        "lookupswitch keys must strictly increase");
+            }
+            previous = key;
+            keys.add(key);
+            targets.add(labelRef(token.substring(colon + 1), lineNo, labels));
+        }
+        int[] keyArray = new int[pairs];
+        for (int i = 0; i < pairs; i++) keyArray[i] = keys.get(i);
+        return new LookupSwitchInsnNode(labelRef(parts[0], lineNo, labels), keyArray,
+                targets.toArray(new LabelNode[0]));
     }
 
     private static String withoutComment(String line) {
@@ -416,11 +496,6 @@ public final class JasmMethodParser {
             if (!(Character.isLetterOrDigit(c) || c == '_')) return false;
         }
         return true;
-    }
-
-    private static boolean isSwitchOrDynamic(int op) {
-        return op == Opcodes.INVOKEDYNAMIC || op == Opcodes.TABLESWITCH
-                || op == Opcodes.LOOKUPSWITCH;
     }
 
     private static boolean isNoOperand(int op) {
