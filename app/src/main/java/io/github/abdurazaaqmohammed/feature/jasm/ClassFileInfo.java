@@ -124,14 +124,14 @@ public final class ClassFileInfo {
         return "Java " + feature;
     }
 
-    private enum AccessTarget { CLASS, FIELD, METHOD }
+    enum AccessTarget { CLASS, FIELD, METHOD }
 
     private static String memberPrefix(int flags, AccessTarget target) {
         String access = describeAccess(flags, target);
         return access.isEmpty() ? "" : access + " ";
     }
 
-    private static String describeAccess(int flags, AccessTarget target) {
+    static String describeAccess(int flags, AccessTarget target) {
         StringBuilder sb = new StringBuilder();
         appendFlag(sb, flags, 0x0001, "public");
         appendFlag(sb, flags, 0x0002, "private");
@@ -173,7 +173,7 @@ public final class ClassFileInfo {
         sb.append(name);
     }
 
-    private static String methodName(String name) {
+    static String methodName(String name) {
         return "<init>".equals(name) ? "constructor" : name;
     }
 

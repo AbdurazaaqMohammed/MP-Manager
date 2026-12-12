@@ -63,6 +63,39 @@ First save keeps `name.class.bak`; bytes go to a unique sibling temporary file
 and replace the source atomically when supported. Archive entries are staged
 files: this editor does not implement an archive write-back protocol.
 
+## Access flags
+
+The class viewer also offers **Edit access flags**. It lists the class header,
+every field and every method in declaration order. Tapping a row opens a
+checkbox dialog for that one target; OK rewrites the class file.
+
+Only flags that leave existing code and register use untouched are editable:
+
+| Target | Editable |
+| --- | --- |
+| Class | `public`, `final`, `synthetic` |
+| Field | `public`/`private`/`protected`, `volatile`, `transient`, `synthetic` |
+| Method | `public`/`private`/`protected`, `final`, `synchronized`, `bridge`, `varargs`, `strictfp`, `synthetic` |
+
+`static`, `abstract` and `native` are preserved unchanged: clearing or setting
+them changes register layout or whether a `Code` attribute exists, and this
+editor does not run a verifier. Abstract and native methods are listed but
+read-only. At most one visibility flag is accepted; the dialog clears the other
+two when one is chosen and the engine rejects a conflicting set.
+
+`ClassAccessEditor` merges the requested bits through the target's editable
+mask, so unknown and protected bits pass through untouched. It uses the
+reader-backed `ClassWriter` and copies unrelated members and code attributes
+byte-for-byte. Before writing it re-reads the emitted bytes and checks the
+target's flags; a mismatch aborts without touching the file. The save keeps the
+same one-time `.bak` and atomic replacement as method edits.
+
+Device check (realme C63, Android 16): a `javac`-built class with a `private
+int answer()` was edited to `protected`. Pulling the file back showed
+`protected int answer()` in `javap`, the class header changed from `public` to
+`public final` after a second edit, and the `.bak` still held the original
+`private answer()` and non-final header. Both files stayed 364 bytes.
+
 ## Drafts and lifecycle
 
 The editor tracks a separate baseline and dirty draft. Method switching and
@@ -85,6 +118,9 @@ that draft. The editor body never enters the view-hierarchy saved-state parcel.
   rejection, and unrelated absent hierarchy plus interface/array frames.
 - `ClassMethodDraftTest`: save/discard baselines, exact UTF-16 file restoration,
   failed-save state and newer edits surviving an older save completion.
+- `ClassAccessEditorTest`: row listing, native rejection, class `final` with
+  identical method text, method visibility change loading and running, field
+  `transient`, visibility conflicts, preserved `static`, and one-time backup.
 - `ClassMethodEditInstrumentedTest`: actual editor/picker/confirmation paths,
   recreation during editing/saving, persisted saves and rejected-save drafts.
 - `ClassTextActionsInstrumentedTest`: clipboard parcel budget, surrogate edge
