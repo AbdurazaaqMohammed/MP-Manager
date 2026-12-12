@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -281,6 +282,107 @@ public final class FileSearch {
         default boolean isCancelled() { return false; }
         default void checkpoint() {}
     }
+
+    /**
+     * True when a result's name or parent path matches the query. Uses the same
+     * wildcard/regex rules as the main search so the secondary search behaves
+     * exactly like the first one.
+     */
+    public static boolean nameOrPathMatches(File file, String query, boolean matchCase, boolean regex) {
+        if (file == null) return false;
+        if (query == null || query.trim().isEmpty()) return true;
+        Pattern pattern;
+        try {
+            pattern = compilePattern(query, matchCase, regex);
+        } catch (Exception e) {
+            return false;
+        }
+        String parent = file.getParent();
+        if (pattern != null) {
+            return pattern.matcher(file.getName()).find()
+                    || (parent != null && pattern.matcher(parent).find());
+        }
+        String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
+        String name = matchCase ? file.getName() : file.getName().toLowerCase(Locale.ROOT);
+        if (name.contains(needle)) return true;
+        return parent != null && (matchCase
+                ? parent.contains(query)
+                : parent.toLowerCase(Locale.ROOT).contains(needle));
+    }
+
+    /**
+     * Scans each result and returns file -> first matching line snippet for the
+     * ones whose content matches. Bounded by the same size and line caps as the
+     * main find-in-files so one huge log cannot lock the UI.
+     */
+    public static Map<File, String> refineByContent(List<File> base, String query,
+            boolean matchCase, boolean regex, Progress progress) {
+        Map<File, String> matches = new LinkedHashMap<>();
+        Pattern pattern;
+        try {
+            pattern = compilePattern(query, matchCase, regex);
+        } catch (Exception e) {
+            return matches;
+        }
+        String normNeedle = matchCase ? query : query.toLowerCase(Locale.ROOT);
+        int scanned = 0;
+        for (File f : base) {
+            if (progress != null) {
+                progress.checkpoint();
+                if (progress.isCancelled()) return matches;
+            }
+            if (f == null || f.isDirectory()) continue;
+            scanned++;
+            if (progress != null) progress.onProgress(scanned);
+            String snippet = firstContentMatch(f, query, normNeedle, matchCase, pattern);
+            if (snippet != null) matches.put(f, snippet);
+        }
+        return matches;
+    }
+
+    /**
+     * First matching line of a text file, trimmed and capped to
+     * {@link #SNIPPET_LEN}, or null when the file is binary, too large or does
+     * not match.
+     */
+    public static String firstContentMatch(File file, String needle, boolean matchCase, boolean regex) {
+        if (file == null || !file.isFile() || file.length() >= MAX_CONTENT_BYTES) return null;
+        Pattern pattern;
+        try {
+            pattern = compilePattern(needle, matchCase, regex);
+        } catch (Exception e) {
+            return null;
+        }
+        String normNeedle = matchCase ? needle : needle.toLowerCase(Locale.ROOT);
+        return firstContentMatch(file, needle, normNeedle, matchCase, pattern);
+    }
+
+    private static String firstContentMatch(File file, String needle, String normNeedle,
+            boolean matchCase, Pattern pattern) {
+        if (file.length() >= MAX_CONTENT_BYTES) return null;
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            int lineNo = 0;
+            while ((line = br.readLine()) != null) {
+                lineNo++;
+                if (lineNo == 1 && line.indexOf('\0') >= 0) return null;
+                boolean hit = pattern != null
+                        ? pattern.matcher(line).find()
+                        : matchCase ? line.contains(needle)
+                        : line.toLowerCase(Locale.ROOT).contains(normNeedle);
+                if (hit) {
+                    String snippet = line.trim();
+                    return snippet.length() > SNIPPET_LEN
+                            ? snippet.substring(0, SNIPPET_LEN) + "\u2026"
+                            : snippet;
+                }
+                if (lineNo > MAX_LINES_PER_FILE) break;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
 
     public static List<ContentHit> searchInXmlFiles(File root, String query,
             boolean searchSubfolders, boolean matchCase, boolean regex, Progress progress) {

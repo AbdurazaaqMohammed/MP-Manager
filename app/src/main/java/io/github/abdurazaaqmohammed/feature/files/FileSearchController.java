@@ -56,6 +56,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.domain.files.ContentHit;
 import io.github.abdurazaaqmohammed.domain.files.FileSearch;
+import io.github.abdurazaaqmohammed.domain.files.SizeFilter;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -76,9 +77,11 @@ import java.io.InputStream;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -494,6 +497,11 @@ public class FileSearchController {
 
         List<File> allResults = new ArrayList<>(results);
         List<File> filteredResults = new ArrayList<>(results);
+        // Secondary search state. refinedBase stays empty until a refinement is
+        // applied, so the plain name/path filter keeps working against the full
+        // result set until the user explicitly scopes a search.
+        List<File> refinedBase = new ArrayList<>();
+        Map<File, String> contentSnippets = new HashMap<>();
 
         MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
         Context dialogContext = builder.getContext();
@@ -517,6 +525,11 @@ public class FileSearchController {
         MaterialButton filterBtn = UiButtons.createIcon(
                 dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
         header.addView(filterBtn);
+
+        MaterialButton refineBtn = UiButtons.createIcon(
+                dialogContext, R.drawable.baseline_manage_search_24,
+                dialogContext.getString(R.string.search_within_results));
+        header.addView(refineBtn);
         root.addView(header);
 
         TextInputLayout filterField = MpFields.outlinedText(
@@ -578,7 +591,9 @@ public class FileSearchController {
         expandBtn.setOnClickListener(v -> {
             shouldRestoreSearchDialogOnResume = false;
             dialog.dismiss();
-            openSearchResultsInPane(startDir, results, isPane1);
+            // Opening the visible (possibly refined) set in the pane keeps the
+            // pane consistent with what the results dialog is showing.
+            openSearchResultsInPane(startDir, new ArrayList<>(filteredResults), isPane1);
         });
 
         clearBtn.setOnClickListener(v -> {
@@ -646,7 +661,8 @@ public class FileSearchController {
                 TextView sub = (TextView) textCol.getChildAt(1);
 
                 title.setText(f.getName());
-                sub.setText(f.getParent() != null ? f.getParent() : "");
+                String snippet = contentSnippets.get(f);
+                sub.setText(snippet != null ? snippet : (f.getParent() != null ? f.getParent() : ""));
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
                         FileIconSpec.forPath(f.getPath(), f.isDirectory(), activity.theme).drawable(activity));
@@ -683,7 +699,10 @@ public class FileSearchController {
                 @Override public void afterTextChanged(Editable s) {
                     String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
                     filteredResults.clear();
-                    for (File f : allResults) {
+                    // After a refinement the filter box narrows the refined set;
+                    // before it, it keeps narrowing the full result list.
+                    List<File> base = refinedBase.isEmpty() ? allResults : refinedBase;
+                    for (File f : base) {
                         if (q.isEmpty() || f.getName().toLowerCase(Locale.ROOT).contains(q)
                                 || (f.getParent() != null && f.getParent().toLowerCase(Locale.ROOT).contains(q))) {
                             filteredResults.add(f);
@@ -695,6 +714,10 @@ public class FileSearchController {
             });
         }
 
+        refineBtn.setOnClickListener(v -> showRefineResultsDialog(
+                dialogContext, allResults, filteredResults, refinedBase, contentSnippets,
+                titleText, adapter));
+
         if (searchResultsScrollState != null) {
             list.post(() -> {
                 if (list.getLayoutManager() != null && searchResultsScrollState != null) {
@@ -705,6 +728,212 @@ public class FileSearchController {
 
         activity.dialogUtil.styleAlertDialog(dialog);
         dialog.show();
+    }
+
+    /**
+     * Secondary search scoped to the current result list: file content, name or
+     * path with the usual regex/wildcard rules, or a size expression. The
+     * refined set replaces the visible rows and becomes the base for further
+     * refinements until Reset restores the full list.
+     */
+    private void showRefineResultsDialog(Context ctx, List<File> allResults,
+            List<File> filteredResults, List<File> refinedBase,
+            Map<File, String> contentSnippets, TextView titleText,
+            RecyclerView.Adapter<?> adapter) {
+        List<File> scope = new ArrayList<>(filteredResults);
+        int pad = dp(16);
+
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, dp(4), pad, 0);
+
+        TextInputLayout modeLayout = UiFields.dropdownBox(ctx, ctx.getString(R.string.search_type));
+        final String[] modeLabels = {
+                ctx.getString(R.string.refine_mode_content),
+                ctx.getString(R.string.refine_mode_name),
+                ctx.getString(R.string.refine_mode_size)
+        };
+        MaterialAutoCompleteTextView modeView = new MaterialAutoCompleteTextView(modeLayout.getContext());
+        UiFields.ensureInputPadding(modeView);
+        modeView.setInputType(InputType.TYPE_NULL);
+        modeView.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_list_item_1, modeLabels));
+        modeView.setText(modeLabels[0], false);
+        modeView.setOnClickListener(v -> modeView.showDropDown());
+        modeView.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) modeView.showDropDown();
+        });
+        modeLayout.addView(modeView);
+        root.addView(modeLayout);
+
+        TextInputLayout queryBox = UiFields.box(ctx, ctx.getString(R.string.refine_query_content));
+        EditText queryInput = UiFields.field(queryBox, InputType.TYPE_CLASS_TEXT);
+        root.addView(queryBox);
+
+        TextView sizeHelp = new TextView(ctx);
+        sizeHelp.setText(R.string.refine_size_help);
+        sizeHelp.setTextSize(12);
+        sizeHelp.setVisibility(View.GONE);
+        root.addView(sizeHelp);
+
+        MaterialCheckBox regexCheck = new MaterialCheckBox(ctx);
+        regexCheck.setText(R.string.regex);
+        root.addView(regexCheck);
+
+        MaterialCheckBox caseCheck = new MaterialCheckBox(ctx);
+        caseCheck.setText(R.string.match_case);
+        root.addView(caseCheck);
+
+        final int[] mode = {0};
+        modeView.setOnItemClickListener((parent, view, position, id) -> {
+            mode[0] = position;
+            boolean size = position == 2;
+            queryBox.setHint(ctx.getString(size ? R.string.refine_query_size
+                    : position == 0 ? R.string.refine_query_content : R.string.refine_query_name));
+            sizeHelp.setVisibility(size ? View.VISIBLE : View.GONE);
+            regexCheck.setVisibility(size ? View.GONE : View.VISIBLE);
+            caseCheck.setVisibility(size ? View.GONE : View.VISIBLE);
+        });
+
+        AlertDialog dialog = activity.dialogUtil.getDialogBuilder()
+                .setTitle(ctx.getString(R.string.refine_scope_count, scope.size()))
+                .setView(root)
+                .setPositiveButton(R.string.refine_search, null)
+                .setNeutralButton(R.string.refine_reset, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        activity.dialogUtil.styleAlertDialog(dialog);
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            refinedBase.clear();
+            contentSnippets.clear();
+            filteredResults.clear();
+            filteredResults.addAll(allResults);
+            titleText.setText("search results (" + filteredResults.size() + ")");
+            adapter.notifyDataSetChanged();
+            dialog.dismiss();
+        });
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            queryBox.setError(null);
+            String q = queryInput.getText() != null ? queryInput.getText().toString().trim() : "";
+            boolean matchCase = caseCheck.isChecked();
+            boolean regex = regexCheck.isChecked();
+
+            if (mode[0] == 2) {
+                SizeFilter.Range range;
+                try {
+                    range = SizeFilter.parse(q);
+                } catch (IllegalArgumentException e) {
+                    queryBox.setError(ctx.getString(R.string.refine_invalid_size));
+                    return;
+                }
+                List<File> matched = new ArrayList<>();
+                for (File f : scope) {
+                    if (f == null || !f.isFile()) continue;
+                    long len = f.length();
+                    if (range.minBytes() != SizeFilter.UNBOUNDED && len < range.minBytes()) continue;
+                    if (range.maxBytes() != SizeFilter.UNBOUNDED && len > range.maxBytes()) continue;
+                    matched.add(f);
+                }
+                if (matched.isEmpty()) {
+                    Extensions.showMessage(activity, R.string.refine_no_matches);
+                    return;
+                }
+                applyRefinement(matched, null, filteredResults, refinedBase,
+                        contentSnippets, titleText, adapter);
+                dialog.dismiss();
+                return;
+            }
+
+            if (q.isEmpty()) {
+                queryBox.setError(ctx.getString(R.string.refine_empty_query));
+                return;
+            }
+            if (regex) {
+                try {
+                    Pattern.compile(q, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                } catch (Exception e) {
+                    queryBox.setError(ctx.getString(R.string.invalid_regex));
+                    return;
+                }
+            }
+
+            if (mode[0] == 1) {
+                List<File> matched = new ArrayList<>();
+                for (File f : scope) {
+                    if (FileSearch.nameOrPathMatches(f, q, matchCase, regex)) matched.add(f);
+                }
+                if (matched.isEmpty()) {
+                    Extensions.showMessage(activity, R.string.refine_no_matches);
+                    return;
+                }
+                applyRefinement(matched, null, filteredResults, refinedBase,
+                        contentSnippets, titleText, adapter);
+                dialog.dismiss();
+                return;
+            }
+
+            ProgressManager pm = new ProgressManager(activity, true)
+                    .setOperation(R.string.searching)
+                    .setControllable(true)
+                    .setConfirmCancel(false)
+                    .show();
+            pm.setText(activity.getString(R.string.refine_searching_content, scope.size()));
+            TransferControl control = pm.control();
+            final String needle = q;
+            final boolean fCase = matchCase;
+            final boolean fRegex = regex;
+            AppExecutors.io().execute(() -> {
+                Map<File, String> matched;
+                try {
+                    matched = FileSearch.refineByContent(scope, needle, fCase, fRegex,
+                            new FileSearch.Progress() {
+                                @Override
+                                public void onProgress(int scanned) {
+                                    pm.setItems(scanned, scope.size());
+                                }
+
+                                @Override
+                                public boolean isCancelled() {
+                                    return control.isCancelled();
+                                }
+
+                                @Override
+                                public void checkpoint() {
+                                    control.checkpoint();
+                                }
+                            });
+                } finally {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
+                activity.handler.post(() -> {
+                    if (control.isCancelled()) return;
+                    if (matched.isEmpty()) {
+                        Extensions.showMessage(activity, R.string.refine_no_matches);
+                        return;
+                    }
+                    applyRefinement(new ArrayList<>(matched.keySet()), matched,
+                            filteredResults, refinedBase, contentSnippets, titleText, adapter);
+                    dialog.dismiss();
+                });
+            });
+        });
+    }
+
+    private void applyRefinement(List<File> matched, Map<File, String> newSnippets,
+            List<File> filteredResults, List<File> refinedBase,
+            Map<File, String> contentSnippets, TextView titleText,
+            RecyclerView.Adapter<?> adapter) {
+        contentSnippets.keySet().retainAll(matched);
+        if (newSnippets != null) contentSnippets.putAll(newSnippets);
+        refinedBase.clear();
+        refinedBase.addAll(matched);
+        filteredResults.clear();
+        filteredResults.addAll(matched);
+        titleText.setText("search results (" + filteredResults.size() + ")");
+        adapter.notifyDataSetChanged();
     }
 
     public void openSearchResultsInPane(File startDir, List<File> results, boolean isPane1) {
