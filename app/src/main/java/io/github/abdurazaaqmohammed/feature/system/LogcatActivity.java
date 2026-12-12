@@ -25,12 +25,8 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -44,6 +40,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -114,7 +111,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     /** Highest line id already shown, so the snapshot + live batches don't overlap. */
     private long lastSeenId = -1;
     private final Runnable searchRunnable = this::applyFilters;
-    private Spinner levelSpinner;
+    private TextInputLayout levelField;
 
     @Override
     protected String getMinimizeTitle() {
@@ -123,7 +120,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     @Override
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
-        int levelPos = levelSpinner != null ? levelSpinner.getSelectedItemPosition() : Math.max(0, minLevel + 1);
+        int levelPos = Math.max(0, minLevel + 1);
         String q = searchBox != null && searchBox.getText() != null ? searchBox.getText().toString() : "";
         return new ParkedLogcatState(paused, autoScroll, q, levelPos);
     }
@@ -157,6 +154,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(getString(R.string.sidebar_logcat));
         toolbar.setSubtitle(modeSubtitle());
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
@@ -168,6 +168,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         banner.setPadding(dp(16), dp(4), dp(16), dp(4));
         banner.setTextColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(banner);
         banner.setText(R.string.logcat_starting);
         root.addView(banner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -180,6 +181,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         searchBox = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
         searchBox.setHint(R.string.logcat_search_hint);
         searchBox.setSingleLine(true);
+        AppFont.applyTo(searchBox);
         searchBox.setTextSize(13);
         box.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
         searchBox.addTextChangedListener(new TextWatcher() {
@@ -193,18 +195,15 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         });
         filterRow.addView(box, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        levelSpinner = new Spinner(this);
-        levelSpinner.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, levelLabels()));
-        levelSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                minLevel = pos - 1; // index 0 = "All levels"
-                applyFilters();
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) { }
-        });
-        filterRow.addView(levelSpinner, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        levelField = MpFields.exposedSelect(this, null,
+                levelLabels().toArray(new String[0]), 0, pos -> {
+                    minLevel = pos - 1; // index 0 = "All levels"
+                    applyFilters();
+                });
+        LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 0.55f);
+        levelLp.setMarginStart(dp(8));
+        filterRow.addView(levelField, levelLp);
         root.addView(filterRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -227,6 +226,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         emptyView = new TextView(this);
         emptyView.setText(R.string.logcat_empty);
+        emptyView.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(emptyView);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setVisibility(View.GONE);
         listHost.addView(emptyView, new FrameLayout.LayoutParams(
@@ -255,9 +257,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 searchBox.setText(parked.rawQuery);
                 query = parked.rawQuery.trim().toLowerCase(Locale.ROOT);
             }
-            if (levelSpinner != null && parked.levelPos >= 0
-                    && parked.levelPos < levelSpinner.getCount()) {
-                levelSpinner.setSelection(parked.levelPos, false);
+            if (levelField != null && parked.levelPos >= 0
+                    && parked.levelPos < levelLabels().size()
+                    && levelField.getEditText() instanceof MaterialAutoCompleteTextView levelInput) {
+                levelInput.setText(levelLabels().get(parked.levelPos), false);
                 minLevel = parked.levelPos - 1;
             }
         }
@@ -336,7 +339,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private MaterialButton controlButton(String text, View.OnClickListener onClick) {
         MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
                 this, text, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
-        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.configureCompactPill(btn);
+        AppFont.applyTo(btn);
         btn.setOnClickListener(onClick);
         return btn;
     }
@@ -405,15 +408,15 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private void showEntryMenu(LogcatReader.LogLine line, View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
         String subject = line.packageName != null ? line.packageName
                 : (line.uid != null ? line.uid : "?");
-        menu.getMenu().add(0, 1, 0, getString(R.string.logcat_filter_package, subject));
-        menu.getMenu().add(0, 2, 1, getString(R.string.logcat_filter_tag, line.tag));
-        menu.getMenu().add(0, 3, 2, getString(R.string.logcat_filter_uid, line.uid));
-        menu.getMenu().add(0, 4, 3, getString(R.string.logcat_filter_pid, line.pid));
-        menu.getMenu().add(0, 5, 4, getString(R.string.logcat_copy));
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, getString(R.string.logcat_filter_package, subject));
+            menu.add(0, 2, 1, getString(R.string.logcat_filter_tag, line.tag));
+            menu.add(0, 3, 2, getString(R.string.logcat_filter_uid, line.uid));
+            menu.add(0, 4, 3, getString(R.string.logcat_filter_pid, line.pid));
+            menu.add(0, 5, 4, getString(R.string.logcat_copy));
+        }, item -> {
             switch (item.getItemId()) {
                 case 1: setFilterText(subject); break;
                 case 2: setFilterText(line.tag); break;
@@ -426,7 +429,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             }
             return true;
         });
-        menu.show();
     }
 
     private void setFilterText(String value) {
@@ -605,6 +607,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             return visible.size();
         }
 
+        // Intentional monospace log data, not app-font chrome.
         private TextView monoText(int sp, boolean bold) {
             TextView tv = new TextView(LogcatActivity.this);
             tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);

@@ -56,7 +56,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
-| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; remaining Logcat/SetEdit chrome, StorageManager auto-clear progress dialog, PartitionDumper dump/flash picker and result flows |
+| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; remaining SetEdit chrome, StorageManager auto-clear progress dialog, PartitionDumper dump/flash picker and result flows |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export | Remaining DexTools/TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available | WebPreviewUiHelper/Studio/ProjectFileExplorer; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
@@ -178,34 +178,31 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: PartitionDumper dialogs. The preceding StorageManager
-page/cache checkpoint is preserved in Git history, as is the SetEdit/Logcat
-checkpoint in commit `540ec5a4`.
+Current slice: Logcat page chrome. The preceding PartitionDumper and
+StorageManager page/cache checkpoints are preserved in Git history, as is the
+SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 12s** (169 actionable tasks; 10 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 57s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest.html`.
-- Regressions on the same device: existing `EditorRegressionTest#partitionBrowserUsesLightThemeAndArabicResources` — exit 0, **1 test passed** (build successful in 20s); JVM `:app:testLiteDebugUnitTest --tests "*PartitionSafetyGuardTest*"` — exit 0, **2 tests passed** (build successful in 25s).
+- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 6s** (169 actionable tasks; 8 executed).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 35s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest.html`.
+- Regression on the same device: existing `LogcatDialogsInstrumentedTest` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 55s).
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
 
-Coverage verifies the safety-warning dialog (layout and `cbDontShowAgain` ID
-preserved, now an `MpFields.checkBox` with a 48dp target; toggling then cancelling
-does not persist `pref_warned_dumper_danger`) and the browse dialog over synthetic
-boot_a/boot_b/vendor metadata across light/dark/black themes with default and
-bundled app fonts: header model/slot pill, intentionally monospace device and
-partition-row data, search field and live filtering/count text, slot pills, and row
-accessible descriptions combining group and slot/size labels. The real row →
-actions → slot-selection → details chain was driven through both item dialogs;
-Copy-details placed the exact details text on the clipboard, and the browse dialog
-stayed open underneath throughout. All nine dialog constructions in
-`PartitionDumperDialog` (warning, browse, actions, slot select, details,
-dump confirmation, dump result, flash confirmation, flash result) now use
-`BaseDialog.builder` with builder-context content, `DialogUtil.showHorizontal`
-and shared dialog font chrome; the flash risk acknowledgement is now an
-`MpFields.checkBox` passed unchanged to `PartitionSafetyGuard`. The warning's
-positive action, dump/flash file pickers, root dump/flash commands, progress
-flows and result dialogs were not executed (they require picker interaction or
-root), as were accents/theme packs/system theme, large-font, narrow/landscape,
-IME, RTL beyond the existing Arabic regression, and real TalkBack acceptance.
+Coverage verifies toolbar title/subtitle (capture-mode string), banner, search
+field, level select, Pause/Clear/Save controls and the empty view across
+light/dark/black themes with default and bundled app fonts (emphasis preserved,
+variant colors, 48dp targets). The plain level Spinner is now an
+`MpFields.exposedSelect` with the same eight level entries: choosing Info in the
+real dropdown sets the same `minLevel`, visible lines respect it, and All levels
+resets it. Compact-pill control buttons (38dp) are now standard UiButtons with
+app font. A synthetic monospace log row keeps its intentional typeface/styles and
+level/tag/content colors; its real long-press entry menu now goes through
+`PopupMenus.show`, and Filter-by-package set the search text while Copy placed
+the exact formatted line on the clipboard. Parked-state snapshot captures
+pause/query/level position, and a fresh launch staged through the real
+`PENDING_RESTORE` token path restored query, level entry/`minLevel` and the
+Resume button label. Save/export, home-shortcut and settings actions were not
+invoked; accents/theme packs/system theme, large-font, narrow/landscape, IME,
+RTL and real TalkBack acceptance remain outside this slice.
 
 Database page/scaffold and restoration acceptance remain open.
 
