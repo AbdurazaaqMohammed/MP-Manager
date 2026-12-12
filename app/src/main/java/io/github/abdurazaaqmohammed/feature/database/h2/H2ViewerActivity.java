@@ -73,6 +73,8 @@ public class H2ViewerActivity extends BaseActivity {
     private static final String STATE_TABLE = "h2:table";
     private static final String STATE_PAGE = "h2:page";
     private static final String STATE_FILTER = "h2:filter";
+    private static final String STATE_HSCROLL = "h2:hscroll";
+    private static final String STATE_VSCROLL = "h2:vscroll";
     private static final String WORK_DIR = "h2_editor";
 
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
@@ -107,6 +109,11 @@ public class H2ViewerActivity extends BaseActivity {
     private ProgressBar progress;
     private HorizontalScrollView headerScroll;
     private HorizontalScrollView dataScroll;
+    private ScrollView verticalScroll;
+    private boolean pendingScrollRestore;
+    private int pendingScrollX;
+    private int pendingScrollY;
+    private String pendingTableLabel;
     private TableLayout headerTable;
     private TableLayout dataTable;
 
@@ -135,10 +142,16 @@ public class H2ViewerActivity extends BaseActivity {
                 if (candidate.isFile()) workingFile = candidate;
             }
             dirty = state.getBoolean(STATE_DIRTY, false);
-            pageIndex = state.getInt(STATE_PAGE, 0);
             filter = state.getString(STATE_FILTER, "");
             originalFingerprint = state.getString(STATE_FINGERPRINT);
             if (searchInput != null) searchInput.setText(filter);
+            // After setText: its watcher resets pageIndex to 0, so restore the
+            // saved page last or recreation would always land on page one.
+            pageIndex = state.getInt(STATE_PAGE, 0);
+            pendingTableLabel = state.getString(STATE_TABLE);
+            pendingScrollX = state.getInt(STATE_HSCROLL, 0);
+            pendingScrollY = state.getInt(STATE_VSCROLL, 0);
+            pendingScrollRestore = pendingScrollX != 0 || pendingScrollY != 0;
         }
         openDatabase();
     }
@@ -153,6 +166,8 @@ public class H2ViewerActivity extends BaseActivity {
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
         out.putString(STATE_FILTER, filter);
+        out.putInt(STATE_HSCROLL, dataScroll == null ? 0 : dataScroll.getScrollX());
+        out.putInt(STATE_VSCROLL, verticalScroll == null ? 0 : verticalScroll.getScrollY());
         if (table != null) out.putString(STATE_TABLE, table.label());
     }
 
@@ -167,6 +182,9 @@ public class H2ViewerActivity extends BaseActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(new File(dbPath).getName());
         toolbar.setSubtitle(getString(R.string.database_h2_subtitle, folder()));
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, wrap());
@@ -179,7 +197,7 @@ public class H2ViewerActivity extends BaseActivity {
         pickerRow.setGravity(Gravity.CENTER_VERTICAL);
         tableButton = UiButtons.create(this, getString(R.string.sqlite_choose_table),
                 R.drawable.ic_database_24px, UiButtons.Variant.TONAL);
-        UiButtons.configureCompactPill(tableButton);
+        AppFont.applyTo(tableButton);
         tableButton.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         tableButton.setOnClickListener(v -> showTablePicker());
         pickerRow.addView(tableButton, new LinearLayout.LayoutParams(0, wrap(), 1f));
@@ -270,10 +288,10 @@ public class H2ViewerActivity extends BaseActivity {
         cardBody.addView(frame, new LinearLayout.LayoutParams(match(), 0, 1f));
         dataScroll = new HorizontalScrollView(this);
         dataScroll.setHorizontalScrollBarEnabled(false);
-        ScrollView vertical = new ScrollView(this);
+        verticalScroll = new ScrollView(this);
         dataTable = new TableLayout(this);
-        vertical.addView(dataTable);
-        dataScroll.addView(vertical);
+        verticalScroll.addView(dataTable);
+        dataScroll.addView(verticalScroll);
         frame.addView(dataScroll);
         emptyView = new TextView(this);
         emptyView.setGravity(Gravity.CENTER);
@@ -320,7 +338,7 @@ public class H2ViewerActivity extends BaseActivity {
         bottom.addView(addButton);
         saveButton = UiButtons.create(this, getString(R.string.save), R.drawable.save_24px,
                 UiButtons.Variant.PRIMARY);
-        UiButtons.configureCompactPill(saveButton);
+        AppFont.applyTo(saveButton);
         saveButton.setOnClickListener(v -> saveDatabase(false));
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(wrap(), wrap());
         saveLp.leftMargin = dp(8);
@@ -355,10 +373,11 @@ public class H2ViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_h2_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
+                    applyDialogChrome(dialog);
                 });
             }
         });
@@ -404,8 +423,18 @@ public class H2ViewerActivity extends BaseActivity {
             return;
         }
         Table chosen = tables.get(0);
-        if (restored && page != null) chosen = page.table;
-        pageIndex = 0;
+        if (restored) {
+            // Fresh instance: page is null, so restore the saved table label
+            // (and keep the saved page) instead of always landing on table one.
+            for (Table candidate : tables) {
+                if (candidate.label().equals(pendingTableLabel)) {
+                    chosen = candidate;
+                    break;
+                }
+            }
+        } else {
+            pageIndex = 0;
+        }
         table = chosen;
         updateTableButton();
         loadPage();
@@ -452,6 +481,28 @@ public class H2ViewerActivity extends BaseActivity {
         previousButton.setEnabled(loaded.pageIndex > 0);
         nextButton.setEnabled(loaded.pageIndex + 1 < loaded.pageCount);
         renderTable(loaded);
+        if (pendingScrollRestore) {
+            pendingScrollRestore = false;
+            // Defer until the rebuilt table has been measured, otherwise the
+            // scroll views clamp against the not-yet-measured content width.
+            int restoreX = pendingScrollX;
+            int restoreY = pendingScrollY;
+            Runnable restoreScroll = new Runnable() {
+                int attempts;
+                @Override public void run() {
+                    boolean measured = verticalScroll.getWidth() > 0
+                            && dataScroll.getChildCount() > 0
+                            && dataScroll.getChildAt(0).getWidth() > dataScroll.getWidth();
+                    if (!measured && ++attempts < 60) {
+                        verticalScroll.post(this);
+                        return;
+                    }
+                    dataScroll.scrollTo(restoreX, 0);
+                    verticalScroll.scrollTo(0, restoreY);
+                }
+            };
+            verticalScroll.post(restoreScroll);
+        }
     }
 
     private void renderTable(Page loaded) {
@@ -469,6 +520,7 @@ public class H2ViewerActivity extends BaseActivity {
             cell.setText(loaded.columnNames.get(i));
             cell.setTypeface(Typeface.DEFAULT_BOLD);
             AppFont.applyTo(cell);
+            cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
             cell.setPadding(dp(12), dp(10), dp(12), dp(10));
             cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             header.addView(cell, new TableRow.LayoutParams(widths[i], wrap()));
@@ -488,6 +540,7 @@ public class H2ViewerActivity extends BaseActivity {
                 String value = values[c];
                 cell.setText(value == null ? "NULL" : value);
                 if (value == null) cell.setAlpha(0.5f);
+                cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
                 cell.setTypeface(Typeface.MONOSPACE);
                 cell.setMaxLines(3);
                 cell.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -499,6 +552,13 @@ public class H2ViewerActivity extends BaseActivity {
                 showRowMenu(rowIndex);
                 return true;
             });
+            row.setFocusable(true);
+            StringBuilder description = new StringBuilder();
+            for (int c = 0; c < row.getChildCount(); c++) {
+                if (c > 0) description.append(", ");
+                description.append(((TextView) row.getChildAt(c)).getText());
+            }
+            row.setContentDescription(description);
             dataTable.addView(row);
         }
     }
@@ -528,7 +588,7 @@ public class H2ViewerActivity extends BaseActivity {
         if (tables.isEmpty()) return;
         String[] labels = new String[tables.size()];
         for (int i = 0; i < tables.size(); i++) labels[i] = tables.get(i).label();
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_choose_table)
                 .setItems(labels, (d, which) -> {
                     table = tables.get(which);
@@ -536,6 +596,7 @@ public class H2ViewerActivity extends BaseActivity {
                     updateTableButton();
                     loadPage();
                 }));
+        applyDialogChrome(dialog);
     }
 
     private void updateTableButton() {
@@ -611,6 +672,7 @@ public class H2ViewerActivity extends BaseActivity {
                 }));
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private void insertRow(Map<String, Object> values) {
@@ -661,20 +723,21 @@ public class H2ViewerActivity extends BaseActivity {
 
     private void showRowMenu(int rowIndex) {
         if (page == null || rowIndex < 0 || rowIndex >= page.keys.size()) return;
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_row_actions)
                 .setItems(new String[]{getString(R.string.database_edit_row),
                         getString(R.string.database_delete_row)}, (d, which) -> {
                     if (which == 0) showRowForm(rowIndex, page.rows.get(rowIndex));
                     else deleteRow(rowIndex);
                 }));
+        applyDialogChrome(dialog);
     }
 
     private void deleteRow(int rowIndex) {
         H2Editor active = editor;
         if (active == null || table == null) return;
         Object[] key = page.keys.get(rowIndex);
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_row_title)
                 .setMessage(R.string.database_delete_row_message)
                 .setPositiveButton(R.string.database_delete_row, (d, w) -> {
@@ -698,6 +761,7 @@ public class H2ViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(dialog);
     }
 
     private void showSqlDialog() {
@@ -714,12 +778,13 @@ public class H2ViewerActivity extends BaseActivity {
         FrameLayout wrapper = new FrameLayout(dialogContext);
         wrapper.setPadding(pad, dp(8), pad, 0);
         wrapper.addView(layout);
-        DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.sqlite_sql)
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.database_run, (d, w) ->
                         runSql(text(input))));
+        applyDialogChrome(dialog);
     }
 
     private void runSql(String sql) {
@@ -800,10 +865,11 @@ public class H2ViewerActivity extends BaseActivity {
             scroll.addView(vertical);
             body.addView(scroll, new LinearLayout.LayoutParams(match(), dp(280)));
         }
-        DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.database_query_result)
                 .setView(body)
                 .setPositiveButton(android.R.string.ok, null));
+        applyDialogChrome(dialog);
     }
 
     private void reloadTables() {
@@ -865,6 +931,7 @@ public class H2ViewerActivity extends BaseActivity {
                 .create();
         saving.show();
         DialogUtil.keepButtonsHorizontal(saving);
+        applyDialogChrome(saving);
         H2Editor active = editor;
         dbExecutor.execute(() -> {
             String failure = null;
@@ -903,19 +970,21 @@ public class H2ViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog savedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
+                    applyDialogChrome(savedDialog);
                 } else {
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_h2_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
+                    applyDialogChrome(failedDialog);
                 }
             });
         });
@@ -927,7 +996,7 @@ public class H2ViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -936,6 +1005,7 @@ public class H2ViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
+        applyDialogChrome(dialog);
     }
 
     private void closeAndFinish() {
@@ -958,8 +1028,15 @@ public class H2ViewerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        // Explicit finish paths close via closeAndFinish/discardWorking, but
+        // recreation (rotation, theme change) reaches onDestroy with the editor
+        // still open; releasing its connection here lets the restored instance
+        // reopen the same working copy.
+        H2Editor active = editor;
+        editor = null;
+        if (active != null) active.close();
         dbExecutor.shutdown();
+        super.onDestroy();
     }
 
     // ---------------------------------------------------------------- helpers
@@ -978,10 +1055,20 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_h2_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
+        applyDialogChrome(dialog);
+    }
+
+    private void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private Object typed(Column column, String value) {
