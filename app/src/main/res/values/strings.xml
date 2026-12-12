@@ -274,11 +274,11 @@
     <string name="image_viewer">Image viewer</string>
     <string name="hex_editor">Hex editor</string>
     <string name="out_of_memory_operation">Not enough free memory for this operation. Try a smaller file, or close other apps and retry.</string>
-    <string name="not_enough_storage_space">Not enough free storage space. Free up space on internal storage and try again.</string>
+    
     <string name="media_player">Media player</string>
     <string name="apk_info">APK info</string>
     <string name="pdf_viewer">PDF viewer</string>
-    <string name="epub_reader">EPUB reader</string>
+    
     <string name="epub_previous">Previous</string>
     <string name="epub_next">Next</string>
     <string name="epub_chapter_progress">%1$d / %2$d</string>
@@ -308,7 +308,7 @@
     <string name="unsparse_btn">📂 Unsparse</string>
     <string name="unsparsing_progress">Unsparsing %1$s…</string>
     <string name="unsparsed_success">Unsparsed successfully: %1$s</string>
-    <string name="fix_mime_type">Fix MIME type before share/open with (detect from bytes)</string>
+    
     <string name="reported_mime">Reported MIME</string>
     <string name="real_mime">Real MIME</string>
     <string name="saved">Saved</string>
@@ -411,12 +411,12 @@
     <string name="sig_algorithm">Algorithm</string>
     <string name="protection_not_found">Not found</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">Could not read this APK</string>
+    
     <string name="optimizing">Optimizing %1$s…</string>
     <string name="opt_done">Optimization complete</string>
     <string name="permissions_none">None</string>
     <string name="folders_files_x">Folders: %1$d Files: %2$d</string>
-    <string name="non_root">Non-root</string>
+    
     <string name="root">Root</string>
     <string name="yes">Yes</string>
     <string name="termux">Termux</string>
@@ -555,8 +555,7 @@
     <string name="restore">Restore</string>
     <string name="show_restore_dialog">Show restore dialog for .bak files</string>
     <string name="show_restore_dialog_desc">When enabled, tapping an editor backup asks to restore it. Turn off to open the backup with the original file type instead. MIUI and Android backup archives still open normally.</string>
-    <string name="show_editor_tasks_in_recents">Show editor tasks in Recents</string>
-    <string name="show_editor_tasks_in_recents_desc">Keep separate cards for each open or minimized editor in the Android Recents menu. Turn off to show only the main app card while keeping minimized editors accessible from the sidebar.</string>
+
     <string name="restore_invalid_name">Invalid name for the restored file</string>
     <string name="image_properties">Image Properties</string>
     <string name="player_settings">Player Settings</string>
@@ -757,7 +756,6 @@ Layout Inspector
     <string name="tips">1. Both text and icon on the magnifier are clickable.\n2. Swipe on magnifier for precise fine-tuning.\n3. If your phone lags when picking colors, reduce capture speed.\n4. If you are asked to select a single app or entire screen, select entire screen.</string>
     <string name="tips_label">Tips</string>
 
-
     <string name="ellipsis">…</string>
     <string name="flowchart">Flow Chart</string>
     <string name="graphview">Graph View</string>
@@ -872,17 +870,13 @@ Layout Inspector
     <string name="install_info_never">Never</string>
     <string name="install_info_when_differs">Only when the signature differs</string>
     <string name="install_info_always">Always</string>
-    <string name="install_allow_test">Allow test packages</string>
-    <string name="install_allow_downgrade">Allow downgrade</string>
-    <string name="install_grant_all">Grant all requested permissions on install</string>
-    <string name="install_bypass_low_target">Bypass low target-SDK block</string>
-    <string name="install_all_users">Install for all users</string>
+
     <string name="root_file_operations">Root file operations</string>
     <string name="root_extractor_features">Root features in APK Extractor</string>
     <string name="use_biometrics">Use device biometrics instead of password</string>
     <string name="zipalign">Zipalign before signing</string>
     <string name="zipalign_explanation">Aligns uncompressed data inside the APK (manifest, resources, native libraries) so Android can install and run it efficiently. This must run before signing, so keep it on unless the APK is already aligned.</string>
-    <string name="choose_signature_key">Choose signature key</string>
+    
     <string name="select_signature_file">Select signature file</string>
     <string name="pick_file">Pick file</string>
     <string name="advanced_options">Advanced Options</string>
@@ -947,7 +941,7 @@ Layout Inspector
     <string name="batch_operations">Batch operations</string>
     <string name="ask_bookmark_tab">Ask which tab to save bookmarks in</string>
     <string name="deep_optimize">Remove unused resources &amp; code (deep)</string>
-    <string name="deep_optimize_phase_b">Shorten resource names (experimental)</string>
+    
     <string name="deep_optimize_preserve_debug">Keep debug info (line numbers)</string>
     <string name="deep_optimize_remove_classes">Remove unused classes</string>
     <string name="deep_optimize_remove_methods">Remove unused methods</string>
@@ -982,7 +976,7 @@ Layout Inspector
     <string name="shizuku_file_operations">Shizuku file operations (Android/data, obb, media)</string>
     <string name="pick_file_activity_label">MP Manager</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Internal storage</string>
+    
     <string name="storage_provider_appdata">Android data (root/Shizuku)</string>
     <string name="storage_provider_root">Root filesystem</string>
     <string name="su_command">Root (su) command · blank = auto (su)</string>
@@ -1011,10 +1005,9 @@ Layout Inspector
     <string name="file_operations">File operations</string>
     <string name="elevated_access">Elevated access</string>
     <string name="elevated_install">Installing</string>
-    <string name="elevated_install_flags">Install flags</string>
-    <string name="restart_to_apply_theme">Restart the app to apply the new theme</string>
+
     <string name="elevated_status_available">available</string>
-    <string name="elevated_status_unavailable">unavailable</string>
+    
     <string name="behavior">Behavior</string>
     <string name="signing_card">Signing</string>
     <string name="file_list_size">File list size (%1$d%%)</string>
@@ -1130,8 +1123,7 @@ Layout Inspector
     <string name="cannot_launch_app">Cannot launch this app</string>
     <string name="no_launch_activities">No launchable activities found</string>
     <string name="root_not_available">Root not available</string>
-    <string name="profile_name_empty">Name cannot be empty</string>
-    <string name="profile_template_empty">Command template cannot be empty</string>
+
     <string name="storage_perm_needed">Storage perm needed as file manager</string>
     <string name="archive_no_longer_open">Archive no longer open</string>
     <string name="file_no_longer_available">File no longer available</string>
@@ -1209,7 +1201,7 @@ Layout Inspector
     <string name="show_plugin_groups_sidebar">Show plugins in sidebar</string>
     <string name="left_menu_hide_headers">Left menu hide headers</string>
     <string name="right_menu_hide_headers">Right menu hide headers</string>
-    <string name="plugin_open">Open</string>
+    
     <string name="plugin_create_shortcut">Create shortcut</string>
     <string name="plugin_expand">Expand</string>
     <string name="plugin_shortcut_done">Shortcut request sent</string>
@@ -1232,7 +1224,7 @@ Layout Inspector
     <string name="translation_dictionary_saved">Dictionary saved: %1$s</string>
     <string name="translation_dictionary_manager">Dictionary manager</string>
     <string name="translation_dictionary_applied">Applied %1$d translation(s)</string>
-    <string name="translation_no_dictionaries">No dictionaries saved for this file yet</string>
+    
     <string name="translation_delete_dictionary">Delete %1$s?</string>
     <string name="translation_no_strings">No strings found in the selected dex files</string>
     <string name="translation_nothing_matched">Nothing matched</string>
@@ -1243,7 +1235,7 @@ Translated: %2$d
 Untranslated: %3$d</string>
     <string name="translation_check_placeholders">Placeholder mismatches: %1$d</string>
     <string name="translation_jump_out_of_range">Enter a number between 1 and %1$d</string>
-    <string name="translation_replace_failed">Replace failed: %1$s</string>
+    
     <string name="translation_jump_first">Jump to first untranslated</string>
     <string name="translation_select_all">Select all</string>
     <string name="translation_invert">Invert selection</string>
@@ -1420,8 +1412,7 @@ Strings are sent to the external service you configured.</string>
     <string name="color_stop">Stop</string>
     <string name="color_start">Start</string>
     <string name="storage_manager">Storage Manager</string>
-    <string name="adb_browser">ADB File Browser</string>
-    <string name="adb_browser_subtitle">Browse system paths as shell (uid 2000) over wireless debugging</string>
+
     <string name="storage_free_up">Free up space</string>
     <string name="storage_volumes">Volumes</string>
     <string name="storage_space_by_type">Space By Type</string>
@@ -1777,7 +1768,7 @@ Strings are sent to the external service you configured.</string>
     <string name="animation_speed_ms">Animation speed ms</string>
     <string name="title_color">Title Color</string>
     <string name="cancelable">Cancelable</string>
-    <string name="add_don_t_show_again_option">Add \'Don\'t show again\' option</string>
+    
     <string name="show_mode">Display behavior</string>
     <string name="always_show">Always show</string>
     <string name="show_once">Show once</string>
@@ -2042,14 +2033,11 @@ Strings are sent to the external service you configured.</string>
     <string name="save_axml">Save as AXML</string>
     <string name="save_plain">Save as plain text</string>
     <string name="sh_select_action">Select an action to perform</string>
-    <string name="sh_execute">Execute</string>
+    
     <string name="sh_run_as_root">Run as root</string>
     <string name="sh_root_unavailable">Root mode is not enabled</string>
     <string name="sh_warning">Warning: shell scripts execute with full privileges and can modify or damage your device, erase data, or compromise security. Only execute scripts obtained from sources you trust, and review the script contents before executing. You assume sole responsibility for any consequences resulting from execution.</string>
-    <string name="sh_output">Script output</string>
-    <string name="sh_exit_code">Exit code: %1$d</string>
-    <string name="sh_no_output">(no output)</string>
-    <string name="sh_executing">Executing script…</string>
+
     <string name="overriding_methods_found">%1$d overriding methods found. Do you want to search for usages of the overriding methods?</string>
     <string name="only_this_method">Only this method</string>
     <string name="trace_to_method">Trace to method</string>
@@ -2097,7 +2085,7 @@ Strings are sent to the external service you configured.</string>
     <string name="axml_file_summary_one">1 changed XML file</string>
     <string name="axml_file_summary_detail">%1$d added · %2$d removed · %3$d modified · %4$d unchanged</string>
     <string name="axml_file_hint">Tap a file to open the XML text diff</string>
-    <string name="axml_preparing">Preparing XML decoder…</string>
+    
     <string name="axml_no_xml_changes">No XML differences found</string>
     <string name="axml_section_modified">Modified · %1$d</string>
     <string name="axml_section_added">Added · %1$d</string>
@@ -2105,9 +2093,9 @@ Strings are sent to the external service you configured.</string>
     <string name="axml_file_added_detail">Added · %1$s</string>
     <string name="axml_file_removed_detail">Removed · %1$s</string>
     <string name="axml_file_modified_detail">%1$s → %2$s</string>
-    <string name="axml_decode_failed">Could not decode %1$s: %2$s</string>
+    
     <string name="axml_structure">Manifest structure</string>
-    <string name="axml_structure_hint">Element-level view of AndroidManifest.xml</string>
+    
     <string name="old_file_left">Old file (left)</string>
     <string name="new_file_right">New file (right)</string>
     <string name="exchange_files">Exchange files</string>
@@ -2182,8 +2170,7 @@ Strings are sent to the external service you configured.</string>
     <string name="edpref_auto_indent">Auto Indent</string>
     <string name="edpref_auto_indent_summary">Automatically indent new lines</string>
     <string name="edpref_advanced">Advanced Configuration</string>
-    <string name="edpref_import_syntax">Import Syntax</string>
-    <string name="edpref_import_syntax_summary">Import custom syntax highlighting definitions</string>
+
     <string name="edpref_bottom_bar">Manage Bottom Bar Buttons</string>
     <string name="edpref_bottom_bar_summary">Configure actions shown on the editor\'s bottom bar</string>
     <string name="edpref_floating_menus">Edit Floating Menus</string>
@@ -2528,8 +2515,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="upper_case">Upper case</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Icon exported to %1$s</string>
-    <string name="apply_crop">Apply Crop</string>
-    <string name="crop_canvas">Crop Canvas</string>
 
     <!-- Split & Merge Archive / File Tools -->
     <string name="split_file">Split</string>
@@ -2755,9 +2740,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="sqlite_cipher_title">Encrypted database support</string>
     <string name="sqlite_cipher_retry">Retry</string>
     <string name="tool_sqlite_subtitle">Browse app databases in /data and edit them in place</string>
-    <string name="sqlite_saved_to_original">Database saved back to its original location</string>
+    
     <string name="sqlite_save_failed">Could not save database: %1$s</string>
-    <string name="sqlite_editor_subtitle">Browse, edit and run SQL</string>
+    
     <string name="sqlite_choose_table">Choose table</string>
     <string name="sqlite_search_hint">Search rows</string>
     <string name="sqlite_schema">Schema</string>
@@ -2839,8 +2824,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="sqlite_keep_editing">Keep editing</string>
     <string name="sqlite_saving">Saving and verifying…</string>
     <string name="sqlite_saved_verified">Saved and verified · %1$s</string>
-    <string name="sqlite_blob_cell">Binary value · %1$s</string>
-    <string name="sqlite_blob_readonly">Binary cells cannot be edited as text. You can set them to NULL.</string>
+
     <string name="sqlite_blob_too_large">This value is %1$s; hex editing stops at %2$s. Set it to NULL, or edit it through the SQL console with a targeted statement.</string>
     <string name="sqlite_blob_hint">Hex bytes · %1$s</string>
     <string name="sqlite_blob_bytes">%1$d bytes in this value</string>
@@ -2870,11 +2854,11 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="sqlite_import_failed">Could not import rows: %1$s</string>
     <string name="sqlite_import_empty">The CSV file has no data rows</string>
     <string name="sqlite_import_no_columns">No CSV column matches this table</string>
-    <string name="sqlite_import_too_many">The file has %1$d data rows; one import accepts up to %2$d</string>
+    
     <string name="sqlite_import_bad_value">Line %1$d: \u201c%3$s\u201d is not a valid value for %2$s</string>
     <string name="sqlite_tools_need_table">Choose a table first</string>
     <string name="sqlite_schema_title">Database schema</string>
-    <string name="sqlite_schema_empty">No objects to show</string>
+    
     <string name="sqlite_schema_tables">Tables</string>
     <string name="sqlite_schema_views">Views</string>
     <string name="sqlite_schema_indexes">Indexes</string>
@@ -2905,13 +2889,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="sqlite_run">Run</string>
     <string name="sqlite_history">History</string>
     <string name="sqlite_history_empty">No saved statements yet</string>
-    <string name="sqlite_result_info">%1$d rows</string>
+    
     <string name="sqlite_no_result">Statement executed</string>
     <string name="sqlite_query_error">SQL error: %1$s</string>
     <string name="sqlite_query_changed">Query complete · database changed</string>
-    <string name="sqlite_view_label">VIEW</string>
-    <string name="sqlite_table_label">TABLE</string>
-    <string name="sqlite_search_statement">Find a table or column</string>
 
     <!-- Universal database editor -->
     <string name="database_open_folder">Open database</string>
@@ -2949,18 +2930,14 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="database_field_required">Required</string>
     <string name="database_schema_version">Schema version %1$d</string>
     <string name="database_schema_empty">This Realm file has no classes</string>
-    <string name="database_class_actions">%1$s</string>
+    
     <string name="database_clear_class">Delete all rows</string>
     <string name="database_clear_class_title">Delete every row in %1$s?</string>
     <string name="database_clear_class_message">All objects of this class are removed from the working copy. The class itself stays.</string>
     <string name="database_delete_class">Delete class</string>
     <string name="database_delete_class_title">Delete %1$s?</string>
     <string name="database_delete_class_message">The class and all of its rows are removed from the working copy.</string>
-    <string name="database_remove_field">Remove field</string>
-    <string name="database_remove_field_title">Remove %1$s?</string>
-    <string name="database_remove_field_message">The field and its values are removed from every object of this class.</string>
-    <string name="database_link_readonly">[link]</string>
-    <string name="database_list_readonly">[list]</string>
+
     <string name="database_null_value">NULL</string>
     <string name="database_invalid_value">%1$s is not a valid %2$s value</string>
     <string name="database_required_value">%1$s is required</string>
@@ -2973,7 +2950,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="database_add_entry">Add entry</string>
     <string name="database_edit_entry">Edit entry</string>
     <string name="database_entry_actions">Entry actions</string>
-    <string name="database_rename_key">Rename key</string>
+    
     <string name="database_delete_entry">Delete entry</string>
     <string name="database_delete_entry_title">Delete this entry?</string>
     <string name="database_delete_entry_message">The key is removed from the working copy. Nothing changes on disk until you save.</string>
@@ -3091,18 +3068,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="run_script">Run script</string>
     <string name="run_script_confirm">Do you want to run this script?\n\n%s</string>
     <string name="shell_mode_status">Working Mode: %s</string>
-    <string name="privacy_audit_title">Privacy &amp; Invasiveness Audit</string>
-    <string name="privacy_sanitize_btn">Sanitize &amp; Patch</string>
-    <string name="privacy_done">APK sanitized! %1$d privacy mutations applied.</string>
-    <string name="privacy_no_threats">No invasive privacy threats or tracking calls were found.</string>
-    <string name="privacy_hw_score">Hardware Fingerprinting: %d/100</string>
-    <string name="privacy_track_score">Tracking &amp; Telemetry: %d/100</string>
-    <string name="privacy_surv_score">Surveillance &amp; Probes: %d/100</string>
-    <string name="privacy_log_score">Debug Log Leaks: %d/100</string>
-    <string name="privacy_mode_standard_title">Standard Mode</string>
-    <string name="privacy_mode_standard_desc">Generally guarantees app remains stable, but may miss some targets in highly obfuscated or encrypted apps</string>
-    <string name="privacy_mode_aggressive_title">Aggressive Mode</string>
-    <string name="privacy_mode_aggressive_desc">Generally will kill all telemetry, but might also kill your app. If you try this and your app doesn\'t launch, try standard mode</string>
+
     <string name="extracted_versions">Extracted Versions</string>
     <string name="protected_app_warning_title">Warning: Protected App</string>
     <string name="antisplit_protected_warning_msg">This app is protected by: %1$s.\n\nConverting this app from split bundle (APKS) to a single APK (Antisplit) may cause it to crash and fail to run after installation due to anti-tamper and integrity protection.\n\nDo you want to proceed with Antisplit anyway?</string>
@@ -3150,10 +3116,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="image_explorer_title">System Image Explorer</string>
     <string name="image_browse_files">Browse Files</string>
     <string name="use_3d_icons_title">3D Icons</string>
-    <string name="use_3d_icons_summary">Use adaptive 3D artwork for file and folder icons</string>
+    
     <!-- Launcher icon customization (activity-alias based; see LauncherIconHelper). -->
     <string name="app_icon_title">App Icon</string>
-    <string name="app_icon_summary">Choose the launcher icon</string>
+    
     <string name="app_icon_note">The launcher usually refreshes the icon within a minute; some launchers only pick it up after restarting the app or the device.</string>
     <string name="app_icon_theme_note">Theme plugins can request one of these bundled icons only. Android cannot use arbitrary plugin images as the launcher icon, so unknown requests fall back to the default icon.</string>
     <string name="app_icon_applied">App icon changed. It may take a moment to show in your launcher.</string>
@@ -3234,7 +3200,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="crypto_pick_app_title">Select an Installed App</string>
     <string name="crypto_report_copied">Full report copied to clipboard.</string>
     <string name="crypto_save_success">Result saved to:\n%s</string>
-    <string name="crypto_save_fail">Failed to save result: %s</string>
+    
     <string name="crypto_extract_success">Extracted %1$d entries to:\n%2$s</string>
     <string name="crypto_open_file_failed">Failed to open file: %s</string>
     <string name="crypto_folder_path_failed">Failed to convert folder to readable path.</string>
@@ -3301,8 +3267,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="signature_versions">Signature Versions</string>
     <string name="authentication">Authentication</string>
     <string name="use_biometrics_short">Use Biometrics</string>
-    <string name="shortcuts_title">Long-press shortcuts</string>
-    <string name="shortcuts_subtitle">Customize long-press actions for the bottom bar buttons</string>
+
     <string name="shortcut_default">Default (Show description)</string>
     <string name="shortcut_default_short">Default</string>
     <string name="shortcut_picker_title">Shortcut: %1$s</string>
@@ -3314,8 +3279,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="shortcut_sub_bookmark">Bookmark</string>
     <string name="shortcut_sub_pin">Pinned</string>
     <string name="shortcut_sub_plugin">Plugin</string>
-    <string name="shortcut_reset_all">Reset all</string>
-    <string name="shortcut_reset_confirm">Reset all bottom button long-press shortcuts to default?</string>
+
     <string name="shortcut_action_unavailable">This action is not available here</string>
     <string name="shortcut_toggle_on">%1$s: ON</string>
     <string name="shortcut_toggle_off">%1$s: OFF</string>
@@ -3335,8 +3299,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="bottom_bar_cat_nav">Navigation</string>
     <string name="bottom_bar_cat_file">File actions</string>
     <string name="bottom_bar_cat_selection">Selection</string>
-    <string name="bottom_bar_nav_summary">Navigation · tap to run</string>
-    <string name="bottom_bar_selection_action_summary">Selection helper · tap to run</string>
+
     <string name="selection_action_help">Selection help</string>
     <string name="selection_action_exit">Exit selection</string>
     <string name="bottom_bar_both_summary">%1$s · Long-press: %2$s</string>
@@ -3351,8 +3314,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="bottom_bar_select_items_first">Select files first, then tap this button again</string>
     <string name="bottom_bar_max_reached">You can add up to 10 buttons</string>
     <string name="bottom_bar_min_buttons">Keep at least one button</string>
-    <string name="bottom_bar_long_press_summary">Long-press: %1$s</string>
-    <string name="bottom_bar_file_action_summary">File action · tap to run on the selection</string>
+
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="invalid_filename">Invalid file name</string>
@@ -3368,8 +3330,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="shortcut_expand_left_menu">Expand left menu</string>
     <string name="bottom_bar_cat_right">Right menu</string>
     <string name="bottom_bar_cat_left">Left menu</string>
-    <string name="bottom_bar_right_menu_summary">Right menu action · tap to run</string>
-    <string name="bottom_bar_left_menu_summary">Left menu item · tap to open</string>
+
     <string name="clear_command">Clear command</string>
     <string name="symlink">Symlink</string>
     <string name="symlink_create_title">Create symlink</string>
@@ -3571,11 +3532,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="dex_adding_class">Adding class...</string>
     <string name="dex_rename_result_fmt">Total replaced %1$d times in %2$d classes.</string>
     <string name="dex_rename_target_failed">Rename aborted because renamed class failed to assemble:\n%1$s</string>
-    <string name="editor_status_jump_title">Jump to line</string>
-    <string name="editor_status_jump_hint">Line or line:col (e.g. 42 or 42:10)</string>
-    <string name="editor_status_jump_invalid">Invalid line number</string>
-    <string name="font_metrics_preview_fmt">Preview %1$dsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f  leading: %6$.1f</string>
-    <string name="font_metrics_sfnt_fmt">%1$s · %2$d tables · %3$d UPM · hhea(%4$d / %5$d / gap %6$d)</string>
+
     <string name="class_viewer">Class viewer</string>
     <string name="class_file_text_truncated">… (output truncated for preview)</string>
     <string name="class_file_loading">Reading class file…</string>
@@ -3610,7 +3567,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="hardening_apply">Harden</string>
     <string name="hardening_working">Hardening the APK…</string>
     <string name="hardening_no_changes">Nothing to change with the selected rules</string>
-    <string name="hardening_done">Wrote %1$s (%2$d changes)</string>
+    
     <string name="hardening_done_strings">Wrote %1$s (%2$d strings encrypted)</string>
     <string name="hardening_done_mixed">Wrote %1$s (%2$d strings encrypted, %3$d manifest changes)</string>
     <string name="hardening_strings_serialization_skipped">String encryption skipped %1$d DEX files to preserve valid code.</string>

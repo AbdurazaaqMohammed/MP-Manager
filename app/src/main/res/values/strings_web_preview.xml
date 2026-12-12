@@ -49,7 +49,6 @@
     <string name="wp_imported_at">Imported: %1$s</string>
     <string name="wp_last_previewed">Last previewed: %1$s</string>
     <string name="wp_never_previewed">Not previewed yet</string>
-    <string name="wp_missing_deps_count">%1$d missing dependencies</string>
 
     <string name="wp_action_open_preview">Open with Web Preview</string>
     <string name="wp_action_open_project_preview">Open in Project Preview</string>
@@ -60,7 +59,7 @@
     <string name="wp_action_rename">Rename Display Name</string>
     <string name="wp_action_change_entry">Change Entry HTML File</string>
     <string name="wp_action_rescan">Re-scan Project</string>
-    <string name="wp_action_refresh_deps">Refresh Dependencies</string>
+    
     <string name="wp_action_remove">Remove from Library</string>
 
     <string name="wp_added_to_library">Added \"%1$s\" to Web Preview Library</string>
@@ -70,22 +69,15 @@
     <string name="wp_detection_refreshed">Project detection refreshed: %1$s</string>
     <string name="wp_unsupported_project_error">No valid HTML entry point was found in the selected item.</string>
     <string name="wp_archive_inspecting">Inspecting archive…</string>
-    <string name="wp_archive_extracting">Preparing project workspace…</string>
+    
     <string name="wp_archive_multi_project_title">Select Web Project in Archive</string>
     <string name="wp_select_entry_title">Select HTML Entry Point</string>
     <string name="wp_zip_slip_blocked">Blocked unsafe archive entry path (ZIP Slip protection).</string>
     <string name="wp_corrupt_archive">Unable to read archive or archive is corrupted.</string>
 
     <!-- Live Reload -->
-    <string name="wp_lr_auto_monitor">Auto Monitor</string>
-    <string name="wp_lr_watching">Watching: %1$s</string>
-    <string name="wp_lr_paused">Monitoring paused</string>
+
     <string name="wp_lr_manual_refresh">Reload Now</string>
-    <string name="wp_lr_reloads_count">Reloads: %1$d</string>
-    <string name="wp_lr_mode_css_hot">CSS Hot Swap</string>
-    <string name="wp_lr_mode_full">State-Preserving Reload</string>
-    <string name="wp_lr_last_change">Last change: %1$s (%2$s)</string>
-    <string name="wp_lr_waiting_changes">Waiting for HTML, CSS, or JS edits…</string>
 
     <!-- Responsive Inspector -->
     <string name="wp_ri_preset_mobile_s">Mobile S</string>
@@ -93,12 +85,11 @@
     <string name="wp_ri_preset_mobile_l">Mobile L</string>
     <string name="wp_ri_preset_tablet">Tablet</string>
     <string name="wp_ri_preset_desktop">Desktop</string>
-    <string name="wp_ri_preset_custom">Custom</string>
+    
     <string name="wp_ri_width_hint">W (px)</string>
     <string name="wp_ri_height_hint">H (px)</string>
     <string name="wp_ri_rotate">Rotate</string>
-    <string name="wp_ri_dpr_label">DPR: %1$sx</string>
-    <string name="wp_ri_zoom_label">Zoom: %1$d%%</string>
+
     <string name="wp_ri_dimensions_readout">%1$d × %2$d px · %3$s · %4$sx · %5$d%%</string>
     <string name="wp_ri_portrait">Portrait</string>
     <string name="wp_ri_landscape">Landscape</string>
@@ -136,10 +127,9 @@
     <string name="wp_external_link_title">Open External Link?</string>
     <string name="wp_external_link_msg">This preview blocked navigating away to an external URL:\n%1$s\n\nDo you want to open it in an external browser?</string>
     <string name="wp_open_external">Open Externally</string>
-    <string name="wp_preview_badge_cd">Web Preview Available</string>
 
     <!-- Navigation Drawer & Smart File Opening Dialog -->
-    <string name="web_preview_studio_drawer_title">Web Project Preview Studio</string>
+    
     <string name="wp_open_choice_preview_code">Preview Code</string>
     <string name="wp_open_choice_preview_code_desc">Render and run the file in the app browser</string>
     <string name="wp_open_choice_open_file">Open File</string>
@@ -166,7 +156,7 @@
     <string name="wp_lc_project_files_title">Project Files</string>
     <string name="wp_lc_live_sync_on">Live Sync: On</string>
     <string name="wp_lc_live_sync_off">Live Sync: Off</string>
-    <string name="wp_lc_track_code_toggle">Track Edited Code in Preview</string>
+    
     <string name="wp_lc_track_code_on">Track Edited Code in Preview: On</string>
     <string name="wp_lc_track_code_off">Track Edited Code in Preview: Off</string>
     <string name="wp_lc_previous_projects">Previous Projects</string>
@@ -174,12 +164,12 @@
     <string name="wp_lc_active_project_badge">Active</string>
     <string name="wp_lc_no_recent_projects">No previous projects in history yet.</string>
     <string name="wp_lc_btn_explorer">Project File Explorer</string>
-    <string name="wp_lc_btn_preview_file">Preview in Live View</string>
+    
     <string name="wp_lc_btn_expand_editor">Expand Editor</string>
     <string name="wp_lc_btn_expand_preview">Expand Preview</string>
-    <string name="wp_lc_btn_expand_files">Expand Files</string>
+    
     <string name="wp_lc_restore_split">Restore Split View</string>
-    <string name="wp_lc_expand_panel">Expand Panel</string>
+    
     <string name="wp_lc_inspect_tap">Select Element in Preview</string>
     <string name="wp_lc_immersive_mode">Immersive Preview</string>
     <string name="wp_lc_save_file">Save File</string>
@@ -188,7 +178,7 @@
     <string name="wp_lc_saved_all_toast">Saved %1$d file(s)</string>
     <string name="wp_lc_save_failed">Failed to save %1$s: %2$s</string>
     <string name="wp_lc_readonly_notice">Read-only project (live memory preview active)</string>
-    <string name="wp_lc_unsaved_dot">Modified</string>
+    
     <string name="wp_lc_unsaved_dialog_title">Unsaved Changes</string>
     <string name="wp_lc_unsaved_dialog_msg">You have %1$d unsaved file(s). Save before leaving?</string>
     <string name="wp_lc_discard">Discard</string>
@@ -202,8 +192,7 @@
     <string name="wp_lc_tracking_no_match">No matching element in preview</string>
     <string name="wp_lc_tracking_source_jumped">Jumped to %1$s (Ln %2$d)</string>
     <string name="wp_lc_format_code">Auto-Indent Lines</string>
-    <string name="wp_lc_fold_all">Collapse All Folds</string>
-    <string name="wp_lc_unfold_all">Expand All Folds</string>
+
     <string name="wp_lc_toggle_wrap">Toggle Word Wrap</string>
     <string name="wp_lc_entry_badge">Entry</string>
     <string name="wp_lc_binary_asset_title">Project Asset</string>
@@ -216,7 +205,7 @@
 
     <!-- Eruda Mobile Developer Tools -->
     <string name="wp_eruda_dev_tools">Eruda Developer Tools</string>
-    <string name="wp_eruda_toggle_cd">Toggle Eruda Developer Tools</string>
+    
     <string name="wp_eruda_back_to_editor">Return to Code Editor</string>
     <string name="wp_eruda_close">Close Eruda</string>
     <string name="wp_eruda_load_failed">Unable to initialize Eruda Developer Tools on this page.</string>

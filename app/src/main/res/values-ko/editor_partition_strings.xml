@@ -13,7 +13,7 @@
 <string name="partition_unspecified">지정되지 않음</string>
 <string name="partition_active_slot_format">%1$s (활성)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">기기: %1$s (%2$s)\n활성 슬롯: %3$s</string>
+
 <string name="partition_no_matches">일치하는 파티션 없음</string>
 <string name="partition_both_slots">두 슬롯 모두(A와 B)</string>
 <string name="partition_select_slot">슬롯 선택</string>

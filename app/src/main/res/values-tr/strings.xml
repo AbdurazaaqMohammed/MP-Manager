@@ -252,7 +252,7 @@
     <string name="html_warning_message">Yerleşik tarayıcıda bir HTML dosyası oluşturmak üzeresiniz.\n\nBu dosya GÜVENİLMEYEN içeriktir. Önizleme JavaScript\'i, çerezleri ve depolamayı devre dışı bıraksa da tarayıcı motorunun kendisi kötü amaçlı bir sayfa tarafından kod çalıştırmak, dosya okumak veya veri çalmak için istismar edilebilir. Bu risk, sistem WebView\'ı artık güvenlik güncelleştirmeleri almayan eski Android sürümlerinde çok daha yüksektir.\n\nYalnızca bu dosyanın kaynağına güveniyorsanız devam edin. Şüpheniz varsa bunun yerine metin olarak açın.</string>
     <string name="not_an_apk">Bir APK dosyası değil</string>
     <string name="cannot_open_item">Bu öğe seçilen işlevle açılamaz</string>
-    <string name="fix_mime_type">Paylaşmadan/birlikte açmadan önce MIME türünü düzelt (baytlardan algıla)</string>
+    
     <string name="reported_mime">Bildirilen MIME</string>
     <string name="real_mime">Gerçek MIME</string>
     <string name="saved">Kaydedildi</string>
@@ -325,12 +325,12 @@
     <string name="sig_algorithm">Algoritma</string>
     <string name="protection_not_found">Bulunamadı</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">Bu APK okunamadı</string>
+    
     <string name="optimizing">%1$s optimize ediliyor…</string>
     <string name="opt_done">Optimizasyon tamamlandı</string>
     <string name="permissions_none">Yok</string>
     <string name="folders_files_x">Klasörler: %1$d Dosyalar: %2$d</string>
-    <string name="non_root">Root\'suz</string>
+    
     <string name="root">Root</string>
     <string name="yes">Evet</string>
     <string name="termux">Termux</string>
@@ -645,7 +645,6 @@ Layout Inspector
     <string name="tips">1. Büyüteç üzerindeki hem metin hem de simge tıklanabilir.\n2. Hassas ince ayar için büyüteç üzerinde kaydırın.\n3. Renk seçerken telefonunuz yavaşlarsa yakalama hızını düşürün.\n4. Tek bir uygulama veya tüm ekran seçmeniz istenirse tüm ekranı seçin.</string>
     <string name="tips_label">İpuçları</string>
 
-
     <string name="ellipsis">…</string>
     <string name="flowchart">Akış Şeması</string>
     <string name="graphview">Grafik Görünümü</string>
@@ -760,17 +759,13 @@ Layout Inspector
     <string name="install_info_never">Hiçbir zaman</string>
     <string name="install_info_when_differs">Yalnızca imza farklı olduğunda</string>
     <string name="install_info_always">Her zaman</string>
-    <string name="install_allow_test">Test paketlerine izin ver</string>
-    <string name="install_allow_downgrade">Sürüm düşürmeye izin ver</string>
-    <string name="install_grant_all">Yükleme sırasında istenen tüm izinleri ver</string>
-    <string name="install_bypass_low_target">Düşük hedef SDK engelini atla</string>
-    <string name="install_all_users">Tüm kullanıcılar için yükle</string>
+
     <string name="root_file_operations">Root dosya işlemleri</string>
     <string name="root_extractor_features">APK Çıkarıcı\'da root özellikleri</string>
     <string name="use_biometrics">Parola yerine cihaz biyometrisini kullan</string>
     <string name="zipalign">İmzalamadan önce Zipalign uygula</string>
     <string name="zipalign_explanation">Android\'in verimli bir şekilde yükleyip çalıştırabilmesi için APK içindeki sıkıştırılmamış verileri (manifest, kaynaklar, yerel kitaplıklar) hizalar. Bu işlem imzalamadan önce çalışmalıdır, bu nedenle APK zaten hizalanmış değilse açık tutun.</string>
-    <string name="choose_signature_key">İmza anahtarı seç</string>
+    
     <string name="select_signature_file">İmza dosyası seç</string>
     <string name="pick_file">Dosya seç</string>
     <string name="advanced_options">Gelişmiş Seçenekler</string>
@@ -830,7 +825,7 @@ Layout Inspector
     <string name="batch_operations">Toplu işlemler</string>
     <string name="ask_bookmark_tab">Yer imlerinin hangi sekmeye kaydedileceğini sor</string>
     <string name="deep_optimize">Kullanılmayan kaynakları ve kodu kaldır (derin)</string>
-    <string name="deep_optimize_phase_b">Kaynak adlarını kısalt (deneysel)</string>
+    
     <string name="deep_optimize_preserve_debug">Hata ayıklama bilgisini koru (satır numaraları)</string>
     <string name="deep_optimize_remove_classes">Kullanılmayan sınıfları kaldır</string>
     <string name="deep_optimize_remove_methods">Kullanılmayan yöntemleri kaldır</string>
@@ -855,7 +850,7 @@ Layout Inspector
     <string name="grant_shizuku">Shizuku izni ver</string>
     <string name="shizuku_file_operations">Shizuku dosya işlemleri (Android/data, obb, media)</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Dahili depolama</string>
+    
     <string name="storage_provider_appdata">Android verisi (root/Shizuku)</string>
     <string name="storage_provider_root">Root dosya sistemi</string>
     <string name="su_command">Root (su) komutu · boş = otomatik (su)</string>
@@ -884,10 +879,9 @@ Layout Inspector
     <string name="file_operations">Dosya işlemleri</string>
     <string name="elevated_access">Yükseltilmiş erişim</string>
     <string name="elevated_install">Yükleniyor</string>
-    <string name="elevated_install_flags">Yükleme bayrakları</string>
-    <string name="restart_to_apply_theme">Yeni temayı uygulamak için uygulamayı yeniden başlatın</string>
+
     <string name="elevated_status_available">kullanılabilir</string>
-    <string name="elevated_status_unavailable">kullanılamıyor</string>
+    
     <string name="behavior">Davranış</string>
     <string name="signing_card">İmzalama</string>
     <string name="file_list_size">Dosya listesi boyutu (%%%1$d)</string>
@@ -989,8 +983,7 @@ Layout Inspector
     <string name="cannot_launch_app">Bu uygulama başlatılamıyor</string>
     <string name="no_launch_activities">Başlatılabilir etkinlik bulunamadı</string>
     <string name="root_not_available">Root kullanılamıyor</string>
-    <string name="profile_name_empty">Ad boş olamaz</string>
-    <string name="profile_template_empty">Komut şablonu boş olamaz</string>
+
     <string name="storage_perm_needed">Dosya yöneticisi için depolama izni gerekir</string>
     <string name="archive_no_longer_open">Arşiv artık açık değil</string>
     <string name="file_no_longer_available">Dosya artık kullanılabilir değil</string>
@@ -1066,7 +1059,7 @@ Layout Inspector
     <string name="sidebar_tools">Araçlar Merkezi</string>
     <string name="sidebar_documents">Belge sağlayıcıları</string>
     <string name="show_plugin_groups_sidebar">Kenar çubuğunda eklentileri göster</string>
-    <string name="plugin_open">Aç</string>
+    
     <string name="plugin_create_shortcut">Kısayol oluştur</string>
     <string name="plugin_expand">Genişlet</string>
     <string name="plugin_shortcut_done">Kısayol isteği gönderildi</string>
@@ -1087,7 +1080,7 @@ Layout Inspector
     <string name="translation_dictionary_saved">Sözlük kaydedildi: %1$s</string>
     <string name="translation_dictionary_manager">Sözlük yöneticisi</string>
     <string name="translation_dictionary_applied">%1$d çeviri uygulandı</string>
-    <string name="translation_no_dictionaries">Bu dosya için henüz kaydedilmiş sözlük yok</string>
+    
     <string name="translation_delete_dictionary">%1$s silinsin mi?</string>
     <string name="translation_no_strings">Seçilen dex dosyalarında dize bulunamadı</string>
     <string name="translation_nothing_matched">Hiçbir şey eşleşmedi</string>
@@ -1237,8 +1230,7 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="color_stop">Durdur</string>
     <string name="color_start">Başlat</string>
     <string name="storage_manager">Depolama Yöneticisi</string>
-    <string name="adb_browser">ADB Dosya Tarayıcısı</string>
-    <string name="adb_browser_subtitle">Kablosuz hata ayıklama üzerinden kabuk (uid 2000) olarak sistem yollarına göz atın</string>
+
     <string name="storage_free_up">Yer aç</string>
     <string name="storage_volumes">Birimler</string>
     <string name="storage_space_by_type">Türe Göre Alan</string>
@@ -1564,7 +1556,7 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="animation_speed_ms">Animasyon hızı (ms)</string>
     <string name="title_color">Başlık Rengi</string>
     <string name="cancelable">İptal edilebilir</string>
-    <string name="add_don_t_show_again_option">\'Tekrar gösterme\' seçeneği ekle</string>
+    
     <string name="dialog_image">İletişim kutusu görseli</string>
     <string name="widghelp">Bileşen ekleyin, taşımak için sürükleyin, düzenlemek için dokunun</string>
     <string name="image">Görsel</string>
@@ -1794,14 +1786,11 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="save_axml">AXML olarak kaydet</string>
     <string name="save_plain">Düz metin olarak kaydet</string>
     <string name="sh_select_action">Gerçekleştirilecek bir işlem seçin</string>
-    <string name="sh_execute">Çalıştır</string>
+    
     <string name="sh_run_as_root">Root olarak çalıştır</string>
     <string name="sh_root_unavailable">Root modu etkin değil</string>
     <string name="sh_warning">Uyarı: Kabuk betikleri tam ayrıcalıklarla çalışır ve cihazınızı değiştirebilir, cihazınıza zarar verebilir, verileri silebilir veya güvenliği tehlikeye atabilir. Yalnızca güvendiğiniz kaynaklardan edindiğiniz betikleri çalıştırın ve çalıştırmadan önce betik içeriğini inceleyin. Çalıştırmadan kaynaklanan tüm sonuçların sorumluluğu yalnızca size aittir.</string>
-    <string name="sh_output">Betik çıktısı</string>
-    <string name="sh_exit_code">Çıkış kodu: %1$d</string>
-    <string name="sh_no_output">(çıktı yok)</string>
-    <string name="sh_executing">Betik çalıştırılıyor…</string>
+
     <string name="overriding_methods_found">%1$d geçersiz kılan yöntem bulundu. Geçersiz kılan yöntemlerin kullanımlarını aramak istiyor musunuz?</string>
     <string name="only_this_method">Yalnızca bu yöntem</string>
     <string name="clearing_method">Yöntem temizleniyor…</string>
@@ -1889,8 +1878,7 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="edpref_auto_indent">Otomatik Girinti</string>
     <string name="edpref_auto_indent_summary">Yeni satırları otomatik olarak girintile</string>
     <string name="edpref_advanced">Gelişmiş Yapılandırma</string>
-    <string name="edpref_import_syntax">Sözdizimi İçe Aktar</string>
-    <string name="edpref_import_syntax_summary">Özel sözdizimi vurgulama tanımlarını içe aktar</string>
+
     <string name="edpref_bottom_bar">Alt Çubuk Düğmelerini Yönet</string>
     <string name="edpref_bottom_bar_summary">Düzenleyicinin alt çubuğunda gösterilen işlemleri yapılandırın</string>
     <string name="edpref_floating_menus">Kayan Menüleri Düzenle</string>
@@ -2177,8 +2165,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="upper_case">Büyük harf</string>
     <string name="hash_label">KARMA</string>
     <string name="icon_saved">Simge şuraya dışa aktarıldı: %1$s</string>
-    <string name="apply_crop">Kırpmayı Uygula</string>
-    <string name="crop_canvas">Tuvali Kırp</string>
 
     <!-- Split & Merge Archive / File Tools -->
     <string name="split_file">Böl</string>
@@ -2517,18 +2503,7 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
 <string name="decompile_method_java">Metodu Java kaynak koduna dönüştür</string>
 <string name="trace_string_usages">Proje genelinde dize kullanımlarını izle</string>
 <string name="frida_download_failed">İndirme başarısız: %1$s\n\nAna makineye (%2$s) ulaşılabilmelidir — internet bağlantınızı/VPN\'inizi kontrol edin ve tekrar deneyin.</string>
-<string name="privacy_audit_title">Gizlilik ve İhlal Denetimi</string>
-<string name="privacy_sanitize_btn">Temizle ve Yamala</string>
-<string name="privacy_done">APK temizlendi! %1$d gizlilik değişikliği uygulandı.</string>
-<string name="privacy_no_threats">İhlalci gizlilik tehdidi veya izleme çağrısı bulunamadı.</string>
-<string name="privacy_hw_score">Donanım parmak izi: %d/100</string>
-<string name="privacy_track_score">İzleme ve telemetri: %d/100</string>
-<string name="privacy_surv_score">Gözetim ve sorgulamalar: %d/100</string>
-<string name="privacy_log_score">Hata ayıklama günlüğü sızıntıları: %d/100</string>
-<string name="privacy_mode_standard_title">Standart Mod</string>
-<string name="privacy_mode_standard_desc">Genellikle uygulamanın kararlı kalmasını garanti eder, ancak yoğun gizlenmiş veya şifrelenmiş uygulamalarda bazı hedefleri kaçırabilir</string>
-<string name="privacy_mode_aggressive_title">Agresif Mod</string>
-<string name="privacy_mode_aggressive_desc">Genellikle tüm telemetriyi ortadan kaldırır, ancak uygulamanızı da bozabilir. Bunu denediğinizde uygulamanız açılmıyorsa standart modu deneyin</string>
+
 <string name="extracted_versions">Çıkarılan sürümler</string>
 <string name="protected_app_warning_title">Uyarı: Korumalı uygulama</string>
 <string name="antisplit_protected_warning_msg">Bu uygulama şununla korunuyor: %1$s.\n\nBu uygulamayı bölünmüş paketten (APKS) tek bir APK\'ya dönüştürmek (Antisplit), kurcalamaya karşı koruma ve bütünlük koruması nedeniyle yükleme sonrasında çökmesine ve çalışamamasına yol açabilir.\n\nYine de Antisplit ile devam etmek istiyor musunuz?</string>

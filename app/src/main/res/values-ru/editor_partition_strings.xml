@@ -13,7 +13,7 @@
 <string name="partition_unspecified">Не указан</string>
 <string name="partition_active_slot_format">%1$s (активный)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">Устройство: %1$s (%2$s)\nАктивный слот: %3$s</string>
+
 <string name="partition_no_matches">Нет подходящих разделов</string>
 <string name="partition_both_slots">Оба слота (A и B)</string>
 <string name="partition_select_slot">Выбрать слот</string>

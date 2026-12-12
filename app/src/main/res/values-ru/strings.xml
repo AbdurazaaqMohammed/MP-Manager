@@ -196,7 +196,7 @@
     <string name="apk_info">Информация об APK</string>
     <string name="not_an_apk">Не файл APK</string>
     <string name="cannot_open_item">Этот элемент нельзя открыть выбранной функцией</string>
-    <string name="fix_mime_type">Исправлять MIME-тип перед отправкой/открытием (определять по содержимому)</string>
+    
     <string name="reported_mime">Заявленный MIME</string>
     <string name="real_mime">Реальный MIME</string>
     <string name="saved">Сохранено</string>
@@ -254,7 +254,7 @@
     <string name="opt_done">Оптимизация завершена</string>
     <string name="permissions_none">Нет</string>
     <string name="folders_files_x">Папок: %1$d Файлов: %2$d</string>
-    <string name="non_root">Без root</string>
+    
     <string name="root">Root</string>
     <string name="yes">Да</string>
     <string name="termux">Termux</string>
@@ -573,7 +573,7 @@
     <string name="use_biometrics">Использовать биометрию устройства вместо пароля</string>
     <string name="zipalign">Выровнять Zipalign перед подписанием</string>
     <string name="zipalign_explanation">Выравнивает несжатые данные внутри APK (манифест, ресурсы, нативные библиотеки), чтобы Android мог эффективно устанавливать и запускать его. Должно выполняться перед подписанием, оставьте включённым, если APK ещё не выровнен.</string>
-    <string name="choose_signature_key">Выбрать ключ подписи</string>
+    
     <string name="select_signature_file">Выбрать файл подписи</string>
     <string name="pick_file">Выбрать файл</string>
     <string name="advanced_options">Расширенные параметры</string>
@@ -617,7 +617,7 @@
     <string name="batch_operations">Пакетные операции</string>
     <string name="ask_bookmark_tab">Спрашивать, в какой вкладке сохранять закладки</string>
     <string name="deep_optimize">Удалить неиспользуемые ресурсы &amp; код (глубоко)</string>
-    <string name="deep_optimize_phase_b">Оптимизировать ID ресурсов</string>
+    
     <string name="deep_optimize_preserve_debug">Сохранять отладочную информацию (номера строк)</string>
     <string name="deep_optimize_remove_classes">Удалять неиспользуемые классы</string>
     <string name="deep_optimize_remove_methods">Удалять неиспользуемые методы</string>
@@ -755,8 +755,7 @@
     <string name="cannot_launch_app">Не удаётся запустить это приложение</string>
     <string name="no_launch_activities">Запускаемые activity не найдены</string>
     <string name="root_not_available">Root недоступен</string>
-    <string name="profile_name_empty">Имя не может быть пустым</string>
-    <string name="profile_template_empty">Шаблон команды не может быть пустым</string>
+
     <string name="storage_perm_needed">Нужно разрешение на хранилище для работы файлового менеджера</string>
     <string name="archive_no_longer_open">Архив больше не открыт</string>
     <string name="file_no_longer_available">Файл больше недоступен</string>
@@ -1084,7 +1083,7 @@
     <string name="animation_speed_ms">Скорость анимации (мс)</string>
     <string name="title_color">Цвет заголовка</string>
     <string name="cancelable">Закрываемый</string>
-    <string name="add_don_t_show_again_option">Добавить опцию \'Не показывать снова\'</string>
+    
     <string name="dialog_image">Изображение диалога</string>
     <string name="widghelp">Добавляйте виджеты, перетаскивайте для перемещения, нажимайте для редактирования</string>
     <string name="image">Изображение</string>
@@ -1342,7 +1341,7 @@
     <string name="plugin_expand">Развернуть</string>
     <string name="plugin_info">Информация о плагине</string>
     <string name="plugin_infos">Плагины разрабатываются как приложения Android. Установите один, и он появится в этом списке. При первом использовании вас попросят подтвердить отпечаток его сертификата с опубликованным разработчиком. Если он когда-нибудь изменится, вы будете предупреждены.\n\nПлагин может добавлять записи в боковую панель, настройки, файловое меню, текстовый редактор или диалог APK. Каждый плагин работает в собственном процессе приложения со своими разрешениями, поэтому плагин не может читать ваши файлы, если вы явно не предоставите ему доступ к хранилищу.\n\nЧтобы создать свой, скопируйте модуль samples/plugin-sample, объявите используемые хуки в манифесте и следуйте строкам контракта в PluginContracts. Затем соберите APK, разместите его где угодно и поделитесь отпечатком с пользователями.</string>
-    <string name="plugin_open">Открыть</string>
+    
     <string name="plugin_shortcut_done">Запрос ярлыка отправлен</string>
     <string name="plugin_shortcut_old_android">Для ярлыков нужен Android 8 или новее</string>
     <string name="plugin_shortcut_unsupported">Лаунчер не поддерживает ярлыки</string>
@@ -1355,11 +1354,7 @@
     <string name="save_as_plain_xml">Сохранить как обычный XML</string>
     <string name="save_axml">Сохранить как AXML</string>
     <string name="save_plain">Сохранить как обычный текст</string>
-    <string name="sh_execute">Выполнить</string>
-    <string name="sh_executing">Выполнение скрипта…</string>
-    <string name="sh_exit_code">Код выхода: %1$d</string>
-    <string name="sh_no_output">(нет вывода)</string>
-    <string name="sh_output">Вывод скрипта</string>
+
     <string name="sh_root_unavailable">Root-режим не включён</string>
     <string name="sh_run_as_root">Запустить с root</string>
     <string name="sh_select_action">Выберите действие</string>
@@ -1542,8 +1537,7 @@
     <string name="shared_entry_not_image">Не файл изображения.</string>
     <string name="shared_entry_single_image">Для редактирования изображений нужно одно изображение.</string>
     <string name="shared_entry_file_count">Файл %1$d из %2$d — коснитесь списка для переключения</string>
-    <string name="adb_browser">Файловый браузер ADB</string>
-    <string name="adb_browser_subtitle">Просмотр системных путей как shell (uid 2000) через беспроводную отладку</string>
+
     <string name="export_for_translation">Экспорт для перевода</string>
     <string name="no_apk_for_translation">Для экспорта перевода нужен APK; откройте файл изнутри APK</string>
     <string name="cannot_create_directory">Не удалось создать выходной каталог</string>
@@ -1572,8 +1566,7 @@
     <string name="edpref_auto_indent">Автоотступ</string>
     <string name="edpref_auto_indent_summary">Автоматически делать отступ новых строк</string>
     <string name="edpref_advanced">Расширенная настройка</string>
-    <string name="edpref_import_syntax">Импорт синтаксиса</string>
-    <string name="edpref_import_syntax_summary">Импортировать пользовательские определения подсветки синтаксиса</string>
+
     <string name="edpref_bottom_bar">Управление кнопками нижней панели</string>
     <string name="edpref_bottom_bar_summary">Настроить действия на нижней панели редактора</string>
     <string name="edpref_floating_menus">Редактировать плавающие меню</string>
@@ -1604,11 +1597,7 @@
     <string name="installer_source_shell">Shell (нужен root/Shizuku, для HyperOS/MIUI)</string>
     <string name="installer_source_custom">Свой пакет…</string>
     <string name="installer_custom_pkg">Свой пакет установщика</string>
-    <string name="install_allow_test">Разрешить тестовые пакеты</string>
-    <string name="install_allow_downgrade">Разрешить понижение версии</string>
-    <string name="install_grant_all">Выдавать все запрашиваемые разрешения при установке</string>
-    <string name="install_bypass_low_target">Обходить блокировку низкого target-SDK</string>
-    <string name="install_all_users">Устанавливать для всех пользователей</string>
+
     <string name="show_plugin_groups_sidebar">Показывать плагины в боковой панели</string>
     <string name="install_initiator">Инициатор установки</string>
     <string name="install_origin">Источник установки</string>
@@ -1668,7 +1657,7 @@
     <string name="sig_algorithm">Алгоритм</string>
     <string name="protection_not_found">Не найдено</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">Не удалось прочитать этот APK</string>
+    
     <string name="moving_f">Перемещение %1$s…</string>
     <string name="move_conflict_title">Конфликт при перемещении</string>
     <string name="move_conflict_title_all">Конфликты при перемещении</string>
@@ -1713,10 +1702,9 @@
     <string name="folder_size_all">Вся система</string>
     <string name="folder_size_none">Никогда</string>
     <string name="elevated_install">Установка</string>
-    <string name="elevated_install_flags">Флаги установки</string>
-    <string name="restart_to_apply_theme">Перезапустите приложение, чтобы применить новую тему</string>
+
     <string name="elevated_status_available">доступен</string>
-    <string name="elevated_status_unavailable">недоступен</string>
+    
     <string name="xml_search">Поиск XML</string>
     <string name="sidebar_documents">Провайдеры документов</string>
     <string name="symbol_replaced_matches">Заменено %1$d совпадений</string>
@@ -1876,7 +1864,7 @@
     <string name="out_of_memory_operation">Недостаточно свободной памяти для этой операции. Попробуйте файл меньшего размера, закройте другие приложения и повторите попытку.</string>
     <string name="upgrade">Обновить</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Внутренняя память</string>
+    
     <string name="storage_provider_appdata">Данные Android (root/Shizuku)</string>
     <string name="storage_provider_root">Корневая файловая система</string>
     <string name="sidebar_logcat">Logcat</string>
@@ -1930,7 +1918,7 @@
     <string name="translation_dictionary_saved">Словарь сохранён: %1$s</string>
     <string name="translation_dictionary_manager">Менеджер словарей</string>
     <string name="translation_dictionary_applied">Применено переводов: %1$d</string>
-    <string name="translation_no_dictionaries">Для этого файла пока нет сохранённых словарей</string>
+    
     <string name="translation_delete_dictionary">Удалить %1$s?</string>
     <string name="translation_no_strings">В выбранных dex-файлах строки не найдены</string>
     <string name="translation_nothing_matched">Ничего не найдено</string>
@@ -2085,7 +2073,7 @@
     <string name="upper_case">Верхний регистр</string>
     <string name="hash_label">ХЕШ</string>
     <string name="icon_saved">Значок экспортирован в %1$s</string>
-    <string name="apply_crop">Применить обрезку</string>
+    
     <string name="split_file">Разделить</string>
     <string name="merge_split_files">Объединить разделённые файлы</string>
     <string name="split_dialog_title">Разделение файла</string>
@@ -2328,7 +2316,7 @@
     <string name="compare_folders_result">Сравнение завершено: добавлено — %1$d (зелёный), изменено — %2$d (жёлтый), идентично — %3$d</string>
     <string name="comparing_folders">Сравнение папок…</string>
     <string name="confirm_save_exported_or_original">Применить эти изменения также к исходному файлу или оставить только экспортированную копию?</string>
-    <string name="crop_canvas">Обрезать холст</string>
+    
     <string name="delete_parts_after_merge">Удалять разделённые части после объединения</string>
     <string name="dex_decrypt_strings">Расшифровать строки</string>
     <string name="dex_decrypted_n">Расшифровано %1$d строк за %2$s</string>
@@ -2430,7 +2418,7 @@
     <string name="show_restore_dialog_desc">Если включено, нажатие на резервную копию редактора предлагает её восстановить. Выключите, чтобы открывать копию как файл исходного типа. Резервные архивы MIUI и Android по-прежнему открываются нормально.</string>
     <string name="sqlite_viewer">Редактор баз SQLite</string>
     <string name="tool_sqlite_subtitle">Базы данных приложений в /data с прямым редактированием</string>
-    <string name="sqlite_saved_to_original">База сохранена в исходном расположении</string>
+    
     <string name="sqlite_save_failed">Не удалось сохранить базу: %1$s</string>
     <string name="shizuku_root_data_unavailable">ADB-оболочка Shizuku не может читать этот системный каталог в этой версии Android. Запустите Shizuku с root или переключитесь в режим root.</string>
     <string name="system_settings">Системные</string>
@@ -2454,18 +2442,7 @@
 <string name="decompile_method_java">Декомпилировать метод в Java</string>
 <string name="trace_string_usages">Отследить использования строки по всему проекту</string>
 <string name="frida_download_failed">Не удалось загрузить: %1$s\n\nХост (%2$s) должен быть доступен — проверьте интернет-подключение/VPN и попробуйте снова.</string>
-<string name="privacy_audit_title">Аудит приватности и инвазивности</string>
-<string name="privacy_sanitize_btn">Очистить и пропатчить</string>
-<string name="privacy_done">APK очищен! Применено правок приватности: %1$d.</string>
-<string name="privacy_no_threats">Инвазивные угрозы приватности и вызовы отслеживания не найдены.</string>
-<string name="privacy_hw_score">Аппаратные отпечатки: %d/100</string>
-<string name="privacy_track_score">Отслеживание и телеметрия: %d/100</string>
-<string name="privacy_surv_score">Слежка и зондирование: %d/100</string>
-<string name="privacy_log_score">Утечки отладочных журналов: %d/100</string>
-<string name="privacy_mode_standard_title">Стандартный режим</string>
-<string name="privacy_mode_standard_desc">Как правило, гарантирует стабильность приложения, но может пропустить некоторые цели в сильно обфусцированных или зашифрованных приложениях</string>
-<string name="privacy_mode_aggressive_title">Агрессивный режим</string>
-<string name="privacy_mode_aggressive_desc">Как правило, устраняет всю телеметрию, но может сломать и само приложение. Если приложение после этого не запускается, попробуйте стандартный режим</string>
+
 <string name="extracted_versions">Извлечённые версии</string>
 <string name="protected_app_warning_title">Предупреждение: защищённое приложение</string>
 <string name="antisplit_protected_warning_msg">Это приложение защищено с помощью: %1$s.\n\nПреобразование из split-набора (APKS) в единый APK (Antisplit) может привести к сбою и невозможности запуска после установки из-за защиты от подмены и проверки целостности.\n\nВсё равно продолжить Antisplit?</string>

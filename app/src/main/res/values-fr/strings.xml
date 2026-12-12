@@ -250,7 +250,7 @@
 <string name="html_warning_message">Vous êtes sur le point d’afficher un fichier HTML dans le navigateur intégré.\n\nCe fichier est un contenu NON FIABLE. Bien que l’aperçu désactive JavaScript, les cookies et le stockage, le moteur de navigateur lui-même peut être exploité par une page malveillante pour exécuter du code, lire des fichiers ou voler des données. Ce risque est bien plus élevé sur les anciennes versions d’Android, dont le WebView système ne reçoit plus de mises à jour de sécurité.\n\nNe continuez que si vous faites confiance à la source de ce fichier. En cas de doute, ouvrez-le plutôt en tant que texte.</string>
 <string name="not_an_apk">Ce fichier n’est pas un APK</string>
 <string name="cannot_open_item">Cet élément ne peut pas être ouvert avec la fonction sélectionnée</string>
-<string name="fix_mime_type">Corriger le type MIME avant partage/ouverture (détection à partir des octets)</string>
+
 <string name="reported_mime">MIME déclaré</string>
 <string name="real_mime">MIME réel</string>
 <string name="saved">Enregistré</string>
@@ -320,12 +320,12 @@
 <string name="sig_algorithm">Algorithme</string>
 <string name="protection_not_found">Introuvable</string>
 <string name="version_name_unset">—</string>
-<string name="apk_info_unavailable">Impossible de lire cet APK</string>
+
 <string name="optimizing">Optimisation de %1$s…</string>
 <string name="opt_done">Optimisation terminée</string>
 <string name="permissions_none">Aucune</string>
 <string name="folders_files_x">Dossiers : %1$d Fichiers : %2$d</string>
-<string name="non_root">Sans root</string>
+
 <string name="root">Root</string>
 <string name="yes">Oui</string>
 <string name="termux">Termux</string>
@@ -734,17 +734,13 @@
 <string name="install_info_never">Jamais</string>
 <string name="install_info_when_differs">Seulement si la signature diffère</string>
 <string name="install_info_always">Toujours</string>
-<string name="install_allow_test">Autoriser les paquets de test</string>
-<string name="install_allow_downgrade">Autoriser l’installation d’une version antérieure</string>
-<string name="install_grant_all">Accorder toutes les autorisations demandées à l’installation</string>
-<string name="install_bypass_low_target">Contourner le blocage des SDK cibles trop anciens</string>
-<string name="install_all_users">Installer pour tous les utilisateurs</string>
+
 <string name="root_file_operations">Opérations sur les fichiers via root</string>
 <string name="root_extractor_features">Fonctions root de l’extracteur d’APK</string>
 <string name="use_biometrics">Utiliser la biométrie de l’appareil plutôt qu’un mot de passe</string>
 <string name="zipalign">Zipalign avant la signature</string>
 <string name="zipalign_explanation">Aligne les données non compressées dans l’APK (manifeste, ressources, bibliothèques natives) afin qu’Android puisse l’installer et l’exécuter efficacement. Cette étape doit précéder la signature : gardez-la activée, sauf si l’APK est déjà aligné.</string>
-<string name="choose_signature_key">Choisir la clé de signature</string>
+
 <string name="select_signature_file">Sélectionner le fichier de signature</string>
 <string name="pick_file">Choisir un fichier</string>
 <string name="advanced_options">Options avancées</string>
@@ -808,7 +804,7 @@
 <string name="batch_operations">Opérations par lot</string>
 <string name="ask_bookmark_tab">Demander dans quel onglet enregistrer les favoris</string>
 <string name="deep_optimize">Supprimer les ressources et le code inutilisés (approfondie)</string>
-<string name="deep_optimize_phase_b">Raccourcir les noms de ressources (expérimental)</string>
+
 <string name="deep_optimize_preserve_debug">Conserver les infos de débogage (numéros de ligne)</string>
 <string name="deep_optimize_remove_classes">Supprimer les classes inutilisées</string>
 <string name="deep_optimize_remove_methods">Supprimer les méthodes inutilisées</string>
@@ -837,7 +833,7 @@
 <string name="dhizuku_denied">Autorisation Dhizuku refusée</string>
 <string name="shizuku_file_operations">Opérations sur les fichiers via Shizuku (Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
-<string name="storage_provider_internal">Stockage interne</string>
+
 <string name="storage_provider_appdata">Données Android (root/Shizuku)</string>
 <string name="storage_provider_root">Système de fichiers root</string>
 <string name="su_command">Commande root (su) · vide = auto (su)</string>
@@ -866,10 +862,9 @@
 <string name="file_operations">Opérations sur les fichiers</string>
 <string name="elevated_access">Accès privilégié</string>
 <string name="elevated_install">Installation</string>
-<string name="elevated_install_flags">Options d’installation</string>
-<string name="restart_to_apply_theme">Redémarrez l’application pour appliquer le nouveau thème</string>
+
 <string name="elevated_status_available">disponible</string>
-<string name="elevated_status_unavailable">indisponible</string>
+
 <string name="behavior">Comportement</string>
 <string name="signing_card">Signature</string>
 <string name="file_list_size">Taille de la liste de fichiers (%1$d%%)</string>
@@ -969,8 +964,7 @@
 <string name="cannot_launch_app">Impossible de lancer cette application</string>
 <string name="no_launch_activities">Aucune activité lançable trouvée</string>
 <string name="root_not_available">Root indisponible</string>
-<string name="profile_name_empty">Le nom ne peut pas être vide</string>
-<string name="profile_template_empty">Le modèle de commande ne peut pas être vide</string>
+
 <string name="storage_perm_needed">Autorisation de stockage requise pour un gestionnaire de fichiers</string>
 <string name="archive_no_longer_open">L’archive n’est plus ouverte</string>
 <string name="file_no_longer_available">Le fichier n’est plus disponible</string>
@@ -1046,7 +1040,7 @@
 <string name="sidebar_tools">Tools Hub</string>
 <string name="sidebar_documents">Fournisseurs de documents</string>
 <string name="show_plugin_groups_sidebar">Afficher les extensions dans le panneau latéral</string>
-<string name="plugin_open">Ouvrir</string>
+
 <string name="plugin_create_shortcut">Créer un raccourci</string>
 <string name="plugin_expand">Développer</string>
 <string name="plugin_shortcut_done">Demande de raccourci envoyée</string>
@@ -1067,7 +1061,7 @@
 <string name="translation_dictionary_saved">Dictionnaire enregistré : %1$s</string>
 <string name="translation_dictionary_manager">Gestionnaire de dictionnaires</string>
 <string name="translation_dictionary_applied">%1$d traduction(s) appliquée(s)</string>
-<string name="translation_no_dictionaries">Aucun dictionnaire enregistré pour ce fichier</string>
+
 <string name="translation_delete_dictionary">Supprimer %1$s ?</string>
 <string name="translation_no_strings">Aucune chaîne trouvée dans les fichiers dex sélectionnés</string>
 <string name="translation_nothing_matched">Aucune correspondance</string>
@@ -1217,8 +1211,7 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="color_stop">Arrêter</string>
 <string name="color_start">Démarrer</string>
 <string name="storage_manager">Gestionnaire de stockage</string>
-<string name="adb_browser">Navigateur de fichiers ADB</string>
-<string name="adb_browser_subtitle">Parcourir les chemins système en tant que shell (uid 2000) via le débogage sans fil</string>
+
 <string name="storage_free_up">Libérer de l’espace</string>
 <string name="storage_volumes">Volumes</string>
 <string name="storage_space_by_type">Espace par type</string>
@@ -1542,7 +1535,7 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="animation_speed_ms">Vitesse d’animation (ms)</string>
 <string name="title_color">Couleur du titre</string>
 <string name="cancelable">Annulable</string>
-<string name="add_don_t_show_again_option">Ajouter l’option « Ne plus afficher »</string>
+
 <string name="dialog_image">Image de la boîte de dialogue</string>
 <string name="widghelp">Ajoutez des widgets, faites-les glisser pour les déplacer, touchez pour modifier</string>
 <string name="image">Image</string>
@@ -1772,14 +1765,11 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="save_axml">Enregistrer en AXML</string>
 <string name="save_plain">Enregistrer en texte brut</string>
 <string name="sh_select_action">Sélectionnez une action à effectuer</string>
-<string name="sh_execute">Exécuter</string>
+
 <string name="sh_run_as_root">Exécuter en tant que root</string>
 <string name="sh_root_unavailable">Le mode root n’est pas activé</string>
 <string name="sh_warning">Avertissement : les scripts shell s’exécutent avec tous les privilèges et peuvent modifier ou endommager votre appareil, effacer des données ou compromettre la sécurité. N’exécutez que des scripts provenant de sources fiables et examinez leur contenu avant de les exécuter. Vous assumez l’entière responsabilité des conséquences de leur exécution.</string>
-<string name="sh_output">Sortie du script</string>
-<string name="sh_exit_code">Code de sortie : %1$d</string>
-<string name="sh_no_output">(aucune sortie)</string>
-<string name="sh_executing">Exécution du script…</string>
+
 <string name="overriding_methods_found">%1$d méthodes redéfinies trouvées. Voulez-vous rechercher leurs utilisations ?</string>
 <string name="only_this_method">Seulement cette méthode</string>
 <string name="trace_to_method">Suivre jusqu’à la méthode</string>
@@ -1871,8 +1861,7 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="edpref_auto_indent">Indentation automatique</string>
 <string name="edpref_auto_indent_summary">Indente automatiquement les nouvelles lignes</string>
 <string name="edpref_advanced">Configuration avancée</string>
-<string name="edpref_import_syntax">Importer une syntaxe</string>
-<string name="edpref_import_syntax_summary">Importer des définitions de coloration syntaxique personnalisées</string>
+
 <string name="edpref_bottom_bar">Gérer les boutons de la barre inférieure</string>
 <string name="edpref_bottom_bar_summary">Configurer les actions affichées dans la barre inférieure de l’éditeur</string>
 <string name="edpref_floating_menus">Modifier les menus flottants</string>
@@ -2140,8 +2129,7 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="upper_case">Majuscules</string>
 <string name="hash_label">EMPREINTE</string>
 <string name="icon_saved">Icône exportée vers %1$s</string>
-<string name="apply_crop">Appliquer le recadrage</string>
-<string name="crop_canvas">Zone de recadrage</string>
+
 <string name="split_file">Diviser</string>
 <string name="merge_split_files">Fusionner</string>
 <string name="split_dialog_title">Diviser le fichier</string>
@@ -2444,18 +2432,7 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="run_script">Exécuter le script</string>
 <string name="run_script_confirm">Voulez-vous exécuter ce script ?\n\n%s</string>
 <string name="shell_mode_status">Mode de fonctionnement : %s</string>
-<string name="privacy_audit_title">Audit de confidentialité et d’intrusion</string>
-<string name="privacy_sanitize_btn">Assainir et patcher</string>
-<string name="privacy_done">APK assaini ! %1$d modifications de confidentialité appliquées.</string>
-<string name="privacy_no_threats">Aucune menace pour la vie privée ni appel de suivi invasif trouvé.</string>
-<string name="privacy_hw_score">Prise d’empreinte matérielle : %d/100</string>
-<string name="privacy_track_score">Suivi et télémétrie : %d/100</string>
-<string name="privacy_surv_score">Surveillance et sondes : %d/100</string>
-<string name="privacy_log_score">Fuites de journaux de débogage : %d/100</string>
-<string name="privacy_mode_standard_title">Mode standard</string>
-<string name="privacy_mode_standard_desc">Garantit généralement la stabilité de l’application, mais peut passer à côté de certaines cibles dans les applications fortement obfusquées ou chiffrées</string>
-<string name="privacy_mode_aggressive_title">Mode agressif</string>
-<string name="privacy_mode_aggressive_desc">Supprime généralement toute la télémétrie, mais peut aussi faire planter votre application. Si vous essayez et que l’application ne se lance pas, essayez le mode standard</string>
+
 <string name="extracted_versions">Versions extraites</string>
 <string name="protected_app_warning_title">Avertissement : application protégée</string>
 <string name="antisplit_protected_warning_msg">Cette application est protégée par : %1$s.\n\nConvertir cette application d’un ensemble divisé (APKS) en un APK unique (Antisplit) peut la faire planter et l’empêcher de fonctionner après l’installation, en raison de l’anti-altération et de la protection d’intégrité.\n\nVoulez-vous quand même procéder à l’Antisplit ?</string>

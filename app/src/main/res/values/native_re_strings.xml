@@ -70,7 +70,7 @@
     <string name="native_re_cfg">CFG</string>
     <string name="native_re_cfg_fit">Fit</string>
     <string name="native_re_cfg_dot">Copy DOT</string>
-    <string name="native_re_cfg_title">Control flow graph</string>
+    
     <string name="native_re_decompile">Decompile</string>
     <string name="native_re_decompiling">Decompiling with Ghidra…</string>
     <string name="native_re_decompile_note">Ghidra %1$s native decompiler · AArch64 · runs on this device.</string>

@@ -233,7 +233,7 @@
     <string name="unsparse_btn">📂 فك الضغط</string>
     <string name="unsparsing_progress">جاري فك ضغط %1$s…</string>
     <string name="unsparsed_success">تم فك الضغط بنجاح: %1$s</string>
-    <string name="fix_mime_type">إصلاح نوع MIME قبل المشاركة/الفتح (اكتشاف من البايتات)</string>
+    
     <string name="reported_mime">MIME المُبلغ عنه</string>
     <string name="real_mime">MIME الحقيقي</string>
     <string name="saved">تم الحفظ</string>
@@ -296,7 +296,7 @@
     <string name="opt_done">اكتمل التحسين</string>
     <string name="permissions_none">لا يوجد</string>
     <string name="folders_files_x">المجلدات: %1$d الملفات: %2$d</string>
-    <string name="non_root">بدون روت</string>
+    
     <string name="root">روت</string>
     <string name="yes">نعم</string>
     <string name="termux">تيرموكس (Termux)</string>
@@ -426,8 +426,7 @@
     <string name="restore">استعادة</string>
     <string name="show_restore_dialog">إظهار مربع الاستعادة لملفات .bak</string>
     <string name="show_restore_dialog_desc">عند التفعيل، يؤدي الضغط على نسخة احتياطية للمحرر إلى طلب استعادتها. أوقف الخيار لفتح النسخة وفق نوع الملف الأصلي بدلًا من ذلك. تظل أرشيفات النسخ الاحتياطية لـ MIUI وأندرويد تُفتح كالمعتاد.</string>
-    <string name="show_editor_tasks_in_recents">إظهار نوافذ المحررات في التطبيقات الأخيرة</string>
-    <string name="show_editor_tasks_in_recents_desc">إظهار بطاقة مستقلة لكل محرر مفتوح أو مصغّر في قائمة التطبيقات الأخيرة بالنظام. أوقف الخيار للاكتفاء ببطاقة التطبيق الرئيسية فقط مع بقاء المحررات المصغّرة متاحة من القائمة الجانبية.</string>
+
     <string name="restore_invalid_name">اسم ملف الاستعادة غير صالح</string>
     <string name="image_properties">خصائص الصورة</string>
     <string name="player_settings">إعدادات المشغل</string>
@@ -682,17 +681,13 @@
     <string name="installer_source_shell">Shell (يحتاج روت/شيزوكو، لأنظمة HyperOS/MIUI)</string>
     <string name="installer_source_custom">حزمة مخصصة…</string>
     <string name="installer_custom_pkg">حزمة مثبت مخصصة</string>
-    <string name="install_allow_test">السماح بحزم الاختبار</string>
-    <string name="install_allow_downgrade">السماح بالرجوع لإصدار أقدم</string>
-    <string name="install_grant_all">منح كافة الأذونات المطلوبة عند التثبيت</string>
-    <string name="install_bypass_low_target">تخطي حظر SDK المستهدف المنخفض</string>
-    <string name="install_all_users">تثبيت لجميع المستخدمين</string>
+
     <string name="root_file_operations">عمليات الملفات عبر الروت</string>
     <string name="root_extractor_features">ميزات الروت في مستخرج APK</string>
     <string name="use_biometrics">استخدم مقاييس الجهاز الحيوية بدلاً من كلمة المرور</string>
     <string name="zipalign">Zipalign قبل التوقيع</string>
     <string name="zipalign_explanation">يُحاذي البيانات غير المضغوطة داخل APK (Manifest، والموارد، والمكتبات الأصلية) لتمكين أندرويد من تثبيته وتشغيله بكفاءة. يجب تشغيل هذا قبل التوقيع، لذا اتركه قيد التشغيل ما لم يكن الـ APK محاذياً بالفعل.</string>
-    <string name="choose_signature_key">اختر مفتاح التوقيع</string>
+    
     <string name="select_signature_file">حدد ملف التوقيع</string>
     <string name="pick_file">اختيار ملف</string>
     <string name="advanced_options">خيارات متقدمة</string>
@@ -745,7 +740,7 @@
     <string name="batch_operations">عمليات مجمعة</string>
     <string name="ask_bookmark_tab">السؤال عن التبويب المراد حفظ الإشارات المرجعية فيه</string>
     <string name="deep_optimize">إزالة الموارد والرموز غير المستخدمة (عميق)</string>
-    <string name="deep_optimize_phase_b">تحسين معرّفات الموارد</string>
+    
     <string name="deep_optimize_preserve_debug">الاحتفاظ بمعلومات التصحيح (أرقام الأسطر)</string>
     <string name="deep_optimize_remove_classes">إزالة الفئات (Classes) غير المستخدمة</string>
     <string name="deep_optimize_remove_methods">إزالة الدوال (Methods) غير المستخدمة</string>
@@ -907,8 +902,7 @@
     <string name="cannot_launch_app">لا يمكن تشغيل هذا التطبيق</string>
     <string name="no_launch_activities">لم يتم العثور على أنشطة قابلة للتشغيل</string>
     <string name="root_not_available">الروت غير متوفر</string>
-    <string name="profile_name_empty">لا يمكن أن يكون الاسم فارغاً</string>
-    <string name="profile_template_empty">لا يمكن أن يكون قالب الأوامر فارغاً</string>
+
     <string name="storage_perm_needed">مطلوب إذن التخزين لعمل كمدير ملفات</string>
     <string name="archive_no_longer_open">الأرشيف لم يعد مفتوحاً</string>
     <string name="file_no_longer_available">الملف لم يعد متوفراً</string>
@@ -947,7 +941,7 @@
     <string name="show_plugin_groups_sidebar">إظهار الإضافات في الشريط الجانبي</string>
     <string name="left_menu_hide_headers">إخفاء عناوين القائمة اليسرى</string>
     <string name="right_menu_hide_headers">إخفاء عناوين القائمة اليمنى</string>
-    <string name="plugin_open">فتح</string>
+    
     <string name="plugin_create_shortcut">إنشاء اختصار</string>
     <string name="plugin_expand">توسيع</string>
     <string name="plugin_shortcut_done">تم إرسال طلب الاختصار</string>
@@ -1047,8 +1041,7 @@
     <string name="color_stop">إيقاف</string>
     <string name="color_start">بدء</string>
     <string name="storage_manager">مدير التخزين</string>
-    <string name="adb_browser">متصفح ملفات ADB</string>
-    <string name="adb_browser_subtitle">تصفح مسارات النظام كـ Shell (uid 2000) عبر تصحيح أخطاء اللاسلكي</string>
+
     <string name="storage_free_up">تفريغ المساحة</string>
     <string name="storage_volumes">وحدات التخزين</string>
     <string name="storage_space_by_type">المساحة حسب النوع</string>
@@ -1351,7 +1344,7 @@
     <string name="animation_speed_ms">سرعة الحركة (بالمللي ثانية ms)</string>
     <string name="title_color">لون العنوان</string>
     <string name="cancelable">قابل للإلغاء</string>
-    <string name="add_don_t_show_again_option">إضافة خيار \'عدم الإظهار مرة أخرى\'</string>
+    
     <string name="show_mode">سلوك العرض</string>
     <string name="always_show">إظهار دائماً</string>
     <string name="show_once">إظهار مرة واحدة</string>
@@ -1615,14 +1608,11 @@
     <string name="save_axml">حفظ كـ AXML</string>
     <string name="save_plain">حفظ كنص عادي</string>
     <string name="sh_select_action">حدد إجراء للقيام به</string>
-    <string name="sh_execute">تنفيذ</string>
+    
     <string name="sh_run_as_root">تشغيل كروت</string>
     <string name="sh_root_unavailable">وضع الروت غير ممكن</string>
     <string name="sh_warning">تحذير: يتم تنفيذ سكربتات Shell بامتيازات كاملة وقد تؤدي إلى تعديل أو تلف جهازك أو مسح بياناتك أو اختراق الأمان. لا تقم بتنفيذ السكربتات إلا من مصادر موثوقة، وراجع محتوياتها قبل التنفيذ. أنت تتحمل المسؤولية الكاملة عن أي عواقب ناتجة عن التنفيذ.</string>
-    <string name="sh_output">مخرجات السكربت</string>
-    <string name="sh_exit_code">رمز الخروج (Exit code): %1$d</string>
-    <string name="sh_no_output">(لا توجد مخرجات)</string>
-    <string name="sh_executing">جارٍ تنفيذ السكربت…</string>
+
     <string name="overriding_methods_found">تم العثور على %1$d دوال متجاوزة (Overriding methods). هل تريد البحث عن استخدامات هذه الدوال المتجاوزة؟</string>
     <string name="only_this_method">هذه الدالة فقط</string>
     <string name="clearing_method">جارٍ مسح الدالة…</string>
@@ -1710,8 +1700,7 @@
     <string name="edpref_auto_indent">المسافة البادئة التلقائية</string>
     <string name="edpref_auto_indent_summary">وضع مسافة بادئة للأسطر الجديدة تلقائياً</string>
     <string name="edpref_advanced">التهيئة المتقدمة</string>
-    <string name="edpref_import_syntax">استيراد بناء الجملة (Syntax)</string>
-    <string name="edpref_import_syntax_summary">استيراد تعريفات مخصصة لتمييز بناء الجملة</string>
+
     <string name="edpref_bottom_bar">إدارة أزرار الشريط السفلي</string>
     <string name="edpref_bottom_bar_summary">تكوين الإجراءات الموضحة على الشريط السفلي للمحرر</string>
     <string name="edpref_floating_menus">تعديل القوائم العائمة</string>
@@ -1827,7 +1816,7 @@
     <string name="sig_algorithm">الخوارزمية</string>
     <string name="protection_not_found">غير موجود</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">تعذَّرت قراءة حزمة APK هذه</string>
+    
     <string name="moving_f">جارٍ نقل %1$s…</string>
     <string name="move_conflict_title">تعارض نقل</string>
     <string name="move_conflict_title_all">تعارضات نقل</string>
@@ -1862,10 +1851,9 @@
     <string name="install_info_when_differs">عند اختلاف التوقيع فقط</string>
     <string name="install_info_always">دائمًا</string>
     <string name="elevated_install">جارٍ التثبيت</string>
-    <string name="elevated_install_flags">أعلام التثبيت</string>
-    <string name="restart_to_apply_theme">أعد تشغيل التطبيق لتطبيق السمة الجديدة</string>
+
     <string name="elevated_status_available">متاح</string>
-    <string name="elevated_status_unavailable">غير متاح</string>
+    
     <string name="sidebar_documents">مزوِّدو المستندات</string>
     <string name="symbol_replaced_matches">استُبدلت %1$d مطابقة</string>
     <string name="setup">إعداد</string>
@@ -2036,18 +2024,12 @@
     <string name="auto_backup_settings">النسخ الاحتياطي التلقائي للتفضيلات</string>
     <string name="auto_backup_settings_summary">حفظ التفضيلات تلقائياً مع كل تغيير داخل مجلد MP Manager</string>
     <string name="auto_backup_path_label">ملف النسخ التلقائي: %1$s</string>
-    <string name="first_run_folder_title">مجلد MP Manager الخارجي</string>
-    <string name="first_run_folder_message">هل تريد الإبقاء على المجلد الخارجي الافتراضي (%1$s) للسجلات والنسخ الاحتياطية أم اختيار مجلد مخصص؟ إذا اخترت مجلدك المخصص السابق سيتم البحث فيه تلقائياً عن نسخة تفضيلاتك.</string>
-    <string name="first_run_choose_folder">اختيار مجلد</string>
-    <string name="first_run_keep_default">استخدام الافتراضي</string>
+
     <string name="first_run_restore_title">تم العثور على نسخة تفضيلات</string>
     <string name="first_run_restore_message">تم العثور على نسخة احتياطية تلقائية سابقة للتفضيلات:\n%1$s\n\nتاريخ آخر حفظ: %2$s\n\nهل تريد استعادة تفضيلاتك السابقة؟</string>
     <string name="first_run_restore_action">استعادة</string>
     <string name="first_run_skip_action">تخطي</string>
-    <string name="first_run_settings_layout_unified">قائمة موحدة</string>
-    <string name="first_run_settings_layout_tabs">تبويبات</string>
-    <string name="first_run_settings_layout_unified_desc">كل الإعدادات في صفحة واحدة طويلة مع شريط البحث (الافتراضي).</string>
-    <string name="first_run_settings_layout_tabs_desc">تقسيم الإعدادات إلى 5 تبويبات سفلية مع البحث بينها.</string>
+
     <string name="remember_password">تذكر كلمة المرور</string>
     <string name="confirm_move_f">هل أنت متأكد أنك تريد نقل %1$s؟</string>
     <string name="owner_updated">تم تحديث المالك</string>
@@ -2055,8 +2037,6 @@
     <string name="upper_case">أحرف كبيرة</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">تم تصدير الأيقونة إلى %1$s</string>
-    <string name="apply_crop">تطبيق القص</string>
-    <string name="crop_canvas">قص اللوحة</string>
 
     <!-- أدوات تقسيم ودمج الأرشيفات والملفات -->
     <string name="split_file">تقسيم</string>
@@ -2148,9 +2128,9 @@
     <string name="compress_single_file_only">%1$s يضغط ملفًا واحدًا في كل مرة — حدد ملفًا واحدًا، أو استخدم صيغة .tar (مثل .tar.zst) لعدة ملفات.</string>
     <string name="deep_optimize_safe_mode">الوضع الآمن (عندما يحل التطبيق الموارد بالاسم، احتفظ بالمدخلات المطابقة لأي سلسلة)</string>
     <string name="out_of_memory_operation">لا توجد ذاكرة حرة كافية لهذه العملية. جرّب ملفًا أصغر، أو أغلق التطبيقات الأخرى وأعد المحاولة.</string>
-    <string name="not_enough_storage_space">لا توجد مساحة تخزين فارغة كافية. أفرغ بعض المساحة من الذاكرة الداخلية وأعد المحاولة.</string>
+    
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">التخزين الداخلي</string>
+    
     <string name="storage_provider_appdata">بيانات Android (روت/Shizuku)</string>
     <string name="storage_provider_root">نظام الملفات الجذري</string>
     <string name="sidebar_logcat">Logcat</string>
@@ -2204,7 +2184,7 @@
     <string name="translation_dictionary_saved">تم حفظ القاموس: %1$s</string>
     <string name="translation_dictionary_manager">مدير القاموس</string>
     <string name="translation_dictionary_applied">تم تطبيق %1$d من الترجمات</string>
-    <string name="translation_no_dictionaries">لا توجد قواميس محفوظة لهذا الملف بعد</string>
+    
     <string name="translation_delete_dictionary">حذف %1$s؟</string>
     <string name="translation_no_strings">لم يتم العثور على سلاسل في ملفات dex المحددة</string>
     <string name="translation_nothing_matched">لا شيء مطابق</string>
@@ -2215,7 +2195,7 @@
 غير المترجمة: %3$d</string>
     <string name="translation_check_placeholders">اختلاف عناصر التنسيق: %1$d</string>
     <string name="translation_jump_out_of_range">أدخل رقمًا بين 1 و %1$d</string>
-    <string name="translation_replace_failed">فشل الاستبدال: %1$s</string>
+    
     <string name="translation_jump_first">الانتقال إلى أول غير مترجمة</string>
     <string name="translation_select_all">تحديد الكل</string>
     <string name="translation_invert">عكس التحديد</string>
@@ -2616,18 +2596,7 @@
 <string name="decompile_method_java">تفكيك الدالة إلى Java</string>
 <string name="trace_string_usages">تتبع استخدامات النصوص في المشروع بأكمله</string>
 <string name="frida_download_failed">فشل التنزيل: %1$s\n\nيجب أن يكون المضيف (%2$s) قابلاً للوصول — تحقق من اتصالك بالإنترنت/VPN وحاول مجدداً.</string>
-<string name="privacy_audit_title">تدقيق الخصوصية والتطفل</string>
-<string name="privacy_sanitize_btn">تنظيف وترقيع</string>
-<string name="privacy_done">تم تنظيف APK! تم تطبيق %1$d من تعديلات الخصوصية.</string>
-<string name="privacy_no_threats">لم يتم العثور على تهديدات متطفلة على الخصوصية أو استدعاءات تتبع.</string>
-<string name="privacy_hw_score">بصمة الأجهزة: %d/100</string>
-<string name="privacy_track_score">التتبع والقياس عن بُعد: %d/100</string>
-<string name="privacy_surv_score">المراقبة والاستطلاع: %d/100</string>
-<string name="privacy_log_score">تسريبات سجلات التصحيح: %d/100</string>
-<string name="privacy_mode_standard_title">الوضع القياسي</string>
-<string name="privacy_mode_standard_desc">يضمن عموماً بقاء التطبيق مستقراً، لكنه قد يغفل بعض الأهداف في التطبيقات المشوّشة أو المشفّرة تشويشاً وتشفيراً شديدين</string>
-<string name="privacy_mode_aggressive_title">الوضع العدواني</string>
-<string name="privacy_mode_aggressive_desc">سيقضي عموماً على جميع أدوات القياس عن بُعد، لكنه قد يعطّل تطبيقك أيضاً. إذا جرّبته ولم يبدأ تطبيقك بالعمل، جرّب الوضع القياسي</string>
+
 <string name="back_navigates_folders">زر الرجوع يتنقل بين المجلدات</string>
 <string name="back_navigates_folders_summary">أوقف هذا الخيار للخروج بضغطتين على زر الرجوع دون المرور بسجل المجلدات. تستمر أزرار التنقل على الشاشة في العمل.</string>
 <string name="compress_path_display">اختصار عرض المسار</string>
@@ -2669,9 +2638,9 @@
 <string name="image_explorer_title">استعراض صورة النظام</string>
 <string name="image_browse_files">استعراض وتصفح</string>
 <string name="use_3d_icons_title">أيقونات ثلاثية الأبعاد (3D)</string>
-<string name="use_3d_icons_summary">استخدام أيقونات ثلاثية الأبعاد للملفات والمجلدات في جميع النوافذ</string>
+
 <string name="app_icon_title">أيقونة التطبيق</string>
-<string name="app_icon_summary">اختر أيقونة المشغّل</string>
+
 <string name="app_icon_note">عادةً يُحدِّث المشغّل الأيقونة خلال دقيقة، وبعض المشغّلات لا تطبّقها إلا بعد إعادة تشغيل التطبيق أو الجهاز.</string>
 <string name="app_icon_theme_note">يمكن لسمات الإضافات طلب واحدة من هذه الأيقونات المدمجة فقط؛ لا يسمح أندرويد باستخدام صور عشوائية من الإضافات كأيقونة التطبيق، لذا تعود الطلبات غير المعروفة إلى الأيقونة الافتراضية.</string>
 <string name="app_icon_applied">تم تغيير أيقونة التطبيق، وقد يستغرق ظهورها في المشغّل لحظات.</string>
@@ -2752,7 +2721,7 @@
     <string name="crypto_pick_app_title">اختر تطبيقاً مثبتاً</string>
     <string name="crypto_report_copied">تم نسخ التقرير الكامل للحافظة.</string>
     <string name="crypto_save_success">تم حفظ النتيجة في:\n%s</string>
-    <string name="crypto_save_fail">تعذر حفظ النتيجة: %s</string>
+    
     <string name="crypto_extract_success">تم استخراج %1$d مدخل إلى:\n%2$s</string>
     <string name="crypto_open_file_failed">تعذر فتح الملف: %s</string>
     <string name="crypto_folder_path_failed">تعذر تحويل المجلد لمسار قابل للقراءة.</string>
@@ -2819,8 +2788,7 @@
     <string name="signature_versions">إصدارات التوقيع</string>
     <string name="authentication">المصادقة</string>
     <string name="use_biometrics_short">استخدام البصمة</string>
-    <string name="shortcuts_title">اختصارات الضغط المطوّل</string>
-    <string name="shortcuts_subtitle">تخصيص إجراءات الضغط المطوّل لأزرار الشريط السفلي</string>
+
     <string name="shortcut_default">الافتراضي (عرض الوصف)</string>
     <string name="shortcut_default_short">الافتراضي</string>
     <string name="shortcut_picker_title">اختصار: %1$s</string>
@@ -2832,8 +2800,7 @@
     <string name="shortcut_sub_bookmark">المفضلة</string>
     <string name="shortcut_sub_pin">مثبّت</string>
     <string name="shortcut_sub_plugin">إضافة</string>
-    <string name="shortcut_reset_all">إعادة تعيين الكل</string>
-    <string name="shortcut_reset_confirm">إعادة تعيين جميع اختصارات الضغط المطوّل للأزرار السفلية إلى الافتراضي؟</string>
+
     <string name="shortcut_action_unavailable">هذا الإجراء غير متاح في السياق الحالي</string>
     <string name="shortcut_toggle_on">%1$s: مفعّل</string>
     <string name="shortcut_toggle_off">%1$s: معطّل</string>
@@ -2853,8 +2820,7 @@
     <string name="bottom_bar_cat_nav">التنقل</string>
     <string name="bottom_bar_cat_file">إجراءات الملفات</string>
     <string name="bottom_bar_cat_selection">التحديد</string>
-    <string name="bottom_bar_nav_summary">تنقل · اضغط للتشغيل</string>
-    <string name="bottom_bar_selection_action_summary">أداة تحديد · اضغط للتشغيل</string>
+
     <string name="selection_action_help">مساعدة التحديد</string>
     <string name="selection_action_exit">إنهاء التحديد</string>
     <string name="bottom_bar_both_summary">%1$s · الضغط المطوّل: %2$s</string>
@@ -2869,8 +2835,7 @@
     <string name="bottom_bar_select_items_first">حدد الملفات أولاً، ثم اضغط على هذا الزر مرة أخرى</string>
     <string name="bottom_bar_max_reached">يمكنك إضافة حتى 10 أزرار</string>
     <string name="bottom_bar_min_buttons">احتفظ بزر واحد على الأقل</string>
-    <string name="bottom_bar_long_press_summary">الضغط المطوّل: %1$s</string>
-    <string name="bottom_bar_file_action_summary">إجراء ملف · اضغط لتشغيله على التحديد</string>
+
     <string name="move_up">تحريك لأعلى</string>
     <string name="move_down">تحريك لأسفل</string>
     <string name="invalid_filename">اسم ملف غير صالح</string>
@@ -2886,8 +2851,7 @@
     <string name="shortcut_expand_left_menu">توسيع القائمة الشمال</string>
     <string name="bottom_bar_cat_right">القائمة اليمين</string>
     <string name="bottom_bar_cat_left">القائمة الشمال</string>
-    <string name="bottom_bar_right_menu_summary">إجراء القائمة اليمين · اضغط للتشغيل</string>
-    <string name="bottom_bar_left_menu_summary">عنصر القائمة الشمال · اضغط للفتح</string>
+
     <string name="clear_command">تفريغ خانة الأمر</string>
     <string name="symlink">رابط رمزي (Symlink)</string>
     <string name="symlink_create_title">إنشاء رابط رمزي</string>
@@ -3059,20 +3023,13 @@
     <string name="settings_layout">تخطيط الإعدادات</string>
     <string name="settings_layout_unified">صفحة موحدة واحدة</string>
     <string name="settings_layout_unified_summary">إظهار جميع الإعدادات في صفحة واحدة بدلاً من علامات التبويب. أوقف هذا للعودة إلى علامات التبويب.</string>
-    <string name="shell_tmp_requires_privilege">المسار /data/local/tmp يتطلب صلاحية Root أو Shizuku</string>
-    <string name="shell_termux_permission_requested">امنح صلاحية Termux لتشغيل الأمر</string>
-    <string name="shell_detached_timeout">[تم فصل العملية عن الجلسة لعدم استجابتها للإيقاف]</string>
-    <string name="process_cannot_stop_self">لا يمكن إيقاف MP Manager إجبارياً من داخل نفسه</string>
+
     <string name="right_menu_section_search">البحث والتصفية</string>
     <string name="right_menu_section_view">العرض والفرز</string>
     <string name="right_menu_section_workspace">مساحة العمل والمهام</string>
     <string name="right_menu_section_app">التطبيق</string>
     <string name="right_menu_reset_confirm">إعادة ترتيب القائمة اليمين للوضع الافتراضي وإظهار العناصر المخفية؟</string>
-    <string name="dex_resolve_res_ids">تحليل معرّفات الموارد @0x7f</string>
-    <string name="dex_resolve_res_none_found">لم يتم العثور على معرّفات موارد @0x7f مطابقة في هذا التبويب</string>
-    <string name="dex_resolve_res_applied">تمت إضافة أسماء %1$d معرّف مورد في تبويب Smali الحالي</string>
-    <string name="dex_resolve_res_pick_apk">اختر ملف APK أو resources.arsc</string>
-    <string name="dex_resolve_res_stale">تغيّر محتوى التبويب أثناء تحليل الموارد؛ يُرجى المحاولة مجدداً</string>
+
     <string name="dex_rename_modify_strings">تعديل النصوص الشائعة لاسم الكلاس</string>
     <string name="dex_rename_modify_strings_help">يقوم أيضًا بتحديث النصوص المطابقة لاسم الكلاس المعاد تسميته، مثل \"a.a\" و\"a/a\" و\"La/a;\" و\"[La/a;\". يتم تحديث تواقيع الأنواع العامة (Signature) دائمًا.</string>
     <string name="dex_rename_invalid_name">اسم كلاس أو حزمة غير صالح</string>
@@ -3083,10 +3040,5 @@
     <string name="dex_rename_processing">جاري إعادة التسمية...</string>
     <string name="dex_rename_result_fmt">تم الاستبدال %1$d مرة في %2$d كلاس.</string>
     <string name="dex_rename_target_failed">تم إلغاء إعادة التسمية بسبب فشل تجميع الكلاس المُعاد تسميته:\n%1$s</string>
-    <string name="editor_status_jump_title">الانتقال إلى سطر</string>
-    <string name="editor_status_jump_hint">السطر أو السطر:العمود (مثل 42 أو 42:10)</string>
-    <string name="editor_status_jump_invalid">رقم سطر غير صالح</string>
-    <string name="font_metrics_preview_fmt">معاينة %1$dsp | أعلى: %2$.1f  صعود: %3$.1f  هبوط: %4$.1f  أسفل: %5$.1f  تباعد: %6$.1f</string>
-    <string name="font_metrics_sfnt_fmt">%1$s · %2$d جدول · %3$d UPM · hhea(%4$d / %5$d / فراغ %6$d)</string>
-    <string name="batch_rename_natural_sort">ترتيب رقمي طبيعي (1، 2، …، 10)</string>
+
 </resources>

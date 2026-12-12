@@ -13,7 +13,7 @@
     <string name="partition_unspecified">غير محدد</string>
     <string name="partition_active_slot_format">%1$s (نشط)</string>
     <string name="partition_slot_size">%1$s: %2$s</string>
-    <string name="partition_device_summary">الجهاز: %1$s (%2$s)\nالسلوت النشط: %3$s</string>
+    
     <string name="partition_no_matches">لا توجد أقسام مطابقة</string>
     <string name="partition_both_slots">كلا السلوتين (A و B)</string>
     <string name="partition_select_slot">اختر السلوت</string>

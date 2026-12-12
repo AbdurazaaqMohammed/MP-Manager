@@ -1,25 +1,6 @@
 <?xml version='1.0' encoding='utf-8' ?>
 <resources>
-    <string name="abc_action_bar_up_description">رفتن به بالا</string>
-    <string name="abc_action_mode_done">تمام</string>
-    <string name="abc_capital_off">خاموش</string>
-    <string name="abc_capital_on">روشن</string>
-    <string name="abc_menu_alt_shortcut_label">‎Alt+‎</string>
-    <string name="abc_menu_ctrl_shortcut_label">‎Ctrl+‎</string>
-    <string name="abc_menu_delete_shortcut_label">حذف</string>
-    <string name="abc_menu_enter_shortcut_label">enter</string>
-    <string name="abc_menu_function_shortcut_label">‎Function+‎</string>
-    <string name="abc_menu_meta_shortcut_label">‎Meta+‎</string>
-    <string name="abc_menu_shift_shortcut_label">‎Shift+‎</string>
-    <string name="abc_menu_space_shortcut_label">فاصله</string>
-    <string name="abc_menu_sym_shortcut_label">‎Sym+‎</string>
-    <string name="abc_prepend_shortcut_label">منو+</string>
-    <string name="abc_search_hint">جستجو…‏</string>
-    <string name="abc_searchview_description_clear">پاک کردن پُرسمان</string>
-    <string name="abc_searchview_description_search">جستجو</string>
-    <string name="abc_searchview_description_submit">ارسال پُرسمان</string>
-    <string name="abc_searchview_description_voice">جستجوی گفتاری</string>
-    <string name="abc_toolbar_collapse_description">کوچک کردن</string>
+
     <string name="about">درباره</string>
     <string name="about_by_author">توسط %1$s</string>
     <string name="about_description">یک مدیر پرونده رایگان با طراحی «متریال» و رابط کاربری دو پنجره‌ای برای اندروید که تمرکز آن بر پرونده‌های APK است و با هدف تبدیل شدن به جایگزینی متن‌باز برای مدیر MT توسعه یافته است.</string>
@@ -34,67 +15,16 @@
     <string name="accessibility_permission_title">قابلیت دسترسی</string>
     <string name="accessibility_service_description">ما از خدمات دسترسی برای پایش رویدادهای تغییر وضعیت پنجره استفاده می‌کنیم. تمام اطلاعات به‌صورت محلی پردازش می‌شوند و هیچ‌گونه گزارشی ذخیره نمی‌گردد.</string>
     <string name="action">اقدام</string>
-    <string name="action_add_group">افزودن گروه</string>
-    <string name="action_add_symbol">افزودن نماد</string>
-    <string name="action_batch_close">بستن</string>
-    <string name="action_batch_copy">رونوشت</string>
-    <string name="action_batch_cut">برش</string>
-    <string name="action_batch_invert">برعکس</string>
-    <string name="action_clear_line">پاک کردن خط</string>
-    <string name="action_copy">رونوشت</string>
-    <string name="action_copy_line">رونوشت خط</string>
-    <string name="action_cursor_down">مکان نما سمت پایین</string>
-    <string name="action_cursor_left">مکان نما سمت چپ</string>
-    <string name="action_cursor_right">مکان نما سمت راست</string>
-    <string name="action_cursor_up">مکان نما سمت بالا</string>
-    <string name="action_custom_regex_replace">یافتن و جایگزینی</string>
-    <string name="action_custom_replace_line">جایگزینی سطر از بریده‌دان</string>
-    <string name="action_custom_search">جستجو (ویرایشگر)</string>
-    <string name="action_cut">برش</string>
-    <string name="action_cut_line">برش خط</string>
-    <string name="action_delete_line">حذف خط</string>
-    <string name="action_duplicate_line">خط تکراری</string>
-    <string name="action_enter_key">کلید Enter</string>
-    <string name="action_f1">کلید F1</string>
-    <string name="action_f10">کلید F10</string>
-    <string name="action_f11">کلید F11</string>
-    <string name="action_f12">کلید F12</string>
-    <string name="action_f2">کلید F2</string>
-    <string name="action_f3">کلید F3</string>
-    <string name="action_f4">کلید F4</string>
-    <string name="action_f5">کلید F5</string>
-    <string name="action_f6">کلید F6</string>
-    <string name="action_f7">کلید F7</string>
-    <string name="action_f8">کلید F8</string>
-    <string name="action_f9">کلید F9</string>
-    <string name="action_file_end">انتهای سند</string>
-    <string name="action_file_start">ابتدای سند</string>
-    <string name="action_format_code">قالب‌بندی کد</string>
-    <string name="action_indent_tab">تورفتگی (Tab)</string>
-    <string name="action_insert_text">درج متن</string>
+
     <string name="action_jump">پرش</string>
-    <string name="action_line_end">انتهای سطر</string>
-    <string name="action_line_start">ابتدای سطر</string>
-    <string name="action_lowercase">به حروف کوچک</string>
-    <string name="action_no_long_press">بدون اقدام ضربه زدن و نگه داشتن</string>
-    <string name="action_open_manager">باز کردن مدیر نماد</string>
-    <string name="action_paste">جای‌گذاری</string>
-    <string name="action_redo">تکرار عمل</string>
-    <string name="action_replace_line">جایگزینی خط</string>
-    <string name="action_select_all">انتخاب همه</string>
-    <string name="action_tab_key">کلید Tab</string>
-    <string name="action_toggle_comment">تغییر به حالت توضیح</string>
-    <string name="action_undo">واگرد</string>
-    <string name="action_unknown">ناشناخته</string>
-    <string name="action_uppercase">به حروف بزرگ</string>
+
     <string name="actions_label">اقدامات</string>
     <string name="activity_history">تاریخچه فعالیت</string>
     <string name="actual_hash">واقعی: %1$s</string>
-    <string name="adb_browser">مرورگر پرونده ADB</string>
-    <string name="adb_browser_subtitle">مرور مسیرهای سیستمی به صورت shell (uid 2000) از طریق اشکال‌زدایی بی‌سیم</string>
+
     <string name="add">افزودن</string>
     <string name="add_colon">افزودن دونقطه</string>
-    <string name="add_don_t_show_again_option">افزودن گزینه «دوباره نمایش داده نشود»</string>
+    
     <string name="add_failed">اضافه نشد</string>
     <string name="add_group">افزودن گروه</string>
     <string name="add_negative_button">افزودن دکمه منفی</string>
@@ -153,7 +83,7 @@
     <string name="apk_dir">شاخه APK</string>
     <string name="apk_extract_dir">مسیر استخراج APK</string>
     <string name="apk_info">اطلاعات APK</string>
-    <string name="apk_info_unavailable">نمی‌توان این APK را خواند</string>
+    
     <string name="apk_size">اندازه APK</string>
     <string name="app_font">قلم</string>
     <string name="app_icon">نماد برنامه</string>
@@ -242,7 +172,7 @@
     <string name="apply">اعمال</string>
     <string name="apply_changes">اعمال تغییرات</string>
     <string name="apply_changes_x">اعمال تغییرات (%1$d)</string>
-    <string name="apply_crop">اعمال برش</string>
+    
     <string name="applying_changes">اعمال تغییرات…</string>
     <string name="appname">نام برنامه</string>
     <string name="archive_format">قالب بایگانی</string>
@@ -326,8 +256,7 @@
     <string name="border_format">حاشیه: %s</string>
     <string name="border_width_dp">عرض حاشیه (dp)</string>
     <string name="bottom">پایین</string>
-    <string name="bottomsheet_action_expand_halfway">گسترده کردن تا نیمه</string>
-    <string name="bottomsheet_drag_handle_content_description">دستگیره کشاندن</string>
+
     <string name="buffering">میانگیری: %1$d%</string>
     <string name="buffering_label">در حال میانگیری…</string>
     <string name="build_options">گزینه‌های ساخت</string>
@@ -355,8 +284,7 @@
     <string name="cert_sha256">گواهی SHA-256</string>
     <string name="change_app_launcher_icon">تغییر نماد راه‌انداز برنامه</string>
     <string name="changes_made">تغییرات اعمال شده</string>
-    <string name="character_counter_content_description">نویسه‌های واردشده %1$d از %2$d</string>
-    <string name="character_counter_overflowed_content_description">محدودیت نویسه از حد مجاز %1$d از %2$d بیشتر شده است</string>
+
     <string name="check_for_updates">بررسی برای به‌روزرسانی‌ها</string>
     <string name="check_update_now">بررسی برای وجود به‌روزرسانی</string>
     <string name="checksum_verify_empty">هیچ ورودی درستی‌سنجی یافت نشد</string>
@@ -367,7 +295,7 @@
     <string name="choose_action">اقدامی را انتخاب کنید</string>
     <string name="choose_font">انتخاب قلم (ttf/otf)</string>
     <string name="choose_image">انتخاب تصویر</string>
-    <string name="choose_signature_key">انتخاب کلید امضا</string>
+    
     <string name="choose_split_apk">انتخاب APK تقسیم شده</string>
     <string name="choose_syntax">انتخاب نحو</string>
     <string name="city_loc">شهر یا منطقه</string>
@@ -394,14 +322,14 @@
     <string name="clear_default">پاک کردن پیش‌فرض</string>
     <string name="clear_method">پاک‌سازی روش</string>
     <string name="clear_search_results">پاک‌سازی نتایج جستجو</string>
-    <string name="clear_text_end_icon_content_description">پاک کردن نوشتار</string>
+    
     <string name="clearing_method">پاک‌سازی روش...</string>
     <string name="clone">شبیه‌سازی APK</string>
     <string name="clone_apk">شبیه‌سازی APK</string>
     <string name="close">بستن</string>
     <string name="close_file">بستن پرونده</string>
     <string name="close_player">بستن پخش کننده</string>
-    <string name="collage_saved">‏کلاژ تصویر در %1$s ذخیره شد</string>
+    
     <string name="color">رنگ</string>
     <string name="color_picker">انتخاب‌گر رنگ</string>
     <string name="color_picker_active">انتخاب‌گر رنگ در حال اجراست</string>
@@ -443,7 +371,7 @@
     <string name="confirm_add_to_zip_f">آیا می‌خواهید %1$s را به %2$s اضافه کنید؟</string>
     <string name="confirm_delete_bookmark">آیا می‌خواهید نشانک %1$s را حذف کنید؟</string>
     <string name="confirm_delete_f">آیا می‌خواهید %1$s را حذف کنید؟</string>
-    <string name="confirm_device_credential_password">استفاده از گذرواژه</string>
+    
     <string name="confirm_move_f">آیا می‌خواهید %1$s را انتقال دهید؟</string>
     <string name="confirm_save">آیا می‌خواهید %1$s را ذخیره کنید؟</string>
     <string name="confirm_save_exported_or_original">آیا می‌خواهید این تغییرات روی پرونده اصلی نیز اعمال شود، یا فقط نسخه خروجی نگه داشته شود؟</string>
@@ -493,7 +421,7 @@
     <string name="create_new_file">ایجاد مورد جدید</string>
     <string name="crop">بریدن</string>
     <string name="crop_X_imgs">برش %1$d تصویر</string>
-    <string name="crop_canvas">برش بوم</string>
+    
     <string name="crop_images">برش تصاویر</string>
     <string name="crop_quality">برش کیفیت</string>
     <string name="cropped_xskippedx">%1$d مورد برش داده شد، %2$d مورد رد شد</string>
@@ -525,7 +453,7 @@
     <string name="decrease_indent">کاهش تورفتگی</string>
     <string name="deep_optimize">حذف منابع و کدهای بلااستفاده (عمیق)</string>
     <string name="deep_optimize_max_passes">حداکثر دفعات اجرای متدهای خالی</string>
-    <string name="deep_optimize_phase_b">بهینه‌سازی شناسه‌های منبع</string>
+    
     <string name="deep_optimize_preserve_debug">حفظ اطلاعات اشکال‌زدایی (شماره خطوط)</string>
     <string name="deep_optimize_remove_classes">حذف کلاس‌های بلااستفاده</string>
     <string name="deep_optimize_remove_fields">حذف فیلدهای بلااستفاده</string>
@@ -537,7 +465,7 @@
     <string name="def_msg">مترجم: فردین أحمدی</string>
     <string name="default_app">پیش‌فرض: %1$s</string>
     <string name="default_client">مشتری پیش‌فرض</string>
-    <string name="default_error_msg">خطای ناشناس</string>
+    
     <string name="default_server">کارگزار پیش‌فرض</string>
     <string name="delete">حذف</string>
     <string name="delete_all">حذف همه</string>
@@ -590,24 +518,15 @@
     <string name="dex_to_smali">تبدیل DEX به Smali</string>
     <string name="dex_version">نسخه Dex</string>
     <string name="dialog">گفتگو</string>
-    <string name="dialog_cancel">لغو</string>
-    <string name="dialog_confirm_delete_group">این گروه و همه نمادها برای همیشه حذف شود؟</string>
-    <string name="dialog_confirm_delete_selected">نمادهای انتخاب شده برای همیشه حذف شوند؟</string>
-    <string name="dialog_confirm_delete_symbol">این نماد برای همیشه حذف شود؟</string>
-    <string name="dialog_copy_to">رونوشت به…</string>
-    <string name="dialog_delete">حذف</string>
+
     <string name="dialog_font">قلم گفتگو</string>
     <string name="dialog_font_applied_to_all_widgets">قلم گفتگو برای تمام ابزارک‌ها اعمال شد</string>
     <string name="dialog_font_x">قلم گفتگو: %1$s</string>
     <string name="dialog_image">تصویر گفتگو</string>
     <string name="dialog_message">پیام گفتگو</string>
-    <string name="dialog_move_to">انتقال به…</string>
-    <string name="dialog_new_group">گروه جدید</string>
-    <string name="dialog_save">ذخیره</string>
+
     <string name="dialog_title">عنوان گفتگو</string>
-    <string name="dialog_title_add_symbol">افزودن نماد</string>
-    <string name="dialog_title_edit_symbol">ویرایش نماد</string>
-    <string name="dialog_title_rename_group">تغییر نام گروه</string>
+
     <string name="disable">غیرفعال کردن</string>
     <string name="disable_app">غیرفعال کردن برنامه</string>
     <string name="disable_x">‏%1$s غیر فعال شود؟</string>
@@ -682,13 +601,9 @@
     <string name="edit_hidden_files">ویرایش پرونده‌های پنهان (برای آشکارسازی ضربه بزنید)</string>
     <string name="edit_profile">ویرایش نمایه</string>
     <string name="edit_string">ویرایش رشته</string>
-    <string name="editor_enable_editing">فعال‌سازی ویرایش</string>
-    <string name="editor_enable_large_editing_warning">ویرایش پرونده‌های بزرگ ممکن است باعث مصرف حافظهٔ بیشتری شود. ذخیره‌سازی نیز ممکن است زمانبر باشد. آیا ویرایش فعال شود؟</string>
-    <string name="editor_large_file_title">پرونده متنی بزرگ</string>
-    <string name="editor_large_file_warning">این پرونده %1$s است. باز کردن آن به صورت متن ممکن است زمانبر باشد و حافظه قابل توجهی را اشغال کند. این پرونده فقط به صورت خواندنی باز می‌شود و برجسته‌سازی نحو و بسته‌بندی خط غیرفعال است. می‌توانید ویرایش را از منوی ویرایشگر فعال کنید. ویرایشگر هگز برای پرونده‌های بزرگ حافظه کمتری مصرف می‌کند.</string>
-    <string name="editor_large_read_only">پرونده بزرگ است بنابراین به صورت «فقط‌خواندنی» باز شده است. برای اعمال تغییرات، گزینه «فعال‌سازی ویرایش» را انتخاب کنید.</string>
+
     <string name="editor_no_file">پرونده‌ای برای ذخیره وجود ندارد</string>
-    <string name="editor_open_text_anyway">به هر حال به‌صورت متن باز شود</string>
+    
     <string name="editor_overwrite">رونویسی</string>
     <string name="editor_overwrite_empty">با یک پرونده خالی بازنویسی شود؟</string>
     <string name="editor_overwrite_empty_msg">ویرایشگر خالی است اما %1$s هنوز محتوا دارد. آیا آن را با مورد خالی جایگزین می‌کنید؟</string>
@@ -719,8 +634,7 @@
     <string name="edpref_gemini_model">نمونه Gemini</string>
     <string name="edpref_get_api_key">دریافت کلید API</string>
     <string name="edpref_get_api_key_summary">برای دریافت کلید API به تارنمای Gemini مراجعه کنید</string>
-    <string name="edpref_import_syntax">واردات نحو</string>
-    <string name="edpref_import_syntax_summary">واردات تعریف‌های سفارشی برجسته‌سازی نحو</string>
+
     <string name="edpref_refresh_models">به‌روزرسانی فهرست نمونه‌ها</string>
     <string name="edpref_refresh_models_summary">دریافت نمونه‌های Gemini موجود با کلید API شما</string>
     <string name="edpref_show_line_numbers">نمایش شماره خطوط</string>
@@ -737,9 +651,9 @@
     <string name="edpref_word_wrap_summary">خطوط طولانی متناسب با صفحه شکسته شود</string>
     <string name="elevated_access">دسترسی سطح بالا</string>
     <string name="elevated_install">در حال نصب</string>
-    <string name="elevated_install_flags">درفش‌های نصب</string>
+    
     <string name="elevated_status_available">در دسترس</string>
-    <string name="elevated_status_unavailable">غیرقابل دسترس</string>
+    
     <string name="ellipsis">…</string>
     <string name="empty_line">خط خالی</string>
     <string name="empty_recycle_bin">خالی کردن سطل بازیافت</string>
@@ -759,8 +673,7 @@
     <string name="enter_width_and_height">عرض و ارتفاع را وارد کنید</string>
     <string name="entries_count">%1$d مورد</string>
     <string name="error">خطا</string>
-    <string name="error_a11y_label">خطا: نامعتبر</string>
-    <string name="error_icon_content_description">خطا</string>
+
     <string name="error_reading_zip_files">خطا در خواندن پرونده‌های ZIP:</string>
     <string name="error_x">خطا: %1$s</string>
     <string name="exactly_match">مطابقت دقیق</string>
@@ -769,9 +682,9 @@
     <string name="exchange_files">تبادل پرونده‌ها</string>
     <string name="exclude_list">فهرست موارد مستثنی‌شده</string>
     <string name="exit">خروج</string>
-    <string name="exit_confirm_message">خروج از MP Manager و توقف همه کارهای در حال اجرا؟ همه کارهای فعال پایان داده می‌شوند.</string>
+    
     <string name="exit_directly">خروج مستقیم</string>
-    <string name="expand_button_title">پیشرفته</string>
+    
     <string name="expected_hash">انتظار: %1$s</string>
     <string name="explorer">کاوشگر</string>
     <string name="export">صادرات</string>
@@ -784,7 +697,7 @@
     <string name="exported_to_X">به %1$s صادر شد</string>
     <string name="exported_x">‏%1$s صادر شده</string>
     <string name="exporting">در حال صادرات…</string>
-    <string name="exposed_dropdown_menu_content_description">نمایش فهرست کرکره‌ای</string>
+    
     <string name="ext_data_dir">اطلاعات خارجی</string>
     <string name="extension_only">فقط پسوند پرونده</string>
     <string name="extract">استخراج</string>
@@ -835,18 +748,12 @@
     <string name="find_overriding_methods">پیدا کردن روش‌های بازنویسی</string>
     <string name="find_subclasses">پیدا کردن کلاس‌های فرعی</string>
     <string name="find_usages">پیدا کردن موارد استفاده</string>
-    <string name="fingerprint_dialog_touch_sensor">حسگر اثر انگشت را لمس کنید</string>
-    <string name="fingerprint_error_hw_not_available">سخت‌افزار اثر انگشت در دسترس نیست.</string>
-    <string name="fingerprint_error_hw_not_present">این دستگاه حسگر اثر انگشت ندارد</string>
-    <string name="fingerprint_error_lockout">تعداد سعی‌ها بیش از حد مجاز است. لطفاً بعداً دوباره امتحان کنید.</string>
-    <string name="fingerprint_error_no_fingerprints">اثر انگشتی ثبت نشده است.</string>
-    <string name="fingerprint_error_user_canceled">کاربر عملیات اثر انگشت را لغو کرد</string>
-    <string name="fingerprint_not_recognized">شناسایی نشد</string>
+
     <string name="first_install_date">اولین نصب</string>
     <string name="fix">اصلاح</string>
     <string name="fix_alignment">اصلاح ترازبندی</string>
     <string name="fix_first">اصلاح مورد اول</string>
-    <string name="fix_mime_type">اصلاح نوع MIME قبل از اشتراک‌گذاری/باز کردن با (تشخیص از بایت‌ها)</string>
+    
     <string name="fix_types">اصلاح نام‌های نوع منابع بر اساس کاربردها و مقادیر</string>
     <string name="flags">درفش‌ها</string>
     <string name="flowchart">نمودار جریان</string>
@@ -895,7 +802,7 @@
     <string name="forward">به جلو</string>
     <string name="framework_version">نسخه چارچوب</string>
     <string name="free">آزاد</string>
-    <string name="free_style">سبک آزاد</string>
+    
     <string name="frida_abis_label">معماری‌ها</string>
     <string name="frida_abis_required">دست‌کم یک معماری انتخاب کنید</string>
     <string name="frida_cfg_add_property">+ افزودن ویژگی</string>
@@ -1008,9 +915,7 @@
     <string name="general">عمومی</string>
     <string name="generating">در حال تولید…</string>
     <string name="generating_flowchart">تولید نمودار جریان…</string>
-    <string name="generic_error_no_device_credential">پین (شماره شناسایی شخصی)، الگو، یا گذرواژه‌ای تنظیم نشده است.</string>
-    <string name="generic_error_no_keyguard">این دستگاه از پین (شماره شناسایی شخصی)، الگو، یا گذرواژه پشتیبانی نمی‌کند.</string>
-    <string name="generic_error_user_canceled">کاربر اصالت‌سنجی را لغو کرد.</string>
+
     <string name="get_termux">هم‌اکنون Termux را دریافت کنید</string>
     <string name="github">گیت‌هاب</string>
     <string name="global_settings">سراسری</string>
@@ -1029,11 +934,7 @@
     <string name="group_already_exists">گروه از قبل وجود دارد</string>
     <string name="group_name">نام گروه</string>
     <string name="group_name_e">نام گروه نمی‌تواند خالی باشد</string>
-    <string name="haptics_actions">فهرست‌ها، نشانک‌ها، الحاق‌ها و اقدامات</string>
-    <string name="haptics_completion">تکمیل عملیات (اختیاری)</string>
-    <string name="haptics_enabled">بازخورد لمسی</string>
-    <string name="haptics_navigation">پیمایش پوشه‌ها (اختیاری)</string>
-    <string name="haptics_selection">انتخاب پرونده و انتخاب محدوده</string>
+
     <string name="hash_equal">برابر</string>
     <string name="hash_label">‏HASH</string>
     <string name="hash_match">تطابق: %1$s</string>
@@ -1043,7 +944,7 @@
     <string name="height">ارتفاع</string>
     <string name="height_15_90">ارتفاع %% (۱۵–۹۰)</string>
     <string name="hex">‏Hex</string>
-    <string name="hex_atomic_save_failed">امکان جایگزینی ایمن پرونده وجود نداشت. پرونده اصلی رونویسی نشده است.</string>
+    
     <string name="hex_bin8">طول دودویی باید مضربی از ۸ باشد</string>
     <string name="hex_clear_selection">پاک کردن انتخاب</string>
     <string name="hex_copied_n">‏%1$d بایت رونوشت شد</string>
@@ -1101,14 +1002,11 @@
     <string name="highlight_border">حاشیه</string>
     <string name="highlight_none">هیچ‌کدام</string>
     <string name="highlight_underline">زیرخط</string>
-    <string name="hint_display_title">نمایش متن (عنوان)</string>
-    <string name="hint_find_text">یافتن</string>
-    <string name="hint_insert_text_for_insert_action">درج متن (برای اقدام درج)</string>
-    <string name="hint_replace_text">جایگزین کردن با</string>
+
     <string name="hintbatchexif">%1$d پرونده. فیلدهای خالی بدون تغییر باقی می‌مانند.</string>
     <string name="hist">تاریخچه جستجو</string>
     <string name="history">تاریخچه</string>
-    <string name="history_empty">بدون تاریخچه</string>
+    
     <string name="history_tab">تاریخچه</string>
     <string name="home_folder_1">پوشه صفحه اصلی، پنجره ۱</string>
     <string name="home_folder_2">پوشه صفحه اصلی، پنجره ۲</string>
@@ -1185,18 +1083,16 @@
     <string name="inspect_stopped">حالت نظارت متوقف شد</string>
     <string name="inspector">ناظر</string>
     <string name="install">نصب</string>
-    <string name="install_all_users">نصب برای همه کاربران</string>
-    <string name="install_allow_downgrade">اجازه کاهش نسخه</string>
-    <string name="install_allow_test">اجازه بسته‌های آزمایشی</string>
+
     <string name="install_backup_failed">پشتیبان‌گیری از اطلاعات این برنامه ممکن نشد، بنابراین حذف نصب نشد.
 
 دلیل: %1$s</string>
-    <string name="install_bypass_low_target">دور زدن مسدودیت target-SDK پایین</string>
+    
     <string name="install_cannot_launch">برنامه اجرا نمی‌شود</string>
     <string name="install_dont_show_again">دوباره نشان داده نشود</string>
     <string name="install_enable_root_mode_msg">دسترسی ریشه/روت در این دستگاه شناسایی شده است، اما حالت دسترسی ریشه/روت در مدیر MP در حال حاضر فعال نیست. پشتیبان‌گیری و بازیابی اطلاعات برنامه نیازمند فعال بودن حالت دسترسی ریشه/روت است. آیا می‌خواهید حالت ریشه/روت را اکنون فعال کرده و ادامه دهید؟</string>
     <string name="install_enable_root_mode_title">فعال‌سازی حالت Root؟</string>
-    <string name="install_grant_all">اعطای همه مجوزهای درخواستی هنگام نصب</string>
+    
     <string name="install_info_always">همیشه</string>
     <string name="install_info_hashes">هش‌ها</string>
     <string name="install_info_mode">نمایش اطلاعات نصب</string>
@@ -1242,7 +1138,7 @@
     <string name="ip_address_hint">نشانی آی‌پی</string>
     <string name="italic">کج</string>
     <string name="item_deleted">مورد حذف شد</string>
-    <string name="item_view_role_description">برگه</string>
+    
     <string name="items">%1$d مورد</string>
     <string name="jiagu_apk_path_hint">مسیر APK اصلی (اختیاری، بازسازی بعد از استخراج)</string>
     <string name="jiagu_dump_start">شروع استخراج</string>
@@ -1274,8 +1170,7 @@
     <string name="key_pass">رمز عبور کلید (برای JKS)</string>
     <string name="key_size">اندازه کلید (خالی برای پیش‌فرض)</string>
     <string name="kres">بیش از 1000 نتیجه تاکنون پیدا شده است. ادامه می‌دهید؟</string>
-    <string name="label_long_action_optional">اقدام ضربه زدن و نگه داشتن (اختیاری)</string>
-    <string name="label_short_action">اقدام ضربه زدن</string>
+
     <string name="language">زبان</string>
     <string name="language_system">پیش‌فرض دستگاه</string>
     <string name="last_updated_date">آخرین به‌روزرسانی</string>
@@ -1372,19 +1267,7 @@
     <string name="match_case">مطابقت حروف</string>
     <string name="match_exactly">مطابقت دقیق</string>
     <string name="matching">تطابق…</string>
-    <string name="material_clock_toggle_content_description">انتخاب .ق.ظ. یا ب.ظ.</string>
-    <string name="material_hour_24h_suffix">%1$s ساعت</string>
-    <string name="material_hour_selection">انتخاب ساعت</string>
-    <string name="material_hour_suffix">ساعت %1$s</string>
-    <string name="material_minute_selection">انتخاب دقیقه</string>
-    <string name="material_minute_suffix">%1$s دقیقه</string>
-    <string name="material_timepicker_am">ق.ظ</string>
-    <string name="material_timepicker_clock_mode_description">برای وارد کردن زمان، به حالت ساعت تغییر وضعیت دهید.</string>
-    <string name="material_timepicker_hour">ساعت</string>
-    <string name="material_timepicker_minute">دقیقه</string>
-    <string name="material_timepicker_pm">ب.ظ</string>
-    <string name="material_timepicker_select_time">انتخاب زمان</string>
-    <string name="material_timepicker_text_input_mode_description">برای وارد کردن زمان، به حالت ورودی نوشتاری تغییر وضعیت دهید.</string>
+
     <string name="max_size_hint">حداکثر اندازه پرونده</string>
     <string name="mcp_add_rule">افزودن قاعده</string>
     <string name="mcp_apply_restart">اعمال</string>
@@ -1443,15 +1326,9 @@
     <string name="medium_text">متن متوسط</string>
     <string name="menu">فهرست</string>
     <string name="menu_add_bookmark">افزودن به نشانک‌ها</string>
-    <string name="menu_export_clipboard">صدور به بریده‌دان</string>
-    <string name="menu_export_file">صدور به عنوان پرونده</string>
+
     <string name="menu_hide_selected">مخفی کردن پرونده‌های انتخاب شده</string>
-    <string name="menu_import_clipboard">واردات از بریده‌دان</string>
-    <string name="menu_import_file">واردات از پرونده</string>
-    <string name="menu_item_batch">دسته‌ای</string>
-    <string name="menu_item_copy">رونوشت</string>
-    <string name="menu_item_delete">حذف</string>
-    <string name="menu_item_edit">ویرایش</string>
+
     <string name="menu_items">موارد فهرست</string>
     <string name="menu_order_reset">بازنشانی ترتیب فهرست</string>
     <string name="menu_refresh">نوسازی</string>
@@ -1478,49 +1355,14 @@
     <string name="move">انتقال</string>
     <string name="move_conflict_title">تعارض جابه‌جایی</string>
     <string name="move_conflict_title_all">تعارض‌های جابه‌جایی</string>
-    <string name="move_to_top">انتقال به بالا</string>
+    
     <string name="moved_to_recycle_bin">به سطل بازیافت منتقل شد</string>
     <string name="moving_f">در حال جابه‌جایی %1$s…</string>
     <string name="mtime_edit_title">ویرایش تاریخ آخرین تغییر</string>
     <string name="mtime_failed">به‌روزرسانی تاریخ آخرین تغییر انجام نشد</string>
     <string name="mtime_option_picker">انتخاب‌گر تاریخ و ساعت</string>
     <string name="mtime_updated">تاریخ آخرین تغییر به‌روز شد</string>
-    <string name="mtrl_badge_numberless_content_description">اعلان جدید</string>
-    <string name="mtrl_checkbox_state_description_checked">دارای علامت</string>
-    <string name="mtrl_checkbox_state_description_indeterminate">برخی موارد علامت دارند</string>
-    <string name="mtrl_checkbox_state_description_unchecked">بدون علامت</string>
-    <string name="mtrl_chip_close_icon_content_description">برداشتن %1$s</string>
-    <string name="mtrl_exceed_max_badge_number_content_description">بیش از %1$d اعلان جدید</string>
-    <string name="mtrl_picker_a11y_next_month">تغییر به ماه بعدی</string>
-    <string name="mtrl_picker_a11y_prev_month">تغییر به ماه قبلی</string>
-    <string name="mtrl_picker_announce_current_selection">انتخاب کنونی: %1$s</string>
-    <string name="mtrl_picker_announce_current_selection_none">خالی</string>
-    <string name="mtrl_picker_cancel">لغو</string>
-    <string name="mtrl_picker_confirm">تأیید</string>
-    <string name="mtrl_picker_date_header_selected">%1$s</string>
-    <string name="mtrl_picker_date_header_title">انتخاب تاریخ</string>
-    <string name="mtrl_picker_date_header_unselected">تاریخ انتخابی</string>
-    <string name="mtrl_picker_day_of_week_column_header">%1$s</string>
-    <string name="mtrl_picker_end_date_description">تاریخ پایان: %1$s</string>
-    <string name="mtrl_picker_invalid_format">قالب نامعتبر است.</string>
-    <string name="mtrl_picker_invalid_format_example">مثال: %1$s</string>
-    <string name="mtrl_picker_invalid_format_use">قالب: %1$s</string>
-    <string name="mtrl_picker_navigate_to_current_year_description">پیمایش به سال فعلی %1$d</string>
-    <string name="mtrl_picker_navigate_to_year_description">رفتن به سال %1$d</string>
-    <string name="mtrl_picker_out_of_range">خارج از محدوده: %1$s</string>
-    <string name="mtrl_picker_save">ذخیره</string>
-    <string name="mtrl_picker_start_date_description">تاریخ شروع: %1$s</string>
-    <string name="mtrl_picker_text_input_date_hint">تاریخ</string>
-    <string name="mtrl_picker_text_input_day_abbr">d</string>
-    <string name="mtrl_picker_text_input_month_abbr">m</string>
-    <string name="mtrl_picker_text_input_year_abbr">y</string>
-    <string name="mtrl_picker_today_description">امروز %1$s</string>
-    <string name="mtrl_picker_toggle_to_calendar_input_mode">رفتن به روش ورودی تقویم</string>
-    <string name="mtrl_picker_toggle_to_day_selection">برای رفتن به نمای «تقویم» ضربه بزنید</string>
-    <string name="mtrl_picker_toggle_to_text_input_mode">رفتن به حالت ورودی نوشتاری</string>
-    <string name="mtrl_picker_toggle_to_year_selection">برای رفتن به نمای سال ضربه بزنید</string>
-    <string name="mtrl_timepicker_cancel">لغو</string>
-    <string name="mtrl_timepicker_confirm">تأیید</string>
+
     <string name="multi_select">انتخاب چندگانه</string>
     <string name="multiple_files">چندین پرونده انتخاب شده است. حالت تولید را انتخاب کنید:</string>
     <string name="multiplex_apk">چندخانه‌ای کردن APK (حذف تکراری‌ها)</string>
@@ -1546,43 +1388,7 @@
     <string name="navigation">پیمایش</string>
     <string name="navigation_drawer_close">بستن کشوی پیمایش</string>
     <string name="navigation_drawer_open">باز کردن کشوی پیمایش</string>
-    <string name="network_browse_hint">برای پیمایش در این اتصال، از فهرست پوشه‌ها استفاده کنید. اتصالات ذخیره‌شده از طریق گزینه‌ای در نوار کناری آن در دسترس هستند.</string>
-    <string name="network_connection_name">نام اتصال (اختیاری)</string>
-    <string name="network_connection_saved">اتصال ذخیره شد</string>
-    <string name="network_connections">اتصالات شبکه</string>
-    <string name="network_delete_connection">حذف اتصال ذخیره‌شده</string>
-    <string name="network_delete_connection_confirm">آیا «%1$s» حذف شود و الحاق/اتصال آن از نوار کناری برداشته شود؟ پرونده‌های روی کارگزار تحت تأثیر قرار نخواهند گرفت.</string>
-    <string name="network_discover">کشف کارگزارها</string>
-    <string name="network_discovery_finished">پویش SMB به پایان رسید. یک نتیجه را انتخاب کنید یا کارگزاری را به‌صورت دستی وارد نمایید. کارگزارهای WebDAV تنها در صورتی نمایش داده می‌شوند که خدمات خود را اعلام (معرفی) کرده باشند.</string>
-    <string name="network_discovery_help">جستجوی خودکار کارگزارهای محلی با استفاده از تبلیغات خدمات، کشف ویندوز و پویش محدود SMB2/3. هیچ نام کاربری یا رمز عبوری امتحان نمی‌شود. یک کارگزار/سرور را انتخاب کنید، سپس اشتراک یا مجموعه و اعتبارنامه‌های آن را وارد کنید.</string>
-    <string name="network_discovery_no_lan">هیچ زیرشبکه IPv4 (در Wi-Fi یا اترنت) که پشتیبانی شود، یافت نشد. ممکن است خدمات معرفی‌شده همچنان نمایش داده شوند؛ در غیر این صورت، کارگزار/سرور را به‌صورت دستی وارد کنید.</string>
-    <string name="network_discovery_scanning">پویش نشانی‌های نزدیک برای یافتن SMB2/3 (تا ۲۰ ثانیه)...</string>
-    <string name="network_discovery_unavailable">قابلیت کشف خدمات در دسترس نیست. با این حال، همچنان می‌توانید برای یافتن خدمات SMB جستجو کنید یا مشخصات کارگزار/سرور را به‌صورت دستی وارد نمایید.</string>
-    <string name="network_domain">دامنه / گروه کاری (اختیاری)</string>
-    <string name="network_downloading">در حال بارگیری نسخه محلی</string>
-    <string name="network_extract_first">پیش از رونوشت یا انتقال موارد موجود در بایگانی به یک اتصال شبکه، آن‌ها را در پوشه‌ای محلی استخراج کنید.</string>
-    <string name="network_ftp_create_unsupported">ایجاد ورودی‌ها در صفحات FTP در اینجا پشتیبانی نمی‌شود.</string>
-    <string name="network_ftp_help">به یک کارگزار FTP یا FTPS متصل شوید. نمایه‌های FTP ذخیره‌شده در اینجا در دسترس باقی می‌مانند. پرونده‌ها به‌صورت نسخه‌های محلی باز می‌شوند؛ تغییرات اعمال‌شده را باید به‌طور صریح به کارگزار/سرور بازگردانید (ذخیره کنید).</string>
-    <string name="network_ftp_tab">قراداد انتقال پرونده (FTP)</string>
-    <string name="network_invalid_host">نام میزبان کارگزار یا نشانی IP را وارد کنید، بدون مسیر URL</string>
-    <string name="network_invalid_port">درگاهی بین ۱ تا ۶۵۵۳۵ وارد کنید</string>
-    <string name="network_new_connection">اتصال جدید</string>
-    <string name="network_password">رمز عبور</string>
-    <string name="network_permission_denied">برای استفاده از کارگزارهای محلی در اندروید ۱۷ و بالاتر، به مجوز دسترسی به «دستگاه‌های نزدیک» نیاز است. این مجوز را در تنظیمات برنامه فعال کنید و سپس دوباره متصل شوید.</string>
-    <string name="network_recursive_delete">حذف یک پوشه، تمام محتویات درون آن روی کارگزار را نیز حذف می‌کند.</string>
-    <string name="network_remember">ذخیره اتصال (رمزگذاری‌شده روی این دستگاه)</string>
-    <string name="network_remember_ftp">ذخیره اتصال FTP</string>
-    <string name="network_saved_connection_missing">اتصال ذخیره‌شده یافت نشد. آن را مجدداً در بخش اتصالات شبکه اضافه کنید.</string>
-    <string name="network_saved_connections">اتصالات ذخیره‌شده</string>
-    <string name="network_scan_smb">پویش دوباره</string>
-    <string name="network_smb_address">smb://server/share</string>
-    <string name="network_smb_help">به یک اشتراک SMB2/3 متصل شوید. برای مثال smb://192.168.1.10/Documents
-می‌توان یک درگاه سفارشی پس از میزبان (Host) اضافه کرد. قراداد (پروتکل) SMB1 پشتیبانی نمی‌شود..</string>
-    <string name="network_storage_free">‏%1$s فضای خالی · فضای کلی در دسترس نیست</string>
-    <string name="network_storage_unavailable">‏%1$s · کارگزار فضای ذخیره‌سازی را گزارش نمی‌کند</string>
-    <string name="network_transfer_safety">پرونده‌های موجود رونویسی نمی‌شوند. در عملیات جابه‌جایی، پرونده مبدأ تنها پس از انتقال موفقیت‌آمیز حذف می‌شود. لغو عملیات یا بروز خطا ممکن است منجر به ایجاد پرونده ناقص در مقصد شود.</string>
-    <string name="network_username">نام کاربری (برای حالت ناشناس، خالی بگذارید)</string>
-    <string name="network_webdav_help">از نشانی کامل مجموعه WebDAV استفاده کنید. HTTPS توصیه می‌شود؛ HTTP اعتبارنامه‌ها را بدون رمزگذاری ارسال می‌کند. پرونده‌ها به صورت نسخه‌های محلی باز می‌شوند. برای ذخیره ویرایش‌ها در کارگزار، آنها را به طور صریح رونوشت کنید.</string>
+
     <string name="never">هرگز</string>
     <string name="newFileOrFolder">پرونده یا پوشه جدید</string>
     <string name="newName">→ %1$s</string>
@@ -1615,10 +1421,10 @@
     <string name="no_signature_found">هیچ امضایی پیدا نشد</string>
     <string name="no_signature_selected">هیچ امضایی انتخاب نشده است</string>
     <string name="no_update_found">هیچ به‌روزرسانی‌ای وجود ندارد</string>
-    <string name="non_root">روت نشده</string>
+    
     <string name="not_an_apk">این پرونده APK نیست</string>
     <string name="not_installed">نصب نشد</string>
-    <string name="not_set">تنظیم نشده</string>
+    
     <string name="nothing_deleted">هیچ موردی حذف نشده است</string>
     <string name="nothing_found_to_paste">موردی برای جای‌گذاری وجود ندارد</string>
     <string name="nothing_to_export">موردی برای صادرات وجود ندارد</string>
@@ -1663,70 +1469,7 @@
     <string name="npatch_targetsdk_value">مقدار SDK هدف</string>
     <string name="npatch_title">وصله با Xposed: %1$s</string>
     <string name="npatch_versioncode_value">مقدار versionCodeِ بازنویسی‌شده</string>
-    <string name="ocr_android_required">قابلیت تشخیص نوری نویسه‌ها (OCR) روی دستگاه، به اندروید ۷ یا جدیدتر نیاز دارد.</string>
-    <string name="ocr_capture_active">ضبط متن فعال است</string>
-    <string name="ocr_capture_button">ضبط متن صفحه</string>
-    <string name="ocr_capture_cancelled">ضبط صفحه مجاز نبود</string>
-    <string name="ocr_capture_failed">نتوانست از این صفحه ضبط کند. دوباره امتحان کنید یا یک عکس صفحه وارد کنید.</string>
-    <string name="ocr_capture_help">ضبط را شروع کنید، برنامه دیگری را باز کنید، سپس روی دکمه شناور ضربه بزنید تا متن را بخوانید. برای رونوشت کردن کلمات روی آنها ضربه بزنید یا یک منطقه جدید انتخاب کنید. دکمه را به مدت طولانی فشار دهید تا متوقف شود. اندروید ضبط صفحه های محافظت شده را مسدود می کند.</string>
-    <string name="ocr_capture_notification">برای خواندن متن روی دکمه شناور ضربه بزنید. وقتی تمام شد متوقف شود.</string>
-    <string name="ocr_capture_start_failed">شروع به ضبط نکرد: %1$s</string>
-    <string name="ocr_clear_selection">پاک کردن انتخاب</string>
-    <string name="ocr_continue">ادامه</string>
-    <string name="ocr_copy">رونوشت متن</string>
-    <string name="ocr_copy_selected">رونوشت متن انتخاب شده</string>
-    <string name="ocr_dial_number">شماره‌گیری %1$s</string>
-    <string name="ocr_download_confirm">تشخیص دهنده متن (در صورت نیاز) و نوع تشخیص %1$s از ModelScope بارگیری شود؟ هر پرونده SHA-256 قبل از استفاده تأیید شده است. نمونه‌های گوشی معمولاً ۸ تا ۲۰ مگابایت برای هر زبان هست.</string>
-    <string name="ocr_download_error">بارگیری انجام نشد: %1$s</string>
-    <string name="ocr_download_model">بارگیری نمونه زبان</string>
-    <string name="ocr_download_progress">در حال بارگیری نمونه · %1$s</string>
-    <string name="ocr_download_runtime">بارگیری بسته OCR</string>
-    <string name="ocr_engine_error">تشخیص متن ناموفق بود: %1$s</string>
-    <string name="ocr_full_image">تصویر کامل</string>
-    <string name="ocr_image_error">نتوانست این تصویر را بخواند: %1$s</string>
-    <string name="ocr_import">خواندن تصویر</string>
-    <string name="ocr_intro">متن را از برنامه‌ها، عکس صفحه و تصاویر رونوشت کنید - کاملاً روی دستگاه شما.</string>
-    <string name="ocr_language">زبان تشخیص</string>
-    <string name="ocr_language_arabic">عربی و فارسی</string>
-    <string name="ocr_language_cjk">چینی، ژاپنی و انگلیسی</string>
-    <string name="ocr_language_cyrillic">سیریلیک (روسی، اوکراینی و بیشتر)</string>
-    <string name="ocr_language_devanagari">دوانگاری (هندی، مراتی، نپالی)</string>
-    <string name="ocr_language_english">انگلیسی</string>
-    <string name="ocr_language_greek">یونانی</string>
-    <string name="ocr_language_korean">کره‌ای</string>
-    <string name="ocr_language_latin">خط لاتین (زبان های اروپایی)</string>
-    <string name="ocr_language_tamil">تامیلی</string>
-    <string name="ocr_language_telugu">تلوژه</string>
-    <string name="ocr_language_thai">تایلندی</string>
-    <string name="ocr_licenses">مجوزهای منبع باز</string>
-    <string name="ocr_licenses_description">نمونه‌های گوشی/موبایل PaddleOCR (اثر نویسندگان Baidu / PaddlePaddle) که توسط RapidOCR توزیع می‌شوند: تحت مجوز Apache 2.0. ابزار ONNX Runtime (مایکروسافت و مشارکت‌کنندگان): تحت مجوز MIT. نمونه‌ها در «فهرست نمونه‌های RapidOCR نسخه 3.10.0» تثبیت (ثابت) شده‌اند. فرآیند تشخیص از هیچ‌گونه خدمات ابری استفاده نمی‌کند.</string>
-    <string name="ocr_model_missing">برای تشخیص برون‌خط متن، تشخیص دهنده متن و نمونه زبان انتخاب شده را بارگیری کنید. نمونه‌های زبان بارگیری‌های جداگانه هستند.</string>
-    <string name="ocr_model_ready">نمونه زبان آماده · به صورت برون‌خط کار می کند</string>
-    <string name="ocr_new_region">منطقه جدید</string>
-    <string name="ocr_no_action_app">هیچ برنامه‌ای برای این اقدام در دسترس نیست</string>
-    <string name="ocr_no_text">متنی پیدا نشد یک منطقه فشرده تر، یک زبان متفاوت یا یک تصویر واضح تر را امتحان کنید. صفحه نمایش های محافظت شده قابل خواندن نیستند.</string>
-    <string name="ocr_open_link">باز کردن %1$s</string>
-    <string name="ocr_overlay_explanation">به مدیر MP اجازه دهید تا روی سایر برنامه‌ها برای دکمه ضبط نمایش داده شود. فقط زمانی ظاهر می شود که شما یک جلسه ضبط در حال اجرا دارید.</string>
-    <string name="ocr_overlay_title">مجوز دکمه شناور</string>
-    <string name="ocr_privacy">فقط زمان اجرای OCR و نمونه زبان انتخاب شده بارگیری می شوند. عکس‌های صفحه و متن شناسایی شده هرگز در تاریخچه بارگذاری یا ذخیره نمی‌شوند. دسترسی به دسترسی لازم نیست.</string>
-    <string name="ocr_projection_explanation">اندروید می پرسد کدام صفحه را به اشتراک بگذارد. کل صفحه را برای رونوشت کردن متن در برنامه‌ها انتخاب کنید. فقط عکس‌هایی که درخواست شما می شود شناسایی می شوند. جلسه را از دکمه یا اعلان شناور متوقف کنید.</string>
-    <string name="ocr_projection_title">اجازه ضبط صفحه</string>
-    <string name="ocr_recognize">خواندن متن</string>
-    <string name="ocr_recognizing">خواندن متن روی دستگاه شما…</string>
-    <string name="ocr_remove_model">حذف نمونه انتخاب شده</string>
-    <string name="ocr_remove_model_confirm">آیا این نمونه زبانی حذف شود؟ می‌توانید دوباره آن را بارگیری کنید. تشخیص‌دهنده متن مشترک برای سایر زبان‌ها حفظ می‌شود.</string>
-    <string name="ocr_result_hint">متن تشخیص‌داده شده</string>
-    <string name="ocr_result_summary">‏%1$d ناحیه متنی · %2$d میلی‌ثانیه</string>
-    <string name="ocr_runtime_description">بسته OCR متن‌باز را یکبار بارگیری کنید. برنامه اصلی فاقد رانشگر OCR یا وزن‌های نمونه/مدل است.</string>
-    <string name="ocr_runtime_title">رانشگر اجرای OCR اختیاری</string>
-    <string name="ocr_runtime_unpublished">بسته OCR هنوز در این فهرست منتشر نشده است. فهرست بسته‌ها را به‌روزرسانی کنید یا پرونده APK امضا شده‌ی این بسته را از طریق «Tools Hub» نصب نمایید.</string>
-    <string name="ocr_select_all">انتخاب همه</string>
-    <string name="ocr_select_region">روی متن بکشید، یا کل تصویر را بخوانید</string>
-    <string name="ocr_selection_help">برای انتخاب کلمات، روی آنها ضربه بزنید. برای انتخاب یک خط، آن را به مدت طولانی فشار دهید. برای بزرگنمایی، انگشت خود را به دو طرف بکشید؛ برای حرکت افقی هنگام بزرگنمایی، بکشید. همچنین می‌توانید متن زیر را ویرایش کنید.</string>
-    <string name="ocr_send_email">رایانامه %1$s</string>
-    <string name="ocr_share">اشتراک‌گذاری متن</string>
-    <string name="ocr_start">شروع ضبط شناور</string>
-    <string name="ocr_stop">توقف ضبط شناور</string>
+
     <string name="old_file_left">پرونده قدیمی</string>
     <string name="only_for_this_folder">فقط برای این پوشه</string>
     <string name="only_this_method">فقط این روش/متد</string>
@@ -1758,10 +1501,9 @@
     <string name="opt_last_opened">آخرین مورد باز شده</string>
     <string name="optimize_apk">بهینه‌سازی APK</string>
     <string name="optimizing">در حال بهینه‌سازی %1$s…</string>
-    <string name="option_case_sensitive">مطابقت مورد</string>
+    
     <string name="option_icon_cd">نماد گزینه</string>
-    <string name="option_regex">عبارات منظم</string>
-    <string name="option_replace_all">جایگزینی همه</string>
+
     <string name="options">گزینه‌ها</string>
     <string name="org">سازمان</string>
     <string name="org_unit">واحد سازمانی</string>
@@ -1787,52 +1529,11 @@
     <string name="parent">والد</string>
     <string name="parent_dir">شاخه والد</string>
     <string name="partition_action_dialog_title">پارتیشن: %1$s</string>
-    <string name="partition_active_slot_format">‏%1$s (فعال)</string>
-    <string name="partition_backup_confirm">پشتیبان‌گیری از %1$d پارتیشن (ها) در:
-%2$s
 
-نسخه‌های پشتیبان موجود بازنویسی نخواهند شد.</string>
-    <string name="partition_backup_result">از %1$d مورد از %2$d پارتیشن، در مسیر زیر پشتیبان‌گیری شد:
-%3$s</string>
-    <string name="partition_backup_result_title">نتایج پشتیبان‌گیری</string>
-    <string name="partition_batch_start">پشتیبان‌گیری از پارتیشن‌ها…</string>
-    <string name="partition_both_slots">هر دو شیار (A و B)</string>
-    <string name="partition_compatibility_warning">نوع یا اندازه تصویر با پارتیشن مقصد متفاوت است. ممکن است یک تصویر کوچک‌تر معتبر باشد، اما بررسی‌های مربوط به سرآیند (هدر) و اندازه، تضمین‌کننده سازگاری نیستند. اطمینان حاصل کنید که تصویر برای تمام مقصدهای انتخاب‌شده مناسب است.</string>
     <string name="partition_copy_btn">ذخیره نسخه (.img)</string>
     <string name="partition_copy_details">رونوشت جزئیات</string>
     <string name="partition_count_summary">%1$d پارتیشن در دسترس است</string>
-    <string name="partition_desc_boot">هسته اندروید و ramdisk بوت.</string>
-    <string name="partition_desc_bootloader">مؤلفهٔ بوت‌لودر سطح پایین.</string>
-    <string name="partition_desc_dtbo">لایه‌های افزوده tree سخت‌افزار</string>
-    <string name="partition_desc_init_boot">‏ramdisk boot عمومی.</string>
-    <string name="partition_desc_mi_ext">افزونه‌های چارچوب شیائومی.</string>
-    <string name="partition_desc_misc">Recovery directives and bootloader controls.</string>
-    <string name="partition_desc_modem">Cellular baseband firmware.</string>
-    <string name="partition_desc_odm">Device manufacturer customizations.</string>
-    <string name="partition_desc_other">Device storage partition.</string>
-    <string name="partition_desc_persist">Device calibration and persistent configuration.</string>
-    <string name="partition_desc_product">Product applications and customizations.</string>
-    <string name="partition_desc_recovery">Recovery environment.</string>
-    <string name="partition_desc_super">Container for dynamic partitions.</string>
-    <string name="partition_desc_system">Android operating system and system applications.</string>
-    <string name="partition_desc_system_ext">Android framework extensions.</string>
-    <string name="partition_desc_userdata">User applications and internal storage. May contain encrypted data.</string>
-    <string name="partition_desc_vbmeta">Android Verified Boot metadata.</string>
-    <string name="partition_desc_vendor">Device-specific drivers and libraries.</string>
-    <string name="partition_desc_vendor_boot">Vendor ramdisk and device-specific boot data.</string>
-    <string name="partition_details_copied">Partition details copied</string>
-    <string name="partition_details_format">Name: %1$s
-Partition: %2$s
-Block device: %3$s
-Target node: %4$s
-Size: %5$s
-Slot: %6$s
-Type: %7$s
 
-%8$s</string>
-    <string name="partition_device_summary">Device: %1$s (%2$s)
-Active slot: %3$s</string>
-    <string name="partition_discovery_failed">Could not discover partitions: %1$s</string>
     <string name="partition_dump_dest_label">پوشه مقصد:</string>
     <string name="partition_dump_filename_label">نام پرونده خروجی (.img):</string>
     <string name="partition_dumper_title">دامپر پارتیشن (روت)</string>
@@ -1841,62 +1542,30 @@ Active slot: %3$s</string>
     <string name="partition_flash_btn">فلش پارتیشن</string>
     <string name="partition_flash_confirm_title">تأیید فلش</string>
     <string name="partition_flash_empty_file">پرونده انتخاب‌شده خالی است (۰ بایت).</string>
-    <string name="partition_flash_failed">Could not prepare flash: %1$s</string>
-    <string name="partition_flash_result">Flashed %1$d of %2$d partition(s).</string>
-    <string name="partition_flash_review">Image: %1$s
-Expanded size: %2$s
-Detected type: %3$s
 
-Target partition(s):
-%4$s
-
-Flashing overwrites existing data. An incompatible or damaged image may prevent the device from booting. Make a backup before proceeding.</string>
     <string name="partition_flash_size_exceeded">حجم پرونده (%1$s) از ظرفیت پارتیشن (%2$s) بیشتر است! برای جلوگیری از خرابی، فلش مسدود شد.</string>
     <string name="partition_flash_src_label">انتخاب پرونده تصویر برای فلش (.img):</string>
-    <string name="partition_flash_start">Flashing partitions…</string>
+    
     <string name="partition_flash_unsparse_to_file">ذخیره تصویر خام (.img)</string>
-    <string name="partition_image_boot">Android boot image (header-based identification)</string>
-    <string name="partition_image_changed">The image changed after inspection. Select it again before flashing.</string>
-    <string name="partition_image_dtbo">Device tree overlay</string>
-    <string name="partition_image_erofs">EROFS filesystem image</string>
-    <string name="partition_image_ext4">EXT filesystem image</string>
-    <string name="partition_image_init_boot">Android init_boot image (header-based identification)</string>
-    <string name="partition_image_recovery">Android recovery image (header-based identification)</string>
-    <string name="partition_image_sparse">Android sparse image</string>
-    <string name="partition_image_unknown">Unknown / raw data</string>
-    <string name="partition_image_vbmeta">Android Verified Boot metadata</string>
-    <string name="partition_image_vendor_boot">Android vendor_boot image</string>
-    <string name="partition_incomplete_dump">Incomplete backup of %1$s. %2$s</string>
+
     <string name="partition_info_title">جزئیات پارتیشن</string>
-    <string name="partition_inspecting">Inspecting image…</string>
-    <string name="partition_insufficient_space">Not enough free space for this backup.</string>
-    <string name="partition_invalid_directory">Destination is not a directory.</string>
-    <string name="partition_invalid_filename">نام پرونده را وارد کنید، نه مسیر آن را.</string>
-    <string name="partition_invalid_sparse">سرآیند (هدر) تصویر پراکنده نامعتبر است.</string>
-    <string name="partition_logical">منطقی / پویا</string>
-    <string name="partition_no_matches">هیچ پارتیشن منطبقی وجود ندارد</string>
-    <string name="partition_operation_cancelled">عملیات لغو شد.</string>
+
     <string name="partition_opt_copy">پشتیبان‌گیری پارتیشن (رونوشت / دامپ)</string>
     <string name="partition_opt_flash">فلش تصویر روی پارتیشن</string>
-    <string name="partition_physical">سخت افزاری</string>
-    <string name="partition_reboot_message">برای اعمال تغییرات، دستگاه را مجدداً راه‌اندازی کنید.</string>
+
     <string name="partition_refresh">به‌روزرسانی</string>
     <string name="partition_root_required">دامپ پارتیشن به دسترسی روت (su) نیاز دارد.</string>
     <string name="partition_search_hint">جستجوی پارتیشن‌ها (recovery، boot، vendor، system…)…</string>
-    <string name="partition_select_slot">انتخاب جایگاه</string>
-    <string name="partition_shared">اشتراکی</string>
+
     <string name="partition_slot_a">اسلات A</string>
     <string name="partition_slot_b">اسلات B</string>
-    <string name="partition_slot_size">%1$s: %2$s</string>
-    <string name="partition_sparse_explanation">این یک تصویر پراکنده (sparse image) اندروید است. هنگام نوشتن روی پارتیشن، این پرونده بسط داده خواهد شد. به‌عنوان جایگزین، می‌توانید ابتدا یک تصویر خام (raw) ذخیره کنید.</string>
-    <string name="partition_unsparse_failed">امکان گسترش تصویر پراکنده (sparse image) وجود نداشت: %1$s</string>
+
     <string name="partition_unsparse_success">تصویر با موفقیت از حالت Sparse خارج شد:
 %1$s
 (حجم: %2$s)</string>
-    <string name="partition_unspecified">نامشخص</string>
-    <string name="partition_write_failed">نوشتن %1$s با شکست مواجه شد: %2$s</string>
+
     <string name="password">گذرواژه</string>
-    <string name="password_toggle_content_description">نمایش گذرواژه</string>
+    
     <string name="paste_from">جای‌گذاری از</string>
     <string name="paste_style">جای‌گذاری سبک</string>
     <string name="patch_apk">وصله</string>
@@ -1920,10 +1589,9 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="pick_a_search_type">نوع جستجویی را انتخاب کنید</string>
     <string name="pick_file">انتخاب پرونده</string>
     <string name="pick_folder">انتخاب پوشه</string>
-    <string name="pin_folder">الحاق پوشه</string>
+    
     <string name="pin_to_sidebar">سنجاق به نوار کناری</string>
-    <string name="pinned_folder">پوشهٔ الحاق شده</string>
-    <string name="pinned_history_item">مورد الحاق شده در تاریخچه</string>
+
     <string name="pkgName">نام بسته</string>
     <string name="pkg_name_save">به جای نام برنامه، پرونده‌ها با نام بسته ذخیره شود</string>
     <string name="placeholder_help">راهنمای مکان‌نما</string>
@@ -1934,7 +1602,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="plugin_expand">گسترش</string>
     <string name="plugin_info">اطلاعات افزونه</string>
     <string name="plugin_infos">افزونه‌ها در قالب برنامه‌های اندروید توسعه می‌یابند. با نصب هر یک از آن‌ها، نام آن در این فهرست ظاهر خواهد شد. در نخستین نوبت استفاده، از شما خواسته می‌شود تا اثر انگشت گواهی آن را با آنچه توسط توسعه‌دهنده منتشر شده است، تطبیق داده و تأیید کنید. در صورت تغییر این اثر انگشت، به شما هشدار داده خواهد شد. یک افزونه می‌تواند مواردی را به نوار کناری، بخش تنظیمات، فهرست پرونده، ویرایشگر متن یا جعبه گفتگوی APK اضافه کند. هر افزونه در پردازش اختصاصی خود و با دسترسی‌های مختص به خود اجرا می‌شود؛ بنابراین، تا زمانی که صراحتاً اجازه دسترسی به ذخیره‌سازی را به آن ندهید، افزونه نمی‌تواند پرونده‌های شما را بخواند. برای ساخت آن، ماژول samples/plugin-sample را رونوشت کنید، قلاب‌های (hooks) مورد استفاده خود را در پرونده manifest تعریف نمایید و از رشته‌های قرارداد موجود در PluginContracts پیروی کنید. سپس یک پرونده APK بسازید، آن را در هر مکانی میزبانی کنید و اثر انگشت آن را با کاربران خود به اشتراک بگذارید.</string>
-    <string name="plugin_open">باز کردن</string>
+    
     <string name="plugin_shortcut_done">درخواست میان‌بر ارسال شد</string>
     <string name="plugin_shortcut_old_android">میانبرها به اندروید ۸ یا جدیدتر نیاز دارند</string>
     <string name="plugin_shortcut_unsupported">راه‌انداز اجازه ایجاد میان‌بر نمی‌دهد</string>
@@ -1949,7 +1617,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="pref_magnifier_size_title">اندازه ذره‌بین</string>
     <string name="pref_show_grid_lines_summary">نمایش خطوط شبکه روی ذره‌بین</string>
     <string name="pref_show_grid_lines_title">نمایش خطوط شبکه</string>
-    <string name="preference_copied">«%1$s» در بریده‌دان رونوشت شد.</string>
+    
     <string name="preferences">تنظیمات برگزیده</string>
     <string name="preserve_mtime">هنگام رونوشت، تاریخ اصلی حفظ شود</string>
     <string name="press_again_msg">برای لغو دوباره ضربه بزنید</string>
@@ -1972,7 +1640,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="progress_keep_waiting">به انتظار ادامه دهید</string>
     <string name="progress_left_bytes">%1$s مانده</string>
     <string name="progress_left_items">%1$d مانده</string>
-    <string name="progress_notifications_needed">پیش از پنهان کردن میزان پیشرفت، اعلان‌ها را فعال کنید تا بتوانید عملیات را از سر بگیرید یا متوقف سازید.</string>
+    
     <string name="progress_pause">مکث</string>
     <string name="progress_paused">مکث شده</string>
     <string name="progress_speed_bytes">%1$s/ث</string>
@@ -1983,10 +1651,9 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="progress_to">به</string>
     <string name="progress_working">در حال انجام…</string>
     <string name="properties">ویژگی‌ها</string>
-    <string name="property_file_count">تعداد پرونده‌ها</string>
-    <string name="property_folder_count">تعداد پوشه‌ها</string>
+
     <string name="property_image_type">نوع تصویر</string>
-    <string name="property_partial">(نِسبی)</string>
+    
     <string name="protect">حفاطت</string>
     <string name="protect_reandroid_apkeditor">حفاطت (REAndroid APKEditor)</string>
     <string name="protectd">حفاطت شده</string>
@@ -2034,7 +1701,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="recycle_bin">سطل بازیافت</string>
     <string name="recycle_bin_emptied">سطل بازیافت خالی شد</string>
     <string name="recycle_bin_location">مکان سطل بازیافت</string>
-    <string name="recycle_bin_move_failed">انتقال «%1$s» به سطل بازیافت امکان‌پذیر نبود. هیچ مورد دیگری به‌طور دائمی حذف نخواهد شد.</string>
+    
     <string name="recycle_bin_options">گزینه‌های سطل بازیافت</string>
     <string name="recycle_bin_purged_x">سطل بازیافت: %1$d مورد منقضی حذف شد</string>
     <string name="recycle_bin_reason_delete">حذف‌شده</string>
@@ -2100,7 +1767,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="resource_querier">پرس و جو کننده منبع</string>
     <string name="rest_chang">آیا می‌خواهید آن‌ها را بازیابی کنید؟</string>
     <string name="restart">راه‌اندازی دوباره</string>
-    <string name="restart_to_apply_theme">برنامه را دوباره راه‌اندازی کنید تا پوستهٔ نو اعمال شود</string>
+    
     <string name="restore">بازیابی</string>
     <string name="restore_all">بازیابی همه</string>
     <string name="restore_backup">بازیابی نسخه پشتیبان</string>
@@ -2159,8 +1826,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="saving">در حال ذخیره…</string>
     <string name="saving_x">در حال ذخیره %1$s…</string>
     <string name="screen_capture_permission_needed_for_color_picker">مجوز ضبط صفحه برای انتخابگر رنگ مورد نیاز است</string>
-    <string name="screen_ocr_subtitle">تشخیص نوری نویسه‌ها (OCR) به‌صورت برون‌خط برای صفحات نمایش و تصاویر</string>
-    <string name="screen_ocr_title">رونوشت متن روی صفحه</string>
+
     <string name="search">جستجو</string>
     <string name="search_activities">جستجوی فعالیت‌ها</string>
     <string name="search_by_id">جستجو بر اساس شناسه</string>
@@ -2187,7 +1853,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="select_directory">جستجوی شاخه/پوشه</string>
     <string name="select_for_batch">جستجوی برای دسته</string>
     <string name="select_icon">انتخاب نماد</string>
-    <string name="select_images">انتخاب تصاویر</string>
+    
     <string name="select_none">هیچ‌کدام</string>
     <string name="select_profile">انتخاب نمایه</string>
     <string name="select_same_type">انتخاب همان نوع پرونده‌ها</string>
@@ -2223,38 +1889,12 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="setedit_write_confirm_title">تأیید نوشتن</string>
     <string name="settings">تنظیمات</string>
     <string name="settings_editor_title">ویرایشگر تنظیمات</string>
-    <string name="settings_enable_advanced_actions">فعال‌سازی اقدامات پیشرفته</string>
-    <string name="settings_enable_advanced_actions_desc">نمایش و امکان استفاده از عملکردهای پیشرفته صفحه‌کلید/ترکیبی</string>
+
     <string name="settings_exported">تنظیمات با موفقیت صادر شد</string>
     <string name="settings_imported">تنظیمات با موفقیت درون‌بری شد</string>
-    <string name="settings_indicator_title">نشانگر گروه</string>
-    <string name="settings_lines_title">ردیف‌های نوار عملیات</string>
-    <string name="settings_max_label_desc">برچسب‌های دکمه‌ای را که طول آن‌ها از این تعداد نویسه بیشتر است، با علامت سه‌نقطه کوتاه کنید (۰ = بدون کوتاه‌سازی)</string>
-    <string name="settings_max_label_off">خاموش</string>
-    <string name="settings_max_label_title">حداکثر طول برچسب</string>
-    <string name="settings_min_rows">حداقل سطرها</string>
-    <string name="settings_remember_desc">بازگرداندن وضعیت گسترش‌یافته‌ی پیشین هنگام ورود مجدد به ویرایشگر</string>
-    <string name="settings_remember_page_desc">صفحهٔ گروه نمادهای فعلی را هنگام جابه‌جایی بین فعالیت‌ها و راه‌اندازی مجدد برنامه حفظ کنید</string>
-    <string name="settings_remember_page_title">صفحه نماد فعلی را به خاطر بسپار</string>
-    <string name="settings_remember_title">به خاطر سپردن وضعیت گسترش‌یافته</string>
-    <string name="settings_show_drag_handle">نمایش دستگیره کشیدن</string>
-    <string name="settings_show_drag_handle_desc">نمایش نماد دستگیره کشیدن در فعالیت مدیر</string>
-    <string name="settings_style_block">Block</string>
-    <string name="settings_style_hidden">مخفی</string>
-    <string name="settings_style_simple">کمینه</string>
-    <string name="settings_style_standard">معیاری</string>
-    <string name="settings_style_top_line">خط بالایی</string>
-    <string name="settings_symbol_text_size">اندازه متن نماد</string>
-    <string name="settings_symbols_per_row">نمادها در هر ردیف</string>
-    <string name="settings_tab_title">⚙</string>
-    <string name="settings_uniform_desc">همه گروه ها را در یک ارتفاع نگه دارید تا از پرش های چیدمان جلوگیری شود</string>
-    <string name="settings_uniform_title">ارتفاع گروه یکنواخت</string>
+
     <string name="setup">آماده‌سازی</string>
-    <string name="sh_execute">اجرا</string>
-    <string name="sh_executing">در حال اجرای پردازه...</string>
-    <string name="sh_exit_code">کد خروج: %1$d</string>
-    <string name="sh_no_output">(بدون خروجی)</string>
-    <string name="sh_output">خروجی پردازه (اسکریپت)</string>
+
     <string name="sh_root_unavailable">حالت ریشه/روت فعال نیست</string>
     <string name="sh_run_as_root">اجرا با دسترسی روت/ریشه</string>
     <string name="sh_select_action">اقدامی را برای انجام دادن انتخاب کنید</string>
@@ -2302,43 +1942,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="shizuku_running_no_perm">شیزوکو در حال اجرا، مجوز از دست رفته است</string>
     <string name="shizuku_silent_install">نصب بی‌صدا با Shizuku</string>
     <string name="shizuku_unsupported">شیزوکو به اندروید ۶ و بالاتر نیاز دارد</string>
-    <string name="shortcut_app_icon_added">به میان‌برهای نماد برنامه اضافه شد</string>
-    <string name="shortcut_app_icon_description">برای مشاهده این میان‌بر، روی نماد مدیر MP در راه‌انداز خود ضربه زده و نگه دارید (اندروید ۷.۱ و بالاتر).</string>
-    <string name="shortcut_background_color">رنگ پس‌زمینه</string>
-    <string name="shortcut_background_enabled">از پس‌زمینه استفاده کنید</string>
-    <string name="shortcut_choose_icon">انتخاب نماد نوع پرونده</string>
-    <string name="shortcut_choose_image">انتخاب تصویر</string>
-    <string name="shortcut_icon_apk">‏APK</string>
-    <string name="shortcut_icon_archive">بایگانی</string>
-    <string name="shortcut_icon_audio">سمعی</string>
-    <string name="shortcut_icon_backup">پشتیبان</string>
-    <string name="shortcut_icon_binary">دودویی</string>
-    <string name="shortcut_icon_certificate">گواهی</string>
-    <string name="shortcut_icon_color">رنگ نماد</string>
-    <string name="shortcut_icon_data">اطلاعات ساختاریافته</string>
-    <string name="shortcut_icon_database">پایگاه اطلاعات</string>
-    <string name="shortcut_icon_dex">‏DEX</string>
-    <string name="shortcut_icon_disk">تصویر قرص</string>
-    <string name="shortcut_icon_document">سند</string>
-    <string name="shortcut_icon_elf">اجرایی</string>
-    <string name="shortcut_icon_font">قلم</string>
-    <string name="shortcut_icon_pdf">پی‌دی‌اف</string>
-    <string name="shortcut_icon_resources">منابع</string>
-    <string name="shortcut_icon_script">پردازه/اسکریپت</string>
-    <string name="shortcut_icon_sheet">صفحه گسترده</string>
-    <string name="shortcut_icon_slide">ارائه</string>
-    <string name="shortcut_icon_sticker">برچسب</string>
-    <string name="shortcut_icon_text">متن</string>
-    <string name="shortcut_icon_video">ویدیو</string>
-    <string name="shortcut_image_failed">این تصویر بارگذاری نشد</string>
-    <string name="shortcut_image_file_picker">انتخاب‌گر پرونده مدیر MP</string>
-    <string name="shortcut_image_system_picker">انتخاب‌گر تصویرِ سیستم</string>
-    <string name="shortcut_launcher_description">یک میان‌بر جداگانه در صفحه اصلی راه‌انداز خود ایجاد کنید.</string>
-    <string name="shortcut_limit_reached">به حد مجاز میان‌برهای راه‌انداز رسیده است، یا ایجاد میان‌برها به‌طور موقت محدود شده است. میان‌برهای موجود حذف نشدند.</string>
-    <string name="shortcut_mode_app_icon">نماد برنامه</string>
-    <string name="shortcut_mode_launcher">راه‌انداز</string>
-    <string name="shortcut_name_required">نام میان‌بر را وارد کنید</string>
-    <string name="shortcut_reset_icon">بازنشانی به پیش‌فرض</string>
+
     <string name="shorts">کوتاه</string>
     <string name="show_bookmarks_sidebar">نمایش نشانک‌ها در نوار کناری</string>
     <string name="show_folder_size">نمایش اندازهٔ پوشه‌ها</string>
@@ -2349,7 +1953,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="show_restore_dialog_desc">وقتی فعال باشد، با لمس یک نسخه پشتیبان ویرایشگر، بازیابی آن پرسیده می‌شود. برای باز کردن نسخه پشتیبان با نوع اصلی پرونده، این گزینه را خاموش کنید. بایگانی‌های پشتیبان MIUI و اندروید همچنان به‌طور عادی باز می‌شوند.</string>
     <string name="show_strings">نمایش رشته‌ها</string>
     <string name="shuffle">مختلط</string>
-    <string name="side_sheet_accessibility_pane_title">برگ کناری</string>
+    
     <string name="sidebar_add_tool">افزودن به نوار کناری</string>
     <string name="sidebar_collapse">اضمحلال انتخاب‌ها</string>
     <string name="sidebar_documents">ارائه‌دهندگان اسناد</string>
@@ -2408,15 +2012,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="smali_to_java">تبدیل اسمالی به جاوا</string>
     <string name="snap_while_dragging">ضربه زدن هنگام کشیدن</string>
     <string name="some_values_invalid">برخی از مقادیر نامعتبر هستند</string>
-    <string name="sora_editor_clip_text_length_too_large">متن برای رونوشت کردن بیش از حد بزرگ است</string>
-    <string name="sora_editor_diagnostics_more_actions">اقدامات بیشتر...</string>
-    <string name="sora_editor_editor_formatting">در حال قالب‌بندی کد شما…</string>
-    <string name="sora_editor_editor_search_busy">ویرایشگر همچنان در حال آماده‌سازی است…</string>
-    <string name="sora_editor_editor_search_replacing">جایگزینی متن‌ها…</string>
-    <string name="sora_editor_long_select">انتخاب طولانی</string>
-    <string name="sora_editor_next">بعدی</string>
-    <string name="sora_editor_replaceAll">جایگزینی همه</string>
-    <string name="sora_editor_text_to_search">متن برای جستجو</string>
+
     <string name="sort">مرتب‌سازی</string>
     <string name="sort_by">ترتیب بر اساس</string>
     <string name="sort_by_deletion_time">زمان حذف</string>
@@ -2503,7 +2099,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="storage_open_settings">باز کردن تنظیمات</string>
     <string name="storage_perm_needed">اجازه دسترسی ذخیره سازی به عنوان مدیر پرونده مورد نیاز است</string>
     <string name="storage_provider_appdata">اطلاعات اندروید (root/Shizuku)</string>
-    <string name="storage_provider_internal">ذخیره‌سازی داخلی</string>
+    
     <string name="storage_provider_label">مدیر MP</string>
     <string name="storage_provider_root">سیستم پرونده root</string>
     <string name="storage_root_need_msg">پاک‌سازی با یک ضربه مستلزم داشتن دسترسی روت/ریشه است. در صورت عدم دسترسی ریشه/روت از پاک‌سازی خودکار در زیر استفاده کنید، برای هر برنامه با استفاده از قابلیت دسترسی، روی پاک کردن حافظه پنهان ضربه می‌زند، یا روی یک برنامه ضربه زده و نگه دارید تا اطلاعات برنامه به صورت دستی باز شود.</string>
@@ -2564,16 +2160,9 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="subtitles_off">خاموش</string>
     <string name="subtitles_off_short">خاموش</string>
     <string name="success_saved">پرونده با موفقیت در %s ذخیره شد</string>
-    <string name="summary_collapsed_preference_list">%1$s، %2$s</string>
+    
     <string name="swap_names">جابه‌جایی نام‌ها</string>
-    <string name="symbol_desc_long">، ضربه زدن و نگه داشتن: %1$s</string>
-    <string name="symbol_desc_short">Tap: %1$s</string>
-    <string name="symbol_macro_help">$$ یعنی $ 
-‏ $S موقعیت شروع انتخاب را تنظیم می‌کند 
-‏ $E موقعیت پایان انتخاب را تنظیم می‌کند 
-‏ $T یعنی متن انتخاب‌شده فعلی 
- مثال: {$S$T$E}</string>
-    <string name="symbol_manager_title">نوار اقدام سریع</string>
+
     <string name="symbol_replaced_matches">%1$d تطبیق جایگزین شد</string>
     <string name="sync">همگام سازی صفحه انتخاب شده با صفحه انتخاب نشده</string>
     <string name="syntax">نحو</string>
@@ -2584,12 +2173,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="system_overlay_title">همپوشانی دستگاه</string>
     <string name="system_settings">دستگاه</string>
     <string name="system_theme">طرح زمینه دستگاه</string>
-    <string name="tab_action_add">افزودن</string>
-    <string name="tab_action_copy_to">رونوشت به…</string>
-    <string name="tab_action_delete">حذف</string>
-    <string name="tab_action_move_left">انتقال به چپ</string>
-    <string name="tab_action_move_right">انتقال به راست</string>
-    <string name="tab_action_rename">تغییر نام</string>
+
     <string name="tab_files">پرونده‌ها</string>
     <string name="tab_shell">&gt;_ شل</string>
     <string name="tap_action">اقدام ضربه</string>
@@ -2616,58 +2200,47 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="to_all">به همه</string>
     <string name="toast">پیام تُست</string>
     <string name="toast_dialog">پیام تُست / گفتگو</string>
-    <string name="toast_fail">عملیات انجام نشد، لطفاً اطلاعات را بررسی کنید</string>
+    
     <string name="toast_message">متن پیام تُست</string>
-    <string name="toast_need_group_first">لطفاً ابتدا اطلاعات را وارد کنید یا حداقل یک گروه ایجاد کنید</string>
-    <string name="toast_no_selection">لطفا حداقل یک نماد را انتخاب کنید</string>
-    <string name="toast_same_group_move">گروه هدف همان گروه فعلی است</string>
-    <string name="toast_success">با موفقیت</string>
+
     <string name="toggle_comment">تغییر حالت توضیح</string>
     <string name="toggle_hex_keypad">تغییر حالت صفحه کلید hex</string>
-    <string name="tool_color_subtitle">رنگ‌ها را از هر نقطه صفحه انتخاب کنید</string>
+    
     <string name="tool_default_title">ابزار</string>
-    <string name="tool_extract_subtitle">برنامه‌ها را مرور کنید و پرونده‌های APK را استخراج نمایید</string>
+    
     <string name="tool_failed_load">ابزار بارگذاری نشد</string>
-    <string name="tool_freestyle_subtitle">ایجاد و ویرایش ترکیب‌بندی‌های بصری</string>
-    <string name="tool_ftp_subtitle">پرونده‌ها را در شبکه محلی خود به اشتراک بگذارید</string>
-    <string name="tool_layout_subtitle">نظارت بر برنامه و چیدمان روی صفحه</string>
+
     <string name="tool_missing">بسته نصب شده ابزار «%1$s» را ارائه نمی دهد.</string>
-    <string name="tool_network_subtitle">اتصالات FTP ،WebDAV و SMB</string>
+    
     <string name="tool_no_view">ابزار باز شد اما نمایی را برنگرداند.</string>
     <string name="tool_partition_dumper">دامپر پارتیشن</string>
     <string name="tool_partition_dumper_subtitle">دامپ پارتیشن‌های سخت‌افزاری و پویای دستگاه به قالب .img</string>
-    <string name="tool_recycle_subtitle">بازیابی یا حذف پرونده‌های سطل بازیافت</string>
-    <string name="tool_requires_root">این ابزار به دسترسی ریشه/روت نیاز دارد.</string>
+
     <string name="tool_retry">سعی مجدد</string>
-    <string name="tools_hub_advanced_plugins">ابزارها و افزونه‌های پیشرفته</string>
+    
     <string name="tools_hub_app_info">اطلاعات برنامه</string>
     <string name="tools_hub_cert_unavailable">(در دسترس نیست)</string>
     <string name="tools_hub_certificate">گواهی (SHA-256):</string>
     <string name="tools_hub_disable">غیرفعال</string>
-    <string name="tools_hub_download_badge">بارگیری</string>
+    
     <string name="tools_hub_get">دریافت</string>
-    <string name="tools_hub_hint">تمام ابزارهای شما در یک‌جا. برای ایجاد میان‌بر در صفحه اصلی، روی یک ابزار ضربه زده و نگه دارید.</string>
-    <string name="tools_hub_install_apk">نصب بسته از طریق APK</string>
+
     <string name="tools_hub_installed_toast">‏%1$s نصب شد</string>
     <string name="tools_hub_loading">در حال بارگذاری</string>
-    <string name="tools_hub_min_sdk">به اندروید API %1$d یا جدیدتر نیاز دارد</string>
-    <string name="tools_hub_no_results">هیچ ابزاری با جستجوی شما مطابقت ندارد</string>
+
     <string name="tools_hub_not_apk">این یک پرونده apk نیست</string>
     <string name="tools_hub_not_trusted">مورد اعتماد نیست</string>
     <string name="tools_hub_open">باز کردن</string>
-    <string name="tools_hub_pack_available">بارگیری اختیاری</string>
-    <string name="tools_hub_pack_installed">نصب شده</string>
-    <string name="tools_hub_pack_metadata">%1$d ابزار · v%2$s · %3$s</string>
-    <string name="tools_hub_pack_update_available">به‌روزرسانی در دسترس است</string>
+
     <string name="tools_hub_pick_apk">انتخاب %1$s.apk</string>
     <string name="tools_hub_refresh_failed">تازه‌سازی نشد، کارنمای ذخیره شده حفظ شد</string>
     <string name="tools_hub_refresh_packs">تازه‌سازی بسته‌ها</string>
     <string name="tools_hub_refreshing">در حال تازه‌سازی کارنمای بسته‌ها...</string>
     <string name="tools_hub_remove">حذف</string>
     <string name="tools_hub_remove_msg">این بسته و %1$d ابزار آن حذف شود؟</string>
-    <string name="tools_hub_search">جستجوی ابزارها و بسته‌ها</string>
+    
     <string name="tools_hub_status">وضعیت:</string>
-    <string name="tools_hub_summary_compact">%1$d ابزار · %2$d بسته نصب شده</string>
+    
     <string name="tools_hub_theme">طرح زمینه</string>
     <string name="tools_hub_tool_packs">بسته‌های ابزار</string>
     <string name="tools_hub_trust">اعتماد</string>
@@ -2710,7 +2283,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="translation_language_hint">کد زبان (مثلاً ru، es)</string>
     <string name="translation_mode">روش ترجمه</string>
     <string name="translation_model">نمونه (سازگار با OpenAI)</string>
-    <string name="translation_no_dictionaries">هنوز هیچ واژه‌نامه‌ای برای این پرونده ذخیره نشده است</string>
+    
     <string name="translation_no_services">هیچ برنامه ترجمه PROCESS_TEXT نصب نشده است</string>
     <string name="translation_no_strings">در پرونده‌های dex انتخاب‌شده هیچ رشته‌ای یافت نشد</string>
     <string name="translation_not_loaded">پرونده‌های dex هنوز بارگذاری نشده‌اند</string>
@@ -2755,7 +2328,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="unknown_sdk">؟</string>
     <string name="unknown_value_type">نوع مقدار ناشناخته</string>
     <string name="unlock">بازگشایی</string>
-    <string name="unpin_folder">برداشتن اتصال پوشه</string>
+    
     <string name="unpin_from_sidebar">برداشتن سنجاق از نوار کناری</string>
     <string name="unsaved_changes">تغییرات ذخیره نشده</string>
     <string name="unsaved_changes_found">تغییرات ذخیره نشده پیدا شد</string>
@@ -2779,8 +2352,7 @@ Flashing overwrites existing data. An incompatible or damaged image may prevent 
     <string name="usedpt">%1$d%%</string>
     <string name="user_apps">برنامه‌های کاربر</string>
     <string name="username">نام کاربری</string>
-    <string name="v7_preference_off">خاموش</string>
-    <string name="v7_preference_on">روشن</string>
+
     <string name="valid_rss_dir">معتبر سازی شاخه منابع</string>
     <string name="validate_rss_dir_name">معتبر سازی نام پوشه منابع (به عنوان مثال اگر یک مسیر پرونده منبع قابل ترسیم ‏res/abc.png باشد، به ‏res/drawable/abc.png)
 منتقل می شود.</string>

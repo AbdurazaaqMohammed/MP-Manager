@@ -13,7 +13,7 @@
 <string name="partition_unspecified">Không chỉ định</string>
 <string name="partition_active_slot_format">%1$s (đang hoạt động)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">Thiết bị: %1$s (%2$s)\nKhe hoạt động: %3$s</string>
+
 <string name="partition_no_matches">Không có phân vùng khớp</string>
 <string name="partition_both_slots">Cả hai khe (A và B)</string>
 <string name="partition_select_slot">Chọn khe</string>

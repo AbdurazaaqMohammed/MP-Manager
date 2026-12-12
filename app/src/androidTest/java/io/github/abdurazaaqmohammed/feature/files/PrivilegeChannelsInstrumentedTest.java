@@ -170,13 +170,13 @@ public class PrivilegeChannelsInstrumentedTest {
             assertNotNull(rootPageView(R.id.silentInstallToggle));
             assertTrue(rootToggle.isEnabled());
         } else {
-            // Intent-preserving: switch and group stay on with the
-            // "unavailable" status line, but the switch greys out so the
-            // channel self-heals when su starts working.
+            // Intent-preserving with an immediate lock: the switch locks
+            // closed (disabled) the moment the probe confirms no su, while
+            // the pref stays on so the channel self-heals when su works.
             assertEquals(View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
             assertEquals("Pref keeps the user intent without su",
                     Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
-            assertFalse("Switch disabled while the probe says no su", rootToggle.isEnabled());
+            assertFalse("Switch locked closed once the probe says no su", rootToggle.isEnabled());
         }
         // A disabled switch cannot be clicked back off programmatically via
         // performClick; setChecked bypasses that, mirroring a re-render.

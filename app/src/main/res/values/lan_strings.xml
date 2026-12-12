@@ -19,7 +19,7 @@
     <string name="lan_browse">Browse shared files</string>
     <string name="lan_send_file">Send file…</string>
     <string name="lan_send_text">Send text…</string>
-    <string name="lan_text_title">Send text</string>
+    
     <string name="lan_text_hint">Text to send</string>
     <string name="lan_text_name_hint">File name on the other device</string>
     <string name="lan_searching">Searching the local network…</string>
@@ -41,10 +41,9 @@
     <string name="lan_downloading">Downloading %1$s…</string>
     <string name="lan_downloaded">Saved to %1$s</string>
     <string name="lan_error">Transfer failed: %1$s</string>
-    <string name="lan_progress">%1$d%%</string>
+    
     <string name="lan_no_shares">The other device has not shared any files</string>
-    <string name="lan_share_pick">Pick a file to share</string>
-    <string name="lan_send_pick">Pick a file to send</string>
+
     <string name="lan_text_empty">Enter the text to send</string>
-    <string name="lan_complete">Transfer complete</string>
+    
 </resources>

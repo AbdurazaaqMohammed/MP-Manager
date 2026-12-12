@@ -14,7 +14,7 @@
     <string name="activity_history">ประวัติกิจกรรม</string>
     <string name="actual_hash">ค่าจริง: %1$s</string>
     <string name="add">เพิ่ม</string>
-    <string name="add_don_t_show_again_option">เพิ่มตัวเลือก \'ไม่แสดงอีก\'</string>
+    
     <string name="add_failed">เพิ่มไม่สำเร็จ</string>
     <string name="add_group">เพิ่มกลุ่ม</string>
     <string name="add_negative_button">เพิ่มปุ่มลบ</string>
@@ -150,7 +150,7 @@
     <string name="choose_action">เลือกการกระทำ</string>
     <string name="choose_font">เลือกฟอนต์ (ttf/otf)</string>
     <string name="choose_image">เลือกรูปภาพ</string>
-    <string name="choose_signature_key">เลือกคีย์ลายเซ็น</string>
+    
     <string name="choose_split_apk">เลือก split APK</string>
     <string name="choose_syntax">เลือกไวยากรณ์</string>
     <string name="city_loc">เมืองหรือท้องที่</string>
@@ -258,7 +258,7 @@
     <string name="decrease_indent">ลดการเยื้อง</string>
     <string name="deep_optimize">ลบทรัพยากรและโค้ดที่ไม่ใช้ (เชิงลึก)</string>
     <string name="deep_optimize_max_passes">จำนวนรอบสูงสุดของ empty-method</string>
-    <string name="deep_optimize_phase_b">ปรับแต่ง resource ID</string>
+    
     <string name="deep_optimize_preserve_debug">เก็บข้อมูลดีบัก (หมายเลขบรรทัด)</string>
     <string name="deep_optimize_remove_classes">ลบคลาสที่ไม่ใช้</string>
     <string name="deep_optimize_remove_fields">ลบ field ที่ไม่ใช้</string>
@@ -435,7 +435,7 @@
     <string name="fix">แก้ไข</string>
     <string name="fix_alignment">แก้ไขการจัดแนว</string>
     <string name="fix_first">แก้ไขก่อน</string>
-    <string name="fix_mime_type">แก้ไข MIME type ก่อนแชร์/เปิดด้วย (ตรวจจับจากไบต์)</string>
+    
     <string name="fix_types">แก้ไขชื่อประเภททรัพยากรตามการใช้งานและค่า</string>
     <string name="flags">Flags</string>
     <string name="flowchart">ผังงาน</string>
@@ -746,7 +746,7 @@
     <string name="no_signature_found">ไม่พบลายเซ็น</string>
     <string name="no_signature_selected">ไม่ได้เลือกลายเซ็น</string>
     <string name="no_update_found">ไม่พบการอัปเดต</string>
-    <string name="non_root">ไม่ใช้ root</string>
+    
     <string name="not_an_apk">ไม่ใช่ไฟล์ APK</string>
     <string name="not_installed">ยังไม่ได้ติดตั้ง</string>
     <string name="nothing_deleted">ไม่มีอะไรถูกลบ</string>
@@ -834,9 +834,9 @@
     <string name="processing">กำลังประมวลผล…</string>
     <string name="processing_x">กำลังประมวลผล %1$ss…</string>
     <string name="profile_name">ชื่อโปรไฟล์</string>
-    <string name="profile_name_empty">ชื่อต้องไม่ว่างเปล่า</string>
+    
     <string name="profile_saved">บันทึกโปรไฟล์แล้ว</string>
-    <string name="profile_template_empty">เทมเพลตคำสั่งต้องไม่ว่างเปล่า</string>
+    
     <string name="profiles">โปรไฟล์</string>
     <string name="progress_working">กำลังทำงาน…</string>
     <string name="properties">คุณสมบัติ</string>
@@ -1425,7 +1425,7 @@ androidx/
     <string name="folder_anim_slide_up">สไลด์ขึ้น</string>
     <string name="folder_anim_fade">เฟด</string>
     <string name="folder_anim_slide_fade">สไลด์ + เฟด</string>
-    <string name="plugin_open">เปิด</string>
+    
     <string name="plugin_create_shortcut">สร้างทางลัด</string>
     <string name="plugin_expand">ขยาย</string>
     <string name="plugin_shortcut_done">ส่งคำขอทางลัดแล้ว</string>
@@ -1522,8 +1522,7 @@ androidx/
     <string name="shared_entry_not_image">ไม่ใช่ไฟล์รูปภาพ</string>
     <string name="shared_entry_single_image">การแก้ไขรูปภาพต้องใช้รูปเดียว</string>
     <string name="shared_entry_file_count">ไฟล์ %1$d จาก %2$d — แตะรายการเพื่อสลับ</string>
-    <string name="adb_browser">เบราว์เซอร์ไฟล์ ADB</string>
-    <string name="adb_browser_subtitle">เรียกดูเส้นทางระบบเป็น shell (uid 2000) ผ่านการดีบักไร้สาย</string>
+
     <string name="storage_clear_mode">โหมดล้าง</string>
     <string name="export_for_translation">ส่งออกเพื่อแปล</string>
     <string name="no_apk_for_translation">การส่งออกเพื่อแปลต้องใช้ APK; เปิดไฟล์จากใน APK</string>
@@ -1537,14 +1536,11 @@ androidx/
     <string name="save_axml">บันทึกเป็น AXML</string>
     <string name="save_plain">บันทึกเป็นข้อความธรรมดา</string>
     <string name="sh_select_action">เลือกการกระทำที่จะทำ</string>
-    <string name="sh_execute">เรียกใช้</string>
+    
     <string name="sh_run_as_root">เรียกใช้เป็น root</string>
     <string name="sh_root_unavailable">ไม่ได้เปิดโหมด root</string>
     <string name="sh_warning">คำเตือน: เชลล์สคริปต์ทำงานด้วยสิทธิ์เต็มและอาจแก้ไขหรือทำลายอุปกรณ์ ลบข้อมูล หรือกระทบความปลอดภัย เรียกใช้เฉพาะสคริปต์จากแหล่งที่เชื่อถือได้ และตรวจเนื้อหาสคริปต์ก่อนเรียกใช้ คุณรับผิดชอบผลที่ตามมาแต่เพียงผู้เดียว</string>
-    <string name="sh_output">ผลลัพธ์สคริปต์</string>
-    <string name="sh_exit_code">รหัสออก: %1$d</string>
-    <string name="sh_no_output">(ไม่มีเอาต์พุต)</string>
-    <string name="sh_executing">กำลังเรียกใช้สคริปต์…</string>
+
     <string name="compare_dex">เปรียบเทียบ DEX</string>
     <string name="old_file_left">ไฟล์เก่า (ซ้าย)</string>
     <string name="new_file_right">ไฟล์ใหม่ (ขวา)</string>
@@ -1601,8 +1597,7 @@ androidx/
     <string name="edpref_auto_indent">เยื้องอัตโนมัติ</string>
     <string name="edpref_auto_indent_summary">เยื้องบรรทัดใหม่อัตโนมัติ</string>
     <string name="edpref_advanced">ตั้งค่าขั้นสูง</string>
-    <string name="edpref_import_syntax">นำเข้าไวยากรณ์</string>
-    <string name="edpref_import_syntax_summary">นำเข้านิยามไฮไลต์ไวยากรณ์แบบกำหนดเอง</string>
+
     <string name="edpref_bottom_bar">จัดการปุ่มแถบล่าง</string>
     <string name="edpref_bottom_bar_summary">กำหนดค่าการกระทำบนแถบล่างของตัวแก้ไข</string>
     <string name="edpref_floating_menus">แก้ไขเมนูลอย</string>
@@ -1633,11 +1628,7 @@ androidx/
     <string name="installer_source_shell">Shell (ต้องใช้ root/Shizuku สำหรับ HyperOS/MIUI)</string>
     <string name="installer_source_custom">แพ็กเกจกำหนดเอง…</string>
     <string name="installer_custom_pkg">แพ็กเกจตัวติดตั้งกำหนดเอง</string>
-    <string name="install_allow_test">อนุญาตแพ็กเกจทดสอบ</string>
-    <string name="install_allow_downgrade">อนุญาตดาวน์เกรด</string>
-    <string name="install_grant_all">ให้สิทธิ์ทั้งหมดที่ขอตอนติดตั้ง</string>
-    <string name="install_bypass_low_target">ข้ามการบล็อก target-SDK ต่ำ</string>
-    <string name="install_all_users">ติดตั้งสำหรับผู้ใช้ทั้งหมด</string>
+
     <string name="show_plugin_groups_sidebar">แสดงปลั๊กอินในแถบด้านข้าง</string>
     <string name="install_initiator">ตัวเริ่มการติดตั้ง</string>
     <string name="install_origin">แหล่งที่มาติดตั้ง</string>
@@ -1697,7 +1688,7 @@ androidx/
     <string name="sig_algorithm">อัลกอริทม</string>
     <string name="protection_not_found">ไมพบ</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">ไม่สามารถอ่าน APK นี้ได้</string>
+    
     <string name="moving_f">กำลังย้าย %1$s…</string>
     <string name="move_conflict_title">ขดแย้งการย้าย</string>
     <string name="move_conflict_title_all">ขดแย้งการย้าย</string>
@@ -1742,10 +1733,9 @@ androidx/
     <string name="folder_size_all">ทั้งระบบ</string>
     <string name="folder_size_none">ไม่เลย</string>
     <string name="elevated_install">กำลังติดตั้ง</string>
-    <string name="elevated_install_flags">ธงการติดตั้ง</string>
-    <string name="restart_to_apply_theme">เปิ ดแอปใหม่เพื่ อใช้ ธีมใหม่</string>
+
     <string name="elevated_status_available">พร้อมใช้งาน</string>
-    <string name="elevated_status_unavailable">ไม่พร้อมใช้งาน</string>
+    
     <string name="xml_search">คนหา XML</string>
     <string name="sidebar_documents">ผใหบริการเอกสาร</string>
     <string name="symbol_replaced_matches">แทนที %1$d การเทียบกัน</string>
@@ -1906,7 +1896,7 @@ androidx/
     <string name="out_of_memory_operation">หน่วยความจำว่างไม่เพียงพอสำหรับการดำเนินการนี้ ลองใช้ไฟล์ที่เล็กลง หรือปิดแอปอื่นแล้วลองอีกครั้ง</string>
 <string name="upgrade">อัปเกรด</string>
     <string name="storage_provider_label">MP Manager</string>
-<string name="storage_provider_internal">พื้นที่จัดเก็บภายใน</string>
+
 <string name="storage_provider_appdata">ข้อมูล Android (root/Shizuku)</string>
 <string name="storage_provider_root">ระบบไฟล์ root</string>
 <string name="sidebar_logcat">Logcat</string>
@@ -1960,7 +1950,7 @@ androidx/
 <string name="translation_dictionary_saved">บันทึกพจนานุกรมแล้ว: %1$s</string>
 <string name="translation_dictionary_manager">ตัวจัดการพจนานุกรม</string>
     <string name="translation_dictionary_applied">ใช้คำแปล %1$d รายการแล้ว</string>
-<string name="translation_no_dictionaries">ยังไม่มีพจนานุกรมที่บันทึกไว้สำหรับไฟล์นี้</string>
+
 <string name="translation_delete_dictionary">ลบ %1$s หรือไม่?</string>
 <string name="translation_no_strings">ไม่พบสตริงในไฟล์ dex ที่เลือก</string>
 <string name="translation_nothing_matched">ไม่มีรายการที่ตรงกัน</string>
@@ -2115,7 +2105,7 @@ androidx/
 <string name="upper_case">ตัวพิมพ์ใหญ่</string>
 <string name="hash_label">HASH</string>
 <string name="icon_saved">ส่งออกไอคอนไปยัง %1$s แล้ว</string>
-<string name="apply_crop">ใช้การครอบตัด</string>
+
 <string name="split_file">แบ่งไฟล์</string>
 <string name="merge_split_files">รวมไฟล์ที่แบ่งไว้</string>
 <string name="split_dialog_title">แบ่งไฟล์</string>
@@ -2290,7 +2280,7 @@ androidx/
     <string name="overview">ภาพรวม</string>
     <string name="overview_subtitle">รายการแยกตามแหล่งข้อมูล แตะรายการเพื่อเปิด</string>
     <string name="add_setting">การตั้งค่าใหม่</string>
-    <string name="crop_canvas">ครอบตัดพื้นที่ภาพ</string>
+    
     <string name="delete_parts_after_merge">ลบไฟล์ที่แยกไว้หลังรวมเสร็จ</string>
     <string name="output_filename">ชื่อไฟล์ผลลัพธ์:</string>
     <string name="payload_search_hint">ค้นหาพาร์ติชัน (boot, vendor, system…)…</string>
@@ -2480,18 +2470,7 @@ androidx/
 <string name="decompile_method_java">ดีคอมไพล์ method เป็น Java</string>
 <string name="trace_string_usages">ติดตามการใช้งานสตริงทั่วทั้งโปรเจกต์</string>
 <string name="frida_download_failed">ดาวน์โหลดไม่สำเร็จ: %1$s\n\nโฮสต์ (%2$s) ต้องเข้าถึงได้ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต/VPN แล้วลองอีกครั้ง</string>
-<string name="privacy_audit_title">ตรวจสอบความเป็นส่วนตัว &amp; การรุกล้ำ</string>
-<string name="privacy_sanitize_btn">ล้างข้อมูล &amp; แพตช์</string>
-<string name="privacy_done">ล้างข้อมูล APK แล้ว! ใช้การปรับแก้เพื่อความเป็นส่วนตัว %1$d รายการ</string>
-<string name="privacy_no_threats">ไม่พบภัยคุกคามความเป็นส่วนตัวที่รุกล้ำหรือการเรียกใช้เพื่อการติดตาม</string>
-<string name="privacy_hw_score">การสร้างลายพิมพ์ฮาร์ดแวร์: %d/100</string>
-<string name="privacy_track_score">การติดตาม &amp; Telemetry: %d/100</string>
-<string name="privacy_surv_score">การตรวจตรา &amp; การสำรวจ: %d/100</string>
-<string name="privacy_log_score">การรั่วไหลของ Log ดีบั๊ก: %d/100</string>
-<string name="privacy_mode_standard_title">โหมดมาตรฐาน</string>
-<string name="privacy_mode_standard_desc">โดยทั่วไปจะรับประกันว่าแอปยังคงเสถียร แต่อาจเปลี่ยนเป้าหมายบางรายการไม่สำเร็จในแอปที่กำบังโค้ดอย่างหนักหรือมีการเข้ารหัส</string>
-<string name="privacy_mode_aggressive_title">โหมดรุนแรง</string>
-<string name="privacy_mode_aggressive_desc">โดยทั่วไปจะตัด Telemetry ออกทั้งหมด แต่อาจทำให้แอปของคุณใช้งานไม่ได้ด้วย หากลองแล้วแอปไม่ยอมเปิด ให้ลองโหมดมาตรฐาน</string>
+
 <string name="extracted_versions">เวอร์ชันที่แตกไฟล์ได้</string>
 <string name="protected_app_warning_title">คำเตือน: แอปที่มีการป้องกัน</string>
 <string name="antisplit_protected_warning_msg">แอปนี้ได้รับการป้องกันโดย: %1$s\n\nการแปลงแอปนี้จาก split bundle (APKS) เป็น APK เดี่ยว (Antisplit) อาจทำให้แอปหยุดทำงานและเปิดใช้ไม่ได้หลังติดตั้ง เนื่องจากการป้องกันการแก้ไขและการตรวจสอบความสมบูรณ์\n\nต้องการดำเนินการ Antisplit ต่อไปหรือไม่?</string>

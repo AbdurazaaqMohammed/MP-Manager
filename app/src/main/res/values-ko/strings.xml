@@ -250,7 +250,7 @@
 <string name="html_warning_message">내장 브라우저에서 HTML 파일을 렌더링하려고 합니다.\n\n이 파일은 신뢰할 수 없는 콘텐츠입니다. 미리보기는 JavaScript, 쿠키, 저장소를 사용 중지하지만, 브라우저 엔진 자체가 악성 페이지에 악용되어 코드를 실행하거나 파일을 읽거나 데이터를 탈취할 수 있습니다. 이 위험은 보안 업데이트가 더 이상 제공되지 않는 오래된 Android 버전에서 훨씬 큽니다.\n\n이 파일의 출처를 신뢰하는 경우에만 계속하세요. 확실하지 않으면 텍스트로 여세요.</string>
 <string name="not_an_apk">APK 파일이 아닙니다</string>
 <string name="cannot_open_item">이 항목은 선택한 기능으로 열 수 없습니다</string>
-<string name="fix_mime_type">공유/열기 전 MIME 유형 수정(바이트에서 감지)</string>
+
 <string name="reported_mime">보고된 MIME</string>
 <string name="real_mime">실제 MIME</string>
 <string name="saved">저장됨</string>
@@ -320,12 +320,12 @@
 <string name="sig_algorithm">알고리즘</string>
 <string name="protection_not_found">찾을 수 없음</string>
 <string name="version_name_unset">—</string>
-<string name="apk_info_unavailable">이 APK를 읽을 수 없습니다</string>
+
 <string name="optimizing">%1$s 최적화 중…</string>
 <string name="opt_done">최적화 완료</string>
 <string name="permissions_none">없음</string>
 <string name="folders_files_x">폴더: %1$d 파일: %2$d</string>
-<string name="non_root">루트 아님</string>
+
 <string name="root">루트</string>
 <string name="yes">예</string>
 <string name="termux">Termux</string>
@@ -734,17 +734,13 @@
 <string name="install_info_never">안 함</string>
 <string name="install_info_when_differs">서명이 다를 때만</string>
 <string name="install_info_always">항상</string>
-<string name="install_allow_test">테스트 패키지 허용</string>
-<string name="install_allow_downgrade">다운그레이드 허용</string>
-<string name="install_grant_all">설치 시 요청된 모든 권한 부여</string>
-<string name="install_bypass_low_target">낮은 대상 SDK 차단 우회</string>
-<string name="install_all_users">모든 사용자에게 설치</string>
+
 <string name="root_file_operations">루트 파일 작업</string>
 <string name="root_extractor_features">APK 추출기의 루트 기능</string>
 <string name="use_biometrics">비밀번호 대신 기기 생체 인증 사용</string>
 <string name="zipalign">서명 전 Zipalign</string>
 <string name="zipalign_explanation">APK 내부의 비압축 데이터(매니페스트, 리소스, 네이티브 라이브러리)를 정렬하여 Android가 효율적으로 설치하고 실행할 수 있게 합니다. 서명 전에 실행해야 하므로 APK가 이미 정렬되어 있지 않다면 켜 두세요.</string>
-<string name="choose_signature_key">서명 키 선택</string>
+
 <string name="select_signature_file">서명 파일 선택</string>
 <string name="pick_file">파일 선택</string>
 <string name="advanced_options">고급 옵션</string>
@@ -808,7 +804,7 @@
 <string name="batch_operations">일괄 작업</string>
 <string name="ask_bookmark_tab">북마크를 저장할 탭 묻기</string>
 <string name="deep_optimize">사용하지 않는 리소스 &amp; 코드 삭제(심층)</string>
-<string name="deep_optimize_phase_b">리소스 이름 단축(실험적)</string>
+
 <string name="deep_optimize_preserve_debug">디버그 정보 유지(줄 번호)</string>
 <string name="deep_optimize_remove_classes">사용하지 않는 클래스 삭제</string>
 <string name="deep_optimize_remove_methods">사용하지 않는 메서드 삭제</string>
@@ -837,7 +833,7 @@
 <string name="dhizuku_denied">Dhizuku 권한 거부됨</string>
 <string name="shizuku_file_operations">Shizuku 파일 작업(Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
-<string name="storage_provider_internal">내부 저장공간</string>
+
 <string name="storage_provider_appdata">Android 데이터(루트/Shizuku)</string>
 <string name="storage_provider_root">루트 파일시스템</string>
 <string name="su_command">루트(su) 명령어 · 비워 두면 자동(su)</string>
@@ -866,10 +862,9 @@
 <string name="file_operations">파일 작업</string>
 <string name="elevated_access">상승 권한 액세스</string>
 <string name="elevated_install">설치 중</string>
-<string name="elevated_install_flags">설치 플래그</string>
-<string name="restart_to_apply_theme">새 테마를 적용하려면 앱을 다시 시작하세요</string>
+
 <string name="elevated_status_available">사용 가능</string>
-<string name="elevated_status_unavailable">사용 불가</string>
+
 <string name="behavior">동작</string>
 <string name="signing_card">서명</string>
 <string name="file_list_size">파일 목록 크기(%1$d%%)</string>
@@ -969,8 +964,7 @@
 <string name="cannot_launch_app">이 앱을 실행할 수 없습니다</string>
 <string name="no_launch_activities">실행 가능한 Activity를 찾을 수 없습니다</string>
 <string name="root_not_available">루트를 사용할 수 없습니다</string>
-<string name="profile_name_empty">이름은 비워 둘 수 없습니다</string>
-<string name="profile_template_empty">명령어 템플릿은 비워 둘 수 없습니다</string>
+
 <string name="storage_perm_needed">파일 관리자로 사용하려면 저장공간 권한이 필요합니다</string>
 <string name="archive_no_longer_open">압축 파일이 더 이상 열려 있지 않습니다</string>
 <string name="file_no_longer_available">파일을 더 이상 사용할 수 없습니다</string>
@@ -1046,7 +1040,7 @@
 <string name="sidebar_tools">도구 허브</string>
 <string name="sidebar_documents">문서 제공자</string>
 <string name="show_plugin_groups_sidebar">사이드바에 플러그인 표시</string>
-<string name="plugin_open">열기</string>
+
 <string name="plugin_create_shortcut">바로가기 만들기</string>
 <string name="plugin_expand">펼치기</string>
 <string name="plugin_shortcut_done">바로가기 요청이 전송되었습니다</string>
@@ -1067,7 +1061,7 @@
 <string name="translation_dictionary_saved">사전 저장됨: %1$s</string>
 <string name="translation_dictionary_manager">사전 관리</string>
 <string name="translation_dictionary_applied">번역 %1$d개 적용됨</string>
-<string name="translation_no_dictionaries">이 파일에 저장된 사전이 아직 없습니다</string>
+
 <string name="translation_delete_dictionary">%1$s을(를) 삭제할까요?</string>
 <string name="translation_no_strings">선택한 dex 파일에서 문자열을 찾을 수 없습니다</string>
 <string name="translation_nothing_matched">일치하는 항목이 없습니다</string>
@@ -1217,8 +1211,7 @@
 <string name="color_stop">중지</string>
 <string name="color_start">시작</string>
 <string name="storage_manager">저장공간 관리자</string>
-<string name="adb_browser">ADB 파일 탐색기</string>
-<string name="adb_browser_subtitle">무선 디버깅을 통해 셸(uid 2000) 권한으로 시스템 경로 탐색</string>
+
 <string name="storage_free_up">공간 확보</string>
 <string name="storage_volumes">볼륨</string>
 <string name="storage_space_by_type">유형별 공간</string>
@@ -1542,7 +1535,7 @@
 <string name="animation_speed_ms">애니메이션 속도 ms</string>
 <string name="title_color">제목 색상</string>
 <string name="cancelable">취소 가능</string>
-<string name="add_don_t_show_again_option">‘다시 표시 안 함’ 옵션 추가</string>
+
 <string name="dialog_image">다이얼로그 이미지</string>
 <string name="widghelp">위젯을 추가하고 드래그하여 이동하며 탭하여 편집하세요</string>
 <string name="image">이미지</string>
@@ -1772,14 +1765,11 @@
 <string name="save_axml">AXML로 저장</string>
 <string name="save_plain">일반 텍스트로 저장</string>
 <string name="sh_select_action">실행할 작업 선택</string>
-<string name="sh_execute">실행</string>
+
 <string name="sh_run_as_root">루트로 실행</string>
 <string name="sh_root_unavailable">루트 모드가 사용 설정되어 있지 않습니다</string>
 <string name="sh_warning">경고: 셸 스크립트는 전체 권한으로 실행되며 기기를 수정하거나 손상시키거나, 데이터를 지우거나, 보안을 위협할 수 있습니다. 신뢰할 수 있는 출처에서 얻은 스크립트만 실행하고 실행 전에 스크립트 내용을 검토하세요. 실행으로 인한 모든 결과는 사용자가 책임집니다.</string>
-<string name="sh_output">스크립트 출력</string>
-<string name="sh_exit_code">종료 코드: %1$d</string>
-<string name="sh_no_output">(출력 없음)</string>
-<string name="sh_executing">스크립트 실행 중…</string>
+
 <string name="overriding_methods_found">재정의 메서드 %1$d개를 찾았습니다. 재정의 메서드의 사용처를 검색할까요?</string>
 <string name="only_this_method">이 메서드만</string>
 <string name="trace_to_method">메서드로 추적</string>
@@ -1871,8 +1861,7 @@
 <string name="edpref_auto_indent">자동 들여쓰기</string>
 <string name="edpref_auto_indent_summary">새 줄을 자동으로 들여씁니다</string>
 <string name="edpref_advanced">고급 설정</string>
-<string name="edpref_import_syntax">구문 가져오기</string>
-<string name="edpref_import_syntax_summary">사용자 지정 구문 강조 정의를 가져옵니다</string>
+
 <string name="edpref_bottom_bar">하단 바 버튼 관리</string>
 <string name="edpref_bottom_bar_summary">편집기 하단 바에 표시할 작업을 구성합니다</string>
 <string name="edpref_floating_menus">플로팅 메뉴 편집</string>
@@ -2140,8 +2129,7 @@
 <string name="upper_case">대문자</string>
 <string name="hash_label">해시</string>
 <string name="icon_saved">아이콘이 %1$s에 내보내졌습니다</string>
-<string name="apply_crop">자르기 적용</string>
-<string name="crop_canvas">자르기 캔버스</string>
+
 <string name="split_file">분할</string>
 <string name="merge_split_files">병합</string>
 <string name="split_dialog_title">파일 분할</string>
@@ -2444,18 +2432,7 @@
 <string name="run_script">스크립트 실행</string>
 <string name="run_script_confirm">이 스크립트를 실행할까요?\n\n%s</string>
 <string name="shell_mode_status">작업 모드: %s</string>
-<string name="privacy_audit_title">개인정보 및 침해성 감사</string>
-<string name="privacy_sanitize_btn">정리 및 패치</string>
-<string name="privacy_done">APK가 정리되었습니다! 개인정보 관련 수정 %1$d건이 적용되었습니다.</string>
-<string name="privacy_no_threats">침해적인 개인정보 위협이나 추적 호출이 발견되지 않았습니다.</string>
-<string name="privacy_hw_score">하드웨어 지문: %d/100</string>
-<string name="privacy_track_score">추적 및 텔레메트리: %d/100</string>
-<string name="privacy_surv_score">감시 및 탐침: %d/100</string>
-<string name="privacy_log_score">디버그 로그 유출: %d/100</string>
-<string name="privacy_mode_standard_title">표준 모드</string>
-<string name="privacy_mode_standard_desc">일반적으로 앱의 안정성을 보장하지만, 고도로 난독화되거나 암호화된 앱에서는 일부 대상을 놓칠 수 있습니다</string>
-<string name="privacy_mode_aggressive_title">공격적 모드</string>
-<string name="privacy_mode_aggressive_desc">일반적으로 모든 텔레메트리를 제거하지만 앱이 고장 날 수도 있습니다. 이 모드로 실행했는데 앱이 실행되지 않으면 표준 모드를 사용하세요</string>
+
 <string name="extracted_versions">추출된 버전</string>
 <string name="protected_app_warning_title">경고: 보호된 앱</string>
 <string name="antisplit_protected_warning_msg">이 앱은 %1$s(으)로 보호되어 있습니다.\n\n이 앱을 분할 번들(APKS)에서 단일 APK(Antisplit)로 변환하면 변조 방지 및 무결성 보호로 인해 설치 후 비정상 종료되어 실행되지 않을 수 있습니다.\n\n그래도 Antisplit을 진행할까요?</string>

@@ -1699,12 +1699,17 @@ public class SettingsController {
             // reverted, so the persisted pref — and everything derived from
             // it, like the document-provider roots — recovers by itself
             // when the environment does.
+            // Probe-confirmed availability is the switch's writability: a
+            // confirmed-unusable channel cannot be switched on, a confirmed
+            // usable one is editable, and an unknown (still-probing) state
+            // keeps the current writability so an immediate lock-out from the
+            // probe callback is never undone by this render.
             Boolean rootAvail = PrivilegeManager.Root.peekRootAvailable(activity);
             Boolean shizukuRunning = PrivilegeManager.Shizuku.peekRunningCached();
             Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
-            rootChannelToggle.setEnabled(rootAvail == null || rootAvail);
-            dhizukuChannelToggle.setEnabled(dhizukuAvail == null || dhizukuAvail);
-            shizukuChannelToggle.setEnabled(shizukuRunning == null || shizukuRunning);
+            if (rootAvail != null) rootChannelToggle.setEnabled(rootAvail);
+            if (dhizukuAvail != null) dhizukuChannelToggle.setEnabled(dhizukuAvail);
+            if (shizukuRunning != null) shizukuChannelToggle.setEnabled(shizukuRunning);
 
             groupRootChannel.setVisibility(rootOn ? View.VISIBLE : View.GONE);
             groupDhizukuChannel.setVisibility(dhizukuOn ? View.VISIBLE : View.GONE);
@@ -1773,9 +1778,11 @@ public class SettingsController {
             // Mirror the legacy string only — never toggle sibling channels.
             WorkingModePrefs.refreshMirror(activity);
             if (checked) {
-                // Explicit user pick: probe su now (may prompt). Failure only
-                // greys the switch via the next render; the pref stays on so
-                // the channel self-heals when root becomes available.
+                // Explicit user pick: probe su now (may prompt). Failure
+                // disables the switch immediately — a channel the probe has
+                // confirmed unusable cannot be switched on (user intent: the
+                // switch must not stay openable). The pref stays on so the
+                // channel self-heals when root becomes available.
                 Extensions.showMessage(activity, "Checking root…");
                 AppExecutors.io().execute(() -> {
                     boolean ok = PrivilegeManager.Root.isRootAvailable(activity);
@@ -1784,7 +1791,10 @@ public class SettingsController {
                             settings.edit().putBoolean("root_file_ops", true).apply();
                             rootFileOpsToggle.setChecked(true);
                         }
-                        if (!ok) Extensions.showMessage(activity, R.string.root_denied_msg);
+                        if (!ok) {
+                            rootChannelToggle.setEnabled(false);
+                            Extensions.showMessage(activity, R.string.root_denied_msg);
+                        }
                         applyChannelUi.run();
                     });
                 });
@@ -1804,8 +1814,9 @@ public class SettingsController {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         applyChannelUi.run();
                         if (!avail) {
-                            // Switch greys out via the render; pref stays on
-                            // so installing Dhizuku later self-heals.
+                            // Dhizuku app absent: the switch locks closed
+                            // immediately (cannot stay openable).
+                            dhizukuChannelToggle.setEnabled(false);
                             Extensions.showMessage(activity, R.string.dhizuku_not_installed);
                         } else if (!PrivilegeManager.Dhizuku.isPermissionGranted(activity)) {
                             requestDhizukuPerm(applyChannelUi::run);
@@ -1829,8 +1840,9 @@ public class SettingsController {
                     if (granted) PrivilegeManager.Shizuku.warmUp(appCtx);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (!running) {
-                            // Switch greys out via the render; pref stays on
-                            // so starting Shizuku later self-heals.
+                            // Shizuku not running: the switch locks closed
+                            // immediately (cannot stay openable).
+                            shizukuChannelToggle.setEnabled(false);
                             Extensions.showMessage(activity, R.string.shizuku_not_running);
                             applyChannelUi.run();
                             return;
