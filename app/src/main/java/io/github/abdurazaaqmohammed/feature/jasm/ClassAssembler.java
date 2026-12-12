@@ -301,7 +301,7 @@ public final class ClassAssembler {
         }
     }
 
-    private static void writeAtomically(File file, byte[] bytes) throws IOException {
+    static void writeAtomically(File file, byte[] bytes) throws IOException {
         Path target = file.toPath().toAbsolutePath();
         Path dir = target.getParent();
         File backup = new File(file.getPath() + ".bak");
@@ -322,7 +322,7 @@ public final class ClassAssembler {
         }
     }
 
-    private static ClassNode readClass(File file) throws IOException {
+    static ClassNode readClass(File file) throws IOException {
         if (file == null || !file.isFile()) {
             throw new IOException("Not a file: " + file);
         }

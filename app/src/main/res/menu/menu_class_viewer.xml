@@ -17,6 +17,13 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_edit_flags_class"
+        android:icon="@drawable/ic_tune_24"
+        android:title="@string/class_menu_flags"
+        app:iconTint="?attr/colorOnSurface"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_copy_class"
         android:icon="@drawable/baseline_content_copy_24"
         android:title="@string/class_menu_copy"
