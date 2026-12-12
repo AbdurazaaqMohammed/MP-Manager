@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_within_results">Search within results</string>
+    <string name="refine_scope_count">Search within %1$d results</string>
+    <string name="refine_mode_content">File content</string>
+    <string name="refine_mode_name">Name or path</string>
+    <string name="refine_mode_size">File size</string>
+    <string name="refine_query_content">Text to find in the results</string>
+    <string name="refine_query_name">Text in name or path</string>
+    <string name="refine_query_size">Size expression, for example &gt;1M</string>
+    <string name="refine_size_help">Comparators &gt;, &gt;=, &lt;, &lt;= and = are accepted, plus ranges like 10K-2M. Units: B, K, M, G.</string>
+    <string name="refine_empty_query">Enter a search expression</string>
+    <string name="refine_invalid_size">Enter a size like &gt;1M, &lt;=500K or 10K-2M</string>
+    <string name="refine_search">Search</string>
+    <string name="refine_reset">Reset</string>
+    <string name="refine_no_matches">No results matched this search</string>
+    <string name="refine_searching_content">Searching %1$d results\u2026</string>
+</resources>
