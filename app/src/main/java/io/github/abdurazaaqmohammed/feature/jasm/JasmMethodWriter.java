@@ -182,7 +182,8 @@ public final class JasmMethodWriter {
             StringBuilder text = new StringBuilder(args * 24 + 120);
             text.append(mnemonic).append(' ').append(indy.name).append(' ')
                     .append(indy.desc).append(' ').append(handleText(indy.bsm));
-            for (Object arg : indy.bsmArgs) {
+            Object[] bsmArgs = indy.bsmArgs == null ? new Object[0] : indy.bsmArgs;
+            for (Object arg : bsmArgs) {
                 text.append(' ').append(constantText(arg));
             }
             return text.toString();

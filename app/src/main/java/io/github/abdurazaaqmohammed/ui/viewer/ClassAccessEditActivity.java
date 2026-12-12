@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -237,9 +238,29 @@ public class ClassAccessEditActivity extends BaseActivity {
                     return;
                 }
                 MpFeedback.show(this, getString(R.string.jasm_access_saved), null);
+                reportSavedFile();
                 reload();
             });
         });
+    }
+
+    /**
+     * Hands the saved staged copy to the viewer, like the method and
+     * annotation editors, so archive-backed edits reach the write-back
+     * prompt instead of dying in the cache copy.
+     */
+    private void reportSavedFile() {
+        if (file == null) return;
+        Intent result = new Intent();
+        result.setData(Uri.fromFile(file));
+        Intent source = getIntent();
+        String zip = source == null ? null
+                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE);
+        String entry = source == null ? null
+                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY);
+        if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
+        if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
+        setResult(RESULT_OK, result);
     }
 
     private int[] flagBits(ClassAccessEditor.Target target) {

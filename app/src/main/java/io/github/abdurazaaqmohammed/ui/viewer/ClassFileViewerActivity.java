@@ -43,6 +43,7 @@ public class ClassFileViewerActivity extends BaseActivity {
 
     private static final int REQUEST_EDIT_METHOD = 401;
     private static final int REQUEST_EDIT_ANNOTATIONS = 402;
+    private static final int REQUEST_EDIT_ACCESS = 403;
     private static final String STATE_MODIFIED = "class_viewer_modified";
 
     /** Bounds selectable layout; clipboard has a smaller independent IPC cap. */
@@ -120,7 +121,9 @@ public class ClassFileViewerActivity extends BaseActivity {
         }
         if (id == R.id.action_edit_flags_class) {
             if (filePath == null) return false;
-            startActivity(ClassAccessEditActivity.intent(this, new File(filePath), fileLabel));
+            Intent edit = ClassAccessEditActivity.intent(this, new File(filePath), fileLabel);
+            attachArchiveContext(edit);
+            startActivityForResult(edit, REQUEST_EDIT_ACCESS);
             return true;
         }
         if (id == R.id.action_edit_annotations_class) {
@@ -151,7 +154,8 @@ public class ClassFileViewerActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_EDIT_METHOD && requestCode != REQUEST_EDIT_ANNOTATIONS) {
+        if (requestCode != REQUEST_EDIT_METHOD && requestCode != REQUEST_EDIT_ANNOTATIONS
+                && requestCode != REQUEST_EDIT_ACCESS) {
             return;
         }
         if (resultCode == RESULT_OK && data != null) {

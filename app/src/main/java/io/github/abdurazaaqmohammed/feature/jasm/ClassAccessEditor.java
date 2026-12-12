@@ -125,6 +125,19 @@ public final class ClassAccessEditor {
             throw new IOException(
                     "Choose at most one of public, private or protected.");
         }
+        // JVMS-invalid combinations the loader rejects: a final class may
+        // not be an interface, abstract, annotation or module, and a field
+        // may not be both final and volatile.
+        if (target == Target.CLASS && (merged & Opcodes.ACC_FINAL) != 0
+                && (merged & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT
+                        | Opcodes.ACC_ANNOTATION | Opcodes.ACC_MODULE)) != 0) {
+            throw new IOException(
+                    "A final class cannot be an interface, abstract, annotation or module.");
+        }
+        if (target == Target.FIELD && (merged & Opcodes.ACC_FINAL) != 0
+                && (merged & Opcodes.ACC_VOLATILE) != 0) {
+            throw new IOException("A field cannot be both final and volatile.");
+        }
         return merged;
     }
 

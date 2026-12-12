@@ -772,7 +772,7 @@ public class FileOpener {
                 return;
             case BUILTIN_CLASS:
                 if (file == null) return;
-                openClassViewer(file, fileName);
+                openClassViewer(file, fileName, zipFile, zipEntryPath);
                 return;
             case BUILTIN_DEX_COMPARE:
                 if (file == null) return;

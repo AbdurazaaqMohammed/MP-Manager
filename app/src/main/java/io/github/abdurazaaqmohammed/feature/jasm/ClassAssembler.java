@@ -198,7 +198,9 @@ public final class ClassAssembler {
     private static boolean compatibleCallSite(InvokeDynamicInsnNode a,
                                               InvokeDynamicInsnNode b) {
         if (!a.name.equals(b.name) || !a.desc.equals(b.desc)) return false;
-        if (a.bsm.getTag() != b.bsm.getTag() || a.bsm.isInterface() != b.bsm.isInterface()) {
+        // Pin the whole bootstrap handle, not just its kind: retargeting
+        // the bootstrap method would redirect every call through this site.
+        if (!a.bsm.equals(b.bsm)) {
             return false;
         }
         Object[] first = a.bsmArgs == null ? new Object[0] : a.bsmArgs;
@@ -207,9 +209,9 @@ public final class ClassAssembler {
         for (int i = 0; i < first.length; i++) {
             if (first[i].getClass() != second[i].getClass()) return false;
             if (first[i] instanceof org.objectweb.asm.Handle) {
-                org.objectweb.asm.Handle one = (org.objectweb.asm.Handle) first[i];
-                org.objectweb.asm.Handle two = (org.objectweb.asm.Handle) second[i];
-                if (one.getTag() != two.getTag() || one.isInterface() != two.isInterface()) {
+                // Pin the whole handle (owner/name/descriptor/kind): a
+                // lambda impl-method handle must not be retargetable here.
+                if (!first[i].equals(second[i])) {
                     return false;
                 }
             } else if (first[i] instanceof org.objectweb.asm.Type) {

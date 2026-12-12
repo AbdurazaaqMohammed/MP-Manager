@@ -171,6 +171,16 @@ public final class ClassAnnotationEditor {
         ClassNode original = new ClassNode();
         new ClassReader(bytes).accept(original, 0);
         int elementCount = countElements(original, entry);
+        // Re-resolve against the fresh file: the entry was captured at list
+        // time, so a changed file must not let a now-duplicated descriptor
+        // be edited in every matching annotation, nor a wrong-typed value.
+        if (matchingAnnotations(original, entry).size() != 1) {
+            throw new IOException("Annotation descriptor is no longer unique; reload before editing.");
+        }
+        Object current = findElement(original, entry);
+        if (current == null || current.getClass() != entry.value.getClass()) {
+            throw new IOException("Annotation value changed type since listing; reload before editing.");
+        }
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(reader, 0);
         reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
