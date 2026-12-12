@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_status_charset_description">文件编码</string>
+    <string name="editor_status_cursor_description">光标位置</string>
+    <string name="editor_status_eol_description">换行符</string>
+</resources>

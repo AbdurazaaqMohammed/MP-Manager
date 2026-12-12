@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_metrics_paint">预览 %1$.0fsp | top: %2$.1f  ascent: %3$.1f  descent: %4$.1f  bottom: %5$.1f</string>
+    <string name="font_metrics_sfnt">%1$s · %2$d 个表 · %3$d UPM · hhea（%4$d / %5$d / gap %6$d）</string>
+    <string name="font_preview_custom_hint">在此输入自定义文本…</string>
+    <string name="font_preview_sample">The quick brown fox jumps over the lazy dog.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789</string>
+</resources>

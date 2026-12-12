@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lan_add_share">共享一个文件…</string>
+    <string name="lan_address_label">地址：%1$s</string>
+    <string name="lan_bad_host">请输入对方设备的地址</string>
+    <string name="lan_bad_pin">PIN 码至少需要 4 个字符</string>
+    <string name="lan_bad_port">请选择 1024 到 65535 之间的端口</string>
+    <string name="lan_browse">浏览共享文件</string>
+    <string name="lan_devices">设备</string>
+    <string name="lan_discover">发现设备</string>
+    <string name="lan_downloaded">已保存到 %1$s</string>
+    <string name="lan_downloading">正在下载 %1$s…</string>
+    <string name="lan_error">传输失败：%1$s</string>
+    <string name="lan_host_hint">设备地址或 IP</string>
+    <string name="lan_incoming_label">已保存到：%1$s</string>
+    <string name="lan_no_peers">未发现设备</string>
+    <string name="lan_no_shares">对方尚未共享任何文件</string>
+    <string name="lan_peer_info">%1$s · 协议 v%2$d</string>
+    <string name="lan_peer_label">%1$s（%2$s:%3$d）</string>
+    <string name="lan_permission_denied">发送、接收或发现设备需要「本地网络」权限</string>
+    <string name="lan_pin_hint">配对 PIN</string>
+    <string name="lan_pin_label">配对 PIN：%1$s</string>
+    <string name="lan_port_hint">端口</string>
+    <string name="lan_receive_title">接收</string>
+    <string name="lan_remove_share">移除</string>
+    <string name="lan_searching">正在搜索本地网络…</string>
+    <string name="lan_send_file">发送文件…</string>
+    <string name="lan_send_text">发送文本…</string>
+    <string name="lan_send_title">发送</string>
+    <string name="lan_sending">正在发送 %1$s…</string>
+    <string name="lan_sent">已上传为 %1$s</string>
+    <string name="lan_server_error">无法开始接收：%1$s</string>
+    <string name="lan_server_running">正在端口 %1$d 接收</string>
+    <string name="lan_server_stopped">接收已关闭</string>
+    <string name="lan_server_stopping">正在停止接收…</string>
+    <string name="lan_server_switch">此屏幕打开时接收文件</string>
+    <string name="lan_shares_empty">暂无共享内容</string>
+    <string name="lan_shares_title">共享的文件</string>
+    <string name="lan_text_empty">请输入要发送的文本</string>
+    <string name="lan_text_hint">要发送的文本</string>
+    <string name="lan_text_name_hint">对方设备上的文件名</string>
+    <string name="lan_transfer_subtitle">在同一网络中的设备之间收发文件和文本</string>
+    <string name="lan_transfer_title">局域网快速传输</string>
+    <string name="lan_upload_received">已接收 %1$s</string>
+</resources>

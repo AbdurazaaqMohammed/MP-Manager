@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clean_control_flow">清理控制流</string>
+    <string name="clean_control_flow_applied">控制流清理已完成</string>
+    <string name="clean_control_flow_none">没有可移除的 nop、goto 蹦床或死指令</string>
+    <string name="clean_control_flow_stale">清理期间标签页已切换，请重试</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_chmod_chown_title">批量权限（%1$d 项）</string>
+    <string name="batch_chmod_mode">八进制模式（可选，如 0755）</string>
+    <string name="batch_chown_owner">属主[:组]（可选，如 0:0）</string>
+    <string name="batch_chown_owner_hint">0:0 或 root:shell</string>
+    <string name="batch_ops_failed">操作失败：%1$s</string>
+    <string name="batch_ops_nothing">请输入八进制模式或属主</string>
+    <string name="batch_ops_recursive">递归应用（-R）</string>
+    <string name="batch_ops_success">操作完成</string>
+    <string name="batch_permissions">批量权限</string>
+</resources>

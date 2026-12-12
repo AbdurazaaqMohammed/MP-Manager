@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dex_resolve_res_applied">已在当前 Smali 标签页标注 %1$d 个资源 ID</string>
+    <string name="dex_resolve_res_ids">解析 @0x7f 资源 ID</string>
+    <string name="dex_resolve_res_none_found">此标签页中没有匹配的 @0x7f 资源 ID</string>
+    <string name="dex_resolve_res_pick_apk">选择 APK 或 resources.arsc</string>
+    <string name="dex_resolve_res_stale">解析期间标签页已切换，请重试</string>
+</resources>

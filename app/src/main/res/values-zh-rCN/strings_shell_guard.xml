@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_guard_countdown_hint">请等待 %1$d 秒，核对被标记的命令行后再继续。</string>
+    <string name="shell_guard_critical_banner">严重警告：此 shell 命令会修改受保护的系统分区或原始块设备。</string>
+    <string name="shell_guard_run_anyway">仍然运行</string>
+    <string name="shell_guard_title">高风险 Shell 命令警告</string>
+    <string name="shell_guard_wait">等待（%1$d 秒）</string>
+</resources>
