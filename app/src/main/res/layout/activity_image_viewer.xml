@@ -72,6 +72,18 @@
             android:src="@drawable/ic_vertical_reader_24" />
 
         <ImageButton
+            android:id="@+id/btnComicOptions"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/comic_options"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_tune_24"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/btnInfo"
             android:layout_width="48dp"
             android:layout_height="48dp"

@@ -32,7 +32,22 @@ public final class ComicLayoutPlanner {
      */
     public static int rowHeight(int imageWidth, int imageHeight,
                                 int viewportWidth, int viewportHeight) {
+        return rowHeight(imageWidth, imageHeight, viewportWidth, viewportHeight, false);
+    }
+
+    /**
+     * Same as {@link #rowHeight(int, int, int, int)} with an explicit fit mode.
+     *
+     * <p>{@code fitHeight} makes every row exactly one viewport tall, so the
+     * whole page is visible at once and letterboxed instead of filling the
+     * width. That is the reading mode for pages whose full composition matters
+     * more than edge-to-edge art.
+     */
+    public static int rowHeight(int imageWidth, int imageHeight,
+                                int viewportWidth, int viewportHeight,
+                                boolean fitHeight) {
         int viewport = Math.max(1, viewportHeight);
+        if (fitHeight) return viewport;
         if (imageWidth <= 0 || imageHeight <= 0 || viewportWidth <= 0) {
             return viewport;
         }

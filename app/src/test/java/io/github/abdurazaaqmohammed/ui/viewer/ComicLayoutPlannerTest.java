@@ -70,4 +70,35 @@ public class ComicLayoutPlannerTest {
         // 3x4 at 5 wide -> 20/3 = 6 px
         assertEquals(6, ComicLayoutPlanner.rowHeight(3, 4, 5, 1));
     }
+
+    @Test
+    public void fitHeightMakesEveryRowOneViewport() {
+        // Tall page, wide page and a webtoon strip all become one screen.
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(800, 1200, 1080, 1920, true));
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(4000, 1000, 1080, 1920, true));
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(1080, 5400, 1080, 1920, true));
+    }
+
+    @Test
+    public void fitHeightIgnoresUnknownDimensions() {
+        // Before a page is decoded there is no ratio to honour; the row is
+        // still exactly one viewport so the snap behaviour stays predictable.
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(0, 0, 1080, 1920, true));
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(-4, 100, 1080, 1920, true));
+        assertEquals(1920, ComicLayoutPlanner.rowHeight(800, 1200, 0, 1920, true));
+    }
+
+    @Test
+    public void fitHeightNeverCollapsesToZero() {
+        assertEquals(1, ComicLayoutPlanner.rowHeight(800, 1200, 1080, 0, true));
+        assertEquals(1, ComicLayoutPlanner.rowHeight(800, 1200, 1080, -3, true));
+    }
+
+    @Test
+    public void fourArgOverloadKeepsFitWidthBehaviour() {
+        // Existing callers (and the paged layout) must not change meaning.
+        assertEquals(ComicLayoutPlanner.rowHeight(800, 1200, 1080, 1920),
+                ComicLayoutPlanner.rowHeight(800, 1200, 1080, 1920, false));
+        assertEquals(1620, ComicLayoutPlanner.rowHeight(800, 1200, 1080, 1920, false));
+    }
 }
