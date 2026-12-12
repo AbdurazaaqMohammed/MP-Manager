@@ -246,7 +246,7 @@ public class FileOpener {
             return;
         }
         if (isClassFileName(fileName)) {
-            openClassViewer(file, fileName);
+            openClassViewer(file, fileName, zipFile, zipEntryPath);
             return;
         }
         showOpenWithDialog(file, fileName, zipFile, zipEntryPath);
@@ -1628,13 +1628,28 @@ public class FileOpener {
      * so a mislabeled file shows a parse error instead of garbage.
      */
     private void openClassViewer(File file, String fileName) {
+        openClassViewer(file, fileName, null, null);
+    }
+
+    /**
+     * Class-viewer open that keeps the archive a staged entry came from. The
+     * viewer launches for result and, after a save, returns the staged file
+     * so MainActivity can offer to replace the entry; a plain file still opens
+     * with a direct start.
+     */
+    private void openClassViewer(File file, String fileName, File zipFile, String zipEntryPath) {
         if (file == null) {
             Extensions.showMessage(context, R.string.cannot_open_item);
             return;
         }
         withReadableCopy(file, readable -> {
-            context.startActivity(io.github.abdurazaaqmohammed.ui.viewer.ClassFileViewerActivity
-                    .intent(context, readable, fileName));
+            Intent intent = io.github.abdurazaaqmohammed.ui.viewer.ClassFileViewerActivity
+                    .intent(context, readable, fileName, zipFile, zipEntryPath);
+            if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
+                context.startActivityForResult(intent, 757);
+            } else {
+                context.startActivity(intent);
+            }
             notifyFileOpened(readable);
         });
     }

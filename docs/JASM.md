@@ -94,8 +94,9 @@ it is not claimed as JVM verification. Full structural editing needs a target
 hierarchy and a verifier and is outside this implementation.
 
 First save keeps `name.class.bak`; bytes go to a unique sibling temporary file
-and replace the source atomically when supported. Archive entries are staged
-files: this editor does not implement an archive write-back protocol.
+and replace the source atomically when supported. When the class came from an
+archive entry, finishing the class viewer returns the staged copy so the
+opener can offer to replace the entry; see **Archive entries and write-back**.
 
 ## Access flags
 
@@ -150,8 +151,22 @@ visibility, and replaces only the named element. The writer keeps unrelated
 attributes intact, and a re-read before commit checks the assembled class
 reports the new value with the expected element count. A rejected value leaves
 the file untouched. First save keeps `name.class.bak` at the original bytes;
-later saves do not overwrite it. As with method saves, archive entries are
-staged files and this editor does not implement archive write-back.
+later saves do not overwrite it. When the class came from an archive entry,
+finishing the class viewer returns the staged copy for the archive update
+prompt described below.
+
+## Archive entries and write-back
+
+Tapping a `.class` entry in the built-in archive browser stages it to a cache
+file and opens the viewer with the container path and entry name. The method
+and annotation editors save that staged copy; when the viewer finishes after a
+save it returns the staged file to the opener, which shows the usual file
+modified prompt and replaces the entry when the container is zip-family. APKs
+keep the archive flow's signing options. Containers the browser can only read
+(7z, rar, tar) report that they are not writable in place, and a plain
+`.class` file opened from the file list is saved in place with no write-back
+request. The one-time `.bak` stays beside the staged copy, not inside the
+archive.
 
 ## Drafts and lifecycle
 
@@ -184,8 +199,14 @@ that draft. The editor body never enters the view-hierarchy saved-state parcel.
   reflection, field/method element saves, array/duplicate/header read-only
   rejection, bad values leaving bytes untouched and one-time backup at the
   original content.
+- `ClassArchiveEditSessionTest`: write-back gating — plain files never request
+  it, empty or partial archive extras count as plain files, a complete context
+  still waits for a save, and repeated saves keep the request.
 - `ClassMethodEditInstrumentedTest`: actual editor/picker/confirmation paths,
   recreation during editing/saving, persisted saves and rejected-save drafts.
+- `ClassArchiveWriteBackInstrumentedTest`: archive-backed viewer reports a
+  pending write-back only after an editor save, while a plain file saves in
+  place and returns no request.
 - `ClassTextActionsInstrumentedTest`: clipboard parcel budget, surrogate edge
   and URI-only share parcel/FileProvider content round trip.
 

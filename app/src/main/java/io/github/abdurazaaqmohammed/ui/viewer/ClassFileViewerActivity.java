@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.widget.TextView;
@@ -13,6 +14,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.jasm.ClassArchiveEditSession;
 import io.github.abdurazaaqmohammed.feature.jasm.ClassFileInfo;
 import io.github.abdurazaaqmohammed.feature.jasm.ClassFileParser;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -21,13 +23,27 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 /**
  * Read-only viewer for a single JVM {@code .class} file: package and access
  * information plus the field and method tables, rendered as plain text. This
- * is the browsing half of Jasm; the ASM-backed editor will open from the same
- * entry point.
+ * is the browsing half of Jasm; the method and annotation editors open from
+ * the same toolbar.
+ *
+ * <p>When the file was staged out of an archive, the viewer keeps the archive
+ * path and entry name, starts the editors for result, and on finish returns
+ * the staged file to the opener so it can offer to replace the entry. A plain
+ * file (no archive context) is saved in place and returns no write-back
+ * request.</p>
  */
 public class ClassFileViewerActivity extends BaseActivity {
 
     public static final String EXTRA_PATH = "class_file_path";
     public static final String EXTRA_LABEL = "class_file_label";
+    /** Archive that owns the staged entry, empty for a plain file open. */
+    public static final String EXTRA_ZIP_FILE = "zipFilePath";
+    /** Entry name inside {@link #EXTRA_ZIP_FILE}. */
+    public static final String EXTRA_ZIP_ENTRY = "zipEntryPath";
+
+    private static final int REQUEST_EDIT_METHOD = 401;
+    private static final int REQUEST_EDIT_ANNOTATIONS = 402;
+    private static final String STATE_MODIFIED = "class_viewer_modified";
 
     /** Bounds selectable layout; clipboard has a smaller independent IPC cap. */
     static final int MAX_DISPLAY_CHARS = 512_000;
@@ -36,11 +52,20 @@ public class ClassFileViewerActivity extends BaseActivity {
     private String displayText = "";
     private String filePath;
     private String fileLabel;
+    private ClassArchiveEditSession session;
 
     public static Intent intent(Context context, File file, @Nullable String label) {
+        return intent(context, file, label, null, null);
+    }
+
+    /** Viewer intent that remembers the archive a staged entry came from. */
+    public static Intent intent(Context context, File file, @Nullable String label,
+                                @Nullable File archive, @Nullable String entryPath) {
         Intent intent = new Intent(context, ClassFileViewerActivity.class);
         intent.putExtra(EXTRA_PATH, file == null ? null : file.getAbsolutePath());
         intent.putExtra(EXTRA_LABEL, label);
+        if (archive != null) intent.putExtra(EXTRA_ZIP_FILE, archive.getAbsolutePath());
+        if (entryPath != null) intent.putExtra(EXTRA_ZIP_ENTRY, entryPath);
         return intent;
     }
 
@@ -58,10 +83,17 @@ public class ClassFileViewerActivity extends BaseActivity {
 
         content = findViewById(R.id.classFileContent);
 
-        String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PATH);
-        String label = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_LABEL);
+        Intent intent = getIntent();
+        String path = intent == null ? null : intent.getStringExtra(EXTRA_PATH);
+        String label = intent == null ? null : intent.getStringExtra(EXTRA_LABEL);
         if (label == null || label.isEmpty()) {
             label = path == null ? getString(R.string.class_viewer) : new File(path).getName();
+        }
+        session = new ClassArchiveEditSession(
+                intent == null ? null : intent.getStringExtra(EXTRA_ZIP_FILE),
+                intent == null ? null : intent.getStringExtra(EXTRA_ZIP_ENTRY));
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_MODIFIED, false)) {
+            session.markModified();
         }
         filePath = path;
         fileLabel = label;
@@ -81,7 +113,9 @@ public class ClassFileViewerActivity extends BaseActivity {
         }
         if (id == R.id.action_edit_class) {
             if (filePath == null) return false;
-            startActivity(ClassMethodEditActivity.intent(this, new File(filePath), fileLabel));
+            Intent edit = ClassMethodEditActivity.intent(this, new File(filePath), fileLabel);
+            attachArchiveContext(edit);
+            startActivityForResult(edit, REQUEST_EDIT_METHOD);
             return true;
         }
         if (id == R.id.action_edit_flags_class) {
@@ -91,7 +125,9 @@ public class ClassFileViewerActivity extends BaseActivity {
         }
         if (id == R.id.action_edit_annotations_class) {
             if (filePath == null) return false;
-            startActivity(ClassAnnotationEditActivity.intent(this, new File(filePath), fileLabel));
+            Intent edit = ClassAnnotationEditActivity.intent(this, new File(filePath), fileLabel);
+            attachArchiveContext(edit);
+            startActivityForResult(edit, REQUEST_EDIT_ANNOTATIONS);
             return true;
         }
         if (id == R.id.action_copy_class) {
@@ -103,6 +139,48 @@ public class ClassFileViewerActivity extends BaseActivity {
             return true;
         }
         return false;
+    }
+
+    /** Editors save the staged copy; the viewer forwards the archive halves. */
+    private void attachArchiveContext(Intent intent) {
+        if (session == null || !session.hasArchiveContext()) return;
+        intent.putExtra(EXTRA_ZIP_FILE, session.zipPath());
+        intent.putExtra(EXTRA_ZIP_ENTRY, session.entryPath());
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_EDIT_METHOD && requestCode != REQUEST_EDIT_ANNOTATIONS) {
+            return;
+        }
+        if (resultCode == RESULT_OK && data != null) {
+            session.markModified();
+            parseAsync(filePath);
+        }
+    }
+
+    @Override
+    public void finish() {
+        if (!isFinishing() && session != null && session.shouldReturnWriteBack()) {
+            Intent result = new Intent();
+            if (filePath != null) result.setData(Uri.fromFile(new File(filePath)));
+            result.putExtra(EXTRA_ZIP_FILE, session.zipPath());
+            result.putExtra(EXTRA_ZIP_ENTRY, session.entryPath());
+            setResult(RESULT_OK, result);
+        }
+        super.finish();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_MODIFIED, session != null && session.isModified());
+    }
+
+    /** True when finishing would hand the staged file back to the archive. */
+    boolean isArchiveWriteBackPending() {
+        return session != null && session.shouldReturnWriteBack();
     }
 
     /** Bounds the single selectable TextView and clipboard/share payloads. */

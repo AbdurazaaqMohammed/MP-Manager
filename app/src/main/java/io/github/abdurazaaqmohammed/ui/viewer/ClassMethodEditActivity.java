@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -322,10 +323,28 @@ public class ClassMethodEditActivity extends BaseActivity {
         if (seenSaveCount != state.saveCount) {
             seenSaveCount = state.saveCount;
             MpFeedback.show(this, getString(R.string.jasm_saved), null);
+            reportSavedFile();
             Runnable proceed = afterSave;
             afterSave = null;
             if (proceed != null && !state.draft.dirty()) proceed.run();
         }
+    }
+
+    /**
+     * Hands the saved staged copy to the viewer. The viewer decides whether it
+     * has an archive context; the archive prompt stays with the opener.
+     */
+    private void reportSavedFile() {
+        Intent intent = getIntent();
+        String path = intent == null ? null : intent.getStringExtra(EXTRA_PATH);
+        if (path == null) return;
+        Intent result = new Intent();
+        result.setData(Uri.fromFile(new File(path)));
+        String zip = intent.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE);
+        String entry = intent.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY);
+        if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
+        if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
+        setResult(RESULT_OK, result);
     }
 
     private boolean onToolbarAction(MenuItem item) {
