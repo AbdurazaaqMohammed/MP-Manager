@@ -1,6 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.httpserv;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,7 +12,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.text.ClipboardManager;
+import android.os.PersistableBundle;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -110,7 +113,10 @@ public final class HttpFileServerActivity extends BaseActivity {
         }
         address.setOnClickListener(v -> copy(address.getText().toString()));
         chooseRoot.setOnClickListener(v -> showRootPicker());
-        pinCopy.setOnClickListener(v -> copy(pinInput.getText().toString().trim()));
+        pinCopy.setOnClickListener(v -> {
+            String pin = pinInput.getText().toString().trim();
+            if (!pin.isEmpty()) copySensitive(pin);
+        });
         pinNew.setOnClickListener(v -> {
             pinInput.setText(randomPin());
             pinInput.setError(null);
@@ -289,6 +295,20 @@ public final class HttpFileServerActivity extends BaseActivity {
             clipboard.setText(text);
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** PIN copy marked sensitive so it stays out of clipboard history/preview. */
+    private void copySensitive(String text) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        ClipData clip = ClipData.newPlainText("HTTP server PIN", text);
+        if (Build.VERSION.SDK_INT >= 33) {
+            PersistableBundle sensitive = new PersistableBundle();
+            sensitive.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(sensitive);
+        }
+        clipboard.setPrimaryClip(clip);
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
     }
 
     @Override protected void onResume() {

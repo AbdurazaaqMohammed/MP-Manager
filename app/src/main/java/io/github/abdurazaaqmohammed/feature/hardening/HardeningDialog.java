@@ -205,12 +205,19 @@ public final class HardeningDialog {
                 if (debugGuard) {
                     guardDex = new File(activity.getCacheDir(),
                             "guard-" + System.nanoTime() + ".apk");
-                    String appType = ApkHardener.applicationClassType(source);
-                    DexDebugGuard.Result guard =
-                            DexDebugGuard.apply(source, guardDex, appType);
-                    if (guard.output() != null) {
-                        source = guard.output();
-                        guardPlaced = true;
+                    try {
+                        String appType = ApkHardener.applicationClassType(source);
+                        DexDebugGuard.Result guard =
+                                DexDebugGuard.apply(source, guardDex, appType);
+                        if (guard.output() != null) {
+                            source = guard.output();
+                            guardPlaced = true;
+                        }
+                    } catch (Exception guardFailure) {
+                        // The guard is optional: a manifest that cannot be
+                        // resolved degrades to no-guard instead of failing
+                        // the string/manifest work chained around it.
+                        guardPlaced = false;
                     }
                 }
 

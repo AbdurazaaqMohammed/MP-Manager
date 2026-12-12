@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c;
@@ -22,6 +23,7 @@ import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
+import com.android.tools.smali.util.ExceptionWithContext;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -128,12 +130,34 @@ public final class DexDebugGuard {
             }
             pool.internClass(helper);
             MemoryDataStore store = new MemoryDataStore();
-            pool.writeTo(store);
+            try {
+                pool.writeTo(store);
+            } catch (RuntimeException e) {
+                if (!isBranchOffsetOverflow(e)) throw e;
+                // Pool-wide jumbo promotion can invalidate a retained
+                // original method when the guard call shifts offsets.
+                // Omit the guard instead of failing the whole run.
+                return false;
+            }
             write(out, Arrays.copyOf(store.getData(), store.getSize()));
             return true;
         } finally {
             deleteTree(work);
         }
+    }
+
+    // Mirror of StringEncryptor.isBranchOffsetOverflow: a pool-wide jumbo
+    // promotion can push a retained method's branch out of 16-bit range.
+    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
+                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
+            for (StackTraceElement frame : cause.getStackTrace()) {
+                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
+                        && frame.getMethodName().equals("getCodeOffset")) return true;
+            }
+        }
+        return false;
     }
 
     private static ClassDef rewriteApplicationClass(ClassDef classDef) {
