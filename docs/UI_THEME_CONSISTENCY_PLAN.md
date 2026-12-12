@@ -58,7 +58,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog (current slice) | Studio page and explorer row/search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing (current slice) | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Web Preview JS console details dialog (Wave F).
-Archive-subproject chooser evidence is preserved in commit `28d08c18`;
+Current slice: Web Preview explorer tree row and type-badge sizing (Wave F).
+JS console details evidence is preserved in commit `72fca714`;
+archive-subproject chooser evidence is preserved in commit `28d08c18`;
 log-injection level exposed-select evidence is preserved in commit `37a785ca`.
 Studio import-dialog evidence is preserved in commit `e27b7177f`; WebPreviewUiHelper
 and ProjectFileExplorer dialog evidence is preserved in commit `fc50415b`.
@@ -261,19 +262,19 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.apk.loginjection.WebPreviewDialogsInstrumentedTest#jsConsoleDetailsPreserveBehaviorAcrossThemesAndFonts" --console=plain` — exit 0, **1 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 3m 4s** (171 tasks; 14 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.apk.loginjection.WebPreviewDialogsInstrumentedTest#explorerDialogsPreserveBehaviorAcrossThemesAndFonts" --console=plain` — exit 0, **1 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 4m 15s** (171 tasks; 22 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`.
-- The archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The JS console entry-details dialog now builds through `BaseDialog.builder` and
-`DialogUtil.showHorizontal` with explicit app-font title/message/action chrome,
-preserving the details text construction, Copy-to-clipboard with its confirmation
-toast, and OK dismissal. Across light/dark/black with default and bundled fonts,
-the shared Web Preview harness now also checks the complete details text and its
-font, that Copy places the exact text on the clipboard (the automation host
-rewrites clip labels, so the text is the asserted contract), and that OK leaves
-the clip untouched. Console severity colors, page chrome and restoration remain
-open, as do accents/theme packs and real TalkBack acceptance.
+Explorer tree rows now keep a 48dp minimum height (was 44dp), and the file-type
+badge wraps its label with 34dp/22dp minimums and symmetric padding (was a fixed
+34x22dp box), so badge text can grow with font scaling instead of clipping; badge
+colors/labels and row binding are unchanged. Across light/dark/black with default
+and bundled fonts, the shared Web Preview explorer harness now also checks every
+rendered row's 48dp height and the image badge's label, minimums and un-ellipsized
+text, alongside the pre-existing asset/new-file dialog behavior. Explorer search
+chrome, Studio page chrome and broader restoration acceptance remain open, as do
+accents/theme packs and real TalkBack acceptance.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,

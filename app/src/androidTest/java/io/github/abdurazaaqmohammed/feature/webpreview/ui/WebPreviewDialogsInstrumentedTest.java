@@ -259,6 +259,25 @@ public class WebPreviewDialogsInstrumentedTest {
                             && root.isAttachedToWindow() && !tree.isComputingLayout()
                             && row != null && row.isShown() && row.isLaidOut();
                 });
+                instrumentation.runOnMainSync(() -> {
+                    for (int i = 0; i < tree.getChildCount(); i++) {
+                        View rowRoot = tree.getChildAt(i).findViewById(R.id.node_root);
+                        if (rowRoot != null) {
+                            assertTrue("Explorer rows keep a 48dp target",
+                                    rowRoot.getHeight() >= dp(48));
+                        }
+                    }
+                    View assetRow = explorerRow(tree, asset.getName());
+                    assertNotNull("Image row present for badge checks", assetRow);
+                    TextView badge = assetRow.findViewById(R.id.node_type_badge);
+                    assertEquals("File badge visible", View.VISIBLE, badge.getVisibility());
+                    assertEquals("Image badge label", "IMG", badge.getText().toString());
+                    assertTrue("Badge keeps its 34dp minimum width", badge.getWidth() >= dp(34));
+                    assertTrue("Badge keeps its 22dp minimum height", badge.getHeight() >= dp(22));
+                    assertNotNull("Badge laid out", badge.getLayout());
+                    assertEquals("Badge text not ellipsized", 0,
+                            badge.getLayout().getEllipsisCount(0));
+                });
                 checkExplorerAssetDialog(tree, asset);
                 checkExplorerNewFileDialogs(root, state, projectRoot, created);
                 finishHost();
