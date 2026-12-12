@@ -65,6 +65,11 @@
     <string name="reading_mode_comic">Continuous scroll</string>
     <string name="reading_mode_switched_comic">Continuous scroll</string>
     <string name="reading_mode_switched_paged">Page by page</string>
+    <string name="comic_options">Comic mode options</string>
+    <string name="comic_options_hint">Fit height keeps each page fully visible; fit width fills the screen width and flows long strips. Spacing adds a gap between pages.</string>
+    <string name="comic_fit_width">Fit width</string>
+    <string name="comic_fit_height">Fit height</string>
+    <string name="comic_spacing_value">Page spacing: %1$d dp</string>
     <string name="svg_export_title">Export SVG</string>
     <string name="svg_export_png_512">PNG · 512 px</string>
     <string name="svg_export_png_1024">PNG · 1024 px</string>

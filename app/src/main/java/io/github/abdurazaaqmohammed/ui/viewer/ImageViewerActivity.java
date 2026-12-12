@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -10,6 +11,7 @@ import android.graphics.BitmapFactory;
 import androidx.exifinterface.media.ExifInterface;
 
 import android.graphics.Matrix;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
@@ -20,6 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -27,13 +30,19 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.slider.Slider;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -63,6 +72,9 @@ public class ImageViewerActivity extends BaseActivity {
 
     private static final String PREFS_NAME = "image_viewer";
     private static final String PREF_COMIC_MODE = "comic_mode";
+    private static final String PREF_COMIC_FIT_HEIGHT = "comic_fit_height";
+    private static final String PREF_COMIC_SPACING_DP = "comic_spacing_dp";
+    private static final int MAX_COMIC_SPACING_DP = 32;
     private static final String STATE_CURRENT_INDEX = "comic_current_index";
 
     private RecyclerView pager;
@@ -71,6 +83,9 @@ public class ImageViewerActivity extends BaseActivity {
     private ImagePagerAdapter pagerAdapter;
     private PagerSnapHelper snapHelper;
     private boolean comicMode;
+    private boolean comicFitHeight;
+    private int comicSpacingDp;
+    private View btnComicOptions;
 
     private List<String> imagePaths;
     private String stagedImagePath;
@@ -227,6 +242,17 @@ public class ImageViewerActivity extends BaseActivity {
         pager.setLayoutManager(pagerLayout);
         pagerAdapter = new ImagePagerAdapter(imagePaths);
         pager.setAdapter(pagerAdapter);
+        pager.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override
+            public void getItemOffsets(@NonNull Rect outRect, @NonNull View view,
+                                       @NonNull RecyclerView parent,
+                                       @NonNull RecyclerView.State state) {
+                if (comicMode && comicSpacingDp > 0) {
+                    outRect.bottom = Math.round(comicSpacingDp * getResources()
+                            .getDisplayMetrics().density);
+                }
+            }
+        });
         pagerLayout.bind(pager, () -> pagerPage);
         pager.scrollToPosition(currentIndex);
         pagerPage = currentIndex;
@@ -238,6 +264,8 @@ public class ImageViewerActivity extends BaseActivity {
                     ? R.string.reading_mode_switched_comic
                     : R.string.reading_mode_switched_paged));
         });
+        btnComicOptions = findViewById(R.id.btnComicOptions);
+        btnComicOptions.setOnClickListener(v -> showComicOptions());
 
         pager.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -258,8 +286,10 @@ public class ImageViewerActivity extends BaseActivity {
         });
 
         updateForPosition(currentIndex);
-        applyReadingMode(getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .getBoolean(PREF_COMIC_MODE, false));
+        SharedPreferences viewerPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        comicFitHeight = viewerPrefs.getBoolean(PREF_COMIC_FIT_HEIGHT, false);
+        comicSpacingDp = viewerPrefs.getInt(PREF_COMIC_SPACING_DP, 0);
+        applyReadingMode(viewerPrefs.getBoolean(PREF_COMIC_MODE, false));
         loadImagePathsAsync(new File(startPath));
     }
 
@@ -281,7 +311,9 @@ public class ImageViewerActivity extends BaseActivity {
             if (snapHelper != null) snapHelper.attachToRecyclerView(pager);
         }
         pagerAdapter.setComicMode(comic);
+        pagerAdapter.setComicFitHeight(comicFitHeight);
         pagerAdapter.notifyDataSetChanged();
+        pager.invalidateItemDecorations();
         pager.scrollToPosition(currentIndex);
         pagerPage = currentIndex;
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
@@ -293,6 +325,92 @@ public class ImageViewerActivity extends BaseActivity {
             btn.setContentDescription(getString(comic
                     ? R.string.reading_mode_comic
                     : R.string.reading_mode_paged));
+        }
+        if (btnComicOptions != null) {
+            btnComicOptions.setVisibility(comic ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * Continuous-mode options: fit width vs fit height and the gap between
+     * pages. Changes apply immediately and persist for the next viewer open.
+     */
+    private void showComicOptions() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context context = builder.getContext();
+        int pad = Math.round(16 * context.getResources().getDisplayMetrics().density);
+
+        LinearLayout body = new LinearLayout(context);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(pad, pad / 2, pad, 0);
+
+        TextView hint = new TextView(context);
+        hint.setText(R.string.comic_options_hint);
+        hint.setTextSize(13);
+        hint.setTextColor(com.google.android.material.color.MaterialColors.getColor(hint,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(hint);
+        body.addView(hint);
+
+        MaterialButtonToggleGroup fitGroup = new MaterialButtonToggleGroup(context);
+        fitGroup.setSingleSelection(true);
+        fitGroup.setSelectionRequired(true);
+        MaterialButton fitWidth = UiButtons.create(context, R.string.comic_fit_width,
+                UiButtons.Variant.OUTLINED);
+        fitWidth.setId(View.generateViewId());
+        MaterialButton fitHeight = UiButtons.create(context, R.string.comic_fit_height,
+                UiButtons.Variant.OUTLINED);
+        fitHeight.setId(View.generateViewId());
+        fitGroup.addView(fitWidth);
+        fitGroup.addView(fitHeight);
+        fitGroup.check(comicFitHeight ? fitHeight.getId() : fitWidth.getId());
+        LinearLayout.LayoutParams groupParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        groupParams.topMargin = pad / 2;
+        body.addView(fitGroup, groupParams);
+
+        TextView spacingLabel = new TextView(context);
+        spacingLabel.setTextSize(13);
+        AppFont.applyTo(spacingLabel);
+        spacingLabel.setPadding(0, pad, 0, 0);
+        Runnable updateSpacingLabel = () -> spacingLabel.setText(
+                context.getString(R.string.comic_spacing_value, comicSpacingDp));
+        updateSpacingLabel.run();
+        body.addView(spacingLabel);
+
+        Slider spacing = MpFields.integerSlider(context, 0, MAX_COMIC_SPACING_DP,
+                comicSpacingDp, value -> {
+                    comicSpacingDp = value;
+                    updateSpacingLabel.run();
+                    applyComicOptions();
+                });
+        body.addView(spacing, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        fitGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            comicFitHeight = checkedId == fitHeight.getId();
+            applyComicOptions();
+        });
+
+        builder.setTitle(R.string.comic_options)
+                .setView(body)
+                .setPositiveButton(android.R.string.ok, null);
+        DialogUtil.showHorizontal(builder);
+    }
+
+    private void applyComicOptions() {
+        int page = comicMode ? getCurrentPage() : -1;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putBoolean(PREF_COMIC_FIT_HEIGHT, comicFitHeight)
+                .putInt(PREF_COMIC_SPACING_DP, comicSpacingDp)
+                .apply();
+        if (pagerAdapter == null) return;
+        pagerAdapter.setComicFitHeight(comicFitHeight);
+        pagerAdapter.notifyDataSetChanged();
+        pager.invalidateItemDecorations();
+        if (comicMode && page >= 0) {
+            pager.post(() -> pager.scrollToPosition(page));
         }
     }
 
@@ -836,12 +954,15 @@ public class ImageViewerActivity extends BaseActivity {
         private final List<String> paths;
         private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(4);
         private boolean comicMode;
+        private boolean comicFitHeight;
 
         ImagePagerAdapter(List<String> paths) {
             this.paths = paths;
         }
 
         void setComicMode(boolean comic) { comicMode = comic; }
+
+        void setComicFitHeight(boolean fitHeight) { comicFitHeight = fitHeight; }
 
         @NonNull @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -867,6 +988,7 @@ public class ImageViewerActivity extends BaseActivity {
                 holder.imageView.setImageResource(android.R.drawable.ic_menu_gallery);
             }
             holder.row.setComicMode(comicMode);
+            holder.row.setComicFitHeight(comicFitHeight);
             holder.row.setImageSize(
                     bitmap != null ? bitmap.getWidth() : 0,
                     bitmap != null ? bitmap.getHeight() : 0);
@@ -945,6 +1067,7 @@ public class ImageViewerActivity extends BaseActivity {
          */
         static class ComicRow extends android.widget.FrameLayout {
             private boolean comicMode;
+            private boolean comicFitHeight;
             private int imageWidth;
             private int imageHeight;
 
@@ -955,6 +1078,13 @@ public class ImageViewerActivity extends BaseActivity {
             void setComicMode(boolean comic) {
                 if (comicMode != comic) {
                     comicMode = comic;
+                    requestLayout();
+                }
+            }
+
+            void setComicFitHeight(boolean fitHeight) {
+                if (comicFitHeight != fitHeight) {
+                    comicFitHeight = fitHeight;
                     requestLayout();
                 }
             }
@@ -977,7 +1107,7 @@ public class ImageViewerActivity extends BaseActivity {
                 int viewportHeight = getParent() instanceof View
                         ? ((View) getParent()).getHeight() : 0;
                 int height = ComicLayoutPlanner.rowHeight(
-                        imageWidth, imageHeight, width, viewportHeight);
+                        imageWidth, imageHeight, width, viewportHeight, comicFitHeight);
                 super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             }
