@@ -505,6 +505,7 @@ public class MimeUtil {
                 case "md", "markdown" -> "text/markdown";
                 case "yaml", "yml" -> "text/yaml";
                 case "svg" -> "image/svg+xml";
+                case "riv" -> "application/rive";
                 case "webp" -> "image/webp";
                 case "avif" -> "image/avif";
                 case "heic", "heif" -> "image/heic";

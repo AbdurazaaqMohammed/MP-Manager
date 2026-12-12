@@ -276,7 +276,7 @@ public final class ThemePackContracts {
      * Keys are case-sensitive and must match exactly.
      */
     public static final String[] ICON_KINDS = {
-            "folder", "parent_folder", "apk", "image", "video", "audio",
+            "folder", "parent_folder", "apk", "image", "video", "rive", "audio",
             "arsc", "dex", "archive", "sticker", "pdf", "text",
             "java", "kotlin", "xml", "json", "python", "smali", "js",
             "elf", "disk", "database", "font", "binary", "proto", "document",

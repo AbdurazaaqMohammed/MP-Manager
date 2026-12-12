@@ -37,6 +37,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     public static final FileIconSpec APK = spec(R.drawable.apk_document_24px, 0xFF2E7D32, R.string.shortcut_icon_apk);
     public static final FileIconSpec IMAGE = spec(R.drawable.image_24px, 0xFF6A1B9A, R.string.image);
     public static final FileIconSpec VIDEO = spec(R.drawable.video_24px, 0xFFC62828, R.string.shortcut_icon_video);
+    public static final FileIconSpec RIVE = spec(R.drawable.ic_rive_24, 0xFFE64A19, R.string.shortcut_icon_rive);
     public static final FileIconSpec AUDIO = spec(R.drawable.music_24px, 0xFF00897B, R.string.shortcut_icon_audio);
     public static final FileIconSpec ARSC = spec(R.drawable.stacks_24px, 0xFF9A6A00, R.string.shortcut_icon_resources);
     public static final FileIconSpec DEX = spec(R.drawable.code_24px, 0xFF549395, R.string.shortcut_icon_dex);
@@ -68,7 +69,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     private static FileIconSpec spec(int glyph, int color, int label) { return new FileIconSpec(glyph, color, Color.WHITE, label); }
 
     public static List<FileIconSpec> all() {
-        return List.of(FOLDER, FILE, APK, IMAGE, VIDEO, AUDIO, DEX, ARSC, ARCHIVE, STICKER, PDF, TEXT,
+        return List.of(FOLDER, FILE, APK, IMAGE, VIDEO, RIVE, AUDIO, DEX, ARSC, ARCHIVE, STICKER, PDF, TEXT,
                 JAVA, KOTLIN, XML, JSON, PYTHON, SMALI, JS,
                 ELF, DISK, DATABASE, FONT, BINARY, PROTO, DOCUMENT, SHEET, SLIDE, SCRIPT, BACKUP, CERTIFICATE);
     }
@@ -99,6 +100,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
             return List.of(".apks", ".xapk", ".apkm", ".aspk").contains(extension) ? ARCHIVE : APK;
         if (FileUtils.matchExt(extension, FileUtils.IMAGE_EXTS)) return IMAGE;
         if (FileUtils.matchExt(extension, FileUtils.VIDEO_EXTS)) return VIDEO;
+        if (".riv".equals(extension)) return RIVE;
         if (FileUtils.matchExt(extension, FileUtils.AUDIO_EXTS)) return AUDIO;
         if (FileUtils.matchExt(extension, FileUtils.ARCHIVE_EXTS)) return ARCHIVE;
         if (extension.equals(".pdf")) return PDF;
@@ -194,6 +196,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
         if (this == APK) return "apk";
         if (this == IMAGE) return "image";
         if (this == VIDEO) return "video";
+        if (this == RIVE) return "rive";
         if (this == AUDIO) return "audio";
         if (this == ARSC) return "arsc";
         if (this == DEX) return "dex";

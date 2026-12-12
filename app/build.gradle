@@ -127,7 +127,10 @@ android {
         jniLibs.excludes.add("**/librealm-jni.so")
         jniLibs.excludes.add("**/librocksdb.so")
         jniLibs.excludes.add("**/librocksdbjni.so")
-        jniLibs.excludes.add("**/libc++_shared.so")
+        // The Rive runtime is a C++ library that needs its C++ runtime next
+        // to it. Several other dependencies also bundle a copy, so keep the
+        // first one found per ABI instead of failing on duplicates.
+        jniLibs.pickFirsts.add("**/libc++_shared.so")
         jniLibs.excludes.add("**/libbz2.so")
         jniLibs.excludes.add("**/liblz4.so")
         jniLibs.excludes.add("**/libsnappy.so")
@@ -286,6 +289,7 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.86")
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
     implementation 'com.airbnb.android:lottie:6.6.6'
+    implementation 'app.rive:rive-android:11.17.2'
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.google.re2j:re2j:1.8'
     testImplementation 'junit:junit:4.13.2'
