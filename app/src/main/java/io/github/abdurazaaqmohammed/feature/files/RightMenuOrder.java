@@ -18,6 +18,7 @@ public final class RightMenuOrder {
     public static final String SEARCH = "search";
     public static final String XML_SEARCH = "xml_search";
     public static final String BATCH_REPLACE = "batch_replace";
+    public static final String AXML_REPLACE = "axml_replace";
     public static final String SEARCH_RESULTS = "search_results";
     public static final String CLEAR_SEARCH = "clear_search";
     public static final String MINIMIZED_PROCESSES = "minimized_processes";
@@ -51,6 +52,7 @@ public final class RightMenuOrder {
             SEARCH,
             XML_SEARCH,
             BATCH_REPLACE,
+            AXML_REPLACE,
             SEARCH_RESULTS,
             CLEAR_SEARCH,
             MINIMIZED_PROCESSES,
@@ -126,6 +128,7 @@ public final class RightMenuOrder {
             case SEARCH:
             case XML_SEARCH:
             case BATCH_REPLACE:
+            case AXML_REPLACE:
             case SEARCH_RESULTS:
             case CLEAR_SEARCH:
                 return SECTION_SEARCH;
@@ -233,6 +236,7 @@ public final class RightMenuOrder {
             case SEARCH: return context.getString(R.string.search);
             case XML_SEARCH: return context.getString(R.string.xml_search);
             case BATCH_REPLACE: return context.getString(R.string.batch_replace);
+            case AXML_REPLACE: return context.getString(R.string.axml_replace);
             case SEARCH_RESULTS: return context.getString(R.string.search_results);
             case CLEAR_SEARCH: return context.getString(R.string.clear_search_results);
             case MINIMIZED_PROCESSES: return context.getString(R.string.minimized_processes);
@@ -259,6 +263,7 @@ public final class RightMenuOrder {
             case SEARCH:
             case XML_SEARCH: return R.drawable.baseline_search_24;
             case BATCH_REPLACE: return R.drawable.ic_search_replace;
+            case AXML_REPLACE: return R.drawable.code_24px;
             case SEARCH_RESULTS: return R.drawable.ic_eye_mt;
             case CLEAR_SEARCH: return R.drawable.close_24px;
             case MINIMIZED_PROCESSES: return R.drawable.ic_arrow_up_mt;

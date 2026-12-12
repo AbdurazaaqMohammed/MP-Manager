@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="axml_replace">AXML replace</string>
+    <string name="axml_replace_no_target">Open an archive first</string>
+    <string name="axml_replace_target">Archive: %1$s</string>
+    <string name="axml_replace_mode">Replace mode</string>
+    <string name="axml_replace_mode_text">Whole document</string>
+    <string name="axml_replace_mode_string">Attribute values</string>
+    <string name="axml_replace_mode_res_id">Resource IDs</string>
+    <string name="axml_replace_mode_color">Colors</string>
+    <string name="axml_replace_mode_text_help">Raw find and replace over the decoded XML text, including text nodes.</string>
+    <string name="axml_replace_mode_string_help">Matches whole attribute values only; markup and text nodes stay untouched.</string>
+    <string name="axml_replace_mode_res_id_help">Matches numeric IDs such as 0x7f010001 and rewrites them, keeping the @ or ? prefix.</string>
+    <string name="axml_replace_mode_color_help">Matches colors numerically; #RGB, #ARGB, #RRGGBB and #AARRGGBB are compared by value.</string>
+    <string name="axml_replace_find">Find</string>
+    <string name="axml_replace_with">Replace with</string>
+    <string name="axml_replace_find_res_id">Resource ID, for example 0x7f010001</string>
+    <string name="axml_replace_with_res_id">New resource ID</string>
+    <string name="axml_replace_find_color">Color, for example #FF0000</string>
+    <string name="axml_replace_with_color">New color</string>
+    <string name="axml_replace_apply">Replace</string>
+    <string name="axml_replace_empty_find">Enter a value to find</string>
+    <string name="axml_replace_invalid_res_id">Enter a hex resource ID</string>
+    <string name="axml_replace_invalid_color">Enter a color like #FF0000 or #80AABBCC</string>
+    <string name="axml_replace_scanning">Scanning binary XML\u2026</string>
+    <string name="axml_replace_confirm_title">Confirm AXML replace</string>
+    <string name="axml_replace_confirm">%1$d replacements across %2$d binary XML files. The archive is rewritten and signed APKs will need re-signing.</string>
+    <string name="axml_replace_no_matches">No binary XML matched</string>
+    <string name="axml_replace_no_change">Matches found, but the replacement leaves the documents unchanged</string>
+    <string name="axml_replace_cancelled">AXML replace cancelled</string>
+    <string name="axml_replace_done">Replaced %1$d values in %2$d XML files</string>
+</resources>
