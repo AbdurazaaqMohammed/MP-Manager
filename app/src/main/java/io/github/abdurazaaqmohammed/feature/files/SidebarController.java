@@ -1781,7 +1781,7 @@ public class SidebarController {
         AppExecutors.io().execute(() -> {
             int total = 0;
             try {
-                PrivilegeManager.Backend backend = PrivilegeManager.Files.active(activity);
+                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(activity);
                 if (backend == PrivilegeManager.Backend.ROOT) {
                     List<String> paths = new ArrayList<>(toDel.size());
                     for (RecycleBin.Entry e : toDel) {
