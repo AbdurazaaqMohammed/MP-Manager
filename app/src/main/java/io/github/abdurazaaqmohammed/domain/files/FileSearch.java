@@ -321,6 +321,7 @@ public final class FileSearch {
     public static Map<File, String> refineByContent(List<File> base, String query,
             boolean matchCase, boolean regex, Progress progress) {
         Map<File, String> matches = new LinkedHashMap<>();
+        if (query == null || query.isEmpty()) return matches;
         Pattern pattern;
         try {
             pattern = compilePattern(query, matchCase, regex);
@@ -331,7 +332,14 @@ public final class FileSearch {
         int scanned = 0;
         for (File f : base) {
             if (progress != null) {
-                progress.checkpoint();
+                try {
+                    progress.checkpoint();
+                } catch (RuntimeException cancelled) {
+                    // TransferControl.checkpoint() throws on cancel; the
+                    // partial matches collected so far are the result, like
+                    // the isCancelled() return below.
+                    return matches;
+                }
                 if (progress.isCancelled()) return matches;
             }
             if (f == null || f.isDirectory()) continue;
@@ -349,6 +357,7 @@ public final class FileSearch {
      * not match.
      */
     public static String firstContentMatch(File file, String needle, boolean matchCase, boolean regex) {
+        if (needle == null || needle.isEmpty()) return null;
         if (file == null || !file.isFile() || file.length() >= MAX_CONTENT_BYTES) return null;
         Pattern pattern;
         try {

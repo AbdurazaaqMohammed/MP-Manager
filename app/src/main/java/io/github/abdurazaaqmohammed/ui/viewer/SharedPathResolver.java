@@ -738,7 +738,7 @@ public final class SharedPathResolver {
         // of magnitude on large data trees, so try it first when root is the
         // active backend. Shizuku has no equivalent single-shot command here.
         if (elevated && AccessManager.active(ctx) == AccessManager.Backend.ROOT) {
-            Hit fast = findWithRoot(ctx, bases, name, size);
+            Hit fast = findWithRoot(ctx, bases, name, size, deadline);
             if (fast != null) return fast;
         }
         boolean userZeroReachable = false;
@@ -767,13 +767,24 @@ public final class SharedPathResolver {
      * usable size the first same-name path wins. Null when the shell finds
      * nothing or fails, which sends the caller to the ordinary walk.
      */
-    private static Hit findWithRoot(Context ctx, List<String> bases, String name, long size) {
+    private static Hit findWithRoot(Context ctx, List<String> bases, String name, long size,
+                                    long deadline) {
+        long remainingMs = deadline - System.currentTimeMillis();
+        if (remainingMs <= 0) return null;
+        // Cap the shell wait at the shared walk budget so one item cannot
+        // stall resolveAll() for 15 s past its deadline.
+        int timeoutSec = (int) Math.min(15, Math.max(1, (remainingMs + 999) / 1000));
         StringBuilder cmd = new StringBuilder("find");
         for (String base : bases) cmd.append(' ').append(shellQuote(base));
         cmd.append(" -type f -name ").append(shellQuote(name));
         cmd.append(" -exec stat -c %s::%n {} +");
         try {
-            ShellSession.ShellResult r = RootManager.getInstance(ctx).execute(cmd.toString(), 15);
+            long started = System.currentTimeMillis();
+            ShellSession.ShellResult r = RootManager.getInstance(ctx).execute(cmd.toString(), timeoutSec);
+            // A kill at the timeout can truncate output before a better
+            // (size-matched) hit; treat elapsed-at-cap as failure and let
+            // the ordinary walk decide with the full tree.
+            if (System.currentTimeMillis() - started >= timeoutSec * 1000L) return null;
             return hitFromStatOutput(r.output(), size);
         } catch (Exception e) {
             return null;
