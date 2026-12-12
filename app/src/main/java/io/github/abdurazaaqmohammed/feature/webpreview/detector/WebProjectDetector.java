@@ -97,6 +97,19 @@ public final class WebProjectDetector {
         }
     }
 
+    /**
+     * Opens the SQLite cache on the detector worker instead of the caller's
+     * thread. Used during application startup: detection falls back to the
+     * in-memory cache until the store is ready, so the first paint is not
+     * charged for a database open. Any caller that needs the persistent store
+     * immediately can keep calling {@link #init(Context)} directly.
+     */
+    public static void initAsync(Context context) {
+        if (context == null) return;
+        Context appContext = context.getApplicationContext();
+        EXECUTOR.execute(() -> init(appContext != null ? appContext : context));
+    }
+
     public static DetectionCacheStore getPersistentStore() {
         return persistentStore;
     }

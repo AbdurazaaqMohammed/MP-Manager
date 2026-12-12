@@ -77,7 +77,7 @@ public class App extends Application {
         ServiceLocator.init(this);
         // APK tools can be opened directly without starting MainActivity first.
         io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);
-        io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.init(this);
+        io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.initAsync(this);
         try {
             DexWorkspaceStore.initialize(getFilesDir());
         } catch (java.io.IOException ignored) {
