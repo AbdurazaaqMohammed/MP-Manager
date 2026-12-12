@@ -1762,72 +1762,111 @@ public class TranslationModeActivity extends BaseActivity {
             }
         }
 
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad / 2, pad, 0);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
 
         // Query with unified search-history dropdown, auto-filled with the last query.
-        TextInputLayout queryLayout = UiFields.box(this, getString(R.string.translation_filter_query));
-        final EditText queryView = UiFields.field(queryLayout, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout queryLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.translation_filter_query), null, false);
+        final EditText queryView = queryLayout.getEditText();
+        queryView.setInputType(InputType.TYPE_CLASS_TEXT);
         queryView.setText(last != null ? last.query : "");
-        root.addView(queryLayout);
+        root.addView(queryLayout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Scope dropdown: all / translated / untranslated.
         final String[] scopes = {getString(R.string.translation_scope_all),
                 getString(R.string.translation_scope_translated),
                 getString(R.string.translation_scope_untranslated)};
-        TextInputLayout scopeLayout = UiFields.dropdownBox(this, getString(R.string.translation_filter_scope));
-        final MaterialAutoCompleteTextView scopeView = new MaterialAutoCompleteTextView(scopeLayout.getContext());
-        UiFields.ensureInputPadding(scopeView);
-        scopeView.setInputType(InputType.TYPE_NULL);
-        scopeView.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, scopes));
         int scopeIndex = last != null ? Math.max(0, Math.min(scopes.length - 1, last.status)) : 0;
-        scopeView.setText(scopes[scopeIndex], false);
-        scopeLayout.addView(scopeView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextInputLayout scopeLayout = MpFields.exposedSelect(dialogContext,
+                getString(R.string.translation_filter_scope), scopes, scopeIndex,
+                position -> { /* no side effects needed; status derived from text at Apply as before */ });
+        final EditText scopeEdit = scopeLayout.getEditText();
         LinearLayout.LayoutParams scopeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scopeLp.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+        scopeLp.topMargin = Extensions.dp2px(dialogContext, 8);
         root.addView(scopeLayout, scopeLp);
 
         // Option checkboxes.
-        LinearLayout optionsRow1 = new LinearLayout(this);
+        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
         optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox excludeBox = new MaterialCheckBox(this);
-        excludeBox.setText(R.string.translation_exclude);
-        excludeBox.setChecked(last != null && last.exclude);
+        final MaterialCheckBox excludeBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exclude),
+                last != null && last.exclude, null);
         excludeBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow1.addView(excludeBox);
-        final MaterialCheckBox caseBox = new MaterialCheckBox(this);
-        caseBox.setText(R.string.match_case);
-        caseBox.setChecked(last != null && last.matchCase);
+        final MaterialCheckBox caseBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case),
+                last != null && last.matchCase, null);
         caseBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow1.addView(caseBox);
         root.addView(optionsRow1);
 
-        LinearLayout optionsRow2 = new LinearLayout(this);
+        LinearLayout optionsRow2 = new LinearLayout(dialogContext);
         optionsRow2.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox regexBox = new MaterialCheckBox(this);
-        regexBox.setText(R.string.translation_regex);
-        regexBox.setChecked(last != null && last.regex);
+        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_regex),
+                last != null && last.regex, null);
         regexBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow2.addView(regexBox);
-        final MaterialCheckBox exactBox = new MaterialCheckBox(this);
-        exactBox.setText(R.string.translation_exactly);
-        exactBox.setChecked(last != null && last.exact);
+        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exactly),
+                last != null && last.exact, null);
         exactBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow2.addView(exactBox);
         root.addView(optionsRow2);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+
+        AlertDialog dialog = builder
                 .setTitle(R.string.filter_strings)
-                .setView(root)
+                .setView(scroll)
                 .setPositiveButton(R.string.apply, null)
                 .setNegativeButton(R.string.clear, (d, w) -> {
                     adapter.applyFilter(new StringAdapter.FilterSpec());
@@ -1835,7 +1874,9 @@ public class TranslationModeActivity extends BaseActivity {
                 })
                 .create();
         SearchHistoryDropdown.attach(queryLayout, queryView, FILTER_HISTORY_KEY, this, dialog);
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String rawQuery = String.valueOf(queryView.getText());
             if (regexBox.isChecked() && !rawQuery.isEmpty()) {
@@ -1849,7 +1890,7 @@ public class TranslationModeActivity extends BaseActivity {
             }
             StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
             spec.query = rawQuery;
-            String scope = String.valueOf(scopeView.getText());
+            String scope = String.valueOf(scopeEdit.getText());
             spec.status = scope.equals(scopes[1]) ? 1 : scope.equals(scopes[2]) ? 2 : 0;
             spec.exclude = excludeBox.isChecked();
             spec.matchCase = caseBox.isChecked();
