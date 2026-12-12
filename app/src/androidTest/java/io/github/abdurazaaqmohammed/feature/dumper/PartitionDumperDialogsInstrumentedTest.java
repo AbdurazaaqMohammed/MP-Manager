@@ -48,7 +48,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -249,6 +251,150 @@ public class PartitionDumperDialogsInstrumentedTest {
                 clickButton(browse, android.R.id.button1);
                 finishHost();
             }
+        }
+    }
+
+    /**
+     * Dump/flash failure flows against a nonexistent block path: whether or not
+     * an su binary exists, the read/write fails and the result dialog reports
+     * zero completed items. The flash-confirm dialog is reached through the
+     * real inspect path with the Dead Man guard pref disabled, then cancelled
+     * so no flash is ever invoked. The dump-confirmation folder picker is not
+     * driven.
+     */
+    @Test public void dumpAndFlashResultAndConfirmDialogs() throws Exception {
+        String[] themes = {BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID};
+        Map<String, Integer> defaultStyles = new HashMap<>();
+        for (String theme : themes) {
+            for (boolean customFont : new boolean[]{false, true}) {
+                configureAppearance(theme, customFont);
+                launchHost();
+                PartitionItem item = new PartitionItem("boot_a", "boot", "", "/dev/block/by-name/mp_nonexistent_test",
+                        "sda1", 0L, PartitionItem.Slot.A, true, false, "boot_a.img", PartitionItem.Group.COMMON);
+                File outDir = new File(fixtureDirectory, "dump-out-" + UUID.randomUUID());
+                assertTrue("Dump output directory created", outDir.mkdir());
+                try {
+                    invokeStaticMain("dump", new Class<?>[]{
+                            androidx.appcompat.app.AppCompatActivity.class, List.class, File.class, String.class},
+                            host, List.of(item), outDir, "dump-out.img");
+                    View dumpResult = requireDialog(context.getString(R.string.partition_backup_result_title));
+                    assertResultDialog(dumpResult, theme, customFont, defaultStyles, "dump-result",
+                            context.getString(R.string.partition_backup_result_title),
+                            context.getString(R.string.partition_backup_result, 0, 1,
+                                    outDir.getAbsolutePath()));
+                    clickButton(dumpResult, android.R.id.button1);
+                    assertFalse("Failed dump leaves no output file",
+                            new File(outDir, "dump-out.img").exists());
+
+                    File image = createImageFixture();
+                    byte[] imageBefore = Files.readAllBytes(image.toPath());
+                    invokeStaticMain("inspectFlash", new Class<?>[]{
+                            androidx.appcompat.app.AppCompatActivity.class, List.class, File.class},
+                            host, List.of(item), image);
+                    View confirm = requireDialog(context.getString(R.string.partition_flash_confirm_title));
+                    assertFlashConfirmDialog(confirm, item, image, theme, customFont, defaultStyles);
+                    clickButton(confirm, android.R.id.button2);
+
+                    invokeStaticMain("flash", new Class<?>[]{
+                            androidx.appcompat.app.AppCompatActivity.class, List.class, File.class,
+                            boolean.class, long.class, long.class},
+                            host, List.of(item), image, false, image.length(), image.lastModified());
+                    View flashResult = requireDialog(context.getString(R.string.error));
+                    assertResultDialog(flashResult, theme, customFont, defaultStyles, "flash-result",
+                            context.getString(R.string.error),
+                            context.getString(R.string.partition_flash_result, 0, 1));
+                    clickButton(flashResult, android.R.id.button1);
+                    assertTrue("Flash attempt does not modify the source image",
+                            Arrays.equals(imageBefore, Files.readAllBytes(image.toPath())));
+                } finally {
+                    deleteTree(outDir);
+                }
+                finishHost();
+            }
+        }
+    }
+
+    private File createImageFixture() throws Exception {
+        File image = new File(fixtureDirectory, "flash-fixture-" + UUID.randomUUID() + ".img");
+        ownedFiles.add(image);
+        byte[] contents = new byte[4096];
+        for (int i = 0; i < contents.length; i++) contents[i] = (byte) (i % 251);
+        try (FileOutputStream output = new FileOutputStream(image)) {
+            output.write(contents);
+        }
+        return image;
+    }
+
+    private void invokeStaticMain(String name, Class<?>[] parameterTypes, Object... arguments) {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Method method = PartitionDumperDialog.class.getDeclaredMethod(name, parameterTypes);
+                method.setAccessible(true);
+                method.invoke(null, arguments);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private void assertResultDialog(View dialog, String theme, boolean customFont,
+                                    Map<String, Integer> defaultStyles, String kind,
+                                    String expectedTitle, String expectedMessagePrefix) {
+        instrumentation.runOnMainSync(() -> {
+            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            TextView message = dialog.findViewById(android.R.id.message);
+            TextView positive = dialog.findViewById(android.R.id.button1);
+            assertNotNull("Result title present", title);
+            assertNotNull("Result message present", message);
+            assertNotNull("Result OK action present", positive);
+            assertEquals("Exact result title: " + kind, expectedTitle, title.getText().toString());
+            assertTrue("Result message reports the failure outcome: " + kind,
+                    message.getText().toString().startsWith(expectedMessagePrefix));
+            assertEquals("OK action text", host.getString(android.R.string.ok), positive.getText().toString());
+            assertTrue("OK action is at least 48dp high: " + kind, positive.getHeight() >= dp(48));
+            Typeface selectedFont = selectedFont(customFont);
+            assertFont(title, theme + "/" + kind + "/title", customFont, selectedFont, defaultStyles);
+            assertFont(message, theme + "/" + kind + "/message", customFont, selectedFont, defaultStyles);
+            assertFont(positive, theme + "/" + kind + "/positive", customFont, selectedFont, defaultStyles);
+        });
+    }
+
+    private void assertFlashConfirmDialog(View dialog, PartitionItem item, File image, String theme,
+                                          boolean customFont, Map<String, Integer> defaultStyles) {
+        String targetNames = item.rawName + " ( " + item.blockPath + " )";
+        String expectedReview = context.getString(R.string.partition_flash_review,
+                image.getAbsolutePath(), FileSize.getHumanReadableFileSize(image.length()),
+                context.getString(R.string.partition_image_unknown), targetNames);
+        instrumentation.runOnMainSync(() -> {
+            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            TextView positive = dialog.findViewById(android.R.id.button1);
+            TextView negative = dialog.findViewById(android.R.id.button2);
+            assertNotNull("Flash confirm title present", title);
+            assertEquals("Exact flash confirm title", context.getString(R.string.partition_flash_confirm_title),
+                    title.getText().toString());
+            assertEquals("Flash action text", context.getString(R.string.partition_flash_btn),
+                    positive.getText().toString());
+            assertEquals("Cancel action text", host.getString(android.R.string.cancel),
+                    negative.getText().toString());
+            assertTrue("Flash action enabled with the guard pref disabled", positive.isEnabled());
+            assertHorizontalActions(positive, negative);
+            TextView review = findTextView(dialog, expectedReview);
+            assertNotNull("Flash review body present", review);
+            Typeface selectedFont = selectedFont(customFont);
+            assertFont(title, theme + "/flash-confirm/title", customFont, selectedFont, defaultStyles);
+            assertFont(review, theme + "/flash-confirm/review", customFont, selectedFont, defaultStyles);
+            assertFont(positive, theme + "/flash-confirm/positive", customFont, selectedFont, defaultStyles);
+            assertFont(negative, theme + "/flash-confirm/negative", customFont, selectedFont, defaultStyles);
+            assertEquals("No risk acknowledgement checkbox without risk", null,
+                    findTextView(dialog, context.getString(R.string.partition_flash_ack_risk)));
+        });
+    }
+
+    private static void deleteTree(File root) throws Exception {
+        if (root == null || !root.exists()) return;
+        try (var stream = Files.walk(root.toPath())) {
+            stream.sorted((a, b) -> b.compareTo(a)).forEach(path -> path.toFile().delete());
         }
     }
 
@@ -773,6 +919,7 @@ public class PartitionDumperDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .putString("working_mode", "non_root")
+                .putBoolean(PartitionSafetyGuard.PREF_DEAD_MAN_ENABLED, false)
                 .putBoolean("pref_warned_dumper_danger", false);
         if (customFont) edit.putString(AppFont.PREF_KEY, fontFile.getAbsolutePath());
         else edit.remove(AppFont.PREF_KEY);

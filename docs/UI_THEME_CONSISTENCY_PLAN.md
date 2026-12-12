@@ -56,7 +56,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
-| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; PartitionDumper dump/flash picker and result flows |
+| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; PartitionDumper dump-confirmation folder-picker flow |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export | Remaining DexTools/TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available | WebPreviewUiHelper/Studio/ProjectFileExplorer; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
@@ -178,30 +178,29 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: StorageManager auto-clear progress dialog. The preceding
-SetEdit/Logcat page, PartitionDumper and StorageManager page/cache checkpoints
-are preserved in Git history, as is the SetEdit/Logcat-dialog checkpoint in
-commit `540ec5a4`.
+Current slice: PartitionDumper dump/flash flows (test coverage; production
+dialogs were migrated in the preceding PartitionDumper commit). Earlier
+SetEdit/Logcat page, StorageManager and PartitionDumper checkpoints are
+preserved in Git history, as is the SetEdit/Logcat-dialog checkpoint in commit
+`540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 5s** (169 actionable tasks; 8 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.StorageManagerPageInstrumentedTest" --console=plain` — exit 0, **4 tests passed, 0 failures, 0 skipped** (build successful in 39s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.StorageManagerPageInstrumentedTest.html`.
-- Regression on the same device: `StorageManagerDeleteDialogsInstrumentedTest` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 31s).
+- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 34s** (169 actionable tasks; 8 executed).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest" --console=plain` — exit 0, **3 tests passed, 0 failures, 0 skipped** (build successful in 1m 26s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest.html`.
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
 
-Coverage verifies the auto-clear progress dialog construction across
-light/dark/black themes with default and bundled app fonts: exact title, empty
-on-surface message text, horizontal bar (max/total, zero start), non-cancelable
-behavior under BACK, 48dp Cancel action with shared dialog font chrome, and a
-black surface under the black theme. Cancel invokes `CacheCleaner.stop()` and
-dismisses with no session left running; the not-started path (accessibility
-service disabled for the regression package, guarded by an Assume) dismisses
-the dialog immediately and starts nothing. The dialog now uses
-`BaseDialog.builder` with builder-context content and `DialogUtil.showHorizontal`
-instead of `android.app.ProgressDialog`, with listener callbacks driving the
-extracted message/bar views and the same finish/dismiss/toast flow. A live
-auto-clear run (enabled service driving system app-info UI), accents/theme
-packs/system theme, large-font, narrow/landscape, IME, RTL and real TalkBack
-acceptance remain outside this slice.
+Coverage executes the dump, flash-inspect/confirm and flash flows against a
+nonexistent block path across light/dark/black themes with default and bundled
+app fonts, so whether or not an su binary exists the operations fail
+deterministically and report zero completed items: dump result dialog (exact
+title, result prefix, no output file left behind), flash-confirm dialog reached
+through the real inspect path (exact review body for the synthetic image and
+target, no risk checkbox at zero size/unknown type, Flash enabled with the
+Dead Man guard pref disabled, then cancelled without flashing), and flash
+result dialog (error title, zero-completed prefix, source image bytes
+unchanged). The dump-confirmation folder picker, successful root dump/flash,
+sparse/unsparse branches, accents/theme packs/system theme, large-font,
+narrow/landscape, IME, RTL beyond the existing Arabic regression, and real
+TalkBack acceptance remain outside this slice.
 
 Database page/scaffold and restoration acceptance remain open.
 
