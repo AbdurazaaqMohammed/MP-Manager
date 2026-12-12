@@ -6,15 +6,17 @@ import android.net.Uri;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -26,9 +28,11 @@ import io.github.abdurazaaqmohammed.feature.jasm.ClassAccessEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Lists the class header and its fields and methods, and edits the access
@@ -161,6 +165,7 @@ public class ClassAccessEditActivity extends BaseActivity {
                         ? com.google.android.material.R.attr.colorOnSurface
                         : com.google.android.material.R.attr.colorOnSurfaceVariant));
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
         int horizontal = dp(16);
         row.setPadding(horizontal, dp(9), horizontal, dp(9));
         row.setLayoutParams(new LinearLayout.LayoutParams(
@@ -194,17 +199,15 @@ public class ClassAccessEditActivity extends BaseActivity {
         int[] bits = flagBits(entry.target);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
-        CheckBox[] boxes = new CheckBox[bits.length];
+        MaterialCheckBox[] boxes = new MaterialCheckBox[bits.length];
         LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
         int horizontal = dp(16);
         int top = dp(4);
         box.setPadding(horizontal, top, horizontal, 0);
         for (int i = 0; i < bits.length; i++) {
-            CheckBox check = new CheckBox(dialogContext);
-            check.setText(flagLabel(entry.target, bits[i]));
-            check.setChecked((entry.access & bits[i]) != 0);
-            AppFont.applyTo(check);
+            MaterialCheckBox check = MpFields.checkBox(dialogContext,
+                    flagLabel(entry.target, bits[i]), (entry.access & bits[i]) != 0, null);
             boxes[i] = check;
             box.addView(check);
         }
@@ -220,11 +223,40 @@ public class ClassAccessEditActivity extends BaseActivity {
                 }
             });
         }
+        // Bound measurement because AppCompat replaces custom-view LayoutParams.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout initially reserves only the footer minimum.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(box, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
         activeDialog = DialogUtil.showHorizontal(builder
                 .setTitle(entry.display)
                 .setMessage(R.string.jasm_access_note)
-                .setView(box)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     int requested = 0;
@@ -233,6 +265,7 @@ public class ClassAccessEditActivity extends BaseActivity {
                     }
                     saveFlags(entry, requested);
                 }));
+        applyChrome(activeDialog);
     }
 
     private void saveFlags(ClassAccessEditor.Entry entry, int requested) {
@@ -353,6 +386,23 @@ public class ClassAccessEditActivity extends BaseActivity {
         android.util.TypedValue value = new android.util.TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
         return value.resourceId;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private int dp(int value) {
