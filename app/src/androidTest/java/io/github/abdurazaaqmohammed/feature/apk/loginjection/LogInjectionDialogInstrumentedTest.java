@@ -24,6 +24,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inspector.WindowInspector;
+import android.widget.AutoCompleteTextView;
+import android.widget.ListView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
@@ -34,6 +37,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -75,17 +79,22 @@ import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 public class LogInjectionDialogInstrumentedTest {
     private static final String[] OPTION_KEYS = {
             "log_inject_constructors", "log_inject_static_init", "log_inject_skip_libraries",
-            "log_inject_synthetic", "log_inject_exit", "log_inject_field_reads",
-            "log_inject_field_writes"
+            "log_inject_synthetic", "log_inject_exit", "log_inject_arguments",
+            "log_inject_return_values", "log_inject_field_reads", "log_inject_field_writes"
     };
     private static final int[] OPTION_LABELS = {
             R.string.log_inject_constructors, R.string.log_inject_static_init,
             R.string.log_inject_skip_libraries, R.string.log_inject_synthetic,
-            R.string.log_inject_exit, R.string.log_inject_field_reads,
+            R.string.log_inject_exit, R.string.log_inject_arguments,
+            R.string.log_inject_return_values, R.string.log_inject_field_reads,
             R.string.log_inject_field_writes
     };
-    private static final boolean[] DEFAULTS = {true, false, true, false, true, false, false};
-    private static final boolean[] SAVED = {false, true, false, true, false, true, true};
+    private static final boolean[] DEFAULTS = {
+            true, false, true, false, true, false, false, false, false};
+    // Return-values starts disabled (saved exit=false) but the draft loop
+    // toggles exit on before reaching it, re-enabling it for its own tap.
+    private static final boolean[] SAVED = {
+            false, true, false, true, false, true, false, true, true};
     private static final int[] ACTION_IDS = {
             android.R.id.button2, android.R.id.button3, android.R.id.button1
     };
@@ -242,8 +251,8 @@ public class LogInjectionDialogInstrumentedTest {
                 assertEquals("Summary follows dialog text token", MaterialColors.getColor(summary,
                         com.google.android.material.R.attr.colorOnSurface), summary.getCurrentTextColor());
                 assertAppFont(summary);
-                assertEquals("All entry/filter/exit/field controls remain", 7,
-                        all(dialogRoot, MaterialSwitch.class).size());
+                assertEquals("All entry/filter/exit/field controls remain",
+                        OPTION_LABELS.length, all(dialogRoot, MaterialSwitch.class).size());
                 for (int i = 0; i < OPTION_LABELS.length; i++) {
                     MaterialSwitch control = option(i);
                     assertAppFont(control);
@@ -300,6 +309,99 @@ public class LogInjectionDialogInstrumentedTest {
             assertSavedOptions();
         }
         assertEquals("Dismissal tests never submit", 0, guardedInjectClicks.get());
+    }
+
+    @Test public void levelSelectRestoresSavedLevelAndCancelKeepsDraftUnsaved()
+            throws Exception {
+        openHost(BuiltInThemes.LIGHT_ID, 1.3f);
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("log_inject_level", "w").commit()));
+        showDialog();
+        resizeWindow(360, 600);
+        instrumentation.runOnMainSync(() -> {
+            assertNullNoSpinner();
+            TextInputLayout field = levelField();
+            assertNotNull("Level exposed select present", field);
+            assertEquals("Level label is the field hint",
+                    host.getString(R.string.log_inject_level), field.getHint().toString());
+            assertEquals("Level select is outlined",
+                    TextInputLayout.BOX_BACKGROUND_OUTLINE, field.getBoxBackgroundMode());
+            assertNotSame("Level field uses builder themed context", host, field.getContext());
+            TextView input = field.getEditText();
+            assertNotNull("Level input present", input);
+            assertEquals("Saved level restored as initial selection",
+                    host.getString(R.string.log_inject_level_warn), input.getText().toString());
+            assertAppFont(input);
+        });
+        reveal(levelField());
+        instrumentation.runOnMainSync(() -> assertTrue("Level field 48dp target",
+                levelField().getHeight() >= dp(48)));
+        selectLevel(4);
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("Draft selection changed in field",
+                    host.getString(R.string.log_inject_level_error),
+                    levelField().getEditText().getText().toString());
+            assertEquals("Level draft not persisted before Run", "w",
+                    prefs.getString("log_inject_level", null));
+        });
+        tap(action(android.R.id.button2));
+        awaitDetached();
+        assertEquals("Cancel leaves saved level untouched", "w",
+                prefs.getString("log_inject_level", null));
+        showDialog();
+        instrumentation.runOnMainSync(() -> assertEquals("Reopen restores saved level",
+                host.getString(R.string.log_inject_level_warn),
+                levelField().getEditText().getText().toString()));
+        tap(action(android.R.id.button2));
+        awaitDetached();
+        assertEquals("Level tests never submit", 0, guardedInjectClicks.get());
+    }
+
+    private void assertNullNoSpinner() {
+        assertEquals("No platform Spinner remains", 0,
+                all(dialogRoot, Spinner.class).size());
+    }
+
+    private TextInputLayout levelField() {
+        String hint = host.getString(R.string.log_inject_level);
+        for (TextInputLayout field : all(dialogRoot, TextInputLayout.class)) {
+            if (field.getHint() != null && hint.contentEquals(field.getHint())) return field;
+        }
+        return null;
+    }
+
+    private void selectLevel(int position) throws Exception {
+        reveal(levelField());
+        AutoCompleteTextView input = (AutoCompleteTextView) levelField().getEditText();
+        instrumentation.runOnMainSync(input::showDropDown);
+        instrumentation.waitForIdleSync();
+        ListView list = pollLevelDropdown(15_000);
+        assertNotNull("Level dropdown shown", list);
+        assertEquals("All five levels offered", 5, list.getAdapter().getCount());
+        instrumentation.runOnMainSync(() -> list.performItemClick(
+                list.getAdapter().getView(position, null, list), position,
+                list.getAdapter().getItemId(position)));
+        instrumentation.waitForIdleSync();
+        settle(dialogRoot);
+    }
+
+    private ListView pollLevelDropdown(long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        String first = host.getString(R.string.log_inject_level_verbose);
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root == dialogRoot || root == host.getWindow().getDecorView()) continue;
+                for (ListView list : all(root, ListView.class)) {
+                    if (list.getAdapter() != null && list.getAdapter().getCount() == 5
+                            && first.contentEquals(
+                                    String.valueOf(list.getAdapter().getItem(0)))) {
+                        return list;
+                    }
+                }
+            }
+            Thread.sleep(200);
+        }
+        return null;
     }
 
     private void openHost(String theme, float fontScale) throws Exception {
@@ -424,7 +526,7 @@ public class LogInjectionDialogInstrumentedTest {
     }
 
     private void assertSwitches(boolean[] values) {
-        assertEquals("All seven switches remain", OPTION_LABELS.length,
+        assertEquals("All nine switches remain", OPTION_LABELS.length,
                 all(dialogRoot, MaterialSwitch.class).size());
         for (int i = 0; i < values.length; i++) {
             assertEquals("Initial state for " + OPTION_KEYS[i], values[i], option(i).isChecked());

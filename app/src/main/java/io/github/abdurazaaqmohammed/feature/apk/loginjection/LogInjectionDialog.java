@@ -6,9 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -18,6 +16,7 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 
@@ -130,21 +129,14 @@ public final class LogInjectionDialog {
         returnValues.setEnabled(exit.isChecked());
         exit.setOnCheckedChangeListener((button, checked) -> returnValues.setEnabled(checked));
 
-        TextView levelLabel = new TextView(dialogContext);
-        levelLabel.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        levelLabel.setTextColor(MaterialColors.getColor(levelLabel,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        levelLabel.setText(R.string.log_inject_level);
-        AppFont.applyTo(levelLabel);
-        int labelPad = Extensions.dp2px(dialogContext, 4);
-        levelLabel.setPadding(0, labelPad * 2, 0, labelPad);
-        Spinner level = new Spinner(dialogContext);
-        ArrayAdapter<String> levelAdapter = new ArrayAdapter<>(dialogContext,
-                android.R.layout.simple_spinner_item);
-        for (int label : LOG_LEVEL_LABELS) levelAdapter.add(dialogContext.getString(label));
-        levelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        level.setAdapter(levelAdapter);
-        level.setSelection(savedLevelIndex(context));
+        String[] levelLabels = new String[LOG_LEVEL_LABELS.length];
+        for (int i = 0; i < LOG_LEVEL_LABELS.length; i++) {
+            levelLabels[i] = dialogContext.getString(LOG_LEVEL_LABELS[i]);
+        }
+        int[] selectedLevel = {savedLevelIndex(context)};
+        TextInputLayout levelField = MpFields.exposedSelect(dialogContext,
+                dialogContext.getString(R.string.log_inject_level), levelLabels,
+                selectedLevel[0], index -> selectedLevel[0] = index);
 
         layout.addView(constructors);
         layout.addView(staticInit);
@@ -155,9 +147,10 @@ public final class LogInjectionDialog {
         layout.addView(returnValues);
         layout.addView(fieldReads);
         layout.addView(fieldWrites);
-        layout.addView(levelLabel);
-        layout.addView(level, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        levelLp.topMargin = Extensions.dp2px(dialogContext, 8);
+        layout.addView(levelField, levelLp);
 
         OptionsScrollView scroll = new OptionsScrollView(dialogContext,
                 context.getWindow().getDecorView());
@@ -189,7 +182,7 @@ public final class LogInjectionDialog {
                     options.logFieldReads = fieldReads.isChecked();
                     options.logFieldWrites = fieldWrites.isChecked();
                     options.logLevel = LOG_LEVELS[Math.max(0,
-                            Math.min(LOG_LEVELS.length - 1, level.getSelectedItemPosition()))];
+                            Math.min(LOG_LEVELS.length - 1, selectedLevel[0]))];
                     saveOptions(context, options);
                     run(context, file, options);
                 });
