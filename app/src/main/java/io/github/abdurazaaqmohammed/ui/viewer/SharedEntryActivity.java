@@ -52,6 +52,7 @@ import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -463,6 +464,14 @@ public class SharedEntryActivity extends BaseActivity {
     // ------------------------------------------------------------ resolving
 
     private void resolveAll() {
+        // A rooted device that never enabled root mode still resolves content
+        // uris as non-root. Arming here (only when the user opted in via the
+        // startup toggle and never touched the mode prefs) keeps private
+        // data-dir lookups from silently running without the backend.
+        try {
+            RootManager.getInstance(this).autoEnableRootIfAvailable();
+        } catch (Exception ignored) {
+        }
         // Fast meta first (one indexed query per uri), then the path lookup.
         for (int i = 0; i < items.size() && !cancelled; i++) {
             ItemState item = items.get(i);
