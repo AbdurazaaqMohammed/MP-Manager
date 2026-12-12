@@ -32,11 +32,13 @@ import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 /**
  * The three privilege-channel cards on the settings Root page: switch-off
  * collapses everything below, switch-on reveals the status line, grant
- * button and per-channel features. The switches are probe-gated but
- * intent-preserving: on a device without a working su / Dhizuku / Shizuku
- * server the switch greys out (disabled) while the pref stays on, so the
- * channel — and everything derived from it, like the document-provider
- * roots — self-heals when the environment recovers.
+ * button and per-channel features. The switches are probe-gated with full
+ * rollback: on a device without a working su / Dhizuku / Shizuku server the
+ * switch springs back OFF, locks closed (disabled) and the pref is written
+ * off, so the card collapses — the switch simply cannot stay on for a
+ * channel the probe has confirmed unusable. Self-healing stays: when the
+ * environment recovers, the greyed switch re-enables and the user flips it
+ * on again.
  */
 @SdkSuppress(minSdkVersion = 30)
 public class PrivilegeChannelsInstrumentedTest {
@@ -170,13 +172,18 @@ public class PrivilegeChannelsInstrumentedTest {
             assertNotNull(rootPageView(R.id.silentInstallToggle));
             assertTrue(rootToggle.isEnabled());
         } else {
-            // Intent-preserving with an immediate lock: the switch locks
-            // closed (disabled) the moment the probe confirms no su, while
-            // the pref stays on so the channel self-heals when su works.
-            assertEquals(View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
-            assertEquals("Pref keeps the user intent without su",
-                    Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+            // Full rollback: the switch springs back OFF and locks closed,
+            // the group collapses, and the pref is written off. When su
+            // starts working the greyed switch re-enables and the user can
+            // flip it on again (self-healing without auto-reopen).
+            instrumentation.waitForIdleSync();
+            assertEquals("Switch sprang back OFF once the probe says no su",
+                    false, rootToggle.isChecked());
             assertFalse("Switch locked closed once the probe says no su", rootToggle.isEnabled());
+            assertEquals("Group collapsed after rollback",
+                    View.GONE, rootPageView(R.id.groupRootChannel).getVisibility());
+            assertEquals("Pref written off by the rollback",
+                    Boolean.FALSE, prefs().getBoolean("root_channel_enabled", true));
         }
         // A disabled switch cannot be clicked back off programmatically via
         // performClick; setChecked bypasses that, mirroring a re-render.
@@ -201,12 +208,16 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals(Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
             assertTrue(dhizukuToggle.isEnabled());
         } else {
-            // Intent-preserving: switch and group stay on with the
-            // "not installed" status line, switch greyed out.
-            assertEquals(View.VISIBLE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
-            assertEquals("Pref keeps the user intent while Dhizuku is absent",
-                    Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
+            // Full rollback: spring back OFF + locked closed + group
+            // collapsed + pref written off.
+            instrumentation.waitForIdleSync();
+            assertEquals("Switch sprang back OFF while Dhizuku is absent",
+                    false, dhizukuToggle.isChecked());
             assertFalse("Switch disabled while Dhizuku is absent", dhizukuToggle.isEnabled());
+            assertEquals("Group collapsed after rollback",
+                    View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
+            assertEquals("Pref written off by the rollback",
+                    Boolean.FALSE, prefs().getBoolean("dhizuku_channel_enabled", true));
         }
         suppressOff(dhizukuToggle);
         assertEquals(View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
@@ -228,12 +239,16 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals(Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
             assertTrue(shizukuToggle.isEnabled());
         } else {
-            // Intent-preserving: switch and group stay on with the
-            // "not running" status line, switch greyed out.
-            assertEquals(View.VISIBLE, rootPageView(R.id.groupShizukuChannel).getVisibility());
-            assertEquals("Pref keeps the user intent while Shizuku is not running",
-                    Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
+            // Full rollback: spring back OFF + locked closed + group
+            // collapsed + pref written off.
+            instrumentation.waitForIdleSync();
+            assertEquals("Switch sprang back OFF while Shizuku is not running",
+                    false, shizukuToggle.isChecked());
             assertFalse("Switch disabled while Shizuku is not running", shizukuToggle.isEnabled());
+            assertEquals("Group collapsed after rollback",
+                    View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
+            assertEquals("Pref written off by the rollback",
+                    Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
         }
         suppressOff(shizukuToggle);
         assertEquals(View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());

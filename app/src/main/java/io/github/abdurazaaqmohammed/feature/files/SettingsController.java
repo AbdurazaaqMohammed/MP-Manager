@@ -1589,6 +1589,39 @@ public class SettingsController {
         // The listener feedback guard is the suppressChannelListeners field
         // (shared with revertChannel).
 
+        // Full rollback for a probe-confirmed unusable channel: the switch
+        // springs back to OFF and greys out (cannot be switched on), the
+        // group collapses, and the pref is written off so the next render
+        // agrees with the visual state. Self-healing stays: when the
+        // environment recovers, applyChannelUi re-enables the greyed switch
+        // and the user simply flips it on again.
+        Runnable[] revertRoot = {() -> {
+            suppressChannelListeners[0] = true;
+            rootChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            rootChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, false);
+            PrivilegeManager.invalidateRouting();
+            WorkingModePrefs.refreshMirror(activity);
+        }};
+        Runnable[] revertDhizuku = {() -> {
+            suppressChannelListeners[0] = true;
+            dhizukuChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            dhizukuChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, false);
+            PrivilegeManager.invalidateRouting();
+        }};
+        Runnable[] revertShizuku = {() -> {
+            suppressChannelListeners[0] = true;
+            shizukuChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            shizukuChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, false);
+            PrivilegeManager.invalidateRouting();
+            WorkingModePrefs.refreshMirror(activity);
+        }};
+
         // ---- Shared elevated-install options (unchanged behavior) ----
         String labelSelf = activity.getString(R.string.installer_source_self);
         String labelInitiator = activity.getString(R.string.installer_source_initiator);
@@ -1701,16 +1734,29 @@ public class SettingsController {
             // it, like the document-provider roots — recovers by itself
             // when the environment does.
             // Probe-confirmed availability is the switch's writability: a
-            // confirmed-unusable channel cannot be switched on, a confirmed
-            // usable one is editable, and an unknown (still-probing) state
-            // keeps the current writability so an immediate lock-out from the
-            // probe callback is never undone by this render.
+            // confirmed-unusable channel is fully rolled back (OFF + greyed,
+            // pref already written off by the revert) so the render agrees
+            // with the persisted state, and a confirmed usable one is
+            // editable. An unknown (still-probing) state keeps the current
+            // writability so an immediate lock-out from the probe callback
+            // is never undone by this render.
             Boolean rootAvail = PrivilegeManager.Root.peekRootAvailable(activity);
             Boolean shizukuRunning = PrivilegeManager.Shizuku.peekRunningCached();
             Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
-            if (rootAvail != null) rootChannelToggle.setEnabled(rootAvail);
-            if (dhizukuAvail != null) dhizukuChannelToggle.setEnabled(dhizukuAvail);
-            if (shizukuRunning != null) shizukuChannelToggle.setEnabled(shizukuRunning);
+            suppressChannelListeners[0] = true;
+            if (rootAvail != null) {
+                rootChannelToggle.setEnabled(rootAvail);
+                if (!rootAvail) rootChannelToggle.setChecked(false);
+            }
+            if (dhizukuAvail != null) {
+                dhizukuChannelToggle.setEnabled(dhizukuAvail);
+                if (!dhizukuAvail) dhizukuChannelToggle.setChecked(false);
+            }
+            if (shizukuRunning != null) {
+                shizukuChannelToggle.setEnabled(shizukuRunning);
+                if (!shizukuRunning) shizukuChannelToggle.setChecked(false);
+            }
+            suppressChannelListeners[0] = false;
 
             groupRootChannel.setVisibility(rootOn ? View.VISIBLE : View.GONE);
             groupDhizukuChannel.setVisibility(dhizukuOn ? View.VISIBLE : View.GONE);
@@ -1793,7 +1839,10 @@ public class SettingsController {
                             rootFileOpsToggle.setChecked(true);
                         }
                         if (!ok) {
-                            rootChannelToggle.setEnabled(false);
+                            // Probe confirmed no su: full rollback — the
+                            // switch springs back OFF and locks closed, the
+                            // group collapses, the pref is written off.
+                            revertRoot[0].run();
                             Extensions.showMessage(activity, R.string.root_denied_msg);
                         }
                         applyChannelUi.run();
@@ -1815,10 +1864,12 @@ public class SettingsController {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         applyChannelUi.run();
                         if (!avail) {
-                            // Dhizuku app absent: the switch locks closed
-                            // immediately (cannot stay openable).
-                            dhizukuChannelToggle.setEnabled(false);
+                            // Dhizuku app absent: full rollback — spring
+                            // back OFF, lock closed, pref off, then re-render
+                            // so the group collapses in the same frame.
+                            revertDhizuku[0].run();
                             Extensions.showMessage(activity, R.string.dhizuku_not_installed);
+                            applyChannelUi.run();
                         } else if (!PrivilegeManager.Dhizuku.isPermissionGranted(activity)) {
                             requestDhizukuPerm(applyChannelUi::run);
                         }
@@ -1841,9 +1892,9 @@ public class SettingsController {
                     if (granted) PrivilegeManager.Shizuku.warmUp(appCtx);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (!running) {
-                            // Shizuku not running: the switch locks closed
-                            // immediately (cannot stay openable).
-                            shizukuChannelToggle.setEnabled(false);
+                            // Shizuku not running: full rollback — spring
+                            // back OFF, lock closed, pref off.
+                            revertShizuku[0].run();
                             Extensions.showMessage(activity, R.string.shizuku_not_running);
                             applyChannelUi.run();
                             return;
