@@ -33,6 +33,26 @@ public class PathGuardsTest {
                 "/storage/emulated/0/Android/data",
                 "/storage/emulated/0/Android",
                 false, true, false));
+        // Android/data|obb|media are traverse-only for an app uid, so
+        // File.canRead() reports false even though the folder loader lists
+        // them (Shizuku/top-level path). The up-guard passes the loader's
+        // eligibility as targetCanRead — regression guard for "Back out of
+        // <pkg>/cache stopped working".
+        assertTrue("Android/data must be steppable-into when the loader lists it "
+                        + "(targetCanRead=true from isTopLevel), even though raw canRead() is false",
+                PathGuards.canStepUpTo(
+                        "/storage/emulated/0/Android/data/com.pkg/cache",
+                        "/storage/emulated/0/Android/data/com.pkg",
+                        false, true, false));
+        assertTrue(PathGuards.canStepUpTo(
+                "/storage/emulated/0/Android/data/com.pkg/cache",
+                "/storage/emulated/0/Android/data/com.pkg",
+                false, false, true));
+        // Without any privilege and without loader eligibility the step is refused.
+        assertFalse(PathGuards.canStepUpTo(
+                "/storage/emulated/0/Android/data/com.pkg/cache",
+                "/storage/emulated/0/Android/data/com.pkg",
+                false, false, false));
         // Internal app-private directory steps up cleanly while parent is readable, then stops above app dir.
         assertTrue(PathGuards.canStepUpTo(
                 "/data/user/0/pkg/files/nav/child",

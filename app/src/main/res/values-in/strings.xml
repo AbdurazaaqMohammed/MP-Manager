@@ -246,7 +246,7 @@
     <string name="html_warning_message">Anda akan merender berkas HTML di peramban bawaan.\n\nBerkas ini adalah konten TIDAK DIPERCAYAI. Meskipun pratinjau menonaktifkan JavaScript, cookie, dan penyimpanan, mesin peramban itu sendiri dapat dieksploitasi oleh halaman berbahaya untuk menjalankan kode, membaca berkas, atau mencuri data. Risiko ini jauh lebih tinggi pada versi Android lama, yang WebView sistemnya tidak lagi menerima pembaruan keamanan.\n\nLanjutkan hanya jika Anda memercayai sumber berkas ini. Jika ragu, buka sebagai teks saja.</string>
     <string name="not_an_apk">Bukan berkas APK</string>
     <string name="cannot_open_item">Item ini tidak dapat dibuka dengan fungsi yang dipilih</string>
-    <string name="fix_mime_type">Perbaiki tipe MIME sebelum bagikan/buka dengan (deteksi dari byte)</string>
+    
     <string name="reported_mime">MIME yang Dilaporkan</string>
     <string name="real_mime">MIME Sebenarnya</string>
     <string name="saved">Tersimpan</string>
@@ -318,12 +318,12 @@
     <string name="sig_algorithm">Algoritma</string>
     <string name="protection_not_found">Tidak ditemukan</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">Tidak dapat membaca APK ini</string>
+    
     <string name="optimizing">Mengoptimalkan %1$s…</string>
     <string name="opt_done">Optimasi selesai</string>
     <string name="permissions_none">Tidak ada</string>
     <string name="folders_files_x">Folder: %1$d Berkas: %2$d</string>
-    <string name="non_root">Non-root</string>
+    
     <string name="root">Root</string>
     <string name="yes">Ya</string>
     <string name="termux">Termux</string>
@@ -726,17 +726,13 @@
     <string name="install_info_never">Tidak pernah</string>
     <string name="install_info_when_differs">Hanya saat tanda tangan berbeda</string>
     <string name="install_info_always">Selalu</string>
-    <string name="install_allow_test">Izinkan paket uji</string>
-    <string name="install_allow_downgrade">Izinkan penurunan versi</string>
-    <string name="install_grant_all">Berikan semua izin yang diminta saat instalasi</string>
-    <string name="install_bypass_low_target">Tembus blokir SDK target rendah</string>
-    <string name="install_all_users">Pasang untuk semua pengguna</string>
+
     <string name="root_file_operations">Operasi berkas root</string>
     <string name="root_extractor_features">Fitur root di APK Extractor</string>
     <string name="use_biometrics">Gunakan biometrik perangkat alih-alih kata sandi</string>
     <string name="zipalign">Zipalign sebelum menandatangani</string>
     <string name="zipalign_explanation">Menyelaraskan data terkompresi di dalam APK (manifest, resource, pustaka native) agar Android dapat memasang dan menjalankannya secara efisien. Ini harus dijalankan sebelum penandatanganan, jadi biarkan aktif kecuali APK sudah diselaraskan.</string>
-    <string name="choose_signature_key">Pilih kunci tanda tangan</string>
+    
     <string name="select_signature_file">Pilih berkas tanda tangan</string>
     <string name="pick_file">Pilih berkas</string>
     <string name="advanced_options">Opsi Lanjutan</string>
@@ -789,7 +785,7 @@
     <string name="batch_operations">Operasi batch</string>
     <string name="ask_bookmark_tab">Tanya tab mana untuk menyimpan markah</string>
     <string name="deep_optimize">Hapus resource &amp; kode tidak terpakai (mendalam)</string>
-    <string name="deep_optimize_phase_b">Optimalkan ID resource</string>
+    
     <string name="deep_optimize_preserve_debug">Pertahankan info debug (nomor baris)</string>
     <string name="deep_optimize_remove_classes">Hapus kelas tidak terpakai</string>
     <string name="deep_optimize_remove_methods">Hapus metode tidak terpakai</string>
@@ -839,10 +835,9 @@
     <string name="file_operations">Operasi berkas</string>
     <string name="elevated_access">Akses istimewa</string>
     <string name="elevated_install">Pemasangan</string>
-    <string name="elevated_install_flags">Flag instalasi</string>
-    <string name="restart_to_apply_theme">Mulai ulang aplikasi untuk menerapkan tema baru</string>
+
     <string name="elevated_status_available">tersedia</string>
-    <string name="elevated_status_unavailable">tidak tersedia</string>
+    
     <string name="behavior">Perilaku</string>
     <string name="signing_card">Penandatanganan</string>
     <string name="file_list_size">Ukuran daftar berkas (%1$d%%)</string>
@@ -943,8 +938,7 @@
     <string name="cannot_launch_app">Tidak dapat meluncurkan aplikasi ini</string>
     <string name="no_launch_activities">Tidak ada aktivitas yang dapat diluncurkan ditemukan</string>
     <string name="root_not_available">Root tidak tersedia</string>
-    <string name="profile_name_empty">Nama tidak boleh kosong</string>
-    <string name="profile_template_empty">Templat perintah tidak boleh kosong</string>
+
     <string name="storage_perm_needed">Izin penyimpanan diperlukan sebagai pengelola berkas</string>
     <string name="archive_no_longer_open">Arsip tidak lagi terbuka</string>
     <string name="file_no_longer_available">Berkas tidak lagi tersedia</string>
@@ -982,7 +976,7 @@
     <string name="sidebar_tools">Pusat Alat</string>
     <string name="sidebar_documents">Provider dokumen</string>
     <string name="show_plugin_groups_sidebar">Tampilkan plug-in di bilah sisi</string>
-    <string name="plugin_open">Buka</string>
+    
     <string name="plugin_create_shortcut">Buat pintasan</string>
     <string name="plugin_expand">Bentangkan</string>
     <string name="plugin_shortcut_done">Permintaan pintasan dikirim</string>
@@ -1082,8 +1076,7 @@
     <string name="color_stop">Berhenti</string>
     <string name="color_start">Mulai</string>
     <string name="storage_manager">Pengelola Penyimpanan</string>
-    <string name="adb_browser">Peramban Berkas ADB</string>
-    <string name="adb_browser_subtitle">Jelajahi jalur sistem sebagai shell (uid 2000) melalui debugging nirkabel</string>
+
     <string name="storage_free_up">Bebaskan ruang</string>
     <string name="storage_volumes">Volume</string>
     <string name="storage_space_by_type">Ruang Berdasarkan Tipe</string>
@@ -1375,7 +1368,7 @@
     <string name="animation_speed_ms">Kecepatan animasi md</string>
     <string name="title_color">Warna Judul</string>
     <string name="cancelable">Dapat dibatalkan</string>
-    <string name="add_don_t_show_again_option">Tambah opsi "Jangan tampilkan lagi"</string>
+    
     <string name="dialog_image">Gambar dialog</string>
     <string name="widghelp">Tambah widget, seret untuk memindahkan, ketuk untuk mengedit</string>
     <string name="image">Gambar</string>
@@ -1605,14 +1598,11 @@
     <string name="save_axml">Simpan sebagai AXML</string>
     <string name="save_plain">Simpan sebagai teks polos</string>
     <string name="sh_select_action">Pilih tindakan yang akan dilakukan</string>
-    <string name="sh_execute">Eksekusi</string>
+    
     <string name="sh_run_as_root">Jalankan sebagai root</string>
     <string name="sh_root_unavailable">Mode root tidak diaktifkan</string>
     <string name="sh_warning">Peringatan: skrip shell dieksekusi dengan hak akses penuh dan dapat mengubah atau merusak perangkat Anda, menghapus data, atau membahayakan keamanan. Hanya jalankan skrip yang diperoleh dari sumber yang Anda percayai, dan tinjau isi skrip sebelum mengeksekusi. Anda menanggung seluruh tanggung jawab atas konsekuensi yang timbul dari eksekusi.</string>
-    <string name="sh_output">Keluaran skrip</string>
-    <string name="sh_exit_code">Kode keluar: %1$d</string>
-    <string name="sh_no_output">(tidak ada keluaran)</string>
-    <string name="sh_executing">Mengeksekusi skrip…</string>
+
     <string name="overriding_methods_found">%1$d metode override ditemukan. Apakah Anda ingin mencari penggunaan metode override tersebut?</string>
     <string name="only_this_method">Hanya metode ini</string>
     <string name="clearing_method">Membersihkan metode…</string>
@@ -1700,8 +1690,7 @@
     <string name="edpref_auto_indent">Indentasi Otomatis</string>
     <string name="edpref_auto_indent_summary">Indentasi baris baru secara otomatis</string>
     <string name="edpref_advanced">Konfigurasi Lanjutan</string>
-    <string name="edpref_import_syntax">Impor Sintaks</string>
-    <string name="edpref_import_syntax_summary">Impor definisi penyorotan sintaks kustom</string>
+
     <string name="edpref_bottom_bar">Kelola Tombol Bilah Bawah</string>
     <string name="edpref_bottom_bar_summary">Konfigurasikan tindakan yang ditampilkan di bilah bawah editor</string>
     <string name="edpref_floating_menus">Edit Menu Mengambang</string>
@@ -1874,7 +1863,7 @@
     <string name="out_of_memory_operation">Memori kosong tidak cukup untuk operasi ini. Coba berkas yang lebih kecil, atau tutup aplikasi lain dan coba lagi.</string>
     <string name="upgrade">Tingkatkan</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Penyimpanan internal</string>
+    
     <string name="storage_provider_appdata">Data Android (root/Shizuku)</string>
     <string name="storage_provider_root">Sistem berkas root</string>
     <string name="sidebar_logcat">Logcat</string>
@@ -1928,7 +1917,7 @@
     <string name="translation_dictionary_saved">Kamus tersimpan: %1$s</string>
     <string name="translation_dictionary_manager">Pengelola kamus</string>
     <string name="translation_dictionary_applied">Menerapkan %1$d terjemahan</string>
-    <string name="translation_no_dictionaries">Belum ada kamus yang disimpan untuk berkas ini</string>
+    
     <string name="translation_delete_dictionary">Hapus %1$s?</string>
     <string name="translation_no_strings">Tidak ada string ditemukan di berkas dex yang dipilih</string>
     <string name="translation_nothing_matched">Tidak ada yang cocok</string>
@@ -2077,7 +2066,7 @@
     <string name="upper_case">Huruf besar</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Ikon diekspor ke %1$s</string>
-    <string name="apply_crop">Terapkan Pangkas</string>
+    
     <string name="split_file">Pecah</string>
     <string name="merge_split_files">Gabungkan berkas terpecah</string>
     <string name="split_dialog_title">Pecah berkas</string>
@@ -2320,7 +2309,7 @@
     <string name="compare_folders_result">Perbandingan selesai: %1$d Ditambahkan (Hijau), %2$d Diubah (Kuning), %3$d Identik</string>
     <string name="comparing_folders">Membandingkan folder…</string>
     <string name="confirm_save_exported_or_original">Apakah Anda ingin menerapkan perubahan ini ke berkas asli juga, atau hanya menyimpan salinan yang diekspor?</string>
-    <string name="crop_canvas">Pangkas Kanvas</string>
+    
     <string name="delete_parts_after_merge">Hapus bagian pecahan setelah penggabungan</string>
     <string name="dex_decrypt_strings">Dekrip string</string>
     <string name="dex_decrypted_n">%1$d string didekrip dalam %2$s</string>
@@ -2442,18 +2431,7 @@
 <string name="decompile_method_java">Dekompilasi metode ke Java</string>
 <string name="trace_string_usages">Lacak penggunaan string di seluruh proyek</string>
 <string name="frida_download_failed">Gagal mengunduh: %1$s\n\nHost (%2$s) harus dapat dijangkau — periksa koneksi internet/VPN Anda lalu coba lagi.</string>
-<string name="privacy_audit_title">Audit Privasi &amp; Tingkat Invasif</string>
-<string name="privacy_sanitize_btn">Sanitasi &amp; Patch</string>
-<string name="privacy_done">APK disanitasi! %1$d perubahan privasi diterapkan.</string>
-<string name="privacy_no_threats">Tidak ditemukan ancaman privasi invasif maupun panggilan pelacakan.</string>
-<string name="privacy_hw_score">Fingerprinting Perangkat Keras: %d/100</string>
-<string name="privacy_track_score">Pelacakan &amp; Telemetri: %d/100</string>
-<string name="privacy_surv_score">Pengawasan &amp; Probing: %d/100</string>
-<string name="privacy_log_score">Kebocoran Log Debug: %d/100</string>
-<string name="privacy_mode_standard_title">Mode Standar</string>
-<string name="privacy_mode_standard_desc">Umumnya menjamin aplikasi tetap stabil, tetapi dapat melewatkan beberapa target pada aplikasi yang dikaburkan berat atau terenkripsi</string>
-<string name="privacy_mode_aggressive_title">Mode Agresif</string>
-<string name="privacy_mode_aggressive_desc">Umumnya mematikan semua telemetri, tetapi bisa juga mematikan aplikasi Anda. Jika setelah mencoba ini aplikasi Anda tidak bisa diluncurkan, coba mode standar</string>
+
 <string name="extracted_versions">Versi yang Diekstrak</string>
 <string name="protected_app_warning_title">Peringatan: Aplikasi Dilindungi</string>
 <string name="antisplit_protected_warning_msg">Aplikasi ini dilindungi oleh: %1$s.\n\nMengonversi aplikasi ini dari split bundle (APKS) menjadi satu APK (Antisplit) dapat menyebabkannya crash dan gagal berjalan setelah dipasang karena proteksi anti-tamper dan integritas.\n\nTetap lanjutkan Antisplit?</string>

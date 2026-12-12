@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dead_man_countdown_hint">请等待 %1$d 秒，核对目标路径与风险后再确认。</string>
+    <string name="dead_man_critical_banner">严重警告：修改受保护的系统分区或原始块设备可能导致设备变砖。</string>
+    <string name="dead_man_disable_confirm">关闭防护</string>
+    <string name="dead_man_disable_warning_reason">高风险挂载重挂、对 /dev/block/ 的写入以及破坏性系统命令将不再被拦截。</string>
+    <string name="dead_man_disable_warning_summary">关闭 Dead Man / DFRoot 防护会移除执行前的安全确认。高风险操作将直接执行。</string>
+    <string name="dead_man_proceed">仍然继续</string>
+    <string name="dead_man_protection_desc">拦截高风险 shell 命令、挂载重挂、对 /dev/block/ 的原始写入，以及破坏性系统修改。执行前弹出倒计时确认。</string>
+    <string name="dead_man_protection_title">DFRoot / Dead Man 防护</string>
+    <string name="dead_man_protection_toggle">启用 Dead Man 系统防护</string>
+    <string name="dead_man_rules_button">受保护规则</string>
+    <string name="dead_man_rules_heading">受防护的分区、路径与 Shell 模式</string>
+    <string name="dead_man_rules_title">受保护的分区与命令规则</string>
+    <string name="dead_man_script_audit_toggle">审计 shell 命令与脚本</string>
+    <string name="dead_man_status_disabled">已关闭——关键操作不会再显示倒计时警告</string>
+    <string name="dead_man_status_enabled">防护中——系统分区与 shell 脚本受保护</string>
+    <string name="dead_man_status_enabled_dfroot">防护中——DFRoot 警告：检测到锁定/验证启动状态下的 Root</string>
+    <string name="dead_man_title">Dead Man 安全警告</string>
+    <string name="dead_man_title_critical">DFRoot 关键系统防护</string>
+    <string name="dead_man_wait_seconds">等待（%1$d 秒）</string>
+</resources>

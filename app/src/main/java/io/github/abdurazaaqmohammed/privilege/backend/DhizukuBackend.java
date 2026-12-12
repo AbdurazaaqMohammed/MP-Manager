@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.spi.Capability;
 import io.github.abdurazaaqmohammed.privilege.spi.PrivilegeBackend;
@@ -48,7 +49,8 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
 
     @Override
     public int priorityFor(Class<? extends Capability> capability) {
-        return 5;
+        // Channel routing priority: ROOT (30) > DHIZUKU (20) > SHIZUKU (10).
+        return 20;
     }
 
     @Override
@@ -63,6 +65,9 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
     @Override
     public boolean isAuthorized(Context context) {
         try {
+            // Channel switch first: an authorized backend the user turned
+            // off must never be selected by the registry.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)) return false;
             return isAvailable(context) && Dhizuku.isPermissionGranted();
         } catch (Throwable t) {
             return false;
@@ -174,22 +179,35 @@ public final class DhizukuBackend implements PrivilegeBackend, ShellCap {
 
         @Override
         public boolean isInstalled(Context context) {
-            return context != null && Dhizuku.init(context);
+            try {
+                return context != null && Dhizuku.init(context);
+            } catch (Throwable t) {
+                return false;
+            }
         }
 
         @Override
         public void warmUp(Context context) {
-            Dhizuku.init(context);
+            try {
+                Dhizuku.init(context);
+            } catch (Throwable ignored) {
+                // Binder still pending or server gone; the next probe retries.
+            }
         }
 
         @Override
         public void requestPermission() {
-            Dhizuku.requestPermission(new DhizukuRequestPermissionListener() {
-                @Override
-                public void onRequestPermission(int grantResult) {
-                    // callers watch authorization via isGranted(); keep it fire-and-forget
-                }
-            });
+            try {
+                Dhizuku.requestPermission(new DhizukuRequestPermissionListener() {
+                    @Override
+                    public void onRequestPermission(int grantResult) {
+                        // callers watch authorization via isGranted(); keep it fire-and-forget
+                    }
+                });
+            } catch (Throwable t) {
+                // requireServer throws while the binder is pending; the
+                // caller surfaces "not granted" through isGranted().
+            }
         }
 
         @Override

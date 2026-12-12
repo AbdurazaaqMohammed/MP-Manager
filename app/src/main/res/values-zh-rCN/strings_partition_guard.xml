@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="partition_guard_countdown_hint">继续前请等待 %1$d 秒核对分区目标。</string>
+    <string name="partition_guard_critical_banner">严重警告：直接访问 /dev/block/ 原始分区或写入 boot/system 镜像可能导致设备无法启动。</string>
+    <string name="partition_guard_flash_proceed">刷写分区</string>
+    <string name="partition_guard_mount_proceed">挂载镜像</string>
+    <string name="partition_guard_title">关键分区与挂载防护</string>
+    <string name="partition_guard_wait">等待（%1$d 秒）</string>
+</resources>

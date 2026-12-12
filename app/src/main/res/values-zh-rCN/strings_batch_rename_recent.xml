@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="batch_rename_reorder_item">调整 %1$s 的顺序，第 %2$d 项，共 %3$d 项</string>
+    <string name="batch_rename_drag_handle">拖动柄</string>
+    <string name="batch_rename_drag_hint">拖动行可调整编号标记的应用顺序。勾选自然排序后按数字大小排号。</string>
+    <string name="batch_rename_natural_sort">自然数字顺序（1, 2, …, 10）</string>
 </resources>

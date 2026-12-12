@@ -54,8 +54,8 @@ screen-wide theme, accessibility or restoration acceptance.
 | Wave | Implemented baseline | Next / remaining scope |
 | --- | --- | --- |
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
-| B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
-| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
+| B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards with probe-gated switches (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
+| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; batch-extract determinate progress dialog (§8.191) | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration for the remaining viewers; PartitionDumper flash image-picker flow |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export | Remaining DexTools/TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available | WebPreviewUiHelper/Studio/ProjectFileExplorer; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
@@ -77,6 +77,17 @@ Explicit deferrals and boundaries:
   synthetic pack coverage does not establish real-pack palette design contrast.
 - New feature UI enters this plan when implemented. Merging a feature does not
   complete its theme migration. `agent.md` remains a separate feature roadmap.
+
+### Module split interaction
+
+[`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) moves code into standalone
+modules and plugin packs. Moving code is not migration: UI that relocates into
+a module or pack does not inherit acceptance. Rebuild such screens with the
+shared components (`MpFields`, `UiButtons`, `BaseDialog`, scaffolds,
+`ThemeRegistry`), re-enter the owning wave's adoption gate, and record the
+slice as usual. The same-change adoption rule applies to pack UI from the
+change that extracts it. Cross-module UI infrastructure that stays in core
+(e.g. `ProgressManager`'s hosted dialogs) keeps its existing gates.
 
 ### PR review intake — 2026-12-11
 
@@ -178,35 +189,26 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: H2 viewer page/dialog chrome and recreation restoration.
-Earlier KV viewer, PartitionDumper, SetEdit/Logcat page and StorageManager
-checkpoints are preserved in Git history, as is the SetEdit/Logcat-dialog
-checkpoint in commit `540ec5a4`.
+Current slice: privilege-channel settings cards, batch-extract progress
+dialog and the recycle-bin directory row relocation (2026-12-12,
+`fix/dhizuku-binder-crash`). Earlier H2 viewer, KV viewer, PartitionDumper,
+SetEdit/Logcat page and StorageManager checkpoints are preserved in Git
+history, as is the SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 8s** (169 actionable tasks; 8 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.database.h2.H2PageInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 58s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.database.h2.H2PageInstrumentedTest.html`.
-- Regressions on the same device: existing `H2TablePickerInstrumentedTest` and `H2RowMenuInstrumentedTest` — exit 0 each (build successful in 34s and 41s).
-- Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
+- Build: `./gradlew :app:assembleFullDebug -PeditorRegressionBuild --console=plain` — exit 0, BUILD SUCCESSFUL.
+- JVM suite: `./gradlew :app:testFullDebugUnitTest -PeditorRegressionBuild` — exit 0, BUILD SUCCESSFUL in 1m 22s, no failures after rebasing onto current main.
+- Instrumented, API 30 emulator (`emulator-5554`): `./gradlew :app:connectedFullDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest" --console=plain` — green (collapse/expand matrix, probe-fail revert, pref persistence, legacy-mirror seeding). The same runner with `io.github.abdurazaaqmohammed.feature.apk.BatchExtractProgressTest` — green (EOCD-anchored APK validation, no dialog outliving the batch, performAction returns without blocking).
+- Manual device check: batch extraction of 3 apps shows the determinate dialog (`Extract APKs` label, current item, from/to paths, `2/3 (66%) • 1 left`, Pause/Cancel) and closes with `Done: 3 apps processed` and no leftover spinner; the settings Files page shows the recycle-bin directory row inside the Folders card.
+- Verified app/test APK IDs carry `.editorregression`; never installed over the production package. `git diff --check` passed.
 
-Coverage verifies H2 page chrome across light/dark/black themes with default
-and bundled app fonts: toolbar title/subtitle, table picker button (compact
-pill removed), outlined search, info text, 48dp Save action, page controls,
-explicit header/cell text colors, focusable data rows with joined-cell
-descriptions, and intentional monospace cell data. All H2 dialogs (open
-failure, table picker, row form, row actions, delete confirmation, SQL dialog
-and result, saving/saved/save-failed results, leave confirmation, errors) now
-share `applyDialogChrome` font treatment. Recreation fixes verified on a
-two-table fixture: the saved page is restored after the search watcher reset,
-the saved table label is actually read back (previously written but never
-used, always landing on the first table at page one), horizontal/vertical
-scroll is deferred until the rebuilt table measures, and a draft row inserted
-through the real form survives two recreations (table/page/scroll first, then
-search filter) before the real save flow writes it back to the fixture store.
-`onDestroy` now closes the H2 editor so recreation can reopen the working
-copy. The remaining database viewers' page/scaffold adoption and restoration,
-the flash image picker, successful root flows, accents/theme packs/system
-theme, large-font, narrow/landscape, IME, RTL and real TalkBack acceptance
-remain outside this slice.
+Coverage verifies the three coexisting privilege-channel switches (probe-gated
+availability with revert, Dhizuku authorization entry restored, legacy
+`working_mode` mirror preserved), the single determinate batch-extract dialog
+replacing the orphaned spinner (parallel workers, checkpoint-backed
+Pause/Cancel, honest tail), and the settings relocation. TalkBack review,
+accents/theme packs, large-font, narrow/landscape, IME, RTL, the remaining
+database viewers' page/scaffold adoption and restoration, the flash image
+picker and the remaining settings-screen migrations stay outside this slice.
 
 Keep this section to the latest implementation/verification result. Preserve older
 details in Git history instead of growing another running log.

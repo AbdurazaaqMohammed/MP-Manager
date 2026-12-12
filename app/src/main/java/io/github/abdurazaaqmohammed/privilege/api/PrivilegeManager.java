@@ -19,6 +19,7 @@ import io.github.abdurazaaqmohammed.privilege.backend.FallbackBackend;
 import io.github.abdurazaaqmohammed.privilege.internal.Registry;
 import io.github.abdurazaaqmohammed.privilege.spi.Capability;
 import io.github.abdurazaaqmohammed.privilege.spi.PrivilegeBackend;
+import io.github.abdurazaaqmohammed.privilege.spi.ShellCap;
 
 import android.content.Context;
 import android.os.Handler;
@@ -60,36 +61,45 @@ public final class PrivilegeManager {
     }
 
     /** Which channel is currently active (mirrors AccessManager.active). */
-    public enum Backend { NONE, ROOT, SHIZUKU } // DHIZUKU slot lands with settings wiring
+    public enum Backend { NONE, ROOT, SHIZUKU, DHIZUKU }
 
     public static Backend active(Context context) {
         AccessManager.Backend legacy = AccessManager.active(context);
         if (legacy == AccessManager.Backend.ROOT) return Backend.ROOT;
         if (legacy == AccessManager.Backend.SHIZUKU) return Backend.SHIZUKU;
+        if (legacy == AccessManager.Backend.DHIZUKU) return Backend.DHIZUKU;
         return Backend.NONE;
     }
 
     /**
-     * Registry-driven backend preference (SHIZUKU > DHIZUKU > ROOT > NONE):
-     * the highest-priority authorized backend for the base capability, i.e.
-     * the general preference across domains — SHIZUKU and DHIZUKU coexist
-     * and are chosen per capability, ROOT is the last-resort fallback.
-     * New code should prefer this over {@link #active(Context)} once
-     * backends are wired into settings.
+     * Registry-driven shell channel (priority ROOT &gt; DHIZUKU &gt; SHIZUKU,
+     * each gated by its channel switch): the highest-priority authorized
+     * backend implementing {@link ShellCap} serves the command. Falls back
+     * to the legacy Shizuku session (the explicit-error FallbackBackend
+     * handles the nothing-authorized case). Invalidated when channel
+     * switches or grants change.
      */
-    public static PrivilegeBackend preferredBackend(Context context) {
-        PrivilegeBackend backend =
-                Registry.forCapability(
-                        context, Capability.class);
-        return backend != null ? backend : FallbackBackend.get();
-    }
-
-    /** Sessions (M3 contract, legacy-backed in M2). */
     public static ShellSession shell() {
-        return LegacyShellSession.INSTANCE;
+        ShellSession cached = cachedShell;
+        if (cached != null) return cached;
+        PrivilegeBackend backend = Registry.forCapability(
+                io.github.ratul.topactivity.App.getInstance(), ShellCap.class);
+        ShellSession session = (backend instanceof ShellCap)
+                ? ((ShellCap) backend).openShell()
+                : LegacyShellSession.INSTANCE;
+        cachedShell = session;
+        return session;
     }
 
-    /** Alias for {@link #shell()}; the Shizuku channel is the M2 shell impl. */
+    /** Drops the cached registry decisions (call after channel/grant changes). */
+    public static void invalidateRouting() {
+        cachedShell = null;
+        Dhizuku.invalidateCache();
+    }
+
+    private static volatile ShellSession cachedShell;
+
+    /** Sessions (M3 contract; routed through the registry channel priority). */
     public static ShellSession shizuku() {
         return shell();
     }
@@ -106,6 +116,18 @@ public final class PrivilegeManager {
     public static final class Files {
 
         public static Backend active(Context context) { return PrivilegeManager.active(context); }
+
+        /**
+         * The file-operations engine (ROOT when root file ops are usable,
+         * else SHIZUKU when granted, else NONE). Per-capability resolution:
+         * a Dhizuku shell champion never shadows the file engines.
+         */
+        public static Backend fileBackend(Context context) {
+            AccessManager.Backend legacy = AccessManager.fileBackend(context);
+            if (legacy == AccessManager.Backend.ROOT) return Backend.ROOT;
+            if (legacy == AccessManager.Backend.SHIZUKU) return Backend.SHIZUKU;
+            return Backend.NONE;
+        }
 
         public static boolean fileOpsOn(Context context) { return AccessManager.fileOpsOn(context); }
 

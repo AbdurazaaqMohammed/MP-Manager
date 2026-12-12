@@ -20,4 +20,6 @@
     <string name="tool_color_subtitle">从任意屏幕取色</string>
     <string name="screen_ocr_title">复制屏幕上的文字</string>
     <string name="screen_ocr_subtitle">离线识别屏幕和图片中的文字</string>
+    <string name="archive_passwords_tool_subtitle">已保存的加密压缩包密码</string>
+    <string name="archive_passwords_tool_title">压缩包密码</string>
 </resources>

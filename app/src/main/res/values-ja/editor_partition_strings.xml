@@ -13,7 +13,7 @@
 <string name="partition_unspecified">未指定</string>
 <string name="partition_active_slot_format">%1$s（アクティブ）</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">デバイス: %1$s（%2$s）\nアクティブスロット: %3$s</string>
+
 <string name="partition_no_matches">一致するパーティションがありません</string>
 <string name="partition_both_slots">両方のスロット（AとB）</string>
 <string name="partition_select_slot">スロットを選択</string>

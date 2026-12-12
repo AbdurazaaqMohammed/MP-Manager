@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 
@@ -40,37 +41,67 @@ import java.util.Map;
 
 public final class AccessManager {
 
-    public enum Backend { NONE, ROOT, SHIZUKU }
+    public enum Backend { NONE, ROOT, SHIZUKU, DHIZUKU }
 
     private AccessManager() {
     }
 
     public static Backend active(Context context) {
         if (context == null) return Backend.NONE;
-        RootManager rm = RootManager.getInstance(context);
-        WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
-        if (mode == WorkingModePrefs.WorkingMode.ROOT) {
-            return rm.isRootAvailable() ? Backend.ROOT : Backend.NONE;
+        // Channel switches are authoritative; Root > Dhizuku > Shizuku.
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
+            RootManager rm = RootManager.getInstance(context);
+            if (rm.isRootMode() && rm.isRootAvailable()) return Backend.ROOT;
         }
-        if (mode == WorkingModePrefs.WorkingMode.SHIZUKU && Build.VERSION.SDK_INT >= 23) {
-            return ShizukuManager.ready() ? Backend.SHIZUKU : Backend.NONE;
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                // Through the backend, not the raw API: Dhizuku's
+                // isPermissionGranted throws IllegalStateException
+                // ("binder haven't been received") while the server
+                // connection is still pending; the backend swallows that
+                // and this falls through to the next channel.
+                && io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend.get()
+                        .isAuthorized(context)) {
+            return Backend.DHIZUKU;
+        }
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                && Build.VERSION.SDK_INT >= 23
+                && ShizukuManager.ready()) {
+            return Backend.SHIZUKU;
         }
         return Backend.NONE;
     }
 
     public static boolean fileOpsOn(Context context) {
         if (context == null) return false;
-        Backend backend = active(context);
-        if (backend == Backend.ROOT) return canUseRoot(context);
-        if (backend == Backend.SHIZUKU) return canUseShizuku(context);
-        return false;
+        // Per-capability resolution, not the shell-routing champion: the
+        // channels coexist, and a Dhizuku champion (device-owner shell,
+        // no FileOpsCap) must never shadow the Root/Shizuku file engines.
+        if (canUseRoot(context)) return true;
+        return canUseShizuku(context);
+    }
+
+    /**
+     * The file-operations engine to use right now: ROOT when the root
+     * channel is on and su is usable, otherwise SHIZUKU when its channel is
+     * on with file ops granted, otherwise NONE. Dhizuku never appears here
+     * (no FileOpsCap). Unlike the shell-routing {@link #active}, this
+     * resolves per capability so coexisting channels never shadow each
+     * other's file engines.
+     */
+    public static Backend fileBackend(Context context) {
+        if (context == null) return Backend.NONE;
+        if (canUseRoot(context)) return Backend.ROOT;
+        if (canUseShizuku(context)) return Backend.SHIZUKU;
+        return Backend.NONE;
     }
 
     public static boolean extractorOn(Context context) {
         if (context == null) return false;
+        // Root extractor is a root-channel feature; coexisting channels don't
+        // suppress it (it no longer keys off the derived working mode).
+        if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
         RootManager rm = RootManager.getInstance(context);
-        if (rm.getWorkingMode() == WorkingModePrefs.WorkingMode.ROOT) return rm.isRootExtractorEnabled();
-        return false;
+        return rm.isRootMode() && rm.isRootExtractorEnabled();
     }
 
     public static boolean needsElevated(Context context, String absPath) {
@@ -81,7 +112,7 @@ public final class AccessManager {
         } catch (Exception ignored) {
         }
         if (!fileOpsOn(context)) return false;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             try {
                 return RootManager.getInstance(context).exists(absPath);
@@ -105,7 +136,7 @@ public final class AccessManager {
             if (new File(absPath).exists()) return true;
         } catch (Exception ignored) {
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) {
                 return RootManager.getInstance(context).exists(absPath);
@@ -128,7 +159,7 @@ public final class AccessManager {
      */
     public static boolean elevatedExists(Context context, String absPath) {
         if (absPath == null) return false;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) {
                 return RootManager.getInstance(context).exists(absPath);
@@ -148,7 +179,7 @@ public final class AccessManager {
             if (f.exists() && f.isDirectory()) return true;
         } catch (Exception ignored) {
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) {
                 return RootManager.getInstance(context).isDirectory(absPath);
@@ -168,7 +199,7 @@ public final class AccessManager {
             if (f.exists() && f.isFile()) return true;
         } catch (Exception ignored) {
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) {
                 return RootManager.getInstance(context).isFile(absPath);
@@ -182,7 +213,7 @@ public final class AccessManager {
     }
 
     public static File[] listWithStat(Context context, String dirPath) {
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             return RootManager.getInstance(context).listRootFilesWithStat(dirPath);
         }
@@ -193,7 +224,7 @@ public final class AccessManager {
     }
 
     public static long getSize(Context context, String absPath) {
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             return RootManager.getInstance(context).getFileSize(absPath);
         }
@@ -208,7 +239,7 @@ public final class AccessManager {
     }
 
     public static long getMtime(Context context, String absPath) {
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             RootManager.RootEntry e = RootManager.getInstance(context).statEntry(absPath);
             return e != null ? e.lastModified() : 0;
@@ -228,7 +259,7 @@ public final class AccessManager {
         if (srcAbsPath == null || !srcAbsPath.startsWith("/")) {
             throw new IOException("Refusing to stage non-absolute path");
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         File dst = newStagingTarget(context, srcAbsPath);
         try {
             stageForRead(context, backend, srcAbsPath, dst);
@@ -257,6 +288,9 @@ public final class AccessManager {
     private static boolean rootOpsEnabled(Context context) {
         if (context == null) return false;
         RootManager rm = RootManager.getInstance(context);
+        // Coexistence: the root file-ops toggle governs the root channel
+        // independently of which other channels are on.
+        if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
         if (!rm.isRootMode()) return false;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
@@ -273,7 +307,10 @@ public final class AccessManager {
     private static boolean canUseShizuku(Context context) {
         try {
             RootManager rm = RootManager.getInstance(context);
-            if (rm.getWorkingMode() != WorkingModePrefs.WorkingMode.SHIZUKU) return false;
+            // Coexistence: the Shizuku file-ops toggle governs its channel
+            // independently of the root channel state.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) return false;
+            if (!rm.isShizukuMode()) return false;
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             return prefs.getBoolean("shizuku_file_ops", false) && ShizukuManager.ready();
         } catch (Exception e) {
@@ -328,7 +365,7 @@ public final class AccessManager {
         if (originalAbsPath == null || !originalAbsPath.startsWith("/")) {
             throw new IOException("Refusing to write non-absolute path");
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             if (!canUseRoot(context)) {
                 throw new IOException("Root file access is disabled or unavailable");
@@ -351,7 +388,7 @@ public final class AccessManager {
 
     public static void copyFile(Context context, String src, String dest, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).copyFile(src, dest);
                 return;
@@ -366,7 +403,7 @@ public final class AccessManager {
 
     public static void copyDir(Context context, String src, String dest, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).copyDir(src, dest);
                 return;
@@ -413,7 +450,7 @@ public final class AccessManager {
         // backends are the backup for paths this uid cannot touch.
         if (from.renameTo(to)) return;
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).rename(src, dest, control);
                 return;
@@ -462,7 +499,7 @@ public final class AccessManager {
                                ShellProgress.Listener progress,
                                TransferControl control) throws IOException {
         if (ops == null || ops.isEmpty()) return;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             try {
                 boolean ok = NativeRootManager.moveBatch(context, ops,
@@ -531,7 +568,7 @@ public final class AccessManager {
     public static void copyPreserving(Context context, String src, String dest, boolean directory,
                                       boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager rm = RootManager.getInstance(context);
                 if (directory) rm.copyDirPreserving(src, dest);
@@ -581,7 +618,7 @@ public final class AccessManager {
                                          ShellProgress.Listener progress,
                                          TransferControl control) throws IOException {
         if (ops == null || ops.isEmpty()) return;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             // Single-process Native I/O Daemon (mpio copy --list) batch path:
             try {
@@ -648,7 +685,7 @@ public final class AccessManager {
      */
     public static FileUtils.MeasureSet measureSetElevated(Context context, List<String> paths) {
         if (paths == null || paths.isEmpty()) return null;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) {
                 FileUtils.MeasureSet nativeSet = NativeRootManager.scan(context, paths);
@@ -676,7 +713,7 @@ public final class AccessManager {
                                          ShellProgress.Listener progress) throws IOException {
         if (paths == null || paths.isEmpty()) return new ArrayList<>();
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 List<String> removed = RootManager.getInstance(context).deleteAll(paths, progress);
                 RootStaging.purgeForDeletedPaths(context, removed);
@@ -715,7 +752,7 @@ public final class AccessManager {
                                   TransferControl control) throws IOException {
         if (paths == null || paths.isEmpty()) return;
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 try {
                     NativeRootManager.delete(context, paths, (itemsDone, bytesDone, currentItem) -> {
@@ -796,7 +833,7 @@ public final class AccessManager {
     /** Directories under {@code paths}; the unit {@link #deleteTree} counts in. */
     public static int countDirsElevated(Context context, List<String> paths) {
         if (paths == null || paths.isEmpty()) return 0;
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         try {
             if (backend == Backend.ROOT) return RootManager.getInstance(context).countDirs(paths);
             if (backend == Backend.SHIZUKU) return ShizukuManager.countDirs(context, paths);
@@ -807,7 +844,7 @@ public final class AccessManager {
 
     public static void mkdir(Context context, String path, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).mkdir(path);
                 return;
@@ -823,7 +860,7 @@ public final class AccessManager {
 
     public static void delete(Context context, String path, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).delete(path);
                 RootStaging.purgeForDeletedPath(context, path);
@@ -849,7 +886,7 @@ public final class AccessManager {
 
     public static void rename(Context context, String oldPath, String newPath, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).rename(oldPath, newPath);
                 return;
@@ -864,7 +901,7 @@ public final class AccessManager {
 
     public static void touch(Context context, String path, boolean useElevated) throws IOException {
         if (useElevated) {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 RootManager.getInstance(context).touch(path);
                 return;
@@ -890,7 +927,7 @@ public final class AccessManager {
         } catch (Exception ignored) {
         }
         try {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 if (NativeRootManager.rootTouch(context, path, millis)) return true;
                 long secs = millis / 1000L;
@@ -913,7 +950,7 @@ public final class AccessManager {
     public static long dirSize(Context context, String path) {
         if (path == null || path.isEmpty()) return -1;
         try {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 long fast = NativeRootManager.dirSize(context, path, 3500L);
                 if (fast >= 0 || fast == NativeRootManager.DIR_SIZE_TIMED_OUT) {
@@ -946,7 +983,7 @@ public final class AccessManager {
         Map<String, Long> map = new HashMap<>();
         if (path == null || path.isEmpty()) return map;
         try {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 File[] siblings = RootManager.getInstance(context).listRootFilesWithStat(path);
                 if (siblings != null) {
@@ -999,7 +1036,7 @@ public final class AccessManager {
     }
 
     public static void uploadFile(Context context, File localSrc, String dstAbs) throws IOException {
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             copyFile(context, localSrc.getAbsolutePath(), dstAbs, true);
             return;
@@ -1019,7 +1056,7 @@ public final class AccessManager {
             SafFs.copyToRecursive(SafFs.statWrap(srcAbs), dst, null);
             return;
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             copyFile(context, srcAbs, dst.getAbsolutePath(), true);
             execute(context, "chmod a+r " + ShellQuote.escapeShellArg(dst.getAbsolutePath()), 30);
@@ -1055,7 +1092,7 @@ public final class AccessManager {
             SafFs.copyToRecursive(SafFs.statWrap(srcAbs), dst, null);
             return;
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             copyDir(context, srcAbs, dst.getAbsolutePath(), true);
             execute(context, "chmod -R a+rX " + ShellQuote.escapeShellArg(dst.getAbsolutePath()), 30);
@@ -1107,18 +1144,18 @@ public final class AccessManager {
      */
     public static boolean fileOpsConfigured(Context context) {
         if (context == null) return false;
-        RootManager rm = RootManager.getInstance(context);
-        WorkingModePrefs.WorkingMode mode = rm.getWorkingMode();
-        if (mode == WorkingModePrefs.WorkingMode.ROOT) {
-            if (rm.isRootAvailableCached()) {
-                return rootOpsEnabled(context);
-            }
+        // Per-channel decision, not the derived legacy mode: root and
+        // Shizuku coexist, and either one with its file-ops preference on
+        // is enough. The Dhizuku device-owner shell cannot do file ops.
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) {
+            RootManager rm = RootManager.getInstance(context);
+            if (rm.isRootAvailableCached()) return rootOpsEnabled(context);
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            return prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
+            if (prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"))) return true;
         }
-        if (mode == WorkingModePrefs.WorkingMode.SHIZUKU) {
+        if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            return prefs.getBoolean("shizuku_file_ops", false);
+            if (prefs.getBoolean("shizuku_file_ops", false)) return true;
         }
         return false;
     }
@@ -1133,7 +1170,7 @@ public final class AccessManager {
     public static boolean shellCopyOn(Context context) {
         if (context == null) return false;
         try {
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 return rootOpsEnabled(context);
             }
@@ -1176,7 +1213,9 @@ public final class AccessManager {
         if (needsElevated(context, absPath)) return true;
         try {
             if (ShizukuFile.isAndroidDataPath(absPath)) {
-                return active(context) != Backend.NONE;
+                // File reachability, not the shell champion: Dhizuku must
+                // not make Android/data look reachable.
+                return fileBackend(context) != Backend.NONE;
             }
         } catch (Throwable ignored) {
         }
@@ -1198,7 +1237,7 @@ public final class AccessManager {
         if (f.isFile() && f.canRead()) {
             return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
         }
-        Backend backend = active(context);
+        Backend backend = fileBackend(context);
         if (backend == Backend.ROOT) {
             if (!canUseRoot(context)) {
                 throw new IOException("Root file access is disabled or unavailable");
@@ -1234,7 +1273,7 @@ public final class AccessManager {
                 dst.setLastModified(t);
                 return;
             }
-            Backend backend = active(context);
+            Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
                 if (NativeRootManager.rootTouch(context, dstAbs, t)) return;
                 RootManager rm = RootManager.getInstance(context);

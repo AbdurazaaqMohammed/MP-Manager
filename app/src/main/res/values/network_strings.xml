@@ -66,14 +66,13 @@
     <string name="network_storage_free">%1$s free · Total space unavailable</string>
     <string name="network_ftp_create_unsupported">Creating entries in FTP panes is not supported here.</string>
     <string name="sftp_server">SFTP server</string>
-    <string name="sftp_server_subtitle">Share a folder securely over SSH/SFTP</string>
+    
     <string name="sftp_server_status_stopped">SFTP server is stopped</string>
     <string name="sftp_server_status_starting">Starting SFTP server…</string>
     <string name="sftp_server_status_stopping">Stopping SFTP server…</string>
     <string name="sftp_server_status_running">SFTP server is running</string>
     <string name="sftp_server_status_error">Could not start SFTP server: %1$s</string>
-    <string name="sftp_server_address">SFTP address (tap to copy)</string>
-    <string name="sftp_server_root">Shared folder</string>
+
     <string name="sftp_server_root_hint">Folder path to expose</string>
     <string name="sftp_server_root_note">The selected folder is the SFTP root. Users cannot browse above it.</string>
     <string name="sftp_server_username">Username</string>
@@ -92,7 +91,7 @@
     <string name="sftp_server_notification_permission">Allow notifications to keep the running server visible and easy to stop.</string>
     <string name="sftp_server_notification_text">Listening for SFTP connections on port %1$d</string>
     <string name="sftp_server_notification_stop">Stop</string>
-    <string name="sftp_server_started">SFTP server started on port %1$d</string>
+    
     <string name="sftp_server_stopped_toast">SFTP server stopped</string>
     <string name="http_file_server">HTTP file server</string>
     <string name="http_file_server_subtitle">Browse and download files from a browser on your network</string>

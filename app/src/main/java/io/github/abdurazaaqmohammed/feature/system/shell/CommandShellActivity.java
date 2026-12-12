@@ -761,6 +761,10 @@ public class CommandShellActivity extends BaseActivity {
                 boolean rootMode = PrivilegeManager.Root.isRootMode(this);
                 boolean shizukuAvailable = PrivilegeManager.shizuku().isAvailable();
                 boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
+                boolean dhizukuActive = !rootMode && !rootAvailable && !shizukuMode && !shizukuAvailable
+                        && io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
+                                this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
+                        && PrivilegeManager.Dhizuku.isPermissionGranted(this);
                 boolean useRoot = intentRunAsRoot != null
                         ? intentRunAsRoot
                         : (rootMode || rootAvailable);
@@ -771,6 +775,13 @@ public class CommandShellActivity extends BaseActivity {
                         return;
                     }
                     processExitCode = executeRootProcess(execCmd);
+                } else if (dhizukuActive) {
+                    // Dhizuku session: exec-only (no interactive process
+                    // pipes over the device-owner binder), so run through
+                    // the Dhizuku-backed shell session with a non-streaming
+                    // execute; long-running interactive programs are not
+                    // supported in this channel.
+                    processExitCode = executeDhizukuCommand(execCmd);
                 } else if (shizukuMode || shizukuAvailable) {
                     processExitCode = executeShizukuCommand(execCmd);
                 } else {
@@ -832,6 +843,29 @@ public class CommandShellActivity extends BaseActivity {
             appendOutputLine("[Shizuku returned null result]");
             return TerminalRunState.FAILED_TO_START;
         }
+    }
+
+    /**
+     * Dhizuku channel: the device-owner session has no interactive process
+     * pipes ({@code startProcess} returns null), so commands run through
+     * one non-streaming exec. stdin interaction is unavailable here.
+     */
+    private int executeDhizukuCommand(String cmd) throws Exception {
+        ShellSession dhizuku = PrivilegeManager.shell();
+        ShellSession.Result result = dhizuku.exec(cmd, 300);
+        if (result == null) {
+            appendOutputLine("[Dhizuku returned null result]");
+            return TerminalRunState.FAILED_TO_START;
+        }
+        if (!TextUtils.isEmpty(result.stdout)) {
+            appendOutputChunk(result.stdout);
+        }
+        if (!TextUtils.isEmpty(result.stderr)) {
+            String[] errs = result.stderr.split("\n");
+            for (String e : errs) appendOutputLine("[stderr] " + e);
+        }
+        if (!userStopped) appendOutputLine("[Dhizuku completed with exit code " + result.exitCode + "]");
+        return result.exitCode;
     }
 
     private int executeStandardProcess(String cmd) throws Exception {

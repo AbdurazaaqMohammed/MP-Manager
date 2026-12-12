@@ -292,7 +292,7 @@ public final class RecycleBin {
                 }
                 deleteTree(target);
 
-                if (PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.SHIZUKU) {
+                if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU) {
                     try {
                         if (isDir) {
                             PrivilegeManager.Files.stageTree(context, srcAbs, target);
@@ -436,7 +436,7 @@ public final class RecycleBin {
                 } catch (Exception ignored) {
                 }
 
-                if (PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.SHIZUKU) {
+                if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU) {
                     try {
                         uploadTreeToElevated(context, entry.file, dstAbs, isDir);
                         if (fileExists(context, target)) {

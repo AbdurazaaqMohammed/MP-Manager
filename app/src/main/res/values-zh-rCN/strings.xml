@@ -224,12 +224,12 @@
     <string name="archive_viewer">归档查看器</string>
     <string name="image_viewer">图像查看器</string>
     <string name="hex_editor">十六进制编辑器</string>
-    <string name="not_enough_storage_space">可用存储空间不足。请清理内部存储空间后重试。</string>
+    
     <string name="media_player">媒体播放器</string>
     <string name="apk_info">APK 信息</string>
     <string name="not_an_apk">不是 APK 文件</string>
     <string name="cannot_open_item">无法使用所选功能打开此项目</string>
-    <string name="fix_mime_type">分享/打开方式前修正 MIME 类型（从字节检测）</string>
+    
     <string name="reported_mime">报告的 MIME</string>
     <string name="real_mime">真实 MIME</string>
     <string name="saved">已保存</string>
@@ -317,7 +317,7 @@
     <string name="opt_done">优化完成</string>
     <string name="permissions_none">无</string>
     <string name="folders_files_x">文件夹：%1$d 文件：%2$d</string>
-    <string name="non_root">非 Root</string>
+    
     <string name="root">Root</string>
     <string name="yes">是</string>
     <string name="termux">Termux</string>
@@ -601,7 +601,6 @@ Layout Inspector
     <string name="tips">1. 放大镜上的文字和图标均可点击。\n2. 在放大镜上滑动可进行精确微调。\n3. 如果取色时手机卡顿，请降低捕获速度。\n4. 如果要求选择单个应用或整个屏幕，请选择整个屏幕。</string>
     <string name="tips_label">提示</string>
 
-
     <string name="ellipsis">…</string>
     <string name="flowchart">流程图</string>
     <string name="graphview">图形视图</string>
@@ -669,7 +668,7 @@ Layout Inspector
     <string name="use_biometrics">使用设备生物识别代替密码</string>
     <string name="zipalign">签名前 Zipalign</string>
     <string name="zipalign_explanation">对齐 APK 内的未压缩数据（manifest、资源、原生库），以便 Android 能高效安装和运行。此操作必须在签名前运行，因此除非 APK 已对齐，否则请保持开启。</string>
-    <string name="choose_signature_key">选择签名密钥</string>
+    
     <string name="select_signature_file">选择签名文件</string>
     <string name="pick_file">选择文件</string>
     <string name="advanced_options">高级选项</string>
@@ -713,7 +712,7 @@ Layout Inspector
     <string name="batch_operations">批量操作</string>
     <string name="ask_bookmark_tab">询问将书签保存到哪个标签页</string>
     <string name="deep_optimize">移除未使用的资源 &amp; 代码（深度）</string>
-    <string name="deep_optimize_phase_b">优化资源 ID</string>
+    
     <string name="deep_optimize_preserve_debug">保留调试信息（行号）</string>
     <string name="deep_optimize_remove_classes">移除未使用的类</string>
     <string name="deep_optimize_remove_methods">移除未使用的方法</string>
@@ -740,6 +739,11 @@ Layout Inspector
     <string name="dhizuku_pending">Dhizuku 权限未授予</string>
     <string name="dhizuku_granted">Dhizuku 权限已授予</string>
     <string name="dhizuku_denied">Dhizuku 权限被拒绝</string>
+    <string name="dhizuku_mode">Dhizuku</string>
+    <string name="dhizuku_channel_hint">设备所有者通道：在未启用 Root 和 Shizuku 时，为应用权限管理（授权/撤销、AppOps、冻结、卸载）提供支持。</string>
+    <string name="dhizuku_not_installed">Dhizuku 应用未安装</string>
+    <string name="channel_checking">检查中…</string>
+    <string name="channel_unavailable">不可用</string>
     <string name="shizuku_file_operations">Shizuku 文件操作（Android/data、obb、media）</string>
     <string name="su_command">Root (su) 命令 · 留空 = 自动 (su)</string>
     <string name="appearance">外观</string>
@@ -855,8 +859,7 @@ Layout Inspector
     <string name="cannot_launch_app">无法启动此应用</string>
     <string name="no_launch_activities">未找到可启动的 Activity</string>
     <string name="root_not_available">Root 不可用</string>
-    <string name="profile_name_empty">名称不能为空</string>
-    <string name="profile_template_empty">命令模板不能为空</string>
+
     <string name="storage_perm_needed">作为文件管理器需要存储权限</string>
     <string name="archive_no_longer_open">归档不再打开</string>
     <string name="file_no_longer_available">文件不再可用</string>
@@ -1217,7 +1220,7 @@ Layout Inspector
     <string name="animation_speed_ms">动画速度 ms</string>
     <string name="title_color">标题颜色</string>
     <string name="cancelable">可取消</string>
-    <string name="add_don_t_show_again_option">添加“不再显示”选项</string>
+    
     <string name="dialog_image">对话框图像</string>
     <string name="widghelp">添加小组件，拖动移动，点击编辑</string>
     <string name="image">图像</string>
@@ -1500,7 +1503,7 @@ Layout Inspector
     <string name="plugin_expand">展开</string>
     <string name="plugin_info">插件信息</string>
     <string name="plugin_infos">插件是作为 Android 应用开发的。安装一个，它就会显示在此列表中。首次使用时，系统会提示您将它的证书指纹与开发者公布的指纹进行核对。如果指纹发生变化，您会收到警告。\n\n插件可以向侧边栏、设置、文件菜单、文本编辑器或 APK 对话框添加条目。每个插件都在自己的应用进程中以自己的权限运行，因此除非您明确授予存储访问权限，否则插件无法读取您的文件。\n\n要制作插件，请复制 samples/plugin-sample 模块，在清单中声明您使用的钩子，并遵循 PluginContracts 中的契约字符串。然后构建 APK，将其托管在任何位置，并与用户分享指纹。</string>
-    <string name="plugin_open">打开</string>
+    
     <string name="plugin_shortcut_done">快捷方式请求已发送</string>
     <string name="plugin_shortcut_old_android">快捷方式需要 Android 8 或更高版本</string>
     <string name="plugin_shortcut_unsupported">启动器不允许快捷方式</string>
@@ -1513,11 +1516,7 @@ Layout Inspector
     <string name="save_as_plain_xml">另存为纯 XML</string>
     <string name="save_axml">另存为 AXML</string>
     <string name="save_plain">另存为纯文本</string>
-    <string name="sh_execute">执行</string>
-    <string name="sh_executing">正在执行脚本…</string>
-    <string name="sh_exit_code">退出码：%1$d</string>
-    <string name="sh_no_output">（无输出）</string>
-    <string name="sh_output">脚本输出</string>
+
     <string name="sh_root_unavailable">未启用 Root 模式</string>
     <string name="sh_run_as_root">以 Root 运行</string>
     <string name="sh_select_action">选择要执行的操作</string>
@@ -1619,7 +1618,7 @@ Layout Inspector
     <string name="axml_file_summary_one">1 个 XML 文件已更改</string>
     <string name="axml_file_summary_detail">新增 %1$d · 删除 %2$d · 修改 %3$d · 未变 %4$d</string>
     <string name="axml_file_hint">点击文件以打开 XML 文本差异</string>
-    <string name="axml_preparing">正在准备 XML 解码器…</string>
+    
     <string name="axml_no_xml_changes">未发现 XML 差异</string>
     <string name="axml_section_modified">已修改 · %1$d</string>
     <string name="axml_section_added">已新增 · %1$d</string>
@@ -1627,9 +1626,9 @@ Layout Inspector
     <string name="axml_file_added_detail">已新增 · %1$s</string>
     <string name="axml_file_removed_detail">已删除 · %1$s</string>
     <string name="axml_file_modified_detail">%1$s → %2$s</string>
-    <string name="axml_decode_failed">无法解码 %1$s：%2$s</string>
+    
     <string name="axml_structure">Manifest 结构</string>
-    <string name="axml_structure_hint">AndroidManifest.xml 的元素级视图</string>
+    
     <string name="dex_compare_progress">比较中… %1$d%%</string>
     <string name="dex_compare_summary">新增 %1$d · 删除 %2$d · 更改 %3$d</string>
     <string name="dex_comparing">比较中…</string>
@@ -1734,8 +1733,7 @@ Layout Inspector
     <string name="shared_entry_not_image">不是图片文件。</string>
     <string name="shared_entry_single_image">图片编辑需要单张图片。</string>
     <string name="shared_entry_file_count">第 %1$d 个文件，共 %2$d 个 — 点击列表切换</string>
-    <string name="adb_browser">ADB 文件浏览器</string>
-    <string name="adb_browser_subtitle">通过无线调试以 shell (uid 2000) 身份浏览系统路径</string>
+
     <string name="export_for_translation">导出以翻译</string>
     <string name="no_apk_for_translation">翻译导出需要 APK；请从 APK 内部打开文件</string>
     <string name="cannot_create_directory">无法创建输出目录</string>
@@ -1764,8 +1762,7 @@ Layout Inspector
     <string name="edpref_auto_indent">自动缩进</string>
     <string name="edpref_auto_indent_summary">新行自动缩进</string>
     <string name="edpref_advanced">高级配置</string>
-    <string name="edpref_import_syntax">导入语法</string>
-    <string name="edpref_import_syntax_summary">导入自定义语法高亮定义</string>
+
     <string name="edpref_bottom_bar">管理底部栏按钮</string>
     <string name="edpref_bottom_bar_summary">配置编辑器底部栏显示的操作</string>
     <string name="edpref_floating_menus">编辑悬浮菜单</string>
@@ -1796,11 +1793,7 @@ Layout Inspector
     <string name="installer_source_shell">Shell（需要 root/Shizuku，适用于 HyperOS/MIUI）</string>
     <string name="installer_source_custom">自定义包…</string>
     <string name="installer_custom_pkg">自定义安装包</string>
-    <string name="install_allow_test">允许测试包</string>
-    <string name="install_allow_downgrade">允许降级</string>
-    <string name="install_grant_all">安装时授予所有请求的权限</string>
-    <string name="install_bypass_low_target">绕过低 target-SDK 限制</string>
-    <string name="install_all_users">为所有用户安装</string>
+
     <string name="install_initiator">安装发起方</string>
     <string name="install_origin">安装来源</string>
     <string name="rename_taken_title">名称已被占用</string>
@@ -1857,7 +1850,7 @@ Layout Inspector
     <string name="sig_algorithm">算法</string>
     <string name="protection_not_found">未找到</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">无法读取此 APK</string>
+    
     <string name="moving_f">正在移动 %1$s…</string>
     <string name="move_conflict_title">移动冲突</string>
     <string name="move_conflict_title_all">移动冲突</string>
@@ -1902,10 +1895,9 @@ Layout Inspector
     <string name="folder_size_all">整个系统</string>
     <string name="folder_size_none">从不</string>
     <string name="elevated_install">安装</string>
-    <string name="elevated_install_flags">安装标志</string>
-    <string name="restart_to_apply_theme">重启应用以应用新主题</string>
+
     <string name="elevated_status_available">可用</string>
-    <string name="elevated_status_unavailable">不可用</string>
+    
     <string name="xml_search">XML 搜索</string>
     <string name="sidebar_documents">文档提供程序</string>
     <string name="symbol_replaced_matches">已替换 %1$d 处匹配</string>
@@ -1915,7 +1907,7 @@ Layout Inspector
     <string name="never">从不</string>
     <string name="always">总是</string>
     <string name="recycle_bin_retention">已删除项目保留时长</string>
-    <string name="recycle_bin_location">回收站位置</string>
+    <string name="recycle_bin_location">回收站目录</string>
     <string name="recycle_bin_empty">回收站为空</string>
     <string name="empty_recycle_bin">清空回收站</string>
     <string name="empty_recycle_bin_confirm">永久删除回收站中的所有项目？</string>
@@ -2085,7 +2077,7 @@ Layout Inspector
     <string name="out_of_memory_operation">可用内存不足，无法执行此操作。请尝试较小的文件，或关闭其他应用后重试。</string>
     <string name="upgrade">升级</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">内部存储</string>
+    
     <string name="storage_provider_appdata">Android 数据（root/Shizuku）</string>
     <string name="storage_provider_root">Root 文件系统</string>
     <string name="sidebar_logcat">Logcat</string>
@@ -2139,7 +2131,7 @@ Layout Inspector
     <string name="translation_dictionary_saved">词典已保存：%1$s</string>
     <string name="translation_dictionary_manager">词典管理器</string>
     <string name="translation_dictionary_applied">已应用 %1$d 条翻译</string>
-    <string name="translation_no_dictionaries">此文件尚未保存任何词典</string>
+    
     <string name="translation_delete_dictionary">删除 %1$s？</string>
     <string name="translation_no_strings">所选 dex 文件中未找到字符串</string>
     <string name="translation_nothing_matched">未匹配到任何内容</string>
@@ -2288,7 +2280,7 @@ Layout Inspector
     <string name="upper_case">大写</string>
     <string name="hash_label">哈希</string>
     <string name="icon_saved">图标已导出到 %1$s</string>
-    <string name="apply_crop">应用裁剪</string>
+    
     <string name="split_file">拆分</string>
     <string name="merge_split_files">合并拆分文件</string>
     <string name="split_dialog_title">拆分文件</string>
@@ -2550,7 +2542,7 @@ Layout Inspector
     <string name="compare_folders_result">比较完成：%1$d 个新增（绿色），%2$d 个已修改（黄色），%3$d 个相同</string>
     <string name="comparing_folders">正在比较文件夹…</string>
     <string name="confirm_save_exported_or_original">您想将这些更改同时应用到原始文件，还是仅保留导出的副本？</string>
-    <string name="crop_canvas">裁剪画布</string>
+    
     <string name="delete_parts_after_merge">合并后删除分割分卷</string>
     <string name="dex_decrypt_strings">解密字符串</string>
     <string name="dex_decrypted_n">已在 %2$s 中解密 %1$d 个字符串</string>
@@ -2649,18 +2641,7 @@ Layout Inspector
     <string name="setedit_write_confirm_title">确认写入</string>
     <string name="settings_editor_title">设置编辑器</string>
     <string name="shell_mode_status">工作模式：%s</string>
-    <string name="privacy_audit_title">隐私与侵入性审计</string>
-    <string name="privacy_sanitize_btn">清除并修补</string>
-    <string name="privacy_done">APK 已清理！已应用 %1$d 处隐私修改。</string>
-    <string name="privacy_no_threats">未发现侵入性隐私威胁或跟踪调用。</string>
-    <string name="privacy_hw_score">硬件指纹：%d/100</string>
-    <string name="privacy_track_score">跟踪与遥测：%d/100</string>
-    <string name="privacy_surv_score">监视与探针：%d/100</string>
-    <string name="privacy_log_score">调试日志泄漏：%d/100</string>
-    <string name="privacy_mode_standard_title">标准模式</string>
-    <string name="privacy_mode_standard_desc">通常能保证应用保持稳定，但可能会遗漏高度混淆或加密应用中的部分目标</string>
-    <string name="privacy_mode_aggressive_title">激进模式</string>
-    <string name="privacy_mode_aggressive_desc">通常会清除所有遥测，但也可能导致应用无法启动。如果尝试后应用无法启动，请改用标准模式</string>
+
     <string name="extracted_versions">已提取的版本</string>
     <string name="protected_app_warning_title">警告：受保护的应用</string>
     <string name="antisplit_protected_warning_msg">此应用受 %1$s 保护。
@@ -2713,287 +2694,8 @@ Layout Inspector
     <string name="installed_theme_import_failed">无法导入此主题。当前主题未更改。</string>
     <string name="installed_theme_selected">%1$s（已选中）</string>
     <string name="installed_theme_description">%1$s（%2$s）</string>
-    <string name="ocr_intro">从应用、截图和图片中复制文字——完全在设备本地完成。</string>
-    <string name="ocr_privacy">仅下载 OCR 运行时和所选语言模型。截图和识别结果绝不上传，也不会保存到历史记录。无需辅助功能权限。</string>
-    <string name="ocr_runtime_title">可选 OCR 运行时</string>
-    <string name="ocr_runtime_description">一次性下载开源 OCR 插件包。主应用不包含 OCR 引擎或模型权重。</string>
-    <string name="ocr_download_runtime">下载 OCR 插件包</string>
-    <string name="ocr_runtime_unpublished">OCR 插件包尚未发布到此目录。请刷新插件包目录，或从工具中心安装已签名的插件包 APK。</string>
-    <string name="ocr_android_required">设备端 OCR 需要 Android 7 或更高版本。</string>
-    <string name="ocr_language">识别语言</string>
-    <string name="ocr_language_english">英语</string>
-    <string name="ocr_language_latin">拉丁文字（欧洲语言）</string>
-    <string name="ocr_language_cjk">中文、日文和英文</string>
-    <string name="ocr_language_arabic">阿拉伯语和波斯语</string>
-    <string name="ocr_language_cyrillic">西里尔文（俄语、乌克兰语等）</string>
-    <string name="ocr_language_korean">韩语</string>
-    <string name="ocr_language_devanagari">天城文（印地语、马拉地语、尼泊尔语）</string>
-    <string name="ocr_language_thai">泰语</string>
-    <string name="ocr_language_greek">希腊语</string>
-    <string name="ocr_language_tamil">泰米尔语</string>
-    <string name="ocr_language_telugu">泰卢固语</string>
-    <string name="ocr_model_ready">语言模型已就绪 · 可离线使用</string>
-    <string name="ocr_model_missing">下载文本检测器和所选语言模型即可离线识别文字。语言模型需单独下载。</string>
-    <string name="ocr_download_model">下载语言模型</string>
-    <string name="ocr_download_confirm">从 ModelScope 下载文本检测器（如需要）和 %1$s 识别模型？每个文件在使用前都会进行 SHA-256 校验。移动端模型每语言通常为 8–20 MB。</string>
-    <string name="ocr_download_progress">正在下载模型 · %1$s</string>
-    <string name="ocr_download_error">下载失败：%1$s</string>
-    <string name="ocr_remove_model">移除所选模型</string>
-    <string name="ocr_remove_model_confirm">移除该语言模型？您可以随时重新下载。共享的文本检测器会保留，供其他语言使用。</string>
-    <string name="ocr_start">开始悬浮截取</string>
-    <string name="ocr_stop">停止悬浮截取</string>
-    <string name="ocr_import">读取图片</string>
-    <string name="ocr_capture_help">开始截取后，打开其他应用，然后点按悬浮按钮即可读取文字。点按单词可复制，或选择新的区域。长按按钮停止。Android 会阻止截取受保护的屏幕。</string>
-    <string name="ocr_overlay_title">悬浮按钮权限</string>
-    <string name="ocr_overlay_explanation">允许 MP Manager 在其他应用上层显示截取按钮。仅当您正在运行截取会话时它才会出现。</string>
-    <string name="ocr_projection_title">屏幕截取权限</string>
-    <string name="ocr_projection_explanation">Android 会询问您要共享哪个屏幕。选择整个屏幕即可跨应用复制文字。仅识别您发起的截取。可通过悬浮按钮或通知停止会话。</string>
-    <string name="ocr_continue">继续</string>
-    <string name="ocr_capture_active">文字截取已激活</string>
-    <string name="ocr_capture_notification">点按悬浮按钮读取文字。完成后停止。</string>
-    <string name="ocr_capture_button">截取屏幕文字</string>
-    <string name="ocr_capture_cancelled">屏幕截取未获允许</string>
-    <string name="ocr_capture_failed">无法截取此屏幕。请重试，或导入截图。</string>
-    <string name="ocr_capture_start_failed">无法开始截取：%1$s</string>
-    <string name="ocr_select_region">在文字上拖动框选，或读取整张图片</string>
-    <string name="ocr_recognize">读取文字</string>
-    <string name="ocr_full_image">整张图片</string>
-    <string name="ocr_recognizing">正在设备上读取文字…</string>
-    <string name="ocr_no_text">未找到文字。请尝试更小的区域、其他语言或更清晰的图片。受保护的屏幕无法读取。</string>
-    <string name="ocr_result_summary">%1$d 个文字区域 · %2$d 毫秒</string>
-    <string name="ocr_selection_help">点按单词可选中。长按整行可选中该行。双指缩放；放大后可拖动平移。您也可以直接编辑下方文字。</string>
-    <string name="ocr_result_hint">识别结果</string>
-    <string name="ocr_copy">复制文字</string>
-    <string name="ocr_copy_selected">复制所选文字</string>
-    <string name="ocr_share">分享文字</string>
-    <string name="ocr_select_all">全选</string>
-    <string name="ocr_clear_selection">清除选择</string>
-    <string name="ocr_new_region">新区域</string>
-    <string name="ocr_image_error">无法读取此图片：%1$s</string>
-    <string name="ocr_engine_error">文字识别失败：%1$s</string>
-    <string name="ocr_licenses">开源许可证</string>
-    <string name="ocr_licenses_description">PaddleOCR 移动端模型（百度 / PaddlePaddle 作者），由 RapidOCR 分发：Apache License 2.0。ONNX Runtime（Microsoft 及贡献者）：MIT License。模型固定使用 RapidOCR v3.10.0 模型注册表。识别过程不使用任何云服务。</string>
-    <string name="ocr_open_link">打开 %1$s</string>
-    <string name="ocr_send_email">发送邮件至 %1$s</string>
-    <string name="ocr_dial_number">拨打 %1$s</string>
-    <string name="ocr_no_action_app">没有可执行此操作的应用</string>
-    <string name="partition_invalid_filename">请输入文件名，而不是路径。</string>
-    <string name="hex_atomic_save_failed">无法安全地替换文件。原始文件未被覆盖。</string>
-    <string name="editor_large_file_title">大文本文件</string>
-    <string name="editor_large_file_warning">此文件大小为 %1$s。以文本方式打开可能需要较长时间并占用大量内存。文件将以只读方式打开，并禁用语法高亮和自动换行。您可以在编辑器菜单中启用编辑。大文件建议使用十六进制编辑器，内存占用更低。</string>
-    <string name="editor_open_text_anyway">仍以文本方式打开</string>
-    <string name="editor_large_read_only">大文件已只读打开。选择“启用编辑”即可修改。</string>
-    <string name="editor_enable_editing">启用编辑</string>
-    <string name="editor_enable_large_editing_warning">编辑大文件会占用更多内存，保存可能耗时较长。是否启用编辑？</string>
-    <string name="partition_discovery_failed">无法发现分区：%1$s</string>
-    <string name="partition_shared">共享</string>
-    <string name="partition_unspecified">未指定</string>
-    <string name="partition_active_slot_format">%1$s（活动中）</string>
-    <string name="partition_slot_size">%1$s：%2$s</string>
-    <string name="partition_device_summary">设备：%1$s（%2$s）
-活动槽位：%3$s</string>
-    <string name="partition_no_matches">没有匹配的分区</string>
-    <string name="partition_both_slots">两个槽位（A 和 B）</string>
-    <string name="partition_select_slot">选择槽位</string>
-    <string name="partition_details_format">名称：%1$s
-分区：%2$s
-块设备：%3$s
-目标节点：%4$s
-大小：%5$s
-槽位：%6$s
-类型：%7$s
 
-%8$s</string>
-    <string name="partition_logical">逻辑 / 动态</string>
-    <string name="partition_physical">物理</string>
-    <string name="partition_details_copied">分区详情已复制</string>
-    <string name="partition_backup_confirm">将 %1$d 个分区备份到：
-%2$s
-
-已有的备份不会被覆盖。</string>
-    <string name="partition_batch_start">正在备份分区…</string>
-    <string name="partition_invalid_directory">目标位置不是目录。</string>
-    <string name="partition_insufficient_space">剩余空间不足，无法完成此备份。</string>
-    <string name="partition_operation_cancelled">操作已取消。</string>
-    <string name="partition_incomplete_dump">%1$s 的备份不完整。%2$s</string>
-    <string name="partition_backup_result_title">备份结果</string>
-    <string name="partition_backup_result">已将 %1$d / %2$d 个分区备份到：
-%3$s</string>
-    <string name="partition_inspecting">正在检查镜像…</string>
-    <string name="partition_invalid_sparse">无效的 sparse 镜像头。</string>
-    <string name="partition_flash_review">镜像：%1$s
-展开后大小：%2$s
-检测到的类型：%3$s
-
-目标分区：
-%4$s
-
-刷写会覆盖现有数据。不兼容或损坏的镜像可能导致设备无法启动。操作前请先备份。</string>
-    <string name="partition_sparse_explanation">这是一个 Android sparse 镜像，写入分区时会自动展开。您也可以先保存为 raw 镜像。</string>
-    <string name="partition_compatibility_warning">镜像的类型或大小与目标分区不一致。较小的镜像可能是有效的，但头部和大小检查无法保证兼容性。请确认该镜像适用于所有选定的目标。</string>
-    <string name="partition_flash_failed">无法准备刷写：%1$s</string>
-    <string name="partition_flash_start">正在刷写分区…</string>
-    <string name="partition_image_changed">镜像在检查后发生了变化。刷写前请重新选择。</string>
-    <string name="partition_write_failed">写入 %1$s 失败：%2$s</string>
-    <string name="partition_flash_result">已刷写 %1$d / %2$d 个分区。</string>
-    <string name="partition_reboot_message">重启设备以应用更改。</string>
-    <string name="partition_unsparse_failed">无法展开 sparse 镜像：%1$s</string>
-    <string name="partition_image_boot">Android boot 镜像（基于头部识别）</string>
-    <string name="partition_image_init_boot">Android init_boot 镜像（基于头部识别）</string>
-    <string name="partition_image_recovery">Android recovery 镜像（基于头部识别）</string>
-    <string name="partition_image_vendor_boot">Android vendor_boot 镜像</string>
-    <string name="partition_image_vbmeta">Android 验证启动（Verified Boot）元数据</string>
-    <string name="partition_image_dtbo">设备树叠加层</string>
-    <string name="partition_image_sparse">Android sparse 镜像</string>
-    <string name="partition_image_ext4">EXT 文件系统镜像</string>
-    <string name="partition_image_erofs">EROFS 文件系统镜像</string>
-    <string name="partition_image_unknown">未知 / 原始数据</string>
-    <string name="partition_desc_boot">Android 内核和启动 ramdisk。</string>
-    <string name="partition_desc_recovery">恢复环境。</string>
-    <string name="partition_desc_init_boot">通用启动 ramdisk。</string>
-    <string name="partition_desc_vendor_boot">厂商 ramdisk 和设备专用启动数据。</string>
-    <string name="partition_desc_vbmeta">Android 验证启动（Verified Boot）元数据。</string>
-    <string name="partition_desc_system">Android 操作系统和系统应用。</string>
-    <string name="partition_desc_vendor">设备专用驱动和库。</string>
-    <string name="partition_desc_product">产品应用和定制内容。</string>
-    <string name="partition_desc_system_ext">Android 框架扩展。</string>
-    <string name="partition_desc_odm">设备制造商定制内容。</string>
-    <string name="partition_desc_mi_ext">小米框架扩展。</string>
-    <string name="partition_desc_super">动态分区的容器。</string>
-    <string name="partition_desc_dtbo">硬件设备树叠加层。</string>
-    <string name="partition_desc_modem">蜂窝基带固件。</string>
-    <string name="partition_desc_persist">设备校准和持久化配置。</string>
-    <string name="partition_desc_misc">恢复指令和引导加载程序控制项。</string>
-    <string name="partition_desc_userdata">用户应用和内部存储。可能包含加密数据。</string>
-    <string name="partition_desc_bootloader">底层引导加载程序组件。</string>
-    <string name="partition_desc_other">设备存储分区。</string>
-    <string name="network_connections">网络连接</string>
-    <string name="network_ftp_tab">FTP</string>
-    <string name="network_smb_tab">SMB</string>
-    <string name="network_discover">发现服务器</string>
-    <string name="network_scan_smb">重新扫描</string>
-    <string name="network_discovery_help">正在通过服务广播、Windows 网络发现和有限范围的 SMB2/3 扫描自动查找本地服务器。不会尝试任何登录或密码。选择服务器后，输入其共享目录和凭据。</string>
-    <string name="network_discovery_unavailable">服务发现不可用。您仍可以扫描 SMB 或手动输入服务器。</string>
-    <string name="network_discovery_no_lan">没有受支持的 IPv4 Wi-Fi/以太网子网。广播的服务可能仍会出现；否则请手动输入服务器。</string>
-    <string name="network_discovery_scanning">正在扫描附近地址的 SMB2/3（最长 20 秒）…</string>
-    <string name="network_discovery_finished">SMB 扫描完成。请选择结果或手动输入服务器。仅当 WebDAV 服务器广播其服务时才会显示。</string>
-    <string name="webdav_client">WebDAV</string>
-    <string name="network_connection_name">连接名称（可选）</string>
-    <string name="network_webdav_address">https://server/dav/collection/</string>
-    <string name="network_smb_address">smb://server/share</string>
-    <string name="network_username">用户名（匿名请留空）</string>
-    <string name="network_password">密码</string>
-    <string name="network_domain">域 / 工作组（可选）</string>
-    <string name="network_remember">保存连接（在本设备上加密存储）</string>
-    <string name="network_saved_connections">已保存的连接</string>
-    <string name="network_webdav_help">请使用完整的 WebDAV 集合 URL。建议使用 HTTPS；HTTP 会以明文发送凭据。文件以本地副本方式打开。要保存对服务器的修改，请显式复制回去。</string>
-    <string name="network_smb_help">连接到 SMB2/3 共享，例如 smb://192.168.1.10/Documents。可在主机名后添加自定义端口。不支持 SMB1。</string>
-    <string name="network_transfer_safety">不会覆盖已有文件。移动操作仅在传输成功后才删除源文件。取消或失败可能留下不完整的目标文件。</string>
-    <string name="network_recursive_delete">删除文件夹也会删除服务器上其中的所有内容。</string>
-    <string name="network_downloading">正在下载本地副本</string>
-    <string name="network_browse_hint">使用文件夹列表浏览此连接。已保存的连接可从其侧边栏条目访问。</string>
-    <string name="network_permission_denied">Android 17 及以上版本访问本地服务器需要“附近的设备”权限。请在应用设置中允许后重新连接。</string>
-    <string name="network_extract_first">请先将压缩包内容解压到本地文件夹，再复制或移动到网络连接。</string>
-    <string name="network_new_connection">新建连接</string>
-    <string name="network_remember_ftp">保存 FTP 连接</string>
-    <string name="network_ftp_help">连接到 FTP 或 FTPS 服务器。已保存的 FTP 配置仍会显示在此处。文件以本地副本方式打开；请显式复制修改后的文件。</string>
-    <string name="network_connection_saved">连接已保存</string>
-    <string name="network_delete_connection">删除已保存的连接</string>
-    <string name="network_delete_connection_confirm">删除“%1$s”并移除其侧边栏固定？服务器上的文件不受影响。</string>
-    <string name="network_saved_connection_missing">找不到已保存的连接。请在“网络连接”中重新添加。</string>
-    <string name="network_invalid_port">请输入 1 到 65535 之间的端口</string>
-    <string name="network_invalid_host">请输入服务器主机名或 IP 地址，不要包含 URL 路径</string>
-    <string name="network_storage_unavailable">%1$s · 服务器未报告存储空间</string>
-    <string name="network_storage_free">剩余 %1$s · 总空间不可用</string>
-    <string name="network_ftp_create_unsupported">此处不支持在 FTP 面板中新建条目。</string>
-    <string name="history_empty">暂无历史记录</string>
-    <string name="pinned_history_item">已固定的历史记录项</string>
-    <string name="property_file_count">文件数</string>
-    <string name="property_folder_count">文件夹数</string>
-    <string name="property_partial">（部分）</string>
-    <string name="background_operations">后台操作</string>
-    <string name="background_operations_message">文件操作正在进行。点按可恢复其进度。</string>
-    <string name="progress_notifications_needed">隐藏进度前请先开启通知，以便恢复或停止操作。</string>
-    <string name="pin_folder">固定文件夹</string>
-    <string name="unpin_folder">取消固定文件夹</string>
-    <string name="pinned_folder">已固定的文件夹</string>
-    <string name="haptics_enabled">触觉反馈</string>
-    <string name="haptics_selection">文件选择和范围选择</string>
-    <string name="haptics_actions">菜单、书签、固定和操作</string>
-    <string name="haptics_navigation">文件夹导航（可选）</string>
-    <string name="haptics_completion">操作完成（可选）</string>
-    <string name="move_to_top">移到顶部</string>
-    <string name="shortcut_mode_launcher">启动器</string>
-    <string name="shortcut_mode_app_icon">应用图标</string>
-    <string name="shortcut_launcher_description">在启动器主屏幕上创建独立快捷方式。</string>
-    <string name="shortcut_app_icon_description">在启动器中长按 MP Manager 图标即可看到此快捷方式（Android 7.1+）。</string>
-    <string name="shortcut_choose_icon">选择文件类型图标</string>
-    <string name="shortcut_choose_image">选择图片</string>
-    <string name="shortcut_icon_color">图标颜色</string>
-    <string name="shortcut_background_color">背景颜色</string>
-    <string name="shortcut_background_enabled">使用背景</string>
-    <string name="shortcut_reset_icon">重置为文件默认图标</string>
-    <string name="shortcut_name_required">请输入快捷方式名称</string>
-    <string name="shortcut_limit_reached">已达到启动器快捷方式上限，或快捷方式暂时被限流。已有快捷方式未被移除。</string>
-    <string name="shortcut_app_icon_added">已添加到应用图标快捷方式</string>
-    <string name="shortcut_image_file_picker">MP Manager 文件选择器</string>
-    <string name="shortcut_image_system_picker">系统图片选择器</string>
-    <string name="shortcut_image_failed">无法加载此图片</string>
-    <string name="shortcut_icon_apk">APK</string>
-    <string name="shortcut_icon_video">视频</string>
-    <string name="shortcut_icon_audio">音频</string>
-    <string name="shortcut_icon_archive">压缩包</string>
-    <string name="shortcut_icon_resources">资源</string>
-    <string name="shortcut_icon_dex">DEX</string>
-    <string name="shortcut_icon_sticker">贴纸</string>
-    <string name="shortcut_icon_pdf">PDF</string>
-    <string name="shortcut_icon_text">文本</string>
-    <string name="shortcut_icon_elf">可执行文件</string>
-    <string name="shortcut_icon_disk">磁盘镜像</string>
-    <string name="shortcut_icon_database">数据库</string>
-    <string name="shortcut_icon_font">字体</string>
-    <string name="shortcut_icon_binary">二进制</string>
-    <string name="shortcut_icon_data">结构化数据</string>
-    <string name="shortcut_icon_document">文档</string>
-    <string name="shortcut_icon_sheet">电子表格</string>
-    <string name="shortcut_icon_slide">演示文稿</string>
-    <string name="shortcut_icon_script">脚本</string>
-    <string name="shortcut_icon_backup">备份</string>
-    <string name="shortcut_icon_certificate">证书</string>
-    <string name="recycle_bin_move_failed">无法将 %1$s 移入回收站。不会有其他文件被永久删除。</string>
     <!-- ===== 同步自 values/aapt2_strings.xml ===== -->
-    <string name="aapt2_optimize">优化资源（AAPT2）</string>
-    <string name="aapt2_densities">屏幕密度</string>
-    <string name="aapt2_densities_help">勾选此 APK 中存在的密度。留空则保留全部密度。</string>
-    <string name="aapt2_configurations">语言</string>
-    <string name="aapt2_configurations_help">勾选此 APK 中存在的语言。留空则保留全部语言。</string>
-    <string name="aapt2_abis">原生库架构</string>
-    <string name="aapt2_abis_help">勾选此 APK 中存在的 ABI。留空则全部保留。</string>
-    <string name="aapt2_min_sdk">最低 SDK</string>
-    <string name="aapt2_target_sdk">目标 SDK</string>
-    <string name="aapt2_sdk_help">留空则保持 APK 原有值。</string>
-    <string name="aapt2_opt_warning">将创建一个新的 APK。移除资源或库、修改 SDK 版本都可能破坏兼容性。原签名将失效，安装前请用兼容的密钥重新签名。以存储方式保留的原生库按 4 KB 对齐，在要求 16 KB 对齐的设备上可能无法运行。</string>
-    <string name="aapt2_opt_done">已生成优化后的 APK：%1$s</string>
-    <string name="aapt2_scanning">正在读取 APK 资源…</string>
-    <string name="aapt2_profile">配置档</string>
-    <string name="aapt2_profile_this_device">本机</string>
-    <string name="aapt2_none_in_apk">此 APK 中无</string>
-    <string name="aapt2_profile_add">新建配置档</string>
-    <string name="aapt2_profile_delete">删除配置档</string>
-    <string name="aapt2_profile_edit">编辑配置档</string>
-    <string name="aapt2_profile_last_used">最近使用</string>
-    <string name="aapt2_profile_manage">管理配置档</string>
-    <string name="aapt2_profile_mismatch">以下所选值在此 APK 中不存在：\n%1$s\n\n它们不会生效。仍要继续吗？</string>
-    <string name="aapt2_profile_mismatch_title">配置档与此 APK 不匹配</string>
-    <string name="aapt2_profile_name">配置档名称</string>
-    <string name="aapt2_profile_warning">此 APK 中不存在（已忽略）：%1$s</string>
-    <string name="aapt2_profile_delete_confirm">要删除配置档“%1$s”吗？</string>
-    <string name="aapt2_profile_saved">配置档已保存</string>
-    <string name="aapt2_install_title">需要 AAPT2 工具</string>
-    <string name="aapt2_install_message">为减小应用体积，AAPT2 未内置。是否下载一次 %1$s 工具？下载后会校验，然后在应用内直接运行，无需 root，也无需额外安装。</string>
-    <string name="aapt2_installing">正在下载 AAPT2</string>
-    <string name="aapt2_install_done">AAPT2 已安装</string>
-    <string name="aapt2_install_failed">无法安装 AAPT2：%1$s</string>
 
     <!-- ===== 同步自 values/strings.xml（新增功能） ===== -->
     <string name="xposed_patcher_lite_title">LSPatch</string>
@@ -3006,8 +2708,7 @@ Layout Inspector
     <string name="unsparse_btn">📂 解包</string>
     <string name="unsparsing_progress">正在解包 %1$s…</string>
     <string name="unsparsed_success">解包成功：%1$s</string>
-    <string name="show_editor_tasks_in_recents">在最近任务中显示编辑器任务</string>
-    <string name="show_editor_tasks_in_recents_desc">在 Android 最近任务菜单中，为每个已打开或最小化的编辑器保留独立卡片。关闭后只显示主应用卡片，最小化的编辑器仍可从侧边栏访问。</string>
+
     <string name="dex_to_java">DEX 转 Java（JADX）</string>
     <string name="decompile_to_java_jadx">反编译为 Java（JADX）</string>
     <string name="open_in_java_mode">在 Java 导航器中打开</string>
@@ -3052,9 +2753,9 @@ Layout Inspector
     <string name="edpref_completion_on_enter">回车时应用建议</string>
     <string name="edpref_completion_on_enter_summary">按回车键时选中并插入补全候选</string>
     <string name="tool_sqlite_subtitle">浏览 /data 中的应用数据库并就地编辑</string>
-    <string name="sqlite_saved_to_original">数据库已保存回原位置</string>
+    
     <string name="sqlite_save_failed">无法保存数据库：%1$s</string>
-    <string name="sqlite_editor_subtitle">浏览、编辑并运行 SQL</string>
+    
     <string name="sqlite_choose_table">选择数据表</string>
     <string name="sqlite_search_hint">搜索行</string>
     <string name="sqlite_schema">架构</string>
@@ -3136,8 +2837,7 @@ Layout Inspector
     <string name="sqlite_keep_editing">继续编辑</string>
     <string name="sqlite_saving">正在保存并校验…</string>
     <string name="sqlite_saved_verified">已保存并校验 · %1$s</string>
-    <string name="sqlite_blob_cell">二进制值 · %1$s</string>
-    <string name="sqlite_blob_readonly">二进制单元格不能作为文本编辑。您可以将其设为 NULL。</string>
+
     <string name="sqlite_blob_too_large">此值大小为 %1$s；十六进制编辑上限为 %2$s。请将其设为 NULL，或通过 SQL 控制台使用针对性语句编辑。</string>
     <string name="sqlite_blob_hint">十六进制字节 · %1$s</string>
     <string name="sqlite_blob_bytes">此值中有 %1$d 个字节</string>
@@ -3167,11 +2867,11 @@ Layout Inspector
     <string name="sqlite_import_failed">无法导入行：%1$s</string>
     <string name="sqlite_import_empty">CSV 文件没有数据行</string>
     <string name="sqlite_import_no_columns">没有 CSV 列与此表匹配</string>
-    <string name="sqlite_import_too_many">该文件有 %1$d 个数据行；一次导入最多接受 %2$d 行</string>
+    
     <string name="sqlite_import_bad_value">第 %1$d 行：“%3$s”不是 %2$s 的有效值</string>
     <string name="sqlite_tools_need_table">请先选择一个表</string>
     <string name="sqlite_schema_title">数据库架构</string>
-    <string name="sqlite_schema_empty">无可显示对象</string>
+    
     <string name="sqlite_schema_tables">表</string>
     <string name="sqlite_schema_views">视图</string>
     <string name="sqlite_schema_indexes">索引</string>
@@ -3202,13 +2902,11 @@ Layout Inspector
     <string name="sqlite_run">运行</string>
     <string name="sqlite_history">历史</string>
     <string name="sqlite_history_empty">尚无已保存的语句</string>
-    <string name="sqlite_result_info">%1$d 行</string>
+    
     <string name="sqlite_no_result">语句已执行</string>
     <string name="sqlite_query_error">SQL 错误：%1$s</string>
     <string name="sqlite_query_changed">查询完成 · 数据库已更改</string>
-    <string name="sqlite_view_label">VIEW</string>
-    <string name="sqlite_table_label">TABLE</string>
-    <string name="sqlite_search_statement">查找表或列</string>
+
     <string name="database_open_folder">打开数据库</string>
     <string name="database_h2_title">H2 数据库</string>
     <string name="database_h2_subtitle">H2 1.x 文件 · %1$s</string>
@@ -3244,18 +2942,14 @@ Layout Inspector
     <string name="database_field_required">必填</string>
     <string name="database_schema_version">架构版本 %1$d</string>
     <string name="database_schema_empty">此 Realm 文件没有类</string>
-    <string name="database_class_actions">%1$s</string>
+    
     <string name="database_clear_class">删除所有行</string>
     <string name="database_clear_class_title">删除 %1$s 中的所有行？</string>
     <string name="database_clear_class_message">此类的所有对象都将从工作副本中移除，类本身保留。</string>
     <string name="database_delete_class">删除类</string>
     <string name="database_delete_class_title">删除 %1$s？</string>
     <string name="database_delete_class_message">该类及其所有行都将从工作副本中移除。</string>
-    <string name="database_remove_field">移除字段</string>
-    <string name="database_remove_field_title">移除 %1$s？</string>
-    <string name="database_remove_field_message">该字段及其值将从此类的所有对象中移除。</string>
-    <string name="database_link_readonly">[链接]</string>
-    <string name="database_list_readonly">[列表]</string>
+
     <string name="database_null_value">NULL</string>
     <string name="database_invalid_value">%1$s 不是有效的 %2$s 值</string>
     <string name="database_required_value">%1$s 为必填</string>
@@ -3268,7 +2962,7 @@ Layout Inspector
     <string name="database_add_entry">添加条目</string>
     <string name="database_edit_entry">编辑条目</string>
     <string name="database_entry_actions">条目操作</string>
-    <string name="database_rename_key">重命名键</string>
+    
     <string name="database_delete_entry">删除条目</string>
     <string name="database_delete_entry_title">删除此条目？</string>
     <string name="database_delete_entry_message">该键已从工作副本中移除。在您保存之前磁盘上不会有任何更改。</string>
@@ -3307,7 +3001,7 @@ Layout Inspector
     <string name="translation_choose_app">选择翻译应用</string>
     <string name="translation_check_placeholders">占位符不匹配：%1$d</string>
     <string name="translation_jump_out_of_range">请输入 1 到 %1$d 之间的数字</string>
-    <string name="translation_replace_failed">替换失败：%1$s</string>
+    
     <string name="translation_dictionary_entry_count">%1$d 条词典条目</string>
     <string name="translation_select_at_least_one">请至少选择一项</string>
     <string name="arsc_generate_dictionary">生成词典</string>
@@ -3357,9 +3051,9 @@ Layout Inspector
     <string name="image_explorer_title">系统镜像浏览器</string>
     <string name="image_browse_files">浏览文件</string>
     <string name="use_3d_icons_title">3D 图标</string>
-    <string name="use_3d_icons_summary">为文件和文件夹图标使用自适应 3D 图标样式</string>
+    
     <string name="app_icon_title">应用图标</string>
-    <string name="app_icon_summary">选择启动器图标</string>
+    
     <string name="app_icon_note">启动器通常会在一分钟内刷新图标；部分启动器需要重启应用或设备后才会生效。</string>
     <string name="app_icon_theme_note">主题插件仅可请求使用这些内置图标之一。Android 无法将任意插件图片用作启动器图标，未知请求将回退为默认图标。</string>
     <string name="app_icon_applied">应用图标已更改，可能稍后才会在启动器中显示。</string>
@@ -3436,7 +3130,7 @@ Layout Inspector
     <string name="crypto_pick_app_title">选择已安装应用</string>
     <string name="crypto_report_copied">完整报告已复制到剪贴板。</string>
     <string name="crypto_save_success">结果已保存至：\n%s</string>
-    <string name="crypto_save_fail">保存结果失败：%s</string>
+    
     <string name="crypto_extract_success">已提取 %1$d 个条目至：\n%2$s</string>
     <string name="crypto_open_file_failed">打开文件失败：%s</string>
     <string name="crypto_folder_path_failed">将文件夹转换为可读路径失败。</string>
@@ -3503,8 +3197,7 @@ Layout Inspector
     <string name="signature_versions">签名版本</string>
     <string name="authentication">身份验证</string>
     <string name="use_biometrics_short">使用生物识别</string>
-    <string name="shortcuts_title">长按快捷方式</string>
-    <string name="shortcuts_subtitle">自定义底部栏按钮的长按操作</string>
+
     <string name="shortcut_default">默认（显示说明）</string>
     <string name="shortcut_default_short">默认</string>
     <string name="shortcut_picker_title">快捷方式：%1$s</string>
@@ -3516,8 +3209,7 @@ Layout Inspector
     <string name="shortcut_sub_bookmark">书签</string>
     <string name="shortcut_sub_pin">已固定</string>
     <string name="shortcut_sub_plugin">插件</string>
-    <string name="shortcut_reset_all">全部重置</string>
-    <string name="shortcut_reset_confirm">将所有底部按钮的长按快捷方式恢复为默认设置？</string>
+
     <string name="shortcut_action_unavailable">此操作在此处不可用</string>
     <string name="shortcut_toggle_on">%1$s：开</string>
     <string name="shortcut_toggle_off">%1$s：关</string>
@@ -3537,8 +3229,7 @@ Layout Inspector
     <string name="bottom_bar_cat_nav">导航</string>
     <string name="bottom_bar_cat_file">文件操作</string>
     <string name="bottom_bar_cat_selection">选择</string>
-    <string name="bottom_bar_nav_summary">导航 · 点击运行</string>
-    <string name="bottom_bar_selection_action_summary">选择辅助 · 点击运行</string>
+
     <string name="selection_action_help">选择帮助</string>
     <string name="selection_action_exit">退出选择</string>
     <string name="bottom_bar_both_summary">%1$s · 长按：%2$s</string>
@@ -3553,8 +3244,7 @@ Layout Inspector
     <string name="bottom_bar_select_items_first">请先选择文件，然后再点击此按钮</string>
     <string name="bottom_bar_max_reached">最多可添加 10 个按钮</string>
     <string name="bottom_bar_min_buttons">请至少保留一个按钮</string>
-    <string name="bottom_bar_long_press_summary">长按：%1$s</string>
-    <string name="bottom_bar_file_action_summary">文件操作 · 点击对所选项目运行</string>
+
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="invalid_filename">文件名无效</string>
@@ -3570,8 +3260,7 @@ Layout Inspector
     <string name="shortcut_expand_left_menu">展开左侧菜单</string>
     <string name="bottom_bar_cat_right">右侧菜单</string>
     <string name="bottom_bar_cat_left">左侧菜单</string>
-    <string name="bottom_bar_right_menu_summary">右侧菜单操作 · 点击运行</string>
-    <string name="bottom_bar_left_menu_summary">左侧菜单项目 · 点击打开</string>
+
     <string name="clear_command">清除命令</string>
     <string name="symlink">符号链接</string>
     <string name="symlink_create_title">创建符号链接</string>
@@ -3773,11 +3462,7 @@ Layout Inspector
     <string name="dex_adding_class">正在添加类...</string>
     <string name="dex_rename_result_fmt">共在 %2$d 个类中替换了 %1$d 次。</string>
     <string name="dex_rename_target_failed">重命名后的类无法汇编，重命名已中止：\n%1$s</string>
-    <string name="editor_status_jump_title">跳转到行</string>
-    <string name="editor_status_jump_hint">行或 行:列（例如 42 或 42:10）</string>
-    <string name="editor_status_jump_invalid">无效的行号</string>
-    <string name="font_metrics_preview_fmt">预览 %1$dsp | 顶部：%2$.1f  上升：%3$.1f  下降：%4$.1f  底部：%5$.1f  行距：%6$.1f</string>
-    <string name="font_metrics_sfnt_fmt">%1$s · %2$d 个表 · %3$d UPM · hhea(%4$d / %5$d / 间距 %6$d)</string>
+
     <string name="class_viewer">类查看器</string>
     <string name="class_file_text_truncated">…（输出已截断以便预览）</string>
     <string name="class_file_loading">正在读取 class 文件…</string>
@@ -3794,7 +3479,7 @@ Layout Inspector
     <string name="hardening_apply">加固</string>
     <string name="hardening_working">正在加固 APK…</string>
     <string name="hardening_no_changes">使用所选规则没有需要更改的内容</string>
-    <string name="hardening_done">已写入 %1$s（%2$d 处更改）</string>
+    
     <string name="nine_patch_title">九宫格区域</string>
     <string name="nine_patch_edit_regions">编辑拉伸区域</string>
     <string name="nine_patch_edit_image">裁剪 / 调整图像</string>
@@ -3809,4 +3494,42 @@ Layout Inspector
     <string name="nine_patch_no_chunk">此 PNG 没有九宫格数据块。只能编辑由 aapt 编译的 .9.png 资源。</string>
     <string name="nine_patch_open_failed">无法读取 PNG：%1$s</string>
     <string name="nine_patch_write_failed">无法写入 PNG：%1$s</string>
+    <string name="bytecode_loading">正在反汇编字节码…</string>
+    <string name="bytecode_menu_copy">复制字节码</string>
+    <string name="bytecode_menu_share">分享字节码</string>
+    <string name="bytecode_title">%1$s — 字节码</string>
+    <string name="bytecode_unreadable">无法反汇编类文件：%1$s</string>
+    <string name="bytecode_viewer">字节码查看器</string>
+    <string name="class_menu_bytecode">字节码</string>
+    <string name="class_menu_edit">编辑方法体</string>
+    <string name="epub_chapter_progress">%1$d / %2$d</string>
+    <string name="epub_next">下一章</string>
+    <string name="epub_open_failed">无法解析此 EPUB。它可能受 DRM 保护或已损坏。</string>
+    <string name="epub_previous">上一章</string>
+    <string name="hardening_done_mixed">已写入 %1$s（%2$d 个字符串已加密，%3$d 处 manifest 更改）</string>
+    <string name="hardening_done_strings">已写入 %1$s（%2$d 个字符串已加密）</string>
+    <string name="hardening_rule_encrypt_strings">加密 DEX 代码中的字符串常量</string>
+    <string name="hardening_strings_serialization_skipped">为保持代码有效，已跳过 %1$d 个 DEX 文件的字符串加密。</string>
+    <string name="jasm_clipboard_truncated">已复制前 65,536 个字符。完整内容请使用分享功能。</string>
+    <string name="jasm_editor_title">Jasm 方法编辑器</string>
+    <string name="jasm_method_loading">正在读取方法…</string>
+    <string name="jasm_no_methods">此类没有可编辑的方法。</string>
+    <string name="jasm_save">保存方法</string>
+    <string name="jasm_save_failed">方法未保存</string>
+    <string name="jasm_saved">方法已保存。结构备份保留为 .bak。</string>
+    <string name="jasm_text_action_failed">无法复制或分享文本：%1$s</string>
+    <string name="jasm_unsaved_message">继续之前要保存或放弃此方法草稿吗？</string>
+    <string name="log_inject_exit">在每个 return 前记录方法退出</string>
+    <string name="log_inject_exit_count">另有 %1$d 处 return 已插桩。</string>
+    <string name="log_inject_field_count">另有 %1$d 处字段访问已插桩。</string>
+    <string name="log_inject_field_reads">记录字段读取（iget/sget）</string>
+    <string name="log_inject_field_writes">记录字段写入（iput/sput）</string>
+    <string name="log_inject_skipped_count">出于安全考虑已跳过 %1$d 个方法；原因见插桩日志。</string>
+    <string name="pdf_reader_settings">阅读设置</string>
+    <string name="pdf_settings_brightness">亮度</string>
+    <string name="pdf_settings_contrast">对比度</string>
+    <string name="pdf_settings_fit">页面适配</string>
+    <string name="pdf_settings_fit_page">适应页面</string>
+    <string name="pdf_settings_fit_width">适应宽度</string>
+    <string name="pdf_settings_reset">恢复默认</string>
 </resources>

@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -48,19 +49,31 @@ public final class FileMenuCustomizer {
         Set<String> hidden = new HashSet<>(FileMenuOrder.getHiddenIds(context));
 
         RecyclerView list = new RecyclerView(context);
-        list.setLayoutManager(new LinearLayoutManager(context));
+        // Mirror the real menu: 2-column grid when the "2 column file menu"
+        // switch is on, so reordering matches what the user actually sees.
+        boolean grid = FileMenuOrder.isTwoColumn(context);
         int pad = (int) (4 * context.getResources().getDisplayMetrics().density + 0.5f);
-        list.setPadding(0, pad, 0, pad);
+        if (grid) {
+            list.setLayoutManager(new GridLayoutManager(context, 2));
+            int edge = (int) (12 * context.getResources().getDisplayMetrics().density + 0.5f);
+            list.setPadding(edge, pad, edge, pad);
+        } else {
+            list.setLayoutManager(new LinearLayoutManager(context));
+            list.setPadding(0, pad, 0, pad);
+        }
         list.setClipToPadding(false);
 
-        OrderAdapter adapter = new OrderAdapter(context, items, hidden);
+        OrderAdapter adapter = new OrderAdapter(context, items, hidden, grid);
         list.setAdapter(adapter);
 
         ItemTouchHelper helper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
             @Override
             public int getMovementFlags(@NonNull RecyclerView recyclerView,
                                         @NonNull RecyclerView.ViewHolder viewHolder) {
-                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+                int dirs = adapter.grid ? (ItemTouchHelper.UP | ItemTouchHelper.DOWN
+                        | ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT)
+                        : (ItemTouchHelper.UP | ItemTouchHelper.DOWN);
+                return makeMovementFlags(dirs, 0);
             }
 
             @Override
@@ -129,12 +142,15 @@ public final class FileMenuCustomizer {
         private final Activity context;
         private final List<FileMenuOrder.MenuItem> items;
         private final Set<String> hidden;
+        /** Mirrors the real menu's 2-column grid (tile layout + all-direction drag). */
+        final boolean grid;
         private ItemTouchHelper touchHelper;
 
-        OrderAdapter(Activity context, List<FileMenuOrder.MenuItem> items, Set<String> hidden) {
+        OrderAdapter(Activity context, List<FileMenuOrder.MenuItem> items, Set<String> hidden, boolean grid) {
             this.context = context;
             this.items = items;
             this.hidden = hidden;
+            this.grid = grid;
         }
 
         void setTouchHelper(ItemTouchHelper touchHelper) {
@@ -144,7 +160,9 @@ public final class FileMenuCustomizer {
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View row = LayoutInflater.from(context).inflate(R.layout.item_dropdown_option, parent, false);
+            View row = LayoutInflater.from(context).inflate(grid
+                    ? R.layout.item_file_menu_customize_grid
+                    : R.layout.item_dropdown_option, parent, false);
             return new Holder(row);
         }
 

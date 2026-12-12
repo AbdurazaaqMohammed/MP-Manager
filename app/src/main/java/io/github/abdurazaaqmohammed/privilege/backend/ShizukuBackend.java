@@ -9,6 +9,7 @@ package io.github.abdurazaaqmohammed.privilege.backend;
 
 import android.content.Context;
 
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.LegacyShellSession;
@@ -41,10 +42,8 @@ public final class ShizukuBackend implements PrivilegeBackend, ShellCap, FileOps
 
     @Override
     public int priorityFor(Class<? extends Capability> capability) {
-        // SHIZUKU and DHIZUKU are parallel privilege domains, not a ladder:
-        // SHIZUKU owns the shell/file-ops domain (adb-shell semantics),
-        // DHIZUKU owns the device-owner domain, ROOT is the last resort.
-        return 30; // first choice for every capability it implements
+        // Channel routing priority: ROOT (30) > DHIZUKU (20) > SHIZUKU (10).
+        return 10;
     }
 
     @Override
@@ -59,6 +58,9 @@ public final class ShizukuBackend implements PrivilegeBackend, ShellCap, FileOps
     @Override
     public boolean isAuthorized(Context context) {
         try {
+            // Channel switch first: an authorized backend the user turned
+            // off must never be selected by the registry.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) return false;
             return LegacyShellSession.INSTANCE.isGranted();
         } catch (Exception e) {
             return false;

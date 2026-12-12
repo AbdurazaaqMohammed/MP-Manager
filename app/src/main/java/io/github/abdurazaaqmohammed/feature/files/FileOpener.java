@@ -2365,7 +2365,7 @@ public class FileOpener {
             if (!PrivilegeManager.Files.fileOpsOn(context)) return 0;
             String cmd = "du -sb " + ShellQuote.escapeShellArg(path);
             String out = null;
-            if (PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.ROOT) {
+            if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
                 ShellSession.ShellResult r = PrivilegeManager.Root.execute(context, cmd, 5);
                 if (r != null && r.isSuccess()) out = r.output();
             } else if (PrivilegeManager.Shizuku.ready()) {

@@ -23,7 +23,7 @@ public final class FileTreeStats {
 
     public static DirectoryStats read(Context context, File root, TransferControl control, long timeoutMs) {
         if (root == null) return new DirectoryStats(0, 0, 0, 0, 1);
-        if (!(root instanceof SafFile) && PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.ROOT) {
+        if (!(root instanceof SafFile) && PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
             DirectoryStats nativeStats = PrivilegeManager.Native.stats(context, root.getAbsolutePath(), control, timeoutMs);
             if (nativeStats != null) return nativeStats;
         }
@@ -53,7 +53,7 @@ public final class FileTreeStats {
                     regular = OsConstants.S_ISREG(stat.st_mode);
                     length = stat.st_size;
                 } catch (Exception unavailable) {
-                    if (PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.SHIZUKU) {
+                    if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU) {
                         directory = PrivilegeManager.Files.isDirectory(context, entry.getAbsolutePath());
                         regular = !directory && PrivilegeManager.Files.isFile(context, entry.getAbsolutePath());
                         if (!directory && !regular) { errors++; continue; }
@@ -66,7 +66,7 @@ public final class FileTreeStats {
                 folders++;
                 if (virtualFilesystem(entry.getAbsolutePath())) continue;
                 File[] children = entry.listFiles();
-                if (children == null && PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.SHIZUKU)
+                if (children == null && PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU)
                     children = PrivilegeManager.Shizuku.listWithStat(context, entry.getAbsolutePath());
                 if (children == null) { errors++; continue; }
                 for (File child : children) pending.push(child);

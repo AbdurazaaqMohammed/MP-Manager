@@ -22,7 +22,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
 
@@ -89,14 +89,17 @@ public class LogcatService extends Service implements LogcatReader.Listener {
         context.stopService(new Intent(context, LogcatService.class));
     }
 
-    /** Same rule as the activity used to apply: working mode decides. */
+    /** Same rule as the activity used to apply: channel switches decide. */
     public static LogcatReader.Mode determineMode(Context context) {
         try {
-            WorkingModePrefs.WorkingMode mode = WorkingModePrefs.get(context);
-            if (mode == WorkingModePrefs.WorkingMode.ROOT && PrivilegeManager.Root.isRootAvailable(context)) {
+            // Root > Shizuku; Dhizuku has no logcat reader (device-owner
+            // grants don't cover the log kernel buffer).
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
+                    && PrivilegeManager.Root.isRootAvailable(context)) {
                 return LogcatReader.Mode.ROOT;
             }
-            if (mode == WorkingModePrefs.WorkingMode.SHIZUKU && PrivilegeManager.Shizuku.ready()) {
+            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                    && PrivilegeManager.Shizuku.ready()) {
                 return LogcatReader.Mode.SHIZUKU;
             }
         } catch (Exception ignored) {

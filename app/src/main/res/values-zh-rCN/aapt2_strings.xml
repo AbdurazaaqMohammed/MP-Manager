@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aapt2_abis">Native 库架构</string>
+    <string name="aapt2_abis_help">勾选此 APK 中包含的 ABI。留空保留全部。</string>
+    <string name="aapt2_clear_all">全部清除</string>
+    <string name="aapt2_configurations">语言</string>
+    <string name="aapt2_configurations_help">勾选此 APK 中包含的语言。留空保留全部语言。</string>
+    <string name="aapt2_densities">屏幕密度</string>
+    <string name="aapt2_densities_help">勾选此 APK 中包含的密度。留空保留全部密度。</string>
+    <string name="aapt2_install_done">AAPT2 已安装</string>
+    <string name="aapt2_install_failed">无法安装 AAPT2：%1$s</string>
+    <string name="aapt2_install_message">为控制体积，应用不内置 AAPT2。请下载 %1$s 工具。</string>
+    <string name="aapt2_install_title">需要 AAPT2 工具</string>
+    <string name="aapt2_installing">正在下载 AAPT2</string>
+    <string name="aapt2_min_sdk">最低 SDK</string>
+    <string name="aapt2_none_in_apk">此 APK 中没有</string>
+    <string name="aapt2_opt_done">优化后的 APK 已生成：%1$s</string>
+    <string name="aapt2_opt_warning">将生成新的 APK。移除资源或库并更改配置会改变 APK 的构成，可能影响其运行。</string>
+    <string name="aapt2_optimize">优化资源（AAPT2）</string>
+    <string name="aapt2_profile">配置</string>
+    <string name="aapt2_profile_add">添加配置</string>
+    <string name="aapt2_profile_delete">删除配置</string>
+    <string name="aapt2_profile_delete_confirm">删除配置「%1$s」？</string>
+    <string name="aapt2_profile_edit">编辑配置</string>
+    <string name="aapt2_profile_last_used">上次使用</string>
+    <string name="aapt2_profile_manage">管理配置</string>
+    <string name="aapt2_profile_mismatch">所选值在此 APK 中不存在：
+%1$s
+
+这些值将被忽略。</string>
+    <string name="aapt2_profile_mismatch_title">配置与此 APK 不匹配</string>
+    <string name="aapt2_profile_name">配置名称</string>
+    <string name="aapt2_profile_saved">配置已保存</string>
+    <string name="aapt2_profile_this_device">本设备</string>
+    <string name="aapt2_profile_warning">不在此 APK 中（已忽略）：%1$s</string>
+    <string name="aapt2_scanning">正在读取 APK 资源…</string>
+    <string name="aapt2_sdk_help">留空保留 APK 原值。</string>
+    <string name="aapt2_select_all">全选</string>
+    <string name="aapt2_target_sdk">目标 SDK</string>
+</resources>

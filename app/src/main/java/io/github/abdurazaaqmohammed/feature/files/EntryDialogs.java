@@ -518,7 +518,7 @@ public class EntryDialogs {
         }
         pm.setFile(files.get(0));
         pm.setPaths(files.get(0).getAbsolutePath(), null);
-        PrivilegeManager.Backend backend = PrivilegeManager.Files.active(context);
+        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(context);
         List<String> paths = new ArrayList<>();
         for (File file : files) paths.add(file.getAbsolutePath());
         boolean allLocal = files.stream().noneMatch(file -> file instanceof SafFile);
@@ -986,7 +986,7 @@ public class EntryDialogs {
                 List<String> paths = new ArrayList<>();
                 for (File t : targets) paths.add(t.getAbsolutePath());
                 boolean local = targets.stream().noneMatch(t -> t instanceof SafFile);
-                List<DirectoryStats> batch = local && PrivilegeManager.Files.active(context) == PrivilegeManager.Backend.ROOT
+                List<DirectoryStats> batch = local && PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT
                         ? PrivilegeManager.Native.stats(context, paths, scanControl, 10_000) : null;
                 boolean complete = true;
                 for (int i = 0; i < targets.size(); i++) {

@@ -13,7 +13,7 @@
 <string name="partition_unspecified">अनिर्दिष्ट</string>
 <string name="partition_active_slot_format">%1$s (सक्रिय)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">डिवाइस: %1$s (%2$s)\nसक्रिय स्लॉट: %3$s</string>
+
 <string name="partition_no_matches">कोई मेल खाता पार्टीशन नहीं</string>
 <string name="partition_both_slots">दोनों स्लॉट (A और B)</string>
 <string name="partition_select_slot">स्लॉट चुनें</string>

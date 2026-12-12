@@ -27,7 +27,7 @@ import java.util.UUID;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public class DnsManager {
@@ -177,7 +177,9 @@ public class DnsManager {
                 PrivilegeManager.Root.autoEnableRootIfAvailable(context);
             } catch (Exception ignored) {
             }
-            if (PrivilegeManager.Root.isRootAvailable(context) && WorkingModePrefs.get(context) == WorkingModePrefs.WorkingMode.ROOT) {
+            if (PrivilegeManager.Root.isRootAvailable(context)
+                    && io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
+                        context, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.ROOT)) {
                 String mode = validDnsMode(profile.mode);
                 String host = validDnsHostname(profile.hostname);
                 if (mode == null || host == null) return false;

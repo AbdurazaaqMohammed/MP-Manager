@@ -197,7 +197,7 @@
     <string name="apk_info">Información del APK</string>
     <string name="not_an_apk">No es un archivo APK</string>
     <string name="cannot_open_item">Este elemento no se puede abrir con la función seleccionada</string>
-    <string name="fix_mime_type">Corregir tipo MIME antes de compartir/abrir con (detectar desde bytes)</string>
+    
     <string name="reported_mime">MIME informado</string>
     <string name="real_mime">MIME real</string>
     <string name="saved">Guardado</string>
@@ -255,7 +255,7 @@
     <string name="opt_done">Optimización completada</string>
     <string name="permissions_none">Ninguno</string>
     <string name="folders_files_x">Carpetas: %1$d Archivos: %2$d</string>
-    <string name="non_root">Sin root</string>
+    
     <string name="root">Root</string>
     <string name="yes">Sí</string>
     <string name="termux">Termux</string>
@@ -598,7 +598,7 @@ Layout Inspector
     <string name="use_biometrics">Usar biometría del dispositivo en lugar de contraseña</string>
     <string name="zipalign">Zipalign antes de firmar</string>
     <string name="zipalign_explanation">Alinea los datos sin comprimir dentro del APK (manifiesto, recursos, librerías nativas) para que Android pueda instalarlo y ejecutarlo de forma eficiente. Debe ejecutarse antes de firmar, así que mantenlo activado a menos que el APK ya esté alineado.</string>
-    <string name="choose_signature_key">Elegir clave de firma</string>
+    
     <string name="select_signature_file">Seleccionar archivo de firma</string>
     <string name="pick_file">Elegir archivo</string>
     <string name="advanced_options">Opciones avanzadas</string>
@@ -655,7 +655,7 @@ Layout Inspector
     <string name="batch_operations">Operaciones en lote</string>
     <string name="ask_bookmark_tab">Preguntar en qué pestaña guardar marcadores</string>
     <string name="deep_optimize">Eliminar recursos y código no usados (profundo)</string>
-    <string name="deep_optimize_phase_b">Optimizar ID de recursos</string>
+    
     <string name="deep_optimize_preserve_debug">Conservar información de depuración (números de línea)</string>
     <string name="deep_optimize_remove_classes">Eliminar clases no usadas</string>
     <string name="deep_optimize_remove_methods">Eliminar métodos no usados</string>
@@ -794,8 +794,7 @@ Layout Inspector
     <string name="cannot_launch_app">No se puede iniciar esta aplicación</string>
     <string name="no_launch_activities">No se encontraron actividades iniciables</string>
     <string name="root_not_available">Root no disponible</string>
-    <string name="profile_name_empty">El nombre no puede estar vacío</string>
-    <string name="profile_template_empty">La plantilla de comando no puede estar vacía</string>
+
     <string name="storage_perm_needed">Se necesita permiso de almacenamiento como gestor de archivos</string>
     <string name="archive_no_longer_open">Archivo ya no abierto</string>
     <string name="file_no_longer_available">Archivo ya no disponible</string>
@@ -830,7 +829,7 @@ Layout Inspector
     <string name="sidebar_extract">Extraer APK</string>
     <string name="sidebar_layout_inspector">Inspector de diseño</string>
     <string name="sidebar_tools">Centro de herramientas</string>
-    <string name="plugin_open">Abrir</string>
+    
     <string name="plugin_create_shortcut">Crear acceso directo</string>
     <string name="plugin_expand">Expandir</string>
     <string name="plugin_shortcut_done">Solicitud de acceso directo enviada</string>
@@ -1203,7 +1202,7 @@ Layout Inspector
     <string name="animation_speed_ms">Velocidad de animación ms</string>
     <string name="title_color">Color del título</string>
     <string name="cancelable">Cancelable</string>
-    <string name="add_don_t_show_again_option">Añadir opción \'No volver a mostrar\'</string>
+    
     <string name="dialog_image">Imagen del diálogo</string>
     <string name="widghelp">Añade widgets, arrastra para mover, toca para editar</string>
     <string name="image">Imagen</string>
@@ -1451,11 +1450,7 @@ Layout Inspector
     <string name="save_as_plain_xml">Guardar como XML sin formato</string>
     <string name="save_axml">Guardar como AXML</string>
     <string name="save_plain">Guardar como texto sin formato</string>
-    <string name="sh_execute">Ejecutar</string>
-    <string name="sh_executing">Ejecutando script…</string>
-    <string name="sh_exit_code">Código de salida: %1$d</string>
-    <string name="sh_no_output">(sin salida)</string>
-    <string name="sh_output">Salida del script</string>
+
     <string name="sh_root_unavailable">El modo root no está activado</string>
     <string name="sh_run_as_root">Ejecutar como root</string>
     <string name="sh_select_action">Selecciona una acción a realizar</string>
@@ -1565,8 +1560,7 @@ Layout Inspector
     <string name="shared_entry_not_image">No es un archivo de imagen.</string>
     <string name="shared_entry_single_image">La edición de imágenes necesita una sola imagen.</string>
     <string name="shared_entry_file_count">Archivo %1$d de %2$d: toca la lista para cambiar</string>
-    <string name="adb_browser">Navegador de archivos ADB</string>
-    <string name="adb_browser_subtitle">Explora rutas del sistema como shell (uid 2000) mediante depuración inalámbrica</string>
+
     <string name="export_for_translation">Exportar para traducir</string>
     <string name="no_apk_for_translation">La exportación para traducir necesita un APK; abre el archivo desde dentro de un APK</string>
     <string name="cannot_create_directory">No se puede crear el directorio de salida</string>
@@ -1595,8 +1589,7 @@ Layout Inspector
     <string name="edpref_auto_indent">Sangría automática</string>
     <string name="edpref_auto_indent_summary">Sangrar automáticamente las líneas nuevas</string>
     <string name="edpref_advanced">Configuración avanzada</string>
-    <string name="edpref_import_syntax">Importar sintaxis</string>
-    <string name="edpref_import_syntax_summary">Importar definiciones personalizadas de resaltado de sintaxis</string>
+
     <string name="edpref_bottom_bar">Gestionar botones de la barra inferior</string>
     <string name="edpref_bottom_bar_summary">Configura las acciones de la barra inferior del editor</string>
     <string name="edpref_floating_menus">Editar menús flotantes</string>
@@ -1627,11 +1620,7 @@ Layout Inspector
     <string name="installer_source_shell">Shell (necesita root/Shizuku, para HyperOS/MIUI)</string>
     <string name="installer_source_custom">Paquete personalizado…</string>
     <string name="installer_custom_pkg">Paquete instalador personalizado</string>
-    <string name="install_allow_test">Permitir paquetes de prueba</string>
-    <string name="install_allow_downgrade">Permitir degradación</string>
-    <string name="install_grant_all">Conceder todos los permisos solicitados al instalar</string>
-    <string name="install_bypass_low_target">Omitir bloqueo de target-SDK bajo</string>
-    <string name="install_all_users">Instalar para todos los usuarios</string>
+
     <string name="show_plugin_groups_sidebar">Mostrar complementos en la barra lateral</string>
     <string name="install_initiator">Iniciador de instalación</string>
     <string name="install_origin">Origen de instalación</string>
@@ -1691,7 +1680,7 @@ Layout Inspector
     <string name="sig_algorithm">Algoritmo</string>
     <string name="protection_not_found">No encontrado</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">No se pudo leer este APK</string>
+    
     <string name="moving_f">Moviendo %1$s…</string>
     <string name="move_conflict_title">Conflicto al mover</string>
     <string name="move_conflict_title_all">Conflictos al mover</string>
@@ -1736,10 +1725,9 @@ Layout Inspector
     <string name="folder_size_all">Sistema completo</string>
     <string name="folder_size_none">Nunca</string>
     <string name="elevated_install">Instalación</string>
-    <string name="elevated_install_flags">Flags de instalación</string>
-    <string name="restart_to_apply_theme">Reinicia la app para aplicar el nuevo tema</string>
+
     <string name="elevated_status_available">disponible</string>
-    <string name="elevated_status_unavailable">no disponible</string>
+    
     <string name="xml_search">Búsqueda XML</string>
     <string name="sidebar_documents">Proveedores de documentos</string>
     <string name="symbol_replaced_matches">Se reemplazaron %1$d coincidencias</string>
@@ -1898,7 +1886,7 @@ Layout Inspector
     <string name="out_of_memory_operation">No hay memoria libre suficiente para esta operación. Prueba con un archivo más pequeño, cierra otras aplicaciones y reintenta.</string>
     <string name="upgrade">Actualizar</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Almacenamiento interno</string>
+    
     <string name="storage_provider_appdata">Datos de Android (root/Shizuku)</string>
     <string name="storage_provider_root">Sistema de archivos root</string>
     <string name="sidebar_logcat">Logcat</string>
@@ -1952,7 +1940,7 @@ Layout Inspector
     <string name="translation_dictionary_saved">Diccionario guardado: %1$s</string>
     <string name="translation_dictionary_manager">Gestor de diccionarios</string>
     <string name="translation_dictionary_applied">Se aplicaron %1$d traducción(es)</string>
-    <string name="translation_no_dictionaries">Aún no hay diccionarios guardados para este archivo</string>
+    
     <string name="translation_delete_dictionary">¿Eliminar %1$s?</string>
     <string name="translation_no_strings">No se encontraron cadenas en los archivos dex seleccionados</string>
     <string name="translation_nothing_matched">Nada coincide</string>
@@ -2101,7 +2089,7 @@ Layout Inspector
     <string name="upper_case">Mayúsculas</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Icono exportado a %1$s</string>
-    <string name="apply_crop">Aplicar recorte</string>
+    
     <string name="split_file">Dividir</string>
     <string name="merge_split_files">Combinar archivos divididos</string>
     <string name="split_dialog_title">Dividir archivo</string>
@@ -2277,7 +2265,7 @@ Layout Inspector
     <string name="overview">Resumen</string>
     <string name="overview_subtitle">Entradas por fuente. Toca una para abrirla.</string>
     <string name="add_setting">Nuevo ajuste</string>
-    <string name="crop_canvas">Recortar lienzo</string>
+    
     <string name="delete_parts_after_merge">Eliminar las partes divididas después de combinar</string>
     <string name="output_filename">Nombre del archivo de salida:</string>
     <string name="payload_search_hint">Buscar particiones (boot, vendor, system…)…</string>
@@ -2462,18 +2450,7 @@ Layout Inspector
 <string name="trace_method_callers">Rastrear llamadas al método</string>
 <string name="decompile_method_java">Descompilar método a Java</string>
 <string name="trace_string_usages">Rastrear usos de la cadena en todo el proyecto</string>
-<string name="privacy_audit_title">Auditoría de privacidad e invasividad</string>
-<string name="privacy_sanitize_btn">Sanear y parchear</string>
-<string name="privacy_done">¡APK saneado! Se aplicaron %1$d modificaciones de privacidad.</string>
-<string name="privacy_no_threats">No se encontraron amenazas de privacidad invasivas ni llamadas de rastreo.</string>
-<string name="privacy_hw_score">Huella digital de hardware: %d/100</string>
-<string name="privacy_track_score">Rastreo y telemetría: %d/100</string>
-<string name="privacy_surv_score">Vigilancia y sondeos: %d/100</string>
-<string name="privacy_log_score">Fugas de registros de depuración: %d/100</string>
-<string name="privacy_mode_standard_title">Modo estándar</string>
-<string name="privacy_mode_standard_desc">En general garantiza que la app siga estable, pero puede omitir algunos objetivos en apps muy ofuscadas o cifradas</string>
-<string name="privacy_mode_aggressive_title">Modo agresivo</string>
-<string name="privacy_mode_aggressive_desc">En general elimina toda la telemetría, pero también podría romper tu app. Si pruebas este modo y tu app no se inicia, prueba el modo estándar</string>
+
 <string name="extracted_versions">Versiones extraídas</string>
 <string name="protected_app_warning_title">Advertencia: aplicación protegida</string>
 <string name="antisplit_protected_warning_msg">Esta app está protegida por: %1$s.\n\nConvertir esta app de un paquete dividido (APKS) a un único APK (Antisplit) puede provocar que se cierre y no se ejecute tras la instalación debido a las protecciones antimanipulación y de integridad.\n\n¿Quieres continuar con Antisplit de todos modos?</string>

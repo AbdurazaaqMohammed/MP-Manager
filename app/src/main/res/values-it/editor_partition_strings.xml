@@ -13,7 +13,7 @@
 <string name="partition_unspecified">Non specificato</string>
 <string name="partition_active_slot_format">%1$s (attivo)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">Dispositivo: %1$s (%2$s)\nSlot attivo: %3$s</string>
+
 <string name="partition_no_matches">Nessuna partizione corrispondente</string>
 <string name="partition_both_slots">Entrambi gli slot (A e B)</string>
 <string name="partition_select_slot">Seleziona slot</string>

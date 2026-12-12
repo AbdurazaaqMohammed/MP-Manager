@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
 
@@ -109,6 +110,7 @@ public final class PrivilegedInstaller {
     public static boolean isRootSilentReady(Context context) {
         try {
             RootManager rm = RootManager.getInstance(context);
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)) return false;
             return rm.isSilentInstallEnabled() && rm.isRootAvailable();
         } catch (Exception ignored) {
             return false;
@@ -118,7 +120,10 @@ public final class PrivilegedInstaller {
     public static boolean isShizukuSilentReady(Context context) {
         try {
             RootManager rm = RootManager.getInstance(context);
-            return rm.getWorkingMode() == WorkingModePrefs.WorkingMode.SHIZUKU
+            // Coexistence: each channel's silent-install switch governs it
+            // independently of the derived working mode.
+            if (!PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) return false;
+            return rm.isShizukuMode()
                     && InstallerConfig.isShizukuSilentEnabled(context)
                     && ShizukuShell.isGranted();
         } catch (Exception ignored) {

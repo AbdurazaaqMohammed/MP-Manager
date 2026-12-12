@@ -2486,9 +2486,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 || PathGuards.isRootOnlyPath(folderPath)
                 || restrictedAppData
                 || nonLocalPath;
-        PrivilegeManager.Backend activeBackend = PrivilegeManager.Files.active(this);
+        PrivilegeManager.Backend fileEngine = PrivilegeManager.Files.fileBackend(this);
         boolean rootAvailable = false;
-        if (activeBackend == PrivilegeManager.Backend.ROOT && (rootListingPath || !folder.canRead())) {
+        if (fileEngine == PrivilegeManager.Backend.ROOT && (rootListingPath || !folder.canRead())) {
             try {
                 rootAvailable = PrivilegeManager.Root.isRootAvailable(this);
             } catch (Exception ignored) {
@@ -2502,9 +2502,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (files != null) return files;
         }
 
-        // 2. Use Shizuku only when active backend is SHIZUKU.
+        // 2. Use Shizuku only when its file engine is selected.
         boolean shizukuTried = false;
-        boolean shizukuEligible = activeBackend == PrivilegeManager.Backend.SHIZUKU
+        boolean shizukuEligible = fileEngine == PrivilegeManager.Backend.SHIZUKU
                 && (restrictedAppData || nonLocalPath || !folder.canRead());
         if (shizukuEligible) {
             shizukuTried = true;
@@ -2519,9 +2519,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             files = folder.listFiles(this::isNotHidden);
         }
 
-        // 4. Fallback to Shizuku if app-uid listing returned empty/null on an unreadable path and active backend is SHIZUKU.
+        // 4. Fallback to Shizuku if app-uid listing returned empty/null on an unreadable path and its file engine is selected.
         boolean appListingIncomplete = files == null || (files.length == 0 && !canWriteNormally(folder));
-        if (activeBackend == PrivilegeManager.Backend.SHIZUKU && !shizukuTried && appListingIncomplete) {
+        if (fileEngine == PrivilegeManager.Backend.SHIZUKU && !shizukuTried && appListingIncomplete) {
             File[] viaShizuku = (folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile)
                     ? folder.listFiles()
                     : PrivilegeManager.Shizuku.tryList(this, folder);
@@ -2537,7 +2537,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
 
         if (files == null || (files.length == 0 && !canWriteNormally(folder))) {
-            if (activeBackend == PrivilegeManager.Backend.SHIZUKU && restrictedAppData && !PrivilegeManager.Shizuku.ready()) {
+            if (fileEngine == PrivilegeManager.Backend.SHIZUKU && restrictedAppData && !PrivilegeManager.Shizuku.ready()) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) showShizukuGuideOnce(folder, pane1);
@@ -2564,7 +2564,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                 }
                 final boolean shizukuOnlyRootPath = rootListingPath
-                        && PrivilegeManager.Files.active(this) == PrivilegeManager.Backend.SHIZUKU;
+                        && PrivilegeManager.Files.fileBackend(this) == PrivilegeManager.Backend.SHIZUKU;
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) {

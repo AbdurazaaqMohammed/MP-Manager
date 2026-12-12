@@ -250,7 +250,7 @@
 <string name="html_warning_message">Está prestes a renderizar um ficheiro HTML no navegador integrado.\n\nEste ficheiro é conteúdo NÃO FIDEDIGNO. Embora a pré-visualização desative JavaScript, cookies e armazenamento, o próprio motor do navegador pode ser explorado por uma página maliciosa para executar código, ler ficheiros ou roubar dados. Este risco é muito maior em versões antigas do Android, cujo WebView do sistema já não recebe atualizações de segurança.\n\nContinue apenas se confia na origem deste ficheiro. Em caso de dúvida, abra-o como texto.</string>
 <string name="not_an_apk">Não é um ficheiro APK</string>
 <string name="cannot_open_item">Este item não pode ser aberto com a função selecionada</string>
-<string name="fix_mime_type">Corrigir o tipo MIME antes de partilhar/abrir com (detetar a partir dos bytes)</string>
+
 <string name="reported_mime">MIME declarado</string>
 <string name="real_mime">MIME real</string>
 <string name="saved">Guardado</string>
@@ -320,12 +320,12 @@
 <string name="sig_algorithm">Algoritmo</string>
 <string name="protection_not_found">Não encontrado</string>
 <string name="version_name_unset">—</string>
-<string name="apk_info_unavailable">Não foi possível ler este APK</string>
+
 <string name="optimizing">A otimizar %1$s…</string>
 <string name="opt_done">Otimização concluída</string>
 <string name="permissions_none">Nenhuma</string>
 <string name="folders_files_x">Pastas: %1$d Ficheiros: %2$d</string>
-<string name="non_root">Sem root</string>
+
 <string name="root">Root</string>
 <string name="yes">Sim</string>
 <string name="termux">Termux</string>
@@ -734,17 +734,13 @@
 <string name="install_info_never">Nunca</string>
 <string name="install_info_when_differs">Apenas quando a assinatura difere</string>
 <string name="install_info_always">Sempre</string>
-<string name="install_allow_test">Permitir pacotes de teste</string>
-<string name="install_allow_downgrade">Permitir downgrade</string>
-<string name="install_grant_all">Conceder todas as permissões pedidas na instalação</string>
-<string name="install_bypass_low_target">Ignorar o bloqueio de SDK de destino baixo</string>
-<string name="install_all_users">Instalar para todos os utilizadores</string>
+
 <string name="root_file_operations">Operações de ficheiros com root</string>
 <string name="root_extractor_features">Funções root no Extrator de APK</string>
 <string name="use_biometrics">Usar biometria do dispositivo em vez da palavra-passe</string>
 <string name="zipalign">Zipalign antes de assinar</string>
 <string name="zipalign_explanation">Alinha os dados não comprimidos dentro do APK (manifesto, recursos, bibliotecas nativas) para que o Android o instale e execute de forma eficiente. Tem de ser executado antes de assinar, por isso mantenha ativado a menos que o APK já esteja alinhado.</string>
-<string name="choose_signature_key">Escolher chave de assinatura</string>
+
 <string name="select_signature_file">Selecionar ficheiro de assinatura</string>
 <string name="pick_file">Escolher ficheiro</string>
 <string name="advanced_options">Opções avançadas</string>
@@ -808,7 +804,7 @@
 <string name="batch_operations">Operações em lote</string>
 <string name="ask_bookmark_tab">Perguntar em que separador guardar os marcadores</string>
 <string name="deep_optimize">Remover recursos e código não utilizados (profundo)</string>
-<string name="deep_optimize_phase_b">Abreviar nomes de recursos (experimental)</string>
+
 <string name="deep_optimize_preserve_debug">Manter informação de depuração (números de linha)</string>
 <string name="deep_optimize_remove_classes">Remover classes não utilizadas</string>
 <string name="deep_optimize_remove_methods">Remover métodos não utilizados</string>
@@ -837,7 +833,7 @@
 <string name="dhizuku_denied">Permissão Dhizuku recusada</string>
 <string name="shizuku_file_operations">Operações de ficheiros via Shizuku (Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
-<string name="storage_provider_internal">Armazenamento interno</string>
+
 <string name="storage_provider_appdata">Dados Android (root/Shizuku)</string>
 <string name="storage_provider_root">Sistema de ficheiros root</string>
 <string name="su_command">Comando root (su) · vazio = automático (su)</string>
@@ -866,10 +862,9 @@
 <string name="file_operations">Operações de ficheiros</string>
 <string name="elevated_access">Acesso elevado</string>
 <string name="elevated_install">A instalar</string>
-<string name="elevated_install_flags">Flags de instalação</string>
-<string name="restart_to_apply_theme">Reinicie a aplicação para aplicar o novo tema</string>
+
 <string name="elevated_status_available">disponível</string>
-<string name="elevated_status_unavailable">indisponível</string>
+
 <string name="behavior">Comportamento</string>
 <string name="signing_card">Assinatura</string>
 <string name="file_list_size">Tamanho da lista de ficheiros (%1$d%%)</string>
@@ -969,8 +964,7 @@
 <string name="cannot_launch_app">Não é possível abrir esta aplicação</string>
 <string name="no_launch_activities">Nenhuma atividade iniciável encontrada</string>
 <string name="root_not_available">Root indisponível</string>
-<string name="profile_name_empty">O nome não pode estar vazio</string>
-<string name="profile_template_empty">O modelo de comando não pode estar vazio</string>
+
 <string name="storage_perm_needed">Permissão de armazenamento necessária como gestor de ficheiros</string>
 <string name="archive_no_longer_open">O arquivo já não está aberto</string>
 <string name="file_no_longer_available">O ficheiro já não está disponível</string>
@@ -1046,7 +1040,7 @@
 <string name="sidebar_tools">Central de ferramentas</string>
 <string name="sidebar_documents">Fornecedores de documentos</string>
 <string name="show_plugin_groups_sidebar">Mostrar plugins na barra lateral</string>
-<string name="plugin_open">Abrir</string>
+
 <string name="plugin_create_shortcut">Criar atalho</string>
 <string name="plugin_expand">Expandir</string>
 <string name="plugin_shortcut_done">Pedido de atalho enviado</string>
@@ -1067,7 +1061,7 @@
 <string name="translation_dictionary_saved">Dicionário guardado: %1$s</string>
 <string name="translation_dictionary_manager">Gestor de dicionários</string>
 <string name="translation_dictionary_applied">%1$d tradução(ões) aplicada(s)</string>
-<string name="translation_no_dictionaries">Ainda não há dicionários guardados para este ficheiro</string>
+
 <string name="translation_delete_dictionary">Eliminar %1$s?</string>
 <string name="translation_no_strings">Nenhuma string encontrada nos ficheiros dex selecionados</string>
 <string name="translation_nothing_matched">Nada correspondeu</string>
@@ -1211,8 +1205,7 @@
 <string name="color_stop">Parar</string>
 <string name="color_start">Iniciar</string>
 <string name="storage_manager">Gestor de armazenamento</string>
-<string name="adb_browser">Navegador de ficheiros ADB</string>
-<string name="adb_browser_subtitle">Navegar por caminhos do sistema como shell (uid 2000) através da depuração sem fios</string>
+
 <string name="storage_free_up">Libertar espaço</string>
 <string name="storage_volumes">Volumes</string>
 <string name="storage_space_by_type">Espaço por tipo</string>
@@ -1536,7 +1529,7 @@
 <string name="animation_speed_ms">Velocidade da animação (ms)</string>
 <string name="title_color">Cor do título</string>
 <string name="cancelable">Cancelável</string>
-<string name="add_don_t_show_again_option">Adicionar opção \'Não mostrar novamente\'</string>
+
 <string name="dialog_image">Imagem do diálogo</string>
 <string name="widghelp">Adicione widgets, arraste para mover, toque para editar</string>
 <string name="image">Imagem</string>
@@ -1766,14 +1759,11 @@
 <string name="save_axml">Guardar como AXML</string>
 <string name="save_plain">Guardar como texto simples</string>
 <string name="sh_select_action">Selecione uma ação a executar</string>
-<string name="sh_execute">Executar</string>
+
 <string name="sh_run_as_root">Executar como root</string>
 <string name="sh_root_unavailable">O modo root não está ativado</string>
 <string name="sh_warning">Aviso: os scripts de shell são executados com privilégios totais e podem modificar ou danificar o seu dispositivo, apagar dados ou comprometer a segurança. Execute apenas scripts obtidos de fontes em que confia e reveja o conteúdo do script antes de o executar. Assume toda a responsabilidade pelas consequências da execução.</string>
-<string name="sh_output">Saída do script</string>
-<string name="sh_exit_code">Código de saída: %1$d</string>
-<string name="sh_no_output">(sem saída)</string>
-<string name="sh_executing">A executar o script…</string>
+
 <string name="overriding_methods_found">%1$d métodos que sobrescrevem encontrados. Pretende pesquisar as utilizações desses métodos?</string>
 <string name="only_this_method">Apenas este método</string>
 <string name="trace_to_method">Rastrear até ao método</string>
@@ -1865,8 +1855,7 @@
 <string name="edpref_auto_indent">Indentação automática</string>
 <string name="edpref_auto_indent_summary">Indentar automaticamente novas linhas</string>
 <string name="edpref_advanced">Configuração avançada</string>
-<string name="edpref_import_syntax">Importar sintaxe</string>
-<string name="edpref_import_syntax_summary">Importar definições de realce de sintaxe personalizadas</string>
+
 <string name="edpref_bottom_bar">Gerir botões da barra inferior</string>
 <string name="edpref_bottom_bar_summary">Configurar as ações mostradas na barra inferior do editor</string>
 <string name="edpref_floating_menus">Editar menus flutuantes</string>
@@ -2128,8 +2117,7 @@
 <string name="upper_case">Maiúsculas</string>
 <string name="hash_label">HASH</string>
 <string name="icon_saved">Ícone exportado para %1$s</string>
-<string name="apply_crop">Aplicar recorte</string>
-<string name="crop_canvas">Tela de recorte</string>
+
 <string name="split_file">Dividir</string>
 <string name="merge_split_files">Fusionar</string>
 <string name="split_dialog_title">Dividir ficheiro</string>
@@ -2432,18 +2420,7 @@
 <string name="run_script">Executar script</string>
 <string name="run_script_confirm">Pretende executar este script?\n\n%s</string>
 <string name="shell_mode_status">Modo de funcionamento: %s</string>
-<string name="privacy_audit_title">Auditoria de privacidade e invasividade</string>
-<string name="privacy_sanitize_btn">Limpar e corrigir</string>
-<string name="privacy_done">APK limpo! %1$d alterações de privacidade aplicadas.</string>
-<string name="privacy_no_threats">Nenhuma ameaça invasiva de privacidade ou chamadas de rastreamento encontradas.</string>
-<string name="privacy_hw_score">Impressão digital de hardware: %d/100</string>
-<string name="privacy_track_score">Rastreamento e telemetria: %d/100</string>
-<string name="privacy_surv_score">Vigilância e sondagens: %d/100</string>
-<string name="privacy_log_score">Fugas de registos de depuração: %d/100</string>
-<string name="privacy_mode_standard_title">Modo padrão</string>
-<string name="privacy_mode_standard_desc">Em geral garante que a aplicação se mantém estável, mas pode falhar alguns alvos em aplicações muito ofuscadas ou encriptadas</string>
-<string name="privacy_mode_aggressive_title">Modo agressivo</string>
-<string name="privacy_mode_aggressive_desc">Em geral elimina toda a telemetria, mas pode também danificar a aplicação. Se experimentar e a aplicação não abrir, tente o modo padrão</string>
+
 <string name="extracted_versions">Versões extraídas</string>
 <string name="protected_app_warning_title">Aviso: aplicação protegida</string>
 <string name="antisplit_protected_warning_msg">Esta aplicação está protegida por: %1$s.\n\nConverter esta aplicação de pacote dividido (APKS) para um único APK (Antisplit) pode fazer com que falhe e não seja executada após a instalação devido à proteção anti-adulteração e de integridade.\n\nContinuar com o Antisplit mesmo assim?</string>

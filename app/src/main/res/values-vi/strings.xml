@@ -243,7 +243,7 @@
     <string name="html_warning_message">Bạn sắp hiển thị một tệp HTML trong trình duyệt tích hợp.\n\nTệp này là nội dung KHÔNG ĐÁNG TIN. Mặc dù chế độ xem trước tắt JavaScript, cookie và bộ nhớ, chính trình duyệt vẫn có thể bị trang độc hại khai thác để chạy mã, đọc tệp hoặc đánh cắp dữ liệu. Rủi ro này cao hơn nhiều trên các phiên bản Android cũ, khi WebView hệ thống không còn nhận bản cập nhật bảo mật.\n\nChỉ tiếp tục nếu bạn tin tưởng nguồn gốc của tệp này. Nếu không chắc chắn, hãy mở tệp dưới dạng văn bản.</string>
     <string name="not_an_apk">Không phải tệp APK</string>
     <string name="cannot_open_item">Không thể mở mục này bằng chức năng đã chọn</string>
-    <string name="fix_mime_type">Sửa kiểu MIME trước khi chia sẻ/mở bằng (phát hiện từ byte)</string>
+    
     <string name="reported_mime">MIME được báo cáo</string>
     <string name="real_mime">MIME thực tế</string>
     <string name="saved">Đã lưu</string>
@@ -316,12 +316,12 @@
     <string name="sig_algorithm">Thuật toán</string>
     <string name="protection_not_found">Không tìm thấy</string>
     <string name="version_name_unset">—</string>
-    <string name="apk_info_unavailable">Không thể đọc APK này</string>
+    
     <string name="optimizing">Đang tối ưu hóa %1$s…</string>
     <string name="opt_done">Hoàn tất tối ưu hóa</string>
     <string name="permissions_none">Không có</string>
     <string name="folders_files_x">Thư mục: %1$d Tệp: %2$d</string>
-    <string name="non_root">Không root</string>
+    
     <string name="root">Root</string>
     <string name="yes">Có</string>
     <string name="termux">Termux</string>
@@ -731,17 +731,13 @@
     <string name="install_info_never">Không bao giờ</string>
     <string name="install_info_when_differs">Chỉ khi chữ ký khác nhau</string>
     <string name="install_info_always">Luôn luôn</string>
-    <string name="install_allow_test">Cho phép gói thử nghiệm</string>
-    <string name="install_allow_downgrade">Cho phép hạ cấp</string>
-    <string name="install_grant_all">Cấp tất cả quyền được yêu cầu khi cài đặt</string>
-    <string name="install_bypass_low_target">Bỏ qua chặn target-SDK thấp</string>
-    <string name="install_all_users">Cài đặt cho tất cả người dùng</string>
+
     <string name="root_file_operations">Thao tác tệp qua root</string>
     <string name="root_extractor_features">Tính năng root trong Trình trích xuất APK</string>
     <string name="use_biometrics">Dùng sinh trắc học của thiết bị thay vì mật khẩu</string>
     <string name="zipalign">Zipalign trước khi ký</string>
     <string name="zipalign_explanation">Căn chỉnh dữ liệu không nén bên trong APK (manifest, tài nguyên, thư viện native) để Android có thể cài đặt và chạy hiệu quả. Bước này phải chạy trước khi ký, nên hãy giữ bật trừ khi APK đã được căn chỉnh.</string>
-    <string name="choose_signature_key">Chọn khóa ký</string>
+    
     <string name="select_signature_file">Chọn tệp chữ ký</string>
     <string name="pick_file">Chọn tệp</string>
     <string name="advanced_options">Tùy chọn nâng cao</string>
@@ -801,7 +797,7 @@
     <string name="batch_operations">Thao tác hàng loạt</string>
     <string name="ask_bookmark_tab">Hỏi tab nào để lưu dấu trang</string>
     <string name="deep_optimize">Xóa tài nguyên &amp; mã không dùng (sâu)</string>
-    <string name="deep_optimize_phase_b">Rút gọn tên tài nguyên (thử nghiệm)</string>
+    
     <string name="deep_optimize_preserve_debug">Giữ thông tin gỡ lỗi (số dòng)</string>
     <string name="deep_optimize_remove_classes">Xóa các lớp không dùng</string>
     <string name="deep_optimize_remove_methods">Xóa các phương thức không dùng</string>
@@ -826,7 +822,7 @@
     <string name="grant_shizuku">Cấp quyền Shizuku</string>
     <string name="shizuku_file_operations">Thao tác tệp qua Shizuku (Android/data, obb, media)</string>
     <string name="storage_provider_label">MP Manager</string>
-    <string name="storage_provider_internal">Bộ nhớ trong</string>
+    
     <string name="storage_provider_appdata">Dữ liệu Android (root/Shizuku)</string>
     <string name="storage_provider_root">Hệ thống tệp root</string>
     <string name="su_command">Lệnh root (su) · để trống = tự động (su)</string>
@@ -855,10 +851,9 @@
     <string name="file_operations">Thao tác tệp</string>
     <string name="elevated_access">Truy cập đặc quyền</string>
     <string name="elevated_install">Đang cài đặt</string>
-    <string name="elevated_install_flags">Cờ cài đặt</string>
-    <string name="restart_to_apply_theme">Khởi động lại ứng dụng để áp dụng giao diện mới</string>
+
     <string name="elevated_status_available">khả dụng</string>
-    <string name="elevated_status_unavailable">không khả dụng</string>
+    
     <string name="behavior">Hành vi</string>
     <string name="signing_card">Ký</string>
     <string name="file_list_size">Kích thước danh sách tệp (%1$d%%)</string>
@@ -960,8 +955,7 @@
     <string name="cannot_launch_app">Không thể mở ứng dụng này</string>
     <string name="no_launch_activities">Không tìm thấy activity nào có thể khởi chạy</string>
     <string name="root_not_available">Root không khả dụng</string>
-    <string name="profile_name_empty">Tên không được để trống</string>
-    <string name="profile_template_empty">Mẫu lệnh không được để trống</string>
+
     <string name="storage_perm_needed">Cần quyền lưu trữ để làm trình quản lý tệp</string>
     <string name="archive_no_longer_open">Tệp lưu trữ không còn mở</string>
     <string name="file_no_longer_available">Tệp không còn khả dụng</string>
@@ -1037,7 +1031,7 @@
     <string name="sidebar_tools">Trung tâm công cụ</string>
     <string name="sidebar_documents">Nhà cung cấp tài liệu</string>
     <string name="show_plugin_groups_sidebar">Hiển thị plugin trong thanh bên</string>
-    <string name="plugin_open">Mở</string>
+    
     <string name="plugin_create_shortcut">Tạo lối tắt</string>
     <string name="plugin_expand">Mở rộng</string>
     <string name="plugin_shortcut_done">Đã gửi yêu cầu lối tắt</string>
@@ -1058,7 +1052,7 @@
     <string name="translation_dictionary_saved">Đã lưu từ điển: %1$s</string>
     <string name="translation_dictionary_manager">Trình quản lý từ điển</string>
     <string name="translation_dictionary_applied">Đã áp dụng %1$d bản dịch</string>
-    <string name="translation_no_dictionaries">Chưa có từ điển nào được lưu cho tệp này</string>
+    
     <string name="translation_delete_dictionary">Xóa %1$s?</string>
     <string name="translation_no_strings">Không tìm thấy chuỗi nào trong các tệp dex đã chọn</string>
     <string name="translation_nothing_matched">Không có gì khớp</string>
@@ -1202,8 +1196,7 @@
     <string name="color_stop">Dừng</string>
     <string name="color_start">Bắt đầu</string>
     <string name="storage_manager">Trình quản lý bộ nhớ</string>
-    <string name="adb_browser">Trình duyệt tệp ADB</string>
-    <string name="adb_browser_subtitle">Duyệt đường dẫn hệ thống với tư cách shell (uid 2000) qua gỡ lỗi không dây</string>
+
     <string name="storage_free_up">Giải phóng dung lượng</string>
     <string name="storage_volumes">Ổ đĩa</string>
     <string name="storage_space_by_type">Dung lượng theo loại</string>
@@ -1529,7 +1522,7 @@
     <string name="animation_speed_ms">Tốc độ hoạt ảnh (ms)</string>
     <string name="title_color">Màu tiêu đề</string>
     <string name="cancelable">Có thể hủy</string>
-    <string name="add_don_t_show_again_option">Thêm tùy chọn \'Không hiện lại\'</string>
+    
     <string name="dialog_image">Ảnh trong hộp thoại</string>
     <string name="widghelp">Thêm tiện ích, kéo để di chuyển, nhấn để chỉnh sửa</string>
     <string name="image">Ảnh</string>
@@ -1759,14 +1752,11 @@
     <string name="save_axml">Lưu dưới dạng AXML</string>
     <string name="save_plain">Lưu dưới dạng văn bản thuần</string>
     <string name="sh_select_action">Chọn một hành động để thực hiện</string>
-    <string name="sh_execute">Thực thi</string>
+    
     <string name="sh_run_as_root">Chạy với root</string>
     <string name="sh_root_unavailable">Chế độ root chưa được bật</string>
     <string name="sh_warning">Cảnh báo: tập lệnh shell thực thi với đầy đủ đặc quyền và có thể sửa đổi hoặc làm hỏng thiết bị của bạn, xóa dữ liệu hoặc làm nguy hiểm đến bảo mật. Chỉ thực thi các tập lệnh lấy từ nguồn bạn tin cậy, và xem lại nội dung tập lệnh trước khi thực thi. Bạn tự chịu hoàn toàn trách nhiệm với mọi hậu quả từ việc thực thi.</string>
-    <string name="sh_output">Kết quả tập lệnh</string>
-    <string name="sh_exit_code">Mã thoát: %1$d</string>
-    <string name="sh_no_output">(không có kết quả)</string>
-    <string name="sh_executing">Đang thực thi tập lệnh…</string>
+
     <string name="overriding_methods_found">Tìm thấy %1$d phương thức ghi đè. Bạn có muốn tìm nơi sử dụng của các phương thức ghi đè này không?</string>
     <string name="only_this_method">Chỉ phương thức này</string>
     <string name="clearing_method">Đang xóa nội dung phương thức…</string>
@@ -1854,8 +1844,7 @@
     <string name="edpref_auto_indent">Tự động thụt lề</string>
     <string name="edpref_auto_indent_summary">Tự động thụt lề các dòng mới</string>
     <string name="edpref_advanced">Cấu hình nâng cao</string>
-    <string name="edpref_import_syntax">Nhập cú pháp</string>
-    <string name="edpref_import_syntax_summary">Nhập định nghĩa tô sáng cú pháp tùy chỉnh</string>
+
     <string name="edpref_bottom_bar">Quản lý nút thanh dưới</string>
     <string name="edpref_bottom_bar_summary">Cấu hình các hành động hiển thị trên thanh dưới của trình chỉnh sửa</string>
     <string name="edpref_floating_menus">Chỉnh sửa menu nổi</string>
@@ -2118,8 +2107,7 @@
     <string name="upper_case">Chữ in hoa</string>
     <string name="hash_label">HASH</string>
     <string name="icon_saved">Đã xuất biểu tượng tới %1$s</string>
-    <string name="apply_crop">Áp dụng cắt</string>
-    <string name="crop_canvas">Khung cắt</string>
+
     <string name="split_file">Chia tệp</string>
     <string name="merge_split_files">Gộp tệp</string>
     <string name="split_dialog_title">Chia tệp</string>
@@ -2422,40 +2410,6 @@
     <string name="run_script_confirm">Bạn có muốn chạy script này?\n\n%s</string>
     <string name="shell_mode_status">Chế độ hoạt động: %s</string>
 
-    <string name="aapt2_abis">Kiến trúc thư viện gốc</string>
-    <string name="aapt2_abis_help">Kiểm tra ABI có trong APK này. Trống giữ tất cả.</string>
-    <string name="aapt2_clear_all">Xóa tất cả</string>
-    <string name="aapt2_configurations">Ngôn ngữ</string>
-    <string name="aapt2_configurations_help">Kiểm tra các ngôn ngữ có trong APK này. Trống giữ tất cả các ngôn ngữ.</string>
-    <string name="aapt2_densities">Mật độ màn hình</string>
-    <string name="aapt2_densities_help">Kiểm tra mật độ có trong APK này. Trống giữ tất cả mật độ.</string>
-    <string name="aapt2_install_done">Đã cài đặt AAPT2</string>
-    <string name="aapt2_install_failed">Không thể cài đặt AAPT2: %1$s</string>
-    <string name="aapt2_install_message">AAPT2 không được đóng gói để giữ cho ứng dụng có kích thước nhỏ. Tải xuống công cụ %1$s một lần? Nó được xác minh, sau đó chạy bên trong ứng dụng mà không cần root hoặc cài đặt thêm.</string>
-    <string name="aapt2_install_title">Cần có công cụ AAPT2</string>
-    <string name="aapt2_installing">Đang tải xuống AAPT2</string>
-    <string name="aapt2_min_sdk">SDK tối thiểu</string>
-    <string name="aapt2_none_in_apk">Không có trong APK này</string>
-    <string name="aapt2_opt_done">Đã tạo APK được tối ưu hóa: %1$s</string>
-    <string name="aapt2_opt_warning">Một APK mới sẽ được tạo. Việc xóa tài nguyên hoặc thư viện và thay đổi cấp độ SDK có thể phá vỡ khả năng tương thích. Chữ ký gốc bị vô hiệu; ký kết quả bằng một khóa tương thích trước khi cài đặt. Các thư viện gốc được lưu trữ được căn chỉnh theo 4 KB, có thể không hoạt động trên các thiết bị yêu cầu căn chỉnh 16 KB.</string>
-    <string name="aapt2_optimize">Tối ưu hóa tài nguyên (AAPT2)</string>
-    <string name="aapt2_profile">Hồ sơ</string>
-    <string name="aapt2_profile_add">Thêm hồ sơ</string>
-    <string name="aapt2_profile_delete">Xóa hồ sơ</string>
-    <string name="aapt2_profile_delete_confirm">Xóa hồ sơ \"%1$s\"?</string>
-    <string name="aapt2_profile_edit">Sửa hồ sơ</string>
-    <string name="aapt2_profile_last_used">Lần sử dụng cuối</string>
-    <string name="aapt2_profile_manage">Quản lý hồ sơ</string>
-    <string name="aapt2_profile_mismatch">Các giá trị đã chọn này không có trong APK:\n%1$s\n\nChúng sẽ không có tác dụng. Vẫn tiếp tục chứ?</string>
-    <string name="aapt2_profile_mismatch_title">Hồ sơ không khớp với APK này</string>
-    <string name="aapt2_profile_name">Tên hồ sơ</string>
-    <string name="aapt2_profile_saved">Đã lưu hồ sơ</string>
-    <string name="aapt2_profile_this_device">Thiết bị này</string>
-    <string name="aapt2_profile_warning">Không có trong APK này (đã bỏ qua): %1$s</string>
-    <string name="aapt2_scanning">Đang đọc tài nguyên APK…</string>
-    <string name="aapt2_sdk_help">Để trống để giữ nguyên giá trị APK.</string>
-    <string name="aapt2_select_all">Chọn tất cả</string>
-    <string name="aapt2_target_sdk">SDK mục tiêu</string>
     <string name="always_show">Luôn hiển thị</string>
     <string name="antisplit_protected_warning_msg">Ứng dụng này được bảo vệ bởi: %1$s.\n\nViệc chuyển đổi ứng dụng này từ gói phân tách (APKS) sang một APK duy nhất (Antisplit) có thể khiến ứng dụng này gặp sự cố và không chạy được sau khi cài đặt do tính năng chống giả mạo và bảo vệ tính toàn vẹn.\n\nBạn có muốn tiếp tục với Antisplit không?</string>
     <string name="app">Ứng dụng</string>
@@ -2482,7 +2436,7 @@
     <string name="arsc_translation_applied">Đã áp dụng (các) thay đổi chuỗi %1$d</string>
     <string name="back_navigates_folders">Nút quay lại điều hướng các thư mục</string>
     <string name="back_navigates_folders_summary">Tắt để thoát bằng hai lần nhấn Back mà không truy lại lịch sử thư mục. Các nút điều hướng trên màn hình vẫn hoạt động.</string>
-    <string name="batch_rename_natural_sort">Thứ tự số tự nhiên (1, 2, …, 10)</string>
+    
     <string name="boot_image_inspector">Trình kiểm tra hình ảnh khởi động</string>
     <string name="bottom_bar_add_button">Thêm nút</string>
     <string name="bottom_bar_both_summary">%1$s · Nhấn giữ: %2$s</string>
@@ -2524,17 +2478,7 @@
     <string name="clear_command">Xóa lệnh</string>
     <string name="code_compressed">Mã nén</string>
     <string name="code_formatted">Mã được định dạng</string>
-    <string name="codec_download_again">Tải xuống lại</string>
-    <string name="codec_download_message">Hãy thử codec phần mềm VLC tùy chọn cho AV1 và các định dạng khác mà thiết bị của bạn không thể phát.\n\nTải xuống ~ 88MB.\n\nGiải mã phần mềm có thể tốn nhiều pin hơn và có thể bị chậm trên các thiết bị cũ. Nó không thể bỏ qua DRM hoặc sửa chữa các tập tin bị hỏng.\n\nLibVLC được cấp phép theo LGPL 2.1 trở lên. Nguồn và giấy phép: code.videolan.org/videolan/libvlcjni</string>
-    <string name="codec_download_progress">Đang tải xuống codec tùy chọn… %1$d%%</string>
-    <string name="codec_downloading">Đang tải xuống codec tùy chọn…</string>
-    <string name="codec_failed">Bộ giải mã phần mềm không có sẵn</string>
-    <string name="codec_installed_message">Sử dụng codec phần mềm VLC tùy chọn cho video này? Chúng đã được tải xuống rồi nên không cần tải xuống qua mạng. Giải mã phần mềm có thể tốn nhiều pin hơn và có thể bị chậm trên các thiết bị cũ.</string>
-    <string name="codec_license">Giấy phép và nguồn VLC</string>
-    <string name="codec_loading">Đang xác minh và tải codec tùy chọn…</string>
-    <string name="codec_title">Đã phát hiện sự cố phát lại có thể xảy ra</string>
-    <string name="codec_use_device">Sử dụng bộ giải mã thiết bị</string>
-    <string name="codec_use_software">Sử dụng phần mềm giải mã</string>
+
     <string name="command_input_hint">Gửi đầu vào cho quá trình đang chạy…</string>
     <string name="compare_text_export_diff">Xuất dưới dạng .diff</string>
     <string name="compare_text_filter_all">Tất cả nội dung</string>
@@ -2635,25 +2579,7 @@
     <string name="crypto_temp_dir_failed">Không tạo được thư mục tạm thời.</string>
     <string name="customize_open_with">Mở theo thứ tự</string>
     <string name="customize_open_with_hint">Nhấn và giữ để kéo các mục; nhấn vào biểu tượng con mắt để ẩn hoặc hiển thị</string>
-    <string name="dead_man_countdown_hint">Đợi %1$d giây để xem lại đường dẫn mục tiêu và rủi ro trước khi xác nhận.</string>
-    <string name="dead_man_critical_banner">QUAN TRỌNG: Việc sửa đổi các phân vùng hệ thống được bảo vệ hoặc các thiết bị khối thô có thể biến thiết bị của bạn thành cục gạch (DFRoot / DirtyFlag Guard).</string>
-    <string name="dead_man_disable_confirm">Vô hiệu hóa bảo vệ</string>
-    <string name="dead_man_disable_warning_reason">Các lần gắn lại, ghi /dev/block/ có rủi ro cao và các lệnh hệ thống phá hoại sẽ chạy mà không có cổng an toàn 5 giây.</string>
-    <string name="dead_man_disable_warning_summary">Việc vô hiệu hóa bảo vệ Dead Man / DFRoot sẽ loại bỏ việc đếm ngược an toàn trước khi thực hiện.</string>
-    <string name="dead_man_proceed">Vẫn tiếp tục</string>
-    <string name="dead_man_protection_desc">Chặn các lệnh shell có rủi ro cao, gắn kết lại, ghi thô vào /dev/block/ và sửa đổi mang tính phá hoại trên các phân vùng hệ thống với đồng hồ đếm ngược an toàn 5 giây.</string>
-    <string name="dead_man_protection_title">Bảo vệ DFRoot / Dead Man</string>
-    <string name="dead_man_protection_toggle">Kích hoạt bảo vệ hệ thống Dead Man</string>
-    <string name="dead_man_rules_button">Quy tắc được bảo vệ</string>
-    <string name="dead_man_rules_heading">Phân vùng, đường dẫn và mẫu vỏ được bảo vệ</string>
-    <string name="dead_man_rules_title">Phân vùng được bảo vệ &amp; Quy tắc lệnh</string>
-    <string name="dead_man_script_audit_toggle">Kiểm tra các lệnh shell và tập script</string>
-    <string name="dead_man_status_disabled">Đã tắt - các hoạt động quan trọng sẽ không hiển thị cảnh báo đếm ngược</string>
-    <string name="dead_man_status_enabled">Hoạt động - phân vùng hệ thống và tập lệnh shell được bảo vệ</string>
-    <string name="dead_man_status_enabled_dfroot">Đang hoạt động - Cảnh báo DFRoot: khởi động bị khóa/xác minh khi phát hiện root</string>
-    <string name="dead_man_title">Cảnh báo an toàn của Dead Man</string>
-    <string name="dead_man_title_critical">Bảo vệ hệ thống quan trọng DFRoot</string>
-    <string name="dead_man_wait_seconds">Đợi (%1$ds)</string>
+
     <string name="decompile_method_java">Dịch ngược phương thức sang Java</string>
     <string name="decompile_to_java_jadx">Dịch ngược sang Java (JADX)</string>
     <string name="dex_browser_analyzing">Đang phân tích %1$s (%2$d/%3$d)…</string>
@@ -2677,24 +2603,15 @@
     <string name="dex_rename_result_fmt">Tổng cộng đã thay thế %1$d lần trong %2$d lớp.</string>
     <string name="dex_rename_same_name">Tên mới giống với tên hiện tại</string>
     <string name="dex_rename_target_failed">Việc đổi tên bị hủy bỏ vì lớp được đổi tên không thể lắp ráp được:\n%1$s</string>
-    <string name="dex_resolve_res_applied">Đã chú thích %1$d ID tài nguyên trong tab Smali hiện tại</string>
-    <string name="dex_resolve_res_ids">Giải quyết ID tài nguyên @0x7f</string>
-    <string name="dex_resolve_res_stale">Tab đã thay đổi trong khi phân giải ID tài nguyên; vui lòng thử lại</string>
-    <string name="dex_resolve_res_none_found">Không tìm thấy ID tài nguyên @0x7f phù hợp trong tab này</string>
-    <string name="dex_resolve_res_pick_apk">Chọn APK hoặc tài nguyên.arsc</string>
+
     <string name="dex_to_java">DEX sang Java (JADX)</string>
     <string name="dhizuku_denied">Quyền Dhizuku bị từ chối</string>
     <string name="dhizuku_granted">Đã cấp phép Dhizuku</string>
     <string name="dhizuku_pending">Quyền Dhizuku không được cấp</string>
     <string name="don_t_show_again_button">Thêm nút \'Không hiển thị lại\'</string>
-    <string name="editor_encoding_detection_hint">Phát hiện là dự đoán tốt nhất cho các tệp không có BOM. Tải lại thay đổi cách đọc byte gốc; Đặt mã hóa sẽ thay đổi định dạng được sử dụng cho lần lưu tiếp theo.</string>
-    <string name="editor_encoding_reload_failed">Không thể đọc tệp có mã hóa này. Văn bản hiện tại đã được giữ lại.</string>
-    <string name="editor_encoding_reload_warning">Tải lại từ đĩa bằng mã hóa đã chọn? Những thay đổi chưa được lưu sẽ bị loại bỏ sau khi tải tệp thành công.</string>
-    <string name="editor_encoding_unrepresentable">Không thể lưu dưới dạng %1$s: không thể biểu thị một số ký tự. Chọn UTF-8 hoặc mã hóa khác. Tập tin không bị thay đổi.</string>
+
     <string name="editor_go_to_dex_only">Đi tới / Trace chỉ khả dụng trong các tệp DEX / Smali</string>
-    <string name="editor_status_jump_hint">Dòng hoặc dòng:col (ví dụ: 42 hoặc 42:10)</string>
-    <string name="editor_status_jump_invalid">Số dòng không hợp lệ</string>
-    <string name="editor_status_jump_title">Chuyển đến dòng</string>
+
     <string name="edpref_auto_complete">Tự động hoàn thành</string>
     <string name="edpref_auto_complete_new_line_only">Tự động hoàn thành chỉ trên dòng mới</string>
     <string name="edpref_auto_complete_new_line_only_summary">Chỉ kích hoạt đề xuất khi bắt đầu dòng để tránh mất tập trung khi gõ</string>
@@ -2729,7 +2646,7 @@
     <string name="eye_protection_on">Bật bảo vệ mắt</string>
     <string name="file_crypto_subtitle">Phát hiện mã hóa, nén và mã hóa · Xem trước · Khóa · Hàng loạt</string>
     <string name="file_crypto_title">Mật mã &amp; giải mã tệp</string>
-    <string name="font_metrics_preview_fmt">Xem trước %1$dsp | trên cùng: %2$.1f đi lên: %3$.1f đi xuống: %4$.1f dưới cùng: %5$.1f dẫn đầu: %6$.1f</string>
+    
     <string name="format_code">Định dạng mã</string>
     <string name="format_failed">Không định dạng được: %s</string>
     <string name="formatting_code">Đang định dạng mã…</string>
@@ -2750,7 +2667,7 @@
     <string name="json_translation_applied">Đã áp dụng %1$d bản dịch chuỗi JSON</string>
     <string name="json_translation_invalid">JSON không hợp lệ: %1$s</string>
     <string name="json_translation_no_strings">Không tìm thấy chuỗi có thể dịch được trong tệp JSON này</string>
-    <string name="keystore_invalid_rsa_size">Kích thước khóa RSA phải là 2048 hoặc 4096</string>
+    
     <string name="left_menu_hide_headers">Ẩn tiêu đề Menu trái</string>
     <string name="logger_embedding_video">Nhúng video dưới dạng nội dung APK: %1$s</string>
     <string name="logs_dir">Thư mục nhật ký</string>
@@ -2792,36 +2709,14 @@
     <string name="movable_dialog">Có thể di chuyển (có thể kéo được)</string>
     <string name="move_down">Di chuyển xuống</string>
     <string name="move_up">Di chuyển lên</string>
-    <string name="my_themes">Chủ đề của tôi</string>
+    
     <string name="nav_section_fields">Trường</string>
-    <string name="network_sftp_auth">Phương thức đăng nhập</string>
-    <string name="network_sftp_choose_key">Chọn tệp khóa riêng</string>
-    <string name="network_sftp_help">Kết nối với máy chủ SFTP qua SSH bằng tên người dùng, sau đó đăng nhập bằng mật khẩu hoặc khóa riêng đã nhập. Sử dụng sftp://server hoặc sftp://server:port; cổng mặc định là 22. Quá trình duyệt bắt đầu trong thư mục chính của tài khoản, đây là thư mục gốc của kết nối, do đó không thể nhập đường dẫn từ xa. Tệp mở dưới dạng bản sao cục bộ; sao chép các chỉnh sửa trở lại một cách rõ ràng.</string>
-    <string name="network_sftp_key_cleared">Đã xóa Host key. Lưu kết nối này trước, sau đó kết nối để key đã lưu cũ không được sử dụng lại.</string>
-    <string name="network_sftp_key_cleared_saved">Kết nối được lưu mà không cần khóa máy chủ. Kết nối tiếp theo tin cậy và lưu khóa mà máy chủ mới trình bày.</string>
-    <string name="network_sftp_key_fingerprint">Dấu vân tay của Host key (tùy chọn)</string>
-    <string name="network_sftp_key_help">Không bắt buộc. Dán giá trị SHA256:… hoặc MD5:… từ quản trị viên máy chủ của bạn. Nếu để trống, kết nối đầu tiên sẽ tin cậy và lưu khóa mà nó nhìn thấy. Để quên hoặc thay thế khóa đã lưu, hãy thay đổi trường này và lưu lại trước khi kết nối.</string>
-    <string name="network_sftp_key_import_failed">Không thể đọc tệp khóa riêng</string>
-    <string name="network_sftp_key_import_too_large">Tệp khóa riêng quá lớn (tối đa 1 MB)</string>
-    <string name="network_sftp_key_imported">Khóa riêng đã được nhập: %1$s</string>
-    <string name="network_sftp_key_invalid">Nhập dấu vân tay bắt đầu bằng SHA256: hoặc MD5: hoặc để trống trường</string>
-    <string name="network_sftp_key_none">Không có khóa riêng nào được chọn</string>
-    <string name="network_sftp_key_passphrase">Cụm mật khẩu chính (tùy chọn)</string>
-    <string name="network_sftp_key_pinned">Host key SFTP được ghim trên kết nối đầu tiên: %1$s</string>
-    <string name="network_sftp_key_required">Chọn một tệp khóa riêng để đăng nhập</string>
-    <string name="network_sftp_key_save_first">Khóa máy chủ đã thay đổi. Lưu kết nối này trước rồi mới kết nối, như vậy key đã lưu cũ không được sử dụng lại.</string>
-    <string name="network_sftp_password_required">Nhập mật khẩu của tài khoản</string>
-    <string name="network_sftp_username_required">Nhập tên người dùng của tài khoản</string>
-    <string name="not_enough_storage_space">Không đủ dung lượng lưu trữ miễn phí. Hãy giải phóng dung lượng trên bộ nhớ trong và thử lại.</string>
+
     <string name="open_in_java_mode">Mở trong Trình điều hướng Java</string>
     <string name="open_in_pane">Mở trong khung</string>
     <string name="opened_with_shizuku">Được mở qua Shizuku</string>
     <string name="output_directory">Thư mục đầu ra</string>
-    <string name="partition_guard_countdown_hint">Đợi %1$d giây trong khi xác minh mục tiêu phân vùng trước khi tiếp tục.</string>
-    <string name="partition_guard_critical_banner">QUAN TRỌNG: Việc truy cập trực tiếp vào các phân vùng thô /dev/block/ hoặc hình ảnh khởi động/hệ thống có thể gây ra lỗi khởi động không thể khắc phục được.</string>
-    <string name="partition_guard_mount_proceed">Gắn hình ảnh</string>
-    <string name="partition_guard_title">Phân vùng quan trọng &amp; Mount Guard</string>
-    <string name="partition_guard_wait">Đợi (%1$ds)</string>
+
     <string name="password_saved_for_session">Đã lưu mật khẩu cho phiên này</string>
     <string name="perm_desc_accessibility">Quan sát nội dung màn hình và thực hiện các hành động giao diện người dùng tự động thông qua Trợ năng.</string>
     <string name="perm_desc_activity_recognition">Phát hiện hoạt động thể chất như đi bộ, chạy hoặc lái xe.</string>
@@ -2892,25 +2787,7 @@
     <string name="perm_search_hint">Quyền lọc…</string>
     <string name="preparing_file">Đang chuẩn bị hồ sơ...</string>
     <string name="proceed_anyway">Vẫn tiếp tục</string>
-    <string name="process_app_info_unavailable">Thông tin ứng dụng không có sẵn trên thiết bị này.</string>
-    <string name="process_cannot_stop_self">Không thể buộc dừng MP Manager từ chính nó</string>
-    <string name="process_filter_system">Hệ thống</string>
-    <string name="process_force_stop_btn">Buộc dừng</string>
-    <string name="process_force_stop_confirm">Dừng gói %1$s (PID %2$d) bằng các đặc quyền nâng cao?</string>
-    <string name="process_force_stop_title">Buộc dừng %1$s?</string>
-    <string name="process_force_stop_unprivileged_msg">Cần có Root hoặc Shizuku để buộc dừng trực tiếp. Mở Thông tin ứng dụng Android để dừng ứng dụng theo cách thủ công?</string>
-    <string name="process_heap_summary">App Java Heap: %1$s / %2$s • Tiến trình: %3$d</string>
-    <string name="process_monitor_auto_refresh">Tự động làm mới</string>
-    <string name="process_monitor_subtitle">Các điều khiển PSS, VmRSS, Java Heap và buộc dừng cho các quy trình mà Android hiển thị</string>
-    <string name="process_monitor_title">RAM &amp; Giám sát tiến trình</string>
-    <string name="process_open_app_info">Thông tin ứng dụng</string>
-    <string name="process_priv_root">Root đã sẵn sàng</string>
-    <string name="process_priv_shizuku">Shizuku sẵn sàng</string>
-    <string name="process_priv_standard">Chế độ tiêu chuẩn</string>
-    <string name="process_refresh">Làm mới</string>
-    <string name="process_stopped_fail">Không dừng được %1$s</string>
-    <string name="process_stopped_ok">Đã dừng %1$s</string>
-    <string name="process_visibility_notice">Chế độ tiêu chuẩn chỉ hiển thị MP Manager. Root hoặc Shizuku mở rộng danh sách toàn bộ tiến trình đang chạy và cho phép buộc dừng.</string>
+
     <string name="progress_back_again_to_cancel">Nhấn Back lần nữa để hủy</string>
     <string name="protect_calling_code">Bảo vệ mã gọi</string>
     <string name="protect_calling_code_summary">Làm xáo trộn các lớp trợ giúp, ẩn các lệnh gọi hook thông qua sự phản chiếu và mã hóa chuỗi văn bản</string>
@@ -2939,47 +2816,12 @@
     <string name="settings_section_general_appearance">Chung &amp; Giao diện</string>
     <string name="settings_section_interface_bars">Giao diện &amp; Thanh</string>
     <string name="settings_section_root">Truy cập Root và Nâng cao</string>
-    <string name="sftp_server_continue">Tiếp tục</string>
-    <string name="sftp_server_notification_permission">Cho phép thông báo để giữ cho máy chủ đang chạy hiển thị và dễ dàng dừng lại.</string>
-    <string name="sftp_server_notification_stop">Dừng</string>
-    <string name="sftp_server_notification_text">Đang nghe kết nối SFTP trên cổng %1$d</string>
-    <string name="sftp_server_password">Mật khẩu (12 ký tự trở lên)</string>
-    <string name="sftp_server_password_invalid">Sử dụng mật khẩu dài ít nhất 12 ký tự</string>
-    <string name="sftp_server_port_invalid">Chọn cổng từ 1024 đến 65535</string>
-    <string name="sftp_server_root_hint">Đường dẫn thư mục để lộ</string>
-    <string name="sftp_server_root_invalid">Chọn một thư mục có thể đọc và ghi được hiện có</string>
-    <string name="sftp_server_root_note">Thư mục được chọn là thư mục gốc SFTP. Người dùng không thể duyệt phía trên nó.</string>
-    <string name="sftp_server_security_note">Bất kỳ ai có thông tin xác thực này đều có thể đọc và thay đổi tệp trong thư mục dùng chung. Sử dụng mật khẩu mạnh và chỉ kích hoạt máy chủ trên mạng đáng tin cậy. SFTP không theo dõi hoặc tạo liên kết tượng trưng.</string>
-    <string name="sftp_server_share_all_message">Thư mục này chứa bộ nhớ thiết bị dùng chung của bạn. Bất kỳ ai đăng nhập đều có thể đọc, thay đổi hoặc xóa tệp ở đó. Chỉ tiếp tục nếu bạn có ý định phơi bày tất cả.</string>
-    <string name="sftp_server_share_all_title">Chia sẻ tất cả bộ nhớ dùng chung?</string>
-    <string name="sftp_server_start">Khởi động máy chủ SFTP</string>
-    <string name="sftp_server_status_error">Không thể khởi động máy chủ SFTP: %1$s</string>
-    <string name="sftp_server_status_running">Máy chủ SFTP đang chạy</string>
-    <string name="sftp_server_status_starting">Đang khởi động máy chủ SFTP…</string>
-    <string name="sftp_server_status_stopped">Máy chủ SFTP đã dừng</string>
-    <string name="sftp_server_status_stopping">Đang dừng máy chủ SFTP…</string>
-    <string name="sftp_server_stop">Dừng máy chủ SFTP</string>
-    <string name="sftp_server_stopped_toast">Máy chủ SFTP đã dừng</string>
-    <string name="sftp_server_username">Tên người dùng</string>
-    <string name="sftp_server_username_invalid">Nhập tên người dùng (tối đa 64 ký tự, không có dấu cách)</string>
+
     <string name="shared_entry_other_profile">Được chia sẻ từ một hồ sơ khác</string>
     <string name="shared_entry_other_profile_hint">Tệp này nằm trong một hồ sơ khác (ví dụ: hồ sơ công việc), vì vậy không thể tìm thấy nó ở đây. Sử dụng Lưu vào thư mục để sao chép nó.</string>
-    <string name="shared_entry_web_preview_permission_error">Không thể đọc thư mục hoặc tệp này do quyền lưu trữ.</string>
-    <string name="shell_detached_timeout">[Đã tách quá trình — vẫn chạy ở chế độ nền hoặc không phản hồi]</string>
-    <string name="shell_exit_ready">THOÁT —</string>
-    <string name="shell_exit_running">ĐANG CHẠY</string>
-    <string name="shell_exit_stopping">DỪNG</string>
-    <string name="shell_guard_countdown_hint">Đợi %1$d giây trong khi xem lại các dòng lệnh được gắn cờ trước khi tiếp tục.</string>
-    <string name="shell_guard_critical_banner">QUAN TRỌNG: Lệnh shell này sửa đổi các phân vùng hệ thống được bảo vệ, trạng thái gắn kết hoặc thiết bị khối thô và có thể biến thiết bị của bạn thành cục gạch.</string>
-    <string name="shell_guard_run_anyway">Dù sao cũng chạy</string>
-    <string name="shell_guard_title">Cảnh báo lệnh Shell có rủi ro cao</string>
-    <string name="shell_guard_wait">Đợi (%1$ds)</string>
+
     <string name="shell_stop_confirm">Một quá trình vẫn đang chạy. Dừng lại đi?</string>
-    <string name="shell_termux_dispatched">Đã gửi lệnh tới Termux</string>
-    <string name="shell_termux_error">Không thể gọi Termux: %1$s</string>
-    <string name="shell_termux_not_installed">Termux chưa được cài đặt</string>
-    <string name="shell_termux_permission_requested">Cấp quyền cho Termux chạy lệnh</string>
-    <string name="shell_tmp_requires_privilege">/data/local/tmp yêu cầu Root hoặc Shizuku</string>
+
     <string name="shizuku_root_data_unavailable">Shell Shizuku ADB không thể đọc thư mục hệ thống này trên phiên bản Android này. Khởi động Shizuku bằng quyền root hoặc chuyển sang chế độ root để duyệt nó.</string>
     <string name="shortcut_action_unavailable">Hành động này không có sẵn ở đây</string>
     <string name="shortcut_cat_left">Menu trái</string>
@@ -3003,7 +2845,7 @@
     <string name="signature_versions">Phiên bản chữ ký</string>
     <string name="smali_mode">Chế độ Smali</string>
     <string name="sqlite_save_failed">Không thể lưu cơ sở dữ liệu: %1$s</string>
-    <string name="sqlite_saved_to_original">Cơ sở dữ liệu được lưu trở lại vị trí ban đầu</string>
+    
     <string name="switch_to_java_mode">Chuyển sang Chế độ Java</string>
     <string name="switch_to_smali_mode">Chuyển sang chế độ Smali</string>
     <string name="symlink_create_failed">Không tạo được liên kết tượng trưng</string>
@@ -3023,66 +2865,9 @@
     <string name="task_status_background">Chạy ở chế độ nền</string>
     <string name="task_status_running">Đang chạy</string>
     <string name="tasks_empty">Không có nhiệm vụ đang hoạt động</string>
-    <string name="theme_editor_applied">Chủ đề được áp dụng.</string>
-    <string name="theme_editor_apply">Áp dụng</string>
-    <string name="theme_editor_apply_note">Áp dụng sẽ lưu chủ đề và chuyển sang chủ đề đó ngay lập tức. Bản xem trước ở trên có thể chỉnh sửa được trước khi bạn áp dụng.</string>
-    <string name="theme_editor_choose">Chọn</string>
-    <string name="theme_editor_color_description">%1$s, hiện tại là %2$s. Nhấn đúp để chỉnh sửa.</string>
-    <string name="theme_editor_color_editor_slot">Người biên tập: %1$s</string>
-    <string name="theme_editor_color_file_bg">Màu biểu tượng tập tin</string>
-    <string name="theme_editor_color_folder_bg">Màu biểu tượng thư mục</string>
-    <string name="theme_editor_color_list_highlight">Danh sách nổi bật</string>
-    <string name="theme_editor_color_nav_bar">Thanh điều hướng</string>
-    <string name="theme_editor_colors_hint">Nhấn vào một khối màu để chỉnh sửa nó. Màu chưa được đặt sẽ sử dụng mặc định của ứng dụng.</string>
-    <string name="theme_editor_dark">Tối</string>
-    <string name="theme_editor_default">Mặc định</string>
-    <string name="theme_editor_default_name">Chủ đề của tôi</string>
-    <string name="theme_editor_delete">Xóa</string>
-    <string name="theme_editor_delete_confirm">Xóa %1$s? Điều này không thể hoàn tác được.</string>
-    <string name="theme_editor_deleted">Đã xóa chủ đề.</string>
-    <string name="theme_editor_done">Xong</string>
-    <string name="theme_editor_duplicate">Nhân bản</string>
-    <string name="theme_editor_edit">Sửa</string>
-    <string name="theme_editor_empty">Chưa có chủ đề nào được lưu. Tạo một chủ đề từ chủ đề hiện tại hoặc chủ đề đặt trước.</string>
-    <string name="theme_editor_error">Đã xảy ra lỗi. Chủ đề của bạn không bị thay đổi.</string>
-    <string name="theme_editor_export">Xuất</string>
-    <string name="theme_editor_exported">Đã xuất chủ đề.</string>
-    <string name="theme_editor_file_type_icons">Biểu tượng loại tệp</string>
-    <string name="theme_editor_from_current">Từ chủ đề hiện tại</string>
-    <string name="theme_editor_icon_row_description">Biểu tượng %1$s, %2$s. Sử dụng các nút để chọn hoặc xóa.</string>
-    <string name="theme_editor_icon_variant_dark">Tối</string>
-    <string name="theme_editor_icon_variants_hint">Biểu tượng cơ sở áp dụng ở mọi nơi. Các biến thể sáng và tối tùy chọn được sử dụng thay thế khi chế độ đó được kích hoạt; việc xóa một biến thể sẽ quay trở lại biểu tượng cơ bản.</string>
-    <string name="theme_editor_icons_summary">Đã đặt %1$d trong tổng số %2$d loại tệp</string>
-    <string name="theme_editor_icons_summary_variants">Đã đặt %1$d trong số %2$d loại tệp (+%3$d sáng/tối)</string>
-    <string name="theme_editor_image_none">Chưa đặt</string>
-    <string name="theme_editor_image_rejected">Hình ảnh này quá lớn hoặc không phải là tệp PNG/JPEG.</string>
-    <string name="theme_editor_image_set">Đặt</string>
-    <string name="theme_editor_import">Nhập từ tệp…</string>
-    <string name="theme_editor_import_rejected">Tệp này không phải là chủ đề hợp lệ (sai định dạng hoặc vượt quá giới hạn kích thước).</string>
-    <string name="theme_editor_imported">Chủ đề đã được nhập.</string>
-    <string name="theme_editor_launcher_none">Không có (không thay đổi)</string>
-    <string name="theme_editor_name_required">Nhập tên đầu tiên.</string>
-    <string name="theme_editor_new">Chủ đề mới</string>
-    <string name="theme_editor_parent_folder">Thư mục mẹ</string>
-    <string name="theme_editor_preview_description">Xem trước chủ đề hiển thị danh sách tệp với màu sắc, hình nền và biểu tượng đã chọn. Cập nhật khi bạn chỉnh sửa.</string>
-    <string name="theme_editor_reset">Cài lại</string>
-    <string name="theme_editor_row_description">%1$s, %2$s. Nhấn để xem các tùy chọn.</string>
-    <string name="theme_editor_save">Lưu</string>
-    <string name="theme_editor_saved">Đã lưu chủ đề.</string>
-    <string name="theme_editor_scope_all">Tất cả màn hình</string>
-    <string name="theme_editor_scope_files">Chỉ danh sách tập tin</string>
-    <string name="theme_editor_section_colors">Màu</string>
-    <string name="theme_editor_subtitle_applied">Đã áp dụng</string>
-    <string name="theme_editor_subtitle_dark">Tối</string>
-    <string name="theme_editor_title">Sửa chủ đề</string>
-    <string name="theme_editor_wallpaper_scope">Hình nền áp dụng cho</string>
+
     <string name="tool_sqlite_subtitle">Duyệt cơ sở dữ liệu ứng dụng trong /data và chỉnh sửa chúng tại chỗ</string>
-    <string name="tool_web_console_subtitle">Ghi lại nhật ký, ngoại lệ JS và các yêu cầu không thành công</string>
-    <string name="tool_web_live_reload_subtitle">Xem các thay đổi HTML/CSS/JS và tự động làm mới</string>
-    <string name="tool_web_project_preview_subtitle">Duyệt qua các dự án và nội dung HTML cục bộ nhiều trang</string>
-    <string name="tool_web_project_preview_title">Xem trước dự án</string>
-    <string name="tool_web_responsive_subtitle">Kiểm tra thiết bị di động, máy tính bảng, kích thước tùy chỉnh, hướng &amp; DPR</string>
-    <string name="tool_web_responsive_title">Thanh tra đáp ứng</string>
+
     <string name="trace_method_callers">Theo dõi người gọi phương thức</string>
     <string name="trace_string_usages">Theo dõi việc sử dụng chuỗi trong toàn bộ dự án</string>
     <string name="trace_to_method">Theo dõi phương pháp</string>
@@ -3124,123 +2909,9 @@
     <string name="video_size_warning">Cảnh báo: Nhúng video làm tăng kích thước APK</string>
     <string name="video_too_large">Video vượt quá giới hạn 25 MB</string>
     <string name="view_smali">Xem tiếng Smali</string>
-    <string name="web_preview_studio_hint">Xem trước các trang web HTML/CSS/JS hoàn chỉnh, kiểm tra các khung xem phản hồi, xem các thay đổi trực tiếp của tệp và các tập lệnh gỡ lỗi.</string>
-    <string name="web_preview_studio_subtitle">Xem trước HTML, CSS, JS, thanh tra và thư viện</string>
+
     <string name="with_warning_suffix"> có cảnh báo</string>
-    <string name="wp_action_add_library">Thêm vào Thư viện xem trước web</string>
-    <string name="wp_action_change_entry">Thay đổi tệp HTML mục nhập</string>
-    <string name="wp_action_inspect_structure">Kiểm tra cấu trúc dự án</string>
-    <string name="wp_action_open_preview">Mở bằng bản xem trước trên web</string>
-    <string name="wp_action_open_project_preview">Mở trong bản xem trước dự án</string>
-    <string name="wp_action_refresh_detection">Làm mới phát hiện dự án</string>
-    <string name="wp_action_remove">Xóa khỏi Thư viện</string>
-    <string name="wp_action_rename">Đổi tên tên hiển thị</string>
-    <string name="wp_action_rescan">Quét lại dự án</string>
-    <string name="wp_add_web_project">Thêm dự án web</string>
-    <string name="wp_added_to_library">Đã thêm \"%1$s\" vào Thư viện xem trước trên web</string>
-    <string name="wp_archive_inspecting">Đang kiểm tra kho lưu trữ…</string>
-    <string name="wp_archive_multi_project_title">Chọn Dự án Web trong Lưu trữ</string>
-    <string name="wp_choose_import_method">Chọn phương thức nhập</string>
-    <string name="wp_corrupt_archive">Không thể đọc được kho lưu trữ hoặc kho lưu trữ bị hỏng.</string>
-    <string name="wp_detection_refreshed">Đã làm mới phát hiện dự án: %1$s</string>
-    <string name="wp_entry_point">Mục nhập: %1$s</string>
-    <string name="wp_eruda_back_to_editor">Quay lại Trình chỉnh sửa mã</string>
-    <string name="wp_eruda_dev_tools">Công cụ dành cho nhà phát triển Eruda</string>
-    <string name="wp_eruda_load_failed">Không thể khởi chạy Công cụ dành cho nhà phát triển Eruda trên trang này.</string>
-    <string name="wp_external_link_msg">Bản xem trước này đã chặn việc điều hướng đến một URL bên ngoài:\n%1$s\n\nBạn có muốn mở nó trong một trình duyệt bên ngoài?</string>
-    <string name="wp_external_link_title">Mở liên kết ngoài?</string>
-    <string name="wp_import_archive">Thêm Lưu trữ nén (ZIP)</string>
-    <string name="wp_import_archive_desc">Kiểm tra nội dung ZIP, phát hiện dự án và xem trước một cách an toàn</string>
-    <string name="wp_import_folder">Thêm thư mục (SAF / Local)</string>
-    <string name="wp_import_folder_desc">Chọn toàn bộ thư mục dự án với sự hỗ trợ đầy đủ về tài sản</string>
-    <string name="wp_import_folder_saf">Bộ chọn thư mục hệ thống (SAF)</string>
-    <string name="wp_import_html_file">Thêm tệp HTML</string>
-    <string name="wp_import_html_file_desc">Chọn tệp .html hoặc .htm và phát hiện nội dung anh chị em của nó</string>
-    <string name="wp_imported_at">Đã nhập: %1$s</string>
-    <string name="wp_jc_copied">Đã sao chép vào bảng nhớ tạm</string>
-    <string name="wp_jc_copy_details">Sao chép chi tiết</string>
-    <string name="wp_jc_details_title">Chi tiết mục nhập nhật ký</string>
-    <string name="wp_jc_empty">Chưa có đầu ra giao diện điều khiển</string>
-    <string name="wp_jc_filter_all">Tất cả</string>
-    <string name="wp_jc_filter_error">Lỗi</string>
-    <string name="wp_jc_filter_network">Yêu cầu không thành công</string>
-    <string name="wp_jc_filter_warn">Cảnh báo</string>
-    <string name="wp_jc_search_hint">Thông báo hoặc URL của bảng điều khiển tìm kiếm</string>
-    <string name="wp_last_previewed">Xem trước lần cuối: %1$s</string>
-    <string name="wp_lc_active_project_badge">Hoạt động</string>
-    <string name="wp_lc_binary_asset_title">Tài sản dự án</string>
-    <string name="wp_lc_btn_explorer">Trình khám phá tệp dự án</string>
-    <string name="wp_lc_close_tab_unsaved">Đóng \"%1$s\" mà không lưu thay đổi?</string>
-    <string name="wp_lc_copy_rel_path">Sao chép đường dẫn tương đối</string>
-    <string name="wp_lc_discard">Loại bỏ</string>
-    <string name="wp_lc_entry_badge">Lối vào</string>
-    <string name="wp_lc_error_dismiss">Miễn nhiệm</string>
-    <string name="wp_lc_format_code">Dòng tự động thụt lề</string>
-    <string name="wp_lc_inspect_tap">Chọn phần tử trong bản xem trước</string>
-    <string name="wp_lc_new_file">Tệp dự án mới</string>
-    <string name="wp_lc_new_file_error">Đường dẫn hoặc tệp không hợp lệ đã tồn tại trong dự án.</string>
-    <string name="wp_lc_no_recent_projects">Chưa có dự án nào trước đó trong lịch sử.</string>
-    <string name="wp_lc_previous_projects">Dự án trước đây</string>
-    <string name="wp_lc_project_files_title">Tệp dự án</string>
-    <string name="wp_lc_project_info">Thông tin dự án</string>
-    <string name="wp_lc_readonly_notice">Dự án chỉ đọc (hoạt động xem trước bộ nhớ trực tiếp)</string>
-    <string name="wp_lc_restore_split">Khôi phục chế độ xem tách</string>
-    <string name="wp_lc_save_all">Lưu tất cả</string>
-    <string name="wp_lc_save_failed">Không lưu được %1$s: %2$s</string>
-    <string name="wp_lc_save_file">Lưu tập tin</string>
-    <string name="wp_lc_saved_all_toast">Đã lưu %1$d tệp</string>
-    <string name="wp_lc_saved_toast">Đã lưu %1$s</string>
-    <string name="wp_lc_search_code_hint">Tìm trong tập tin hiện tại…</string>
-    <string name="wp_lc_search_files_hint">Lọc các tập tin dự án…</string>
-    <string name="wp_lc_track_code_off">Theo dõi mã đã chỉnh sửa trong bản xem trước: Tắt</string>
-    <string name="wp_lc_track_code_on">Theo dõi mã đã chỉnh sửa trong bản xem trước: Bật</string>
-    <string name="wp_lc_tracking_fallback_js">Dòng JS %1$d (không có phần tử DOM tĩnh)</string>
-    <string name="wp_lc_tracking_no_match">Không có phần tử phù hợp trong bản xem trước</string>
-    <string name="wp_lc_tracking_source_jumped">Đã nhảy tới %1$s (Dòng %2$d)</string>
-    <string name="wp_lc_unsaved_dialog_msg">Bạn có %1$d tệp chưa được lưu. Lưu trước khi rời đi?</string>
-    <string name="wp_lc_unsaved_dialog_title">Những thay đổi chưa được lưu</string>
-    <string name="wp_lc_workspace_help_msg">• Kéo tay cầm ở giữa để thay đổi kích thước Xem trước &amp; Biên tập.\n• Chỉnh sửa đồng bộ trực tiếp trước khi lưu vào đĩa; nhấn Lưu để duy trì.\n• Bật Chế độ theo dõi để làm nổi bật HTML/CSS đã chỉnh sửa trong bản xem trước hoặc nhấn vào biểu tượng mục tiêu để chọn một thành phần trong Bản xem trước và chuyển đến dòng HTML của nó.\n• Tệp Dự án chỉ duyệt qua không gian làm việc của dự án đang hoạt động.</string>
-    <string name="wp_library_empty">Chưa có dự án web nào trong thư viện của bạn.\nNhấn vào Thêm dự án web hoặc nhấn và giữ bất kỳ tệp HTML, thư mục hoặc ZIP nào trong trình quản lý tệp.</string>
-    <string name="wp_library_search_hint">Tìm kiếm thư viện theo tên, mục nhập hoặc đường dẫn</string>
-    <string name="wp_lr_manual_refresh">Tải lại ngay</string>
-    <string name="wp_never_previewed">Chưa được xem trước</string>
-    <string name="wp_no_project_selected">Không có dự án web nào được chọn. Chọn một dự án từ thư viện của bạn hoặc nhập một dự án.</string>
-    <string name="wp_open_choice_open_file">Mở tệp</string>
-    <string name="wp_open_choice_open_file_desc">Mở bằng trình chỉnh sửa hoặc trình xem tệp</string>
-    <string name="wp_open_choice_open_folder">Mở thư mục</string>
-    <string name="wp_open_choice_open_folder_desc">Hiển thị nội dung thư mục</string>
-    <string name="wp_open_choice_open_zip">Mở thư mục nén</string>
-    <string name="wp_open_choice_open_zip_desc">Hiển thị nội dung lưu trữ</string>
-    <string name="wp_open_choice_preview_code_desc">Kết xuất và chạy tệp trong trình duyệt ứng dụng</string>
-    <string name="wp_open_choice_preview_folder_desc">Mở và xem trước dự án trong trình duyệt</string>
-    <string name="wp_open_choice_preview_zip_desc">Xem trước dự án mà không cần giải nén</string>
-    <string name="wp_open_external">Mở bên ngoài</string>
-    <string name="wp_open_incomplete_warning">Dự án chưa hoàn thành: %1$d thiếu phần phụ thuộc (%2$s)</string>
-    <string name="wp_open_subtitle_zip">Lưu trữ đã nén (%1$s)</string>
-    <string name="wp_pp_current_page">Trang: %1$s</string>
-    <string name="wp_pp_explorer">Khám phá Dự án</string>
-    <string name="wp_pp_no_files">Không tìm thấy tập tin nào trong dự án</string>
-    <string name="wp_pp_switch_entry">Chuyển đổi mục nhập</string>
-    <string name="wp_recent_previews">Xem trước gần đây</string>
-    <string name="wp_removed_from_library">Đã xóa khỏi Thư viện xem trước web</string>
-    <string name="wp_renamed_toast">Dự án đã được đổi tên</string>
-    <string name="wp_rescan_done">Dự án được quét lại: %1$s</string>
-    <string name="wp_ri_portrait">Chân dung</string>
-    <string name="wp_select_entry_title">Chọn điểm nhập HTML</string>
-    <string name="wp_select_project">Chọn dự án</string>
-    <string name="wp_status_partial">Được hỗ trợ một phần</string>
-    <string name="wp_status_supported">Được hỗ trợ</string>
-    <string name="wp_status_unsupported">Không được hỗ trợ</string>
-    <string name="wp_struct_missing_deps">Thiếu phần phụ thuộc được tham chiếu</string>
-    <string name="wp_struct_no_missing">Tất cả các tài liệu tham khảo địa phương được phát hiện đều có mặt.</string>
-    <string name="wp_struct_root">Vị trí: %1$s</string>
-    <string name="wp_struct_status">Phát hiện trạng thái: %1$s</string>
-    <string name="wp_struct_title">Cấu trúc dự án</string>
-    <string name="wp_switch_project">Chuyển đổi dự án</string>
-    <string name="wp_type_folder">Thư mục</string>
-    <string name="wp_type_saf">Thư mục SAF</string>
-    <string name="wp_unsupported_project_error">Không tìm thấy điểm nhập HTML hợp lệ trong mục đã chọn.</string>
-    <string name="wp_zip_slip_blocked">Đã chặn đường dẫn vào kho lưu trữ không an toàn (bảo vệ chống trượt ZIP).</string>
+
     <string name="xml_search_cancelled">Tìm kiếm XML đã bị hủy</string>
     <string name="xml_search_progress">%1$d Tệp XML…</string>
     <string name="xml_search_progress_total">%1$d / %2$d Tệp XML…</string>

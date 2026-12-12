@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="process_app_info_unavailable">此设备上无法打开应用信息</string>
+    <string name="process_cannot_stop_self">无法从 MP Manager 自身强停 MP Manager</string>
+    <string name="process_filter_all">可见</string>
+    <string name="process_filter_system">系统</string>
+    <string name="process_filter_user">用户</string>
+    <string name="process_force_stop_btn">强制停止</string>
+    <string name="process_force_stop_confirm">使用提权结束包 %1$s（PID %2$d）？</string>
+    <string name="process_force_stop_title">强制停止 %1$s？</string>
+    <string name="process_force_stop_unprivileged_msg">直接强制停止需要 Root 或 Shizuku。请前往系统应用信息页操作。</string>
+    <string name="process_heap_summary">应用 Java 堆：%1$s / %2$s · 进程数：%3$d</string>
+    <string name="process_monitor_auto_refresh">自动刷新</string>
+    <string name="process_monitor_subtitle">查看 Android 导出进程的 PSS、VmRSS、Java 堆，并提供强制停止控制。</string>
+    <string name="process_monitor_title">进程监视器</string>
+    <string name="process_open_app_info">应用信息</string>
+    <string name="process_priv_root">Root 就绪</string>
+    <string name="process_priv_shizuku">Shizuku 就绪</string>
+    <string name="process_priv_standard">标准模式</string>
+    <string name="process_ram_summary">内存：%1$s / %2$s（%3$d%%）</string>
+    <string name="process_refresh">刷新</string>
+    <string name="process_stopped_fail">停止 %1$s 失败</string>
+    <string name="process_stopped_ok">已停止 %1$s</string>
+    <string name="process_visibility_notice">标准模式仅显示 MP Manager。Root 或 Shizuku 可展开完整进程列表。</string>
+</resources>

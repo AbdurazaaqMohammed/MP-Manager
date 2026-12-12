@@ -13,7 +13,7 @@
 <string name="partition_unspecified">ไม่ระบุ</string>
 <string name="partition_active_slot_format">%1$s (ใช้งานอยู่)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">อุปกรณ์: %1$s (%2$s)\nสล็อตที่ใช้งานอยู่: %3$s</string>
+
 <string name="partition_no_matches">ไม่พบพาร์ติชันที่ตรงกัน</string>
 <string name="partition_both_slots">ทั้งสองสล็อต (A และ B)</string>
 <string name="partition_select_slot">เลือกสล็อต</string>

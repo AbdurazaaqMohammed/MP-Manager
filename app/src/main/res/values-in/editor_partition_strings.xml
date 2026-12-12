@@ -13,7 +13,7 @@
 <string name="partition_unspecified">Tidak ditentukan</string>
 <string name="partition_active_slot_format">%1$s (aktif)</string>
 <string name="partition_slot_size">%1$s: %2$s</string>
-<string name="partition_device_summary">Perangkat: %1$s (%2$s)\nSlot aktif: %3$s</string>
+
 <string name="partition_no_matches">Tidak ada partisi yang cocok</string>
 <string name="partition_both_slots">Kedua slot (A dan B)</string>
 <string name="partition_select_slot">Pilih slot</string>

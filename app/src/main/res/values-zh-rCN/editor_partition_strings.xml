@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_enable_editing">启用编辑</string>
+    <string name="editor_enable_large_editing_warning">编辑大文件会占用额外内存，保存可能较慢。</string>
+    <string name="editor_large_file_title">大型文本文件</string>
+    <string name="editor_large_file_warning">此文件大小为 %1$s。以文本方式打开可能耗时并占用较多内存。</string>
+    <string name="editor_large_read_only">大文件已以只读方式打开。选择「启用编辑」可进行修改。</string>
+    <string name="editor_open_text_anyway">仍以文本方式打开</string>
+    <string name="hex_atomic_save_failed">无法安全替换文件。原文件未被修改。</string>
+    <string name="paged_editor_discard">不保存关闭</string>
+    <string name="paged_editor_jump">跳转到页</string>
+    <string name="paged_editor_jump_hint">页码（1–%1$d）</string>
+    <string name="paged_editor_jump_invalid">请输入 1 到 %1$d 之间的页码</string>
+    <string name="paged_editor_loading">正在拆分文件为分页…</string>
+    <string name="paged_editor_loading_page">正在加载页面…</string>
+    <string name="paged_editor_modified_marker">•</string>
+    <string name="paged_editor_next_page">下一页</string>
+    <string name="paged_editor_open_failed">无法打开文件：%1$s</string>
+    <string name="paged_editor_page_counter">第 %1$d 页 / 共 %2$d 页</string>
+    <string name="paged_editor_previous_page">上一页</string>
+    <string name="paged_editor_reload">从磁盘重新加载</string>
+    <string name="paged_editor_reload_discard_message">重新加载会丢弃此页未保存的修改。是否继续？</string>
+    <string name="paged_editor_reloaded">页面已重新加载</string>
+    <string name="paged_editor_save_failed">无法保存：%1$s</string>
+    <string name="paged_editor_saved">已保存</string>
+    <string name="paged_editor_saving">正在保存…</string>
+    <string name="paged_editor_search_all">搜索全部页面</string>
+    <string name="paged_editor_search_case">区分大小写</string>
+    <string name="paged_editor_search_empty">请输入要搜索的文本</string>
+    <string name="paged_editor_search_hint">要查找的文本</string>
+    <string name="paged_editor_search_no_results">未找到匹配项</string>
+    <string name="paged_editor_search_result">第 %1$d 页 · 第 %2$d 行 · %3$s</string>
+    <string name="paged_editor_search_results">%1$d 个匹配</string>
+    <string name="paged_editor_search_scanning">正在搜索各页…</string>
+    <string name="paged_editor_title">分页文本编辑器</string>
+    <string name="paged_editor_unsaved_message">关闭前保存对 %1$s 的修改？</string>
+    <string name="paged_editor_unsaved_title">未保存的更改</string>
+    <string name="paged_editor_utf8_required">分页编辑需要 UTF-8 编码的文本文件。请改用常规文本编辑器打开此文件。</string>
+    <string name="partition_active_slot_format">%1$s（当前）</string>
+    <string name="partition_backup_confirm">将 %1$d 个分区备份到：
+%2$s
+
+已有的备份不会被覆盖。</string>
+    <string name="partition_backup_result">已备份 %2$d 个分区中的 %1$d 个到：
+%3$s</string>
+    <string name="partition_backup_result_title">备份结果</string>
+    <string name="partition_batch_start">正在备份分区…</string>
+    <string name="partition_both_slots">双插槽（A 和 B）</string>
+    <string name="partition_compatibility_warning">镜像类型或大小与目标分区不一致。过小的镜像可能无法填充分区，过大的镜像可能无法写入。请确认后再继续。</string>
+    <string name="partition_desc_boot">Android 内核与启动 ramdisk。</string>
+    <string name="partition_desc_bootloader">底层引导加载组件。</string>
+    <string name="partition_desc_dtbo">硬件设备树叠加层。</string>
+    <string name="partition_desc_init_boot">通用启动 ramdisk。</string>
+    <string name="partition_desc_mi_ext">小米框架扩展。</string>
+    <string name="partition_desc_misc">Recovery 指令与引导加载控制。</string>
+    <string name="partition_desc_modem">蜂窝基带固件。</string>
+    <string name="partition_desc_odm">设备制造商定制组件。</string>
+    <string name="partition_desc_other">设备存储分区。</string>
+    <string name="partition_desc_persist">设备校准与持久化配置。</string>
+    <string name="partition_desc_product">产品应用与定制组件。</string>
+    <string name="partition_desc_recovery">Recovery 环境。</string>
+    <string name="partition_desc_super">动态分区的容器。</string>
+    <string name="partition_desc_system">Android 操作系统与系统应用。</string>
+    <string name="partition_desc_system_ext">Android 框架扩展。</string>
+    <string name="partition_desc_userdata">用户应用与内部存储。可能包含加密数据。</string>
+    <string name="partition_desc_vbmeta">Android Verified Boot 元数据。</string>
+    <string name="partition_desc_vendor">设备专属驱动与库。</string>
+    <string name="partition_desc_vendor_boot">厂商 ramdisk 与设备专属启动数据。</string>
+    <string name="partition_details_copied">分区详情已复制</string>
+    <string name="partition_details_format">名称：%1$s
+分区：%2$s
+块设备：%3$s
+目标节点：%4$s
+大小：%5$s
+类型：%6$s</string>
+    <string name="partition_discovery_failed">无法发现分区：%1$s</string>
+    <string name="partition_flash_failed">无法准备刷写：%1$s</string>
+    <string name="partition_flash_result">已刷写 %2$d 个分区中的 %1$d 个。</string>
+    <string name="partition_flash_review">镜像：%1$s
+展开后大小：%2$s
+检测到的类型：%3$s
+
+目标分区：%4$s
+
+刷写不可撤销，请确认目标无误。</string>
+    <string name="partition_flash_start">正在刷写分区…</string>
+    <string name="partition_image_boot">Android boot 镜像（基于头部识别）</string>
+    <string name="partition_image_changed">检查后镜像已发生变更，请在刷写前重新选择。</string>
+    <string name="partition_image_dtbo">设备树叠加层</string>
+    <string name="partition_image_erofs">EROFS 文件系统镜像</string>
+    <string name="partition_image_ext4">EXT 文件系统镜像</string>
+    <string name="partition_image_init_boot">Android init_boot 镜像（基于头部识别）</string>
+    <string name="partition_image_recovery">Android recovery 镜像（基于头部识别）</string>
+    <string name="partition_image_sparse">Android sparse 稀疏镜像</string>
+    <string name="partition_image_unknown">未知 / 原始数据</string>
+    <string name="partition_image_vbmeta">Android Verified Boot 元数据</string>
+    <string name="partition_image_vendor_boot">Android vendor_boot 镜像</string>
+    <string name="partition_incomplete_dump">%1$s 的备份不完整。%2$s</string>
+    <string name="partition_inspecting">正在检查镜像…</string>
+    <string name="partition_insufficient_space">可用空间不足以完成此备份。</string>
+    <string name="partition_invalid_directory">目标位置不是文件夹。</string>
+    <string name="partition_invalid_filename">请输入文件名，而不是路径。</string>
+    <string name="partition_invalid_sparse">无效的 sparse 镜像头部。</string>
+    <string name="partition_logical">逻辑 / 动态</string>
+    <string name="partition_no_matches">没有匹配的分区</string>
+    <string name="partition_operation_cancelled">操作已取消。</string>
+    <string name="partition_physical">物理</string>
+    <string name="partition_reboot_message">重启设备以应用更改。</string>
+    <string name="partition_select_slot">选择插槽</string>
+    <string name="partition_shared">共享</string>
+    <string name="partition_slot_size">%1$s：%2$s</string>
+    <string name="partition_sparse_explanation">这是 Android sparse 稀疏镜像，写入分区时会自动展开。</string>
+    <string name="partition_unsparse_failed">无法展开 sparse 镜像：%1$s</string>
+    <string name="partition_unspecified">未指定</string>
+    <string name="partition_write_failed">写入 %1$s 失败：%2$s</string>
+</resources>

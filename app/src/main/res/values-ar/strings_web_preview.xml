@@ -49,7 +49,6 @@
     <string name="wp_imported_at">تاريخ الاستيراد: %1$s</string>
     <string name="wp_last_previewed">آخر معاينة: %1$s</string>
     <string name="wp_never_previewed">لم تتم معاينته بعد</string>
-    <string name="wp_missing_deps_count">%1$d اعتماديات مفقودة</string>
 
     <string name="wp_action_open_preview">فتح في معاينة الويب</string>
     <string name="wp_action_open_project_preview">فتح في معاينة المشروع</string>
@@ -60,7 +59,7 @@
     <string name="wp_action_rename">إعادة تسمية الاسم المعروض</string>
     <string name="wp_action_change_entry">تغيير ملف الدخول HTML</string>
     <string name="wp_action_rescan">إعادة فحص المشروع</string>
-    <string name="wp_action_refresh_deps">تحديث الاعتماديات</string>
+    
     <string name="wp_action_remove">إزالة من المكتبة</string>
 
     <string name="wp_added_to_library">تمت إضافة «%1$s» إلى مكتبة معاينة الويب</string>
@@ -70,22 +69,15 @@
     <string name="wp_detection_refreshed">تم تحديث حالة الاكتشاف: %1$s</string>
     <string name="wp_unsupported_project_error">لم يتم العثور على ملف دخول HTML صالح في العنصر المحدد.</string>
     <string name="wp_archive_inspecting">جارٍ فحص الأرشيف…</string>
-    <string name="wp_archive_extracting">جارٍ تجهيز مساحة عمل المشروع…</string>
+    
     <string name="wp_archive_multi_project_title">اختر مشروع الويب داخل الأرشيف</string>
     <string name="wp_select_entry_title">اختر ملف الدخول HTML</string>
     <string name="wp_zip_slip_blocked">تم حظر مسار غير آمن داخل الأرشيف (حماية ZIP Slip).</string>
     <string name="wp_corrupt_archive">تعذرت قراءة الأرشيف أو أنه تالف.</string>
 
     <!-- Live Reload -->
-    <string name="wp_lr_auto_monitor">المراقبة التلقائية</string>
-    <string name="wp_lr_watching">مراقبة: %1$s</string>
-    <string name="wp_lr_paused">تم إيقاف المراقبة مؤقتاً</string>
+
     <string name="wp_lr_manual_refresh">تحديث الآن</string>
-    <string name="wp_lr_reloads_count">التحديثات: %1$d</string>
-    <string name="wp_lr_mode_css_hot">تبديل CSS الفوري</string>
-    <string name="wp_lr_mode_full">إعادة تحميل مع حفظ الحالة</string>
-    <string name="wp_lr_last_change">آخر تعديل: %1$s (%2$s)</string>
-    <string name="wp_lr_waiting_changes">في انتظار أي تعديل على ملفات HTML أو CSS أو JS…</string>
 
     <!-- Responsive Inspector -->
     <string name="wp_ri_preset_mobile_s">هاتف صغير</string>
@@ -93,12 +85,11 @@
     <string name="wp_ri_preset_mobile_l">هاتف كبير</string>
     <string name="wp_ri_preset_tablet">تابلت</string>
     <string name="wp_ri_preset_desktop">سطح مكتب</string>
-    <string name="wp_ri_preset_custom">مخصص</string>
+    
     <string name="wp_ri_width_hint">العرض</string>
     <string name="wp_ri_height_hint">الارتفاع</string>
     <string name="wp_ri_rotate">تدوير</string>
-    <string name="wp_ri_dpr_label">DPR: %1$sx</string>
-    <string name="wp_ri_zoom_label">التكبير: %1$d%%</string>
+
     <string name="wp_ri_dimensions_readout">%1$d × %2$d بكسل · %3$s · %4$sx · %5$d%%</string>
     <string name="wp_ri_portrait">عمودي</string>
     <string name="wp_ri_landscape">أفقي</string>
@@ -136,10 +127,9 @@
     <string name="wp_external_link_title">فتح رابط خارجي؟</string>
     <string name="wp_external_link_msg">تم منع المعاينة من الانتقال تلقائياً إلى رابط خارجي:\n%1$s\n\nهل تريد فتحه في متصفح خارجي؟</string>
     <string name="wp_open_external">فتح خارجياً</string>
-    <string name="wp_preview_badge_cd">معاينة الويب متاحة</string>
 
     <!-- Navigation Drawer & Smart File Opening Dialog -->
-    <string name="web_preview_studio_drawer_title">استوديو معاينة مشاريع الويب</string>
+    
     <string name="wp_open_choice_preview_code">معاينة الكود</string>
     <string name="wp_open_choice_preview_code_desc">عرض وتشغيل الملف في متصفح التطبيق</string>
     <string name="wp_open_choice_open_file">فتح الملف</string>
@@ -166,7 +156,7 @@
     <string name="wp_lc_project_files_title">ملفات المشروع</string>
     <string name="wp_lc_live_sync_on">المزامنة المباشرة: مفعلة</string>
     <string name="wp_lc_live_sync_off">المزامنة المباشرة: متوقفة</string>
-    <string name="wp_lc_track_code_toggle">تتبع الكود في المعاينة</string>
+    
     <string name="wp_lc_track_code_on">تتبع الكود في المعاينة: مفعل</string>
     <string name="wp_lc_track_code_off">تتبع الكود في المعاينة: متوقف</string>
     <string name="wp_lc_previous_projects">المشاريع السابقة</string>
@@ -174,12 +164,12 @@
     <string name="wp_lc_active_project_badge">الحالي</string>
     <string name="wp_lc_no_recent_projects">لا توجد مشاريع سابقة في السجل بعد.</string>
     <string name="wp_lc_btn_explorer">مستكشف ملفات المشروع</string>
-    <string name="wp_lc_btn_preview_file">معاينة في العرض المباشر</string>
+    
     <string name="wp_lc_btn_expand_editor">تكبير المحرر</string>
     <string name="wp_lc_btn_expand_preview">تكبير المعاينة</string>
-    <string name="wp_lc_btn_expand_files">تكبير الملفات</string>
+    
     <string name="wp_lc_restore_split">استعادة العرض المقسّم</string>
-    <string name="wp_lc_expand_panel">تكبير القسم</string>
+    
     <string name="wp_lc_inspect_tap">تحديد عنصر من المعاينة</string>
     <string name="wp_lc_immersive_mode">معاينة غامرة</string>
     <string name="wp_lc_save_file">حفظ الملف</string>
@@ -188,7 +178,7 @@
     <string name="wp_lc_saved_all_toast">تم حفظ %1$d ملف</string>
     <string name="wp_lc_save_failed">تعذر حفظ %1$s: %2$s</string>
     <string name="wp_lc_readonly_notice">مشروع للقراءة فقط (المعاينة الحية بالذاكرة فعالة)</string>
-    <string name="wp_lc_unsaved_dot">معدّل</string>
+    
     <string name="wp_lc_unsaved_dialog_title">تغييرات غير محفوظة</string>
     <string name="wp_lc_unsaved_dialog_msg">لديك %1$d ملف بتغييرات غير محفوظة. هل تريد الحفظ قبل المغادرة؟</string>
     <string name="wp_lc_discard">تجاهل</string>
@@ -202,8 +192,7 @@
     <string name="wp_lc_tracking_no_match">لم يتم العثور على عنصر مطابق في المعاينة</string>
     <string name="wp_lc_tracking_source_jumped">تم الانتقال إلى %1$s (سطر %2$d)</string>
     <string name="wp_lc_format_code">تنسيق المسافات البادئة</string>
-    <string name="wp_lc_fold_all">طي جميع الكتل</string>
-    <string name="wp_lc_unfold_all">توسيع جميع الكتل</string>
+
     <string name="wp_lc_toggle_wrap">تبديل التفاف الأسطر</string>
     <string name="wp_lc_entry_badge">نقطة الدخول</string>
     <string name="wp_lc_binary_asset_title">مورد المشروع</string>
@@ -216,7 +205,7 @@
 
     <!-- أدوات مطوري Eruda -->
     <string name="wp_eruda_dev_tools">أدوات مطوري Eruda</string>
-    <string name="wp_eruda_toggle_cd">فتح أو إغلاق أدوات مطوري Eruda</string>
+    
     <string name="wp_eruda_back_to_editor">العودة إلى محرر الأكواد</string>
     <string name="wp_eruda_close">إغلاق Eruda</string>
     <string name="wp_eruda_load_failed">تعذر تشغيل أدوات مطوري Eruda لهذه الصفحة.</string>

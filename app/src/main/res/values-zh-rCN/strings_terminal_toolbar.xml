@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_detached_timeout">[进程已分离——仍在后台运行或无响应]</string>
+    <string name="shell_exit_ready">EXIT —</string>
+    <string name="shell_exit_running">运行中</string>
+    <string name="shell_exit_stopping">正在停止</string>
+    <string name="shell_font_larger">A+</string>
+    <string name="shell_font_smaller">A-</string>
+    <string name="shell_local_tmp">/tmp</string>
+    <string name="shell_termux">Termux</string>
+    <string name="shell_termux_dispatched">命令已发送到 Termux</string>
+    <string name="shell_termux_error">调用 Termux 失败：%1$s</string>
+    <string name="shell_termux_not_installed">未安装 Termux</string>
+    <string name="shell_termux_permission_requested">授权 Termux 运行该命令</string>
+    <string name="shell_tmp_requires_privilege">/data/local/tmp 需要 Root 或 Shizuku 权限</string>
+</resources>

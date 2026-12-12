@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refactor_mode_obfuscate">混淆资源名（可还原）</string>
+    <string name="refactor_mode_repair">修复生成的资源名</string>
+    <string name="refactor_mode_restore">从 mapping.txt 还原名称</string>
+    <string name="resguard_mapping_missing">请选择此前混淆时导出的 mapping.txt</string>
+    <string name="resguard_mapping_pick">选择 mapping.txt</string>
+    <string name="resguard_obfuscated">已完成 %1$s 混淆：%2$d 个条目，%3$d 个路径。映射文件：%4$s</string>
+    <string name="resguard_prefix_hint">资源路径前缀（默认 r）</string>
+    <string name="resguard_restored">已还原 %1$s 中的资源名（%2$d 个条目）</string>
+</resources>

@@ -84,6 +84,7 @@ import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -124,6 +125,8 @@ public class SettingsController {
     private final MainActivity host;
     private final ExternalSettingLauncher externalSettingLauncher;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Listener feedback guard while channel switches are restored programmatically. */
+    private final boolean[] suppressChannelListeners = {false};
     private Runnable refreshBottomBarsUi;
     private TextView autoBackupPathText;
 
@@ -453,13 +456,6 @@ public class SettingsController {
                         pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
                 if (host != null) host.refreshMinimizedProcessesUi();
             });
-        }
-
-        CompoundButton showRestoreDialogToggle = settingsDialog.findViewById(R.id.showRestoreDialogToggle);
-        if (showRestoreDialogToggle != null) {
-            showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
-            showRestoreDialogToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
-                    settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, isChecked).apply());
         }
 
         EditText searchHistoryLimitEt = settingsDialog.findViewById(R.id.searchHistoryLimitEt);
@@ -1477,6 +1473,14 @@ public class SettingsController {
         backupSwitch.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean("gen_backup", checked).apply());
 
+        // Sits right under the .bak-backup switch: the restore dialog is the
+        // companion behavior for editor .bak files (moved from the behavior
+        // page; same id and pref key, so behavior is unchanged).
+        CompoundButton showRestoreDialogToggle = root.findViewById(R.id.showRestoreDialogToggle);
+        showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
+        showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
+                settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
+
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
         binModes.add(activity.getString(R.string.ask));
@@ -1554,13 +1558,23 @@ public class SettingsController {
     }
 
     private void setupAccessSettings(ViewFinder root, SharedPreferences settings) {
-        AutoCompleteTextView workingModeTv = root.findViewById(R.id.workingModeTv);
-        View groupRoot = root.findViewById(R.id.groupRoot);
-        View groupShizuku = root.findViewById(R.id.groupShizuku);
-        View groupShizukuOptions = root.findViewById(R.id.groupShizukuOptions);
-        View groupFileOps = root.findViewById(R.id.groupFileOps);
+        // Three privilege channels (Root > Dhizuku > Shizuku), each an
+        // independent switch: off = everything below collapses (the
+        // long-standing switch-then-features pattern), on = status line,
+        // grant button when needed, then the channel's features. Channels
+        // coexist; routing priority lives in the privilege layer.
+        MaterialSwitch rootChannelToggle = root.findViewById(R.id.rootChannelToggle);
+        MaterialSwitch dhizukuChannelToggle = root.findViewById(R.id.dhizukuChannelToggle);
+        MaterialSwitch shizukuChannelToggle = root.findViewById(R.id.shizukuChannelToggle);
+        View groupRootChannel = root.findViewById(R.id.groupRootChannel);
+        View groupDhizukuChannel = root.findViewById(R.id.groupDhizukuChannel);
+        View groupShizukuChannel = root.findViewById(R.id.groupShizukuChannel);
         View groupInstall = root.findViewById(R.id.groupInstall);
+        TextView rootStatusTv = root.findViewById(R.id.rootStatusTv);
+        TextView dhizukuStatusTv = root.findViewById(R.id.dhizukuStatusTv);
+        TextView shizukuStatusTv = root.findViewById(R.id.shizukuStatusTv);
         MaterialButton grantShizukuBtn = root.findViewById(R.id.grantShizukuBtn);
+        MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
         MaterialSwitch silentInstallToggle = root.findViewById(R.id.silentInstallToggle);
         MaterialSwitch shizukuSilentToggle = root.findViewById(R.id.shizukuSilentToggle);
         AutoCompleteTextView installerSourceTv = root.findViewById(R.id.installerSourceTv);
@@ -1572,163 +1586,43 @@ public class SettingsController {
         MaterialButton rebootMenuBtn = root.findViewById(R.id.rebootMenuBtn);
         TextInputEditText suCommandEt = root.findViewById(R.id.suCommandEt);
         suCommandEt.setText(settings.getString("su_command", ""));
+        // The listener feedback guard is the suppressChannelListeners field
+        // (shared with revertChannel).
 
-        String labelNonRoot = activity.getString(R.string.non_root);
-        String labelRoot = activity.getString(R.string.root);
-        String labelShizuku = activity.getString(R.string.shizuku_mode);
-        boolean shizukuSupported = Build.VERSION.SDK_INT >= 23;
-        List<String> modeLabels = new ArrayList<>();
-        modeLabels.add(labelNonRoot);
-        modeLabels.add(labelRoot);
-        if (shizukuSupported) modeLabels.add(labelShizuku);
-        workingModeTv.setAdapter(dropdownAdapter(modeLabels));
+        // Full rollback for a probe-confirmed unusable channel: the switch
+        // springs back to OFF and greys out (cannot be switched on), the
+        // group collapses, and the pref is written off so the next render
+        // agrees with the visual state. Self-healing stays: when the
+        // environment recovers, applyChannelUi re-enables the greyed switch
+        // and the user simply flips it on again.
+        Runnable[] revertRoot = {() -> {
+            suppressChannelListeners[0] = true;
+            rootChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            rootChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, false);
+            PrivilegeManager.invalidateRouting();
+            WorkingModePrefs.refreshMirror(activity);
+        }};
+        Runnable[] revertDhizuku = {() -> {
+            suppressChannelListeners[0] = true;
+            dhizukuChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            dhizukuChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, false);
+            PrivilegeManager.invalidateRouting();
+        }};
+        Runnable[] revertShizuku = {() -> {
+            suppressChannelListeners[0] = true;
+            shizukuChannelToggle.setChecked(false);
+            suppressChannelListeners[0] = false;
+            shizukuChannelToggle.setEnabled(false);
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, false);
+            PrivilegeManager.invalidateRouting();
+            WorkingModePrefs.refreshMirror(activity);
+        }};
 
-        WorkingModePrefs.WorkingMode current = WorkingModePrefs.get(activity);
-        if (current == WorkingModePrefs.WorkingMode.ROOT) workingModeTv.setText(labelRoot, false);
-        else if (current == WorkingModePrefs.WorkingMode.SHIZUKU && shizukuSupported) {
-            workingModeTv.setText(labelShizuku, false);
-        } else workingModeTv.setText(labelNonRoot, false);
-
-        interface ModeUiRenderer {
-            void render(WorkingModePrefs.WorkingMode mode, Boolean rootAvail, Boolean shRun, Boolean shGranted);
-        }
-        ModeUiRenderer renderModeUi = (mode, rootAvail, shRun, shGranted) -> {
-            boolean isRoot = mode == WorkingModePrefs.WorkingMode.ROOT;
-            boolean isSh = mode == WorkingModePrefs.WorkingMode.SHIZUKU && shizukuSupported;
-            boolean rootOk = isRoot && Boolean.TRUE.equals(rootAvail);
-            boolean shizukuRunning = isSh && Boolean.TRUE.equals(shRun);
-            boolean shizukuReady = shizukuRunning && Boolean.TRUE.equals(shGranted);
-
-            String status;
-            if (isRoot) {
-                status = rootAvail == null
-                        ? labelRoot
-                        : labelRoot + " - " + (rootOk
-                            ? activity.getString(R.string.elevated_status_available)
-                            : activity.getString(R.string.elevated_status_unavailable));
-            } else if (isSh) {
-                status = shRun == null
-                        ? labelShizuku
-                        : labelShizuku + " - " + shizukuStatus(shizukuSupported, shizukuRunning, shizukuReady);
-            } else {
-                status = labelNonRoot;
-            }
-            workingModeTv.setText(status, false);
-
-            groupRoot.setVisibility(rootOk ? View.VISIBLE : View.GONE);
-            groupShizuku.setVisibility(isSh && shizukuRunning ? View.VISIBLE : View.GONE);
-            groupShizukuOptions.setVisibility(shizukuReady ? View.VISIBLE : View.GONE);
-            groupInstall.setVisibility(rootOk || shizukuReady ? View.VISIBLE : View.GONE);
-            groupFileOps.setVisibility(rootOk || shizukuReady ? View.VISIBLE : View.GONE);
-
-            silentInstallToggle.setEnabled(rootOk);
-            shizukuSilentToggle.setEnabled(shizukuReady);
-            rootFileOpsToggle.setEnabled(rootOk);
-            shizukuFileOpsToggle.setEnabled(shizukuReady);
-            rootExtractorToggle.setEnabled(rootOk);
-            rebootMenuBtn.setVisibility(rootOk ? View.VISIBLE : View.GONE);
-            grantShizukuBtn.setVisibility(isSh && shizukuRunning && !shizukuReady ? View.VISIBLE : View.GONE);
-        };
-
-        Runnable applyModeUi = () -> {
-            WorkingModePrefs.WorkingMode initialMode = WorkingModePrefs.get(activity);
-            renderModeUi.render(initialMode,
-                    initialMode == WorkingModePrefs.WorkingMode.ROOT ? PrivilegeManager.Root.peekRootAvailable(activity) : Boolean.FALSE,
-                    initialMode == WorkingModePrefs.WorkingMode.SHIZUKU ? PrivilegeManager.Shizuku.peekRunningCached() : Boolean.FALSE,
-                    initialMode == WorkingModePrefs.WorkingMode.SHIZUKU ? PrivilegeManager.Shizuku.peekPermissionCached() : Boolean.FALSE);
-            final Context appCtx = activity.getApplicationContext();
-            AppExecutors.io().execute(() -> {
-                WorkingModePrefs.WorkingMode mode = WorkingModePrefs.get(appCtx);
-                boolean isRoot = mode == WorkingModePrefs.WorkingMode.ROOT;
-                boolean isSh = mode == WorkingModePrefs.WorkingMode.SHIZUKU && shizukuSupported;
-                Boolean rootOk = isRoot ? PrivilegeManager.Root.isRootAvailable(appCtx) : Boolean.FALSE;
-                Boolean shizukuRunning = isSh ? PrivilegeManager.Shizuku.isRunning() : Boolean.FALSE;
-                Boolean shizukuReady = Boolean.TRUE.equals(shizukuRunning)
-                        ? PrivilegeManager.Shizuku.hasPermission() : Boolean.FALSE;
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (WorkingModePrefs.get(activity) != mode) return;
-                    renderModeUi.render(mode, rootOk, shizukuRunning, shizukuReady);
-                });
-            });
-        };
-        applyModeUi.run();
-
-        workingModeTv.setOnItemClickListener((parent, view, position, id) -> {
-            String picked = modeLabels.get(position);
-            if (picked.equals(labelRoot)) {
-                // Root is requested here when the user explicitly picks Root.
-                // Capture the prior mode so a denial restores it exactly.
-                final WorkingModePrefs.WorkingMode previousMode = WorkingModePrefs.get(activity);
-                workingModeTv.setText(labelRoot, false);
-                Extensions.showMessage(activity, "Checking root…");
-                AppExecutors.io().execute(() -> {
-                    boolean ok = PrivilegeManager.Root.isRootAvailable(activity);
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (ok) {
-                            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.ROOT);
-                            if (!settings.contains("root_file_ops")) {
-                                settings.edit().putBoolean("root_file_ops", true).apply();
-                                rootFileOpsToggle.setChecked(true);
-                            }
-                        } else {
-                            // Denied: persisted mode was never changed, so just
-                            // restore the dropdown to the previously selected mode.
-                            Extensions.showMessage(activity, R.string.root_denied_msg);
-                            workingModeTv.setText(previousMode == WorkingModePrefs.WorkingMode.SHIZUKU
-                                    ? labelShizuku
-                                    : previousMode == WorkingModePrefs.WorkingMode.ROOT
-                                            ? labelRoot : labelNonRoot, false);
-                        }
-                        applyModeUi.run();
-                    });
-                });
-                return;
-            }
-            if (picked.equals(labelShizuku)) {
-                if (!shizukuSupported) {
-                    Extensions.showMessage(activity, R.string.shizuku_not_running);
-                    workingModeTv.setText(labelNonRoot, false);
-                    return;
-                }
-                workingModeTv.setText(labelShizuku, false);
-                final Context appCtx = activity.getApplicationContext();
-                AppExecutors.io().execute(() -> {
-                    boolean running = PrivilegeManager.Shizuku.isRunning();
-                    boolean granted = running && PrivilegeManager.Shizuku.hasPermission();
-                    if (granted) PrivilegeManager.Shizuku.warmUp(appCtx);
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (!running) {
-                            Extensions.showMessage(activity, R.string.shizuku_not_running);
-                            workingModeTv.setText(labelNonRoot, false);
-                            return;
-                        }
-                        PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.SHIZUKU);
-                        applyModeUi.run();
-                        if (!granted) {
-                            requestShizukuPerm(applyModeUi);
-                        }
-                    });
-                });
-                return;
-            }
-            PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.NON_ROOT);
-            applyModeUi.run();
-        });
-
-        grantShizukuBtn.setOnClickListener(v -> requestShizukuPerm(applyModeUi));
-
-        View groupDhizuku = root.findViewById(R.id.groupDhizuku);
-        if (groupDhizuku != null) groupDhizuku.setVisibility(View.GONE);
-
-        silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
-        silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());
-
-        shizukuSilentToggle.setChecked(settings.getBoolean("shizuku_silent_install", false));
-        shizukuSilentToggle.setOnCheckedChangeListener((v, checked) -> {
-            settings.edit().putBoolean("shizuku_silent_install", checked).apply();
-            if (checked) AppExecutors.io().execute(() -> PrivilegeManager.Shizuku.warmUp(activity));
-        });
-
+        // ---- Shared elevated-install options (unchanged behavior) ----
         String labelSelf = activity.getString(R.string.installer_source_self);
         String labelInitiator = activity.getString(R.string.installer_source_initiator);
         String labelPlay = activity.getString(R.string.installer_source_play);
@@ -1774,8 +1668,16 @@ public class SettingsController {
             }
         });
 
-        // Default on when unset (explicit user "off" is respected): selecting
-        // Root mode enables root file operations by default.
+        // ---- Per-channel feature switches (keys unchanged) ----
+        silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
+        silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());
+
+        shizukuSilentToggle.setChecked(settings.getBoolean("shizuku_silent_install", false));
+        shizukuSilentToggle.setOnCheckedChangeListener((v, checked) -> {
+            settings.edit().putBoolean("shizuku_silent_install", checked).apply();
+            if (checked) AppExecutors.io().execute(() -> PrivilegeManager.Shizuku.warmUp(activity));
+        });
+
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops",
                 !settings.contains("root_file_ops")));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_file_ops", checked).apply());
@@ -1802,6 +1704,231 @@ public class SettingsController {
 
         rootExtractorToggle.setChecked(settings.getBoolean("root_extractor", false));
         rootExtractorToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_extractor", checked).apply());
+
+        // ---- Channel switches + status rendering ----
+        String labelChecking = activity.getString(R.string.channel_checking);
+        String labelUnavailable = activity.getString(R.string.channel_unavailable);
+        String labelDhizukuNotInstalled = activity.getString(R.string.dhizuku_not_installed);
+        String labelDhizukuPending = activity.getString(R.string.dhizuku_pending);
+        String labelDhizukuGranted = activity.getString(R.string.dhizuku_granted);
+
+        // One render pass for all three channel cards; called on the UI
+        // thread only. Probe results arrive async and re-render.
+        Runnable applyChannelUi = () -> {
+            boolean rootOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.ROOT);
+            boolean dhizukuOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU);
+            boolean shizukuOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU);
+
+            // Suppress listener feedback while restoring switch states.
+            suppressChannelListeners[0] = true;
+            rootChannelToggle.setChecked(rootOn);
+            dhizukuChannelToggle.setChecked(dhizukuOn);
+            shizukuChannelToggle.setChecked(shizukuOn);
+            suppressChannelListeners[0] = false;
+
+            // Probe-confirmed availability is the switch's writability. A
+            // confirmed-unusable channel is fully rolled back wherever the
+            // verdict arrives: the probe callbacks run the revert* runnables,
+            // and this render finishes the same rollback for a pref that
+            // outlived the environment (stale pref, server died while away)
+            // — switch OFF + greyed, pref written off, routing invalidated,
+            // so the group below collapses instead of showing dead features.
+            // A confirmed usable channel stays editable, and an unknown
+            // (still-probing) state keeps the current writability and pref
+            // so an in-flight probe callback is never raced by this render.
+            Boolean rootAvail = PrivilegeManager.Root.peekRootAvailable(activity);
+            Boolean shizukuRunning = PrivilegeManager.Shizuku.peekRunningCached();
+            Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
+            suppressChannelListeners[0] = true;
+            if (rootAvail != null) {
+                rootChannelToggle.setEnabled(rootAvail);
+                if (!rootAvail) {
+                    rootChannelToggle.setChecked(false);
+                    if (rootOn) {
+                        rootOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, false);
+                        PrivilegeManager.invalidateRouting();
+                        WorkingModePrefs.refreshMirror(activity);
+                    }
+                }
+            }
+            if (dhizukuAvail != null) {
+                dhizukuChannelToggle.setEnabled(dhizukuAvail);
+                if (!dhizukuAvail) {
+                    dhizukuChannelToggle.setChecked(false);
+                    if (dhizukuOn) {
+                        dhizukuOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, false);
+                        PrivilegeManager.invalidateRouting();
+                    }
+                }
+            }
+            if (shizukuRunning != null) {
+                shizukuChannelToggle.setEnabled(shizukuRunning);
+                if (!shizukuRunning) {
+                    shizukuChannelToggle.setChecked(false);
+                    if (shizukuOn) {
+                        shizukuOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, false);
+                        PrivilegeManager.invalidateRouting();
+                        WorkingModePrefs.refreshMirror(activity);
+                    }
+                }
+            }
+            suppressChannelListeners[0] = false;
+
+            groupRootChannel.setVisibility(rootOn ? View.VISIBLE : View.GONE);
+            groupDhizukuChannel.setVisibility(dhizukuOn ? View.VISIBLE : View.GONE);
+            groupShizukuChannel.setVisibility(shizukuOn ? View.VISIBLE : View.GONE);
+
+            boolean rootReady = rootOn && PrivilegeManager.Root.peekRootAvailable(activity) == Boolean.TRUE;
+            boolean shizukuReady = shizukuOn
+                    && PrivilegeManager.Shizuku.peekRunningCached() == Boolean.TRUE
+                    && PrivilegeManager.Shizuku.peekPermissionCached() == Boolean.TRUE;
+            Boolean dhizukuGranted = PrivilegeManager.Dhizuku.peekGranted();
+
+            // Feature groups + shared install options light up only when the
+            // channel is ready; grant buttons appear when online-but-unauthorized.
+            groupInstall.setVisibility(rootReady || shizukuReady ? View.VISIBLE : View.GONE);
+            silentInstallToggle.setEnabled(rootReady);
+            rootFileOpsToggle.setEnabled(rootReady);
+            rootExtractorToggle.setEnabled(rootReady);
+            rebootMenuBtn.setVisibility(rootReady ? View.VISIBLE : View.GONE);
+            shizukuFileOpsToggle.setEnabled(shizukuReady);
+            shizukuSilentToggle.setEnabled(shizukuReady);
+            grantShizukuBtn.setVisibility(shizukuOn && PrivilegeManager.Shizuku.peekRunningCached() == Boolean.TRUE
+                    && !shizukuReady ? View.VISIBLE : View.GONE);
+
+            if (rootOn) rootStatusTv.setText(
+                    PrivilegeManager.Root.peekRootAvailable(activity) == null
+                            ? labelChecking
+                            : (rootReady ? activity.getString(R.string.root) + " - " + activity.getString(R.string.elevated_status_available)
+                                         : activity.getString(R.string.root) + " - " + labelUnavailable));
+            if (dhizukuOn) {
+                if (dhizukuAvail == null) dhizukuStatusTv.setText(labelChecking);
+                else if (!dhizukuAvail) dhizukuStatusTv.setText(labelDhizukuNotInstalled);
+                else if (dhizukuGranted == null) dhizukuStatusTv.setText(labelDhizukuPending);
+                else dhizukuStatusTv.setText(Boolean.TRUE.equals(dhizukuGranted) ? labelDhizukuGranted : labelDhizukuPending);
+                grantDhizukuBtn.setVisibility(Boolean.TRUE.equals(dhizukuAvail)
+                        && !Boolean.TRUE.equals(dhizukuGranted) ? View.VISIBLE : View.GONE);
+            }
+            if (shizukuOn) {
+                Boolean running = PrivilegeManager.Shizuku.peekRunningCached();
+                if (running == null) shizukuStatusTv.setText(labelChecking);
+                else if (!running) shizukuStatusTv.setText(labelUnavailable);
+                else shizukuStatusTv.setText(shizukuReady
+                        ? activity.getString(R.string.shizuku_ready)
+                        : activity.getString(R.string.dhizuku_pending).length() > 0
+                            ? activity.getString(R.string.shizuku_running_no_perm)
+                            : labelUnavailable);
+            }
+        };
+
+        // Async probes per channel; each renders its own card state.
+        Runnable probeChannels = () -> AppExecutors.io().execute(() -> {
+            final Context appCtx = activity.getApplicationContext();
+            PrivilegeManager.Dhizuku.isAvailable(appCtx);
+            PrivilegeManager.Dhizuku.isPermissionGranted(appCtx);
+            PrivilegeManager.Shizuku.isRunning();
+            PrivilegeManager.Shizuku.hasPermission();
+            AppExecutors.runOnUiIfAlive(activity, applyChannelUi::run);
+        });
+
+        // Async probes per channel; each renders its own card state.
+        probeChannels.run();
+
+        rootChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
+            if (suppressChannelListeners[0]) return;
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, checked);
+            PrivilegeManager.invalidateRouting();
+            // Mirror the legacy string only — never toggle sibling channels.
+            WorkingModePrefs.refreshMirror(activity);
+            if (checked) {
+                // Explicit user pick: probe su now (may prompt). Failure
+                // disables the switch immediately — a channel the probe has
+                // confirmed unusable cannot be switched on (user intent: the
+                // switch must not stay openable). The pref stays on so the
+                // channel self-heals when root becomes available.
+                Extensions.showMessage(activity, "Checking root…");
+                AppExecutors.io().execute(() -> {
+                    boolean ok = PrivilegeManager.Root.isRootAvailable(activity);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        if (ok && !settings.contains("root_file_ops")) {
+                            settings.edit().putBoolean("root_file_ops", true).apply();
+                            rootFileOpsToggle.setChecked(true);
+                        }
+                        if (!ok) {
+                            // Probe confirmed no su: full rollback — the
+                            // switch springs back OFF and locks closed, the
+                            // group collapses, the pref is written off.
+                            revertRoot[0].run();
+                            Extensions.showMessage(activity, R.string.root_denied_msg);
+                        }
+                        applyChannelUi.run();
+                    });
+                });
+            } else {
+                applyChannelUi.run();
+            }
+        });
+
+        dhizukuChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
+            if (suppressChannelListeners[0]) return;
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, checked);
+            PrivilegeManager.invalidateRouting();
+            applyChannelUi.run();
+            if (checked) {
+                AppExecutors.io().execute(() -> {
+                    boolean avail = PrivilegeManager.Dhizuku.isAvailable(activity);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        applyChannelUi.run();
+                        if (!avail) {
+                            // Dhizuku app absent: full rollback — spring
+                            // back OFF, lock closed, pref off, then re-render
+                            // so the group collapses in the same frame.
+                            revertDhizuku[0].run();
+                            Extensions.showMessage(activity, R.string.dhizuku_not_installed);
+                            applyChannelUi.run();
+                        } else if (!PrivilegeManager.Dhizuku.isPermissionGranted(activity)) {
+                            requestDhizukuPerm(applyChannelUi::run);
+                        }
+                    });
+                });
+            }
+        });
+
+        shizukuChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
+            if (suppressChannelListeners[0]) return;
+            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, checked);
+            PrivilegeManager.invalidateRouting();
+            WorkingModePrefs.refreshMirror(activity);
+            applyChannelUi.run();
+            if (checked && Build.VERSION.SDK_INT >= 23) {
+                final Context appCtx = activity.getApplicationContext();
+                AppExecutors.io().execute(() -> {
+                    boolean running = PrivilegeManager.Shizuku.isRunning();
+                    boolean granted = running && PrivilegeManager.Shizuku.hasPermission();
+                    if (granted) PrivilegeManager.Shizuku.warmUp(appCtx);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        if (!running) {
+                            // Shizuku not running: full rollback — spring
+                            // back OFF, lock closed, pref off.
+                            revertShizuku[0].run();
+                            Extensions.showMessage(activity, R.string.shizuku_not_running);
+                            applyChannelUi.run();
+                            return;
+                        }
+                        applyChannelUi.run();
+                        if (!granted) {
+                            requestShizukuPerm(applyChannelUi::run);
+                        }
+                    });
+                });
+            }
+        });
+
+        grantShizukuBtn.setOnClickListener(v -> requestShizukuPerm(applyChannelUi::run));
+        grantDhizukuBtn.setOnClickListener(v -> requestDhizukuPerm(applyChannelUi::run));
 
         rebootMenuBtn.setOnClickListener(v -> showRebootDialog());
 
