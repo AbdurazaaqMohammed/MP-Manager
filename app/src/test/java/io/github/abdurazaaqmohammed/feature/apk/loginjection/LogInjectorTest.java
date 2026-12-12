@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.MethodImplementation;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
@@ -367,6 +368,110 @@ public class LogInjectorTest {
         assertNotNull(findMethod(helper, "f"));
         assertNotNull(findMethod(helper, "x"));
         assertNotNull(findMethod(helper, "l"));
+    }
+
+    @Test
+    public void argumentsAreLoggedWithTypedHelpers() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logArguments = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(5, result.methodsPatched);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        Method add = findMethod(findClass(dex, "Lcom/example/Sample;"), "add");
+        List<Instruction> insns = instructions(add);
+        // entry tag/message/call, then arg0 and arg1 blocks, then the body.
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(2).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(3).getOpcode());
+        assertEquals(Opcode.MOVE_FROM16, insns.get(5).getOpcode());
+        assertEquals(5, ((TwoRegisterInstruction) insns.get(5)).getRegisterA());
+        assertEquals(10, ((TwoRegisterInstruction) insns.get(5)).getRegisterB());
+        assertEquals("i", invokedName(insns.get(6)));
+        assertTrue(message(insns.get(4)).contains("arg0="));
+        assertEquals(Opcode.MOVE_FROM16, insns.get(9).getOpcode());
+        assertEquals("i", invokedName(insns.get(10)));
+        assertTrue(message(insns.get(8)).contains("arg1="));
+        assertEquals(Opcode.ADD_INT, insns.get(11).getOpcode());
+
+        Method wide = findMethod(findClass(dex, "Lcom/example/Sample;"), "wide");
+        List<Instruction> wideInsns = instructions(wide);
+        assertEquals(Opcode.MOVE_WIDE_FROM16, wideInsns.get(5).getOpcode());
+        assertEquals("j", invokedName(wideInsns.get(6)));
+        assertTrue(message(wideInsns.get(4)).contains("arg0="));
+    }
+
+    @Test
+    public void returnValuesUseTypedHelpersAndVoidKeepsExitLabel() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logReturnValues = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        Method add = findMethod(findClass(dex, "Lcom/example/Sample;"), "add");
+        List<Instruction> insns = instructions(add);
+        int last = insns.size() - 1;
+        assertEquals(Opcode.RETURN, insns.get(last).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(last - 1).getOpcode());
+        assertEquals("i", invokedName(insns.get(last - 1)));
+        assertEquals(Opcode.MOVE_FROM16, insns.get(last - 2).getOpcode());
+        assertTrue(message(insns.get(last - 3)).contains("return="));
+
+        Method wide = findMethod(findClass(dex, "Lcom/example/Sample;"), "wide");
+        List<Instruction> wideInsns = instructions(wide);
+        int wideLast = wideInsns.size() - 1;
+        assertEquals(Opcode.RETURN_VOID, wideInsns.get(wideLast).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, wideInsns.get(wideLast - 1).getOpcode());
+        assertTrue(message(wideInsns.get(wideLast - 2)).contains("exit"));
+    }
+
+    @Test
+    public void objectReturnValuesUseTheObjectHelperOnEveryReturn() throws Exception {
+        File apk = buildBranchingFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logEntry = false;
+        options.logReturnValues = true;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+        assertEquals(2, result.returnSites);
+
+        Method choose = findMethod(findClass(readClassesDex(result.apk),
+                "Lcom/example/Branchy;"), "choose");
+        List<Instruction> insns = instructions(choose);
+        assertEquals(2, insns.stream().filter(instruction ->
+                instruction.getOpcode() == Opcode.INVOKE_STATIC_RANGE).count());
+        for (int i = 0; i < insns.size(); i++) {
+            if (insns.get(i).getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
+            assertEquals("l", invokedName(insns.get(i)));
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, insns.get(i - 1).getOpcode());
+            assertTrue(message(insns.get(i - 2)).contains("return="));
+        }
+    }
+
+    @Test
+    public void logLevelIsBakedIntoTheHelper() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.logLevel = "w";
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work"),
+                options, null);
+
+        DexBackedDexFile dex = readClassesDex(result.apk);
+        ClassDef helper = findClass(dex, LogInjector.HELPER_TYPE);
+        assertNotNull(helper);
+        for (String name : new String[]{"d", "i", "j", "f", "x", "l"}) {
+            Method method = findMethod(helper, name);
+            assertNotNull(name, method);
+            Instruction logCall = instructions(method).get(instructions(method).size() - 2);
+            MethodReference reference = (MethodReference)
+                    ((ReferenceInstruction) logCall).getReference();
+            assertEquals("Landroid/util/Log;", reference.getDefiningClass());
+            assertEquals("w", reference.getName());
+        }
     }
 
     @Test
