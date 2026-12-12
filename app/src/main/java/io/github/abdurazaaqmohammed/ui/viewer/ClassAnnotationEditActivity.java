@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -196,9 +197,28 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                     return;
                 }
                 MpFeedback.show(this, getString(R.string.jasm_annotations_saved), null);
+                reportSavedFile();
                 reload();
             });
         });
+    }
+
+    /**
+     * Hands the saved staged copy to the viewer. The viewer decides whether it
+     * has an archive context; the archive prompt stays with the opener.
+     */
+    private void reportSavedFile() {
+        if (file == null) return;
+        Intent result = new Intent();
+        result.setData(Uri.fromFile(file));
+        Intent source = getIntent();
+        String zip = source == null ? null
+                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE);
+        String entry = source == null ? null
+                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY);
+        if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
+        if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
+        setResult(RESULT_OK, result);
     }
 
     private static String kindName(Object value) {
