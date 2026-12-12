@@ -1907,7 +1907,7 @@ Layout Inspector
     <string name="never">从不</string>
     <string name="always">总是</string>
     <string name="recycle_bin_retention">已删除项目保留时长</string>
-    <string name="recycle_bin_location">回收站位置</string>
+    <string name="recycle_bin_location">回收站目录</string>
     <string name="recycle_bin_empty">回收站为空</string>
     <string name="empty_recycle_bin">清空回收站</string>
     <string name="empty_recycle_bin_confirm">永久删除回收站中的所有项目？</string>
