@@ -1,4 +1,4 @@
-# APK hardening (slices 1–2 — manifest tightening + string encryption)
+# APK hardening (slices 1–3 — manifest tightening, string encryption, branch padding)
 
 One action that writes a hardened copy of an APK next to the original.
 Reachable from an APK row's **More → Harden APK** menu. The source APK is
@@ -6,9 +6,10 @@ never modified; output is `name-hardened.apk` (with `-1`, `-2` … appended if
 that name is taken).
 
 Slice 1 tightens the manifest. Slice 2 adds optional DEX string-literal
-encryption; both run in one pass and produce a single output. Later slices add
-the remaining transforms (ResGuard resource renaming, R8 rules, native library
-stripping) on the same report/signing shell.
+encryption. Slice 3 adds optional never-taken branches in DEX methods. All
+run in one pass, chained in that order, and produce a single output. Later
+slices add the remaining transforms (ResGuard resource renaming, R8 rules,
+native library stripping) on the same report/signing shell.
 
 ## Rules
 
@@ -21,6 +22,7 @@ Each rule is a checkbox; unchecked rules are left exactly as they are.
 | Force `android:allowBackup` | Sets the attribute to `false`, adding it when absent. |
 | Force `android:usesCleartextTraffic` | Sets the attribute to `false`, adding it when absent. |
 | Encrypt string literals | Replaces every `const-string` in the APK's DEX files with a decoder call, one per-string key. Off by default. |
+| Add never-taken branches | Inserts an opaque predicate at every eligible method entry and before every return. Off by default. |
 
 `debuggable` and `testOnly` are removed rather than set to `false` so the
 manifest stays as close to the source as possible when the flag is already
@@ -46,13 +48,48 @@ default varies with target SDK; pinning them makes the result predictable.
    `AndroidManifest.xml`; every other entry is copied byte for byte and
    alignment padding is regenerated.
 6. String encryption (optional): rewrite every `classes*.dex` with
-   `StringEncryptor`, then feed the encrypted APK into the manifest step. With
-   no manifest rules selected, the encrypted APK becomes the output directly.
-7. Optionally hand the result to the existing `SignatureKeyDialog`, which
+   `StringEncryptor`, then feed the encrypted APK into the next step.
+7. Branch padding (optional): run `DexControlFlowObfuscator` on the result of
+   step 6 (or the source when step 6 is off), then feed that APK into the
+   manifest step. With no manifest rules selected, the last DEX-stage APK
+   becomes the output directly.
+8. Optionally hand the result to the existing `SignatureKeyDialog`, which
    zipaligns (again, idempotent) and signs with the selected profile.
 
-`ApkHardener.apply` and `StringEncryptor.apply` run on the IO executor behind
-a `ProgressManager`; failures surface through `ErrorUtil`.
+`ApkHardener.apply`, `StringEncryptor.apply` and
+`DexControlFlowObfuscator.apply` run on the IO executor behind a
+`ProgressManager`; failures surface through `ErrorUtil`. Each DEX stage writes
+a cache APK; the final file is moved to `name-hardened.apk` and the cache
+APKs are deleted.
+
+## Branch padding
+
+Every transformed method receives this at its entry and immediately before
+every `return`:
+
+```
+const/16 vS, 0x0
+if-eqz vS, :target        # always taken; one dead nop behind it
+nop
+:target
+```
+
+- `vS` is the highest local register that no return instruction in the method
+  reads. The verifier merges register types at the branch target, so writing
+  the register that carries a return value (or the second half of a
+  `return-wide` pair) would poison that merge and reject the class at load
+  time. Methods whose only locals are return registers are left untouched.
+- `const/16` + `if-eqz` address v0–v255. An earlier `const/4` version was
+  rejected on device once a method's scratch register went past v15.
+- The taken branch lands directly on the original instruction; the
+  fall-through executes one unreachable `nop`. No live state changes on the
+  reachable path.
+- Methods without code, without a free local, or that would exceed the
+  60,000 code-unit budget keep their original body. A conditional branch that
+  can no longer reach its target also reverts the whole method, so the rebuilt
+  DEX always verifies.
+- The pass counts transformed methods across all `classes*.dex` files and
+  reports them as `N methods padded` in the result message.
 
 ## String encryption
 
@@ -97,6 +134,13 @@ cases include a fixed payload vector, NUL and surrogate edges under all 256
 keys, every code unit in `0..65535`, 1024 seeded random sequences, interned
 identity across calls/keys, and DEX roundtrips built directly from code units.
 
+`DexControlFlowObfuscatorTest` (4 cases) covers: entry plus every return
+padded with the expected instruction shape and register, entry branch offset,
+the spare register never colliding with a return register, methods without
+locals/code and methods whose only local is a return register left
+byte-for-byte identical, an all-ineligible DEX producing no output file, and an
+APK-level roundtrip that keeps unrelated zip entries intact.
+
 `StringEncryptorInstrumentedTest` loads original and rewritten fixture DEX
 files with separate `DexClassLoader`s, executes the actual injected helper,
 and compares code units and object identity. It covers isolated surrogates,
@@ -124,13 +168,30 @@ Emulator pass (API 35) on a 49.7 MB APK with `debuggable="true"` and
 - running hardening again on the already-hardened, signed APK reports
   nothing to change and writes no file.
 
+Realme C63 (Android 16), slice 3 with only **Add never-taken branches**
+checked on the 55.2 MB debug APK (24 DEX files):
+
+- output `sample-hardened.apk` written; all 24 `classes*.dex` entries grew
+  (e.g. `classes.dex` 10,267,412 → 10,479,108 bytes); every DEX opens in
+  `dexdump` with a valid checksum and `aapt2 dump badging` parses.
+- baksmali of a 160 KB DEX shows 1,143 padded entry sequences of the
+  `const/16 / if-eqz / nop` shape.
+- the output was signed with the debug key (`apksigner verify` clean),
+  installed, and launched cold: no `VerifyError`, file listing worked, and
+  opening a text file in the editor showed its content and cursor.
+- an intermediate build that wrote its predicate into the return register
+  failed at load with `VerifyError ... return-object returns a non-reference
+  type BooleanConstant`; the scratch-register rule above is the fix.
+
 ## Files
 
 - `feature/hardening/ManifestHardening.java` — pure policy (no Android APIs).
 - `feature/hardening/ApkHardener.java` — decode/encode/repack orchestration.
 - `feature/hardening/StringEncryptor.java` — DEX string rewrite + helper injection.
-- `feature/hardening/HardeningDialog.java` — rule checkboxes, progress, signing handoff.
+- `feature/hardening/DexControlFlowObfuscator.java` — branch padding pass.
+- `feature/hardening/HardeningDialog.java` — rule checkboxes, chained runs, progress, signing handoff.
 - `feature/apk/ApkMoreMenuOrder.java` — `harden` action id, label, icon, order.
 - `feature/apk/ApkInfoDialogs.java` — dispatch for the menu entry.
 - `feature/hardening/StringEncryptorTest.java` — JVM tests.
+- `feature/hardening/DexControlFlowObfuscatorTest.java` — JVM tests.
 - `feature/hardening/StringEncryptorInstrumentedTest.java` — injected DEX execution on ART.
