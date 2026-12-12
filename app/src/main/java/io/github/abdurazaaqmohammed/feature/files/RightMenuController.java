@@ -485,6 +485,12 @@ public class RightMenuController {
             case RightMenuOrder.XML_SEARCH:
                 fileSearch.showXmlSearchDialog();
                 return true;
+            case RightMenuOrder.BATCH_REPLACE:
+                BatchTextReplaceDialog.show(activity);
+                return true;
+            case RightMenuOrder.AXML_REPLACE:
+                AxmlBulkReplaceDialog.show(activity);
+                return true;
             case RightMenuOrder.SEARCH_RESULTS:
                 if (fileSearch.hasSearchResults()) {
                     fileSearch.showLastSearchResultsDialog();
