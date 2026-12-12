@@ -80,6 +80,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -895,49 +896,98 @@ public class TranslationModeActivity extends BaseActivity {
     private void showEditDialog(int index) {
         if (index < 0 || index >= originals.size()) return;
         final String original = originals.get(index);
-        final TextView originalView = new TextView(this);
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        final TextView originalView = new TextView(dialogContext);
         originalView.setText(original);
         originalView.setTextIsSelectable(true);
         originalView.setTextColor(onSurfaceColor());
+        AppFont.applyTo(originalView);
 
-        final EditText translationInput = new EditText(this);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+        container.addView(originalView);
+
+        TextInputLayout translationBox = MpFields.outlinedText(dialogContext,
+                getString(R.string.translation_hint), null, false);
+        final EditText translationInput = translationBox.getEditText();
         translationInput.setText(adapter.getPendingValue(original));
         translationInput.setSelection(translationInput.getText().length());
+        LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        translationParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        container.addView(translationBox, translationParams);
 
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(originalView);
-        container.addView(wrap(translationInput, getString(R.string.translation_hint)));
-
-        LinearLayout translationActions = new LinearLayout(this);
+        LinearLayout translationActions = new LinearLayout(dialogContext);
         translationActions.setOrientation(LinearLayout.HORIZONTAL);
-        int actionGap = (int) (8 * getResources().getDisplayMetrics().density);
+        int actionGap = Extensions.dp2px(dialogContext, 8);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         actionParams.setMarginEnd(actionGap);
-        MaterialButton apiTranslateButton = new MaterialButton(this);
-        apiTranslateButton.setText("API");
-        apiTranslateButton.setIconResource(R.drawable.ic_translate_mt);
+        MaterialButton apiTranslateButton = UiButtons.create(dialogContext, "API",
+                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
+        AppFont.applyTo(apiTranslateButton);
         translationActions.addView(apiTranslateButton, actionParams);
 
-        MaterialButton appTranslateButton = new MaterialButton(this);
-        appTranslateButton.setText(R.string.app);
-        appTranslateButton.setIconResource(R.drawable.ic_translate_mt);
+        MaterialButton appTranslateButton = UiButtons.create(dialogContext, R.string.app,
+                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
+        AppFont.applyTo(appTranslateButton);
         LinearLayout.LayoutParams appActionParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         translationActions.addView(appTranslateButton, appActionParams);
         container.addView(translationActions);
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(container, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+
+        final AlertDialog dialog = builder
                 .setTitle(getString(R.string.translation_string_n, index + 1))
-                .setView(container)
+                .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             adapter.setTranslation(original, translationInput.getText().toString());
             dirty = true;
