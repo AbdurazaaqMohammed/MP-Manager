@@ -12,10 +12,14 @@ section) and set:
 
 - **Port** — default `8090`; any free port from 1024 to 65535.
 - **Shared folder** — the folder that becomes `/` for visitors. The default is
-  the app-specific `HttpShared` folder; point it at a real folder such as
-  `/storage/emulated/0/Download` to share downloads.
+  the app-specific `HttpShared` folder; **Choose folder** opens the in-app
+  picker to select any readable folder, such as `/storage/emulated/0/Download`,
+  without typing the path.
 - **PIN** — 4 to 12 digits. A random PIN is generated the first time the screen
-   opens. Visitors must enter it before any listing or download is served.
+  opens. Visitors must enter it before any listing or download is served.
+  **Copy PIN** places the current PIN on the clipboard. While the server is
+  stopped, **New PIN** generates a replacement that takes effect on the next
+  start.
 - **Allow uploads, replacements, deletions and new folders** — unchecked by
   default and not saved to preferences. The running mode appears in the app,
   notification and browser listing. Stop the server before changing its mode.

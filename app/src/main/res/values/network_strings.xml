@@ -104,9 +104,13 @@
     <string name="http_server_status_error">Could not start HTTP file server: %1$s</string>
     <string name="http_server_port">Port</string>
     <string name="http_server_root_hint">Folder path to expose</string>
+    <string name="http_server_choose_root">Choose folder</string>
     <string name="http_server_root_note">The selected folder is the HTTP root. Browsers cannot leave it.</string>
     <string name="http_server_pin">PIN (4 to 12 digits)</string>
     <string name="http_server_pin_note">Open the address in any browser and enter this PIN. The PIN is stored in app settings.</string>
+    <string name="http_server_pin_copy">Copy PIN</string>
+    <string name="http_server_pin_new">New PIN</string>
+    <string name="http_server_pin_regenerated">New PIN generated. Start the server to apply it.</string>
     <string name="http_server_security_note">Read-only access: anyone with the address and PIN can list and download files inside the shared folder. Only enable the server on a trusted network.</string>
     <string name="http_server_allow_changes">Allow uploads, replacements, deletions and new folders</string>
     <string name="http_server_security_writable_note">Changes allowed: anyone with the address and PIN can upload, replace or delete files, and create folders inside the shared folder. Only enable the server on a trusted network.</string>
