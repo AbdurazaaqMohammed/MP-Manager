@@ -72,9 +72,11 @@ import io.github.abdurazaaqmohammed.util.text.FileSize;
 /**
  * Exercises PartitionDumperDialog's safety warning and browse/action/slot/details
  * dialogs with synthetic partition metadata over a StorageManager host (any
- * AppCompatActivity works). Dump/flash file pickers, root commands and actual
- * partition reads/writes are never invoked; the warning's positive action and
- * the flash/copy actions are never clicked.
+ * AppCompatActivity works), plus the dump-confirmation folder picker flow and
+ * the dump/flash failure flows against a nonexistent block path. The flash
+ * image picker, successful root commands and actual partition reads/writes are
+ * never invoked; the warning's positive action and the flash action are never
+ * clicked.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class PartitionDumperDialogsInstrumentedTest {
@@ -312,6 +314,168 @@ public class PartitionDumperDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    /**
+     * Dump-confirmation flow over the real folder picker, on two diagonal
+     * theme/font combinations: the picker's path dialog navigates to a fixture
+     * directory, Select opens the confirmation, invalid filenames keep it open
+     * with an error, and a valid name runs the (failing) dump to its result
+     * dialog. The flash image picker is not driven.
+     */
+    @Test public void dumpConfirmationPickerFlow() throws Exception {
+        Map<String, Integer> defaultStyles = new HashMap<>();
+        String[][] combos = {
+                {BuiltInThemes.LIGHT_ID, "true"},
+                {BuiltInThemes.BLACK_ID, "false"}};
+        for (String[] combo : combos) {
+            String theme = combo[0];
+            boolean customFont = Boolean.parseBoolean(combo[1]);
+            // Capture the default-font style for the custom-font combo within
+            // this test by running its default counterpart first.
+            if (customFont && !defaultStyles.containsKey(theme + "/dump-confirm/title")) {
+                configureAppearance(theme, false);
+                launchHost();
+                runDumpConfirmationFlow(theme, false, defaultStyles);
+                finishHost();
+            }
+            configureAppearance(theme, customFont);
+            launchHost();
+            runDumpConfirmationFlow(theme, customFont, defaultStyles);
+            finishHost();
+        }
+    }
+
+    private void runDumpConfirmationFlow(String theme, boolean customFont,
+                                         Map<String, Integer> defaultStyles) throws Exception {
+        PartitionItem item = new PartitionItem("boot_a", "boot", "", "/dev/block/by-name/mp_nonexistent_test",
+                "sda1", 0L, PartitionItem.Slot.A, true, false, "boot_a.img", PartitionItem.Group.COMMON);
+        File outDir = new File(fixtureDirectory, "picker-out-" + UUID.randomUUID());
+        assertTrue("Picker target directory created", outDir.mkdir());
+        try {
+            instrumentation.runOnMainSync(() -> PartitionDumperDialog.showDumpConfirmDialog(host, item));
+            View picker = requireDialog(context.getString(R.string.partition_dump_dest_label));
+            navigatePickerTo(picker, outDir);
+            clickButton(picker, android.R.id.button1);
+
+            View confirm = requireDialog(context.getString(R.string.partition_opt_copy));
+            assertDumpConfirmation(confirm, item, outDir, theme, customFont, defaultStyles);
+
+            android.widget.EditText filename = findFilenameInput(confirm, item.outputFileName);
+            setFilename(filename, "");
+            clickCopyKeepingDialog(confirm, filename);
+            setFilename(filename, "../evil.img");
+            clickCopyKeepingDialog(confirm, filename);
+            setFilename(filename, "custom-name.img");
+            instrumentation.runOnMainSync(() -> {
+                View copy = confirm.findViewById(android.R.id.button1);
+                assertNotNull("Copy action present", copy);
+                assertTrue("Valid copy click handled", copy.performClick());
+            });
+            View result = requireDialog(context.getString(R.string.partition_backup_result_title));
+            assertResultDialog(result, theme, customFont, defaultStyles, "picker-dump-result",
+                    context.getString(R.string.partition_backup_result_title),
+                    context.getString(R.string.partition_backup_result, 0, 1, outDir.getAbsolutePath()));
+            clickButton(result, android.R.id.button1);
+            assertFalse("Failed dump leaves no custom-named output",
+                    new File(outDir, "custom-name.img").exists());
+        } finally {
+            deleteTree(outDir);
+        }
+    }
+
+    private void navigatePickerTo(View picker, File outDir) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View pathView = picker.findViewById(R.id.file_picker_path);
+            assertNotNull("Picker path view present", pathView);
+            assertTrue("Picker path click handled", pathView.performClick());
+        });
+        View pathDialog = requireDialog(context.getString(R.string.path));
+        instrumentation.runOnMainSync(() -> {
+            TextView input = pathDialog.findViewById(R.id.m_et_edittext);
+            assertNotNull("Path input present", input);
+            input.setText(outDir.getAbsolutePath());
+        });
+        clickButton(pathDialog, android.R.id.button1);
+        await("Picker did not navigate to the fixture directory", () -> {
+            View current = findDialog(context.getString(R.string.partition_dump_dest_label));
+            if (current == null) return false;
+            TextView pathView = current.findViewById(R.id.file_picker_path);
+            return pathView != null && outDir.getAbsolutePath().contentEquals(pathView.getText());
+        });
+    }
+
+    private void assertDumpConfirmation(View dialog, PartitionItem item, File outDir, String theme,
+                                        boolean customFont, Map<String, Integer> defaultStyles) throws Exception {
+        android.widget.EditText filename = findFilenameInput(dialog, item.outputFileName);
+        assertNotNull("Filename input present with the default output name", filename);
+        instrumentation.runOnMainSync(() -> {
+            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            TextView message = dialog.findViewById(android.R.id.message);
+            TextView positive = dialog.findViewById(android.R.id.button1);
+            TextView negative = dialog.findViewById(android.R.id.button2);
+            assertEquals("Exact confirmation title", context.getString(R.string.partition_opt_copy),
+                    title.getText().toString());
+            assertEquals("Exact confirmation message",
+                    context.getString(R.string.partition_backup_confirm, 1, outDir.getAbsolutePath()),
+                    message.getText().toString());
+            assertEquals("Copy action text", context.getString(R.string.partition_copy_btn),
+                    positive.getText().toString());
+            assertEquals("Cancel action text", host.getString(android.R.string.cancel),
+                    negative.getText().toString());
+            assertHorizontalActions(positive, negative);
+            assertEquals("Filename hint label", context.getString(R.string.partition_dump_filename_label),
+                    filenameHint(filename));
+            Typeface selectedFont = selectedFont(customFont);
+            assertFont(title, theme + "/dump-confirm/title", customFont, selectedFont, defaultStyles);
+            assertFont(message, theme + "/dump-confirm/message", customFont, selectedFont, defaultStyles);
+            assertFont(filename, theme + "/dump-confirm/filename", customFont, selectedFont, defaultStyles);
+            assertFont(positive, theme + "/dump-confirm/positive", customFont, selectedFont, defaultStyles);
+            assertFont(negative, theme + "/dump-confirm/negative", customFont, selectedFont, defaultStyles);
+        });
+    }
+
+    private static String filenameHint(android.widget.EditText filename) {
+        View current = filename;
+        while (current != null && !(current instanceof com.google.android.material.textfield.TextInputLayout)) {
+            current = current.getParent() instanceof View parent ? parent : null;
+        }
+        return current instanceof com.google.android.material.textfield.TextInputLayout layout
+                && layout.getHint() != null ? layout.getHint().toString() : null;
+    }
+
+    private android.widget.EditText findFilenameInput(View dialog, String initialText) throws Exception {
+        AtomicReference<android.widget.EditText> ref = new AtomicReference<>();
+        await("Filename input did not appear", () -> {
+            for (android.widget.EditText candidate : all(dialog, android.widget.EditText.class)) {
+                if (initialText.contentEquals(candidate.getText())) {
+                    ref.set(candidate);
+                    return true;
+                }
+            }
+            return false;
+        });
+        return ref.get();
+    }
+
+    private void setFilename(android.widget.EditText filename, String value) {
+        instrumentation.runOnMainSync(() -> filename.setText(value));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void clickCopyKeepingDialog(View dialog, android.widget.EditText filename) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View copy = dialog.findViewById(android.R.id.button1);
+            assertNotNull("Copy action present", copy);
+            assertTrue("Copy click handled", copy.performClick());
+        });
+        instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Confirmation stays open on an invalid filename", dialog.isShown());
+            assertNotNull("Filename error shown", filename.getError());
+            assertEquals("Exact filename error",
+                    context.getString(R.string.partition_invalid_filename), filename.getError().toString());
+        });
     }
 
     private File createImageFixture() throws Exception {
