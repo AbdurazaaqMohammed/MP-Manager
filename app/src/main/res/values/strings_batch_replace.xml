@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_replace">Batch replace</string>
+    <string name="batch_replace_scanning">Scanning for matches\u2026</string>
+    <string name="batch_replace_no_target">Open a folder or archive first</string>
+    <string name="batch_replace_target_folder">Folder: %1$s</string>
+    <string name="batch_replace_target_archive">Archive: %1$s</string>
+    <string name="batch_replace_find">Find</string>
+    <string name="batch_replace_with">Replace with</string>
+    <string name="batch_replace_subfolders">Include subfolders</string>
+    <string name="batch_replace_archive_note">The archive is rewritten in place; signed APKs will need re-signing.</string>
+    <string name="batch_replace_apply">Replace</string>
+    <string name="batch_replace_empty_find">Enter text to find</string>
+    <string name="batch_replace_confirm_title">Confirm replace</string>
+    <string name="batch_replace_confirm">%1$d occurrences across %2$d files will be replaced. This cannot be undone.</string>
+    <string name="batch_replace_no_matches">No matches found</string>
+    <string name="batch_replace_no_change">Matches found, but the replacement leaves the files unchanged</string>
+    <string name="batch_replace_cancelled">Batch replace cancelled</string>
+    <string name="batch_replace_done">Replaced %1$d occurrences in %2$d files</string>
+</resources>
