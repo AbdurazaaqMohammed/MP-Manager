@@ -114,13 +114,15 @@
 
                 <ImageView
                     android:id="@+id/btnClearSearch"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
                     android:src="@drawable/close_24px"
+                    android:scaleType="center"
+                    android:contentDescription="@string/clear_search_results"
+                    android:focusable="true"
                     android:visibility="gone"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    app:tint="?attr/colorOnSurfaceVariant"
-                    android:importantForAccessibility="no" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

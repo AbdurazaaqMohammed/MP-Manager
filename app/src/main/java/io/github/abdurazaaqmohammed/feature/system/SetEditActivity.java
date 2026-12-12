@@ -233,6 +233,9 @@ public class SetEditActivity extends BaseActivity {
     private void initViews() {
         toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.settings_editor_title);
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         toolbar.setNavigationOnClickListener(v -> finish());
         btnToolbarFavorites = toolbar.findViewById(R.id.btnToolbarFavorites);
         tvToolbarFavoritesCount = toolbar.findViewById(R.id.tvToolbarFavoritesCount);
@@ -257,6 +260,11 @@ public class SetEditActivity extends BaseActivity {
         chipSystem = findViewById(R.id.chipSystem);
         chipProps = findViewById(R.id.chipProps);
         chipFavorites = findViewById(R.id.chipFavorites);
+        // Chip styles carry an explicit fontFamily, so the inflater factory
+        // skips them; apply the app font explicitly like other programmatic text.
+        for (Chip chip : new Chip[]{chipAll, chipGlobal, chipSecure, chipSystem, chipProps, chipFavorites}) {
+            AppFont.applyTo(chip);
+        }
 
         // Header view layout for overview cards
         layoutOverview = LayoutInflater.from(this).inflate(R.layout.header_set_edit_overview, null, false);
@@ -269,6 +277,10 @@ public class SetEditActivity extends BaseActivity {
         tvCountSecure = layoutOverview.findViewById(R.id.tvCountSecure);
         tvCountSystem = layoutOverview.findViewById(R.id.tvCountSystem);
         tvCountProps = layoutOverview.findViewById(R.id.tvCountProps);
+        cardGlobal.setFocusable(true);
+        cardSecure.setFocusable(true);
+        cardSystem.setFocusable(true);
+        cardProps.setFocusable(true);
 
         progressBar = findViewById(R.id.progressBar);
         tvEmpty = findViewById(R.id.tvEmpty);
@@ -854,6 +866,7 @@ public class SetEditActivity extends BaseActivity {
             }
             View view = LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.item_set_edit_entry, parent, false);
+            view.setFocusable(true);
             return new ItemVH(view);
         }
 
@@ -882,6 +895,9 @@ public class SetEditActivity extends BaseActivity {
 
             boolean isFav = favoriteChecker != null && favoriteChecker.isFavorite(item);
             vh.ivFavorite.setVisibility(isFav ? View.VISIBLE : View.GONE);
+            vh.itemView.setContentDescription(item.key + ", " + vh.tvValue.getText() + ", "
+                    + item.type.displayName
+                    + (isFav ? ", " + vh.itemView.getContext().getString(R.string.favorites) : ""));
 
             vh.itemView.setOnClickListener(v -> listener.onClick(item));
             vh.itemView.setOnLongClickListener(v -> {

@@ -56,7 +56,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
-| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; remaining SetEdit chrome, StorageManager auto-clear progress dialog, PartitionDumper dump/flash picker and result flows |
+| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; StorageManager auto-clear progress dialog, PartitionDumper dump/flash picker and result flows |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export | Remaining DexTools/TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available | WebPreviewUiHelper/Studio/ProjectFileExplorer; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
@@ -178,31 +178,32 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Logcat page chrome. The preceding PartitionDumper and
-StorageManager page/cache checkpoints are preserved in Git history, as is the
-SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
+Current slice: SetEdit page chrome. The preceding Logcat page, PartitionDumper
+and StorageManager page/cache checkpoints are preserved in Git history, as is
+the SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 6s** (169 actionable tasks; 8 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 35s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest.html`.
-- Regression on the same device: existing `LogcatDialogsInstrumentedTest` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 55s).
+- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 7s** (169 actionable tasks; 8 executed).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.system.SetEditPageInstrumentedTest" --console=plain` — exit 0, **1 test passed, 0 failures, 0 skipped** (build successful in 59s; an earlier run in this slice exposed filter chips skipping the app font, now applied explicitly and re-verified). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.system.SetEditPageInstrumentedTest.html`.
+- Regression on the same device: existing `SetEditDialogsInstrumentedTest` — exit 0, **4 tests passed, 0 failures, 0 skipped** (build successful in 1m 52s).
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
 
-Coverage verifies toolbar title/subtitle (capture-mode string), banner, search
-field, level select, Pause/Clear/Save controls and the empty view across
-light/dark/black themes with default and bundled app fonts (emphasis preserved,
-variant colors, 48dp targets). The plain level Spinner is now an
-`MpFields.exposedSelect` with the same eight level entries: choosing Info in the
-real dropdown sets the same `minLevel`, visible lines respect it, and All levels
-resets it. Compact-pill control buttons (38dp) are now standard UiButtons with
-app font. A synthetic monospace log row keeps its intentional typeface/styles and
-level/tag/content colors; its real long-press entry menu now goes through
-`PopupMenus.show`, and Filter-by-package set the search text while Copy placed
-the exact formatted line on the clipboard. Parked-state snapshot captures
-pause/query/level position, and a fresh launch staged through the real
-`PENDING_RESTORE` token path restored query, level entry/`minLevel` and the
-Resume button label. Save/export, home-shortcut and settings actions were not
-invoked; accents/theme packs/system theme, large-font, narrow/landscape, IME,
-RTL and real TalkBack acceptance remain outside this slice.
+Coverage verifies toolbar title, toolbar favorites count/button, search field,
+all six filter chips with exact count texts, overview heading/counts, empty view
+and FAB label across light/dark/black themes with default and bundled app fonts
+(emphasis preserved). Chip styles carry an explicit fontFamily, so the inflater
+factory skips them; chips now receive `AppFont.applyTo` explicitly in
+`initViews`. Synthetic global/secure/system entries (installed after the real
+read-only page load, favorites persisted and restored by the harness) verify
+overview-card focusability and click contracts, chip filter selection, search
+narrowing to the empty view, and entry rows: focusable 48dp+ cards with
+key/value/type/favorite accessible descriptions, intentional monospace key and
+value data (including the italic half-alpha `(empty)` value), and bold badges
+under either font. The clear-search button is now a 48dp focusable target with
+the existing `clear_search_results` label; clicking it clears the query and
+restores the list. No settings write/delete, edit/add dialog, refresh reload or
+shell action was invoked; row badge type colors are retained as intentional
+per-type tokens. Accents/theme packs/system theme, large-font, narrow/landscape,
+IME, RTL and real TalkBack acceptance remain outside this slice.
 
 Database page/scaffold and restoration acceptance remain open.
 
