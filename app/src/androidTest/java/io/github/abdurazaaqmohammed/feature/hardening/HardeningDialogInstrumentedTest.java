@@ -79,7 +79,8 @@ public class HardeningDialogInstrumentedTest {
     private static final int[] LABELS = {
             R.string.hardening_rule_debuggable, R.string.hardening_rule_test_only,
             R.string.hardening_rule_allow_backup, R.string.hardening_rule_cleartext,
-            R.string.hardening_rule_encrypt_strings, R.string.hardening_sign_after
+            R.string.hardening_rule_encrypt_strings, R.string.hardening_rule_control_flow,
+            R.string.hardening_rule_debug_guard, R.string.hardening_sign_after
     };
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -146,7 +147,7 @@ public class HardeningDialogInstrumentedTest {
         }
     }
 
-    @Test public void sixRulesKeepDefaultsThemeFontAndReachableActions() throws Exception {
+    @Test public void eightRulesKeepDefaultsThemeFontAndReachableActions() throws Exception {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             for (boolean customFont : new boolean[]{false, true}) {
@@ -281,7 +282,7 @@ public class HardeningDialogInstrumentedTest {
 
     private void assertDefaultsAndChrome(boolean customFont) {
         instrumentation.runOnMainSync(() -> {
-            assertEquals("All six rules remain present", LABELS.length, all(dialog, MaterialCheckBox.class).size());
+            assertEquals("All eight rules remain present", LABELS.length, all(dialog, MaterialCheckBox.class).size());
             assertTrue("Actual body is bounded after AppCompat attachment", body().getHeight()
                     <= Math.round(body().getResources().getDisplayMetrics().heightPixels * 0.55f));
             TextView intro = text(dialog, host.getString(R.string.hardening_intro));
@@ -291,7 +292,8 @@ public class HardeningDialogInstrumentedTest {
             assertFont(intro, customFont);
             for (int i = 0; i < LABELS.length; i++) {
                 MaterialCheckBox box = box(i);
-                assertEquals("Only encryption is opt-in", i != 4, box.isChecked());
+                assertEquals("DEX stages are opt-in, manifest rules default on",
+                        i != 4 && i != 5 && i != 6, box.isChecked());
                 assertTrue("Shared checkbox has a 48dp target", box.getHeight() >= dp(48));
                 assertTrue("Checkbox is focusable", box.isFocusable());
                 assertEquals("Control retains the themed activity owner", owner(intro.getContext()), owner(box.getContext()));
