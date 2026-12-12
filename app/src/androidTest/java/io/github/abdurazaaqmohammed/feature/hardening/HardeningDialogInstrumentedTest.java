@@ -357,7 +357,19 @@ public class HardeningDialogInstrumentedTest {
         });
         settle();
         instrumentation.runOnMainSync(() -> {
-            assertFullyVisible(box);
+            if (box.getHeight() > body().getHeight()) {
+                // At narrow width + large font the longest rule labels wrap
+                // taller than the capped scroll viewport, so no scroll
+                // position can show the whole control at once. The reachable
+                // contract is top-aligned visibility inside the body (the
+                // tick and first lines stay tappable; the rest scrolls in).
+                Rect visible = new Rect();
+                assertTrue("Tall control is on screen", box.getGlobalVisibleRect(visible));
+                assertTrue("Tall control fills the body viewport",
+                        visible.height() >= Math.min(box.getHeight(), body().getHeight()) - 2);
+            } else {
+                assertFullyVisible(box);
+            }
             assertReadable(box);
         });
     }
