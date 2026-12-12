@@ -11,13 +11,24 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inspector.WindowInspector;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.core.widget.NestedScrollView;
+import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.slider.Slider;
 
 import org.junit.After;
 import org.junit.Before;
@@ -25,6 +36,9 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -34,12 +48,15 @@ import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * Image-viewer comic (reading) mode (§8.68/§8.101): the header toggle meets
  * 48dp in every built-in theme, swaps its accessible label and selected/alpha
  * state with the mode, persists across recreation, and restores the current
  * page. Screenshots are written to the isolated app's external files dir.
+ * The tune dialog is covered by {@link #comicTuneDialogAcrossThemes()}; header
+ * crowding at narrow widths is not covered.
  */
 public class ImageViewerComicModeInstrumentedTest {
 
@@ -109,6 +126,248 @@ public class ImageViewerComicModeInstrumentedTest {
         }
         verifyLargeFont();
         verifyThemePack();
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void comicTuneDialogAcrossThemes() throws Exception {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean hadFont = prefs.contains(AppFont.PREF_KEY);
+        String fontBefore = prefs.getString(AppFont.PREF_KEY, "");
+        Boolean fitHeightBefore = viewerPrefs.contains("comic_fit_height")
+                ? viewerPrefs.getBoolean("comic_fit_height", false) : null;
+        Integer spacingBefore = viewerPrefs.contains("comic_spacing_dp")
+                ? viewerPrefs.getInt("comic_spacing_dp", 0) : null;
+        File fontFile = new File(context.getCacheDir(), "comic-tune-font.ttf");
+        try {
+            try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
+                Files.copy(input, fontFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            instrumentation.runOnMainSync(() -> {
+                assertTrue("Custom app font preference saved", prefs.edit()
+                        .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+                AppFont.invalidate();
+            });
+
+            for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
+                    BuiltInThemes.BLACK_ID}) {
+                instrumentation.runOnMainSync(() -> {
+                    assertTrue("Comic options reset for " + theme, viewerPrefs.edit()
+                            .putBoolean("comic_mode", false)
+                            .putBoolean("comic_fit_height", false)
+                            .putInt("comic_spacing_dp", 8).commit());
+                    ThemeRegistry.setCurrentId(context, theme);
+                });
+                current = launch();
+                View button = pollButton(15_000);
+                assertNotNull("Reading-mode button present in " + theme, button);
+                instrumentation.runOnMainSync(button::performClick);
+                instrumentation.waitForIdleSync();
+                instrumentation.runOnMainSync(() -> {
+                    assertTrue("Comic mode enabled", button.isSelected());
+                    View options = current.findViewById(R.id.btnComicOptions);
+                    assertNotNull("Comic tune button present", options);
+                    assertTrue("Comic tune button shown", options.isShown());
+                    assertTrue("Comic tune button click handled", options.performClick());
+                });
+                View dialog = pollDialogByTitle(context.getString(R.string.comic_options), 15_000);
+                assertNotNull("Comic tune dialog shown in " + theme, dialog);
+
+                AtomicReference<MaterialButton> fitWidth = new AtomicReference<>();
+                AtomicReference<MaterialButton> fitHeight = new AtomicReference<>();
+                AtomicReference<TextView> spacingLabel = new AtomicReference<>();
+                AtomicReference<Slider> spacing = new AtomicReference<>();
+                instrumentation.runOnMainSync(() -> {
+                    assertEquals("Requested theme applied", theme,
+                            ThemeRegistry.appliedBaseId(current));
+                    assertTrue("Comic options have a scroll container", containsScrollView(dialog));
+                    TextView hint = findTextViewByText(dialog,
+                            context.getString(R.string.comic_options_hint));
+                    assertNotNull("Comic options hint shown", hint);
+                    assertAppFont(hint, "comic options hint");
+                    TextView width = findTextViewByText(dialog,
+                            context.getString(R.string.comic_fit_width));
+                    TextView height = findTextViewByText(dialog,
+                            context.getString(R.string.comic_fit_height));
+                    assertTrue("Fit-width control is a Material button", width instanceof MaterialButton);
+                    assertTrue("Fit-height control is a Material button", height instanceof MaterialButton);
+                    fitWidth.set((MaterialButton) width);
+                    fitHeight.set((MaterialButton) height);
+                    assertTrue("Fit width initially checked", fitWidth.get().isChecked());
+                    assertTrue("Fit height initially unchecked", !fitHeight.get().isChecked());
+                    assertAppFont(fitWidth.get(), "fit-width button");
+                    assertAppFont(fitHeight.get(), "fit-height button");
+                    String label = context.getString(R.string.comic_spacing_value, 8);
+                    spacingLabel.set(findTextViewByText(dialog, label));
+                    assertNotNull("Spacing label shows initial value", spacingLabel.get());
+                    assertAppFont(spacingLabel.get(), "spacing label");
+                    spacing.set(findSliderByContentDescription(dialog, label));
+                    assertNotNull("Spacing slider has the formatted accessible label", spacing.get());
+                    assertEquals("Initial spacing", 8f, spacing.get().getValue(), 0f);
+                    assertEquals("Spacing changes by one dp", 1f, spacing.get().getStepSize(), 0f);
+                    assertTrue("Spacing label is associated with the slider",
+                            spacing.get().getId() != View.NO_ID
+                                    && spacingLabel.get().getLabelFor() == spacing.get().getId());
+                    TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                    assertNotNull("Dialog title shown", title);
+                    assertAppFont(title, "comic tune title");
+                    TextView ok = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("OK action shown", ok);
+                    assertAppFont(ok, "comic tune OK action");
+                });
+                waitHeightAtLeast(fitWidth.get(), min48Px);
+                waitHeightAtLeast(fitHeight.get(), min48Px);
+                waitHeightAtLeast(spacing.get(), min48Px);
+
+                instrumentation.runOnMainSync(() -> {
+                    Bundle arguments = new Bundle();
+                    arguments.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 14f);
+                    assertNotNull("Spacing slider exposes its thumb",
+                            spacing.get().getAccessibilityNodeProvider());
+                    assertTrue("Accessibility action adjusts spacing",
+                            spacing.get().getAccessibilityNodeProvider().performAction(0,
+                                    AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),
+                                    arguments));
+                });
+                instrumentation.waitForIdleSync();
+                instrumentation.runOnMainSync(() -> {
+                    String label = context.getString(R.string.comic_spacing_value, 14);
+                    assertEquals("Spacing slider updated", 14f, spacing.get().getValue(), 0f);
+                    assertEquals("Spacing label updated", label,
+                            spacingLabel.get().getText().toString());
+                    assertEquals("Spacing accessible label updated", label,
+                            spacing.get().getContentDescription().toString());
+                    assertEquals("Spacing preference applied immediately", 14,
+                            viewerPrefs.getInt("comic_spacing_dp", -1));
+                    fitHeight.get().performClick();
+                });
+                instrumentation.waitForIdleSync();
+                instrumentation.runOnMainSync(() -> {
+                    assertTrue("Fit height checked after click", fitHeight.get().isChecked());
+                    assertTrue("Fit-height preference applied immediately",
+                            viewerPrefs.getBoolean("comic_fit_height", false));
+                    View ok = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("OK action present", ok);
+                    assertTrue("OK click handled", ok.performClick());
+                });
+                awaitDetached(dialog);
+                finishCurrent();
+            }
+        } finally {
+            try {
+                if (current != null) finishCurrent();
+            } finally {
+                instrumentation.runOnMainSync(() -> {
+                    SharedPreferences.Editor fontEditor = prefs.edit();
+                    if (hadFont) fontEditor.putString(AppFont.PREF_KEY, fontBefore);
+                    else fontEditor.remove(AppFont.PREF_KEY);
+                    fontEditor.commit();
+                    SharedPreferences.Editor viewerEditor = viewerPrefs.edit();
+                    if (fitHeightBefore == null) viewerEditor.remove("comic_fit_height");
+                    else viewerEditor.putBoolean("comic_fit_height", fitHeightBefore);
+                    if (spacingBefore == null) viewerEditor.remove("comic_spacing_dp");
+                    else viewerEditor.putInt("comic_spacing_dp", spacingBefore);
+                    viewerEditor.commit();
+                    AppFont.invalidate();
+                });
+                fontFile.delete();
+            }
+        }
+    }
+
+    private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                if (current == null) return;
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (ownerActivity(root) != current || !root.isShown() || !root.isLaidOut()
+                            || root == current.getWindow().peekDecorView()) continue;
+                    TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                    if (candidate != null && title.contentEquals(candidate.getText())) {
+                        found.set(root);
+                        return;
+                    }
+                }
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(100);
+        }
+        return null;
+    }
+
+    private static Activity ownerActivity(View root) {
+        Context owner = root.getContext();
+        while (owner instanceof android.content.ContextWrapper wrapper) {
+            if (owner instanceof Activity activity) return activity;
+            owner = wrapper.getBaseContext();
+        }
+        return owner instanceof Activity activity ? activity : null;
+    }
+
+    private static TextView findTextViewByText(View root, String text) {
+        if (root instanceof TextView label && text.contentEquals(label.getText())) return label;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextViewByText(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static Slider findSliderByContentDescription(View root, String description) {
+        if (root instanceof Slider slider && slider.getContentDescription() != null
+                && description.contentEquals(slider.getContentDescription())) return slider;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Slider found = findSliderByContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean containsScrollView(View root) {
+        if (root instanceof ScrollView || root instanceof NestedScrollView) return true;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsScrollView(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
+    private void assertAppFont(TextView view, String role) {
+        Typeface font = AppFont.typeface(view.getContext());
+        assertNotNull("Custom app font loaded for " + role, font);
+        Typeface actual = view.getTypeface();
+        int style = actual == null ? Typeface.NORMAL : actual.getStyle();
+        assertEquals("App font applied to " + role,
+                Typeface.create(font, style), actual);
+    }
+
+    private void waitHeightAtLeast(View view, int height) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        int[] measured = {0};
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> measured[0] = view.getHeight());
+            if (measured[0] >= height) return;
+            Thread.sleep(100);
+        }
+        assertTrue("Control keeps a 48dp target, measured " + measured[0], measured[0] >= height);
+    }
+
+    private void awaitDetached(View root) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean[] attached = {true};
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
+            if (!attached[0]) return;
+            Thread.sleep(50);
+        }
+        assertTrue("Comic tune dialog dismissed", !attached[0]);
     }
 
     /**
