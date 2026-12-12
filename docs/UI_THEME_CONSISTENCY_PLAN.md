@@ -56,7 +56,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures |
-| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration; PartitionDumper flash image-picker flow |
+| D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration (current slice) | Database page/scaffold adoption and selected tab/query/scroll/edit draft restoration for the remaining viewers; PartitionDumper flash image-picker flow |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export | Remaining DexTools/TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available | WebPreviewUiHelper/Studio/ProjectFileExplorer; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
@@ -178,29 +178,34 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: PartitionDumper dump-confirmation picker flow (test coverage;
-production picker/confirm dialogs were migrated in the preceding
-PartitionDumper commit). Earlier dump/flash, SetEdit/Logcat page, StorageManager
-and PartitionDumper checkpoints are preserved in Git history, as is the
-SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
+Current slice: KV viewer page/dialog chrome and recreation restoration.
+Earlier PartitionDumper, SetEdit/Logcat page and StorageManager checkpoints
+are preserved in Git history, as is the SetEdit/Logcat-dialog checkpoint in
+commit `540ec5a4`.
 
-- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 6s** (169 actionable tasks; 8 executed).
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest" --console=plain` — exit 0, **4 tests passed, 0 failures, 0 skipped** (build successful in 1m 36s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialogsInstrumentedTest.html`.
+- Build: `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` — exit 0, **BUILD SUCCESSFUL in 7s** (169 actionable tasks; 8 executed).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.database.kv.KeyValuePageInstrumentedTest" --console=plain` — exit 0, **2 tests passed, 0 failures, 0 skipped** (build successful in 32s). Report: `app/build/reports/androidTests/connected/debug/flavors/lite/io.github.abdurazaaqmohammed.feature.database.kv.KeyValuePageInstrumentedTest.html`.
+- Regression on the same device: existing `KeyValueEntryFormInstrumentedTest` — exit 0, **6 tests passed, 0 failures, 0 skipped** (build successful in 1m 49s).
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
 
-Coverage drives the real dump-confirmation entry point on light+custom-font
-and black+default-font combinations (with the light default-font run first to
-capture emphasis): the folder picker's path dialog navigates to a fixture
-directory, Select opens the confirmation (exact title/message, filename field
-with its label hint and default output name, shared dialog font chrome), empty
-and `../` filenames keep the dialog open with the exact invalid-filename error,
-and a valid name runs the failing dump to its zero-completed result dialog with
-no output file left behind. The flash image picker, successful root
-dump/flash, sparse/unsparse branches, accents/theme packs/system theme,
-large-font, narrow/landscape, IME, RTL beyond the existing Arabic regression,
-and real TalkBack acceptance remain outside this slice.
-
-Database page/scaffold and restoration acceptance remain open.
+Coverage verifies KV page chrome across light/dark/black themes with default
+and bundled app fonts: toolbar title/subtitle, outlined prefix search, info
+text, 48dp Save action (compact pill removed), page controls/descriptions,
+explicit header/cell text colors, focusable data rows with key/value
+descriptions, and intentional monospace key/value/page data. All KV dialogs
+(entry form and its empty-key error, entry actions, delete confirmation,
+leave confirmation, saving/saved/save-failed results, open failure) now share
+`applyDialogChrome` font treatment. Recreation now restores page index (the
+search watcher reset is applied before the saved page, not after), horizontal
+and vertical scroll (deferred until the rebuilt table is measured), dirty
+state and draft entries in the working copy: a draft inserted through the real
+form survives recreation on page two, and saving it writes the exact key/value
+back to the fixture store. `onDestroy` now closes the KV editor so recreation
+can reopen the working copy instead of failing on the held LevelDB lock. The
+remaining database viewers' page/scaffold adoption and restoration, the flash
+image picker, successful root flows, accents/theme packs/system theme,
+large-font, narrow/landscape, IME, RTL and real TalkBack acceptance remain
+outside this slice.
 
 Keep this section to the latest implementation/verification result. Preserve older
 details in Git history instead of growing another running log.

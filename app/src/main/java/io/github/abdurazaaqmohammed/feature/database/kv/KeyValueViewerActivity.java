@@ -69,6 +69,8 @@ public class KeyValueViewerActivity extends BaseActivity {
     private static final String STATE_DIRTY = "kv:dirty";
     private static final String STATE_PAGE = "kv:page";
     private static final String STATE_PREFIX = "kv:prefix";
+    private static final String STATE_HSCROLL = "kv:hscroll";
+    private static final String STATE_VSCROLL = "kv:vscroll";
     private static final String WORK_DIR = "kv_editor";
 
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
@@ -99,6 +101,10 @@ public class KeyValueViewerActivity extends BaseActivity {
     private ProgressBar progress;
     private HorizontalScrollView headerScroll;
     private HorizontalScrollView dataScroll;
+    private ScrollView verticalScroll;
+    private boolean pendingScrollRestore;
+    private int pendingScrollX;
+    private int pendingScrollY;
     private TableLayout headerTable;
     private TableLayout dataTable;
 
@@ -127,10 +133,15 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (candidate.isDirectory()) workingDir = candidate;
             }
             dirty = state.getBoolean(STATE_DIRTY, false);
-            pageIndex = state.getInt(STATE_PAGE, 0);
             prefix = state.getString(STATE_PREFIX, "");
             originalFingerprint = state.getString(STATE_FINGERPRINT);
             if (searchInput != null) searchInput.setText(prefix);
+            // After setText: its watcher resets pageIndex to 0, so restore the
+            // saved page last or recreation would always land on page one.
+            pageIndex = state.getInt(STATE_PAGE, 0);
+            pendingScrollX = state.getInt(STATE_HSCROLL, 0);
+            pendingScrollY = state.getInt(STATE_VSCROLL, 0);
+            pendingScrollRestore = pendingScrollX != 0 || pendingScrollY != 0;
         }
         openDatabase();
     }
@@ -145,6 +156,8 @@ public class KeyValueViewerActivity extends BaseActivity {
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
         out.putString(STATE_PREFIX, prefix);
+        out.putInt(STATE_HSCROLL, dataScroll == null ? 0 : dataScroll.getScrollX());
+        out.putInt(STATE_VSCROLL, verticalScroll == null ? 0 : verticalScroll.getScrollY());
     }
 
     private View buildUi() {
@@ -158,6 +171,9 @@ public class KeyValueViewerActivity extends BaseActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(new File(dbPath).getName());
         toolbar.setSubtitle(getString(R.string.database_kv_title));
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
+        }
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, wrap());
@@ -238,10 +254,10 @@ public class KeyValueViewerActivity extends BaseActivity {
         cardBody.addView(frame, new LinearLayout.LayoutParams(match(), 0, 1f));
         dataScroll = new HorizontalScrollView(this);
         dataScroll.setHorizontalScrollBarEnabled(false);
-        ScrollView vertical = new ScrollView(this);
+        verticalScroll = new ScrollView(this);
         dataTable = new TableLayout(this);
-        vertical.addView(dataTable);
-        dataScroll.addView(vertical);
+        verticalScroll.addView(dataTable);
+        dataScroll.addView(verticalScroll);
         frame.addView(dataScroll);
         emptyView = new TextView(this);
         emptyView.setGravity(Gravity.CENTER);
@@ -288,7 +304,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         bottom.addView(addButton);
         saveButton = UiButtons.create(this, getString(R.string.save), R.drawable.save_24px,
                 UiButtons.Variant.PRIMARY);
-        UiButtons.configureCompactPill(saveButton);
+        AppFont.applyTo(saveButton);
         saveButton.setOnClickListener(v -> saveDatabase(false));
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(wrap(), wrap());
         saveLp.leftMargin = dp(8);
@@ -324,10 +340,11 @@ public class KeyValueViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_kv_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
+                    applyDialogChrome(dialog);
                 });
             }
         });
@@ -398,6 +415,28 @@ public class KeyValueViewerActivity extends BaseActivity {
         previousButton.setEnabled(currentPage > 1);
         nextButton.setEnabled(currentPage < loaded.pageCount());
         renderTable(loaded);
+        if (pendingScrollRestore) {
+            pendingScrollRestore = false;
+            // Defer until the rebuilt table has been measured, otherwise the
+            // scroll views clamp against the not-yet-measured content width.
+            int restoreX = pendingScrollX;
+            int restoreY = pendingScrollY;
+            Runnable restoreScroll = new Runnable() {
+                int attempts;
+                @Override public void run() {
+                    boolean measured = verticalScroll.getWidth() > 0
+                            && dataScroll.getChildCount() > 0
+                            && dataScroll.getChildAt(0).getWidth() > dataScroll.getWidth();
+                    if (!measured && ++attempts < 60) {
+                        verticalScroll.post(this);
+                        return;
+                    }
+                    dataScroll.scrollTo(restoreX, 0);
+                    verticalScroll.scrollTo(0, restoreY);
+                }
+            };
+            verticalScroll.post(restoreScroll);
+        }
     }
 
     private void renderTable(Page loaded) {
@@ -408,6 +447,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         keyHeader.setText(R.string.database_key);
         keyHeader.setTypeface(Typeface.DEFAULT_BOLD);
         AppFont.applyTo(keyHeader);
+        keyHeader.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
         keyHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         keyHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(keyHeader, new TableRow.LayoutParams(dp(220), wrap()));
@@ -415,6 +455,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         valueHeader.setText(R.string.database_value);
         valueHeader.setTypeface(Typeface.DEFAULT_BOLD);
         AppFont.applyTo(valueHeader);
+        valueHeader.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
         valueHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
         valueHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         header.addView(valueHeader, new TableRow.LayoutParams(dp(300), wrap()));
@@ -436,6 +477,8 @@ public class KeyValueViewerActivity extends BaseActivity {
             TextView value = cell(KeyValueEditor.preview(entry.value));
             value.setTypeface(Typeface.MONOSPACE);
             row.addView(value, new TableRow.LayoutParams(dp(300), wrap()));
+            row.setFocusable(true);
+            row.setContentDescription(key.getText() + ", " + value.getText());
             row.setOnClickListener(v -> showEntryForm(index));
             row.setOnLongClickListener(v -> {
                 showEntryMenu(index);
@@ -448,6 +491,7 @@ public class KeyValueViewerActivity extends BaseActivity {
     private TextView cell(@Nullable String text) {
         TextView cell = new TextView(this);
         cell.setText(text == null ? getString(R.string.database_null_value) : text);
+        cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
         cell.setMaxLines(3);
         cell.setPadding(dp(12), dp(10), dp(12), dp(10));
         cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -526,17 +570,19 @@ public class KeyValueViewerActivity extends BaseActivity {
                 }));
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private void showEntryMenu(int index) {
         if (page == null || index < 0 || index >= page.entries.size()) return;
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_entry_actions)
                 .setItems(new String[]{getString(R.string.database_edit_entry),
                         getString(R.string.database_delete_entry)}, (d, which) -> {
                     if (which == 0) showEntryForm(index);
                     else deleteEntry(index);
                 }));
+        applyDialogChrome(dialog);
     }
 
     private void insertEntry(byte[] key, byte[] value) {
@@ -598,7 +644,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         if (active == null) return;
         byte[] key = page.entries.get(index).key;
         String label = KeyValueEditor.preview(key);
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_entry_title)
                 .setMessage(getString(R.string.database_delete_entry_message)
                         + (label == null ? "" : "\n\n" + label))
@@ -623,6 +669,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(dialog);
     }
 
     // ------------------------------------------------------------------ save
@@ -650,6 +697,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 .create();
         saving.show();
         DialogUtil.keepButtonsHorizontal(saving);
+        applyDialogChrome(saving);
         KeyValueEditor active = editor;
         Engine engine = active.engine();
         dbExecutor.execute(() -> {
@@ -688,19 +736,21 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog savedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
+                    applyDialogChrome(savedDialog);
                 } else {
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_kv_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
+                    applyDialogChrome(failedDialog);
                 }
             });
         });
@@ -712,7 +762,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -721,6 +771,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
+        applyDialogChrome(dialog);
     }
 
     private void closeAndFinish() {
@@ -741,8 +792,15 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        // Explicit finish paths close via closeAndFinish/discardWorking, but
+        // recreation (rotation, theme change) reaches onDestroy with the editor
+        // still open; releasing its LevelDB/RocksDB lock here lets the restored
+        // instance reopen the same working copy.
+        KeyValueEditor active = editor;
+        editor = null;
+        if (active != null) active.close();
         dbExecutor.shutdown();
+        super.onDestroy();
     }
 
     // ---------------------------------------------------------------- helpers
@@ -760,10 +818,20 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.database_kv_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
+        applyDialogChrome(dialog);
+    }
+
+    private void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static String text(EditText input) {
