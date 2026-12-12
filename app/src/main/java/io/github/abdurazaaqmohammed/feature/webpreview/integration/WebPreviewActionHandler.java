@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 import android.app.Activity;
 import android.widget.Toast;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
 import java.util.HashSet;
@@ -21,6 +21,9 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureRep
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 
 /**
@@ -261,10 +264,11 @@ public final class WebPreviewActionHandler {
             labels[i] = (s.subdirPrefix == null || s.subdirPrefix.isEmpty() ? "/" : s.subdirPrefix)
                     + " (" + s.report.selectedEntry + ")";
         }
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.wp_archive_multi_project_title)
                 .setItems(labels, (d, which) -> onChosen.accept(subs.get(which)))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 }

@@ -54,6 +54,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,6 +77,8 @@ import java.util.stream.Stream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
@@ -195,6 +198,7 @@ public class WebPreviewDialogsInstrumentedTest {
                 await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
                 checkEntryChooser();
                 checkProjectLists();
+                checkArchiveSubProjectChooser();
                 checkRename();
                 checkStructure();
                 checkExternalCancellation();
@@ -600,6 +604,50 @@ public class WebPreviewDialogsInstrumentedTest {
         clickItem(recent, 1);
         awaitDismissed(recent);
         assertEquals("Recent list returns the clicked project's ID", List.of(alpha.id), selected);
+    }
+
+    private void checkArchiveSubProjectChooser() throws Exception {
+        ProjectStructureReport rootReport = new ProjectStructureReport();
+        rootReport.selectedEntry = "index.html";
+        ProjectStructureReport subReport = new ProjectStructureReport();
+        subReport.selectedEntry = "home.html";
+        ArchiveProjectAnalyzer.ArchiveSubProject root = new ArchiveProjectAnalyzer.ArchiveSubProject(
+                "", "Root fixture", rootReport);
+        ArchiveProjectAnalyzer.ArchiveSubProject sub = new ArchiveProjectAnalyzer.ArchiveSubProject(
+                "site-b/", "site-b", subReport);
+        List<ArchiveProjectAnalyzer.ArchiveSubProject> subs = List.of(root, sub);
+        List<ArchiveProjectAnalyzer.ArchiveSubProject> selected = new ArrayList<>();
+        Runnable show = () -> {
+            try {
+                Method chooser = WebPreviewActionHandler.class.getDeclaredMethod(
+                        "showArchiveSubProjectChooser", Activity.class, List.class, Consumer.class);
+                chooser.setAccessible(true);
+                chooser.invoke(null, host, subs, (Consumer<ArchiveProjectAnalyzer.ArchiveSubProject>) selected::add);
+            } catch (Exception error) {
+                throw new AssertionError("Archive sub-project chooser failed", error);
+            }
+        };
+        String title = context.getString(R.string.wp_archive_multi_project_title);
+        View dialog = showDialog(title, show);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = only(dialog, ListView.class);
+            assertEquals("Archive chooser lists every sub-project", subs.size(), list.getCount());
+            String[] expected = {"/ (index.html)", "site-b/ (home.html)"};
+            for (int i = 0; i < expected.length; i++) {
+                TextView text = rowAt(list, i).findViewById(android.R.id.text1);
+                assertEquals("Archive chooser label " + i, expected[i], text.getText().toString());
+                assertFont(text, "archive-subproject/" + i);
+            }
+            assertTrue("Rendering the chooser selects nothing", selected.isEmpty());
+        });
+        clickItem(dialog, 1);
+        awaitDismissed(dialog);
+        assertEquals("Chooser returns the clicked sub-project object", List.of(sub), selected);
+
+        selected.clear();
+        View canceled = showDialog(title, show);
+        clickButton(canceled, android.R.id.button2);
+        assertTrue("Cancel never calls the chooser callback", selected.isEmpty());
     }
 
     private void checkRename() throws Exception {
