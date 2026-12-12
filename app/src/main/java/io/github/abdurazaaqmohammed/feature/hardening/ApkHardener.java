@@ -105,6 +105,36 @@ public final class ApkHardener {
         return new Result(output, plan);
     }
 
+    /** Resolves the manifest application class to a DEX type descriptor. */
+    public static String applicationClassType(File apk) throws Exception {
+        if (apk == null || !apk.isFile()) {
+            throw new IOException("Not a file: " + apk);
+        }
+        byte[] manifest;
+        List<ResEntry> resources = null;
+        try (ZipFile zip = new ZipFile(apk)) {
+            FileHeader manifestHeader = zip.getFileHeader(ENTRY_MANIFEST);
+            if (manifestHeader == null) {
+                throw new IOException("APK has no " + ENTRY_MANIFEST);
+            }
+            try (InputStream in = zip.getInputStream(manifestHeader)) {
+                manifest = readAll(in);
+            }
+            FileHeader resHeader = zip.getFileHeader(ENTRY_RESOURCES);
+            if (resHeader != null) {
+                try (InputStream in = zip.getInputStream(resHeader)) {
+                    resources = new ResourceTableParser(in).parse();
+                } catch (Exception ignored) {
+                    // Symbolic references then decode as raw @refs; the
+                    // application name is a literal string in practice.
+                }
+            }
+        }
+        String decoded = new aXMLDecoder(new ByteArrayInputStream(manifest), resources)
+                .decodeAsString();
+        return ManifestHardening.applicationClass(decoded);
+    }
+
     /** Entry names under {@code META-INF/} to skip when rebuilding a hardened copy. */
     static Set<String> metaInfSkip(Set<String> entryNames) {
         Set<String> skip = new HashSet<>();

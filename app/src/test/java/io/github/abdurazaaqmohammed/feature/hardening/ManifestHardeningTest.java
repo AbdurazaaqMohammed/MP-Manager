@@ -184,4 +184,20 @@ public class ManifestHardeningTest {
             assertTrue(expected.getMessage().contains("Empty"));
         }
     }
+
+    @Test
+    public void resolvesRelativeApplicationClass() throws Exception {
+        assertEquals("Lio/bench/demo/App;",
+                ManifestHardening.applicationClass(manifest("android:name=\".App\"")));
+        assertEquals("Lio/bench/demo/App;",
+                ManifestHardening.applicationClass(manifest("android:name=\"App\"")));
+        assertEquals("Lcom/other/Top;",
+                ManifestHardening.applicationClass(manifest("android:name=\"com.other.Top\"")));
+    }
+
+    @Test
+    public void missingApplicationNameMeansPlatformDefault() throws Exception {
+        assertNull(ManifestHardening.applicationClass(manifest("android:label=\"Bench\"")));
+        assertNull(ManifestHardening.applicationClass(manifest("")));
+    }
 }

@@ -73,6 +73,11 @@ public final class HardeningDialog {
         encryptStrings.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(encryptStrings);
 
+        MaterialCheckBox debugGuard = rule(context, R.string.hardening_rule_debug_guard);
+        debugGuard.setChecked(false);
+        debugGuard.setPadding(0, Math.round(4 * density), 0, 0);
+        root.addView(debugGuard);
+
         MaterialCheckBox sign = rule(context, R.string.hardening_sign_after);
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
@@ -123,12 +128,14 @@ public final class HardeningDialog {
                     if (testOnly.isChecked()) rules.add(ManifestHardening.Rule.TEST_ONLY);
                     if (allowBackup.isChecked()) rules.add(ManifestHardening.Rule.ALLOW_BACKUP);
                     if (cleartext.isChecked()) rules.add(ManifestHardening.Rule.CLEARTEXT);
-                    if (rules.isEmpty() && !encryptStrings.isChecked()) {
+                    if (rules.isEmpty() && !encryptStrings.isChecked()
+                            && !debugGuard.isChecked()) {
                         MpFeedback.show(activity,
                                 activity.getString(R.string.hardening_no_changes), null);
                         return;
                     }
-                    run(activity, apk, rules, encryptStrings.isChecked(), sign.isChecked(), onApplied);
+                    run(activity, apk, rules, encryptStrings.isChecked(),
+                            debugGuard.isChecked(), sign.isChecked(), onApplied);
                 });
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         // The inflated alert title bypasses the activity inflater Factory2
@@ -152,17 +159,20 @@ public final class HardeningDialog {
     }
 
     private static void run(AppCompatActivity activity, File apk, Set<ManifestHardening.Rule> rules,
-                            boolean encryptStrings, boolean signAfter, Runnable onApplied) {
+                            boolean encryptStrings, boolean debugGuard, boolean signAfter,
+                            Runnable onApplied) {
         File output = hardenedSibling(apk);
         ProgressManager progress = new ProgressManager(activity, true)
                 .setText(activity.getString(R.string.hardening_working))
                 .show();
         AppExecutors.io().execute(() -> {
             File encryptedDex = null;
+            File guardDex = null;
             try {
                 File source = apk;
                 int encrypted = 0;
                 int serializationSkippedDex = 0;
+                boolean guardPlaced = false;
                 if (encryptStrings) {
                     encryptedDex = new File(activity.getCacheDir(),
                             "strings-" + System.nanoTime() + ".apk");
@@ -171,6 +181,17 @@ public final class HardeningDialog {
                     if (strings.output() != null) {
                         source = strings.output();
                         encrypted = strings.encrypted();
+                    }
+                }
+                if (debugGuard) {
+                    guardDex = new File(activity.getCacheDir(),
+                            "guard-" + System.nanoTime() + ".apk");
+                    String appType = ApkHardener.applicationClassType(source);
+                    DexDebugGuard.Result guard =
+                            DexDebugGuard.apply(source, guardDex, appType);
+                    if (guard.output() != null) {
+                        source = guard.output();
+                        guardPlaced = true;
                     }
                 }
 
@@ -183,7 +204,7 @@ public final class HardeningDialog {
                     wrote = true;
                     written = manifest.output();
                     manifestChanges = manifest.plan() == null ? 0 : manifest.plan().changes().size();
-                } else if (encrypted > 0) {
+                } else if (encrypted > 0 || guardPlaced) {
                     java.nio.file.Files.move(source.toPath(), output.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     wrote = true;
@@ -201,12 +222,25 @@ public final class HardeningDialog {
                     message = skippedMessage;
                 } else if (!wrote) {
                     message = activity.getString(R.string.hardening_no_changes);
-                } else if (manifestChanges > 0) {
-                    message = activity.getString(R.string.hardening_done_mixed,
-                            written.getName(), encrypted, manifestChanges);
                 } else {
-                    message = activity.getString(R.string.hardening_done_strings,
-                            written.getName(), encrypted);
+                    String base;
+                    if (manifestChanges > 0) {
+                        base = activity.getString(R.string.hardening_done_mixed,
+                                written.getName(), encrypted, manifestChanges);
+                    } else if (encrypted > 0) {
+                        base = activity.getString(R.string.hardening_done_strings,
+                                written.getName(), encrypted);
+                    } else {
+                        base = activity.getString(R.string.hardening_done,
+                                written.getName(), 0);
+                    }
+                    if (guardPlaced) {
+                        base = encrypted == 0 && manifestChanges == 0
+                                ? activity.getString(R.string.hardening_done_guard,
+                                        written.getName())
+                                : activity.getString(R.string.hardening_done_with_guard, base);
+                    }
+                    message = base;
                 }
                 if (wrote && skippedMessage != null) message += "\n" + skippedMessage;
                 String feedback = message;
@@ -230,6 +264,10 @@ public final class HardeningDialog {
                 if (encryptedDex != null) {
                     //noinspection ResultOfMethodCallIgnored
                     encryptedDex.delete();
+                }
+                if (guardDex != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    guardDex.delete();
                 }
             }
         });

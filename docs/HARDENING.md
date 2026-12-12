@@ -1,4 +1,4 @@
-# APK hardening (slices 1–2 — manifest tightening + string encryption)
+# APK hardening (slices 1–2 + debugger check — manifest tightening, string encryption, debugger check)
 
 One action that writes a hardened copy of an APK next to the original.
 Reachable from an APK row's **More → Harden APK** menu. The source APK is
@@ -6,9 +6,11 @@ never modified; output is `name-hardened.apk` (with `-1`, `-2` … appended if
 that name is taken).
 
 Slice 1 tightens the manifest. Slice 2 adds optional DEX string-literal
-encryption; both run in one pass and produce a single output. Later slices add
-the remaining transforms (ResGuard resource renaming, R8 rules, native library
-stripping) on the same report/signing shell.
+encryption. This change adds an optional debugger check in the application
+class. All run in one pass, chained string encryption → debugger check →
+manifest, and produce a single output. Later slices add the remaining
+transforms (ResGuard resource renaming, R8 rules, native library stripping) on
+the same report/signing shell.
 
 ## Rules
 
@@ -21,6 +23,7 @@ Each rule is a checkbox; unchecked rules are left exactly as they are.
 | Force `android:allowBackup` | Sets the attribute to `false`, adding it when absent. |
 | Force `android:usesCleartextTraffic` | Sets the attribute to `false`, adding it when absent. |
 | Encrypt string literals | Replaces every `const-string` in the APK's DEX files with a decoder call, one per-string key. Off by default. |
+| Insert a debugger check | Calls a helper at the top of the application class's static initializer; the helper throws when a debugger is connected. Off by default. |
 
 `debuggable` and `testOnly` are removed rather than set to `false` so the
 manifest stays as close to the source as possible when the flag is already
@@ -46,13 +49,53 @@ default varies with target SDK; pinning them makes the result predictable.
    `AndroidManifest.xml`; every other entry is copied byte for byte and
    alignment padding is regenerated.
 6. String encryption (optional): rewrite every `classes*.dex` with
-   `StringEncryptor`, then feed the encrypted APK into the manifest step. With
-   no manifest rules selected, the encrypted APK becomes the output directly.
-7. Optionally hand the result to the existing `SignatureKeyDialog`, which
+   `StringEncryptor`, then feed the encrypted APK into the next step.
+7. Debugger check (optional): resolve the application class from the manifest
+   and run `DexDebugGuard` on the result of step 6 (or the source when step 6
+   is off).
+8. Manifest step: apply the selected manifest rules. With no manifest rules
+   selected, the last DEX-stage APK becomes the output directly.
+9. Optionally hand the result to the existing `SignatureKeyDialog`, which
    zipaligns (again, idempotent) and signs with the selected profile.
 
-`ApkHardener.apply` and `StringEncryptor.apply` run on the IO executor behind
-a `ProgressManager`; failures surface through `ErrorUtil`.
+`ApkHardener.apply`, `StringEncryptor.apply` and `DexDebugGuard.apply` run on
+the IO executor behind a `ProgressManager`; failures surface through
+`ErrorUtil`. Each DEX stage writes a cache APK that is deleted afterwards.
+
+## Debugger check
+
+The manifest's `<application android:name>` is resolved to a DEX type
+descriptor (relative names gain the package). A helper class is injected into
+the DEX that defines that application class:
+
+```
+.method public static check()V
+    .registers 2
+    invoke-static {}, Landroid/os/Debug;->isDebuggerConnected()Z
+    move-result v0
+    if-eqz v0, :ok
+    new-instance v0, Ljava/lang/IllegalStateException;
+    const-string v1, "debugger attached"
+    invoke-direct {v0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+    throw v0
+    :ok
+    return-void
+.end method
+```
+
+- The application class's `<clinit>` starts with
+  `invoke-static {}, Lmpmanager/inject/DebugGuard;->check()V`; the original
+  initializer body follows unchanged.
+- When the class has no `<clinit>`, one is created with
+  `static constructor` access flags, an empty parameter list and a `void`
+  return.
+- An application class that is missing from every DEX leaves the APK
+  untouched and reports no guard part. An app that relies on the platform
+  default application class therefore needs no special handling.
+- A `<clinit>` whose first instruction is already the guard call is left
+  alone, so a second pass does not stack calls.
+- The helper is injected into the same DEX as the application class; every
+  other zip entry is copied byte for byte.
 
 ## String encryption
 
@@ -82,11 +125,12 @@ move-result-object vX
 
 ## Verification
 
-Host tests (`ManifestHardeningTest`, 11 cases) cover: dropping true flags,
+Host tests (`ManifestHardeningTest`, 15 cases) cover: dropping true flags,
 keeping false flags, forcing the two booleans, adding missing attributes,
 idempotency of a second pass, preservation of unrelated attributes and child
-elements, per-change reporting, empty rule set, and rejection of
-non-manifest roots, malformed XML and empty input.
+elements, per-change reporting, empty rule set, rejection of non-manifest
+roots, malformed XML and empty input, plus application-class resolution for
+relative names and the platform-default case.
 
 Host tests (`StringEncryptorTest`) cover: every fixture literal
 replaced and the helper injected, plaintext absent from the rewritten DEX,
@@ -96,6 +140,12 @@ APK-level roundtrip that keeps unrelated zip entries intact. UTF-16 regression
 cases include a fixed payload vector, NUL and surrogate edges under all 256
 keys, every code unit in `0..65535`, 1024 seeded random sequences, interned
 identity across calls/keys, and DEX roundtrips built directly from code units.
+
+`DexDebugGuardTest` (4 cases) covers: creating `<clinit>` with the guard as its
+first instruction and the expected static-constructor flags, idempotency of a
+second pass, prepending the guard to an existing `<clinit>` while keeping its
+body and field write, an absent application class producing no output file,
+and an APK-level roundtrip that keeps unrelated zip entries intact.
 
 `StringEncryptorInstrumentedTest` loads original and rewritten fixture DEX
 files with separate `DexClassLoader`s, executes the actual injected helper,
@@ -124,13 +174,36 @@ Emulator pass (API 35) on a 49.7 MB APK with `debuggable="true"` and
 - running hardening again on the already-hardened, signed APK reports
   nothing to change and writes no file.
 
+Realme C63 (Android 16), debugger check only on the 55.2 MB debug APK:
+
+- output written in about 20 s. `classes17.dex` (997,672 bytes, checksum valid
+  in `dexdump`) contains `Lmpmanager/inject/DebugGuard;`, and the application
+  class `Lio/github/ratul/topactivity/App;` now has a `<clinit>` whose first
+  instruction is the guard call.
+- baksmali shows `.method static constructor <clinit>()V` with `.registers 0`,
+  `invoke-static {}, Lmpmanager/inject/DebugGuard;->check()V` and
+  `return-void`, plus `mpmanager/inject/DebugGuard.smali`.
+- the output signed with the debug key installed and cold-launched cleanly,
+  so the normal path passes the guard.
+- `am start -D` did not hold the process on this build; `am set-debug-app -w`
+  did (the system showed *Waiting For Debugger*). Attaching `jdb` with
+  `com.sun.jdi.SocketAttach` and resuming produced
+  `FATAL EXCEPTION: main` / `java.lang.ExceptionInInitializerError` caused by
+  `java.lang.IllegalStateException: debugger attached`, thrown at
+  `mpmanager.inject.DebugGuard.check` from
+  `io.github.ratul.topactivity.App.<clinit>`.
+- the normal debug APK was reinstalled afterwards and cold-launched clean; the
+  test directory and temp artifacts were removed.
+
 ## Files
 
-- `feature/hardening/ManifestHardening.java` — pure policy (no Android APIs).
-- `feature/hardening/ApkHardener.java` — decode/encode/repack orchestration.
+- `feature/hardening/ManifestHardening.java` — pure policy (no Android APIs), including application-class resolution.
+- `feature/hardening/ApkHardener.java` — decode/encode/repack orchestration, including application-class lookup.
 - `feature/hardening/StringEncryptor.java` — DEX string rewrite + helper injection.
-- `feature/hardening/HardeningDialog.java` — rule checkboxes, progress, signing handoff.
+- `feature/hardening/DexDebugGuard.java` — debugger-check pass.
+- `feature/hardening/HardeningDialog.java` — rule checkboxes, DEX chain, progress, signing handoff.
 - `feature/apk/ApkMoreMenuOrder.java` — `harden` action id, label, icon, order.
 - `feature/apk/ApkInfoDialogs.java` — dispatch for the menu entry.
 - `feature/hardening/StringEncryptorTest.java` — JVM tests.
+- `feature/hardening/DexDebugGuardTest.java` — JVM tests.
 - `feature/hardening/StringEncryptorInstrumentedTest.java` — injected DEX execution on ART.
