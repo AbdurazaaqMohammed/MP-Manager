@@ -1726,35 +1726,54 @@ public class SettingsController {
             shizukuChannelToggle.setChecked(shizukuOn);
             suppressChannelListeners[0] = false;
 
-            // The switch is the user's intent and stays writable while the
-            // environment is unknown or available; once a probe confirms the
-            // channel cannot work (no su, no Dhizuku app, Shizuku not
-            // running) the switch is greyed out instead of silently
-            // reverted, so the persisted pref — and everything derived from
-            // it, like the document-provider roots — recovers by itself
-            // when the environment does.
-            // Probe-confirmed availability is the switch's writability: a
-            // confirmed-unusable channel is fully rolled back (OFF + greyed,
-            // pref already written off by the revert) so the render agrees
-            // with the persisted state, and a confirmed usable one is
-            // editable. An unknown (still-probing) state keeps the current
-            // writability so an immediate lock-out from the probe callback
-            // is never undone by this render.
+            // Probe-confirmed availability is the switch's writability. A
+            // confirmed-unusable channel is fully rolled back wherever the
+            // verdict arrives: the probe callbacks run the revert* runnables,
+            // and this render finishes the same rollback for a pref that
+            // outlived the environment (stale pref, server died while away)
+            // — switch OFF + greyed, pref written off, routing invalidated,
+            // so the group below collapses instead of showing dead features.
+            // A confirmed usable channel stays editable, and an unknown
+            // (still-probing) state keeps the current writability and pref
+            // so an in-flight probe callback is never raced by this render.
             Boolean rootAvail = PrivilegeManager.Root.peekRootAvailable(activity);
             Boolean shizukuRunning = PrivilegeManager.Shizuku.peekRunningCached();
             Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
             suppressChannelListeners[0] = true;
             if (rootAvail != null) {
                 rootChannelToggle.setEnabled(rootAvail);
-                if (!rootAvail) rootChannelToggle.setChecked(false);
+                if (!rootAvail) {
+                    rootChannelToggle.setChecked(false);
+                    if (rootOn) {
+                        rootOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, false);
+                        PrivilegeManager.invalidateRouting();
+                        WorkingModePrefs.refreshMirror(activity);
+                    }
+                }
             }
             if (dhizukuAvail != null) {
                 dhizukuChannelToggle.setEnabled(dhizukuAvail);
-                if (!dhizukuAvail) dhizukuChannelToggle.setChecked(false);
+                if (!dhizukuAvail) {
+                    dhizukuChannelToggle.setChecked(false);
+                    if (dhizukuOn) {
+                        dhizukuOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, false);
+                        PrivilegeManager.invalidateRouting();
+                    }
+                }
             }
             if (shizukuRunning != null) {
                 shizukuChannelToggle.setEnabled(shizukuRunning);
-                if (!shizukuRunning) shizukuChannelToggle.setChecked(false);
+                if (!shizukuRunning) {
+                    shizukuChannelToggle.setChecked(false);
+                    if (shizukuOn) {
+                        shizukuOn = false;
+                        PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, false);
+                        PrivilegeManager.invalidateRouting();
+                        WorkingModePrefs.refreshMirror(activity);
+                    }
+                }
             }
             suppressChannelListeners[0] = false;
 

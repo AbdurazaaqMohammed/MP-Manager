@@ -254,4 +254,55 @@ public class PrivilegeChannelsInstrumentedTest {
         assertEquals(View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
         assertEquals(Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
     }
+
+    @Test
+    public void stalePrefRollsBackOnRenderWhenProbeConfirmedUnusable() throws Exception {
+        // A pref can outlive its environment (server died while away, pref
+        // written by an older build). The render path itself must complete
+        // the rollback — switch OFF + greyed, pref written off, group
+        // collapsed — without any switch click. Probe first, then seed the
+        // stale prefs, so opening the settings page renders against a
+        // confirmed-unusable environment.
+        boolean suWorks = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Root.isRootAvailable(context);
+        boolean dhizukuInstalled = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Dhizuku.isAvailable(context);
+        boolean shizukuRunning = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
+                .Shizuku.isRunning();
+        instrumentation.runOnMainSync(() -> prefs().edit()
+                .putBoolean("root_channel_enabled", !suWorks)
+                .putBoolean("dhizuku_channel_enabled", !dhizukuInstalled)
+                .putBoolean("shizuku_channel_enabled", !shizukuRunning)
+                .commit());
+        open();
+        instrumentation.waitForIdleSync();
+
+        if (!suWorks) {
+            MaterialSwitch rootToggle = (MaterialSwitch) rootPageView(R.id.rootChannelToggle);
+            assertFalse("Stale root pref: switch rendered OFF", rootToggle.isChecked());
+            assertFalse("Stale root pref: switch locked closed", rootToggle.isEnabled());
+            assertEquals("Stale root pref: group collapsed on render",
+                    View.GONE, rootPageView(R.id.groupRootChannel).getVisibility());
+            assertEquals("Stale root pref written off by the render",
+                    Boolean.FALSE, prefs().getBoolean("root_channel_enabled", true));
+        }
+        if (!dhizukuInstalled) {
+            MaterialSwitch dhizukuToggle = (MaterialSwitch) rootPageView(R.id.dhizukuChannelToggle);
+            assertFalse("Stale Dhizuku pref: switch rendered OFF", dhizukuToggle.isChecked());
+            assertFalse("Stale Dhizuku pref: switch locked closed", dhizukuToggle.isEnabled());
+            assertEquals("Stale Dhizuku pref: group collapsed on render",
+                    View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
+            assertEquals("Stale Dhizuku pref written off by the render",
+                    Boolean.FALSE, prefs().getBoolean("dhizuku_channel_enabled", true));
+        }
+        if (!shizukuRunning) {
+            MaterialSwitch shizukuToggle = (MaterialSwitch) rootPageView(R.id.shizukuChannelToggle);
+            assertFalse("Stale Shizuku pref: switch rendered OFF", shizukuToggle.isChecked());
+            assertFalse("Stale Shizuku pref: switch locked closed", shizukuToggle.isEnabled());
+            assertEquals("Stale Shizuku pref: group collapsed on render",
+                    View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
+            assertEquals("Stale Shizuku pref written off by the render",
+                    Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
+        }
+    }
 }
