@@ -217,8 +217,8 @@ public final class NinePatchEditorDialog {
                     final int right = paddingValue(paddingRight);
                     final int bottom = paddingValue(paddingBottom);
                     if (left < 0 || top < 0 || right < 0 || bottom < 0
-                            || left + right >= preview.imageWidth()
-                            || top + bottom >= preview.imageHeight()) {
+                            || (long) left + right >= preview.imageWidth()
+                            || (long) top + bottom >= preview.imageHeight()) {
                         MpFeedback.show(activity,
                                 activity.getString(R.string.nine_patch_padding_too_large,
                                         preview.imageWidth(), preview.imageHeight()), null);

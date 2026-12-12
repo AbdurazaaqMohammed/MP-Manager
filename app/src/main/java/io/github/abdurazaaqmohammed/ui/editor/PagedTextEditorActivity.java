@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -114,6 +115,8 @@ public class PagedTextEditorActivity extends BaseActivity
     /** Edge latch for seamless scrolling; null when the editor is not ready. */
     private PagedScrollTurnPolicy scrollTurnPolicy;
     private SubscriptionReceipt<ScrollEvent> scrollSubscription;
+    private Runnable scrollAttachRetry;
+    private View scrollAttachRoot;
     private boolean pageBarVisible;
 
     private UnifiedEditorFragment editorFragment;
@@ -207,6 +210,7 @@ public class PagedTextEditorActivity extends BaseActivity
     }
 
     private void attachScrollTurn(int attempt) {
+        if (isDestroyed() || isFinishing()) return;
         if (scrollSubscription != null) return;
         if (editorFragment == null) return;
         CodeEditor editor = editorFragment.getEditor();
@@ -214,8 +218,9 @@ public class PagedTextEditorActivity extends BaseActivity
             // The fragment view is not inflated yet; try again on the next
             // loop pass. Bounded so a missing editor cannot loop forever.
             if (attempt < 40) {
-                findViewById(android.R.id.content).postDelayed(
-                        () -> attachScrollTurn(attempt + 1), 25);
+                scrollAttachRoot = findViewById(android.R.id.content);
+                scrollAttachRetry = () -> attachScrollTurn(attempt + 1);
+                scrollAttachRoot.postDelayed(scrollAttachRetry, 25);
             }
             return;
         }
@@ -672,6 +677,11 @@ public class PagedTextEditorActivity extends BaseActivity
 
     @Override
     protected void onDestroy() {
+        if (scrollAttachRoot != null && scrollAttachRetry != null) {
+            scrollAttachRoot.removeCallbacks(scrollAttachRetry);
+        }
+        scrollAttachRetry = null;
+        scrollAttachRoot = null;
         if (scrollSubscription != null) {
             scrollSubscription.unsubscribe();
             scrollSubscription = null;
