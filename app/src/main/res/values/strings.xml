@@ -3601,6 +3601,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="hardening_rule_allow_backup">Force android:allowBackup to false</string>
     <string name="hardening_rule_cleartext">Force android:usesCleartextTraffic to false</string>
     <string name="hardening_rule_encrypt_strings">Encrypt string literals in DEX code</string>
+    <string name="hardening_rule_control_flow">Add never-taken branches to DEX methods</string>
     <string name="hardening_sign_after">Sign the hardened APK</string>
     <string name="hardening_apply">Harden</string>
     <string name="hardening_working">Hardening the APK…</string>
@@ -3608,6 +3609,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="hardening_done">Wrote %1$s (%2$d changes)</string>
     <string name="hardening_done_strings">Wrote %1$s (%2$d strings encrypted)</string>
     <string name="hardening_done_mixed">Wrote %1$s (%2$d strings encrypted, %3$d manifest changes)</string>
+    <string name="hardening_done_parts">Wrote %1$s (%2$s)</string>
+    <string name="hardening_count_strings">%1$d strings encrypted</string>
+    <string name="hardening_count_branches">%1$d methods padded</string>
+    <string name="hardening_count_manifest">%1$d manifest changes</string>
     <string name="hardening_strings_serialization_skipped">String encryption skipped %1$d DEX files to preserve valid code.</string>
     <string name="nine_patch_title">Nine-patch regions</string>
     <string name="nine_patch_edit_regions">Edit stretch regions</string>
