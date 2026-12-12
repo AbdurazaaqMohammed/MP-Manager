@@ -3607,6 +3607,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="hardening_rule_cleartext">Force android:usesCleartextTraffic to false</string>
     <string name="hardening_rule_encrypt_strings">Encrypt string literals in DEX code</string>
     <string name="hardening_rule_control_flow">Add never-taken branches to DEX methods</string>
+    <string name="hardening_rule_debug_guard">Insert a debugger check in the application class</string>
     <string name="hardening_sign_after">Sign the hardened APK</string>
     <string name="hardening_apply">Harden</string>
     <string name="hardening_working">Hardening the APK…</string>
@@ -3618,6 +3619,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="hardening_count_strings">%1$d strings encrypted</string>
     <string name="hardening_count_branches">%1$d methods padded</string>
     <string name="hardening_count_manifest">%1$d manifest changes</string>
+    <string name="hardening_count_guard">debugger check inserted</string>
     <string name="hardening_strings_serialization_skipped">String encryption skipped %1$d DEX files to preserve valid code.</string>
     <string name="nine_patch_title">Nine-patch regions</string>
     <string name="nine_patch_edit_regions">Edit stretch regions</string>

@@ -80,6 +80,42 @@ public final class ManifestHardening {
         return "true".equalsIgnoreCase(root.getAttributeNS(ANDROID_NS, "isSplitRequired").trim());
     }
 
+    /**
+     * Resolves the manifest's {@code <application android:name>} to a DEX type
+     * descriptor, applying the package prefix to relative names.
+     *
+     * @return e.g. {@code Lio/github/ratul/topactivity/App;} or null when the
+     *         manifest has no application class (the platform default is used).
+     */
+    public static String applicationClass(String manifestXml) throws IOException {
+        if (manifestXml == null || manifestXml.isEmpty()) {
+            throw new IOException("Empty manifest");
+        }
+        Document document;
+        try {
+            document = newBuilder().parse(new InputSource(new StringReader(manifestXml)));
+        } catch (Exception e) {
+            throw new IOException("Cannot parse the decoded manifest", e);
+        }
+        Element root = document.getDocumentElement();
+        if (root == null || !"manifest".equals(root.getTagName())) {
+            throw new IOException("Not an AndroidManifest.xml document");
+        }
+        Element application = firstChild(root, "application");
+        if (application == null || !application.hasAttributeNS(ANDROID_NS, "name")) {
+            return null;
+        }
+        String name = application.getAttributeNS(ANDROID_NS, "name").trim();
+        if (name.isEmpty()) return null;
+        String pkg = root.getAttribute("package");
+        if (name.startsWith(".")) {
+            name = pkg + name;
+        } else if (!name.contains(".")) {
+            name = pkg + "." + name;
+        }
+        return "L" + name.replace('.', '/') + ";";
+    }
+
     public static Plan plan(String manifestXml, Set<Rule> rules) throws IOException {
         if (manifestXml == null || manifestXml.isEmpty()) {
             throw new IOException("Empty manifest");

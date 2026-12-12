@@ -78,6 +78,11 @@ public final class HardeningDialog {
         addBranches.setPadding(0, Math.round(4 * density), 0, 0);
         root.addView(addBranches);
 
+        MaterialCheckBox debugGuard = rule(context, R.string.hardening_rule_debug_guard);
+        debugGuard.setChecked(false);
+        debugGuard.setPadding(0, Math.round(4 * density), 0, 0);
+        root.addView(debugGuard);
+
         MaterialCheckBox sign = rule(context, R.string.hardening_sign_after);
         sign.setPadding(0, Math.round(8 * density), 0, 0);
         root.addView(sign);
@@ -129,13 +134,14 @@ public final class HardeningDialog {
                     if (allowBackup.isChecked()) rules.add(ManifestHardening.Rule.ALLOW_BACKUP);
                     if (cleartext.isChecked()) rules.add(ManifestHardening.Rule.CLEARTEXT);
                     if (rules.isEmpty() && !encryptStrings.isChecked()
-                            && !addBranches.isChecked()) {
+                            && !addBranches.isChecked() && !debugGuard.isChecked()) {
                         MpFeedback.show(activity,
                                 activity.getString(R.string.hardening_no_changes), null);
                         return;
                     }
                     run(activity, apk, rules, encryptStrings.isChecked(),
-                            addBranches.isChecked(), sign.isChecked(), onApplied);
+                            addBranches.isChecked(), debugGuard.isChecked(),
+                            sign.isChecked(), onApplied);
                 });
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         // The inflated alert title bypasses the activity inflater Factory2
@@ -159,7 +165,8 @@ public final class HardeningDialog {
     }
 
     private static void run(AppCompatActivity activity, File apk, Set<ManifestHardening.Rule> rules,
-                            boolean encryptStrings, boolean addBranches, boolean signAfter,
+                            boolean encryptStrings, boolean addBranches, boolean debugGuard,
+                            boolean signAfter,
                             Runnable onApplied) {
         File output = hardenedSibling(apk);
         ProgressManager progress = new ProgressManager(activity, true)
@@ -168,11 +175,13 @@ public final class HardeningDialog {
         AppExecutors.io().execute(() -> {
             File encryptedDex = null;
             File branchDex = null;
+            File guardDex = null;
             try {
                 File source = apk;
                 int encrypted = 0;
                 int serializationSkippedDex = 0;
                 int paddedMethods = 0;
+                boolean guardPlaced = false;
                 if (encryptStrings) {
                     encryptedDex = new File(activity.getCacheDir(),
                             "strings-" + System.nanoTime() + ".apk");
@@ -193,6 +202,17 @@ public final class HardeningDialog {
                         paddedMethods = branches.methods();
                     }
                 }
+                if (debugGuard) {
+                    guardDex = new File(activity.getCacheDir(),
+                            "guard-" + System.nanoTime() + ".apk");
+                    String appType = ApkHardener.applicationClassType(source);
+                    DexDebugGuard.Result guard =
+                            DexDebugGuard.apply(source, guardDex, appType);
+                    if (guard.output() != null) {
+                        source = guard.output();
+                        guardPlaced = true;
+                    }
+                }
 
                 ApkHardener.Result manifest = rules.isEmpty()
                         ? null : ApkHardener.apply(activity, source, rules, output);
@@ -203,7 +223,7 @@ public final class HardeningDialog {
                     wrote = true;
                     written = manifest.output();
                     manifestChanges = manifest.plan() == null ? 0 : manifest.plan().changes().size();
-                } else if (encrypted > 0 || paddedMethods > 0) {
+                } else if (encrypted > 0 || paddedMethods > 0 || guardPlaced) {
                     java.nio.file.Files.move(source.toPath(), output.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     wrote = true;
@@ -228,6 +248,9 @@ public final class HardeningDialog {
                     }
                     if (paddedMethods > 0) {
                         parts.add(activity.getString(R.string.hardening_count_branches, paddedMethods));
+                    }
+                    if (guardPlaced) {
+                        parts.add(activity.getString(R.string.hardening_count_guard));
                     }
                     if (manifestChanges > 0) {
                         parts.add(activity.getString(R.string.hardening_count_manifest, manifestChanges));
@@ -261,6 +284,10 @@ public final class HardeningDialog {
                 if (branchDex != null) {
                     //noinspection ResultOfMethodCallIgnored
                     branchDex.delete();
+                }
+                if (guardDex != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    guardDex.delete();
                 }
             }
         });
