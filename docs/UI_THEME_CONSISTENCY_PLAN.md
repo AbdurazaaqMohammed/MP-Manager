@@ -55,9 +55,9 @@ screen-wide theme, accessibility or restoration acceptance.
 | --- | --- | --- |
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates; ErrorUtil dialogs (current slice) | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
-| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction (current slice) | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
+| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump dialog (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Privacy Sanitizer audit dialog construction (Wave C, #244).
-Search-within-results evidence is preserved in commit `60600c96`;
+Current slice: TranslationMode jump dialog (Wave E, guarded-tree slice).
+Privacy Sanitizer evidence is preserved in commit `2f74062e`;
+search-within-results evidence is preserved in commit `60600c96`;
 comic tune evidence is preserved in commit `f8904e5a`;
 class-editor evidence is preserved in commit `f5a210ee`;
 bulk-AXML evidence is preserved in commit `c7e6346f`;
@@ -270,33 +271,30 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.apk.privacy.PrivacyAuditDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 26s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`auditDialogChromeAcrossThemes` 7.28s, `sanitizeWithNothingSelectedKeepsDialogOpen` 5.041s). First run failed 1/2 on a test-side `performClick()` assertion for the Material radio (production behavior was correct); test now uses `setChecked` and the settled run is clean.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationJumpDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 21s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (both tests ≈4.1s). Two earlier runs failed 1/2 in the scroll test on exact-anchor assertions (`scrollToPosition` with an already-laid-out list scrolls minimally, target at the bottom edge); assertions now capture the settled first-visible position and verify exact recreation restore of it.
 - Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
-- Search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The Privacy Sanitizer audit dialog now constructs all of its content
-with its own `BaseDialog.builder` context (previously the activity
-context, built before the builder existed): score/stats/mode/threats
-sections, the virtualized threats list and its rows, jump buttons,
-dividers and the auto-sign row all inherit the dialog overlay theme.
-The outer body sits in the bounded scroll viewport from
+The TranslationMode jump dialog now builds through
+`BaseDialog.builder` with its context: the number input is an
+`MpFields.outlinedText` field carrying the `translation_jump_hint`
+label, the body sits in the bounded scroll viewport from
 `HardeningDialog` (55% cap, 48dp minimum viewport, 24dp background
-insets) with Sanitize/Cancel outside it; the threats list keeps its own
-40%-display/140dp-floor cap. Mode radios and threat-row checkboxes keep
-48dp targets (the auto-sign row is now `MpFields.checkBox`), and explicit
-app-font chrome covers title/actions. Risk-score colors remain the
-intentional literal warning ramp, and mode/threat-selection/auto-sign
-persistence plus the nothing-selected keep-open contract are unchanged.
-New `PrivacyAuditDialogInstrumentedTest` drives the real dialog (invoked
-with a hand-built `PrivacyAuditReport` of 5 excisable + 3 audit-only
-threats) over a MainActivity host with the bundled app font: chrome/
-fonts/48dp targets across light/dark/black, mode and auto-sign preference
-persistence, first/last-row enabled state via the jump buttons, cancel
-with no sanitized output, and the nothing-selected keep-open. The
-scanner/sanitize/sign execution paths (JVM-covered), threat/mode draft
-restoration across recreation, hardcoded English strings beyond the
-localized `privacy_*` set, large-font behavior beyond the bounded
-viewport and real TalkBack acceptance remain open.
+insets), and title/actions get explicit app-font chrome with horizontal
+button sizing. The nothing-matched guard, empty/non-numeric/out-of-range
+keep-open validation, scroll-to-position and edit-dialog opening are
+unchanged (guarded-tree edit confined to this one dialog). New
+`TranslationJumpDialogInstrumentedTest` drives the real activity in JSON
+mode over a 30-string fixture with the bundled app font: chrome/48dp
+targets and keep-open validation across light/dark/black, a confirmed
+jump scrolling the target into view and opening the edit dialog, and
+recreation with an unconfirmed draft — strings reload, the settled
+scroll position is restored exactly from the retained view state, the
+old dialog is detached, and the reopened jump field starts empty.
+Remaining TranslationMode dialogs (edit/service/filter/replace/language
+and the rest of the editor chrome), in-dialog draft retention across
+recreation, large-font behavior beyond the bounded viewport, packs and
+real TalkBack acceptance remain open.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,
