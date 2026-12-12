@@ -55,10 +55,10 @@ screen-wide theme, accessibility or restoration acceptance.
 | --- | --- | --- |
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates; ErrorUtil dialogs (current slice) | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
-| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
+| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation (current slice) | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
 | E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog (current slice) | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Web Preview smart file-opening dialog (Wave F).
-Explorer row/badge evidence is preserved in commit `14d44c23`;
+Current slice: batch text-replace form/confirmation dialogs (Wave C #222).
+Smart web-opening evidence is preserved in commit `5f7d5a6a`;
+explorer row/badge evidence is preserved in commit `14d44c23`;
 JS console details evidence is preserved in commit `72fca714`;
 archive-subproject chooser evidence is preserved in commit `28d08c18`;
 log-injection level exposed-select evidence is preserved in commit `37a785ca`.
@@ -263,21 +264,27 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.apk.loginjection.WebPreviewDialogsInstrumentedTest#openingDialogPreserveBehaviorAcrossThemesAndFonts" --console=plain` — exit 0, **1 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 2m 57s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.files.BatchTextReplaceDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 3m 25s** (171 tasks; 17 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
 - Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`.
-- Explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The smart web-opening dialog now builds through `BaseDialog.builder`, inflates its
-custom content with the builder context, shows through `DialogUtil.showHorizontal`
-and applies explicit app-font chrome; its Cancel button keeps a 48dp minimum
-(was 44dp). Card IDs, the exactly-once guard, Preview/Standard/Cancel behavior and
-the ineligible-target fallback to standard open are unchanged. Across
-light/dark/black with default and bundled fonts, the shared Web Preview harness
-now also checks the opening dialog's labels/fonts and 48dp Cancel, Preview and
-Standard delivery, Cancel firing neither callback, the ineligible fallback, and
-the nested structure-dialog choice delivering Preview exactly once. Explorer/tree
-row evidence is in commit `14d44c23`. Broader dialog layout/restoration acceptance,
-accents/theme packs and real TalkBack acceptance remain open.
+The batch text-replace form and its confirmation now build through
+`BaseDialog.builder` with builder-context content: `MpFields.outlinedText`
+find/replace fields, `MpFields.checkBox` regression/case/subfolder options
+(48dp, app font; subfolders still default-checked), Material 3 small-label
+target/note text, and a bounded `NestedScrollView` body. IDs, validation
+(empty find/invalid regex keep the form open with field errors), scan/apply
+separation and pane reload are unchanged. New
+`BatchTextReplaceDialogInstrumentedTest` drives a real MainActivity over a
+fixture folder across light/dark/black with the bundled app font: chrome and
+keep-open validation, confirmation cancel retaining the draft with the fixture
+byte-identical, then Apply rewriting exactly the confirmed occurrences. JVM
+`BatchTextReplaceEngineTest` also passes (`testLiteDebugUnitTest`, exit 0).
+Device coverage exposed a pre-existing API<34 crash in the engine
+(`Matcher.appendReplacement(StringBuilder)` is API 34+); it now uses the
+`StringBuffer` overloads with identical semantics. Archive-target mode, IME,
+recursion-at-scale, accents/theme packs, recreation and real TalkBack
+acceptance remain open.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,
