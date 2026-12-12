@@ -1048,6 +1048,7 @@ public final class ThemeEditorDialog {
                 case "apk": return R.string.shortcut_icon_apk;
                 case "image": return R.string.image;
                 case "video": return R.string.shortcut_icon_video;
+                case "rive": return R.string.shortcut_icon_rive;
                 case "audio": return R.string.shortcut_icon_audio;
                 case "arsc": return R.string.shortcut_icon_resources;
                 case "dex": return R.string.shortcut_icon_dex;

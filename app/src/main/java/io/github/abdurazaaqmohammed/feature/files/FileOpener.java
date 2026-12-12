@@ -9,6 +9,8 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
+import io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 
@@ -1351,6 +1353,16 @@ public class FileOpener {
         return text.toString();
     }
 
+    private void showRiveViewer(File file, String fileName) {
+        withReadableCopy(file, readable -> {
+            if (!RiveSupport.isRiveFile(readable)) {
+                Extensions.showMessage(context, R.string.rive_not_rive);
+                return;
+            }
+            context.startActivity(RiveViewerActivity.intent(context, readable, fileName));
+        });
+    }
+
     private void showPdfViewer(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (readable == null || readable.length() < 4) {
@@ -2091,7 +2103,9 @@ public class FileOpener {
                 notifyFileOpened(readable);
             });
         } else {
-            if (ext.equals(".epub")) {
+            if (ext.equals(".riv")) {
+                withReadableCopy(file, readable -> showRiveViewer(readable, fileName));
+            } else if (ext.equals(".epub")) {
                 withReadableCopy(file, readable -> showEpubReader(readable, fileName));
             } else if (isOfficeDocumentExt(ext)) {
                 // OOXML and ODF files are zip containers, but a document is

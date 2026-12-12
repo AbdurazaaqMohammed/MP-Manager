@@ -35,6 +35,7 @@
     <string name="shortcut_image_failed">Could not load this image</string>
     <string name="shortcut_icon_apk">APK</string>
     <string name="shortcut_icon_video">Video</string>
+    <string name="shortcut_icon_rive">Rive animation</string>
     <string name="shortcut_icon_audio">Audio</string>
     <string name="shortcut_icon_archive">Archive</string>
     <string name="shortcut_icon_resources">Resources</string>

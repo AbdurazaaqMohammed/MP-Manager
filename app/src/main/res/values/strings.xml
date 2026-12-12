@@ -3594,6 +3594,15 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="jasm_unsaved_message">Save or discard this method draft before continuing?</string>
     <string name="jasm_clipboard_truncated">Copied the first 65,536 characters. Share the listing for the complete displayed text.</string>
     <string name="jasm_text_action_failed">Cannot copy or share text: %1$s</string>
+    <string name="rive_viewer_title">Rive animation</string>
+    <string name="rive_play">Play</string>
+    <string name="rive_pause">Pause</string>
+    <string name="rive_restart">Restart</string>
+    <string name="rive_artboard">Artboard</string>
+    <string name="rive_animation">Animation</string>
+    <string name="rive_no_content">This Rive file has no animations or state machines.</string>
+    <string name="rive_not_rive">This is not a Rive animation file.</string>
+    <string name="rive_failed">Cannot open Rive animation: %1$s</string>
     <string name="hardening_title">Harden APK</string>
     <string name="hardening_intro">Writes a hardened copy next to the original. The source APK is not modified. Unchecked rules are left as they are.</string>
     <string name="hardening_rule_debuggable">Drop android:debuggable when it is true</string>

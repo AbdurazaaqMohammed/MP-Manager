@@ -60,6 +60,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
+import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailRenderer;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
@@ -133,7 +135,7 @@ public class FileIconLoader {
     }
     private static final Handler badgeHandler = new Handler(Looper.getMainLooper());
 
-    private static Drawable cachedUpFolderIcon, cachedFolderIcon, cachedApkIcon, cachedImageIcon, cachedVideoIcon,
+    private static Drawable cachedUpFolderIcon, cachedFolderIcon, cachedApkIcon, cachedImageIcon, cachedVideoIcon, cachedRiveIcon,
             cachedDexIcon, cachedArscIcon,
             cachedMusicIcon, cachedArchiveIcon, cachedPdfIcon, cachedTextIcon, cachedFileIcon, cachedStickerIcon, cachedElfIcon, cachedImgIcon,
             cachedDbIcon, cachedFontIcon, cachedBinaryIcon, cachedProtoIcon, cachedDocIcon, cachedSheetIcon, cachedSlideIcon, cachedScriptIcon, cachedBackupIcon, cachedCertIcon;
@@ -1633,6 +1635,9 @@ public class FileIconLoader {
             }
         } else if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)) {
             resolved = cachedMusicIcon;
+        } else if (".riv".equals(ext)) {
+            resolved = cachedRiveIcon;
+            if (loadContent) loadRiveThumbnailAsync(path, fileIconView);
         } else if (FileUtils.matchExt(ext, FileUtils.ARCHIVE_EXTS)) {
             resolved = cachedArchiveIcon;
         } else if (".pdf".equals(ext)) {
@@ -1856,6 +1861,44 @@ public class FileIconLoader {
         });
     }
 
+    /**
+     * Rive rows keep the branded type icon until a real frame exists. The
+     * viewer drops a frame into {@link RiveThumbnailCache} after a successful
+     * load; a row without one asks the off-screen renderer for a small frame,
+     * which stays queued behind scrolling work and is skipped on failure.
+     */
+    private void loadRiveThumbnailAsync(String path, ImageView fileIconView) {
+        if (isInZip || path == null) return;
+        fileIconView.setTag(path);
+        int themeAtStart = iconThemeVersion;
+        File file = new File(resolveAccessiblePath(path));
+        iconLoaderService.execute(() -> {
+            if (!path.equals(fileIconView.getTag()) || iconThemeVersion != themeAtStart) return;
+            Bitmap cached = RiveThumbnailCache.load(context, file, THUMB_RENDER_PX);
+            if (cached != null) {
+                applyLoadedThumbnail(path, fileIconView,
+                        new BitmapDrawable(context.getResources(), cached), themeAtStart);
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(context, () -> {
+                if (!path.equals(fileIconView.getTag()) || iconThemeVersion != themeAtStart) return;
+                RiveThumbnailRenderer.request(context, file, THUMB_RENDER_PX, bitmap -> {
+                    if (bitmap == null) return;
+                    if (iconThemeVersion != themeAtStart) {
+                        bitmap.recycle();
+                        return;
+                    }
+                    RiveThumbnailCache.storeAsync(context, file, bitmap);
+                    Drawable drawable = new BitmapDrawable(context.getResources(), bitmap);
+                    iconCache.put(path, drawable);
+                    if (path.equals(fileIconView.getTag())) {
+                        fileIconView.setImageDrawable(cloneForView(drawable));
+                    }
+                });
+            });
+        });
+    }
+
     private static boolean isZipFileFormat(String path) {
         if (path == null) return false;
         try {
@@ -1898,6 +1941,7 @@ public class FileIconLoader {
         cachedApkIcon = FileIconSpec.APK.drawable(context);
         cachedImageIcon = FileIconSpec.IMAGE.drawable(context);
         cachedVideoIcon = FileIconSpec.VIDEO.drawable(context);
+        cachedRiveIcon = FileIconSpec.RIVE.drawable(context);
         cachedMusicIcon = FileIconSpec.AUDIO.drawable(context);
         cachedArscIcon = FileIconSpec.ARSC.drawable(context);
         cachedDexIcon = FileIconSpec.DEX.drawable(context);
