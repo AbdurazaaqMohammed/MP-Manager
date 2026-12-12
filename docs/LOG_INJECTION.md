@@ -1,10 +1,12 @@
 # Log Injection
 
-Entry, exit and field-access logging for APK methods, in the same family as MT
-Manager's log injection. The patch adds a call at the start of selected methods,
-optionally before every normal return, and optionally around field reads and
-writes, then reassembles the DEX, so the running app prints the accesses to
-logcat.
+Entry, exit, parameter, return-value and field-access logging for APK methods, in
+the same family as MT Manager's log injection. The patch adds a call at the start
+of selected methods, optionally log lines for each parameter, lines before every
+normal return (optionally with the returned value), and lines around field reads
+and writes, then reassembles the DEX, so the running app prints the accesses to
+logcat. The `android.util.Log` priority is chosen in the dialog and baked into
+the generated helper.
 
 ## Entry point
 
@@ -65,6 +67,22 @@ The value is passed to a typed helper (`i` int-like, `j` long, `f` float,
 `x` double, `l` object/array) so primitives are not boxed. Arrays print their
 identity string (`[I@...`), not their contents.
 
+Parameter and return-value logging reuse the same typed helpers:
+
+```
+->Sample.add(int, int) arg0=41
+->Sample.add(int, int) arg1=1
+->Sample.add(int, int) return=42
+```
+
+Parameter values are copied from their `pN` registers right after the entry log;
+`this` is not logged. Each argument gets its own line, numbered in declaration
+order. Return values are copied from the return instruction's register; a
+`return-void` keeps the plain `... exit` line. Primitive wrappers are not used:
+a boolean prints as `1`/`0`, a char as its integer code, and an object or array
+through `String.valueOf`. These switches default off, so an instrumented app
+logs exactly what it did before unless values are requested.
+
 The tag is `MP/` plus the simple class name, truncated to 23 characters so it
 stays legal on older devices. The message is the method name plus pretty-printed
 parameter types; array types get `[]` suffixes and inner classes use `.` instead
@@ -93,6 +111,9 @@ The filter switches:
 | Skip platform and library packages | on | Drop `android/`, `androidx/`, `kotlin/`, `java/`, Google, OkHttp, Apache, BouncyCastle, reandroid and other framework prefixes |
 | Include synthetic and bridge methods | off | Include compiler-generated methods and bridges |
 | Log method exits | on | Add the same log call before every `return*` |
+| Log parameter values | off | Log each argument value on entry through the typed helpers |
+| Log return values | off | Log the returned value through the typed helpers; requires exits |
+| Log level | Debug | `v`, `d`, `i`, `w` or `e`; baked into the generated helper |
 | Log field reads | off | Log `iget*`/`sget*` after the access |
 | Log field writes | off | Log `iput*`/`sput*` before the access |
 
@@ -102,9 +123,10 @@ want them).
 
 ## Register safety
 
-The patch appends two locals for entry, two for exit, and four for field logging
-when those sites exist. These are separate scratch windows, shared by all sites
-of the same kind. No original opcode or register operand is rewritten.
+The patch appends two locals for entry, four for parameter values, two or four
+for exits (four when return values are logged), and four for field logging when
+those sites exist. These are separate scratch windows, shared by all sites of the
+same kind. No original opcode or register operand is rewritten.
 
 Before changing a method, the engine checks:
 
@@ -134,9 +156,10 @@ an output APK. Exit and field site counts include only inserted logging calls.
 
 `Lmpmanager/inject/AutoLog` is assembled from Smali and merged into the first
 patched DEX. It contains a private constructor, the entry/exit method `d`, and
-the typed field helpers `i`, `j`, `f`, `x`, `l`. Each field helper builds
-`prefix + value` through a `StringBuilder` and calls `Log.d`; the value is never
-boxed for primitive types.
+the typed value helpers `i`, `j`, `f`, `x`, `l`. Each value helper builds
+`prefix + value` through a `StringBuilder` and calls `Log.<level>`; the value is
+never boxed for primitive types. The chosen level is written into the helper at
+assembly time, so no priority register is added to any call site.
 
 ```smali
 .method public static d(Ljava/lang/String;Ljava/lang/String;)V
@@ -159,8 +182,9 @@ The engine reuses the existing patch primitives:
 2. Load each DEX with dexlib2 and count eligible methods.
 3. Disassemble only the affected classes with `FastDexPatch.disassembleClasses`.
 4. Rewrite the Smali text of each file: bump `.locals`, insert three lines at
-   the entry anchor, three lines before every eligible return, and four-line
-   blocks around every selected field access.
+   the entry anchor plus a four-line block per parameter, three (or four) lines
+   before every eligible return, and four-line blocks around every selected
+   field access.
 5. Assemble the patch directory into a mini DEX, add the helper on first use.
 6. Merge the mini DEX into the original with `FastDexPatch.mergeDex`.
 7. Replace the DEX entries with `ApkZipAlignUtil.rebuildApk`, which keeps the
@@ -197,6 +221,12 @@ or in a logcat viewer, filter `tag:MP/`.
 - field reads insert the typed helper after `iget`/`sget` and field writes
   insert it before `iput`/`sput`, with the field name in the prefix;
 - object, long and static-wide sites pick the matching helper and move width;
+- parameter values are copied from `pN` registers with the matching typed helper,
+  including a wide parameter, and the message carries `arg0=`/`arg1=`;
+- return values use the typed helper selected from the method descriptor, and a
+  `return-void` keeps the plain `exit` label;
+- an object-returning method logs every return path through the object helper;
+- the selected log level is present in every helper method;
 - field logging coexists with entry/exit without register overlap;
 - disabling all directions is rejected;
 - a second run refuses the already patched APK.
@@ -212,10 +242,36 @@ aliases, mixed ranges, wide/array parameter counts, constructor entry and field
 paths, and unchanged rejected methods. An APK pipeline fixture checks skip
 accounting through disassembly, patch assembly and merge.
 
-The December 11 register repair adds these fixtures; execution of the combined
-unit suites is owned by the integrating session. No Gradle or device validation
-was run for this repair. Device verification still needs injection, signing,
-installation and logcat checks on a real APK, including exit and field lines.
+Both suites are green on the branch (`:app:testFullDebugUnitTest --tests
+"io.github.abdurazaaqmohammed.feature.apk.loginjection.*"`, 38 tests), and
+`:app:assembleFullDebug` builds.
+
+Device check on a realme C63 (Android 16): a minimal demo APK with `add(int,
+int)`, `twice(long)`, `name(String)` and an `onCreate` was injected from the
+dialog with **Arguments**, **Return values** and **Warn** selected. After
+installing the autosigned `demo_logged.apk` and launching it, logcat showed the
+full chain at `W` priority:
+
+```
+W MP/MainActivity: -><init>()
+W MP/MainActivity: -><init>() exit
+W MP/MainActivity: ->onCreate(android.os.Bundle)
+W MP/MainActivity: ->onCreate(android.os.Bundle) arg0=null
+W MP/MainActivity: ->add(int, int)
+W MP/MainActivity: ->add(int, int) arg0=20
+W MP/MainActivity: ->add(int, int) arg1=22
+W MP/MainActivity: ->add(int, int) return=42
+W MP/MainActivity: ->twice(long)
+W MP/MainActivity: ->twice(long) arg0=21
+W MP/MainActivity: ->twice(long) return=42
+W MP/MainActivity: ->name(java.lang.String)
+W MP/MainActivity: ->name(java.lang.String) arg0=box
+W MP/MainActivity: ->name(java.lang.String) return=box
+W MP/MainActivity: ->onCreate(android.os.Bundle) exit
+```
+
+The autosigned output used the app's own debug certificate, so the earlier
+build-signed copy had to be uninstalled before the logged one would install.
 
 ## Limits
 
@@ -224,6 +280,8 @@ installation and logcat checks on a real APK, including exit and field lines.
   aliases, mixed register ranges and ambiguous constructors are skipped; the
   engine does not perform register allocation or constructor control-flow analysis.
 - Arrays log their identity string, not their contents.
+- Argument and return values are appended through `String.valueOf` for objects;
+  booleans and chars appear as numbers because no boxing helper is generated.
 - Reads inside a try block keep their log call inside the same protected range;
   an exception thrown by `Log.d` itself would be caught by the app handler.
 - Methods without debug info still work: the injection point is derived from
