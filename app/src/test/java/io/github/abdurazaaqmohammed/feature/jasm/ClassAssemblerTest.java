@@ -14,8 +14,10 @@ import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -87,6 +89,85 @@ public class ClassAssemblerTest {
         Object instance = instantiate();
         assertEquals(1, invoke(instance, "pick", 5));
         assertEquals(2, invoke(instance, "pick", 0));
+    }
+
+    @Test
+    public void switchMethodsRenderRoundTripAndRerun() throws Exception {
+        String table = ClassAssembler.readMethod(classFile, "table", "(I)I");
+        assertTrue(table.contains("    tableswitch L"));
+        ClassAssembler.saveMethod(classFile, "table", "(I)I", table);
+        Object instance = instantiate();
+        assertEquals(10, invoke(instance, "table", 0));
+        assertEquals(12, invoke(instance, "table", 2));
+        assertEquals(-1, invoke(instance, "table", 9));
+
+        String lookup = ClassAssembler.readMethod(classFile, "lookup", "(I)I");
+        assertTrue(lookup.contains("    lookupswitch L"));
+        assertTrue(lookup.contains("10:L"));
+        assertTrue(lookup.contains("1000:L"));
+        ClassAssembler.saveMethod(classFile, "lookup", "(I)I", lookup);
+        Object after = instantiate();
+        assertEquals(20, invoke(after, "lookup", 10));
+        assertEquals(22, invoke(after, "lookup", 1000));
+        assertEquals(-2, invoke(after, "lookup", 7));
+    }
+
+    @Test
+    public void constantEditInsideSwitchCaseRuns() throws Exception {
+        String text = ClassAssembler.readMethod(classFile, "table", "(I)I")
+                .replace("    bipush 11", "    bipush 41");
+        ClassAssembler.saveMethod(classFile, "table", "(I)I", text);
+        assertEquals(41, invoke(instantiate(), "table", 1));
+    }
+
+    @Test
+    public void switchedCaseOrderIsRejectedBeforeWrite() throws Exception {
+        byte[] before = Files.readAllBytes(classFile.toPath());
+        String text = ClassAssembler.readMethod(classFile, "table", "(I)I");
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(tableswitch L\\d+ 0 2) L(\\d+) L(\\d+)").matcher(text);
+        assertTrue(matcher.find());
+        text = matcher.replaceFirst("$1 L" + matcher.group(3) + " L" + matcher.group(2));
+        try {
+            ClassAssembler.saveMethod(classFile, "table", "(I)I", text);
+            fail("swapped switch targets accepted");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Only constants"));
+        }
+        assertArrayEquals(before, Files.readAllBytes(classFile.toPath()));
+    }
+
+    @Test
+    public void switchAboveCaseLimitStaysReadOnly() throws Exception {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(Files.readAllBytes(classFile.toPath())).accept(node, 0);
+        LabelNode shared = new LabelNode();
+        LabelNode[] labels = new LabelNode[JasmMethodWriter.MAX_SWITCH_CASES + 1];
+        java.util.Arrays.fill(labels, shared);
+        MethodNode huge = new MethodNode(Opcodes.ACC_PUBLIC, "huge", "(I)I", null, null);
+        huge.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        huge.instructions.add(new TableSwitchInsnNode(0, labels.length - 1, shared, labels));
+        huge.instructions.add(shared);
+        huge.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        huge.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(huge);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
+                | ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        Files.write(classFile.toPath(), writer.toByteArray());
+
+        try {
+            ClassAssembler.readMethod(classFile, "huge", "(I)I");
+            fail("oversized switch rendered");
+        } catch (JasmUnsupportedException expected) {
+            assertTrue(expected.getMessage().contains("at most " + JasmMethodWriter.MAX_SWITCH_CASES));
+        }
+        ClassAssembler.MethodEntry entry = null;
+        for (ClassAssembler.MethodEntry candidate : ClassAssembler.listMethods(classFile)) {
+            if ("huge".equals(candidate.name)) entry = candidate;
+        }
+        assertNotNull(entry);
+        assertFalse(entry.editable);
     }
 
     @Test
@@ -451,6 +532,40 @@ public class ClassAssemblerTest {
                 "java/util/List", "size", "()I", true));
         size.instructions.add(new InsnNode(Opcodes.IRETURN));
         node.methods.add(size);
+
+        MethodNode table = new MethodNode(Opcodes.ACC_PUBLIC, "table",
+                "(I)I", null, null);
+        LabelNode[] tableCases = {new LabelNode(), new LabelNode(), new LabelNode()};
+        LabelNode tableDefault = new LabelNode();
+        table.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        table.instructions.add(new TableSwitchInsnNode(0, 2, tableDefault, tableCases));
+        for (int i = 0; i < tableCases.length; i++) {
+            table.instructions.add(tableCases[i]);
+            table.instructions.add(new IntInsnNode(Opcodes.BIPUSH, 10 + i));
+            table.instructions.add(new InsnNode(Opcodes.IRETURN));
+        }
+        table.instructions.add(tableDefault);
+        table.instructions.add(new IntInsnNode(Opcodes.BIPUSH, -1));
+        table.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(table);
+
+        MethodNode lookup = new MethodNode(Opcodes.ACC_PUBLIC, "lookup",
+                "(I)I", null, null);
+        LabelNode lookupDefault = new LabelNode();
+        lookup.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        lookup.instructions.add(new LookupSwitchInsnNode(lookupDefault,
+                new int[]{10, 100, 1000},
+                new LabelNode[]{new LabelNode(), new LabelNode(), new LabelNode()}));
+        LookupSwitchInsnNode lookupNode = (LookupSwitchInsnNode) lookup.instructions.get(1);
+        for (int i = 0; i < lookupNode.labels.size(); i++) {
+            lookup.instructions.add(lookupNode.labels.get(i));
+            lookup.instructions.add(new IntInsnNode(Opcodes.SIPUSH, 20 + i));
+            lookup.instructions.add(new InsnNode(Opcodes.IRETURN));
+        }
+        lookup.instructions.add(lookupDefault);
+        lookup.instructions.add(new IntInsnNode(Opcodes.SIPUSH, -2));
+        lookup.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(lookup);
 
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
                 | ClassWriter.COMPUTE_MAXS);
