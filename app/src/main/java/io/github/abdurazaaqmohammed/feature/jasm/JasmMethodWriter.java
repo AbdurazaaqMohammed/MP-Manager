@@ -1,17 +1,21 @@
 package io.github.abdurazaaqmohammed.feature.jasm;
 
+import org.objectweb.asm.ConstantDynamic;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
-import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.MultiANewArrayInsnNode;
@@ -29,14 +33,14 @@ import java.util.Map;
  * Renders one {@link MethodNode} body as the restricted Jasm text format the
  * app can parse back. One instruction per line, javap-shaped operands.
  *
- * <p>Switches use one line each: {@code tableswitch <default> <low> <high>
- * <label>...} and {@code lookupswitch <default> <key>:<label>...}. They are
- * bounded to {@link #MAX_SWITCH_CASES} cases and must keep their exact shape,
- * so a switch stays part of the text while edits remain constant substitutions.
- * {@code invokedynamic} has no text form here, because the parser would have
- * to invent a bootstrap table entry; a method that contains it is refused with
- * {@link JasmUnsupportedException} and stays read-only in the UI. Everything
- * else (labels, jumps, try/catch, ldc constants, wide locals) round-trips.</p>
+ * <p>The format is intentionally narrower than Jasmin. {@code invokedynamic}
+ * is one line: the call-site name, descriptor, bootstrap handle and bootstrap
+ * arguments, with handles as {@code handle(kind,owner.name desc)} and types as
+ * {@code type(desc)}. Arguments are limited to {@link #MAX_BOOTSTRAP_ARGS} and
+ * {@code ConstantDynamic} stays unsupported, so a method containing one is
+ * refused with {@link JasmUnsupportedException} and stays read-only in the UI.
+ * Everything else (labels, jumps, try/catch, ldc constants including
+ * {@code type(...)} class literals, wide locals) round-trips.</p>
  *
  * <p>Frames and line numbers are omitted from text. The assembler retains the
  * original nodes and accepts only substitutions that preserve verifier types.</p>
@@ -44,6 +48,9 @@ import java.util.Map;
 public final class JasmMethodWriter {
 
     public static final int MAX_METHOD_CHARS = 256 * 1024;
+
+    /** Bootstrap arguments rendered into one editable call-site line. */
+    public static final int MAX_BOOTSTRAP_ARGS = 64;
 
     /** Cases per switch that may appear in editable text. */
     public static final int MAX_SWITCH_CASES = 4096;
@@ -164,6 +171,22 @@ public final class JasmMethodWriter {
             }
             return text.toString();
         }
+        if (insn instanceof InvokeDynamicInsnNode) {
+            InvokeDynamicInsnNode indy = (InvokeDynamicInsnNode) insn;
+            int args = indy.bsmArgs == null ? 0 : indy.bsmArgs.length;
+            if (args > MAX_BOOTSTRAP_ARGS) {
+                throw new JasmUnsupportedException("invokedynamic has " + args
+                        + " bootstrap arguments; editable text allows at most "
+                        + MAX_BOOTSTRAP_ARGS);
+            }
+            StringBuilder text = new StringBuilder(args * 24 + 120);
+            text.append(mnemonic).append(' ').append(indy.name).append(' ')
+                    .append(indy.desc).append(' ').append(handleText(indy.bsm));
+            for (Object arg : indy.bsmArgs) {
+                text.append(' ').append(constantText(arg));
+            }
+            return text.toString();
+        }
         if (insn instanceof LdcInsnNode) {
             return mnemonic + " " + ldcText(((LdcInsnNode) insn).cst);
         }
@@ -195,8 +218,65 @@ public final class JasmMethodWriter {
         if (constant instanceof Double) {
             return constant + "d";
         }
+        if (constant instanceof Type) {
+            return typeText((Type) constant);
+        }
         throw new JasmUnsupportedException("ldc of " + constant.getClass().getSimpleName()
                 + " has no editable text form in this version");
+    }
+
+    /** Text form for a bootstrap argument: a constant, type or method handle. */
+    static String constantText(Object constant) throws JasmUnsupportedException {
+        if (constant instanceof ConstantDynamic) {
+            throw new JasmUnsupportedException(
+                    "ConstantDynamic has no editable text form in this version");
+        }
+        if (constant instanceof Handle) {
+            return handleText((Handle) constant);
+        }
+        if (constant instanceof Type) {
+            return typeText((Type) constant);
+        }
+        return ldcText(constant);
+    }
+
+    static String handleText(Handle handle) {
+        StringBuilder text = new StringBuilder(handle.getOwner().length()
+                + handle.getName().length() + handle.getDesc().length() + 24);
+        text.append("handle(").append(handleKind(handle.getTag()));
+        if (handle.isInterface()) text.append("|itf");
+        text.append(',').append(handle.getOwner()).append('.').append(handle.getName());
+        if (handle.getTag() <= Opcodes.H_PUTSTATIC) {
+            text.append(':').append(handle.getDesc());
+        } else {
+            text.append(handle.getDesc());
+        }
+        text.append(')');
+        return text.toString();
+    }
+
+    static boolean isFieldHandle(int tag) {
+        return tag >= Opcodes.H_GETFIELD && tag <= Opcodes.H_PUTSTATIC;
+    }
+
+    static String typeText(Type type) {
+        return "type(" + type.getDescriptor() + ")";
+    }
+
+    /** Javap-style name for a method-handle tag. */
+    static String handleKind(int tag) {
+        switch (tag) {
+            case Opcodes.H_GETFIELD: return "getfield";
+            case Opcodes.H_GETSTATIC: return "getstatic";
+            case Opcodes.H_PUTFIELD: return "putfield";
+            case Opcodes.H_PUTSTATIC: return "putstatic";
+            case Opcodes.H_INVOKEVIRTUAL: return "invokevirtual";
+            case Opcodes.H_INVOKESTATIC: return "invokestatic";
+            case Opcodes.H_INVOKESPECIAL: return "invokespecial";
+            case Opcodes.H_NEWINVOKESPECIAL: return "newinvokespecial";
+            case Opcodes.H_INVOKEINTERFACE: return "invokeinterface";
+            default: return "handle_tag_" + tag;
+        }
     }
 
     static String quote(String value) {

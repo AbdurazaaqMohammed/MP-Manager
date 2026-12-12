@@ -227,24 +227,99 @@ public class ClassAssemblerTest {
     }
 
     @Test
-    public void invokesDynamicMethodIsReadOnly() throws Exception {
+    public void invokeDynamicRoundTripsAndLambdaRuns() throws Exception {
         File dyn = new File(temp.getRoot(), "com/example/Dyn.class");
         Files.write(dyn.toPath(), buildInvokeDynamicFixture());
+
+        String text = ClassAssembler.readMethod(dyn, "make", "()Ljava/lang/Runnable;");
+        assertTrue(text.contains("invokedynamic run ()Ljava/lang/Runnable; handle(invokestatic,"
+                + "java/lang/invoke/LambdaMetafactory.metafactory("));
+        assertTrue(text.contains("handle(invokestatic,com/example/Dyn.body()V)"));
+        assertTrue(text.contains("type(()V)"));
+        ClassAssembler.saveMethod(dyn, "make", "()Ljava/lang/Runnable;", text);
+
+        Object instance = loadNamed("com.example.Dyn").getDeclaredConstructor().newInstance();
+        Object runnable = invoke(instance, "make");
+        ((Runnable) runnable).run();
+        assertEquals(1, instance.getClass().getField("hits").getInt(null));
+    }
+
+    @Test
+    public void bootstrapArgumentConstantEditIsSaved() throws Exception {
+        File fake = new File(temp.getRoot(), "com/example/FakeIndy.class");
+        Files.write(fake.toPath(), buildBootstrapArgumentFixture());
+        String text = ClassAssembler.readMethod(fake, "site", "()V");
+        String indyLine = null;
+        for (String line : text.split("\n")) {
+            if (line.trim().startsWith("invokedynamic ")) indyLine = line.trim();
+        }
+        assertNotNull(indyLine);
+        assertTrue(indyLine.endsWith(" 7"));
+        String edited = text.replace(indyLine, indyLine.substring(0, indyLine.length() - 1) + "9");
+        ClassAssembler.saveMethod(fake, "site", "()V", edited);
+
+        ClassNode after = new ClassNode();
+        new org.objectweb.asm.ClassReader(Files.readAllBytes(fake.toPath())).accept(after, 0);
+        InvokeDynamicInsnNode indy = null;
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : after.methods.get(1).instructions) {
+            if (insn instanceof InvokeDynamicInsnNode) indy = (InvokeDynamicInsnNode) insn;
+        }
+        assertNotNull(indy);
+        assertEquals(9, ((Integer) indy.bsmArgs[0]).intValue());
+    }
+
+    @Test
+    public void callSiteNameAndHandleKindChangesAreRejected() throws Exception {
+        File fake = new File(temp.getRoot(), "com/example/FakeIndy.class");
+        Files.write(fake.toPath(), buildBootstrapArgumentFixture());
+        String original = ClassAssembler.readMethod(fake, "site", "()V");
+        byte[] before = Files.readAllBytes(fake.toPath());
+        for (String edited : new String[]{
+                original.replace("invokedynamic site ", "invokedynamic renamed "),
+                original.replace("handle(invokestatic,com/example/FakeIndy.boot()V)",
+                        "handle(getstatic,com/example/FakeIndy.hits:I)")}) {
+            try {
+                ClassAssembler.saveMethod(fake, "site", "()V", edited);
+                fail("call-site structure change accepted: " + edited);
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("Only constants"));
+            }
+            assertArrayEquals(before, Files.readAllBytes(fake.toPath()));
+        }
+    }
+
+    @Test
+    public void classLiteralLdcRoundTripsAndCanChange() throws Exception {
+        File lit = new File(temp.getRoot(), "com/example/Lit.class");
+        Files.write(lit.toPath(), buildClassLiteralFixture());
+        String text = ClassAssembler.readMethod(lit, "kind", "()Ljava/lang/Class;");
+        assertTrue(text.contains("ldc type(Ljava/lang/String;)"));
+        ClassAssembler.saveMethod(lit, "kind", "()Ljava/lang/Class;",
+                text.replace("type(Ljava/lang/String;)", "type(Ljava/lang/Integer;)"));
+
+        Object instance = loadNamed("com.example.Lit").getDeclaredConstructor().newInstance();
+        assertEquals(Integer.class, invoke(instance, "kind"));
+    }
+
+    @Test
+    public void constantDynamicLdcStaysReadOnly() throws Exception {
+        File condy = new File(temp.getRoot(), "com/example/Condy.class");
+        Files.write(condy.toPath(), buildConstantDynamicFixture());
         try {
-            ClassAssembler.readMethod(dyn, "make", "()Ljava/lang/Runnable;");
-            fail("expected unsupported");
+            ClassAssembler.readMethod(condy, "value", "()I");
+            fail("ConstantDynamic must stay read-only");
         } catch (JasmUnsupportedException expected) {
-            assertTrue(expected.getMessage().contains("INVOKEDYNAMIC")
-                    || expected.getMessage().contains("has no editable text form"));
+            assertTrue(expected.getMessage().contains("ConstantDynamic"));
         }
-        List<ClassAssembler.MethodEntry> methods = ClassAssembler.listMethods(dyn);
-        ClassAssembler.MethodEntry make = null;
+        List<ClassAssembler.MethodEntry> methods = ClassAssembler.listMethods(condy);
         for (ClassAssembler.MethodEntry entry : methods) {
-            if ("make".equals(entry.name)) make = entry;
+            if ("value".equals(entry.name)) {
+                assertFalse(entry.editable);
+                assertNotNull(entry.reason);
+                return;
+            }
         }
-        assertNotNull(make);
-        assertFalse(make.editable);
-        assertNotNull(make.reason);
+        fail("value method missing");
     }
 
     @Test
@@ -469,10 +544,14 @@ public class ClassAssemblerTest {
     }
 
     private Class<?> load() throws Exception {
+        return loadNamed("com.example.Sample");
+    }
+
+    private Class<?> loadNamed(String binaryName) throws Exception {
         URL url = temp.getRoot().toURI().toURL();
         try (URLClassLoader loader = new URLClassLoader(new URL[]{url},
                 getClass().getClassLoader())) {
-            return Class.forName("com.example.Sample", true, loader);
+            return Class.forName(binaryName, true, loader);
         }
     }
 
@@ -579,6 +658,8 @@ public class ClassAssemblerTest {
         node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER;
         node.name = "com/example/Dyn";
         node.superName = "java/lang/Object";
+        node.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                "hits", "I", null, null));
 
         MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
         init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -586,6 +667,17 @@ public class ClassAssemblerTest {
                 "java/lang/Object", "<init>", "()V", false));
         init.instructions.add(new InsnNode(Opcodes.RETURN));
         node.methods.add(init);
+
+        MethodNode body = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "body",
+                "()V", null, null);
+        body.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC,
+                "com/example/Dyn", "hits", "I"));
+        body.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        body.instructions.add(new InsnNode(Opcodes.IADD));
+        body.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTSTATIC,
+                "com/example/Dyn", "hits", "I"));
+        body.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(body);
 
         MethodNode make = new MethodNode(Opcodes.ACC_PUBLIC, "make",
                 "()Ljava/lang/Runnable;", null, null);
@@ -595,11 +687,96 @@ public class ClassAssemblerTest {
                         "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;"
                                 + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
                                 + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)"
-                                + "Ljava/lang/invoke/CallSite;", false)));
+                                + "Ljava/lang/invoke/CallSite;", false),
+                new Object[]{
+                        org.objectweb.asm.Type.getMethodType("()V"),
+                        new Handle(Opcodes.H_INVOKESTATIC, "com/example/Dyn", "body", "()V", false),
+                        org.objectweb.asm.Type.getMethodType("()V")
+                }));
+        make.instructions.add(new InsnNode(Opcodes.ARETURN));
+        make.maxStack = 1;
+        make.maxLocals = 1;
         node.methods.add(make);
 
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
                 | ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
+    private byte[] buildBootstrapArgumentFixture() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V1_8;
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER;
+        node.name = "com/example/FakeIndy";
+        node.superName = "java/lang/Object";
+
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL,
+                "java/lang/Object", "<init>", "()V", false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+
+        MethodNode site = new MethodNode(Opcodes.ACC_PUBLIC, "site", "()V", null, null);
+        site.instructions.add(new InvokeDynamicInsnNode("site", "()V",
+                new Handle(Opcodes.H_INVOKESTATIC, "com/example/FakeIndy", "boot",
+                        "()V", false), new Object[]{7}));
+        site.instructions.add(new InsnNode(Opcodes.RETURN));
+        site.maxStack = 1;
+        site.maxLocals = 1;
+        node.methods.add(site);
+
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
+                | ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
+    private byte[] buildClassLiteralFixture() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V1_8;
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER;
+        node.name = "com/example/Lit";
+        node.superName = "java/lang/Object";
+
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL,
+                "java/lang/Object", "<init>", "()V", false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+
+        MethodNode kind = new MethodNode(Opcodes.ACC_PUBLIC, "kind",
+                "()Ljava/lang/Class;", null, null);
+        kind.instructions.add(new LdcInsnNode(org.objectweb.asm.Type.getType(String.class)));
+        kind.instructions.add(new InsnNode(Opcodes.ARETURN));
+        kind.maxStack = 1;
+        kind.maxLocals = 1;
+        node.methods.add(kind);
+
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
+                | ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
+    private byte[] buildConstantDynamicFixture() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V11;
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER;
+        node.name = "com/example/Condy";
+        node.superName = "java/lang/Object";
+        MethodNode value = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "value",
+                "()I", null, null);
+        value.instructions.add(new LdcInsnNode(new org.objectweb.asm.ConstantDynamic(
+                "c", "I", new Handle(Opcodes.H_INVOKESTATIC, "com/example/Condy", "boot",
+                "()Ljava/lang/Object;", false))));
+        value.instructions.add(new InsnNode(Opcodes.IRETURN));
+        value.maxStack = 1;
+        value.maxLocals = 0;
+        node.methods.add(value);
+        ClassWriter writer = new ClassWriter(0);
         node.accept(writer);
         return writer.toByteArray();
     }

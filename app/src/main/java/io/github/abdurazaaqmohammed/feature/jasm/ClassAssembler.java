@@ -7,6 +7,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.LabelNode;
@@ -158,8 +159,23 @@ public final class ClassAssembler {
             Object before = constant(a);
             Object after = constant(b);
             if (before != null && after != null && before.getClass() == after.getClass()) {
+                if (before instanceof org.objectweb.asm.Type
+                        && ((org.objectweb.asm.Type) before).getSort()
+                        != ((org.objectweb.asm.Type) after).getSort()) {
+                    throw unsafeEdit();
+                }
                 // Labels still surround this instruction, even if ldc becomes
                 // ldc_w or an integer push changes width. ASM relocates offsets.
+                AbstractInsnNode replacement = b.clone(new HashMap<>());
+                replacement.visibleTypeAnnotations = a.visibleTypeAnnotations;
+                replacement.invisibleTypeAnnotations = a.invisibleTypeAnnotations;
+                method.instructions.set(a, replacement);
+            } else if (a instanceof InvokeDynamicInsnNode || b instanceof InvokeDynamicInsnNode) {
+                if (!(a instanceof InvokeDynamicInsnNode && b instanceof InvokeDynamicInsnNode)
+                        || !compatibleCallSite((InvokeDynamicInsnNode) a,
+                        (InvokeDynamicInsnNode) b)) {
+                    throw unsafeEdit();
+                }
                 AbstractInsnNode replacement = b.clone(new HashMap<>());
                 replacement.visibleTypeAnnotations = a.visibleTypeAnnotations;
                 replacement.invisibleTypeAnnotations = a.invisibleTypeAnnotations;
@@ -173,6 +189,37 @@ public final class ClassAssembler {
                 }
             }
         }
+    }
+
+    /**
+     * True when both call sites keep the same name, descriptor, handle kind and
+     * argument types, so only constant content may have changed.
+     */
+    private static boolean compatibleCallSite(InvokeDynamicInsnNode a,
+                                              InvokeDynamicInsnNode b) {
+        if (!a.name.equals(b.name) || !a.desc.equals(b.desc)) return false;
+        if (a.bsm.getTag() != b.bsm.getTag() || a.bsm.isInterface() != b.bsm.isInterface()) {
+            return false;
+        }
+        Object[] first = a.bsmArgs == null ? new Object[0] : a.bsmArgs;
+        Object[] second = b.bsmArgs == null ? new Object[0] : b.bsmArgs;
+        if (first.length != second.length) return false;
+        for (int i = 0; i < first.length; i++) {
+            if (first[i].getClass() != second[i].getClass()) return false;
+            if (first[i] instanceof org.objectweb.asm.Handle) {
+                org.objectweb.asm.Handle one = (org.objectweb.asm.Handle) first[i];
+                org.objectweb.asm.Handle two = (org.objectweb.asm.Handle) second[i];
+                if (one.getTag() != two.getTag() || one.isInterface() != two.isInterface()) {
+                    return false;
+                }
+            } else if (first[i] instanceof org.objectweb.asm.Type) {
+                if (((org.objectweb.asm.Type) first[i]).getSort()
+                        != ((org.objectweb.asm.Type) second[i]).getSort()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static IOException unsafeEdit() {
@@ -212,7 +259,8 @@ public final class ClassAssembler {
         if (insn instanceof LdcInsnNode) {
             Object value = ((LdcInsnNode) insn).cst;
             if (value instanceof String || value instanceof Integer || value instanceof Long
-                    || value instanceof Float || value instanceof Double) return value;
+                    || value instanceof Float || value instanceof Double
+                    || value instanceof org.objectweb.asm.Type) return value;
         }
         return null;
     }
