@@ -3613,7 +3613,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="nine_patch_edit_regions">Edit stretch regions</string>
     <string name="nine_patch_edit_image">Crop / adjust image</string>
     <string name="nine_patch_hint">Tap the image to add a stretch line; tap near a line to remove it. With the image focused, arrow keys move the line, Enter toggles it, and Delete removes the nearest line.</string>
-    <string name="nine_patch_canvas_description">Nine-patch canvas, %1$s axis. X divs: %2$d, Y divs: %3$d. Arrow keys move the editing line, Enter adds or removes a line, Delete removes the nearest line.</string>
+    <string name="nine_patch_canvas_description">Nine-patch canvas, %1$s axis. X divs: %2$d, Y divs: %3$d. Content padding left %4$d, top %5$d, right %6$d, bottom %7$d. Arrow keys move the editing line, Enter adds or removes a line, Delete removes the nearest line.</string>
+    <string name="nine_patch_padding_title">Content padding (px)</string>
+    <string name="nine_patch_padding_left">Left</string>
+    <string name="nine_patch_padding_right">Right</string>
+    <string name="nine_patch_padding_top">Top</string>
+    <string name="nine_patch_padding_bottom">Bottom</string>
+    <string name="nine_patch_padding_too_large">Padding must leave a content area inside the %1$d × %2$d image.</string>
     <string name="nine_patch_axis_x">X stretch</string>
     <string name="nine_patch_axis_y">Y stretch</string>
     <string name="nine_patch_summary">X divs: %1$d · Y divs: %2$d</string>

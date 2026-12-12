@@ -199,6 +199,24 @@ public final class NinePatchChunk {
                 xDivs, normalize("y", divs), colors, padding);
     }
 
+    /**
+     * Replaces the content box, in {@code [left, right, top, bottom]} order.
+     *
+     * <p>Legacy payloads have nowhere to store padding. Asking for an all-zero
+     * box keeps the legacy layout untouched; asking for any non-zero value
+     * promotes the chunk to the modern layout so the padding has a home.
+     *
+     * @throws IllegalArgumentException when a value is negative
+     */
+    public NinePatchChunk withPadding(int left, int right, int top, int bottom) {
+        if (left < 0 || right < 0 || top < 0 || bottom < 0)
+            throw new IllegalArgumentException("Nine-patch padding must not be negative");
+        int[] updated = new int[]{left, right, top, bottom};
+        if (Arrays.equals(updated, padding)) return this;
+        if (!modernLayout && left == 0 && right == 0 && top == 0 && bottom == 0) return this;
+        return new NinePatchChunk(wasDeserialized, true, xDivs, yDivs, colors, updated);
+    }
+
     /** Stretch regions as pairs; convenient for overlays and editors. */
     public int[][] stretchXRegions() {
         return pairsOf(xDivs);
