@@ -89,6 +89,11 @@ public class ClassFileViewerActivity extends BaseActivity {
             startActivity(ClassAccessEditActivity.intent(this, new File(filePath), fileLabel));
             return true;
         }
+        if (id == R.id.action_edit_annotations_class) {
+            if (filePath == null) return false;
+            startActivity(ClassAnnotationEditActivity.intent(this, new File(filePath), fileLabel));
+            return true;
+        }
         if (id == R.id.action_copy_class) {
             ClassTextActions.copy(this, getString(R.string.class_viewer), displayText);
             return true;

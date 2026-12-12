@@ -265,6 +265,13 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.ClassAnnotationEditActivity"
+            android:exported="false"
+            android:label="@string/jasm_annotations_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+        </activity>
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity"
             android:exported="false"
             android:label="Native Reverse Engineering"

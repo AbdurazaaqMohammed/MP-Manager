@@ -24,6 +24,13 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_edit_annotations_class"
+        android:icon="@drawable/baseline_filter_list_24"
+        android:title="@string/class_menu_annotations"
+        app:iconTint="?attr/colorOnSurface"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_copy_class"
         android:icon="@drawable/baseline_content_copy_24"
         android:title="@string/class_menu_copy"

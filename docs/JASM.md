@@ -2,7 +2,8 @@
 
 Opening a JVM `.class` file from the file lists, an archive entry or Open With
 shows the existing class summary. Its toolbar also offers **Bytecode** and
-**Edit method body**. The summary keeps its MaterialToolbar layout and code font.
+**Edit method body**; the overflow menu adds **Edit annotations**. The summary
+keeps its MaterialToolbar layout and code font.
 
 ## Summary and bytecode listing
 
@@ -128,6 +129,29 @@ int answer()` was edited to `protected`. Pulling the file back showed
 `protected int answer()` in `javap`, the class header changed from `public` to
 `public final` after a second edit, and the `.bak` still held the original
 `private answer()` and non-final header. Both files stayed 364 bytes.
+## Annotation editing
+
+The class summary's overflow menu offers **Edit annotations**. The activity
+lists class, field and method annotations from ASM tree nodes in declaration
+order. A header row names the owner and annotation descriptor; element rows
+show `name = value`. Header rows are labels and never editable.
+
+Scalar elements are editable: byte, short, int, long, float, double, boolean,
+char, String and class literals. The dialog accepts the same text form the
+listing shows: quotes for String, `type(descriptor)` for class literals and
+`'x'` or `'\uxxxx'` for char. Arrays, enum constants and nested annotations
+stay read-only, as does every element of an annotation descriptor that appears
+more than once on the same member; those rows carry a reason in their content
+description and do not open the dialog.
+
+Saving re-reads the class with ASM, matches the call site (class, field
+name+descriptor or method name+descriptor) and the annotation descriptor plus
+visibility, and replaces only the named element. The writer keeps unrelated
+attributes intact, and a re-read before commit checks the assembled class
+reports the new value with the expected element count. A rejected value leaves
+the file untouched. First save keeps `name.class.bak` at the original bytes;
+later saves do not overwrite it. As with method saves, archive entries are
+staged files and this editor does not implement archive write-back.
 
 ## Drafts and lifecycle
 
@@ -156,6 +180,10 @@ that draft. The editor body never enters the view-hierarchy saved-state parcel.
 - `ClassAccessEditorTest`: row listing, native rejection, class `final` with
   identical method text, method visibility change loading and running, field
   `transient`, visibility conflicts, preserved `static`, and one-time backup.
+- `ClassAnnotationEditorTest`: listing order and headers, scalar edits seen by
+  reflection, field/method element saves, array/duplicate/header read-only
+  rejection, bad values leaving bytes untouched and one-time backup at the
+  original content.
 - `ClassMethodEditInstrumentedTest`: actual editor/picker/confirmation paths,
   recreation during editing/saving, persisted saves and rejected-save drafts.
 - `ClassTextActionsInstrumentedTest`: clipboard parcel budget, surrogate edge
