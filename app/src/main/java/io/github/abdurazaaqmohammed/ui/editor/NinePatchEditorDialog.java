@@ -7,9 +7,13 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -19,6 +23,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -31,6 +36,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -100,6 +106,11 @@ public final class NinePatchEditorDialog {
         LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(pad, dp(context, 8), pad, 0);
+        // The padding fields pushed the editor past a short screen; keep the
+        // canvas and the fields reachable without shrinking the preview.
+        androidx.core.widget.NestedScrollView scroll =
+                new androidx.core.widget.NestedScrollView(context);
+        scroll.addView(body);
 
         TextView hint = new TextView(context);
         hint.setText(R.string.nine_patch_hint);
@@ -142,6 +153,47 @@ public final class NinePatchEditorDialog {
         preview.onChanged = updateSummary;
         updateSummary.run();
 
+        TextView paddingLabel = new TextView(context);
+        paddingLabel.setText(R.string.nine_patch_padding_title);
+        paddingLabel.setTextSize(13);
+        paddingLabel.setTextColor(MaterialColors.getColor(paddingLabel,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(paddingLabel);
+        paddingLabel.setPadding(0, dp(context, 10), 0, 0);
+        body.addView(paddingLabel);
+
+        int[] padding = chunk.padding();
+        TextInputLayout paddingLeft = paddingField(context,
+                R.string.nine_patch_padding_left, padding[0]);
+        TextInputLayout paddingRight = paddingField(context,
+                R.string.nine_patch_padding_right, padding[1]);
+        TextInputLayout paddingTop = paddingField(context,
+                R.string.nine_patch_padding_top, padding[2]);
+        TextInputLayout paddingBottom = paddingField(context,
+                R.string.nine_patch_padding_bottom, padding[3]);
+        LinearLayout.LayoutParams paddingRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        paddingRowParams.topMargin = dp(context, 6);
+        body.addView(paddingRow(context, paddingLeft, paddingRight), paddingRowParams);
+        LinearLayout.LayoutParams secondRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        secondRowParams.topMargin = dp(context, 6);
+        body.addView(paddingRow(context, paddingTop, paddingBottom), secondRowParams);
+        TextWatcher paddingWatcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+            @Override public void afterTextChanged(Editable s) {
+                updatePreviewPadding(preview, paddingLeft, paddingTop, paddingRight, paddingBottom);
+            }
+        };
+        for (TextInputLayout field : new TextInputLayout[]{
+                paddingLeft, paddingTop, paddingRight, paddingBottom}) {
+            EditText input = field.getEditText();
+            if (input != null) input.addTextChangedListener(paddingWatcher);
+        }
+
         axisGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
             preview.setAxis(checkedId == axisX.getId() ? PreviewView.Axis.X : PreviewView.Axis.Y);
@@ -149,7 +201,7 @@ public final class NinePatchEditorDialog {
 
         AlertDialog dialog = builder
                 .setTitle(R.string.nine_patch_title)
-                .setView(body)
+                .setView(scroll)
                 .setPositiveButton(R.string.nine_patch_save, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
@@ -160,12 +212,25 @@ public final class NinePatchEditorDialog {
                         MpFeedback.show(activity, activity.getString(R.string.nine_patch_odd), null);
                         return;
                     }
+                    final int left = paddingValue(paddingLeft);
+                    final int top = paddingValue(paddingTop);
+                    final int right = paddingValue(paddingRight);
+                    final int bottom = paddingValue(paddingBottom);
+                    if (left < 0 || top < 0 || right < 0 || bottom < 0
+                            || left + right >= preview.imageWidth()
+                            || top + bottom >= preview.imageHeight()) {
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.nine_patch_padding_too_large,
+                                        preview.imageWidth(), preview.imageHeight()), null);
+                        return;
+                    }
                     v.setEnabled(false);
                     AppExecutors.io().execute(() -> {
                         try {
                             NinePatchChunk updated = chunk
                                     .withXDivs(axes[0])
-                                    .withYDivs(axes[1]);
+                                    .withYDivs(axes[1])
+                                    .withPadding(left, right, top, bottom);
                             writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
                         } catch (Exception e) {
                             AppExecutors.runOnUiIfAlive(activity, () -> {
@@ -187,6 +252,47 @@ public final class NinePatchEditorDialog {
         dialog.setOnDismissListener(d -> bitmap.recycle());
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
+    }
+
+    private static TextInputLayout paddingField(Context context, int labelRes, int value) {
+        TextInputLayout field = MpFields.outlinedText(context, context.getString(labelRes), null, false);
+        EditText input = field.getEditText();
+        if (input != null) {
+            input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            input.setText(String.valueOf(value));
+            input.setSelectAllOnFocus(true);
+        }
+        return field;
+    }
+
+    private static LinearLayout paddingRow(Context context,
+                                           TextInputLayout first, TextInputLayout second) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams firstParams =
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        firstParams.setMarginEnd(dp(context, 8));
+        row.addView(first, firstParams);
+        row.addView(second, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    private static int paddingValue(TextInputLayout field) {
+        EditText input = field.getEditText();
+        if (input == null || input.getText().length() == 0) return 0;
+        try {
+            return Integer.parseInt(input.getText().toString());
+        } catch (NumberFormatException e) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    private static void updatePreviewPadding(PreviewView preview, TextInputLayout left,
+                                             TextInputLayout top, TextInputLayout right,
+                                             TextInputLayout bottom) {
+        preview.setContentPadding(paddingValue(left), paddingValue(top),
+                paddingValue(right), paddingValue(bottom));
     }
 
     private static void writeAtomic(File target, byte[] data) throws IOException {
@@ -231,6 +337,7 @@ public final class NinePatchEditorDialog {
         // backdrop keeps light bitmap edges visible in light themes.
         private static final int COLOR_X = 0xFFE53935;
         private static final int COLOR_Y = 0xFF1E88E5;
+        private static final int COLOR_CONTENT = 0xFF43A047;
         private static final int COLOR_BACKDROP = 0xFF202124;
 
         private final Bitmap bitmap;
@@ -240,14 +347,17 @@ public final class NinePatchEditorDialog {
         private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bandPaint = new Paint();
         private final Paint cursorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint contentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int touchSlop;
         private Axis axis = Axis.X;
         private int cursor;
+        private int[] contentPadding;
         Runnable onChanged;
 
         PreviewView(Context context, Bitmap bitmap, NinePatchChunk chunk) {
             super(context);
             this.bitmap = bitmap;
+            this.contentPadding = chunk.padding();
             for (int value : chunk.xDivs()) xDivs.add(value);
             for (int value : chunk.yDivs()) yDivs.add(value);
             Collections.sort(xDivs);
@@ -258,6 +368,11 @@ public final class NinePatchEditorDialog {
             cursorPaint.setStyle(Paint.Style.STROKE);
             cursorPaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 3f);
             cursorPaint.setAlpha(180);
+            contentPaint.setStyle(Paint.Style.STROKE);
+            contentPaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 1.5f);
+            contentPaint.setPathEffect(new android.graphics.DashPathEffect(
+                    new float[]{context.getResources().getDisplayMetrics().density * 4f,
+                            context.getResources().getDisplayMetrics().density * 3f}, 0f));
             touchSlop = (int) (context.getResources().getDisplayMetrics().density * 12);
             setBackgroundColor(COLOR_BACKDROP);
             // Non-touch editing path: focusable canvas with a keyboard cursor
@@ -285,11 +400,21 @@ public final class NinePatchEditorDialog {
             return clamp(limit / 2, 1, Math.max(1, limit - 2));
         }
 
+        void setContentPadding(int left, int top, int right, int bottom) {
+            int[] updated = new int[]{left, right, top, bottom};
+            if (java.util.Arrays.equals(updated, contentPadding)) return;
+            contentPadding = updated;
+            updateContentDescription();
+            invalidate();
+        }
+
         private void updateContentDescription() {
             setContentDescription(getContext().getString(R.string.nine_patch_canvas_description,
                     getContext().getString(axis == Axis.X
                             ? R.string.nine_patch_axis_x : R.string.nine_patch_axis_y),
-                    xDivs.size(), yDivs.size()));
+                    xDivs.size(), yDivs.size(),
+                    contentPadding[0], contentPadding[2],
+                    contentPadding[1], contentPadding[3]));
         }
 
         int xDivCount() {
@@ -298,6 +423,14 @@ public final class NinePatchEditorDialog {
 
         int yDivCount() {
             return yDivs.size();
+        }
+
+        int imageWidth() {
+            return bitmap.getWidth();
+        }
+
+        int imageHeight() {
+            return bitmap.getHeight();
         }
 
         /**
@@ -336,6 +469,7 @@ public final class NinePatchEditorDialog {
             drawBands(canvas, yDivs, false);
             drawLines(canvas, xDivs, true);
             drawLines(canvas, yDivs, false);
+            drawContentBox(canvas);
             if (hasFocus()) {
                 cursorPaint.setColor(axis == Axis.X ? COLOR_X : COLOR_Y);
                 if (axis == Axis.X) {
@@ -363,6 +497,23 @@ public final class NinePatchEditorDialog {
                 if (vertical) canvas.drawLine(value, 0, value, bitmap.getHeight(), linePaint);
                 else canvas.drawLine(0, value, bitmap.getWidth(), value, linePaint);
             }
+        }
+
+        /**
+         * Content box stored by aapt: the area a view is allowed to draw text
+         * or children in. A box that leaves no content area is not drawn; the
+         * padding fields already flag the value and Save refuses it.
+         */
+        private void drawContentBox(Canvas canvas) {
+            int left = contentPadding[0];
+            int right = contentPadding[1];
+            int top = contentPadding[2];
+            int bottom = contentPadding[3];
+            int rightEdge = bitmap.getWidth() - right;
+            int bottomEdge = bitmap.getHeight() - bottom;
+            if (left < 0 || top < 0 || rightEdge <= left || bottomEdge <= top) return;
+            contentPaint.setColor(COLOR_CONTENT);
+            canvas.drawRect(left, top, rightEdge, bottomEdge, contentPaint);
         }
 
         @Override

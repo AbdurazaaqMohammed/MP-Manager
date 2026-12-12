@@ -13,6 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -70,6 +71,48 @@ public class NinePatchChunkTest {
         assertThrows(IllegalArgumentException.class, () -> chunk.withXDivs(new int[]{1, 1}));
         assertThrows(IllegalArgumentException.class, () -> chunk.withYDivs(new int[]{-1, 2}));
         assertThrows(IllegalArgumentException.class, () -> chunk.withYDivs(null));
+    }
+
+    @Test
+    public void withPaddingUpdatesModernChunk() throws Exception {
+        NinePatchChunk chunk = NinePatchChunk.parse(REAL_AAPT_PAYLOAD.clone());
+        NinePatchChunk padded = chunk.withPadding(3, 4, 5, 6);
+
+        assertTrue(padded.hasPaddingBlock());
+        assertArrayEquals(new int[]{3, 4, 5, 6}, padded.padding());
+        assertArrayEquals(chunk.xDivs(), padded.xDivs());
+        assertArrayEquals(chunk.yDivs(), padded.yDivs());
+        assertArrayEquals(chunk.colors(), padded.colors());
+
+        NinePatchChunk reread = NinePatchChunk.parse(padded.encode());
+        assertArrayEquals(new int[]{3, 4, 5, 6}, reread.padding());
+    }
+
+    @Test
+    public void withPaddingPromotesLegacyChunkOnlyWhenNeeded() throws Exception {
+        NinePatchChunk legacy = NinePatchChunk.parse(payload(0,
+                new int[]{2, 8}, new int[]{3, 9}, new int[0]));
+
+        assertSame(legacy, legacy.withPadding(0, 0, 0, 0));
+
+        NinePatchChunk promoted = legacy.withPadding(1, 2, 3, 4);
+        assertTrue(promoted.hasPaddingBlock());
+        assertArrayEquals(new int[]{1, 2, 3, 4}, promoted.padding());
+        assertArrayEquals(new int[]{2, 8}, promoted.xDivs());
+        assertArrayEquals(new int[]{3, 9}, promoted.yDivs());
+
+        NinePatchChunk reread = NinePatchChunk.parse(promoted.encode());
+        assertTrue(reread.hasPaddingBlock());
+        assertArrayEquals(new int[]{1, 2, 3, 4}, reread.padding());
+    }
+
+    @Test
+    public void withPaddingRejectsNegativeValues() throws Exception {
+        NinePatchChunk chunk = NinePatchChunk.parse(REAL_AAPT_PAYLOAD.clone());
+        assertThrows(IllegalArgumentException.class, () -> chunk.withPadding(-1, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> chunk.withPadding(0, -1, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> chunk.withPadding(0, 0, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> chunk.withPadding(0, 0, 0, -1));
     }
 
     @Test

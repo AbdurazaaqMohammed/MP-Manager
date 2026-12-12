@@ -51,8 +51,12 @@ int[numColors] color components
 - Divs pair up in order: `[0,1]` is the first stretch band, `[2,3]` the second.
   An odd count cannot describe a region, so parsing and saving both reject it.
 - Padding is the content box written from the right/bottom guide lines. The
-  editor preserves the four ints verbatim; it never writes padding it did not
-  read. `colors` (the per-region solid/transparent flags) are preserved too.
+  editor shows it as a dashed green box on the canvas and edits it through
+  four numeric fields in `[left, right, top, bottom]` order. `colors` (the
+  per-region solid/transparent flags) are preserved verbatim.
+- A legacy payload has nowhere to store padding. Leaving the box at zero
+  keeps the legacy layout byte-identical; entering any non-zero value
+  promotes the chunk to the modern layout so the padding has a home.
 - The layout is detected from the payload length: `4 + 4*(x+y+colors)` is
   legacy, `32 + 4*(x+y+colors)` is modern, anything else is rejected.
 - A real `aapt2` chunk from `abc_cab_background_top_mtrl_alpha.9.png`
@@ -84,11 +88,15 @@ is unchanged.
 
 - decodes the bitmap for preview only;
 - overlays x divs in red, y divs in blue, and shades each stretch band;
+- draws the content box in dashed green from the chunk's padding;
 - **X stretch / Y stretch** toggle picks the axis for editing;
 - tap on the image adds a div at that coordinate on the selected axis;
 - tap within ~12 dp of an existing div removes it;
+- **Content padding (px)** fields edit left/right/top/bottom live on the
+  canvas; the content scrolls with the rest of the dialog on short screens;
 - **Save** refuses while either axis has an unpaired div, so an invalid chunk
-  is never written;
+  is never written, and refuses padding that would leave no content area
+  inside the bitmap;
 - the write is atomic: bytes go to `<name>.tmp`, `fsync`, then rename over the
   target (with a `Files.write` fallback).
 
@@ -112,17 +120,18 @@ corrupt file falls back to the normal image editor instead of failing.
 
 ## Tests
 
-`NinePatchChunkTest` (12) — legacy encode/parse round trip, modern `aapt2`
+`NinePatchChunkTest` (15) — legacy encode/parse round trip, modern `aapt2`
 bytes parsed and re-encoded byte-for-byte, region pairing, length and
 odd-count rejection, empty chunk acceptance, sorted/unique `withXDivs`, chunk
 lookup among other chunks, null lookup on plain PNG, in-place replacement with
 CRC verification, insertion before `IEND`, truncated header and missing `IEND`
-rejection.
+rejection, modern padding replacement, legacy-to-modern padding promotion
+(including the zero-value no-op), and negative padding rejection.
 
 ## Limits
 
 - Div coordinates are clamped to `[1, size-2]`; a div on the first or last
   pixel would be clipped by Android's own drawable bounds check.
 - At most 255 divs per axis (unsigned count byte).
-- Padding ints and color components are preserved but not editable in this
-  version.
+- Color components (per-region solid/transparent flags) are preserved but not
+  editable in this version; padding is editable as of the content-box update.
