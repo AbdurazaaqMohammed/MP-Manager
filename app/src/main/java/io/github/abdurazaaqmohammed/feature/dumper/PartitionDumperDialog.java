@@ -17,10 +17,8 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,6 +34,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -57,6 +56,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -80,17 +82,47 @@ public final class PartitionDumperDialog {
         if (!alive(activity)) return;
         var prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         if (!prefs.getBoolean("pref_warned_dumper_danger", false)) {
-            View view = LayoutInflater.from(activity).inflate(R.layout.dialog_safety_warning, null, false);
-            ((TextView) view.findViewById(R.id.tvWarningMessage)).setText(R.string.dumper_open_warning);
-            CheckBox checkbox = view.findViewById(R.id.cbDontShowAgain);
-            new MaterialAlertDialogBuilder(activity)
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            Context dialogContext = builder.getContext();
+            View view = BaseDialog.inflate(dialogContext, R.layout.dialog_safety_warning);
+            TextView tvMsg = view.findViewById(R.id.tvWarningMessage);
+            tvMsg.setText(R.string.dumper_open_warning);
+            AppFont.applyTo(tvMsg);
+
+            // Keep the shared warning layout and ID, with the standard checkbox target.
+            View oldCheck = view.findViewById(R.id.cbDontShowAgain);
+            ViewGroup parent = (ViewGroup) oldCheck.getParent();
+            int checkIndex = parent.indexOfChild(oldCheck);
+            MaterialCheckBox checkbox = MpFields.checkBox(dialogContext,
+                    dialogContext.getString(R.string.warning_dont_show_again), false, null);
+            checkbox.setId(R.id.cbDontShowAgain);
+            checkbox.setTextSize(14f);
+            parent.removeView(oldCheck);
+            parent.addView(checkbox, checkIndex, oldCheck.getLayoutParams());
+
+            showDialog(builder
                     .setTitle(R.string.safety_warning_title).setView(view)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.warning_proceed, (d, w) -> {
                         if (checkbox.isChecked()) prefs.edit().putBoolean("pref_warned_dumper_danger", true).apply();
                         load(activity);
-                    }).show();
+                    }));
         } else load(activity);
+    }
+
+    private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        applyDialogChrome(dialog);
+        return dialog;
+    }
+
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static boolean alive(AppCompatActivity activity) {
@@ -137,6 +169,7 @@ public final class PartitionDumperDialog {
                 : com.google.android.material.R.attr.colorOnSurface, 0));
         int pad = Extensions.dp2px(context, 6);
         view.setPadding(0, pad, 0, pad);
+        AppFont.applyTo(view);
         return view;
     }
 
@@ -157,6 +190,7 @@ public final class PartitionDumperDialog {
         pill.setTextSize(11.5f);
         pill.setTextColor(textColor);
         pill.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        AppFont.applyTo(pill);
         pill.setMaxLines(1);
         pill.setEllipsize(TextUtils.TruncateAt.END);
         GradientDrawable bg = new GradientDrawable();
@@ -187,37 +221,40 @@ public final class PartitionDumperDialog {
         return activeSlot.toUpperCase(Locale.ROOT);
     }
 
-    private static MaterialCardView createDeviceHeaderCard(AppCompatActivity activity, String activeSlot,
+    private static MaterialCardView createDeviceHeaderCard(Context context, String activeSlot,
                                                            int surfaceHigh, int outlineColor,
                                                            int primaryContainer, int onPrimaryContainer,
                                                            int neutralPillBg, int onSurface, int onSurfaceVariant) {
-        MaterialCardView card = makeCard(activity, surfaceHigh, outlineColor, 16);
-        LinearLayout row = new LinearLayout(activity);
+        MaterialCardView card = makeCard(context, surfaceHigh, outlineColor, 16);
+        LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int pH = Extensions.dp2px(activity, 12);
-        int pV = Extensions.dp2px(activity, 10);
+        int pH = Extensions.dp2px(context, 12);
+        int pV = Extensions.dp2px(context, 10);
         row.setPaddingRelative(pH, pV, pH, pV);
 
-        ImageView diskIcon = new ImageView(activity);
-        diskIcon.setImageDrawable(FileIconSpec.DISK.drawable(activity));
-        int iconSize = Extensions.dp2px(activity, 32);
+        ImageView diskIcon = new ImageView(context);
+        diskIcon.setImageDrawable(FileIconSpec.DISK.drawable(context));
+        diskIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int iconSize = Extensions.dp2px(context, 32);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd(Extensions.dp2px(activity, 10));
+        iconLp.setMarginEnd(Extensions.dp2px(context, 10));
         row.addView(diskIcon, iconLp);
 
-        LinearLayout metaCol = new LinearLayout(activity);
+        LinearLayout metaCol = new LinearLayout(context);
         metaCol.setOrientation(LinearLayout.VERTICAL);
-        TextView modelView = new TextView(activity);
+        TextView modelView = new TextView(context);
         modelView.setText(Build.MODEL);
         modelView.setTextSize(14f);
         modelView.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(modelView);
         modelView.setTextColor(onSurface);
         modelView.setMaxLines(1);
         modelView.setEllipsize(TextUtils.TruncateAt.END);
         metaCol.addView(modelView);
 
-        TextView deviceView = new TextView(activity);
+        // Intentional monospace device data, not app-font chrome.
+        TextView deviceView = new TextView(context);
         deviceView.setText(Build.DEVICE);
         deviceView.setTextSize(11.5f);
         deviceView.setTypeface(Typeface.MONOSPACE);
@@ -227,11 +264,11 @@ public final class PartitionDumperDialog {
         metaCol.addView(deviceView);
 
         LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        metaLp.setMarginEnd(Extensions.dp2px(activity, 8));
+        metaLp.setMarginEnd(Extensions.dp2px(context, 8));
         row.addView(metaCol, metaLp);
 
         boolean hasSlot = !TextUtils.isEmpty(activeSlot);
-        TextView slotPill = makePillBadge(activity, activeSlotLabel(activity, activeSlot),
+        TextView slotPill = makePillBadge(context, activeSlotLabel(context, activeSlot),
                 hasSlot ? primaryContainer : neutralPillBg,
                 hasSlot ? onPrimaryContainer : onSurfaceVariant, hasSlot);
         row.addView(slotPill);
@@ -251,15 +288,17 @@ public final class PartitionDumperDialog {
         int outlineRaw = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, 0x44888888);
         int outlineSubtle = ColorUtils.setAlphaComponent(outlineRaw, 0x99);
 
-        LinearLayout content = column(activity);
-        MaterialCardView headerCard = createDeviceHeaderCard(activity, activeSlot, surfaceHigh, outlineSubtle,
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout content = column(dialogContext);
+        MaterialCardView headerCard = createDeviceHeaderCard(dialogContext, activeSlot, surfaceHigh, outlineSubtle,
                 primaryContainer, onPrimaryContainer, surfaceHighest, onSurface, onSurfaceVariant);
         LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         headerLp.bottomMargin = Extensions.dp2px(activity, 10);
         content.addView(headerCard, headerLp);
 
-        TextInputLayout searchBox = UiFields.box(activity, null);
+        TextInputLayout searchBox = UiFields.box(dialogContext, null);
         searchBox.setHintEnabled(false);
         float radius = Extensions.dp2px(activity, 14);
         searchBox.setBoxCornerRadii(radius, radius, radius, radius);
@@ -270,6 +309,7 @@ public final class PartitionDumperDialog {
         search.setHint(R.string.partition_search_hint);
         search.setHintTextColor(onSurfaceVariant);
         search.setTextColor(onSurface);
+        AppFont.applyTo(search);
         search.setTextSize(13.5f);
         search.setSingleLine(true);
         search.setEllipsize(TextUtils.TruncateAt.END);
@@ -279,17 +319,18 @@ public final class PartitionDumperDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(searchBox);
 
-        TextView count = new TextView(activity);
+        TextView count = new TextView(dialogContext);
         count.setText(activity.getString(R.string.partition_count_summary, partitions.size()));
         count.setTextSize(12f);
         count.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.applyTo(count);
         count.setTextColor(onSurfaceVariant);
         count.setPaddingRelative(Extensions.dp2px(activity, 4), Extensions.dp2px(activity, 10),
                 Extensions.dp2px(activity, 4), Extensions.dp2px(activity, 6));
         content.addView(count);
 
-        FastScrollerRecyclerView list = new FastScrollerRecyclerView(activity);
-        list.setLayoutManager(new LinearLayoutManager(activity));
+        FastScrollerRecyclerView list = new FastScrollerRecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
         list.setItemAnimator(null);
         list.setClipToPadding(false);
         list.setPadding(0, Extensions.dp2px(activity, 2), 0, Extensions.dp2px(activity, 4));
@@ -307,33 +348,35 @@ public final class PartitionDumperDialog {
         List<String> visible = new ArrayList<>(names);
         RecyclerView.Adapter<PartitionHolder> adapter = new RecyclerView.Adapter<>() {
             @NonNull @Override public PartitionHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-                MaterialCardView card = makeCard(activity, surfaceLow, outlineSubtle, 14);
+                MaterialCardView card = makeCard(dialogContext, surfaceLow, outlineSubtle, 14);
                 card.setClickable(true);
                 card.setFocusable(true);
                 RecyclerView.LayoutParams cardLp = new RecyclerView.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cardLp.bottomMargin = Extensions.dp2px(activity, 8);
+                cardLp.bottomMargin = Extensions.dp2px(dialogContext, 8);
                 card.setLayoutParams(cardLp);
 
-                LinearLayout row = new LinearLayout(activity);
+                LinearLayout row = new LinearLayout(dialogContext);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int padH = Extensions.dp2px(activity, 12);
-                int padV = Extensions.dp2px(activity, 10);
+                int padH = Extensions.dp2px(dialogContext, 12);
+                int padV = Extensions.dp2px(dialogContext, 10);
                 row.setPaddingRelative(padH, padV, padH, padV);
 
-                ImageView icon = new ImageView(activity);
+                ImageView icon = new ImageView(dialogContext);
                 icon.setId(android.R.id.icon);
-                icon.setImageDrawable(FileIconSpec.DISK.drawable(activity));
-                int iconSize = Extensions.dp2px(activity, 34);
+                icon.setImageDrawable(FileIconSpec.DISK.drawable(dialogContext));
+                icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                int iconSize = Extensions.dp2px(dialogContext, 34);
                 LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-                iconLp.setMarginEnd(Extensions.dp2px(activity, 12));
+                iconLp.setMarginEnd(Extensions.dp2px(dialogContext, 12));
                 row.addView(icon, iconLp);
 
-                LinearLayout textCol = new LinearLayout(activity);
+                LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
 
-                TextView title = new TextView(activity);
+                // Intentional monospace partition data, not app-font chrome.
+                TextView title = new TextView(dialogContext);
                 title.setId(android.R.id.text1);
                 title.setTextSize(15f);
                 title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -342,7 +385,7 @@ public final class PartitionDumperDialog {
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(title);
 
-                LinearLayout slotsBox = new LinearLayout(activity);
+                LinearLayout slotsBox = new LinearLayout(dialogContext);
                 slotsBox.setId(android.R.id.list);
                 slotsBox.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams slotsLp = new LinearLayout.LayoutParams(
@@ -352,13 +395,14 @@ public final class PartitionDumperDialog {
 
                 row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                ImageView chevron = new ImageView(activity);
+                ImageView chevron = new ImageView(dialogContext);
                 chevron.setImageResource(R.drawable.chevron_right_24px);
                 chevron.setColorFilter(onSurfaceVariant);
                 chevron.setAlpha(0.65f);
-                int chevSize = Extensions.dp2px(activity, 20);
+                chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                int chevSize = Extensions.dp2px(dialogContext, 20);
                 LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(chevSize, chevSize);
-                chevLp.setMarginStart(Extensions.dp2px(activity, 8));
+                chevLp.setMarginStart(Extensions.dp2px(dialogContext, 8));
                 row.addView(chevron, chevLp);
 
                 card.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -370,19 +414,22 @@ public final class PartitionDumperDialog {
                 List<PartitionItem> items = groups.get(name);
                 holder.title.setText(name);
                 holder.slotsBox.removeAllViews();
+                StringBuilder description = new StringBuilder(name);
                 for (int i = 0; i < items.size(); i++) {
                     PartitionItem item = items.get(i);
                     String label = activity.getString(R.string.partition_slot_size,
                             slotLabel(activity, item), FileSize.getHumanReadableFileSize(item.sizeBytes));
-                    TextView pill = makePillBadge(activity, label,
+                    TextView pill = makePillBadge(dialogContext, label,
                             item.isActiveSlot ? primaryContainer : surfaceHighest,
                             item.isActiveSlot ? onPrimaryContainer : onSurfaceVariant,
                             item.isActiveSlot);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    if (i > 0) lp.topMargin = Extensions.dp2px(activity, 4);
+                    if (i > 0) lp.topMargin = Extensions.dp2px(dialogContext, 4);
                     holder.slotsBox.addView(pill, lp);
+                    description.append(", ").append(label);
                 }
+                holder.itemView.setContentDescription(description);
                 holder.itemView.setOnClickListener(v -> actions(activity, name, items));
             }
             @Override public int getItemCount() { return visible.size(); }
@@ -404,7 +451,7 @@ public final class PartitionDumperDialog {
                         : activity.getString(R.string.partition_count_summary, matchedPartitions));
             }
         });
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_dumper_title).setView(content)
+        showDialog(builder.setTitle(R.string.partition_dumper_title).setView(content)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.partition_refresh, (d, w) -> load(activity)));
     }
@@ -422,12 +469,12 @@ public final class PartitionDumperDialog {
     private static void actions(AppCompatActivity activity, String name, List<PartitionItem> items) {
         String[] labels = {activity.getString(R.string.partition_opt_copy), activity.getString(R.string.partition_opt_flash),
                 activity.getString(R.string.partition_info_title)};
-        new MaterialAlertDialogBuilder(activity).setTitle(activity.getString(R.string.partition_action_dialog_title, name))
+        showDialog(BaseDialog.builder(activity).setTitle(activity.getString(R.string.partition_action_dialog_title, name))
                 .setItems(labels, (d, action) -> chooseSlots(activity, items, selected -> {
                     if (action == 0) chooseDumpFolder(activity, selected);
                     else if (action == 1) pickImage(activity, selected);
                     else for (PartitionItem item : selected) details(activity, item);
-                }, action != 2)).setNegativeButton(android.R.string.cancel, null).show();
+                }, action != 2)).setNegativeButton(android.R.string.cancel, null));
     }
 
     private static void chooseSlots(AppCompatActivity activity, List<PartitionItem> items,
@@ -436,10 +483,10 @@ public final class PartitionDumperDialog {
         List<String> labels = new ArrayList<>();
         for (PartitionItem item : items) labels.add(slotLabel(activity, item));
         if (both) labels.add(activity.getString(R.string.partition_both_slots));
-        new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_select_slot)
+        showDialog(BaseDialog.builder(activity).setTitle(R.string.partition_select_slot)
                 .setItems(labels.toArray(new String[0]), (d, which) ->
                         result.accept(which == items.size() ? items : List.of(items.get(which))))
-                .setNegativeButton(android.R.string.cancel, null).show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static void details(AppCompatActivity activity, PartitionItem item) {
@@ -447,27 +494,29 @@ public final class PartitionDumperDialog {
                 item.blockPath, item.targetDev, FileSize.getHumanReadableFileSize(item.sizeBytes),
                 slotLabel(activity, item), activity.getString(item.isDynamic ? R.string.partition_logical : R.string.partition_physical),
                 item.description);
-        LinearLayout content = column(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout content = column(dialogContext);
         int surfaceLow = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerLow, 0xFF1F2229);
         int outlineRaw = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, 0x44888888);
-        MaterialCardView card = makeCard(activity, surfaceLow, ColorUtils.setAlphaComponent(outlineRaw, 0x99), 14);
-        TextView info = text(activity, value, false);
+        MaterialCardView card = makeCard(dialogContext, surfaceLow, ColorUtils.setAlphaComponent(outlineRaw, 0x99), 14);
+        TextView info = text(dialogContext, value, false);
         info.setTextSize(13.5f);
-        info.setLineSpacing(Extensions.dp2px(activity, 3), 1f);
-        int cardPad = Extensions.dp2px(activity, 14);
+        info.setLineSpacing(Extensions.dp2px(dialogContext, 3), 1f);
+        int cardPad = Extensions.dp2px(dialogContext, 14);
         info.setPadding(cardPad, cardPad, cardPad, cardPad);
         info.setTextIsSelectable(true);
         card.addView(info, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        ScrollView scroll = new ScrollView(activity);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(content);
-        new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_info_title).setView(scroll)
+        showDialog(builder.setTitle(R.string.partition_info_title).setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.partition_copy_details, (d, w) -> {
                     ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.partition_info_title), value));
                     Extensions.showMessage(activity, R.string.partition_details_copied);
-                }).show();
+                }));
     }
 
     private static File defaultDirectory(AppCompatActivity activity) {
@@ -499,16 +548,19 @@ public final class PartitionDumperDialog {
         picker.setDialogSelectionListener(paths -> {
             if (paths == null || paths.length == 0) return;
             File directory = new File(paths[0]);
-            EditText filename = new EditText(activity);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            Context dialogContext = builder.getContext();
+            EditText filename = new EditText(dialogContext);
             filename.setSingleLine(true);
             filename.setText(items.get(0).outputFileName);
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_opt_copy)
+            AppFont.applyTo(filename);
+            builder.setTitle(R.string.partition_opt_copy)
                     .setMessage(activity.getString(R.string.partition_backup_confirm, items.size(), directory.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.partition_copy_btn, null);
-            if (items.size() == 1) builder.setView(UiFields.wrap(activity,
+            if (items.size() == 1) builder.setView(UiFields.wrap(dialogContext,
                     filename, activity.getString(R.string.partition_dump_filename_label), 20));
-            AlertDialog confirmation = builder.show();
+            AlertDialog confirmation = showDialog(builder);
             confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String name = filename.getText().toString().trim();
                 if (items.size() == 1 && (name.isEmpty() || name.equals(".") || name.equals("..")
@@ -581,10 +633,10 @@ public final class PartitionDumperDialog {
                 progress.dismiss();
                 if (!alive(activity)) return;
                 if (activity instanceof MainActivity main) main.refreshPane(true);
-                new MaterialAlertDialogBuilder(activity).setTitle(R.string.partition_backup_result_title)
+                showDialog(BaseDialog.builder(activity).setTitle(R.string.partition_backup_result_title)
                         .setMessage(activity.getString(R.string.partition_backup_result, count, items.size(), directory.getAbsolutePath())
                                 + (TextUtils.isEmpty(error) ? "" : "\n\n" + error))
-                        .setPositiveButton(android.R.string.ok, null).show();
+                        .setPositiveButton(android.R.string.ok, null));
             });
         });
     }
@@ -635,25 +687,26 @@ public final class PartitionDumperDialog {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
                     if (!alive(activity)) return;
-                    LinearLayout content = column(activity);
-                    content.addView(text(activity, review, false));
-                    CheckBox checkbox = new CheckBox(activity);
-                    checkbox.setText(R.string.partition_flash_ack_risk);
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+                    Context dialogContext = builder.getContext();
+                    LinearLayout content = column(dialogContext);
+                    content.addView(text(dialogContext, review, false));
+                    MaterialCheckBox checkbox = MpFields.checkBox(dialogContext,
+                            dialogContext.getString(R.string.partition_flash_ack_risk), false, null);
                     if (acknowledge) content.addView(checkbox);
-                    ScrollView scroll = new ScrollView(activity);
+                    ScrollView scroll = new ScrollView(dialogContext);
                     scroll.addView(content);
                     List<String> blockTargets = new ArrayList<>(targets.size());
                     for (PartitionItem item : targets) {
                         if (item.blockPath != null) blockTargets.add(item.blockPath);
                     }
-                    MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                            .setTitle(R.string.partition_flash_confirm_title).setView(scroll)
+                    builder.setTitle(R.string.partition_flash_confirm_title).setView(scroll)
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton(R.string.partition_flash_btn, (d, w) -> {
                                 if (alive(activity)) flash(activity, targets, image, sparse, length, modified);
                             });
                     if (sparse) builder.setNeutralButton(R.string.partition_flash_unsparse_to_file, (d, w) -> unsparse(activity, image));
-                    AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                    AlertDialog dialog = showDialog(builder);
                     PartitionSafetyGuard.attachFlashCountdown(
                             activity, dialog, blockTargets, image, acknowledge ? checkbox : null);
                 });
@@ -727,11 +780,11 @@ public final class PartitionDumperDialog {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 progress.dismiss();
                 if (!alive(activity)) return;
-                new MaterialAlertDialogBuilder(activity)
+                showDialog(BaseDialog.builder(activity)
                         .setTitle(failure == null ? R.string.title_success : R.string.error)
                         .setMessage(activity.getString(R.string.partition_flash_result, count, targets.size())
                                 + (failure == null ? "\n\n" + activity.getString(R.string.partition_reboot_message) : "\n\n" + failure))
-                        .setPositiveButton(android.R.string.ok, null).show();
+                        .setPositiveButton(android.R.string.ok, null));
             });
         });
     }
