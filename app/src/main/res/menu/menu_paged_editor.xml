@@ -45,6 +45,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_page_bar"
+        android:checkable="true"
+        android:title="@string/paged_editor_page_bar"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reload"
         android:icon="@drawable/undo_24px"
         android:title="@string/paged_editor_reload"

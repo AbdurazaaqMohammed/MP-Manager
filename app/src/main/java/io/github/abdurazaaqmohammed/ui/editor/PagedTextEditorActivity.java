@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
@@ -36,11 +37,15 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
+import io.github.abdurazaaqmohammed.util.io.PagedScrollTurnPolicy;
 import io.github.abdurazaaqmohammed.util.io.PagedSearch;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.rosemoe.sora.event.ScrollEvent;
+import io.github.rosemoe.sora.event.SubscriptionReceipt;
+import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.text.Content;
 
 /**
@@ -64,6 +69,8 @@ public class PagedTextEditorActivity extends BaseActivity
     private static final String STATE_DIRTY = "paged_dirty";
 
     private static final String CACHE_DIR = "paged_editor";
+    private static final String PREFS_NAME = "paged_editor";
+    private static final String PREF_PAGE_BAR = "page_bar_visible";
 
     /**
      * Dirty-page writes scheduled from {@code onSaveInstanceState}, keyed by
@@ -98,9 +105,16 @@ public class PagedTextEditorActivity extends BaseActivity
     private TextView pageLabel;
     private ImageButton prevButton;
     private ImageButton nextButton;
+    private ViewGroup pageBar;
+    private MenuItem pageBarItem;
     private MenuItem saveItem;
     private MenuItem undoItem;
     private MenuItem redoItem;
+
+    /** Edge latch for seamless scrolling; null when the editor is not ready. */
+    private PagedScrollTurnPolicy scrollTurnPolicy;
+    private SubscriptionReceipt<ScrollEvent> scrollSubscription;
+    private boolean pageBarVisible;
 
     private UnifiedEditorFragment editorFragment;
 
@@ -134,9 +148,14 @@ public class PagedTextEditorActivity extends BaseActivity
         pageLabel = findViewById(R.id.paged_page_label);
         prevButton = findViewById(R.id.paged_prev);
         nextButton = findViewById(R.id.paged_next);
+        pageBar = findViewById(R.id.paged_page_bar);
         prevButton.setOnClickListener(v -> switchToPage(currentPage - 1));
         nextButton.setOnClickListener(v -> switchToPage(currentPage + 1));
         pageLabel.setOnClickListener(v -> showJumpDialog());
+
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        pageBarVisible = prefs.getBoolean(PREF_PAGE_BAR, false);
+        pageBar.setVisibility(pageBarVisible ? ViewGroup.VISIBLE : ViewGroup.GONE);
 
         editorFragment = (UnifiedEditorFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.paged_editor_container);
@@ -150,6 +169,7 @@ public class PagedTextEditorActivity extends BaseActivity
         }
         editorFragment.setCallback(this);
         editorFragment.setFileName(sourceFile.getName());
+        attachScrollTurn();
 
         boolean restored = savedInstanceState != null;
         String savedSession = restored ? savedInstanceState.getString(STATE_SESSION) : null;
@@ -168,6 +188,71 @@ public class PagedTextEditorActivity extends BaseActivity
         }
         updateSubtitle();
         updateControls();
+    }
+
+    // ---------------------------------------------------------------------
+    // seamless scrolling
+
+    /**
+     * Subscribes to the editor's user scroll events. Reaching an edge of the
+     * current page hands off to the neighbouring page, so the reader can keep
+     * scrolling instead of pressing a pager button.
+     *
+     * <p>The editor view is built by the fragment after this activity's
+     * {@code onCreate}, so the first attempts can find no editor yet. Retry on
+     * the content root instead of silently dropping the subscription.</p>
+     */
+    private void attachScrollTurn() {
+        attachScrollTurn(0);
+    }
+
+    private void attachScrollTurn(int attempt) {
+        if (scrollSubscription != null) return;
+        if (editorFragment == null) return;
+        CodeEditor editor = editorFragment.getEditor();
+        if (editor == null) {
+            // The fragment view is not inflated yet; try again on the next
+            // loop pass. Bounded so a missing editor cannot loop forever.
+            if (attempt < 40) {
+                findViewById(android.R.id.content).postDelayed(
+                        () -> attachScrollTurn(attempt + 1), 25);
+            }
+            return;
+        }
+        int threshold = Math.max(1, Math.round(
+                12 * getResources().getDisplayMetrics().density));
+        scrollTurnPolicy = new PagedScrollTurnPolicy(threshold);
+        scrollSubscription = editor.subscribeEvent(ScrollEvent.class,
+                (event, unsubscribe) -> {
+                    int cause = event.getCause();
+                    if (cause != ScrollEvent.CAUSE_USER_DRAG
+                            && cause != ScrollEvent.CAUSE_USER_FLING) return;
+                    onEditorScrolled(event.getEndY());
+                });
+    }
+
+    private void onEditorScrolled(int scrollY) {
+        if (busy || saving || paged == null || scrollTurnPolicy == null
+                || editorFragment == null) return;
+        CodeEditor editor = editorFragment.getEditor();
+        if (editor == null) return;
+        int turn = scrollTurnPolicy.evaluate(scrollY, editor.getScrollMaxY());
+        if (turn == PagedScrollTurnPolicy.NONE) return;
+        int target = turn == PagedScrollTurnPolicy.NEXT
+                ? currentPage + 1 : currentPage - 1;
+        if (target < 0 || target >= paged.pageCount()) return;
+        switchToPage(target, turn == PagedScrollTurnPolicy.PREVIOUS, true);
+    }
+
+    /** Shows or hides the manual pager and remembers the choice. */
+    private void setPageBarVisible(boolean visible) {
+        pageBarVisible = visible;
+        if (pageBar != null) {
+            pageBar.setVisibility(visible ? ViewGroup.VISIBLE : ViewGroup.GONE);
+        }
+        if (pageBarItem != null) pageBarItem.setChecked(visible);
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putBoolean(PREF_PAGE_BAR, visible).apply();
     }
 
     // ---------------------------------------------------------------------
@@ -277,7 +362,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     new ErrorUtil(this).showError(error);
                     return;
                 }
-                applyPage(page, pageContent);
+                applyPage(page, pageContent, false);
                 dirty = keepDirty;
                 updateSubtitle();
                 updateControls();
@@ -288,6 +373,19 @@ public class PagedTextEditorActivity extends BaseActivity
     }
 
     private void switchToPage(final int target) {
+        switchToPage(target, false, false);
+    }
+
+    /**
+     * Loads a page into the single editor.
+     *
+     * @param anchorBottom scroll to the end of the page once it lands (used
+     *                     when scrolling up into the previous page)
+     * @param quiet        skip the progress dialog (used for edge turns, where
+     *                     a dialog would flash on every boundary)
+     */
+    private void switchToPage(final int target, final boolean anchorBottom,
+                              final boolean quiet) {
         if (busy || saving || paged == null) return;
         if (target < 0 || target >= paged.pageCount() || target == currentPage) return;
         final PagedTextFile session = paged;
@@ -297,7 +395,7 @@ public class PagedTextEditorActivity extends BaseActivity
         // (CRLF -> LF) even though the user changed nothing.
         final boolean wasDirty = dirty;
         final int from = currentPage;
-        final boolean showProgress = !pageCache.contains(target);
+        final boolean showProgress = !quiet && !pageCache.contains(target);
         setBusy(true);
         final ProgressManager progress = showProgress
                 ? new ProgressManager(this, true)
@@ -335,7 +433,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     new ErrorUtil(this).showError(error);
                     return;
                 }
-                applyPage(target, pageContent);
+                applyPage(target, pageContent, anchorBottom);
                 // The page just applied has not been edited in this session;
                 // clear any carry-over so its later switch/save decision is
                 // based on its own edits (§8.121). Mirrors loadPageText.
@@ -377,15 +475,39 @@ public class PagedTextEditorActivity extends BaseActivity
         });
     }
 
-    private void applyPage(int page, Content content) {
+    private void applyPage(int page, Content content, boolean anchorBottom) {
         currentPage = page;
         if (editorFragment != null) {
             // A Content document avoids keeping a duplicate String copy of the page.
             editorFragment.setText(content != null ? content : new Content(""));
             editorFragment.markSaved();
+            applyScrollAnchor(anchorBottom);
         }
-        updatePageLabel();
+        if (scrollTurnPolicy != null) scrollTurnPolicy.reset();
+        updateSubtitle();
         updateUndoRedo();
+    }
+
+    /**
+     * Places the viewport at the top of the newly loaded page, or at its end
+     * when scrolling up. The editor is single-page, so without this anchor the
+     * text under the user's finger would jump back to line one on every
+     * boundary. Aborting any in-flight fling prevents the old gesture from
+     * scrolling (and immediately turning) the page that just landed.
+     */
+    private void applyScrollAnchor(boolean anchorBottom) {
+        if (editorFragment == null) return;
+        CodeEditor editor = editorFragment.getEditor();
+        if (editor == null) return;
+        editor.getScroller().abortAnimation();
+        Content text = editor.getText();
+        if (anchorBottom && text != null && text.getLineCount() > 0) {
+            int line = text.getLineCount() - 1;
+            editor.setSelection(line, text.getLine(line).length());
+        } else {
+            editor.setSelection(0, 0);
+        }
+        editor.postInLifecycle(editor::ensureSelectionVisible);
     }
 
     private void reloadCurrentPage() {
@@ -550,6 +672,11 @@ public class PagedTextEditorActivity extends BaseActivity
 
     @Override
     protected void onDestroy() {
+        if (scrollSubscription != null) {
+            scrollSubscription.unsubscribe();
+            scrollSubscription = null;
+        }
+        scrollTurnPolicy = null;
         super.onDestroy();
         cleanupSessionIfDiscarded();
     }
@@ -626,6 +753,8 @@ public class PagedTextEditorActivity extends BaseActivity
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_paged_editor, menu);
+        pageBarItem = menu.findItem(R.id.action_page_bar);
+        if (pageBarItem != null) pageBarItem.setChecked(pageBarVisible);
         saveItem = menu.findItem(R.id.action_save);
         undoItem = menu.findItem(R.id.action_undo);
         redoItem = menu.findItem(R.id.action_redo);
@@ -671,6 +800,11 @@ public class PagedTextEditorActivity extends BaseActivity
         }
         if (id == R.id.action_jump) {
             showJumpDialog();
+            return true;
+        }
+        if (id == R.id.action_page_bar) {
+            setPageBarVisible(!pageBarVisible);
+            item.setChecked(pageBarVisible);
             return true;
         }
         if (id == R.id.action_reload) {
@@ -853,6 +987,7 @@ public class PagedTextEditorActivity extends BaseActivity
         if (pageLabel != null) pageLabel.setEnabled(!busy && !saving && paged != null);
         if (saveItem != null) saveItem.setEnabled(!busy && !saving && paged != null && dirty);
         if (undoItem != null || redoItem != null) updateUndoRedo();
+        updatePageLabel();
     }
 
     private void updateUndoRedo() {
@@ -879,6 +1014,12 @@ public class PagedTextEditorActivity extends BaseActivity
         String name = sourceFile.getName();
         if (rootOriginalPath != null) name = name + " (root)";
         if (dirty) name = getString(R.string.paged_editor_modified_marker) + " " + name;
+        if (paged != null) {
+            // The pager bar is hidden by default in seamless mode, so the
+            // toolbar keeps the position visible instead.
+            name = getString(R.string.paged_editor_page_counter,
+                    currentPage + 1, paged.pageCount()) + " · " + name;
+        }
         toolbar.setSubtitle(name);
     }
 

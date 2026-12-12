@@ -25,6 +25,7 @@
         android:background="?attr/colorSurfaceContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:visibility="gone"
         android:paddingStart="4dp"
         android:paddingEnd="4dp">
 
