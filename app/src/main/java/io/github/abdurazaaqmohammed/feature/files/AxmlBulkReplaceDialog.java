@@ -1,25 +1,31 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import android.content.Context;
 import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.regex.PatternSyntaxException;
-import android.widget.ArrayAdapter;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -60,60 +66,54 @@ public final class AxmlBulkReplaceDialog {
         }
         final File targetArchive = archive;
 
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(activity, 16);
-        root.setPadding(pad, dp(activity, 8), pad, 0);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
 
-        TextView targetView = new TextView(activity);
-        targetView.setTextSize(12);
-        targetView.setText(activity.getString(R.string.axml_replace_target,
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(dialogContext, 16);
+        root.setPadding(pad, dp(dialogContext, 8), pad, 0);
+
+        TextView targetView = smallLabel(dialogContext);
+        targetView.setText(dialogContext.getString(R.string.axml_replace_target,
                 archive.getAbsolutePath()));
         root.addView(targetView);
 
-        TextInputLayout modeLayout = UiFields.dropdownBox(activity,
-                activity.getString(R.string.axml_replace_mode));
         final String[] modeLabels = {
-                activity.getString(R.string.axml_replace_mode_text),
-                activity.getString(R.string.axml_replace_mode_string),
-                activity.getString(R.string.axml_replace_mode_res_id),
-                activity.getString(R.string.axml_replace_mode_color)
+                dialogContext.getString(R.string.axml_replace_mode_text),
+                dialogContext.getString(R.string.axml_replace_mode_string),
+                dialogContext.getString(R.string.axml_replace_mode_res_id),
+                dialogContext.getString(R.string.axml_replace_mode_color)
         };
-        MaterialAutoCompleteTextView modeView = new MaterialAutoCompleteTextView(modeLayout.getContext());
-        UiFields.ensureInputPadding(modeView);
-        modeView.setInputType(InputType.TYPE_NULL);
-        modeView.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1, modeLabels));
-        modeView.setText(modeLabels[0], false);
-        modeView.setOnClickListener(v -> modeView.showDropDown());
-        modeView.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) modeView.showDropDown();
-        });
-        modeLayout.addView(modeView);
-        root.addView(modeLayout);
 
-        TextInputLayout findBox = UiFields.box(activity, activity.getString(R.string.axml_replace_find));
-        EditText findInput = UiFields.field(findBox, InputType.TYPE_CLASS_TEXT);
-        root.addView(findBox);
+        TextInputLayout findBox = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.axml_replace_find), null, false);
+        EditText findInput = findBox.getEditText();
+        findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams findLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        findLp.topMargin = dp(dialogContext, 8);
 
-        TextInputLayout replaceBox = UiFields.box(activity, activity.getString(R.string.axml_replace_with));
-        EditText replaceInput = UiFields.field(replaceBox, InputType.TYPE_CLASS_TEXT);
-        root.addView(replaceBox);
+        TextInputLayout replaceBox = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.axml_replace_with), null, false);
+        EditText replaceInput = replaceBox.getEditText();
+        replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams replaceLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        replaceLp.topMargin = dp(dialogContext, 8);
 
-        TextView modeHelp = new TextView(activity);
-        modeHelp.setTextSize(12);
+        TextView modeHelp = smallLabel(dialogContext);
         modeHelp.setText(R.string.axml_replace_mode_text_help);
-        root.addView(modeHelp);
 
-        MaterialCheckBox regexCheck = new MaterialCheckBox(activity);
-        regexCheck.setText(R.string.regex);
-        root.addView(regexCheck);
+        MaterialCheckBox regexCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.regex), false, null);
 
-        MaterialCheckBox caseCheck = new MaterialCheckBox(activity);
-        caseCheck.setText(R.string.match_case);
-        root.addView(caseCheck);
+        MaterialCheckBox caseCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
 
         final int[] mode = {0};
-        modeView.setOnItemClickListener((parent, view, position, id) -> {
+        TextInputLayout modeLayout = MpFields.exposedSelect(dialogContext,
+                dialogContext.getString(R.string.axml_replace_mode), modeLabels, 0, position -> {
             mode[0] = position;
             int help = position == 0 ? R.string.axml_replace_mode_text_help
                     : position == 1 ? R.string.axml_replace_mode_string_help
@@ -121,23 +121,65 @@ public final class AxmlBulkReplaceDialog {
                     : R.string.axml_replace_mode_color_help;
             modeHelp.setText(help);
             boolean structural = position == 2 || position == 3;
-            findInput.setHint(position == 2 ? activity.getString(R.string.axml_replace_find_res_id)
+            // TextInputEditText exposes the layout label as its hint; use the
+            // separate placeholder for mode-specific input guidance.
+            findBox.setPlaceholderText(position == 2 ? activity.getString(R.string.axml_replace_find_res_id)
                     : position == 3 ? activity.getString(R.string.axml_replace_find_color)
                     : activity.getString(R.string.axml_replace_find));
-            replaceInput.setHint(position == 2 ? activity.getString(R.string.axml_replace_with_res_id)
+            replaceBox.setPlaceholderText(position == 2 ? activity.getString(R.string.axml_replace_with_res_id)
                     : position == 3 ? activity.getString(R.string.axml_replace_with_color)
                     : activity.getString(R.string.axml_replace_with));
             regexCheck.setVisibility(structural ? android.view.View.GONE : android.view.View.VISIBLE);
             caseCheck.setVisibility(structural ? android.view.View.GONE : android.view.View.VISIBLE);
         });
+        LinearLayout.LayoutParams modeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modeLp.topMargin = dp(dialogContext, 8);
+        root.addView(modeLayout, modeLp);
+        root.addView(findBox, findLp);
+        root.addView(replaceBox, replaceLp);
+        root.addView(modeHelp);
+        root.addView(regexCheck);
+        root.addView(caseCheck);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        // Bound measurement because AppCompat replaces custom-view LayoutParams.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout initially reserves only the footer minimum.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = builder
                 .setTitle(R.string.axml_replace)
-                .setView(root)
+                .setView(scroll)
                 .setPositiveButton(R.string.axml_replace_apply, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             findBox.setError(null);
@@ -230,16 +272,17 @@ public final class AxmlBulkReplaceDialog {
                         Extensions.showMessage(activity, R.string.axml_replace_no_change);
                         return;
                     }
-                    new MaterialAlertDialogBuilder(activity)
-                            .setTitle(R.string.axml_replace_confirm_title)
-                            .setMessage(activity.getString(R.string.axml_replace_confirm,
-                                    counted.replacements(), counted.filesChanged()))
-                            .setPositiveButton(R.string.axml_replace_apply, (d2, w2) -> {
-                                dialog.dismiss();
-                                runApply(activity, targetArchive, options, isPane1);
-                            })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                    AlertDialog confirmation = DialogUtil.showHorizontal(
+                            BaseDialog.builder(activity)
+                                    .setTitle(R.string.axml_replace_confirm_title)
+                                    .setMessage(activity.getString(R.string.axml_replace_confirm,
+                                            counted.replacements(), counted.filesChanged()))
+                                    .setPositiveButton(R.string.axml_replace_apply, (d2, w2) -> {
+                                        dialog.dismiss();
+                                        runApply(activity, targetArchive, options, isPane1);
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, null));
+                    applyChrome(confirmation);
                 });
             });
         });
@@ -318,7 +361,34 @@ public final class AxmlBulkReplaceDialog {
         return edit.getText() != null ? edit.getText().toString() : "";
     }
 
-    private static int dp(MainActivity activity, int value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static TextView smallLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
+        return label;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }
