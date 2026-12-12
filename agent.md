@@ -50,6 +50,12 @@ scope by operator decision or architecture.
    unrelated coverage.
 10. **Same-change UI intake.** Preserve the active UI plan's authority, shared
     `MpFields`, builder-context construction and adoption/restoration gates.
+11. **Reuse in-repo foundations before writing new code.** Search for an existing
+    helper, shared control or utility first (`ui/common`, `util/`, `data/prefs`,
+    feature-level shared components) and extend it instead of duplicating logic;
+    a second implementation of the same behavior is a defect even when it works.
+    When nothing fits, build the new piece as a reusable shared component rather
+    than a one-off, so the next feature reuses it.
 
 ---
 
