@@ -3,10 +3,8 @@ package io.github.abdurazaaqmohammed.feature.system;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import android.annotation.TargetApi;
-import android.app.ProgressDialog;
 import android.app.usage.StorageStatsManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -52,6 +50,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
@@ -106,6 +105,9 @@ public class StorageManagerActivity extends BaseActivity {
     private MaterialButton stopBtn;
     private MaterialButton deleteSelectedBtn;
     private TextInputLayout clearModeField;
+    private AlertDialog autoClearProgress;
+    private ProgressBar autoClearBar;
+    private TextView autoClearMessage;
     private String typeFilter;
     private Map<String, Long> lastBuckets = new HashMap<>();
     private long lastGrand;
@@ -414,26 +416,47 @@ public class StorageManagerActivity extends BaseActivity {
         applyDialogChrome(dialog);
     }
 
+    private AlertDialog createAutoClearProgressDialog(int total) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout box = new LinearLayout(dialogContext);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiButtons.dp(dialogContext, 20);
+        box.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        autoClearMessage = new TextView(dialogContext);
+        autoClearMessage.setTextColor(MaterialColors.getColor(dialogContext,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+        AppFont.applyTo(autoClearMessage);
+        box.addView(autoClearMessage);
+        autoClearBar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
+        autoClearBar.setMax(total);
+        autoClearBar.setProgress(0);
+        box.addView(autoClearBar);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(getString(R.string.storage_autoclearing))
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> CacheCleaner.stop()));
+        applyDialogChrome(dialog);
+        autoClearProgress = dialog;
+        return dialog;
+    }
+
     private void startAutoClear(List<CacheCleaner.QueueItem> targets) {
-        ProgressDialog progress = new ProgressDialog(this);
-        progress.setTitle(getString(R.string.storage_autoclearing));
-        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setMax(targets.size());
-        progress.setProgress(0);
-        progress.setCancelable(false);
-        progress.setButton(DialogInterface.BUTTON_NEGATIVE, getString(android.R.string.cancel), (d, w) -> CacheCleaner.stop());
-        progress.show();
+        AlertDialog progress = createAutoClearProgressDialog(targets.size());
+        TextView message = autoClearMessage;
+        ProgressBar bar = autoClearBar;
         boolean started = CacheCleaner.start(this, targets, new CacheCleaner.Listener() {
             public void onAppStarted(String label, int index, int total) {
-                progress.setMessage((index + 1) + "/" + total + " " + label);
+                message.setText((index + 1) + "/" + total + " " + label);
             }
 
             public void onAppCleared(String packageName) {
-                progress.setProgress(progress.getProgress() + 1);
+                bar.incrementProgressBy(1);
             }
 
             public void onAppSkipped(String packageName) {
-                progress.setProgress(progress.getProgress() + 1);
+                bar.incrementProgressBy(1);
             }
 
             public void onFinished(int cleared, int total) {

@@ -18,6 +18,7 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -26,9 +27,11 @@ import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.WindowCallbackWrapper;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -50,6 +53,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -276,6 +280,136 @@ public class StorageManagerPageInstrumentedTest {
                 throw new AssertionError(e);
             }
         });
+    }
+
+    @Test public void autoClearProgressDialogContractAndNotStartedPath() throws Exception {
+        String[] themes = {BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID};
+        Map<String, Integer> defaultStyles = new HashMap<>();
+        for (String theme : themes) {
+            for (boolean customFont : new boolean[]{false, true}) {
+                configureAppearance(theme, customFont, 0);
+                launchHost();
+                AlertDialog dialog = createProgressDialog(2);
+                await("Progress bar did not lay out", () -> {
+                    try {
+                        ProgressBar bar = (ProgressBar) activityField("autoClearBar").get(host);
+                        View cancel = dialog.findViewById(android.R.id.button2);
+                        return dialog.isShowing() && bar.isLaidOut() && !bar.isLayoutRequested()
+                                && bar.getWidth() > 0
+                                && cancel != null && cancel.isLaidOut() && cancel.getHeight() >= dp(48);
+                    } catch (ReflectiveOperationException e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        assertEquals("Requested built-in theme applied", theme, ThemeRegistry.appliedBaseId(host));
+                        if (BuiltInThemes.BLACK_ID.equals(theme)) {
+                            assertEquals("Black theme retains a black progress surface", Color.BLACK,
+                                    MaterialColors.getColor(dialog.getWindow().getDecorView(),
+                                            com.google.android.material.R.attr.colorSurface, Color.WHITE));
+                        }
+                        // Cancelable contract is exercised behaviorally below (BACK).
+                        TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                        TextView cancel = dialog.findViewById(android.R.id.button2);
+                        ProgressBar bar = (ProgressBar) activityField("autoClearBar").get(host);
+                        TextView message = (TextView) activityField("autoClearMessage").get(host);
+                        assertNotNull("Progress title present", title);
+                        assertNotNull("Progress cancel present", cancel);
+                        assertEquals("Exact progress title", context.getString(R.string.storage_autoclearing),
+                                title.getText().toString());
+                        assertEquals("Cancel action text", host.getString(android.R.string.cancel),
+                                cancel.getText().toString());
+                        assertTrue("Cancel is at least 48dp wide", cancel.getWidth() >= dp(48));
+                        assertTrue("Cancel is at least 48dp high", cancel.getHeight() >= dp(48));
+                        assertEquals("Progress bar max", 2, bar.getMax());
+                        assertEquals("Progress bar starts at zero", 0, bar.getProgress());
+                        assertEquals("Progress message starts empty", "", message.getText().toString());
+                        assertEquals("Progress message uses the on-surface color",
+                                MaterialColors.getColor(message,
+                                        com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                                message.getCurrentTextColor());
+                        Typeface selectedFont = AppFont.typeface(host);
+                        if (customFont) {
+                            assertNotNull("Bundled app font loaded", selectedFont);
+                        } else {
+                            assertNull("Default app font has no custom override", selectedFont);
+                        }
+                        assertFont(title, theme + "/progress/title", customFont, selectedFont, defaultStyles);
+                        assertFont(message, theme + "/progress/message", customFont, selectedFont, defaultStyles);
+                        assertFont(cancel, theme + "/progress/cancel", customFont, selectedFont, defaultStyles);
+                        assertSameDialog(dialog);
+                    } catch (ReflectiveOperationException e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                instrumentation.waitForIdleSync();
+                assertTrue("BACK does not cancel the progress dialog", dialog.isShowing());
+                clickButton(dialog.getWindow().getDecorView(), android.R.id.button2);
+                AtomicBoolean running = new AtomicBoolean(true);
+                instrumentation.runOnMainSync(() -> running.set(CacheCleaner.isRunning()));
+                assertFalse("Cancel leaves no cleaner session behind", running.get());
+
+                // Not-started path: with the accessibility service disabled for
+                // this package the progress dialog must dismiss immediately.
+                AtomicBoolean serviceEnabled = new AtomicBoolean(true);
+                instrumentation.runOnMainSync(() -> serviceEnabled.set(CacheCleaner.isServiceEnabled(context)));
+                Assume.assumeFalse("Do not drive a real auto-clear session", serviceEnabled.get());
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Method startAutoClear = StorageManagerActivity.class.getDeclaredMethod(
+                                "startAutoClear", java.util.List.class);
+                        startAutoClear.setAccessible(true);
+                        startAutoClear.invoke(host,
+                                List.of(new CacheCleaner.QueueItem("com.example.alpha", "Alpha App")));
+                    } catch (ReflectiveOperationException e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                instrumentation.waitForIdleSync();
+                instrumentation.runOnMainSync(() -> {
+                    assertNull("Not-started progress dialog does not leak", findAnyOwnedDialog());
+                    assertFalse("Cleaner did not start", CacheCleaner.isRunning());
+                });
+                finishHost();
+            }
+        }
+    }
+
+    private AlertDialog createProgressDialog(int total) throws Exception {
+        AtomicReference<AlertDialog> ref = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Method method = StorageManagerActivity.class.getDeclaredMethod(
+                        "createAutoClearProgressDialog", int.class);
+                method.setAccessible(true);
+                ref.set((AlertDialog) method.invoke(host, total));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        assertNotNull("Progress dialog created", ref.get());
+        return ref.get();
+    }
+
+    private void assertSameDialog(AlertDialog dialog) {
+        assertTrue("Progress dialog showing", dialog.isShowing());
+    }
+
+    private void assertFont(TextView text, String role, boolean customFont,
+                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
+        assertNotNull("Typeface present: " + role, text.getTypeface());
+        if (customFont) {
+            Integer originalStyle = defaultStyles.get(role);
+            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
+            assertEquals("Bundled font preserves original emphasis: " + role,
+                    originalStyle.intValue(), text.getTypeface().getStyle());
+            assertEquals("Chrome uses bundled app font: " + role,
+                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
+        } else {
+            defaultStyles.put(role, text.getTypeface().getStyle());
+        }
     }
 
     // ---------- page chrome ----------
