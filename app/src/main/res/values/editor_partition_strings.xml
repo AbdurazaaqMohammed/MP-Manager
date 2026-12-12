@@ -75,6 +75,7 @@
     <string name="paged_editor_title">Paged text editor</string>
     <string name="paged_editor_previous_page">Previous page</string>
     <string name="paged_editor_next_page">Next page</string>
+    <string name="paged_editor_page_bar">Page bar</string>
     <string name="paged_editor_page_counter">Page %1$d / %2$d</string>
     <string name="paged_editor_jump">Go to page</string>
     <string name="paged_editor_jump_hint">Page number (1–%1$d)</string>

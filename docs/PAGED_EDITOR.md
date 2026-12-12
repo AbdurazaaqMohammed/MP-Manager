@@ -57,8 +57,12 @@ Android-free model:
   choosing a current-page result only changes the selection.
 - Reload discards the current buffer back to the last session page, including
   any earlier navigation or recreate commit. Search does not change that baseline.
-- The subtitle shows `•` while there are unsaved changes; back triggers a
-  Save / Close without saving / Cancel dialog.
+- The subtitle leads with `Page X / Y` and shows `•` while there are unsaved
+  changes; back triggers a Save / Close without saving / Cancel dialog.
+- The manual pager bar (previous / page label / next) is hidden by default. The
+  **Page bar** overflow item toggles it and the choice persists in the
+  `paged_editor` prefs (`page_bar_visible`). The toolbar counter keeps the
+  position visible while the bar is off.
 - Saving writes the staged file, then for privileged sources streams it back
   through `PrivilegeManager.Staging.writeBack(sourceFile, rootOriginalPath)`.
   The saved page also replaces its cached text before another page can load it.
@@ -66,6 +70,29 @@ Android-free model:
   saving); stale sessions are rebuilt from the source.
 - Archive entries are not routed here: an entry has no writable path to stream
   back to, so they open in the tabbed editor which handles its own staging.
+
+## Seamless scrolling
+
+The editor still holds exactly one page, so continuous reading is implemented
+as a hand-off at the page edges:
+
+- `PagedScrollTurnPolicy` watches the editor's vertical offset against
+  `getScrollMaxY()`. Reaching the bottom loads the next page; reaching the top
+  loads the previous one. Only user drags and flings are considered — text
+  selection, search jumps and make-visible scrolls never turn a page.
+- After a turn the policy latches both edges; the user must scroll at least
+  twice the edge threshold (12 dp) away before another turn can fire. This
+  prevents a fling that ends at the boundary from walking through several
+  pages, and a `reset()` on every programmatic page change stops the freshly
+  loaded page from immediately turning back.
+- Edge turns are quiet: no progress dialog, and any in-flight fling is
+  aborted so the old gesture cannot scroll (and turn) the new page. A previous
+  page lands with the viewport anchored to its last line; a next page lands at
+  its first line.
+- Short pages (content shorter than the viewport) report `maxScrollY <= 0` and
+  never turn by scrolling; use the bar or jump dialog for them.
+- The subscription retries on the content root until the fragment has inflated
+  the editor, so the first layout cannot silently skip the wiring.
 
 ## Limits (documented, intentional)
 
@@ -87,6 +114,10 @@ Android-free model:
 - `PagedPageCacheTest` covers bounded caching and replacement of saved page text.
   `PagedSearchTest` covers ordered literal matches and current-page snapshot
   overrides that leave exact BOM/CRLF page and session metadata bytes unchanged.
+- `PagedScrollTurnPolicyTest` (7) covers the bottom/top turns and their
+  fire-once latches, requiring a scroll away before re-arming, twice-threshold
+  hysteresis, short content never turning, reset blocking an immediate opposite
+  turn, and the sub-pixel threshold floor.
 - `PagedPageCacheInstrumentedTest` exercises edit → Save with queued neighbour
   prefetch → next page → previous page → recreate, checking saved editor, session,
   and cache text plus exact source bytes. The search flow tests
@@ -100,3 +131,10 @@ Android-free model:
   reached page 16/16; back dialog's Cancel stayed, Close without saving
   finished and deleted the session; no ANR after moving `Content` off the UI
   thread.
+- Realme C63 (Android 16): a 1.16 MB / 20,000-line file split into 5 pages.
+  The bar starts hidden and the subtitle reads `Page 1 / 5 · <name>`;
+  scrolling past the last line of page 1 loads page 2 at its first line and
+  further scrolling continues through it; scrolling back up loads page 1 with
+  the viewport on its last line; idle stays on the landed page (no cascade).
+  The **Page bar** item shows its checkmark, reveals the bar
+  (`<  Page 1 / 5  >`) and toggles `page_bar_visible` in prefs both ways.
