@@ -1935,47 +1935,95 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void showReplaceDialog() {
-        LinearLayout container = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad / 2, pad, 0);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
 
-        TextInputLayout findLayout = UiFields.box(this, getString(R.string.find));
-        final EditText findInput = UiFields.field(findLayout, InputType.TYPE_CLASS_TEXT);
-        container.addView(findLayout);
+        TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.find), null, false);
+        final EditText findInput = findLayout.getEditText();
+        findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        container.addView(findLayout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextInputLayout replaceLayout = UiFields.box(this, getString(R.string.replace_with));
-        final EditText replaceInput = UiFields.field(replaceLayout, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
+                getString(R.string.replace_with), null, false);
+        final EditText replaceInput = replaceLayout.getEditText();
+        replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
         LinearLayout.LayoutParams repLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        repLp.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+        repLp.topMargin = Extensions.dp2px(dialogContext, 8);
         container.addView(replaceLayout, repLp);
 
-        LinearLayout optionsRow1 = new LinearLayout(this);
+        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
         optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox matchCaseBox = new MaterialCheckBox(this);
-        matchCaseBox.setText(R.string.match_case);
+        final MaterialCheckBox matchCaseBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
         matchCaseBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow1.addView(matchCaseBox);
-        final MaterialCheckBox regexBox = new MaterialCheckBox(this);
-        regexBox.setText(R.string.translation_regex);
+        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_regex), false, null);
         regexBox.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         optionsRow1.addView(regexBox);
         container.addView(optionsRow1);
 
-        final MaterialCheckBox exactBox = new MaterialCheckBox(this);
-        exactBox.setText(R.string.translation_exactly);
+        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exactly), false, null);
         container.addView(exactBox);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(container, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+
+        AlertDialog dialog = builder
                 .setTitle(R.string.replace_in_all_strings)
-                .setView(container)
+                .setView(scroll)
                 .setPositiveButton(R.string.replace, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = String.valueOf(findInput.getText());
             String replace = String.valueOf(replaceInput.getText());
