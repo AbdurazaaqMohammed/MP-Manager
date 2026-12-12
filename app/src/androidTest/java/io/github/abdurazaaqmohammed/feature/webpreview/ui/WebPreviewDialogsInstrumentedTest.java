@@ -10,6 +10,8 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Instrumentation;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -61,6 +63,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -82,6 +85,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewAct
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
@@ -282,6 +286,92 @@ public class WebPreviewDialogsInstrumentedTest {
                 checkStudioRecentAndProjectMenu();
                 assertArrayEquals("Canceled project rename leaves the library unchanged", librarySnapshot,
                         Files.readAllBytes(libraryFile.toPath()));
+                finishHost();
+            }
+        }
+    }
+
+    @Test public void jsConsoleDetailsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
+        // The first-run long-press hint dialog would steal window focus from
+        // the console activity (same suppression as the Studio test).
+        hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hintPrefs.getAll());
+        assertTrue("JS console hint suppressed", hintPrefs.edit()
+                .putBoolean(EditorLongPressHints.prefKey("js_console"), true).commit());
+        ConsoleLogEntry entry = new ConsoleLogEntry(7L, 1_700_000_000_000L,
+                ConsoleLogEntry.LogLevel.ERROR, "fixture failure",
+                "https://example.invalid/app.js", 42,
+                "Error: fixture failure\n    at fixture (app.js:42)", "", 500);
+        String expected = "Level: ERROR\n"
+                + "Time: " + new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+                        .format(new Date(entry.timestampMs)) + "\n"
+                + "Source: https://example.invalid/app.js:42\n"
+                + "Status: 500\n"
+                + "\nMessage:\nfixture failure"
+                + "\n\nStack Trace:\nError: fixture failure\n    at fixture (app.js:42)";
+        for (String id : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            for (boolean useFont : new boolean[]{false, true}) {
+                configureAppearance(id, useFont);
+                host = (JavaScriptConsoleActivity) instrumentation.startActivitySync(new Intent(context,
+                        JavaScriptConsoleActivity.class).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                // First WebView creation in the process can take ~35s on this
+                // emulator ('Displayed +34s'), exceeding the shared 30s await.
+                long foregroundDeadline = SystemClock.uptimeMillis() + 90_000;
+                boolean foreground = false;
+                while (SystemClock.uptimeMillis() < foregroundDeadline) {
+                    AtomicBoolean ready = new AtomicBoolean();
+                    instrumentation.runOnMainSync(() -> ready.set(
+                            !host.isDestroyed() && host.hasWindowFocus()));
+                    if (ready.get()) { foreground = true; break; }
+                    Thread.sleep(50);
+                }
+                assertTrue("JS console did not become foreground", foreground);
+                Runnable show = () -> {
+                    try {
+                        Method details = JavaScriptConsoleActivity.class.getDeclaredMethod(
+                                "showEntryDetailsDialog", ConsoleLogEntry.class);
+                        details.setAccessible(true);
+                        details.invoke(host, entry);
+                    } catch (Exception error) {
+                        throw new AssertionError("JS console details dialog failed", error);
+                    }
+                };
+                String title = context.getString(R.string.wp_jc_details_title);
+                View dialog = showDialog(title, show);
+                instrumentation.runOnMainSync(() -> {
+                    TextView message = dialog.findViewById(android.R.id.message);
+                    assertNotNull("Details message present", message);
+                    assertEquals("Complete details text", expected, message.getText().toString());
+                    assertFont(message, title + "/message");
+                    TextView copy = dialog.findViewById(android.R.id.button1);
+                    assertEquals("Copy action label", host.getString(R.string.wp_jc_copy_details),
+                            copy.getText().toString());
+                });
+                clickButton(dialog, android.R.id.button1);
+                awaitDismissed(dialog);
+                checkToast(host.getString(R.string.wp_jc_copied));
+                String[] clipped = new String[1];
+                instrumentation.runOnMainSync(() -> {
+                    ClipboardManager clipboard = (ClipboardManager) host.getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+                    ClipData clip = clipboard.getPrimaryClip();
+                    assertNotNull("Copy wrote a clip", clip);
+                    // The automation host rewrites clip labels ("host
+                    // clipboard"); the copied text below is the contract.
+                    clipped[0] = String.valueOf(clip.getItemAt(0).coerceToText(host));
+                });
+                assertEquals("Clipboard holds the complete details text", expected, clipped[0]);
+
+                View acknowledged = showDialog(title, show);
+                clickButton(acknowledged, android.R.id.button2);
+                awaitDismissed(acknowledged);
+                instrumentation.runOnMainSync(() -> {
+                    ClipboardManager clipboard = (ClipboardManager) host.getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+                    assertEquals("OK leaves the copied clip untouched", expected,
+                            String.valueOf(clipboard.getPrimaryClip().getItemAt(0).coerceToText(host)));
+                });
                 finishHost();
             }
         }
