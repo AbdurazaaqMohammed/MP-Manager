@@ -285,35 +285,15 @@ public class DeepOptimizer {
     }
 
     private void deleteFiles(ApkModule module, Set<String> filesToDelete) {
-        if (filesToDelete == null || filesToDelete.isEmpty()) return;
+        List<Pattern> rules = RepackUtil.compileRules(filesToDelete);
+        if (rules.isEmpty()) return;
         List<String> toRemove = new ArrayList<>();
         for (InputSource source : module.getInputSources()) {
             String name = source.getName();
-            if (name == null || isProtectedPath(name)) continue;
-            for (String fd : filesToDelete) {
-                if (fd == null || fd.isEmpty()) continue;
-                if (name.endsWith(fd)) {
-                    toRemove.add(name);
-                    break;
-                }
-                try {
-                    if (name.matches(fd)) {
-                        toRemove.add(name);
-                        break;
-                    }
-                } catch (PatternSyntaxException ignored) {
-                }
-            }
+            if (name == null || RepackUtil.isProtectedPath(name)) continue;
+            if (RepackUtil.matchesAnyRule(name, rules)) toRemove.add(name);
         }
         for (String name : toRemove) module.getZipEntryMap().remove(name);
-    }
-
-    /** Paths the junk-file list must never touch - they are load-bearing at runtime. */
-    private static boolean isProtectedPath(String name) {
-        return name.startsWith("res/") || name.startsWith("assets/") || name.startsWith("lib/")
-                || name.startsWith("META-INF/services/") || name.endsWith(".dex")
-                || name.startsWith("r/") || name.equals("AndroidManifest.xml")
-                || name.equals("resources.arsc");
     }
 
     private void expandKeptClasses(DexIndex index) {

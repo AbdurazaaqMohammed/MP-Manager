@@ -6,8 +6,10 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -58,19 +60,55 @@ public final class RepackUtil {
     }
 
     static boolean isJunk(String name, Set<String> filesToDelete) {
-        if (filesToDelete == null || filesToDelete.isEmpty()) return false;
-        // Load-bearing paths are never junk, whatever the user's list says.
-        if (name.startsWith("res/") || name.startsWith("assets/") || name.startsWith("lib/")
+        return !isProtectedPath(name) && matchesAnyRule(name, compileRules(filesToDelete));
+    }
+
+    static boolean isProtectedPath(String name) {
+        return name.startsWith("res/") || name.startsWith("assets/") || name.startsWith("lib/")
                 || name.startsWith("META-INF/services/") || name.startsWith("r/")
                 || name.endsWith(".dex") || name.equals("AndroidManifest.xml")
-                || name.equals("resources.arsc")) return false;
+                || name.equals("resources.arsc");
+    }
+
+    /**
+     * Rules are literal filename suffixes unless the user typed actual regex syntax
+     * (* + ? [ ] ( ) | ^ $ \\). Plain filenames containing only dots must not be treated
+     * as patterns: as a regex, the dot is a wildcard and a rule like "x-a.properties"
+     * would also match "x_a.properties" and delete a file nobody asked for.
+     */
+    static List<Pattern> compileRules(Set<String> filesToDelete) {
+        List<Pattern> rules = new ArrayList<>();
+        if (filesToDelete == null) return rules;
         for (String fd : filesToDelete) {
             if (fd == null || fd.isEmpty()) continue;
-            if (name.endsWith(fd)) return true;
-            try {
-                if (name.matches(fd)) return true;
-            } catch (PatternSyntaxException ignored) {
+            if (containsRegexSyntax(fd)) {
+                Pattern regex = null;
+                try {
+                    regex = Pattern.compile(fd);
+                } catch (PatternSyntaxException ignored) {
+                }
+                if (regex != null) {
+                    rules.add(regex);
+                    rules.add(Pattern.compile(".*" + Pattern.quote(fd) + "$"));
+                    continue;
+                }
             }
+            rules.add(Pattern.compile(".*" + Pattern.quote(fd) + "$"));
+        }
+        return rules;
+    }
+
+    private static boolean containsRegexSyntax(String fd) {
+        for (int i = 0; i < fd.length(); i++) {
+            char c = fd.charAt(i);
+            if (c != '.' && "\\/[](){}*+?|^$".indexOf(c) >= 0) return true;
+        }
+        return false;
+    }
+
+    static boolean matchesAnyRule(String name, List<Pattern> rules) {
+        for (Pattern rule : rules) {
+            if (rule.matcher(name).matches()) return true;
         }
         return false;
     }
