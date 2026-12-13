@@ -1383,13 +1383,14 @@ public class TranslationModeActivity extends BaseActivity {
             confirmMsg = getString(R.string.translation_auto_confirm,
                     targets.size(), scope, language);
         }
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.translation_auto_confirm_title)
                 .setMessage(confirmMsg)
                 .setPositiveButton(R.string.translation_start, (d, w) -> startAutoTranslate(targets))
                 .setNeutralButton(R.string.translation_service_options, (d, w) ->
                         showServiceOptionsDialog(() -> startAutoTranslate(targets)))
                 .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(confirm);
     }
 
     private void startAutoTranslate(List<String> targets) {
@@ -1406,21 +1407,24 @@ public class TranslationModeActivity extends BaseActivity {
         autoTranslateDone = 0;
         autoTranslateTotal = targets.size();
 
-        LinearLayout progressView = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout progressView = new LinearLayout(dialogContext);
         progressView.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        int pad = Extensions.dp2px(dialogContext, 20);
         progressView.setPadding(pad, pad, pad, pad);
-        autoTranslateProgressText = new TextView(this);
+        autoTranslateProgressText = new TextView(dialogContext);
         autoTranslateProgressText.setText(
                 getString(R.string.translation_auto_progress, 0, targets.size()));
+        AppFont.applyTo(autoTranslateProgressText);
         progressView.addView(autoTranslateProgressText);
 
-        autoTranslateDialog = new MaterialAlertDialogBuilder(this)
+        autoTranslateDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.translation_auto_running_title)
                 .setView(progressView)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> autoTranslateCancelled = true)
-                .setCancelable(false)
-                .show();
+                .setCancelable(false));
+        applyChrome(autoTranslateDialog);
 
         AppExecutors.io().execute(() -> {
             try {
