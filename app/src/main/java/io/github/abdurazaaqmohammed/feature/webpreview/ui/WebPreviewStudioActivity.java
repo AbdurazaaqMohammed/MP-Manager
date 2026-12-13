@@ -54,6 +54,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -159,27 +160,26 @@ public class WebPreviewStudioActivity extends BaseActivity {
         libraryList.setAdapter(libraryAdapter);
 
         emptyView = findViewById(R.id.wp_library_empty);
-        TextInputEditText searchInput = findViewById(R.id.wp_library_search);
-        // The inflater factory does not reach this TextInputEditText's
-        // typeface, so apply the app font explicitly (as dialog chrome does).
-        AppFont.applyTo(searchInput);
-        // Material re-parents the EditText into an internal layout, so walk up
-        // to the enclosing TextInputLayout instead of taking the direct parent.
-        // attach() installs the dropdown-arrow end icon (replacing the layout's
-        // former clear_text icon, as on the other attached search fields).
-        Object searchParent = searchInput.getParent();
-        TextInputLayout searchLayout = null;
-        while (searchParent instanceof View parentView) {
-            if (parentView instanceof TextInputLayout layout) {
-                searchLayout = layout;
-                break;
-            }
-            searchParent = parentView.getParent();
-        }
-        if (searchLayout != null) {
-            SearchHistoryDropdown.attach(searchLayout, searchInput,
-                    SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, this, null);
-        }
+        // MpFields builds the outlined field (app font applied inside
+        // MpFields); the container hosts it.
+        ViewGroup searchContainer = findViewById(R.id.wp_library_search_container);
+        TextInputLayout searchLayout = MpFields.outlinedText(this,
+                getString(R.string.wp_library_search_hint), null, false);
+        searchLayout.setStartIconDrawable(R.drawable.baseline_search_24);
+        // No setBoxCornerRadius* setters in this Material version; the
+        // MpFields template's default corner radius applies (the former
+        // XML field's 20dp pill corners are not reproduced).
+        TextInputEditText searchInput = (TextInputEditText) searchLayout.getEditText();
+        // MpFields uniquifies ids; this page has a single such field, and the
+        // stable id keeps view-state restoration and test lookups working.
+        searchInput.setId(R.id.wp_library_search);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        searchContainer.addView(searchLayout, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // attach() installs the dropdown-arrow end icon (replacing the former
+        // clear_text icon, as on the other attached search fields).
+        SearchHistoryDropdown.attach(searchLayout, searchInput,
+                SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, this, null);
         // Execution point for this always-visible field is the IME done action;
         // the live watcher already filters, so we only record the query here.
         // Returning false preserves the default IME behavior.

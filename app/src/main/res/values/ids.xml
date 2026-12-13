@@ -23,4 +23,7 @@
     <item name="tag_long_press_hint_shown" type="id" />
     <item name="rename_order_move_up" type="id" />
     <item name="rename_order_move_down" type="id" />
+    <!-- Web Preview Studio library search: MpFields uniquifies its edit-text
+         id, so the stable resource id is restored programmatically -->
+    <item name="wp_library_search" type="id" />
 </resources>

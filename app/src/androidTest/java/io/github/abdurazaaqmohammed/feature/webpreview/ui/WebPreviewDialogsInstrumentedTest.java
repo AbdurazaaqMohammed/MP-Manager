@@ -1271,6 +1271,11 @@ public class WebPreviewDialogsInstrumentedTest {
                     TextInputLayout.END_ICON_CUSTOM, fieldLayout.getEndIconMode());
             assertNotNull("Library search history end icon drawable present",
                     fieldLayout.getEndIconDrawable());
+            assertEquals("Library search field hint",
+                    context.getString(R.string.wp_library_search_hint),
+                    String.valueOf(fieldLayout.getHint()));
+            assertNotNull("Library search start icon drawable present",
+                    fieldLayout.getStartIconDrawable());
             assertFont(searchInput, "studio/search");
         });
         RecyclerView library = host.findViewById(R.id.wp_library_list);
