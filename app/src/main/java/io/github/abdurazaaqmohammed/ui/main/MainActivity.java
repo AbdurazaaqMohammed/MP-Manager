@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -123,6 +124,7 @@ import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GestureDetectorCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.core.view.GravityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -132,6 +134,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -300,6 +303,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Generation per pane: a stale background listing never overwrites a newer pane. */
     private volatile long paneLoadGen1;
     private volatile long paneLoadGen2;
+    /** Cached decompiled-APK build type per pane, computed during listing (see load paths). */
+    private volatile String pane1BuildType;
+    private volatile String pane2BuildType;
+    /** Per-pane compile FABs, resolved once in setupNavigationButtons(). */
+    private View buildPane1Button;
+    private View buildPane2Button;
     /** Folder counts can finish after a newer pane or archive has been selected. */
     private final java.util.concurrent.atomic.AtomicLong folderHeaderGeneration =
             new java.util.concurrent.atomic.AtomicLong();
@@ -1491,8 +1500,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (multiSelect.isActive()) {
                     multiSelect.exitAll();
                     return;
-                } else if(getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip && !adapter.archiveMutable) {
-                    Extensions.showMessage(this, R.string.archive_not_editable);
+                } else if(getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
+                    adapter.setMultiSelectMode(true);
                     return;
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.enter_name, null);
@@ -1834,6 +1843,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
             forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
         }
+        buildPane1Button = findViewById(R.id.buildPane1);
+        buildPane2Button = findViewById(R.id.buildPane2);
+        if (buildPane1Button != null) buildPane1Button.setOnClickListener(v -> onBuildButtonClicked(true));
+        if (buildPane2Button != null) buildPane2Button.setOnClickListener(v -> onBuildButtonClicked(false));
         updateNavigationButtons();
     }
 
@@ -2090,7 +2103,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public void onBackPressed() {
         // Same-pane paste mode ends on back before any navigation happens.
-        if (samePanePaste.onBackPressed()) return;
+        if (samePanePaste.onBackPressed()) {
+            updateBuildButtons();
+            return;
+        }
         if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.END)) {
             drawerLayout.closeDrawer(GravityCompat.END);
         } else if (isSidebarDrawerOpen) closeSidebarDrawer();
@@ -2149,7 +2165,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void updateNavigationButtons() {
         navigation.refreshButtons();
-        updateBuildButtonForActivePane();
+        updateBuildButtons();
     }
 
     private void pushNavigationHistory(boolean pane1, NavigationHistoryEntry entry) {
@@ -2248,6 +2264,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File[] files = listPlainFolder(folder, pane1, pane1 ? paneLoadGen1 : paneLoadGen2);
         if (files == null) return;
         sortFiles(files, folder.getPath());
+        setPaneBuildType(pane1, isPlainLocalBuildFolder(folder)
+                ? detectDecompiledApkBuildType(files) : null);
         bindListedFolder(folder, files, pane1, addToHistory);
         if (saved != null) restorePaneScroll(pane1, saved);
     }
@@ -2343,6 +2361,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void bindSafFolder(SafFile folder, List<SafFile> children,
                                boolean pane1, boolean addToHistory) {
+        setPaneBuildType(pane1, null);
         // The SAF pane uses the regular pane adapter: identical rows, the same
         // long-press menu and the same multi-select machinery. The documents
         // are SafFiles, which answer the File API and stream bytes on demand.
@@ -2394,6 +2413,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (isFinishing() || isDestroyed() || gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
                     if (pane1) { pane1Folder = connectedFolder; currentPane1Files = files; }
                     else { pane2Folder = connectedFolder; currentPane2Files = files; }
+                    setPaneBuildType(pane1, null);
                     if (addToHistory) pushNavigationHistory(pane1, new NavigationHistoryEntry(connectedFolder, false, null));
                     RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
                     pane.setAdapter(new RemoteFilesArrayAdapter(this, connectedFolder, files, pane1));
@@ -2426,6 +2446,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void bindFtpFolder(FTPFileWrapper folder, FTPFileWrapper[] files, boolean pane1, boolean addToHistory) {
+        setPaneBuildType(pane1, null);
         if (pane1) { pane1Folder = folder; currentPane1Files = files; }
         else { pane2Folder = folder; currentPane2Files = files; }
         if (addToHistory) pushNavigationHistory(pane1, new NavigationHistoryEntry(folder, false, null));
@@ -2633,28 +2654,78 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         updateNavigationButtons();
     }
 
-    private void updateBuildButtonForActivePane() {
-        View buildButton = findViewById(R.id.build);
-        if (buildButton == null) return;
-        boolean pane1 = lastPaneSelected == 1;
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
-        File folder = pane1 ? pane1Folder : pane2Folder;
-        File[] files = pane1 ? currentPane1Files : currentPane2Files;
-        boolean plainLocal = pane != null
-                && pane.getAdapter() instanceof MainFilesArrayAdapter a
-                && !a.isInZip
-                && folder != null
+    private void setPaneBuildType(boolean pane1, String buildType) {
+        if (pane1) pane1BuildType = buildType;
+        else pane2BuildType = buildType;
+    }
+
+    /** Folder-type half of the plain-local guard (see isPlainLocalPaneShown). */
+    private static boolean isPlainLocalBuildFolder(File folder) {
+        return folder != null
                 && !(folder instanceof SafFile)
                 && !(folder instanceof RemoteFile)
                 && !(folder instanceof FTPFileWrapper);
-        String buildType = plainLocal ? detectDecompiledApkBuildType(files) : null;
-        if (buildType != null) {
-            buildButton.setVisibility(View.VISIBLE);
-            buildButton.setOnClickListener(v1 -> showBuildApkDialog(folder, buildType, false));
-        } else {
-            buildButton.setVisibility(View.GONE);
-            buildButton.setOnClickListener(null);
+    }
+
+    /** Same exclusions as the former active-pane build check, per pane. */
+    private boolean isPlainLocalPaneShown(boolean pane1) {
+        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        File folder = pane1 ? pane1Folder : pane2Folder;
+        return pane != null
+                && pane.getAdapter() instanceof MainFilesArrayAdapter a
+                && !a.isInZip
+                && isPlainLocalBuildFolder(folder);
+    }
+
+    private void ensureBuildButtonViews() {
+        if (buildPane1Button == null) {
+            buildPane1Button = findViewById(R.id.buildPane1);
+            if (buildPane1Button != null) buildPane1Button.setOnClickListener(v -> onBuildButtonClicked(true));
         }
+        if (buildPane2Button == null) {
+            buildPane2Button = findViewById(R.id.buildPane2);
+            if (buildPane2Button != null) buildPane2Button.setOnClickListener(v -> onBuildButtonClicked(false));
+        }
+    }
+
+    private void updateBuildButtons() {
+        updateBuildButton(true);
+        updateBuildButton(false);
+    }
+
+    private void updateBuildButton(boolean pane1) {
+        ensureBuildButtonViews();
+        View buildButton = pane1 ? buildPane1Button : buildPane2Button;
+        if (buildButton == null) return;
+        // The same-pane paste bar slides over this same bottom-end corner, so
+        // hide this pane's compile FAB while paste mode is active in it.
+        // Limitation: startSamePanePaste()/onBackPressed() refresh here, but
+        // cancelling via the paste bar's own Cancel FAB runs inside
+        // SamePanePasteController.cancel() with no MainActivity hook, so this
+        // pane's FAB reappears on the next refresh/bind instead of at once.
+        boolean pasteActiveForPane = samePanePaste.isActiveForPane(pane1);
+        String buildType = pane1 ? pane1BuildType : pane2BuildType;
+        boolean show = buildType != null
+                && !pasteActiveForPane
+                && isPlainLocalPaneShown(pane1);
+        buildButton.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void onBuildButtonClicked(boolean pane1) {
+        File folder = pane1 ? pane1Folder : pane2Folder;
+        File[] files = pane1 ? currentPane1Files : currentPane2Files;
+        String cachedBuildType = pane1 ? pane1BuildType : pane2BuildType;
+        String currentBuildType = isPlainLocalPaneShown(pane1)
+                ? detectDecompiledApkBuildType(files) : null;
+        if (currentBuildType == null || cachedBuildType == null
+                || !currentBuildType.equals(cachedBuildType)) {
+            // Stale cache: sync to what the pane actually shows, refresh, bail
+            // instead of opening the dialog for a wrong folder/build type.
+            setPaneBuildType(pane1, currentBuildType);
+            updateBuildButtons();
+            return;
+        }
+        showBuildApkDialog(folder, currentBuildType, false);
     }
 
     /**
@@ -2760,11 +2831,43 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         RadioGroup rgExtract = content.findViewById(R.id.rg_extract_native_libs);
         RadioGroup rgDexLib = content.findViewById(R.id.rg_dex_lib);
 
-        CheckBox cbVrd = content.findViewById(R.id.cb_vrd);
-        CheckBox cbNoCache = content.findViewById(R.id.cb_no_cache);
-        CheckBox cbDexProfile = content.findViewById(R.id.cb_dex_profile);
+        // Flag checkboxes and the res-dir field are MpFields controls built in
+        // builder context (48dp targets, app font) and slotted into the layout
+        // containers. Each slot's gone placeholder only declares the preserved
+        // stable ID, so it is dropped and the control takes that same ID.
+        ViewGroup cbVrdSlot = content.findViewById(R.id.container_cb_vrd);
+        cbVrdSlot.removeAllViews();
+        MaterialCheckBox cbVrd = MpFields.checkBox(dialogContext,
+                getString(R.string.validate_rss_dir_name), bo.validateResDir, null);
+        cbVrd.setId(R.id.cb_vrd);
+        cbVrdSlot.addView(cbVrd, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextInputEditText etResDir = content.findViewById(R.id.et_res_dir);
+        ViewGroup cbNoCacheSlot = content.findViewById(R.id.container_cb_no_cache);
+        cbNoCacheSlot.removeAllViews();
+        MaterialCheckBox cbNoCache = MpFields.checkBox(dialogContext,
+                getString(R.string.ignore_built_cached_dex), bo.noCache, null);
+        cbNoCache.setId(R.id.cb_no_cache);
+        cbNoCacheSlot.addView(cbNoCache, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ViewGroup cbDexProfileSlot = content.findViewById(R.id.container_cb_dex_profile);
+        cbDexProfileSlot.removeAllViews();
+        MaterialCheckBox cbDexProfile = MpFields.checkBox(dialogContext,
+                getString(R.string.encode_dex_profile_json), bo.dexProfile, null);
+        cbDexProfile.setId(R.id.cb_dex_profile);
+        cbDexProfileSlot.addView(cbDexProfile, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ViewGroup resDirSlot = content.findViewById(R.id.container_res_dir);
+        resDirSlot.removeAllViews();
+        TextInputLayout resDirField = MpFields.outlinedText(dialogContext,
+                getString(R.string.rss_root_dir), null, false);
+        TextInputEditText etResDir = (TextInputEditText) resDirField.getEditText();
+        etResDir.setId(R.id.et_res_dir);
+        if (bo.resDirName != null) etResDir.setText(bo.resDirName);
+        resDirSlot.addView(resDirField, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         rgExtract.addView(makeBuildRadio(dialogContext, "manifest", R.string.build_extract_default));
         rgExtract.addView(makeBuildRadio(dialogContext, "none", R.string.build_extract_none));
@@ -2776,21 +2879,62 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         rgDexLib.addView(makeBuildRadio(dialogContext, BuildOptions.DEX_LIB_JF, R.string.build_dex_lib_developer));
         UIHelper.selectRadioByValue(rgDexLib, bo.dexLib != null ? bo.dexLib : BuildOptions.DEX_LIB_INTERNAL);
 
-        cbVrd.setChecked(bo.validateResDir);
-        cbNoCache.setChecked(bo.noCache);
-        cbDexProfile.setChecked(bo.dexProfile);
-
-        if (bo.resDirName != null) etResDir.setText(bo.resDirName);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
         final boolean[] sign = new boolean[1];
-        CheckBox autosign = content.findViewById(R.id.autosign);
-        autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
+        boolean autosignChecked = settings.getBoolean("autosign", true);
+        ViewGroup autosignSlot = content.findViewById(R.id.container_autosign);
+        autosignSlot.removeAllViews();
+        MaterialCheckBox autosign = MpFields.checkBox(dialogContext,
+                getString(R.string.auto_sign), autosignChecked, null);
+        autosign.setId(R.id.autosign);
+        autosignSlot.addView(autosign, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        autosign.setChecked(sign[0] = autosignChecked);
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions
+        // (HardeningDialog / TranslationModeActivity 55%-cap precedent).
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(content, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Material's default portrait background insets (80dp top/bottom) eat
+        // most of a short window before the title/actions get any room. Use
+        // the 24dp insets Material itself uses for land/small configurations.
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+
         DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.build_options))
-                .setView(content)
+                .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doBuild = () -> {
@@ -2858,6 +3002,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         radio.setMinimumHeight((int) (48 * context.getResources().getDisplayMetrics().density + 0.5f));
         AppFont.applyTo(radio);
         return radio;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {
@@ -3113,6 +3266,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
     private void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
+        setPaneBuildType(pane1, null);
         List<ZipEntryInfo> entries = read.entries;
         ZipEntryInfo parent = read.parent;
         if (pane1) {
@@ -3290,10 +3444,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             } catch (Exception ignored) {
             }
             if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
+            final String detectedBuildType = isPlainLocalBuildFolder(folder)
+                    ? detectDecompiledApkBuildType(files) : null;
+            if (gen == (pane1 ? paneLoadGen1 : paneLoadGen2)) {
+                setPaneBuildType(pane1, detectedBuildType);
+            }
             handler.post(() -> {
                 try {
                     if (isFinishing() || isDestroyed()) return;
                     if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
+                    setPaneBuildType(pane1, detectedBuildType);
                     bindListedFolder(folder, files, pane1, addToHistory);
                 } catch (Exception e) {
                     new ErrorUtil(this).showError(e);
@@ -4095,6 +4255,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Enters the same-pane copy/move mode (long-press Copy/Move in the file menu). */
     public void startSamePanePaste(boolean move, List<Object> items, boolean pane1) {
         samePanePaste.start(move, items, pane1);
+        updateBuildButtons();
     }
 
     /** True when both panes list the same folder and the same location inside an archive. */

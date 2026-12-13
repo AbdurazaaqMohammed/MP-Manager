@@ -141,12 +141,16 @@ public class ResourceTableParserTest {
     }
 
     @Test
-    public void lazyParserRejectsHugeStringCountBoundedByChunk() throws Exception {
+    public void lazyParserClampsHugeStringCountBoundedByChunk() throws Exception {
         byte[] table = buildTable(stringPool(
                 new String[]{"unused_key", "app_name"}, Integer.MAX_VALUE, -1, -1));
-        // Must fail safe (empty result), not allocate from the untrusted count.
+        // NPVM-style inflated counts are clamped to the offset entries that
+        // fit before stringsStart (allocation stays bounded by the chunk,
+        // never by the untrusted count) instead of discarding the pool, so
+        // the real entries still resolve.
         List<ResEntry> entries = new ResourceTableParser(new ByteArrayInputStream(table), true).parse();
-        assertTrue(entries.isEmpty());
+        assertEquals(1, entries.size());
+        assertEquals("@string/app_name", entries.get(0).getName());
     }
 
     @Test

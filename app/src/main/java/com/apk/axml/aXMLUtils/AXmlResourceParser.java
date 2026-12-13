@@ -301,7 +301,7 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 				this.eventType = XmlPullParser.START_DOCUMENT;
 				return;
 			} else {
-				this.mReader.skipInt();
+				int chunkSize = this.mReader.readInt();
 				int lineNumber = this.mReader.readInt();
 				this.mReader.skipInt();
 				if (chunkType != 1048832 && chunkType != CHUNK_XML_END_NAMESPACE) {
@@ -309,13 +309,44 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 					if (chunkType == CHUNK_XML_START_TAG) {
 						this.mNamespaceUri = this.mReader.readInt();
 						this.mName = this.mReader.readInt();
-						this.mReader.skipInt();
+						int attrStartAndSize = this.mReader.readInt();
 						int attributeCount = this.mReader.readInt();
 						this.mIdAttribute = (attributeCount >>> 16) - 1;
 						int classAttr = this.mReader.readInt();
 						this.mStyleAttribute = (classAttr >>> 16) - 1;
 						this.mClassAttribute = (65535 & classAttr) - 1;
-						this.mAttributes = this.mReader.readIntArray((attributeCount & 65535) * 5);
+						// NPVM-protected files use a 24-byte attribute stride
+						// (one extra int per attribute) instead of the usual
+						// 20. Stride by the declared attributeSize and compact
+						// to the 5-int tuples the rest of this parser expects;
+						// honour attributeStart for any gap after the ext.
+						int attributeStart = attrStartAndSize & 0xFFFF;
+						int attributeSize = attrStartAndSize >>> 16;
+						int attrGap = attributeStart > 20 ? attributeStart - 20 : 0;
+						if (attrGap > 0) {
+							this.mReader.skip(attrGap);
+						}
+						int count = attributeCount & 65535;
+						int strideInts = 5;
+						if (attributeSize >= 20 && attributeSize % 4 == 0) {
+							strideInts = Math.min(attributeSize / 4, 16);
+						}
+						if (strideInts == 5) {
+							this.mAttributes = this.mReader.readIntArray(count * 5);
+						} else {
+							int[] raw = this.mReader.readIntArray(count * strideInts);
+							this.mAttributes = new int[count * 5];
+							for (int a = 0; a < count; a++) {
+								System.arraycopy(raw, a * strideInts, this.mAttributes, a * 5, 5);
+							}
+						}
+						// NPVM start-tag chunks carry trailing junk after
+						// the last attribute; resync to the declared chunk
+						// end or the next chunk type is read from that junk.
+						long consumed = 36L + attrGap + (long) count * strideInts * 4;
+						if (chunkSize > consumed) {
+							this.mReader.skip((int) Math.min(chunkSize - consumed, Integer.MAX_VALUE));
+						}
 						int i = 3;
 						while (true) {
 							int[] attributes = this.mAttributes;

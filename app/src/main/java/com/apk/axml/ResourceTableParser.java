@@ -118,7 +118,11 @@ public class ResourceTableParser {
             }
         }
 
-        le.seek(save);
+        // Sub-chunks start after the declared package header, which newer
+        // aapt2/NPVM-repacked packages extend past the 288 fixed fields
+        // read above (316 in NP Manager.apk); resuming at `save` there
+        // misreads header-extension words as a chunk and loses the package.
+        le.seek(Math.min(Math.max(save, pkgStart + pkgHdr.headerSize), pkgEnd));
 
         while (le.pos < pkgEnd) {
             if (le.pos + 8 > pkgEnd) break;
@@ -359,26 +363,39 @@ public class ResourceTableParser {
          * Validates a string-pool header against the actual chunk before any
          * array is sized from the (untrusted) counts. The counts are unsigned
          * 32-bit values in the file, so they are widened before arithmetic,
-         * and the offset tables must fit inside the chunk that declared them.
-         * Returns the bounded string count, safe to allocate with.
+         * and the effective counts derived from stringsStart, safe to allocate
+         * with. Returns {effectiveStringCount, effectiveStyleCount}.
          */
-        private static int validatePoolHeader(ChunkHeader hdr, LE le,
+        private static int[] validatePoolHeader(ChunkHeader hdr, LE le,
                                               int rawStringCount, int rawStyleCount, int rawStringsStart) {
             long stringCount = rawStringCount & 0xFFFFFFFFL;
             long styleCount = rawStyleCount & 0xFFFFFFFFL;
             long stringsStart = rawStringsStart & 0xFFFFFFFFL;
             long headerBytes = (long) le.pos - (long) hdr.start;
-            long offsetsBytes = (stringCount + styleCount) * 4L;
-            if (headerBytes > hdr.size || offsetsBytes > (long) hdr.size - headerBytes) {
-                throw new IllegalStateException("String pool offset tables exceed chunk size");
+            if (headerBytes > hdr.size) {
+                throw new IllegalStateException("String pool header exceeds chunk size");
+            }
+            if (stringsStart < headerBytes || stringsStart < hdr.headerSize) {
+                throw new IllegalStateException("String pool stringsStart inside header");
             }
             if (stringsStart > hdr.size) {
                 throw new IllegalStateException("String pool stringsStart exceeds chunk size");
             }
-            if (stringCount > 0 && stringsStart < headerBytes + offsetsBytes) {
-                throw new IllegalStateException("String pool stringsStart overlaps offset tables");
+            // NPVM-style protectors inflate stringCount while keeping the real
+            // strings at stringsStart: clamp the count to the offset entries
+            // that actually fit between the header and stringsStart instead
+            // of rejecting the whole pool, which previously made every
+            // package in such an .arsc vanish. The allocation stays bounded
+            // by the chunk (availEntries), never by the untrusted count. A
+            // style table that alone cannot fit before stringsStart is
+            // truly impossible and still rejected.
+            long availEntries = (stringsStart - headerBytes) / 4;
+            if (styleCount > availEntries) {
+                throw new IllegalStateException("String pool style offsets exceed chunk size");
             }
-            return (int) stringCount;
+            long effectiveStrings = Math.min(stringCount, availEntries - styleCount);
+            long effectiveStyles = Math.min(styleCount, availEntries - effectiveStrings);
+            return new int[] {(int) effectiveStrings, (int) effectiveStyles};
         }
 
         static StringPool read(LE le) {
@@ -388,14 +405,15 @@ public class ResourceTableParser {
             int stringsStart = le.u32(); le.u32(); // stylesStart (unused) - consume
             boolean utf8 = (flags & UTF8_FLAG) != 0;
 
-            int stringCount = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
-            int styleCount = (int) (rawStyleCount & 0xFFFFFFFFL);
+            int[] effective = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
+            int stringCount = effective[0];
+            int styleCount = effective[1];
 
             int[] stringOffsets = new int[stringCount];
             for (int i = 0; i < stringCount; i++) stringOffsets[i] = le.u32();
             for (int i = 0; i < styleCount; i++) le.u32();
 
-            int base = hdr.start + stringsStart;
+            long base = (long) hdr.start + (stringsStart & 0xFFFFFFFFL);
             long chunkEnd = (long) hdr.start + (long) hdr.size;
             List<String> out = new ArrayList<>(stringCount);
             for (int i = 0; i < stringCount; i++) {
@@ -421,15 +439,19 @@ public class ResourceTableParser {
             int stringsStart = le.u32(); le.u32(); // stylesStart (unused)
             boolean utf8 = (flags & UTF8_FLAG) != 0;
 
-            int stringCount = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
-            int styleCount = (int) (rawStyleCount & 0xFFFFFFFFL);
+            int[] effective = validatePoolHeader(hdr, le, rawStringCount, rawStyleCount, stringsStart);
+            int stringCount = effective[0];
+            int styleCount = effective[1];
 
             int[] stringOffsets = new int[stringCount];
             for (int i = 0; i < stringCount; i++) stringOffsets[i] = le.u32();
             for (int i = 0; i < styleCount; i++) le.u32();
 
             le.seek(hdr.start + hdr.size);
-            return new StringPool(le.a, stringOffsets, hdr.start + stringsStart,
+            long baseL = (long) hdr.start + (stringsStart & 0xFFFFFFFFL);
+            int base = baseL > (long) hdr.start + hdr.size
+                    ? hdr.start + hdr.size : (int) baseL;
+            return new StringPool(le.a, stringOffsets, base,
                     hdr.start + hdr.size, utf8);
         }
         private static String readUtf8(LE le) {

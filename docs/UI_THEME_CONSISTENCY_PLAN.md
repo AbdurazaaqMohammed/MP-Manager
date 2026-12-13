@@ -220,6 +220,26 @@ aggregated over all splits, debug-cert/v1-only signals added. Evidence in
 | --- | --- | --- |
 | C | #246 security-scan card inside the existing InstallInfo sheet (HIGH always when shown, MEDIUM in ALWAYS mode, different-signer line deduped against the warning card) | Card contrast (error token on `MaterialCardView`) in light/dark/black + packs, large-font/short-window scroll bounds of the sheet, TalkBack semantics for reason lines, recreation with dialog open, zh rendering; instrumented matrix in `InstallInfoDialogsInstrumentedTest` (class currently times out in this emulator environment identically on main — see review doc) |
 
+### PR review intake — #250–#257 (2026-12-13)
+
+Reviewed 2026-12-13; evidence in
+[PR_REVIEW_2026-12-13_PR250-257.md](PR_REVIEW_2026-12-13_PR250-257.md).
+Nothing merged yet. #250 (zh display arrays), #255 (AXML robustness), #256
+(word-wrap rendering) and #254 (audio routing; optionally note file-row
+icon/type-pack checks for newly routed `.m4b/.mka/.ac3/.eac3/.mp2`) add no
+new surface. #252 and #257 conflict on overlay audio in all 4 shared files —
+at most one lands. No literal hex colors in this cohort; entries below are
+layout/target/font/construction gates.
+
+| Wave | Incoming scope (adoption pending) | Adoption / restoration gate |
+| --- | --- | --- |
+| C | #251 file menu: dismissable long-press hint row (32dp close target, below 48dp gate), blue-dot `colorPrimary` long-press markers, Tools row, Split/Merge/Symlink relocation into the Tools sheet (sheet ignores `filemenu_order`/`filemenu_hidden`), same-pane 48dp `colorSurfaceContainerHigh` header + 44dp cancel replacing the Snackbar hint | Hint-close and cancel targets, header push-down of `panesRow` in single/dual-pane, zip pane, large font and recreation (mode not preserved), customizer-vs-Tools-sheet order/hidden coherence, zh rendering |
+| C | #251 Tools sheet (`FileToolsDialog`): programmatic 48dp rows, section heading, `ScrollView` body, disabled alpha 0.38, activity-context construction instead of `builder.getContext()`, all icons tinted `colorPrimary`; Encrypt/Decrypt dialogs (`BaseDialog` + `MpFields.outlinedText` but no scroll body; indeterminate `ProgressManager`, no cancel) | Builder-context construction, scroll bounds at large font/short windows in the password dialogs, app-font on the summary line, cancel behaviour for long crypt runs |
+| C | #252 overlay editor Music mode (4th spinner mode reusing video widgets, audio `FilePickerDialog`, `overlay_audio` pref, en-only strings); #257 overlay audio section in `dialog_overlay_editor.xml` (Choose/Preview/Clear, loop `MaterialSwitch` in raw XML, `colorError` warning, preview label) — pick at most one | Mode-switching under locale fallback, disabled-while-video state (#257), raw-switch vs `MpFields`, generated-smali label localization |
+| C/E | #257 `ApkOptimizeDialog` + restructured `dialog_opt.xml`: collapsible deep-option container, new "Remove unused resources" checkbox (20sp siblings vs 16sp safe-mode), nested files-to-delete editor + reset-confirm; nested confirms use raw `MaterialAlertDialogBuilder(context)`, raw `CheckBox`es | `BaseDialog`/`DialogUtil` construction, `MpFields` for checkboxes, nested-dialog scroll bounds and draft preservation, reset-confirm semantics |
+| A | #257 `ProgressManager` keep-alive/background-service mode, resume re-show via `BaseActivity.onResume`, cached `DialogViews`, 500 ms indeterminate tick — ~50 call sites at HEAD, incl. compile/decompile dialogs | Acceptance across all progress hosts (compile/decompile/extract/optimize): pause/host-destroy/recreate, back-cancel, background completion feedback |
+| F | #251 Quick transfer dialogs: peer-list (52dp rows), stacked PIN/manual host+PIN dialogs (`MpFields` aligned, activity-context construction, all-caps labels baked into en strings), determinate send progress, stale-peer rows | Stacked-dialog bounds/back behaviour, discovery lifecycle, labels localization, recreation |
+
 ## 4. Verification per slice
 
 Choose the smallest evidence path that checks the changed behavior and its boundary.

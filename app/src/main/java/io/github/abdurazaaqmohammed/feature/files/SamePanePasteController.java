@@ -53,6 +53,11 @@ public class SamePanePasteController {
         return active;
     }
 
+    /** True when paste mode is active in the given pane (pane 1 when {@code pane1}). */
+    public boolean isActiveForPane(boolean pane1) {
+        return active && this.pane1 == pane1;
+    }
+
     public boolean isMove() {
         return move;
     }

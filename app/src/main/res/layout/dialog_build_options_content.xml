@@ -1,114 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Content column for the Compile APK (Build Options) dialog. The scroll
+     body is built in MainActivity.showBuildApkDialog (bounded NestedScrollView,
+     55% cap precedent), so this file is only the column. The gone children in
+     the slots below only declare the preserved stable IDs (cb_vrd, cb_no_cache,
+     cb_dex_profile, et_res_dir, autosign); showBuildApkDialog removes each
+     placeholder and slots an MpFields control carrying that same ID. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/options"
+        android:textStyle="bold"
+        android:textSize="16sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:text="@string/set_extract_native_libs"
+        android:textColor="?attr/colorPrimary"
+        android:textStyle="bold" />
+
+    <RadioGroup
+        android:id="@+id/rg_extract_native_libs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <!-- dex-lib -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:text="@string/dex_library_to_use"
+        android:textColor="?attr/colorPrimary"
+        android:textStyle="bold" />
+
+    <RadioGroup
+        android:id="@+id/rg_dex_lib"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <!-- flags -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:text="@string/flags"
+        android:textColor="?attr/colorPrimary"
+        android:textStyle="bold" />
+
+    <FrameLayout
+        android:id="@+id/container_cb_vrd"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <View
+            android:id="@+id/cb_vrd"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/container_cb_no_cache"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <View
+            android:id="@+id/cb_no_cache"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/container_cb_dex_profile"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <View
+            android:id="@+id/cb_dex_profile"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- res-dir -->
+    <FrameLayout
+        android:id="@+id/container_res_dir"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp">
+
+        <View
+            android:id="@+id/et_res_dir"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <FrameLayout
+            android:id="@+id/container_autosign"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/options"
-            android:textStyle="bold"
-            android:textSize="16sp" />
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="@string/set_extract_native_libs"
-            android:textColor="?attr/colorPrimary"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rg_extract_native_libs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <!-- dex-lib -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="@string/dex_library_to_use"
-            android:textColor="?attr/colorPrimary"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rg_dex_lib"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <!-- flags -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="@string/flags"
-            android:textColor="?attr/colorPrimary"
-            android:textStyle="bold" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_vrd"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/validate_rss_dir_name" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_no_cache"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/ignore_built_cached_dex" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_dex_profile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/encode_dex_profile_json" />
-
-        <!-- res-dir -->
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="@string/rss_root_dir">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_res_dir"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <View
                 android:id="@+id/autosign"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="@string/auto_sign" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/sign_settings"
-                style="@style/Widget.MPManager.Button.Outlined"
-                android:text="@string/sign_set"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+                android:layout_height="0dp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sign_settings"
+            style="@style/Widget.MPManager.Button.Outlined"
+            android:text="@string/sign_set"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
