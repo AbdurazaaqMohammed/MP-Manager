@@ -1356,20 +1356,21 @@ public class ApkInfoDialogs {
 
     public void handleApkToJava(File file, String fileName) {
         String baseName = fileName.replaceFirst("\\.[^.]+$", "");
-        DexTools.DexPreExtract session = DexTools.preExtractAllDex(context, file, false);
+        io.github.abdurazaaqmohammed.re.api.ReGateway reGateway = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway();
+        io.github.abdurazaaqmohammed.re.api.ReGateway.DexPreExtractHandle session = reGateway.preExtractAllDex(context, file, false);
         ProgressManager pm = new ProgressManager(context, true);
         pm.show();
         pm.setText(context.getString(R.string.loading));
 
         AppExecutors.io().execute(() -> {
             try {
-                session.done.await();
+                session.await();
             } catch (InterruptedException e) {
                 return;
             }
             AppExecutors.runOnUiIfAlive(context, pm::dismiss);
-            if (session.error != null) {
-                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(session.error));
+            if (session.error() != null) {
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(session.error()));
                 return;
             }
             List<File> dexFiles = new ArrayList<>();
@@ -1377,7 +1378,7 @@ public class ApkInfoDialogs {
             try {
                 List<String> names = DexTools.listAllDexNames(file);
                 for (String name : names) {
-                    File f = new File(session.outputDir, name);
+                    File f = new File(session.outputDir(), name);
                     dexFiles.add(f);
                     dexPaths.add(f.getAbsolutePath());
                 }
@@ -1394,7 +1395,8 @@ public class ApkInfoDialogs {
             AppExecutors.runOnUiIfAlive(context, () -> JadxDecompileHelper.promptDecompileAction(
                     context, dexFiles, file, baseName,
                     () -> {
-                        DexTools dexTools = new DexTools(context, dialogUtil, pane1, null);
+                        io.github.abdurazaaqmohammed.re.api.DexToolsFacade dexTools = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                                .newDexTools(context, context, pane1, null);
                         dexTools.openDexPlusFiles(dexPaths, null, file, "classes.dex", true);
                     }
             ));

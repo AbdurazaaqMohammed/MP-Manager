@@ -58,7 +58,6 @@ import java.util.concurrent.CountDownLatch;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -90,7 +89,7 @@ public class FileOperationsHelper {
     private final MainActivity context;
     private final DialogUtil dialogUtil;
     private final MainFilesArrayAdapter adapter;
-    private final DexTools dex;
+    private final io.github.abdurazaaqmohammed.re.api.DexToolsFacade dex;
     /** Folder path -> entry names, so planning checks cost one listing per folder. */
     private final Map<String, String[]> dirListingCache = new HashMap<>();
 
@@ -104,7 +103,8 @@ public class FileOperationsHelper {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.adapter = adapter;
-        this.dex = new DexTools(context, dialogUtil, adapter.pane1, new DexTools.OpenWith() {
+        this.dex = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                .newDexTools(context, context, adapter.pane1, new io.github.abdurazaaqmohammed.re.api.DexToolsFacade.OpenWith() {
             @Override
             public void open(File file, String fileName) {
                 adapter.openWithForFile(file, fileName);
