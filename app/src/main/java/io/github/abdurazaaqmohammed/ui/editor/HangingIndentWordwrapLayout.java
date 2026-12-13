@@ -47,6 +47,12 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     private static final int FAST_SYNC_MAX_LINES = 64;
     private static final int FAST_SYNC_MAX_CHARS = 2 * 1024 * 1024;
     private static final int FAST_BREAK_LINE_THRESHOLD = 2048;
+    /**
+     * Upper bound for the synchronous build of a document that is a single line. The editorial
+     * auto-wrap ceiling is 4 MB, so 5 MB covers every file that reaches this layout with wrap on,
+     * with headroom for a manual toggle.
+     */
+    private static final int SINGLE_LINE_SYNC_MAX_CHARS = 5 * 1024 * 1024;
     private static final int MAX_FALLBACK_COLS = 512;
     private static final int MAX_WORD_BACKTRACK = 48;
     private static final float LINES_PER_TASK = 3000f;
@@ -204,7 +210,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         }
     }
 
-    private static boolean canRunSyncBuild(@NonNull Content content, int lineCount) {
+    private boolean canRunSyncBuild(@NonNull Content content, int lineCount) {
         int totalLen = content.length();
         if (lineCount <= SYNC_LINE_THRESHOLD && totalLen <= SYNC_CHAR_THRESHOLD) {
             return true;
@@ -216,6 +222,21 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
                 }
             }
             return true;
+        }
+        // A single ultra-long line (a one-line multi-megabyte token blob, for example) must also
+        // build here. The chunked builder can lose the race with the first render, and when its
+        // callback never lands getRowAt() and HangingRowIterator fall back to MAX_FALLBACK_COLS,
+        // which silently hides everything past the first 512 columns. breakSingleLine() sends
+        // such a line through breakLongLtrLine(), which walks it once with cached glyph widths,
+        // so the synchronous build stays bounded and every column becomes addressable.
+        if (lineCount == 1 && totalLen <= SINGLE_LINE_SYNC_MAX_CHARS) {
+            ContentLine line = content.getLine(0);
+            if (!line.mayNeedBidi()) {
+                List<InlayHint> hints = getInlayHints(0);
+                if (hints == null || hints.isEmpty()) {
+                    return true;
+                }
+            }
         }
         return false;
     }
