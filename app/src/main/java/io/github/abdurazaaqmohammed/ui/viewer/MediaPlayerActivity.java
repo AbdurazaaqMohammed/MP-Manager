@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Locale;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 public class MediaPlayerActivity extends BaseActivity implements
         PlayerManager.PlaybackCallback,
@@ -1242,11 +1243,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                         for (File f : all) {
                             if (f == null || !f.isFile()) continue;
                             String n = f.getName().toLowerCase(Locale.ROOT);
-                            if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".flac") || n.endsWith(".ogg")
-                                    || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".wma") || n.endsWith(".opus")
-                                    || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".mov")
-                                    || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".ts") || n.endsWith(".flv")
-                                    || n.endsWith(".wmv") || n.endsWith(".m4v")) media.add(f);
+                            int dot = n.lastIndexOf('.');
+                            if (dot < 0) continue;
+                            String ext = n.substring(dot);
+                            if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
+                                    || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) media.add(f);
                         }
                         ListPrefs lp = new ListPrefs(this);
                         String dirPath = dir.getAbsolutePath();
