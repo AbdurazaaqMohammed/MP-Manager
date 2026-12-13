@@ -313,6 +313,108 @@ public class TranslationCheckDialogInstrumentedTest {
                 Arrays.equals(fixtureBefore, Files.readAllBytes(fixtureFile.toPath())));
     }
 
+    /**
+     * The post-auto-translate format-check prompt (the raw-builder tail of
+     * this screen): shared construction + chrome, Never-show persists the
+     * skip pref, and OK hands off to the check dialog. The prompt entry is
+     * private and its production trigger is auto-translate completion, so
+     * the test seeds one placeholder mismatch through the edit dialog and
+     * invokes it reflectively.
+     */
+    @Test public void formatCheckPromptChromeNeverShowAndOk() throws Exception {
+        byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
+        openHost(BuiltInThemes.DARK_ID);
+        int n = pollLoaded();
+
+        openFirstRowEditCaptureOriginal();
+        View edit = openedEditDialog;
+        assertNotNull("Edit dialog opened from first row", edit);
+        setFieldText(edit, R.string.translation_hint, "Hello");
+        clickButton(edit, android.R.id.button1);
+        awaitDetached(edit);
+        pollSubtitleExact("1/" + n, 15_000);
+
+        // Private constant in the activity; literal kept in sync here.
+        String skipKey = "translation_skip_format_check_prompt";
+        instrumentation.runOnMainSync(() -> host.getSharedPreferences("translation_prefs", 0)
+                .edit().remove(skipKey).commit());
+        invokeFormatCheckPrompt();
+        View prompt = pollByTitle(host.getString(R.string.translation_check), 30_000);
+        assertNotNull("Format-check prompt shown", prompt);
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(prompt.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "prompt title");
+            TextView message = prompt.findViewById(android.R.id.message);
+            assertNotNull("Prompt message", message);
+            assertEquals("Prompt message text",
+                    host.getString(R.string.translation_check_prompt_message, 1),
+                    message.getText().toString());
+            assertAppFont(message, "prompt message");
+            TextView ok = prompt.findViewById(android.R.id.button1);
+            assertEquals("Prompt OK text", host.getString(android.R.string.ok),
+                    ok.getText().toString());
+            assertAppFont(ok, "prompt OK");
+            TextView cancel = prompt.findViewById(android.R.id.button2);
+            assertEquals("Prompt Cancel text", host.getString(android.R.string.cancel),
+                    cancel.getText().toString());
+            assertAppFont(cancel, "prompt Cancel");
+            TextView never = prompt.findViewById(android.R.id.button3);
+            assertNotNull("Never-show button present", never);
+            assertEquals("Never-show text",
+                    host.getString(R.string.translation_never_show),
+                    never.getText().toString());
+            assertAppFont(never, "prompt Never show");
+        });
+        assertButton48(prompt, android.R.id.button1);
+        assertButton48(prompt, android.R.id.button2);
+        assertButton48(prompt, android.R.id.button3);
+
+        clickButton(prompt, android.R.id.button3);
+        awaitDetached(prompt);
+        instrumentation.runOnMainSync(() -> assertTrue("Never-show persists the skip pref",
+                host.getSharedPreferences("translation_prefs", 0)
+                        .getBoolean(skipKey, false)));
+
+        instrumentation.runOnMainSync(() -> host.getSharedPreferences("translation_prefs", 0)
+                .edit().remove(skipKey).commit());
+        invokeFormatCheckPrompt();
+        View prompt2 = pollByTitle(host.getString(R.string.translation_check), 30_000);
+        assertNotNull("Format-check prompt reshown", prompt2);
+        clickButton(prompt2, android.R.id.button1);
+        awaitDetached(prompt2);
+        View check = pollByTitle(host.getString(R.string.translation_check), 30_000);
+        assertNotNull("Check dialog opened from prompt OK", check);
+        instrumentation.runOnMainSync(() -> {
+            TextView message = check.findViewById(android.R.id.message);
+            assertNotNull("Check message", message);
+            assertTrue("Check message counts the mismatch",
+                    message.getText().toString().contains(
+                            host.getString(R.string.translation_check_placeholders, 1)));
+        });
+        clickButton(check, android.R.id.button2);
+        awaitDetached(check);
+
+        instrumentation.runOnMainSync(() -> host.getSharedPreferences("translation_prefs", 0)
+                .edit().remove(skipKey).commit());
+        closeHost();
+        assertTrue("Fixture JSON bytes unchanged (edits stay in memory)",
+                Arrays.equals(fixtureBefore, Files.readAllBytes(fixtureFile.toPath())));
+    }
+
+    private void invokeFormatCheckPrompt() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Method method = TranslationModeActivity.class
+                        .getDeclaredMethod("maybePromptFormatCheckAfterAutoTranslate");
+                method.setAccessible(true);
+                method.invoke(host);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+    }
+
     private void openHost(String theme) throws Exception {
         instrumentation.runOnMainSync(() -> ThemeRegistry.setCurrentId(context, theme));
         host = (TranslationModeActivity) instrumentation.startActivitySync(new Intent(context,
