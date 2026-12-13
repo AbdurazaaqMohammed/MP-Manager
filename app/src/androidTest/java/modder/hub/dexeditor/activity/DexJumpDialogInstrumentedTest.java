@@ -20,6 +20,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
 import android.widget.ListView;
@@ -62,6 +63,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -1372,6 +1375,148 @@ public class DexJumpDialogInstrumentedTest {
             if (fontFile.exists()) fontFile.delete();
             if (twoClassDex.exists()) twoClassDex.delete();
         }
+    }
+
+    /**
+     * Smali-flow feedback routing (Wave E): DexEditorActivity feedback and
+     * UnifiedEditorFragment smali transforms now go through
+     * {@code MpFeedback.show} (Toast when no IME/bottom-bar, Snackbar above
+     * the IME otherwise) instead of {@code Extensions.showMessage}. Capture
+     * accepts either path: TYPE_NOTIFICATION_STATE_CHANGED accessibility
+     * texts (Toast, retained in the queue) or a decor-tree TextView with the
+     * exact text (Snackbar). Leg 1 drives {@code action_toggle_java_mode}
+     * through the real menu before any class is opened (pager GONE ->
+     * dex_editor_main_menu, toggle in the action_more submenu); toggling
+     * twice restores smali mode. Leg 2 drives the public fragment transforms
+     * on the opened tiny smali (cleaned == original, so
+     * clean_control_flow_none); the format leg shares
+     * transformCurrentDocument's shape, so the compress leg suffices.
+     */
+    @Test public void smaliFeedbackRoutesThroughMpFeedback() throws Exception {
+        ConcurrentLinkedQueue<String> feedbackTexts = new ConcurrentLinkedQueue<>();
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) feedbackTexts.add(text.toString());
+                }
+            }
+        });
+        try {
+            // Leg 1: Dex mode toggle (java_mode / smali_mode).
+            String javaMode = context.getString(R.string.java_mode);
+            String smaliMode = context.getString(R.string.smali_mode);
+            driveToggleJavaModeMenu();
+            String javaPath = awaitFeedbackText(feedbackTexts, javaMode, 10_000);
+            assertNotNull("java_mode feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); queue=" + feedbackTexts,
+                    javaPath);
+            driveToggleJavaModeMenu();
+            String smaliPath = awaitFeedbackText(feedbackTexts, smaliMode, 10_000);
+            assertNotNull("smali_mode feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); queue=" + feedbackTexts,
+                    smaliPath);
+
+            // Leg 2: Unified smali transforms via the public fragment APIs.
+            instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+            UnifiedEditorFragment fragment = awaitEditorFragment();
+            assertNotNull("Editor fragment ready for smali transforms", fragment);
+
+            String cleanNone = context.getString(R.string.clean_control_flow_none);
+            instrumentation.runOnMainSync(() -> fragment.cleanControlFlow());
+            String cleanPath = awaitFeedbackText(feedbackTexts, cleanNone, 30_000);
+            assertNotNull("clean_control_flow_none feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); queue=" + feedbackTexts,
+                    cleanPath);
+
+            String compressing = context.getString(R.string.compressing_code);
+            String compressed = context.getString(R.string.code_compressed);
+            instrumentation.runOnMainSync(() -> fragment.compressCurrentDocument());
+            String[] first = awaitAnyFeedbackText(feedbackTexts,
+                    new String[]{compressing, compressed}, 30_000);
+            assertNotNull("compressing_code/code_compressed feedback captured via "
+                    + "MpFeedback (accessibility queue or snackbar decor); queue="
+                    + feedbackTexts, first);
+            boolean compressingObserved = compressing.equals(first[0])
+                    || feedbackTexts.contains(compressing);
+            // The accessibility queue retains the (Toast) compressing text even
+            // if code_compressed already superseded it; on the Snackbar path
+            // code_compressed may supersede compressing before a decor poll.
+            assertTrue("compressing_code observed (first capture "
+                    + first[0] + " via " + first[1] + ", queue=" + feedbackTexts + ")",
+                    compressingObserved || compressed.equals(first[0]));
+            if (!compressed.equals(first[0]) && !feedbackTexts.contains(compressed)) {
+                String compressedPath = awaitFeedbackText(feedbackTexts, compressed, 30_000);
+                assertNotNull("code_compressed feedback captured via MpFeedback "
+                        + "(accessibility queue or snackbar decor); queue=" + feedbackTexts,
+                        compressedPath);
+            }
+        } finally {
+            instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        }
+    }
+
+    // Combined MpFeedback capture poll: Toast texts are retained in the
+    // accessibility queue; Snackbar texts are visible only in the decor
+    // subtree. Returns the capture path ("accessibility-queue" or
+    // "snackbar-decor"), or null on timeout.
+    private String awaitFeedbackText(ConcurrentLinkedQueue<String> queue, String expected,
+                                     long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            if (queue.contains(expected)) return "accessibility-queue";
+            if (decorContainsText(expected)) return "snackbar-decor";
+            if (SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(150);
+        }
+    }
+
+    private String[] awaitAnyFeedbackText(ConcurrentLinkedQueue<String> queue,
+                                          String[] expected, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            for (String text : expected) {
+                if (queue.contains(text)) return new String[]{text, "accessibility-queue"};
+            }
+            for (String text : expected) {
+                if (decorContainsText(text)) return new String[]{text, "snackbar-decor"};
+            }
+            if (SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(150);
+        }
+    }
+
+    private boolean decorContainsText(String expected) {
+        AtomicBoolean found = new AtomicBoolean(false);
+        instrumentation.runOnMainSync(() -> {
+            View decor = activity == null ? null : activity.getWindow().getDecorView();
+            found.set(decor != null && findText(decor, expected) != null);
+        });
+        return found.get();
+    }
+
+    // Real menu path for the Java/smali mode toggle: a fresh PopupMenu menu
+    // is built by onCreateOptionsMenu and the action_toggle_java_mode item
+    // (in the action_more submenu of dex_editor_main_menu, inflated while
+    // the editor pager is hidden) is dispatched through
+    // onOptionsItemSelected. Same pattern as driveCompilationOptionsMenu.
+    private void driveToggleJavaModeMenu() {
+        instrumentation.runOnMainSync(() -> {
+            View toolbar = activity.findViewById(R.id._toolbar);
+            assertNotNull("Dex editor toolbar present", toolbar);
+            Menu menu = new PopupMenu(activity, toolbar).getMenu();
+            assertTrue("Options menu created", activity.onCreateOptionsMenu(menu));
+            MenuItem item = menu.findItem(R.id.action_toggle_java_mode);
+            if (item == null) {
+                MenuItem more = menu.findItem(R.id.action_more);
+                assertNotNull("More menu item present", more);
+                assertNotNull("More submenu present", more.getSubMenu());
+                item = more.getSubMenu().findItem(R.id.action_toggle_java_mode);
+            }
+            assertNotNull("Toggle Java-mode menu item present", item);
+            assertTrue("Toggle Java-mode handled", activity.onOptionsItemSelected(item));
+        });
+        instrumentation.waitForIdleSync();
     }
 
     private void assertReplacementErrorsChrome(View dialog, String expectedClass)

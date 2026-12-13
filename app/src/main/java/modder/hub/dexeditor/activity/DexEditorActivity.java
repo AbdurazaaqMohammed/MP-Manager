@@ -135,7 +135,6 @@ import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
@@ -513,7 +512,7 @@ public class DexEditorActivity extends BaseActivity {
             exitActivity();
         } else {
             lastBackPressTime = currentTime;
-            Extensions.showMessage(this, "Press back again to exit");
+            MpFeedback.show(this, "Press back again to exit", null);
         }
     }
 
@@ -628,7 +627,7 @@ public class DexEditorActivity extends BaseActivity {
             drawerArscSwitch.setOnClickListener(v -> {
                 if (arscSwitchTarget == null) return;
                 if (session == null || classTree == null) {
-                    Extensions.showMessage(this, R.string.loading);
+                    MpFeedback.show(this, this.getString(R.string.loading), null);
                     return;
                 }
                 if (drawerLayout != null) drawerLayout.closeDrawer(GravityCompat.START);
@@ -1117,10 +1116,10 @@ public class DexEditorActivity extends BaseActivity {
             isJavaMode = !isJavaMode;
             if (isJavaMode) {
                 setTitle(getString(R.string.dex_editor_plus) + " [" + getString(R.string.java_mode) + "]");
-                Extensions.showMessage(this, R.string.java_mode);
+                MpFeedback.show(this, this.getString(R.string.java_mode), null);
             } else {
                 setTitle(R.string.dex_editor_plus);
-                Extensions.showMessage(this, R.string.smali_mode);
+                MpFeedback.show(this, this.getString(R.string.smali_mode), null);
             }
             invalidateOptionsMenu();
             return true;
@@ -1961,7 +1960,7 @@ public class DexEditorActivity extends BaseActivity {
         final int index = viewPager.getCurrentItem();
         if (index < 0 || index >= tabs.size()) return;
         final EditorTab tab = tabs.get(index);
-        saveTab(tab, () -> Extensions.showMessage(DexEditorActivity.this, "Saved " + tab.title));
+        saveTab(tab, () -> MpFeedback.show(DexEditorActivity.this, "Saved " + tab.title, null));
     }
 
     // Compilation options when pressed the dex preference
@@ -2133,7 +2132,7 @@ public class DexEditorActivity extends BaseActivity {
         if (!text.contains(";->")) {
             String targetClass = SmaliHelper.smali2OnlySlash(text);
             if (targetClass.equals(currentClassName)) {
-                Extensions.showMessage(this, " You are already in this class");
+                MpFeedback.show(this, " You are already in this class", null);
             } else if (classTree.classMap.get(targetClass) != null) {
                 openClass(targetClass);
             } else {
@@ -3262,7 +3261,7 @@ public class DexEditorActivity extends BaseActivity {
             } catch (Exception ignored) {}
         }
         if (code == null) {
-            Extensions.showMessage(this, "Class not found");
+            MpFeedback.show(this, "Class not found", null);
             return;
         }
 
@@ -3671,7 +3670,7 @@ public class DexEditorActivity extends BaseActivity {
                     });
                     if (isStopped) {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                            Extensions.showMessage(DexEditorActivity.this, R.string.cancelled);
+                            MpFeedback.show(DexEditorActivity.this, DexEditorActivity.this.getString(R.string.cancelled), null);
                             alertProgress.dismiss();
                         });
                         return;
@@ -3706,7 +3705,7 @@ public class DexEditorActivity extends BaseActivity {
                 } catch (final Throwable e) {
                     if (e instanceof ClassTree.SaveCancelledException || "CANCELLED".equals(e.getMessage())) {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                            Extensions.showMessage(DexEditorActivity.this, "Operation Cancelled");
+                            MpFeedback.show(DexEditorActivity.this, "Operation Cancelled", null);
                             alertProgress.dismiss();
                         });
                         return;
@@ -3777,7 +3776,7 @@ public class DexEditorActivity extends BaseActivity {
         TreeAdapter adapter = currentTreeAdapter();
         List<TreeNode> selected = adapter == null ? null : adapter.getSelectedNodes();
         if (selected == null || selected.isEmpty() || classTree == null) {
-            Extensions.showMessage(this, getString(R.string.dex_export_none));
+            MpFeedback.show(this, getString(R.string.dex_export_none), null);
             return;
         }
         String[] formats = {getString(R.string.dex_export_smali), getString(R.string.dex_export_dex), getString(R.string.dex_export_jar)};
@@ -3835,7 +3834,7 @@ public class DexEditorActivity extends BaseActivity {
                 String finalDone = done;
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     progressDialog.dismiss();
-                    Extensions.showMessage(DexEditorActivity.this, finalDone);
+                    MpFeedback.show(DexEditorActivity.this, finalDone, null);
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
@@ -4694,7 +4693,7 @@ public class DexEditorActivity extends BaseActivity {
                     refreshExplorerPage(1);
                     tabsAdapter.notifyDataSetChanged();
                     progressDialog.dismiss();
-                    Extensions.showMessage(DexEditorActivity.this, "Imported " + totalImported + " class(es)");
+                    MpFeedback.show(DexEditorActivity.this, "Imported " + totalImported + " class(es)", null);
                     if (classToOpen != null) {
                         openClass(classToOpen);
                     }
@@ -4987,7 +4986,7 @@ public class DexEditorActivity extends BaseActivity {
                 if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
                         .extractUniqueResourceIds(originalSmali).isEmpty()) {
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
-                            () -> Extensions.showMessage(this, R.string.dex_resolve_res_none_found));
+                            () -> MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null));
                     return;
                 }
                 java.util.Map<Integer, String> resMap =
@@ -5001,11 +5000,11 @@ public class DexEditorActivity extends BaseActivity {
                     // newer content with the snapshot that was sent to the worker.
                     if (frag != getCurrentFragment() || frag.getEditor() == null
                             || !frag.getEditor().getText().toString().equals(originalSmali)) {
-                        Extensions.showMessage(this, R.string.dex_resolve_res_stale);
+                        MpFeedback.show(this, this.getString(R.string.dex_resolve_res_stale), null);
                         return;
                     }
                     if (result.resolvedIds == 0 || result.text.equals(originalSmali)) {
-                        Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
+                        MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null);
                         return;
                     }
                     io.github.rosemoe.sora.text.Content content = frag.getEditor().getText();
@@ -5017,8 +5016,8 @@ public class DexEditorActivity extends BaseActivity {
                     } finally {
                         content.endBatchEdit();
                     }
-                    Extensions.showMessage(this, getString(R.string.dex_resolve_res_applied,
-                            result.resolvedIds));
+                    MpFeedback.show(this, getString(R.string.dex_resolve_res_applied,
+                            result.resolvedIds), null);
                 });
             } catch (Exception e) {
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,

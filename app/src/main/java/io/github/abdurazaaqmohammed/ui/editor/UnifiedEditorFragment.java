@@ -1938,11 +1938,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 if (!isAdded() || editor == null
                         || !editor.isAttachedToWindow()
                         || !editor.getText().toString().equals(original)) {
-                    Extensions.showMessage(activity, R.string.clean_control_flow_stale);
+                    MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_stale), null);
                     return;
                 }
                 if (cleaned.equals(original)) {
-                    Extensions.showMessage(activity, R.string.clean_control_flow_none);
+                    MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_none), null);
                     return;
                 }
                 Content content = editor.getText();
@@ -1954,7 +1954,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } finally {
                     content.endBatchEdit();
                 }
-                Extensions.showMessage(activity, R.string.clean_control_flow_applied);
+                MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_applied), null);
             });
         });
     }
@@ -1967,12 +1967,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (editor == null) return;
         Activity act = getActivity();
         if (!editor.isEditable()) {
-            if (act != null) Extensions.showMessage(act, getString(R.string.read_only));
+            if (act != null) MpFeedback.show(act, getString(R.string.read_only), null);
             return;
         }
         if (loadingProgress != null) loadingProgress.setVisibility(View.VISIBLE);
         if (act != null) {
-            Extensions.showMessage(act, getString(compress ? R.string.compressing_code : R.string.formatting_code));
+            MpFeedback.show(act, getString(compress ? R.string.compressing_code : R.string.formatting_code), null);
         }
 
         final String code = getCode();
@@ -2010,7 +2010,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         }
                     }
                     if (act != null) {
-                        Extensions.showMessage(act, getString(compress ? R.string.code_compressed : R.string.code_formatted));
+                        MpFeedback.show(act, getString(compress ? R.string.code_compressed : R.string.code_formatted), null);
                     }
                 });
             } catch (Exception e) {
@@ -2018,7 +2018,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (act != null && isAdded()) {
                         String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                        Extensions.showMessage(act, getString(R.string.format_failed, msg));
+                        MpFeedback.show(act, getString(R.string.format_failed, msg), null);
                     }
                 });
             }
