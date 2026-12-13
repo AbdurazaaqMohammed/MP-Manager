@@ -42,7 +42,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DMP_ZSTD_PREBUILT_ARM64=${file("src/main/jniLibs/arm64-v8a/libmp_zstd.so").exists() ? 'ON' : 'OFF'}",
-                          "-DMP_AAPT2_PREBUILT_ARM64=${file("src/main/jniLibs/arm64-v8a/libmp_aapt2_jni.so").exists() ? 'ON' : 'OFF'}"
+                        "-DMP_AAPT2_PREBUILT_ARM64=${file("src/main/jniLibs/arm64-v8a/libmp_aapt2_jni.so").exists() ? 'ON' : 'OFF'}"
             }
         }
     }
@@ -127,7 +127,7 @@ android {
     externalNativeBuild {
         cmake {
             path file("src/main/cpp/CMakeLists.txt")
-            version "3.22.1"
+            version "3.30.5"
         }
     }
     ndkVersion "29.0.14206865"

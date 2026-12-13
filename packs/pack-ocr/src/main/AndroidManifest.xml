@@ -1,3 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="OCR Pack" />
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="OCR Pack"
+        tools:ignore="MissingApplicationIcon" />
 </manifest>

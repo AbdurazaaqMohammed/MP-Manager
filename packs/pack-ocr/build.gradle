@@ -36,7 +36,7 @@ android {
     // ART loads JNI straight from this downloaded APK. AGP aligns the entries
     // for 16 KB pages; there is no extraction or native dependency in :app.
     packaging {
-        jniLibs.useLegacyPackaging = false
+        jniLibs.useLegacyPackaging false
     }
     splits {
         abi {
@@ -47,8 +47,8 @@ android {
         }
     }
     dependenciesInfo {
-        includeInApk = false
-        includeInBundle = false
+        includeInApk false
+        includeInBundle false
     }
 }
 

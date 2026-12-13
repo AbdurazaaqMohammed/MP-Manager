@@ -18,7 +18,7 @@ pluginManagement {
         // Same AGP version as the MP-Manager root build. Versions are pinned
         // here (not in build.gradle) so the module also builds as part of the
         // root build, where the root buildscript classpath provides AGP.
-        id 'com.android.library' version '9.2.1'
+        id 'com.android.library'
     }
 }
 

@@ -4,7 +4,8 @@
 
     <!-- Permit RTL gallery review without enabling mirroring across release
          screens before those screens have been reviewed. -->
-    <application android:supportsRtl="true">
+    <application android:supportsRtl="true"
+        tools:ignore="MissingApplicationIcon">
 
         <!-- Debug-only lifecycle host for ThemePackPalette / ThemeRegistry
              instrumented coverage. Declared in the debug source set (NOT the
