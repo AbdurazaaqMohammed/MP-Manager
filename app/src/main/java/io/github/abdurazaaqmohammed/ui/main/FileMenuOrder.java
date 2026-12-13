@@ -104,10 +104,13 @@ public final class FileMenuOrder {
             }
         } catch (Exception ignored) {
         }
+        // Saved menus predate Tools, so the slot has to be reserved before the
+        // defaults are appended; appending defaults first would put Tools at
+        // the very bottom of every upgraded user's menu instead of after Rename.
+        if (!order.isEmpty()) ensureToolsSlot(order);
         for (String id : DEFAULT_ORDER) {
             if (!order.contains(id)) order.add(id);
         }
-        ensureToolsSlot(order);
         // Third-party actions join the order list so they show up in the
         // "File menu order" organizer and keep user arrangement across loads.
         try {

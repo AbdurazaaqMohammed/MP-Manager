@@ -40,6 +40,41 @@ public class FileEncryptionToolTest {
     }
 
     @Test
+    public void multiChunkRoundTripMatchesExactly() throws Exception {
+        File source = temp.newFile("video.bin");
+        byte[] payload = new byte[(1 << 20) * 2 + 37];
+        new Random(41).nextBytes(payload);
+        Files.write(source.toPath(), payload);
+        File encrypted = FileEncryptionTool.defaultEncryptedFile(source);
+        FileEncryptionTool.encrypt(source, encrypted, "long-file-pass".toCharArray());
+        assertEquals(payload.length + 3 * 16 + 45, encrypted.length());
+        File decrypted = temp.newFile("video-out.bin");
+        FileEncryptionTool.decrypt(encrypted, decrypted, "long-file-pass".toCharArray());
+        assertEquals(payload.length, decrypted.length());
+        assertArrayEquals(payload, Files.readAllBytes(decrypted.toPath()));
+    }
+
+    @Test
+    public void tamperedChunkIsRejected() throws Exception {
+        File source = temp.newFile("payload.bin");
+        byte[] payload = new byte[(1 << 20) + 500];
+        new Random(6767).nextBytes(payload);
+        Files.write(source.toPath(), payload);
+        File encrypted = FileEncryptionTool.defaultEncryptedFile(source);
+        FileEncryptionTool.encrypt(source, encrypted, "tamper-pass".toCharArray());
+        byte[] container = Files.readAllBytes(encrypted.toPath());
+        container[container.length - 8] ^= 0x5A;
+        Files.write(encrypted.toPath(), container);
+        File out = new File(temp.getRoot(), "tampered-out.bin");
+        try {
+            FileEncryptionTool.decrypt(encrypted, out, "tamper-pass".toCharArray());
+            fail("A flipped ciphertext byte must fail authentication");
+        } catch (IOException expected) {
+            assertFalse(out.exists());
+        }
+    }
+
+    @Test
     public void wrongPasswordFailsAndLeavesNoOutput() throws Exception {
         File source = temp.newFile("secret.bin");
         Files.write(source.toPath(), "classified".getBytes(StandardCharsets.UTF_8));

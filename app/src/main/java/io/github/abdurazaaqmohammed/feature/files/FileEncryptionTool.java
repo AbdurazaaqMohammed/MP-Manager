@@ -2,12 +2,15 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -34,13 +37,18 @@ public final class FileEncryptionTool {
     public static final String EXTENSION = ".mpe";
 
     private static final byte[] MAGIC = "MPE1".getBytes(StandardCharsets.US_ASCII);
-    private static final int VERSION = 1;
+    /** Version 1 buffered the whole ciphertext in one GCM stream; version 2
+     *  encrypts fixed-size chunks so memory stays flat for any file size. */
+    private static final int VERSION = 2;
+    private static final int LEGACY_VERSION = 1;
     private static final int ITERATIONS = 210_000;
     private static final int SALT_BYTES = 16;
     private static final int IV_BYTES = 12;
     private static final int TAG_BITS = 128;
     private static final int KEY_BITS = 256;
     private static final int BUFFER = 64 * 1024;
+    /** Plaintext bytes per GCM chunk; ciphertext grows by the 16-byte tag. */
+    private static final int CHUNK_BYTES = 1 << 20;
 
     private FileEncryptionTool() {
     }
@@ -74,29 +82,28 @@ public final class FileEncryptionTool {
         random.nextBytes(salt);
         random.nextBytes(iv);
         SecretKeySpec key = derive(password, salt, ITERATIONS);
+        long length = source.length();
+        byte[] header = headerBytes(ITERATIONS, salt, iv, length);
         File staged = stagedFile(target);
         boolean ok = false;
         try (DataOutputStream out = new DataOutputStream(
-                new BufferedOutputStream(new FileOutputStream(staged)))) {
-            out.write(MAGIC);
-            out.writeByte(VERSION);
-            out.writeInt(ITERATIONS);
-            out.write(salt);
-            out.write(iv);
-            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, key, iv);
-            try (BufferedInputStream in = new BufferedInputStream(new FileInputStream(source))) {
-                byte[] buffer = new byte[BUFFER];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    byte[] chunk = cipher.update(buffer, 0, read);
-                    if (chunk != null && chunk.length > 0) out.write(chunk);
-                }
-                byte[] tail = cipher.doFinal();
-                if (tail != null && tail.length > 0) out.write(tail);
-            } catch (GeneralSecurityException e) {
-                throw new IOException("Could not encrypt: " + e.getMessage(), e);
+                new BufferedOutputStream(new FileOutputStream(staged)));
+             BufferedInputStream in = new BufferedInputStream(new FileInputStream(source))) {
+            out.write(header);
+            long index = 0;
+            long remaining = length;
+            while (remaining > 0) {
+                int chunkLength = (int) Math.min(CHUNK_BYTES, remaining);
+                byte[] plain = new byte[chunkLength];
+                readFully(in, plain, chunkLength);
+                byte[] sealed = sealChunk(key, iv, header, index, plain);
+                out.write(sealed);
+                remaining -= chunkLength;
+                index++;
             }
             ok = true;
+        } catch (GeneralSecurityException e) {
+            throw new IOException("Could not encrypt: " + e.getMessage(), e);
         } finally {
             if (!ok) staged.delete();
         }
@@ -115,7 +122,9 @@ public final class FileEncryptionTool {
             in.readFully(magic);
             if (!Arrays.equals(MAGIC, magic)) throw new IOException("Not an encrypted file");
             int version = in.readUnsignedByte();
-            if (version != VERSION) throw new IOException("Unsupported format version " + version);
+            if (version != LEGACY_VERSION && version != VERSION) {
+                throw new IOException("Unsupported format version " + version);
+            }
             int iterations = in.readInt();
             if (iterations < 10_000 || iterations > 1_000_000) {
                 throw new IOException("Invalid KDF parameters");
@@ -125,16 +134,15 @@ public final class FileEncryptionTool {
             in.readFully(salt);
             in.readFully(iv);
             SecretKeySpec key = derive(password, salt, iterations);
-            Cipher cipher = cipher(Cipher.DECRYPT_MODE, key, iv);
             try (BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(staged))) {
-                byte[] buffer = new byte[BUFFER];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    byte[] chunk = cipher.update(buffer, 0, read);
-                    if (chunk != null && chunk.length > 0) out.write(chunk);
+                if (version == LEGACY_VERSION) {
+                    decryptLegacy(in, out, key, iv);
+                } else {
+                    long length = in.readLong();
+                    if (length < 0) throw new IOException("Invalid payload length");
+                    byte[] header = headerBytes(iterations, salt, iv, length);
+                    decryptChunks(in, out, key, iv, header, length);
                 }
-                byte[] tail = cipher.doFinal();
-                if (tail != null && tail.length > 0) out.write(tail);
             } catch (AEADBadTagException e) {
                 throw new IOException("Wrong password or damaged file", e);
             } catch (GeneralSecurityException e) {
@@ -145,6 +153,95 @@ public final class FileEncryptionTool {
             if (!ok) staged.delete();
         }
         commit(staged, target);
+    }
+
+    /** Version 1 payload: one GCM stream, kept so old containers still open. */
+    private static void decryptLegacy(DataInputStream in, BufferedOutputStream out,
+                                      SecretKeySpec key, byte[] iv)
+            throws IOException, GeneralSecurityException {
+        Cipher cipher = cipher(Cipher.DECRYPT_MODE, key, iv);
+        byte[] buffer = new byte[BUFFER];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            byte[] chunk = cipher.update(buffer, 0, read);
+            if (chunk != null && chunk.length > 0) out.write(chunk);
+        }
+        byte[] tail = cipher.doFinal();
+        if (tail != null && tail.length > 0) out.write(tail);
+    }
+
+    private static void decryptChunks(DataInputStream in, BufferedOutputStream out,
+                                      SecretKeySpec key, byte[] iv, byte[] header, long length)
+            throws IOException, GeneralSecurityException {
+        long index = 0;
+        long remaining = length;
+        while (remaining > 0) {
+            int chunkLength = (int) Math.min(CHUNK_BYTES, remaining);
+            byte[] sealed = new byte[chunkLength + TAG_BITS / 8];
+            in.readFully(sealed);
+            byte[] plain = openChunk(key, iv, header, index, sealed);
+            out.write(plain);
+            remaining -= chunkLength;
+            index++;
+        }
+    }
+
+    private static byte[] headerBytes(int iterations, byte[] salt, byte[] iv, long length)
+            throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(buffer)) {
+            out.write(MAGIC);
+            out.writeByte(VERSION);
+            out.writeInt(iterations);
+            out.write(salt);
+            out.write(iv);
+            out.writeLong(length);
+        }
+        return buffer.toByteArray();
+    }
+
+    private static byte[] sealChunk(SecretKeySpec key, byte[] iv, byte[] header,
+                                    long index, byte[] plain)
+            throws GeneralSecurityException, IOException {
+        Cipher cipher = chunkCipher(Cipher.ENCRYPT_MODE, key, iv, header, index);
+        return cipher.doFinal(plain);
+    }
+
+    private static byte[] openChunk(SecretKeySpec key, byte[] iv, byte[] header,
+                                    long index, byte[] sealed)
+            throws GeneralSecurityException, IOException {
+        Cipher cipher = chunkCipher(Cipher.DECRYPT_MODE, key, iv, header, index);
+        return cipher.doFinal(sealed);
+    }
+
+    private static Cipher chunkCipher(int mode, SecretKeySpec key, byte[] iv,
+                                      byte[] header, long index)
+            throws GeneralSecurityException, IOException {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonceFor(iv, index)));
+        // Binding the header and the chunk number stops chunk reordering and
+        // cross-file splicing from decrypting into valid plaintext.
+        cipher.updateAAD(header);
+        cipher.updateAAD(ByteBuffer.allocate(8).putLong(index).array());
+        return cipher;
+    }
+
+    /** Base IV with the chunk counter XORed into its tail. */
+    private static byte[] nonceFor(byte[] baseIv, long index) {
+        byte[] nonce = baseIv.clone();
+        for (int i = 0; i < 8; i++) {
+            nonce[nonce.length - 1 - i] ^= (byte) (index >>> (8 * i));
+        }
+        return nonce;
+    }
+
+    private static void readFully(InputStream in, byte[] buffer, int length) throws IOException {
+        int offset = 0;
+        while (offset < length) {
+            int read = in.read(buffer, offset, length - offset);
+            if (read < 0) throw new IOException("Source changed while encrypting");
+            offset += read;
+        }
     }
 
     /** Unique sibling name so a tool run never silently replaces another file. */

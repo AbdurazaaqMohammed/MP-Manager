@@ -1091,7 +1091,7 @@ final View.OnClickListener originalClickListener;
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BATCH_CHMOD,
                     FileMenuOrder.labelFor(context, FileMenuOrder.BATCH_CHMOD, direction)));
         }
-        if (isTargetFolder || multi) {
+        if (isTargetFolder || (multi && selectedTextFiles().size() < 2)) {
             disabledIds.add(FileMenuOrder.OPEN_WITH);
         }
         if (!isInZip && isSafTarget(multi, file)) {
@@ -1356,7 +1356,9 @@ final View.OnClickListener originalClickListener;
             longPressIds.add(FileMenuOrder.MOVE);
             boolean allPlainFiles = true;
             for (File selectedFile : pluginFiles) {
-                if (!selectedFile.isFile()) {
+                // SAF, Shizuku, root and remote rows cannot be streamed by the
+                // LAN sender directly, so they must not advertise quick transfer.
+                if (!selectedFile.isFile() || !isPlainLocal(selectedFile)) {
                     allPlainFiles = false;
                     break;
                 }
@@ -1880,10 +1882,12 @@ final View.OnClickListener originalClickListener;
             }
         }
         boolean oneRegular = one != null && one.isFile() && one.length() > 0 && isPlainLocal(one);
-        boolean mergeable = (one != null && !one.isDirectory()
+        // Merge streams the parts with plain file I/O, so the parts have to be
+        // real local files just like Split/Encrypt require.
+        boolean mergeable = allRegular && ((one != null && !one.isDirectory()
                 && (SplitArchiveUtil.isSplitArchive(one)
                     || SplitArchiveUtil.detectMergedExtension(one) != null))
-                || (files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files));
+                || (files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files)));
         boolean allEncrypted = allRegular;
         if (allEncrypted) {
             for (File candidate : files) {
@@ -2011,13 +2015,19 @@ final View.OnClickListener originalClickListener;
                 dispatchRowMenuAction(s, FileMenuOrder.CMP_TEXT);
                 break;
             case FileToolsDialog.EXTRACT:
-                dispatchRowMenuAction(s, FileMenuOrder.EXTRACT);
+                // The Tools sheet can open with one archive selected while the
+                // adapter is still in multi-select mode; the generic row
+                // dispatcher returns early on multi, so call the operation
+                // directly instead of losing the tap.
+                if (files.size() == 1) fileOps.extractArchive(files.get(0));
                 break;
             case FileToolsDialog.PROPERTIES:
                 dispatchRowMenuAction(s, FileMenuOrder.PROPERTIES);
                 break;
             case FileToolsDialog.BOOKMARK:
-                dispatchRowMenuAction(s, FileMenuOrder.BOOKMARK);
+                // s.file is the row the menu was opened on, which is not
+                // necessarily the only selected row in multi-select mode.
+                if (files.size() == 1) context.addBookmark(files.get(0));
                 break;
             default:
                 break;
@@ -2428,6 +2438,14 @@ final View.OnClickListener originalClickListener;
      * entries are text files, so single-file Open With keeps its chooser.
      */
     private boolean openSelectedTextEditors() {
+        List<File> textFiles = selectedTextFiles();
+        if (textFiles.size() < 2) return false;
+        fileOpener.openTextEditors(textFiles);
+        return true;
+    }
+
+    /** Selected plain text files, in position order; used for menu enable state too. */
+    private List<File> selectedTextFiles() {
         List<Integer> sorted = new ArrayList<>(selectedPositions);
         Collections.sort(sorted);
         List<File> textFiles = new ArrayList<>();
@@ -2437,9 +2455,7 @@ final View.OnClickListener originalClickListener;
                 textFiles.add(f);
             }
         }
-        if (textFiles.size() < 2) return false;
-        fileOpener.openTextEditors(textFiles);
-        return true;
+        return textFiles;
     }
 
     private static boolean isTextLikeName(String name) {
