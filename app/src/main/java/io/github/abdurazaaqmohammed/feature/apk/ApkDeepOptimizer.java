@@ -59,7 +59,7 @@ public class ApkDeepOptimizer {
         options.preserveDebug = settings.getBoolean("deep_opt_preserve_debug", true);
         options.maxPasses = Math.max(0, Math.min(5, settings.getInt("deep_opt_max_passes", 0)));
         options.verifyOutput = settings.getBoolean("deep_opt_verify_output", true);
-        options.removeResources = settings.getBoolean("deep_opt_remove_resources", true);
+        options.removeResources = settings.getBoolean("deep_opt_remove_resources", false);
         options.removeClasses = settings.getBoolean("deep_opt_remove_classes", true);
         options.removeMethods = settings.getBoolean("deep_opt_remove_methods", true);
         options.removeFields = settings.getBoolean("deep_opt_remove_fields", true);

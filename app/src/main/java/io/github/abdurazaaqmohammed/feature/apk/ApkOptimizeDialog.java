@@ -95,7 +95,7 @@ public final class ApkOptimizeDialog {
 
         MaterialCheckBox removeResources = ll.findViewById(R.id.deep_optimize_remove_resources);
         MaterialCheckBox safeMode = ll.findViewById(R.id.deep_optimize_safe_mode);
-        boolean rmResInit = settings.getBoolean("deep_opt_remove_resources", true);
+        boolean rmResInit = settings.getBoolean("deep_opt_remove_resources", false);
         removeResources.setChecked(rmResInit);
         safeMode.setEnabled(rmResInit);
         removeResources.setOnCheckedChangeListener((buttonView, isChecked) -> {

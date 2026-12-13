@@ -11,7 +11,8 @@ public class DeepOptOptions {
     /** Remove the user's junk-file set (filesToDelete). */
     public boolean deleteFiles = true;
     /** Sweep unused entries from resources.arsc and their unreferenced res files. */
-    public boolean removeResources = true;
+    // Opt-in: resource sweeping must never switch on by upgrade/default.
+    public boolean removeResources = false;
     /** Drop unreachable classes from the dexes. */
     public boolean removeClasses = true;
     /** Drop unreachable private methods. */
