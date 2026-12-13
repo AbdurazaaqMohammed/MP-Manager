@@ -3494,11 +3494,13 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
                         }
-                        new MaterialAlertDialogBuilder(activity)
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show();
+                                .setPositiveButton(android.R.string.ok, null));
+                        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
                     }
                     if (finalReplaced > 0) {
                         activity.isChanged = true;
@@ -4423,11 +4425,13 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedRefClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedRefClasses.size() - 20).append(" more.");
                         }
-                        new MaterialAlertDialogBuilder(DexEditorActivity.this)
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show();
+                                .setPositiveButton(android.R.string.ok, null));
+                        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
                     }
                 });
             } catch (Exception e) {

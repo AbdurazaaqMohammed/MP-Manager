@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod;
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation;
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter;
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
@@ -51,6 +52,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -70,6 +72,7 @@ import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 import modder.hub.dexeditor.adapter.TreeAdapter;
+import modder.hub.dexeditor.model.TreeNode;
 
 /**
  * DexEditorActivity jump-to-line dialog (Wave E): shared
@@ -86,6 +89,8 @@ public class DexJumpDialogInstrumentedTest {
     // clicks call openClass(node.getFullName()), so the editor only finds
     // the class by its internal name; the descriptor stays empty-loaded.
     private static final String OPEN_NAME = "com/example/Foo";
+    private static final String BAR_TYPE = "Lcom/example/Bar;";
+    private static final String BAR_NAME = "com/example/Bar";
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
@@ -1154,6 +1159,317 @@ public class DexJumpDialogInstrumentedTest {
             instrumentation.runOnMainSync(() -> AppFont.invalidate());
             if (fontFile.exists()) fontFile.delete();
         }
+    }
+
+    /**
+     * String-batch failure dialog (Wave E): {@code StringBatchTask}'s
+     * completion now shows the capped failure list through
+     * {@code BaseDialog} + {@code DialogUtil.showHorizontal} with app-font
+     * chrome, after the literal {@code Notify_MT} "Info" dialog.
+     * Deterministic breakage: the open Foo tab's editor text is replaced
+     * (production open-tabs-content path) with smali whose
+     * {@code const-string "hello"} literal matches the batch rule but
+     * whose body carries an unknown instruction, so the assemble step
+     * fails into {@code failedClasses} tagged "(Saved as raw)".
+     * {@code SmaliSearchText.replaceLiterals} only visits quoted literals
+     * on {@code const-string} lines, which is exactly the seeded form.
+     * The task itself is constructed/started reflectively (private static
+     * nested class); everything after that is the real async flow.
+     */
+    @Test public void stringBatchFailureDialogListsFailedClass() throws Exception {
+        File fontFile = seedBundledAppFont();
+        try {
+            instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+            UnifiedEditorFragment fragment = awaitEditorFragment();
+            assertNotNull("Editor fragment ready for string-batch failure dialog", fragment);
+
+            AtomicReference<String> tabClassRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                if (!activity.tabs.isEmpty()) tabClassRef.set(activity.tabs.get(0).className);
+            });
+            assertEquals("Open tab className is the internal name StringBatchTask keys on",
+                    OPEN_NAME, tabClassRef.get());
+
+            String broken =
+                    ".class public Lcom/example/Foo;\n"
+                            + ".super Ljava/lang/Object;\n\n"
+                            + ".method public static foo()V\n"
+                            + "    .locals 1\n"
+                            + "    const-string v0, \"hello\"\n"
+                            + "    return-void\n"
+                            + "    INVALID_INSTRUCTION_xyz\n"
+                            + ".end method\n";
+            instrumentation.runOnMainSync(() -> fragment.getEditor().setText(broken));
+            instrumentation.waitForIdleSync();
+            String seeded = editorTextOnMain(fragment);
+            assertTrue("Editor text replaced with broken smali; text was: " + seeded,
+                    seeded != null && seeded.contains("INVALID_INSTRUCTION_xyz")
+                            && seeded.contains("\"hello\""));
+
+            Class<?> taskClass = Class.forName(
+                    "modder.hub.dexeditor.activity.DexEditorActivity$StringBatchTask");
+            Constructor<?> ctor = taskClass.getDeclaredConstructor(
+                    DexEditorActivity.class, Map.class, String.class, String.class,
+                    boolean.class, Runnable.class);
+            ctor.setAccessible(true);
+            Method start = taskClass.getDeclaredMethod("start");
+            start.setAccessible(true);
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    Object task = ctor.newInstance(activity, null, "hello", "bye", true, null);
+                    start.invoke(task);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            });
+            instrumentation.waitForIdleSync();
+
+            String title = context.getString(R.string.replacement_errors);
+            View dialog = pollDialog(title, 60_000);
+            assertNotNull("Replacement-errors dialog shown after string batch", dialog);
+            assertReplacementErrorsChrome(dialog, OPEN_NAME);
+
+            clickButton(dialog, android.R.id.button1);
+            awaitDialogGone(title, 10_000);
+
+            // The Notify_MT "Info" dialog (literal "Close" button at the
+            // production call site) sits underneath; dismiss it if still
+            // present, otherwise poll-confirm its absence.
+            dismissUnderlyingNotifyInfoDialog("Close");
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
+     * Rename failure dialog (Wave E): {@code executeRename}'s completion
+     * now shows the capped failure list through {@code BaseDialog} +
+     * {@code DialogUtil.showHorizontal} with app-font chrome, after the
+     * {@code Notify_MT} info dialog. This relaunches a fresh 2-class dex
+     * (Foo + Bar whose {@code bar(Lcom/example/Foo;)V} references Foo),
+     * seeds broken pending smali for Bar through the public
+     * {@code ClassTree.saveSmali} API, then drives the real rename dialog
+     * for Foo. {@code processRenameCandidate} reads the pending smali via
+     * {@code getSmaliByType}, rewrites the Foo parameter descriptor
+     * (replacements > 0, so Bar is not skipped), and its assemble fails
+     * on the unknown instruction: Bar is not the rename target, so the
+     * failure lands in {@code failedRefClasses} tagged "(Saved as raw)"
+     * while Foo itself renames cleanly (no target-error dialog).
+     */
+    @Test public void renameFailureDialogListsFailedReference() throws Exception {
+        File fontFile = seedBundledAppFont();
+        File twoClassDex = File.createTempFile("dex-rename-failure-", ".dex",
+                context.getCacheDir());
+        try {
+            FileDataStore store = new FileDataStore(twoClassDex);
+            try {
+                DexPool pool = new DexPool(Opcodes.getDefault());
+                pool.internClass(new ImmutableClassDef(
+                        TYPE,
+                        AccessFlags.PUBLIC.getValue(),
+                        "Ljava/lang/Object;",
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(fooMethod())));
+                pool.internClass(new ImmutableClassDef(
+                        BAR_TYPE,
+                        AccessFlags.PUBLIC.getValue(),
+                        "Ljava/lang/Object;",
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(barMethod())));
+                pool.writeTo(store);
+            } finally {
+                store.close();
+            }
+
+            Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                    DexEditorActivity.class.getName(), null, false);
+            instrumentation.runOnMainSync(() -> main.startActivity(
+                    new Intent(main, DexEditorActivity.class)
+                            .putExtra("path", twoClassDex.getPath())
+                            .putStringArrayListExtra("SelectedDexFiles",
+                                    new ArrayList<>(List.of(twoClassDex.getPath())))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK)));
+            Activity opened = instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            instrumentation.removeMonitor(monitor);
+            assertNotNull("Second DexEditorActivity launched for rename-failure dex", opened);
+            activity = (DexEditorActivity) opened;
+
+            long deadline = SystemClock.uptimeMillis() + 20_000;
+            while ((activity.classTree == null
+                    || !activity.getLifecycle().getCurrentState()
+                            .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+                    && SystemClock.uptimeMillis() < deadline) {
+                Thread.sleep(100);
+            }
+            assertNotNull("Class tree loaded for rename-failure dex", activity.classTree);
+            assertTrue("Dex editor resumed for rename-failure dex",
+                    activity.getLifecycle().getCurrentState()
+                            .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED));
+            instrumentation.waitForIdleSync();
+
+            String brokenBar =
+                    ".class public Lcom/example/Bar;\n"
+                            + ".super Ljava/lang/Object;\n\n"
+                            + ".method public static bar(Lcom/example/Foo;)V\n"
+                            + "    .locals 1\n"
+                            + "    INVALID_INSTRUCTION_xyz\n"
+                            + "    return-void\n"
+                            + ".end method\n";
+            instrumentation.runOnMainSync(() ->
+                    activity.classTree.saveSmali(BAR_NAME, brokenBar));
+            AtomicReference<String> pendingRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> pendingRef.set(
+                    activity.classTree.getPendingSmaliMap().get(BAR_NAME)));
+            assertTrue("Broken Bar pending smali seeded; pending was: " + pendingRef.get(),
+                    pendingRef.get() != null
+                            && pendingRef.get().contains("INVALID_INSTRUCTION_xyz")
+                            && pendingRef.get().contains("Lcom/example/Foo;"));
+
+            TreeNode node = new TreeNode("Foo;", "com/example/Foo", false);
+            instrumentation.runOnMainSync(() -> activity.showRenameDialog(node));
+            instrumentation.waitForIdleSync();
+            View renameDialog = pollRenameDialog(30_000);
+            assertNotNull("Rename dialog shown", renameDialog);
+
+            AtomicReference<TextInputEditText> nameInputRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                List<TextInputLayout> fields =
+                        findAll(renameDialog, TextInputLayout.class);
+                assertEquals("Exactly one rename name field", 1, fields.size());
+                TextInputEditText nameInput =
+                        (TextInputEditText) fields.get(0).getEditText();
+                assertNotNull("Rename name input present", nameInput);
+                assertEquals("com/example/Foo", nameInput.getText().toString());
+                nameInputRef.set(nameInput);
+                nameInput.setText("com.example.Baz");
+            });
+            assertNotNull("Rename name input captured", nameInputRef.get());
+
+            clickButton(renameDialog, android.R.id.button1);
+
+            String title = context.getString(R.string.replacement_errors);
+            View dialog = pollDialog(title, 60_000);
+            assertNotNull("Replacement-errors dialog shown after rename", dialog);
+            assertReplacementErrorsChrome(dialog, BAR_NAME);
+
+            clickButton(dialog, android.R.id.button1);
+            awaitDialogGone(title, 10_000);
+
+            // The Notify_MT info dialog (dex_rename_result_fmt message,
+            // R.string.close button) sits underneath; dismiss it if still
+            // present, otherwise poll-confirm its absence.
+            dismissUnderlyingNotifyInfoDialog(context.getString(R.string.close));
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+            if (twoClassDex.exists()) twoClassDex.delete();
+        }
+    }
+
+    private void assertReplacementErrorsChrome(View dialog, String expectedClass)
+            throws InterruptedException {
+        awaitButtonsAtLeast48(dialog, android.R.id.button1);
+        instrumentation.runOnMainSync(() -> {
+            Typeface appFont = AppFont.typeface(activity);
+            assertNotNull("Seeded app font loaded", appFont);
+            String title = context.getString(R.string.replacement_errors);
+            TextView titleView =
+                    dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            assertNotNull("Replacement-errors dialog title present", titleView);
+            assertEquals(title, titleView.getText().toString());
+            assertAppFont(titleView, "replacement-errors dialog title", appFont);
+            TextView message = dialog.findViewById(android.R.id.message);
+            assertNotNull("Replacement-errors dialog message present", message);
+            String text = message.getText().toString();
+            assertTrue("Failure list names the failed class '" + expectedClass
+                            + "'; message was: " + text,
+                    text.contains(expectedClass));
+            assertTrue("Failure list tags the class '(Saved as raw)'; message was: " + text,
+                    text.contains("(Saved as raw)"));
+            assertAppFont(message, "replacement-errors dialog message", appFont);
+            TextView positive = dialog.findViewById(android.R.id.button1);
+            assertNotNull("Replacement-errors OK button present", positive);
+            assertEquals(context.getString(android.R.string.ok),
+                    positive.getText().toString());
+            assertAppFont(positive, "replacement-errors OK button", appFont);
+        });
+    }
+
+    // Polls for the Notify_MT info dialog underneath the
+    // replacement-errors dialog by its positive-button text ("Close"
+    // literal on the string-batch path, R.string.close on the rename
+    // path). Clicks it and awaits its disappearance; if it is already
+    // gone, poll-confirms the absence instead.
+    private void dismissUnderlyingNotifyInfoDialog(String closeButtonText)
+            throws InterruptedException {
+        View info = pollDialogWithButtonText(closeButtonText, 10_000);
+        if (info == null) {
+            assertNull("Notify info dialog already gone after replacement-errors "
+                            + "dismissal (button text '" + closeButtonText + "')",
+                    pollDialogWithButtonText(closeButtonText, 2_500));
+            return;
+        }
+        clickButton(info, android.R.id.button1);
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (pollDialogWithButtonText(closeButtonText, 0) == null) return;
+            Thread.sleep(200);
+        }
+        assertNull("Notify info dialog dismissed via its '" + closeButtonText + "' button",
+                pollDialogWithButtonText(closeButtonText, 0));
+    }
+
+    private View pollDialogWithButtonText(String buttonText, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != activity) continue;
+                View button = root.findViewById(android.R.id.button1);
+                if (button instanceof TextView textView
+                        && buttonText.equals(textView.getText().toString())) {
+                    return root;
+                }
+            }
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    // Same identification as DexRenameDialogInstrumentedTest.pollRenameDialog:
+    // rename title plus an outlined field in the same window.
+    private View pollRenameDialog(long timeoutMs) throws InterruptedException {
+        String title = context.getString(R.string.rename);
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != activity) continue;
+                if (root.findViewById(androidx.appcompat.R.id.alertTitle) != null
+                        && findText(root, title) != null
+                        && !findAll(root, TextInputLayout.class).isEmpty()) {
+                    return root;
+                }
+            }
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    private static ImmutableMethod barMethod() {
+        return new ImmutableMethod(BAR_TYPE, "bar",
+                List.of(new ImmutableMethodParameter(TYPE, null, null)), "V",
+                AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(),
+                Collections.emptySet(), Collections.emptySet(),
+                new ImmutableMethodImplementation(1,
+                        List.of(new ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null));
     }
 
     private static ImmutableMethod fooMethod() {
