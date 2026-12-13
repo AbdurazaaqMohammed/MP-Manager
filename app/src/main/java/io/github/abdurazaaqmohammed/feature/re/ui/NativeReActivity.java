@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModel;
@@ -47,7 +48,10 @@ import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
 import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.feature.re.elf.JniNames;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -150,6 +154,16 @@ public class NativeReActivity extends BaseActivity {
     private String zipEntryPath;
     private boolean pickerLaunched;
     private String searchQuery = "";
+    /** Query captured before the framework collapses the SearchView on pause. */
+    private String queryAtPause;
+    /**
+     * Immutable bundle-restored query for this instance. Unlike
+     * {@link #searchQuery} (overwritten by the listener when framework
+     * restoration clears the widget after menu creation), this only changes
+     * when the user clears the query while expanded (see the listener), so
+     * deferred re-applies can always recover the intended restore.
+     */
+    private String restoredQuery;
     private int renderGeneration;
 
     private Toolbar toolbar;
@@ -199,6 +213,7 @@ public class NativeReActivity extends BaseActivity {
             selectedTab = Math.max(0, Math.min(9, savedInstanceState.getInt(KEY_TAB, 0)));
             String savedSearch = savedInstanceState.getString(KEY_SEARCH);
             searchQuery = savedSearch == null ? "" : savedSearch;
+            restoredQuery = searchQuery;
             pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
             originalPath = savedInstanceState.getString(EXTRA_ORIGINAL_PATH);
             zipFilePath = savedInstanceState.getString("zipFilePath");
@@ -285,6 +300,38 @@ public class NativeReActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        // The presenter collapses the SearchView during super.onPause(),
+        // which clears its text and fires onQueryTextChange(""); capture
+        // the live query first so onSaveInstanceState can restore it.
+        queryAtPause = searchView != null ? searchView.getQuery().toString() : searchQuery;
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Deferred second re-apply of the bundle-restored query: presenter/
+        // menu (re)creation can land after onResume (its init is posted),
+        // and its restore cycle clears the widget again. Posting to the
+        // toolbar queues after that init, and applying to the live
+        // searchView field covers a replaced SearchView instance. The
+        // immutable restoredQuery survives the listener "" from those
+        // clears (see onQueryTextChange guard) and is only retired by an
+        // intentional clear while expanded.
+        if (!TextUtils.isEmpty(restoredQuery) && toolbar != null) {
+            final String toRestore = restoredQuery;
+            toolbar.post(() -> {
+                SearchView current = searchView;
+                if (current != null
+                        && !toRestore.contentEquals(current.getQuery())) {
+                    current.setQuery(toRestore, false);
+                }
+            });
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         String currentPath = path;
@@ -292,6 +339,7 @@ public class NativeReActivity extends BaseActivity {
         outState.putString(KEY_PATH, currentPath);
         outState.putInt(KEY_TAB, selectedTab);
         String query = searchView != null ? searchView.getQuery().toString() : searchQuery;
+        if (TextUtils.isEmpty(query) && !TextUtils.isEmpty(queryAtPause)) query = queryAtPause;
         outState.putString(KEY_SEARCH, query);
         outState.putBoolean(KEY_PICKER, pickerLaunched);
         outState.putString(EXTRA_ORIGINAL_PATH, originalPath);
@@ -311,6 +359,8 @@ public class NativeReActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setTitle(R.string.native_re_title);
         toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
         setSupportActionBar(toolbar);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -323,6 +373,8 @@ public class NativeReActivity extends BaseActivity {
         TextView fileLabel = new TextView(this);
         fileLabel.setText(R.string.native_re_no_file_selected);
         fileLabel.setTextSize(12);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(fileLabel);
         fileLabel.setSingleLine(true);
         fileLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         int dim = MaterialColors.getColor(fileLabel, android.R.attr.textColorSecondary, 0xFF9E9E9E);
@@ -363,6 +415,8 @@ public class NativeReActivity extends BaseActivity {
 
         status = new TextView(this);
         status.setTextSize(11);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(status);
         status.setTextColor(dim);
         status.setPadding(dp(14), dp(6), dp(14), dp(6));
         root.addView(status, new LinearLayout.LayoutParams(
@@ -384,6 +438,7 @@ public class NativeReActivity extends BaseActivity {
             boolean active = index == selectedTab;
             MaterialButton chip = UiButtons.create(this, tabs[i],
                     active ? UiButtons.Variant.TONAL : UiButtons.Variant.TEXT);
+            chip.setSelected(active);
             chip.setAllCaps(false);
             chip.setSingleLine(true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1179,13 +1234,19 @@ public class NativeReActivity extends BaseActivity {
             toast(getString(R.string.native_re_open_elf_first));
             return;
         }
-        TextInputLayout field = MpFields.outlinedText(this,
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        TextInputLayout field = MpFields.outlinedText(builder.getContext(),
                 getString(R.string.native_re_goto_address),
                 getString(R.string.native_re_address_hint), false);
-        new MaterialAlertDialogBuilder(this)
+        LinearLayout container = new LinearLayout(builder.getContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(16), dp(8), dp(16), 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.native_re_goto_address)
-                .setView(field)
-                .setPositiveButton(R.string.native_re_go, (dialog, which) -> {
+                .setView(container)
+                .setPositiveButton(R.string.native_re_go, (d, which) -> {
                     String text = field.getEditText() == null
                             ? "" : field.getEditText().getText().toString().trim();
                     if (text.startsWith("0x") || text.startsWith("0X")) text = text.substring(2);
@@ -1196,8 +1257,10 @@ public class NativeReActivity extends BaseActivity {
                         toast(getString(R.string.native_re_not_hex_address));
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void openHexAt(long vaddr) {
@@ -1325,13 +1388,44 @@ public class NativeReActivity extends BaseActivity {
                     @Override
                     public boolean onQueryTextChange(String newText) {
                         searchQuery = newText == null ? "" : newText;
+                        // Retire the bundle-restored query only on an
+                        // intentional clear while expanded. Framework
+                        // restore-clears fire with isIconified already true
+                        // (saved collapsed state), so they keep restoredQuery
+                        // available for the deferred re-applies.
+                        if (searchQuery.isEmpty() && searchView != null
+                                && !searchView.isIconified()) {
+                            restoredQuery = null;
+                        }
                         if (adapter != null) adapter.filter(searchQuery);
                         return false;
                     }
                 });
+                TextView searchText = sv.findViewById(androidx.appcompat.R.id.search_src_text);
+                if (searchText != null) AppFont.applyTo(searchText);
                 if (!TextUtils.isEmpty(searchQuery)) {
                     sv.setQuery(searchQuery, false);
                     searchItem.expandActionView();
+                    // Hierarchy-state restore of the SearchView runs after
+                    // menu creation and clears the text again (its saved
+                    // state is the collapsed/empty one from pause);
+                    // re-apply the restored query after that restore. Source
+                    // is the immutable bundle query when present (the live
+                    // searchQuery field may already have been cleared by
+                    // that restore's listener callback); fall back to the
+                    // live field for menu recreations in fresh sessions.
+                    final String toRestore = !TextUtils.isEmpty(restoredQuery)
+                            ? restoredQuery : searchQuery;
+                    toolbar.post(() -> {
+                        // Read the live field: the presenter may have
+                        // re-created the menu (new SearchView instance)
+                        // after hierarchy restore cleared the first one.
+                        SearchView current = searchView;
+                        if (current != null
+                                && !toRestore.contentEquals(current.getQuery())) {
+                            current.setQuery(toRestore, false);
+                        }
+                    });
                 }
             }
         }
