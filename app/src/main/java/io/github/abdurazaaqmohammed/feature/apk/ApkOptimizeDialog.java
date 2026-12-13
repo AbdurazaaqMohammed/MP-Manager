@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.app.Activity;
-import android.content.DialogInterface;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Process;
 import android.text.Editable;
@@ -20,12 +20,14 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 
 import java.io.File;
@@ -39,7 +41,9 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
@@ -64,7 +68,13 @@ public final class ApkOptimizeDialog {
         if (context == null || dialogUtil == null || apks == null || apks.isEmpty()) return;
         final List<File> targets = new ArrayList<>(apks);
 
-        View ll = LayoutInflater.from(context).inflate(R.layout.dialog_opt, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        View ll = BaseDialog.inflate(dialogContext, R.layout.dialog_opt);
+        // Inflated through the dialog context, the layout bypasses the
+        // activity inflater's app-font factory, and its compact rows need
+        // explicit 48dp targets.
+        applyBodyChrome(ll, dialogContext);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {settings.getBoolean("autosign", true)};
         final boolean[] delFiles = {settings.getBoolean("delFiles", true)};
@@ -162,9 +172,11 @@ public final class ApkOptimizeDialog {
             }
         });
 
-        dialogUtil.getDialogBuilder()
-                .setTitle(R.string.opt)
-                .setView(ll)
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        builder.setTitle(R.string.opt)
+                .setView(boundedScroll(dialogContext, ll))
                 .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                 .setPositiveButton(context.rss.getString(R.string.opt), (dialog, which) -> {
                     SignWrapper[] wrapper = new SignWrapper[1];
@@ -181,97 +193,229 @@ public final class ApkOptimizeDialog {
                         }
                     };
                     if (deepOpt[0]) {
-                        new MaterialAlertDialogBuilder(context)
-                                .setTitle(context.rss.getString(R.string.deep_optimize))
-                                .setMessage(context.rss.getString(R.string.deep_optimize_warning))
-                                .setPositiveButton(context.rss.getString(R.string.opt), (d2, w2) -> startOpt.run())
-                                .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                                .show();
+                        MaterialAlertDialogBuilder confirmBuilder = BaseDialog.builder(context)
+                                .setTitle(R.string.deep_optimize)
+                                .setMessage(R.string.deep_optimize_warning)
+                                .setPositiveButton(R.string.opt, (d2, w2) -> startOpt.run())
+                                .setNegativeButton(android.R.string.cancel, null);
+                        AlertDialog confirm = DialogUtil.showHorizontal(confirmBuilder);
+                        applyDialogChrome(confirm);
                     } else {
                         startOpt.run();
                     }
-                })
-                .show();
+                });
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        applyDialogChrome(dialog);
     }
 
     private static void showFilesToDeleteDialog(MainActivity context, DialogUtil dialogUtil,
                                                 SharedPreferences settings) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
         List<String> filesFiDel = new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings));
         Collections.sort(filesFiDel);
-        ListView listView = new ListView(context);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_bottom_bar_config, filesFiDel) {
+        ListView listView = new ListView(dialogContext);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, R.layout.item_bottom_bar_config, filesFiDel) {
             @NonNull
             @Override
             public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
                 if (convertView == null) {
-                    convertView = LayoutInflater.from(context).inflate(R.layout.item_bottom_bar_config, parent, false);
+                    convertView = LayoutInflater.from(dialogContext).inflate(R.layout.item_bottom_bar_config, parent, false);
                 }
                 TextView textLabel = convertView.findViewById(R.id.text_label);
                 ImageButton btnEdit = convertView.findViewById(R.id.btn_edit);
                 ImageButton btnDelete = convertView.findViewById(R.id.btn_delete);
                 textLabel.setText(filesFiDel.get(position));
+                AppFont.applyTo(textLabel);
                 btnEdit.setVisibility(View.GONE);
                 btnDelete.setOnClickListener(v -> {
                     filesFiDel.remove(position);
                     notifyDataSetChanged();
+                    updateListHeight(listView, filesFiDel.size(), dialogContext);
                 });
                 return convertView;
             }
         };
         listView.setAdapter(adapter);
 
-        int pad = Math.round(12 * context.getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(context);
+        int pad = dp(dialogContext, 12);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
 
-        MaterialButton resetBtn = new MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        resetBtn.setText(context.rss.getString(R.string.reset));
+        MaterialButton resetBtn = new MaterialButton(dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        resetBtn.setText(R.string.reset);
+        resetBtn.setMinimumHeight(dp(dialogContext, 48));
+        AppFont.applyTo(resetBtn);
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         resetLp.setMargins(pad, pad, pad, 0);
         resetBtn.setLayoutParams(resetLp);
-        resetBtn.setOnClickListener(v -> new MaterialAlertDialogBuilder(context)
-                .setMessage(context.rss.getString(R.string.files_to_delete_reset_confirm))
-                .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                .setPositiveButton(context.rss.getString(R.string.reset), (d, w) -> {
-                    filesFiDel.clear();
-                    filesFiDel.addAll(Arrays.asList(ApkOptimizer.DEFAULT_FILES_TO_DELETE));
-                    Collections.sort(filesFiDel);
-                    adapter.notifyDataSetChanged();
-                })
-                .show());
+        resetBtn.setOnClickListener(v -> {
+            MaterialAlertDialogBuilder resetBuilder = BaseDialog.builder(context)
+                    .setMessage(R.string.files_to_delete_reset_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.reset, (d, w) -> {
+                        filesFiDel.clear();
+                        filesFiDel.addAll(Arrays.asList(ApkOptimizer.DEFAULT_FILES_TO_DELETE));
+                        Collections.sort(filesFiDel);
+                        adapter.notifyDataSetChanged();
+                        updateListHeight(listView, filesFiDel.size(), dialogContext);
+                    });
+            AlertDialog resetDialog = DialogUtil.showHorizontal(resetBuilder);
+            applyDialogChrome(resetDialog);
+        });
         container.addView(resetBtn);
 
-        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        listView.setLayoutParams(listLp);
+        // The reset action stays pinned above the list. The list gets an
+        // explicit capped height (280dp / 32% of screen precedent from the
+        // command-profile manager) and scrolls internally beyond it; a
+        // wrap-content ListView inside a ScrollView measures unbounded.
+        updateListHeight(listView, filesFiDel.size(), dialogContext);
         container.addView(listView);
 
-        AlertDialog listDialog = dialogUtil.getDialogBuilder()
-                .setTitle(context.rss.getString(R.string.files_to_delete))
-                .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                .setNeutralButton(context.rss.getString(R.string.add), null)
-                .setPositiveButton(context.rss.getString(R.string.save), (dialog, which) ->
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        builder.setTitle(R.string.files_to_delete)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.add, null)
+                .setPositiveButton(R.string.save, (dialog, which) ->
                         settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
-                .setView(container)
-                .create();
-        listDialog.setOnShowListener(d ->
-                listDialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(vAdd -> {
-                    EditText et = new EditText(context);
-                    dialogUtil.getDialogBuilder()
-                            .setTitle(context.rss.getString(R.string.add))
-                            .setView(UiFields.wrap(context, et, null, 16))
-                            .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                            .setPositiveButton(context.rss.getString(android.R.string.ok), (d2, w2) -> {
-                                String entry = et.getText() == null ? "" : et.getText().toString().trim();
-                                if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
-                                    filesFiDel.add(entry);
-                                    Collections.sort(filesFiDel);
-                                    adapter.notifyDataSetChanged();
-                                }
-                            }).show();
-                }));
-        listDialog.show();
+                .setView(container);
+        AlertDialog listDialog = DialogUtil.showHorizontal(builder);
+        if (listDialog != null) {
+            applyDialogChrome(listDialog);
+            // showHorizontal already showed the dialog, so install now; the
+            // listener reinstalls on any re-show. This keeps Add open-ended
+            // (the neutral button must not dismiss the list dialog).
+            Runnable installNeutral = () -> {
+                if (listDialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null) {
+                    listDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(vAdd ->
+                            showAddFileToDeleteDialog(context, filesFiDel, adapter, listView));
+                }
+            };
+            listDialog.setOnShowListener(d -> installNeutral.run());
+            installNeutral.run();
+        }
+    }
+
+    private static void updateListHeight(ListView listView, int rowCount, Context context) {
+        int maxListHeight = Math.min(dp(context, 280), Math.round(
+                context.getResources().getDisplayMetrics().heightPixels * 0.32f));
+        // Row layout is 48dp buttons inside 12dp vertical padding (~72dp).
+        int wanted = Math.max(dp(context, 96), rowCount * dp(context, 72));
+        int height = Math.min(maxListHeight, wanted);
+        listView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, height));
+    }
+
+    private static void showAddFileToDeleteDialog(MainActivity context, List<String> filesFiDel,
+                                                  ArrayAdapter<String> adapter, ListView listView) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext, null, null, false);
+        EditText et = field.getEditText();
+        LinearLayout column = new LinearLayout(dialogContext);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(dialogContext, 16);
+        column.setPadding(pad, pad / 2, pad, pad / 2);
+        column.addView(field);
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        builder.setTitle(R.string.add)
+                .setView(boundedScroll(dialogContext, column))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d2, w2) -> {
+                    String entry = et.getText() == null ? "" : et.getText().toString().trim();
+                    if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
+                        filesFiDel.add(entry);
+                        Collections.sort(filesFiDel);
+                        adapter.notifyDataSetChanged();
+                        updateListHeight(listView, filesFiDel.size(), dialogContext);
+                    }
+                });
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        applyDialogChrome(dialog);
+    }
+
+    /**
+     * Inflated dialog bodies bypass the activity inflater's app-font
+     * factory and their compact rows need explicit 48dp targets.
+     */
+    private static void applyBodyChrome(View root, Context context) {
+        int min48 = dp(context, 48);
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof CheckBox || root instanceof MaterialButton) {
+            root.setMinimumHeight(min48);
+        }
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i), context);
+            }
+        }
+    }
+
+    // The inflated alert title/message/buttons bypass the activity inflater
+    // Factory2 (they inflate through the dialog context), so apply the app
+    // font explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
+     * Wraps a dialog body in the bounded-scroll precedent (48dp minimum
+     * viewport, 55% cap): AppCompat replaces custom-view LayoutParams
+     * during attachment, so measurement is bounded instead, respecting
+     * the space left by the title/actions.
+     */
+    private static NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
     private static void runOptimize(MainActivity context, List<File> targets,
