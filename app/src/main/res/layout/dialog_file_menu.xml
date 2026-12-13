@@ -82,11 +82,11 @@
 
         <ImageButton
             android:id="@+id/fileMenuLongPressHintClose"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@android:string/cancel"
-            android:padding="7dp"
+            android:padding="12dp"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>

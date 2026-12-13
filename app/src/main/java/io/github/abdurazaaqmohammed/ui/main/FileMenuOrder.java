@@ -147,7 +147,8 @@ public final class FileMenuOrder {
      * row joins the group it belongs to in MT Manager, directly after
      * Copy/Move/Delete/Rename.
      */
-    private static void ensureToolsSlot(List<String> order) {
+    // Package-private for FileMenuOrderToolsSlotTest.
+    static void ensureToolsSlot(List<String> order) {
         if (order.contains(TOOLS)) return;
         int insert = 0;
         String[] group = {COPY, MOVE, DELETE, RENAME};
