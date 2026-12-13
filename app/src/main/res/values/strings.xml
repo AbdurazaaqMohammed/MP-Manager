@@ -963,7 +963,7 @@ Layout Inspector
     <string name="batch_operations">Batch operations</string>
     <string name="ask_bookmark_tab">Ask which tab to save bookmarks in</string>
     <string name="deep_optimize">Remove unused resources &amp; code (deep)</string>
-    
+    <string name="deep_optimize_remove_resources">Remove unused resources</string>
     <string name="deep_optimize_preserve_debug">Keep debug info (line numbers)</string>
     <string name="deep_optimize_remove_classes">Remove unused classes</string>
     <string name="deep_optimize_remove_methods">Remove unused methods</string>
@@ -971,6 +971,8 @@ Layout Inspector
     <string name="deep_optimize_max_passes">Max empty-method passes</string>
     <string name="deep_optimize_warning">Warning: deep optimization rewrites code and resources. The output is verified and falls back to a safe repack if verification fails. Keep a backup of the original APK.</string>
     <string name="deep_optimize_running">Deep removing unused resources &amp; code…</string>
+    <string name="deep_optimize_fallback_notice">Deep optimization verification failed; saved a safe repacked APK instead.</string>
+    <string name="files_to_delete_reset_confirm">Reset the delete list to defaults?</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_name">Name</string>
     <string name="sort_date">Date</string>
@@ -1131,6 +1133,7 @@ Layout Inspector
     <string name="logger_target_dex">Target classes are in %1$d dex file(s)</string>
     <string name="logger_embedding_fonts">Embedding %1$d font(s) as APK assets</string>
     <string name="logger_embedding_video">Embedding video as APK asset: %1$s</string>
+    <string name="logger_embedding_audio">Embedding audio as APK asset: %1$s</string>
     <string name="logger_injected_overlay">Injected overlay into %1$s</string>
     <string name="logger_skipped_patched">Skipped (already patched) %1$s</string>
     <string name="logger_no_oncreate">No onCreate found in %1$s</string>
@@ -1814,6 +1817,14 @@ Strings are sent to the external service you configured.</string>
     <string name="video_size_warning">Warning: Embedding video increases APK size</string>
     <string name="video_too_large">Video exceeds 25 MB limit</string>
     <string name="choose_video_required">Please choose a video</string>
+    <string name="dialog_audio">Launch audio (optional)</string>
+    <string name="choose_audio">Choose audio</string>
+    <string name="audio_selected_format">Audio: %1$s (%2$s)</string>
+    <string name="audio_size_warning">Warning: Embedding audio increases APK size</string>
+    <string name="audio_too_large">Audio exceeds 10 MB limit</string>
+    <string name="choose_audio_required">Selected audio file is unavailable</string>
+    <string name="audio_loop">Loop audio</string>
+    <string name="audio_disabled_with_video">Background audio is disabled while a video is selected</string>
     <string name="widghelp">Add widgets, drag to move, tap to edit</string>
     <string name="image">Image</string>
     <string name="button">Button</string>

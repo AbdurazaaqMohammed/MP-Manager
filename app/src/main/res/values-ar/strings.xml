@@ -740,14 +740,16 @@
     <string name="batch_operations">عمليات مجمعة</string>
     <string name="ask_bookmark_tab">السؤال عن التبويب المراد حفظ الإشارات المرجعية فيه</string>
     <string name="deep_optimize">إزالة الموارد والرموز غير المستخدمة (عميق)</string>
-    
+    <string name="deep_optimize_remove_resources">إزالة الموارد غير المستخدمة</string>
     <string name="deep_optimize_preserve_debug">الاحتفاظ بمعلومات التصحيح (أرقام الأسطر)</string>
     <string name="deep_optimize_remove_classes">إزالة الفئات (Classes) غير المستخدمة</string>
     <string name="deep_optimize_remove_methods">إزالة الدوال (Methods) غير المستخدمة</string>
     <string name="deep_optimize_remove_fields">إزالة الحقول (Fields) غير المستخدمة</string>
     <string name="deep_optimize_max_passes">الحد الأقصى لتمريرات الدوال الفارغة</string>
-    <string name="deep_optimize_warning">تحذير: قد يؤدي التحسين العميق إلى كسر ملف APK.</string>
+    <string name="deep_optimize_warning">تحذير: يعيد التحسين العميق كتابة الكود والموارد. يتم التحقق من الناتج والرجوع إلى إعادة تجميع آمنة إذا فشل التحقق. احتفظ بنسخة احتياطية من ملف APK الأصلي.</string>
     <string name="deep_optimize_running">إزالة الموارد والأكواد غير المستخدمة بعمق…</string>
+    <string name="deep_optimize_fallback_notice">فشل التحقق من التحسين العميق؛ تم حفظ حزمة آمنة معاد تجميعها بدلاً منه.</string>
+    <string name="files_to_delete_reset_confirm">إعادة قائمة الملفات المحذوفة إلى الافتراضي؟</string>
     <string name="sort_by">فرز حسب</string>
     <string name="sort_name">الاسم</string>
     <string name="sort_date">التاريخ</string>
@@ -888,6 +890,7 @@
     <string name="logger_target_dex">الفئات المستهدفة موجودة في %1$d ملف(ملفات) dex</string>
     <string name="logger_embedding_fonts">تضمين %1$d خط(خطوط) في أصول APK (assets)</string>
     <string name="logger_embedding_video">تضمين الفيديو في أصول APK (assets): %1$s</string>
+    <string name="logger_embedding_audio">تضمين الصوت في أصول APK (assets): %1$s</string>
     <string name="logger_injected_overlay">تم حقن تراكب (Overlay) في %1$s</string>
     <string name="logger_skipped_patched">تم التخطي (مصحح مسبقاً) %1$s</string>
     <string name="logger_no_oncreate">لم يتم العثور على onCreate في %1$s</string>
@@ -1364,6 +1367,14 @@
     <string name="video_size_warning">تنبيه: تضمين الفيديو يزيد من حجم ملف APK</string>
     <string name="video_too_large">حجم الفيديو يتجاوز الحد الأقصى 25 ميجابايت</string>
     <string name="choose_video_required">يرجى اختيار فيديو</string>
+    <string name="dialog_audio">صوت عند فتح النافذة (اختياري)</string>
+    <string name="choose_audio">اختر ملف صوت</string>
+    <string name="audio_selected_format">صوت: %1$s (%2$s)</string>
+    <string name="audio_size_warning">تنبيه: تضمين الصوت يزيد من حجم ملف APK</string>
+    <string name="audio_too_large">حجم الصوت يتجاوز الحد الأقصى 10 ميجابايت</string>
+    <string name="choose_audio_required">ملف الصوت المختار غير متاح</string>
+    <string name="audio_loop">تكرار الصوت</string>
+    <string name="audio_disabled_with_video">تم تعطيل الصوت الخلفي أثناء اختيار فيديو</string>
     <string name="widghelp">أضف الأدوات، واسحب للتحريك، واضغط للتعديل</string>
     <string name="image">صورة</string>
     <string name="button">زر</string>

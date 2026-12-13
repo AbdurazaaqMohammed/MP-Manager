@@ -20,6 +20,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -70,6 +71,8 @@ public class ProgressManager {
 
     /** Repaint cadence. 10 fps keeps the bar visually smooth while staying light. */
     private static final long TICK_MS = 100L;
+    /** Indeterminate mode animates natively in RenderThread; 500 ms suffices for elapsed time text. */
+    private static final long INDETERMINATE_TICK_MS = 500L;
     /** Ignore samples closer together than this; the rate would be pure noise. */
     private static final long SAMPLE_MIN_MS = 120L;
     /** Minimum interval between background notification updates. */
@@ -85,12 +88,12 @@ public class ProgressManager {
     /** Determinate byte bars use 10,000 steps for fine granularity without int overflow past 2 GB. */
     private static final int BYTE_BAR_SCALE = 10000;
 
-    private final Activity activity;
+    private static final long BACK_CANCEL_WINDOW_MS = 2000L;
+
+    private volatile Activity activity;
     private final Handler handler;
     /** True when the caller has no idea about sizes yet (spinner until proven otherwise). */
     private final boolean indeterminate;
-
-    private static final long BACK_CANCEL_WINDOW_MS = 2000L;
 
     /**
      * Pause / resume / cancel token for this operation.
@@ -110,6 +113,45 @@ public class ProgressManager {
 
     public AlertDialog dialog;
     private View contentView;
+    private DialogViews dialogViews;
+
+    private static final class DialogViews {
+        final View root;
+        final TextView op;
+        final TextView title;
+        final TextView file;
+        final View pathsBox;
+        final View fromRow;
+        final TextView fromPath;
+        final View toRow;
+        final TextView toPath;
+        final ProgressBar progressBar;
+        final TextView count;
+        final TextView speed;
+        final View controlRow;
+        final TextView pausedBadge;
+        final View pauseButton;
+        final View cancelButton;
+
+        DialogViews(View v) {
+            this.root = v;
+            this.op = v.findViewById(R.id.operationLabel);
+            this.title = v.findViewById(R.id.dialogTitle);
+            this.file = v.findViewById(R.id.currentFile);
+            this.pathsBox = v.findViewById(R.id.pathsBox);
+            this.fromRow = v.findViewById(R.id.fromRow);
+            this.fromPath = v.findViewById(R.id.fromPath);
+            this.toRow = v.findViewById(R.id.toRow);
+            this.toPath = v.findViewById(R.id.toPath);
+            this.progressBar = v.findViewById(R.id.progressBar);
+            this.count = v.findViewById(R.id.progressCount);
+            this.speed = v.findViewById(R.id.transferSpeed);
+            this.controlRow = v.findViewById(R.id.controlRow);
+            this.pausedBadge = v.findViewById(R.id.pausedBadge);
+            this.pauseButton = v.findViewById(R.id.pauseButton);
+            this.cancelButton = v.findViewById(R.id.cancelButton);
+        }
+    }
 
     // ---- pushed by callers, read by the ticker -----------------------------
     private volatile String currentText;
@@ -125,6 +167,8 @@ public class ProgressManager {
     private volatile long bytesTotal = -1L;
 
     private volatile boolean hidden;
+    private volatile boolean keepAliveInBackground;
+    private volatile boolean activityPaused;
     private volatile boolean dismissed;
     private final AtomicBoolean dismissRequested = new AtomicBoolean();
 
@@ -167,12 +211,30 @@ public class ProgressManager {
             new android.app.Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity a, Bundle b) {}
                 @Override public void onActivityStarted(Activity a) {}
-                @Override public void onActivityResumed(Activity a) {}
-                @Override public void onActivityPaused(Activity a) {}
+                @Override public void onActivityResumed(Activity a) {
+                    if (a == activity && !dismissed) ProgressManager.onActivityResumed(a);
+                }
+                @Override public void onActivityPaused(Activity a) {
+                    if (a == activity && !dismissed && !a.isFinishing()) {
+                        activityPaused = true;
+                        startBackgroundServiceQuietly();
+                    }
+                }
                 @Override public void onActivityStopped(Activity a) {}
                 @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
                 @Override public void onActivityDestroyed(Activity a) {
-                    if (a != activity || !control.isPaused()) return;
+                    if (a != activity) return;
+                    AlertDialog d = dialog;
+                    dialog = null;
+                    contentView = null;
+                    dialogViews = null;
+                    if (d != null) {
+                        try {
+                            if (d.isShowing()) d.dismiss();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (!control.isPaused()) return;
                     cancelling = true;
                     try {
                         notificationWorker.execute(control::cancel);
@@ -192,7 +254,10 @@ public class ProgressManager {
             }
             sampleRates();
             render();
-            handler.postDelayed(this, TICK_MS);
+            boolean isIndeterminateBar = bytesTotal <= 0 && maxVal <= 0;
+            long delay = (hidden || activityPaused) ? NOTIFICATION_MIN_MS
+                    : (isIndeterminateBar ? INDETERMINATE_TICK_MS : TICK_MS);
+            handler.postDelayed(this, delay);
         }
     };
 
@@ -248,6 +313,57 @@ public class ProgressManager {
             if (pm.hidden && !pm.dismissed) return true;
         }
         return false;
+    }
+
+    /** True while any live operation is hidden, backgrounded, or marked to survive app switching. */
+    public static boolean hasBackgroundWork() {
+        for (ProgressManager pm : liveInstances) {
+            if (!pm.dismissed && (pm.hidden || pm.keepAliveInBackground || pm.activityPaused)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Re-displays live non-hidden progress dialogs when their host activity resumes
+     * (including after switching away/back or recreating the activity), and winds down
+     * the foreground keep-alive service if nothing else requires it.
+     */
+    public static void onActivityResumed(Activity resumed) {
+        if (resumed == null) return;
+        Runnable action = () -> {
+            if (resumed.isFinishing() || resumed.isDestroyed()) return;
+            for (ProgressManager pm : liveInstances) {
+                if (pm.dismissed) continue;
+                Activity host = pm.activity;
+                if (host == resumed) {
+                    pm.activityPaused = false;
+                    if (!pm.hidden && (pm.dialog == null || !pm.dialog.isShowing())) {
+                        pm.ensureDialogShown();
+                    }
+                    pm.stopBackgroundServiceIfIdle();
+                } else if (host != null && (host.isDestroyed() || host.isFinishing())
+                        && host.getClass() == resumed.getClass()) {
+                    pm.activity = resumed;
+                    pm.activityPaused = false;
+                    if (!pm.hidden) {
+                        pm.ensureDialogShown();
+                    }
+                    pm.stopBackgroundServiceIfIdle();
+                }
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) action.run();
+        else new Handler(Looper.getMainLooper()).post(action);
+    }
+
+    public Activity getHostActivity() {
+        return activity;
+    }
+
+    /** Keeps the foreground service active while this long-running job is alive, even before hiding. */
+    public ProgressManager keepAliveInBackground() {
+        this.keepAliveInBackground = true;
+        return this;
     }
 
     /**
@@ -425,18 +541,26 @@ public class ProgressManager {
     public ProgressManager show() {
         markStarted();
         handler.post(() -> {
-            if (dismissed || hidden || activity.isFinishing() || activity.isDestroyed()
-                    || (dialog != null && dialog.isShowing())) return;
-            contentView = LayoutInflater.from(activity)
-                    .inflate(R.layout.progress_dialog, null, false);
-            contentView.findViewById(R.id.hideButton).setOnClickListener(v1 -> hide());
-            ((ProgressBar) contentView.findViewById(R.id.progressBar)).setIndeterminate(indeterminate);
-            dialog = new MaterialAlertDialogBuilder(activity).setView(contentView).show();
-            setupControls();
-            render();
-            startTicker();
+            if (dismissed || hidden) return;
+            ensureDialogShown();
+            if (keepAliveInBackground) startBackgroundServiceQuietly();
         });
         return this;
+    }
+
+    private void ensureDialogShown() {
+        Activity host = activity;
+        if (dismissed || hidden || host == null || host.isFinishing() || host.isDestroyed()
+                || (dialog != null && dialog.isShowing())) return;
+        contentView = LayoutInflater.from(host)
+                .inflate(R.layout.progress_dialog, null, false);
+        dialogViews = new DialogViews(contentView);
+        contentView.findViewById(R.id.hideButton).setOnClickListener(v1 -> hide());
+        dialogViews.progressBar.setIndeterminate(indeterminate);
+        dialog = new MaterialAlertDialogBuilder(host).setView(contentView).show();
+        setupControls();
+        render();
+        startTicker();
     }
 
     /**
@@ -640,18 +764,21 @@ public class ProgressManager {
         if (!dismissRequested.compareAndSet(false, true)) return;
         dismissed = true;
         handler.post(() -> {
+            Activity host = activity;
             if (startMs >= 0 && !cancelling && !control.isCancelled()
-                    && !activity.isFinishing() && !activity.isDestroyed()
-                    && activity.getWindow() != null) {
-                Haptics.perform(activity.getWindow().getDecorView(), Haptics.Event.COMPLETION);
+                    && host != null && !host.isFinishing() && !host.isDestroyed()
+                    && host.getWindow() != null) {
+                Haptics.perform(host.getWindow().getDecorView(), Haptics.Event.COMPLETION);
             }
             // A dismissed dialog must not leave a worker parked in a
             // checkpoint: release it so the operation can finish and unwind.
             if (control.isPaused()) notificationWorker.execute(control::resume);
             stopTicker();
-            try {
-                activity.getApplication().unregisterActivityLifecycleCallbacks(destroyWatcher);
-            } catch (RuntimeException ignored) {
+            if (host != null) {
+                try {
+                    host.getApplication().unregisterActivityLifecycleCallbacks(destroyWatcher);
+                } catch (RuntimeException ignored) {
+                }
             }
             activeInstances.remove(this);
             liveInstances.remove(this);
@@ -665,6 +792,7 @@ public class ProgressManager {
             stopBackgroundServiceIfIdle();
             notificationWorker.shutdown();
             contentView = null;
+            dialogViews = null;
         });
     }
 
@@ -797,7 +925,8 @@ public class ProgressManager {
     private void render() {
         if (Looper.myLooper() != Looper.getMainLooper()) { handler.post(this::render); return; }
         if (dismissed) return;
-        if (!hidden && !activity.isDestroyed() && contentView != null && dialog != null && dialog.isShowing()) {
+        if (!hidden && !activityPaused && !activity.isDestroyed()
+                && contentView != null && dialog != null && dialog.isShowing()) {
             bind(contentView);
         }
         // Throttle notification updates while letting the in-dialog bar animate smoothly at 10 fps.
@@ -834,75 +963,86 @@ public class ProgressManager {
             return;
         }
         if (dismissed || hidden || contentView != v || activity.isDestroyed()) return;
-        TextView op = v.findViewById(R.id.operationLabel);
+        DialogViews views = dialogViews;
+        if (views == null || views.root != v) {
+            views = new DialogViews(v);
+            dialogViews = views;
+        }
+
         if (isBlank(operationLabel)) {
-            op.setVisibility(View.GONE);
+            setVisibilityIfChanged(views.op, View.GONE);
         } else {
-            op.setVisibility(View.VISIBLE);
-            op.setText(operationLabel);
+            setVisibilityIfChanged(views.op, View.VISIBLE);
+            setTextIfChanged(views.op, operationLabel);
         }
 
-        TextView title = v.findViewById(R.id.dialogTitle);
-        title.setText(isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText);
+        String titleText = isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText;
+        setTextIfChanged(views.title, titleText);
 
-        TextView file = v.findViewById(R.id.currentFile);
         if (isBlank(fileName)) {
-            file.setVisibility(View.GONE);
+            setVisibilityIfChanged(views.file, View.GONE);
         } else {
-            file.setVisibility(View.VISIBLE);
-            file.setText(fileName);
+            setVisibilityIfChanged(views.file, View.VISIBLE);
+            setTextIfChanged(views.file, fileName);
         }
 
-        View pathsBox = v.findViewById(R.id.pathsBox);
-        TextView fromPathView = v.findViewById(R.id.fromPath);
-        TextView toPathView = v.findViewById(R.id.toPath);
         boolean hasFrom = !isBlank(fromPath);
         boolean hasTo = !isBlank(toPath);
         if (!hasFrom && !hasTo) {
-            pathsBox.setVisibility(View.GONE);
+            setVisibilityIfChanged(views.pathsBox, View.GONE);
         } else {
-            pathsBox.setVisibility(View.VISIBLE);
-            fromPathView.setVisibility(hasFrom ? View.VISIBLE : View.GONE);
-            v.findViewById(R.id.fromRow).setVisibility(hasFrom ? View.VISIBLE : View.GONE);
-            if (hasFrom) fromPathView.setText(fromPath);
-            toPathView.setVisibility(hasTo ? View.VISIBLE : View.GONE);
-            v.findViewById(R.id.toRow).setVisibility(hasTo ? View.VISIBLE : View.GONE);
-            if (hasTo) toPathView.setText(toPath);
+            setVisibilityIfChanged(views.pathsBox, View.VISIBLE);
+            setVisibilityIfChanged(views.fromPath, hasFrom ? View.VISIBLE : View.GONE);
+            setVisibilityIfChanged(views.fromRow, hasFrom ? View.VISIBLE : View.GONE);
+            if (hasFrom) setTextIfChanged(views.fromPath, fromPath);
+            setVisibilityIfChanged(views.toPath, hasTo ? View.VISIBLE : View.GONE);
+            setVisibilityIfChanged(views.toRow, hasTo ? View.VISIBLE : View.GONE);
+            if (hasTo) setTextIfChanged(views.toPath, toPath);
         }
 
-        ProgressBar pb = v.findViewById(R.id.progressBar);
+        ProgressBar pb = views.progressBar;
         long total = bytesTotal;
         if (total > 0) {
             long done = Math.min(bytesDone.get(), total);
-            pb.setIndeterminate(false);
-            pb.setMax(BYTE_BAR_SCALE);
-            pb.setProgress((int) ((BYTE_BAR_SCALE * (double) done) / total));
+            int targetProgress = (int) ((BYTE_BAR_SCALE * (double) done) / total);
+            if (pb.isIndeterminate()) pb.setIndeterminate(false);
+            if (pb.getMax() != BYTE_BAR_SCALE) pb.setMax(BYTE_BAR_SCALE);
+            if (pb.getProgress() != targetProgress) pb.setProgress(targetProgress);
         } else if (maxVal > 0) {
-            pb.setIndeterminate(false);
-            pb.setMax(maxVal);
-            pb.setProgress(Math.min(progressVal, maxVal));
+            int targetProgress = Math.min(progressVal, maxVal);
+            if (pb.isIndeterminate()) pb.setIndeterminate(false);
+            if (pb.getMax() != maxVal) pb.setMax(maxVal);
+            if (pb.getProgress() != targetProgress) pb.setProgress(targetProgress);
         } else {
-            pb.setIndeterminate(true);
+            if (!pb.isIndeterminate()) pb.setIndeterminate(true);
         }
 
-        TextView count = v.findViewById(R.id.progressCount);
         String stats = buildStatsLine();
         if (isBlank(stats)) {
-            count.setVisibility(View.GONE);
+            setVisibilityIfChanged(views.count, View.GONE);
         } else {
-            count.setVisibility(View.VISIBLE);
-            count.setText(stats);
+            setVisibilityIfChanged(views.count, View.VISIBLE);
+            setTextIfChanged(views.count, stats);
         }
 
-        TextView speed = v.findViewById(R.id.transferSpeed);
         String rate = buildSpeedLine();
         if (isBlank(rate)) {
-            speed.setVisibility(View.GONE);
+            setVisibilityIfChanged(views.speed, View.GONE);
         } else {
-            speed.setVisibility(View.VISIBLE);
-            speed.setText(rate);
+            setVisibilityIfChanged(views.speed, View.VISIBLE);
+            setTextIfChanged(views.speed, rate);
         }
-        bindControlState(v);
+        bindControlState(views);
+    }
+
+    private static void setTextIfChanged(TextView tv, CharSequence text) {
+        if (tv == null) return;
+        CharSequence safe = text == null ? "" : text;
+        if (!TextUtils.equals(tv.getText(), safe)) tv.setText(safe);
+    }
+
+    private static void setVisibilityIfChanged(View v, int visibility) {
+        if (v != null && v.getVisibility() != visibility) v.setVisibility(visibility);
     }
 
     /**
@@ -913,41 +1053,43 @@ public class ProgressManager {
      * worker is unwinding but may still be finishing the item it was on. The
      * buttons disable themselves so a second tap cannot queue another action.
      */
-    private void bindControlState(View v) {
-        View controlRow = v.findViewById(R.id.controlRow);
+    private void bindControlState(DialogViews views) {
+        View controlRow = views.controlRow;
         if (!controllable) {
-            controlRow.setVisibility(View.GONE);
+            setVisibilityIfChanged(controlRow, View.GONE);
             return;
         }
-        controlRow.setVisibility(View.VISIBLE);
+        setVisibilityIfChanged(controlRow, View.VISIBLE);
 
-        TextView badge = v.findViewById(R.id.pausedBadge);
-        View pauseButton = v.findViewById(R.id.pauseButton);
-        View cancelButton = v.findViewById(R.id.cancelButton);
+        TextView badge = views.pausedBadge;
+        View pauseButton = views.pauseButton;
+        View cancelButton = views.cancelButton;
 
         boolean cancelled = control.isCancelled();
         boolean pausing = control.isPaused();
 
         if (cancelled) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText(R.string.progress_cancelling);
+            setVisibilityIfChanged(badge, View.VISIBLE);
+            setTextIfChanged(badge, activity.getString(R.string.progress_cancelling));
         } else if (pausing) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText(R.string.progress_paused);
+            setVisibilityIfChanged(badge, View.VISIBLE);
+            setTextIfChanged(badge, activity.getString(R.string.progress_paused));
         } else {
-            badge.setVisibility(View.GONE);
+            setVisibilityIfChanged(badge, View.GONE);
         }
 
+        float targetAlpha = cancelled ? 0.4f : 1f;
+        boolean targetEnabled = !cancelled;
         if (pauseButton instanceof TextView) {
             TextView p = (TextView) pauseButton;
-            p.setText(pausing ? R.string.resume : R.string.progress_pause);
-            p.setEnabled(!cancelled);
-            p.setAlpha(cancelled ? 0.4f : 1f);
+            setTextIfChanged(p, activity.getString(pausing ? R.string.resume : R.string.progress_pause));
+            if (p.isEnabled() != targetEnabled) p.setEnabled(targetEnabled);
+            if (p.getAlpha() != targetAlpha) p.setAlpha(targetAlpha);
         }
         if (cancelButton instanceof TextView) {
             TextView c = (TextView) cancelButton;
-            c.setEnabled(!cancelled);
-            c.setAlpha(cancelled ? 0.4f : 1f);
+            if (c.isEnabled() != targetEnabled) c.setEnabled(targetEnabled);
+            if (c.getAlpha() != targetAlpha) c.setAlpha(targetAlpha);
         }
     }
 
@@ -1158,8 +1300,21 @@ public class ProgressManager {
         return NotificationManagerCompat.from(activity).areNotificationsEnabled();
     }
 
+    private void startBackgroundServiceQuietly() {
+        Activity host = activity;
+        if (host == null || dismissed) return;
+        try {
+            ContextCompat.startForegroundService(host.getApplicationContext(),
+                    new Intent(host, BackgroundOperationService.class));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     private void stopBackgroundServiceIfIdle() {
-        if (!hasHidden()) activity.getApplicationContext().stopService(new Intent(activity, BackgroundOperationService.class));
+        Activity host = activity;
+        if (host != null && !hasBackgroundWork()) {
+            host.getApplicationContext().stopService(new Intent(host, BackgroundOperationService.class));
+        }
     }
 
 }

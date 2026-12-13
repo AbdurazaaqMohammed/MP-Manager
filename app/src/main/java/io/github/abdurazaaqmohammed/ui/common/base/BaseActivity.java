@@ -213,6 +213,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         resumed = true;
         EditorTasks.syncActivityTaskRecents(this);
         MinimizedEditors.unregister(this);
+        ProgressManager.onActivityResumed(this);
         if (getIntent() != null && getIntent().getBooleanExtra("restore_progress", false)) {
             getIntent().removeExtra("restore_progress");
             ProgressManager.restoreHidden();

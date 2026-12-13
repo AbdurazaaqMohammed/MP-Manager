@@ -1,29 +1,21 @@
 package io.github.abdurazaaqmohammed.feature.apk.deepopt;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ApkValidator;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.DeepOptOptions;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.DexIndex;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.DexRebuilder;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.EmptyMethodCascade;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.KeepRootScanner;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.OptimizerReport;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ReachabilityAnalyzer;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ResourceRootScanner;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ResourceSweeper;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ResourceTableIndex;
-
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.apk.APKLogger;
-import com.reandroid.apkeditor.refactor.AutoRefactor;
+import com.reandroid.apk.ResFile;
 import com.reandroid.app.AndroidManifest;
 import com.reandroid.archive.InputSource;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
+import com.reandroid.arsc.model.ResourceEntry;
+import com.reandroid.arsc.value.Entry;
+import com.reandroid.arsc.value.ValueType;
 
-
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import java.io.ByteArrayInputStream;
@@ -32,6 +24,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -68,6 +61,14 @@ public class DeepOptimizer {
             "^[a-zA-Z_$][a-zA-Z0-9_$]*(?:\\.[a-zA-Z_$][a-zA-Z0-9_$]*)+$");
     /** Binary XML chunk header: bytes 03 00 08 00 = RES_XML_TYPE (0x0003), header size 8. */
     private static final int RES_XML_MAGIC = 0x00080003;
+    private static final Set<String> XML_FRAGMENT_HOSTS = new HashSet<>(Arrays.asList(
+            "fragment", "view", "androidx.fragment.app.FragmentContainerView",
+            "android.support.v4.app.FragmentContainerView"));
+    private static final String[] NON_XML_RES_EXTENSIONS = {
+            ".png", ".9.png", ".webp", ".jpg", ".jpeg", ".gif", ".bmp",
+            ".ogg", ".mp3", ".wav", ".mp4", ".webm", ".ttf", ".otf",
+            ".ttc", ".woff", ".woff2", ".so", ".dex", ".arsc"
+    };
 
     private final APKLogger logger;
     private final OptimizerReport report;
@@ -83,9 +84,21 @@ public class DeepOptimizer {
 
     public static File optimize(File inputApk, File outFile, Set<String> filesToDelete,
                                 DeepOptOptions options, APKLogger logger) throws Exception {
-        DeepOptimizer optimizer = new DeepOptimizer(logger, options == null ? DeepOptOptions.defaults() : options);
-        optimizer.run(inputApk, outFile, filesToDelete);
+        optimizeWithReport(inputApk, outFile, filesToDelete, options, logger);
         return outFile;
+    }
+
+    public static OptimizerReport optimizeWithReport(File inputApk, File outFile, Set<String> filesToDelete,
+                                                     DeepOptOptions options, APKLogger logger) throws Exception {
+        return optimizeWithReport(inputApk, outFile, filesToDelete, options, logger, null);
+    }
+
+    public static OptimizerReport optimizeWithReport(File inputApk, File outFile, Set<String> filesToDelete,
+                                                     DeepOptOptions options, APKLogger logger,
+                                                     TransferControl control) throws Exception {
+        DeepOptimizer optimizer = new DeepOptimizer(logger, options == null ? DeepOptOptions.defaults() : options);
+        optimizer.run(inputApk, outFile, filesToDelete, control);
+        return optimizer.report;
     }
 
     private DeepOptimizer(APKLogger logger, DeepOptOptions options) {
@@ -98,150 +111,394 @@ public class DeepOptimizer {
         report.log(message);
     }
 
-    private void run(File inputApk, File outFile, Set<String> filesToDelete) throws Exception {
-        ApkModule module = ApkModule.loadApkFile(inputApk);
-        // The optimize pipeline never resolves attribute names against an android framework
-        // table; skipping it removes the /sdcard framework dependency (and its crash path).
-        module.setLoadDefaultFramework(false);
-        try {
-            manifestPackage = module.getPackageName();
-        } catch (Exception ignored) {
-        }
-        stripSignatures(module);
-        deleteFiles(module, filesToDelete);
-
+    private void run(File inputApk, File outFile, Set<String> filesToDelete, TransferControl control) throws Exception {
+        ApkModule module = null;
+        DexIndex index = null;
+        Map<String, DexBackedDexFile> dexFiles = null;
+        KeepRootScanner.Result keepRoots = null;
+        ReachabilityAnalyzer reachability = null;
         Set<Integer> resourceRoots = new HashSet<>();
         Set<String> nameRefKeys = new LinkedHashSet<>();
         Set<String> xmlMethodRoots = new HashSet<>();
         Set<String> xmlClassRoots = new HashSet<>();
         Set<String> componentClasses = new HashSet<>();
+        Set<Integer> originalResourceIds = null;
+        Set<String> originalResFilePaths = null;
+        ResourceTableIndex tableIndex = null;
+        Set<String> keepNames = null;
+        try {
+            if (control != null) control.checkpoint();
+            module = ApkModule.loadApkFile(inputApk);
+            // The optimize pipeline never resolves attribute names against an android framework
+            // table; skipping it removes the /sdcard framework dependency (and its crash path).
+            module.setLoadDefaultFramework(false);
+            try {
+                manifestPackage = module.getPackageName();
+            } catch (Exception ignored) {
+            }
+            stripSignatures(module);
+            deleteFiles(module, filesToDelete);
 
-        scanManifest(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots);
-        log("Manifest components: " + componentClasses.size());
+            boolean dexPruneEnabled = options.removeClasses || options.removeMethods || options.removeFields;
+            boolean dexItemsRemoved = false;
 
-        DexIndex index = new DexIndex();
-        Map<String, DexBackedDexFile> dexFiles = new LinkedHashMap<>();
-        for (InputSource source : module.getInputSources()) {
-            String name = source.getName();
-            if (!name.matches("classes\\d*\\.dex")) continue;
-            byte[] bytes = readAll(source.openStream());
-            dexFiles.put(name, new DexBackedDexFile(DexIndex.opcodesForDex(bytes), bytes));
-        }
-        index.build(dexFiles);
-        log("Classes loaded: " + index.classesTotal);
-        if (index.reflectionMode) log("Reflection usage detected - applying conservative keeps");
-        if (!index.dynamicResourceClasses.isEmpty())
-            log("Dynamic resource lookups in " + index.dynamicResourceClasses.size() + " classes");
+            if (!dexPruneEnabled) {
+                if (options.removeResources) {
+                    scanManifest(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots);
+                    hardConservative |= KeepRootScanner.scanForConservativeResources(module, report);
+                    scanResXml(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots, control);
+                    if (control != null) control.checkpoint();
 
-        KeepRootScanner.Result keepRoots = KeepRootScanner.scan(module, index, report);
-        xmlClassRoots.addAll(dottedOf(keepRoots.classRoots));
+                    tableIndex = module.hasTableBlock()
+                            ? ResourceTableIndex.build(module.getTableBlock(), manifestPackage) : null;
+                    if (tableIndex != null) {
+                        originalResourceIds = collectOriginalResourceIds(tableIndex);
+                        originalResFilePaths = collectResFilePaths(module);
 
-        scanResXml(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots);
+                        Set<String> allowedResNames = options.safeMode
+                                ? tableIndex.allEntryNames() : Collections.emptySet();
+                        Set<String> matchedResNames = new HashSet<>();
+                        boolean dynamicLookup = false;
+                        for (InputSource source : module.getInputSources()) {
+                            if (control != null) control.checkpoint();
+                            String name = source.getName();
+                            if (name == null || !name.matches("classes\\d*\\.dex")) continue;
+                            byte[] bytes = readAll(source.openStream());
+                            DexBackedDexFile dex = new DexBackedDexFile(DexIndex.opcodesForDex(bytes), bytes);
+                            dynamicLookup |= ResourceRootScanner.scanDexForResources(
+                                    dex, resourceRoots, nameRefKeys, tableIndex, control);
+                            if (options.safeMode) {
+                                DexIndex.harvestMatchingStrings(dex, allowedResNames, matchedResNames);
+                            }
+                        }
+                        if (dynamicLookup) {
+                            if (options.safeMode) {
+                                keepNames = matchedResNames;
+                                report.dynamicNameKeep = true;
+                                log("Resources resolved by name - keeping matching dex strings ("
+                                        + keepNames.size() + " matches)");
+                            } else {
+                                log("Aggressive mode - ignoring dynamic resource lookups");
+                            }
+                        }
+                        ResourceSweeper.sweep(module, tableIndex, resourceRoots, nameRefKeys, keepNames,
+                                hardConservative, report);
+                    }
+                } else {
+                    if (options.verifyOutput && module.hasTableBlock()) {
+                        originalResFilePaths = collectResFilePaths(module);
+                    }
+                    report.allResourcesKept = true;
+                    log("Resource removal disabled - keeping all resources");
+                }
 
-        ReachabilityAnalyzer reachability = new ReachabilityAnalyzer(index, keptClasses,
-                keptMethodKeys, keptFieldKeys, report);
-        reachability.setForceReflectionMode(keepRoots.reflectionConservative);
-        reachability.setNativeKeepClasses(keepRoots.nativeClasses);
-        reachability.setNativeStrings(keepRoots.nativeStrings);
-        reachability.setRoots(componentClasses, xmlClassRoots, xmlMethodRoots);
-        String debugType = System.getProperty("deepopt.debugType");
-        if (debugType != null) log("debug: xmlClassRoots=" + xmlClassRoots.size()
-                + " contains-debug-type=" + xmlClassRoots.contains(debugType.replace('/', '.')));
-        reachability.run();
-        if (debugType != null) {
-            String dbg = "L" + debugType.replace('.', '/') + ";";
-            log("debug: after reachability kept=" + keptClasses.contains(dbg));
-        }
-        // JNI bridge safety net: native libraries (Rust bridges especially - libsignal
-        // encodes its JNI strings) can reference ANY class of the native class's package
-        // root by name at runtime. Keep the package root tree of every kept class that
-        // declares native methods, bounded so huge roots are skipped.
-        Set<String> nativeRoots = packageRootsOfNativeClasses(index, keptClasses);
-        if (!nativeRoots.isEmpty()) {
-            int expanded = 0;
-            for (String type : index.classByType.keySet()) {
-                String dotted = type.substring(1, type.length() - 1).replace('/', '.');
-                if (nativeRoots.contains(packageRoot(dotted))) {
-                    xmlClassRoots.add(dotted);
-                    expanded++;
+                if (!options.preserveDebug) {
+                    if (control != null) control.checkpoint();
+                    DexRebuilder.stripDebugStreaming(module, report, control);
+                }
+                report.logSummary();
+
+                compressAll(module, control);
+                writeApk(module, outFile, control);
+                ApkZipAlignUtil.ensureInstallable(outFile);
+                log("Deep optimization complete: " + outFile.getName());
+
+                closeQuietly(module);
+                module = null;
+                keepNames = null;
+                tableIndex = null;
+                clearWorkingSets(resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots, componentClasses);
+            } else {
+                scanManifest(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots);
+                log("Manifest components: " + componentClasses.size());
+                if (control != null) control.checkpoint();
+
+                checkMemoryHeadroom("before DEX indexing");
+                index = new DexIndex();
+                dexFiles = new LinkedHashMap<>();
+                for (InputSource source : module.getInputSources()) {
+                    if (control != null) control.checkpoint();
+                    String name = source.getName();
+                    if (name == null || !name.matches("classes\\d*\\.dex")) continue;
+                    byte[] bytes = readAll(source.openStream());
+                    dexFiles.put(name, new DexBackedDexFile(DexIndex.opcodesForDex(bytes), bytes));
+                }
+                index.build(dexFiles);
+                log("Classes loaded: " + index.classesTotal);
+                if (index.reflectionMode) log("Reflection usage detected - applying conservative keeps");
+                if (!index.dynamicResourceClasses.isEmpty())
+                    log("Dynamic resource lookups in " + index.dynamicResourceClasses.size() + " classes");
+                if (control != null) control.checkpoint();
+
+                checkMemoryHeadroom("before native keep scan");
+                keepRoots = KeepRootScanner.scan(module, index, report, control);
+                xmlClassRoots.addAll(dottedOf(keepRoots.classRoots));
+
+                scanResXml(module, componentClasses, resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots, control);
+                if (control != null) control.checkpoint();
+
+                checkMemoryHeadroom("before reachability analysis");
+                reachability = new ReachabilityAnalyzer(index, keptClasses,
+                        keptMethodKeys, keptFieldKeys, report);
+                reachability.setControl(control);
+                reachability.setForceReflectionMode(keepRoots.reflectionConservative);
+                reachability.setNativeKeepClasses(keepRoots.nativeClasses);
+                reachability.setNativeStrings(keepRoots.nativeStrings);
+                reachability.setRoots(componentClasses, xmlClassRoots, xmlMethodRoots);
+                String debugType = System.getProperty("deepopt.debugType");
+                if (debugType != null) log("debug: xmlClassRoots=" + xmlClassRoots.size()
+                        + " contains-debug-type=" + xmlClassRoots.contains(debugType.replace('/', '.')));
+                reachability.run();
+                if (debugType != null) {
+                    String dbg = "L" + debugType.replace('.', '/') + ";";
+                    log("debug: after reachability kept=" + keptClasses.contains(dbg));
+                }
+                // JNI bridge safety net: native libraries (Rust bridges especially - libsignal
+                // encodes its JNI strings) can reference ANY class of the native class's package
+                // root by name at runtime. Keep the package root tree of every kept class that
+                // declares native methods, bounded so huge roots are skipped.
+                Set<String> nativeRoots = packageRootsOfNativeClasses(index, keptClasses);
+                Set<String> nativeMemberKeep = new HashSet<>(keepRoots.nativeClasses);
+                if (!nativeRoots.isEmpty()) {
+                    int expanded = 0;
+                    for (String type : index.classByType.keySet()) {
+                        String dotted = type.substring(1, type.length() - 1).replace('/', '.');
+                        if (nativeRoots.contains(packageRoot(dotted))) {
+                            xmlClassRoots.add(dotted);
+                            nativeMemberKeep.add(type);
+                            expanded++;
+                        }
+                    }
+                    log("JNI package-root keeps: " + expanded + " classes under " + nativeRoots);
+                    reachability.setNativeKeepClasses(nativeMemberKeep);
+                    reachability.run();
+                }
+                if (!options.removeClasses) expandKeptClasses(index);
+                log("Reachable: " + keptMethodKeys.size() + " methods, " + keptFieldKeys.size()
+                        + " fields, " + keptClasses.size() + "/" + index.classesTotal + " classes");
+
+                if (options.removeMethods && options.maxPasses > 0) {
+                    EmptyMethodCascade cascade = new EmptyMethodCascade(index, reachability, keptClasses,
+                            keptMethodKeys, keptFieldKeys, modifiedClasses, report,
+                            options.preserveDebug, options.maxPasses, nativeMemberKeep,
+                            index.reflectionMode || keepRoots.reflectionConservative);
+                    cascade.setControl(control);
+                    cascade.run();
+                    reachability.run();
+                    if (!options.removeClasses) expandKeptClasses(index);
+                    log("After cascade: " + keptMethodKeys.size() + " methods, " + keptFieldKeys.size()
+                            + " fields, " + keptClasses.size() + " classes");
+                } else if (!options.removeMethods) {
+                    log("Method removal disabled - keeping all methods");
+                } else {
+                    log("Empty-method cascade disabled (max passes = 0)");
+                }
+                if (debugType != null) {
+                    String dbg = "L" + debugType.replace('.', '/') + ";";
+                    log("debug: after cascade kept=" + keptClasses.contains(dbg));
+                }
+                if (control != null) control.checkpoint();
+
+                hardConservative |= keepRoots.keepAllResources;
+                reachability.release();
+                reachability = null;
+                keepRoots.classRoots.clear();
+                keepRoots.nativeClasses.clear();
+                keepRoots.nativeStrings.clear();
+                keepRoots = null;
+                nativeRoots.clear();
+                nativeMemberKeep.clear();
+                xmlMethodRoots.clear();
+                xmlClassRoots.clear();
+                componentClasses.clear();
+
+                tableIndex = module.hasTableBlock()
+                        ? ResourceTableIndex.build(module.getTableBlock(), manifestPackage) : null;
+                if (tableIndex != null) {
+                    originalResourceIds = collectOriginalResourceIds(tableIndex);
+                }
+                originalResFilePaths = collectResFilePaths(module);
+                boolean dynamicLookup = tableIndex != null && ResourceRootScanner.scan(index, keptClasses,
+                        keptMethodKeys, keptFieldKeys, options.removeMethods, options.removeFields,
+                        resourceRoots, nameRefKeys, tableIndex);
+                if (dynamicLookup) {
+                    if (options.safeMode) {
+                        if (options.removeResources) {
+                            keepNames = index.harvestMatchingStrings(dexFiles, tableIndex.allEntryNames());
+                        } else {
+                            keepNames = Collections.emptySet();
+                        }
+                        report.dynamicNameKeep = true;
+                        log("Resources resolved by name - keeping matching dex strings ("
+                                + keepNames.size() + " matches)");
+                    } else {
+                        log("Aggressive mode - ignoring dynamic resource lookups");
+                    }
+                }
+
+                if (tableIndex != null) {
+                    if (options.removeResources) {
+                        ResourceSweeper.sweep(module, tableIndex, resourceRoots, nameRefKeys, keepNames,
+                                hardConservative, report);
+                    } else {
+                        report.allResourcesKept = true;
+                        log("Resource removal disabled - keeping all resources");
+                    }
+                }
+                keepNames = null;
+                if (control != null) control.checkpoint();
+
+                phaseB(module, dynamicLookup);
+
+                checkMemoryHeadroom("before DEX rebuild");
+                DexRebuilder.rebuild(module, index, keptClasses, keptMethodKeys, keptFieldKeys,
+                        modifiedClasses, options.removeClasses, options.removeMethods,
+                        options.removeFields, options.preserveDebug, report, control);
+                report.classesTotal = index.classesTotal;
+                report.logSummary();
+                dexItemsRemoved = report.classesRemoved > 0
+                        || report.methodsRemoved > 0
+                        || report.fieldsRemoved > 0
+                        || !modifiedClasses.isEmpty();
+
+                compressAll(module, control);
+                writeApk(module, outFile, control);
+                ApkZipAlignUtil.ensureInstallable(outFile);
+                log("Deep optimization complete: " + outFile.getName());
+
+                closeQuietly(module);
+                module = null;
+                if (dexFiles != null) dexFiles.clear();
+                dexFiles = null;
+                clearWorkingSets(resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots, componentClasses);
+                modifiedClasses.clear();
+                keptClasses.clear();
+                keptMethodKeys.clear();
+                keptFieldKeys.clear();
+                tableIndex = null;
+                index.releaseForValidation();
+                if (!dexItemsRemoved) {
+                    index = null;
                 }
             }
-            log("JNI package-root keeps: " + expanded + " classes under " + nativeRoots);
-            // Native code can reach ANY member (private included) of these classes via
-            // encoded JNI strings - keep all members like scanner-found native classes.
-            Set<String> nativeMemberKeep = new HashSet<>(keepRoots.nativeClasses);
-            for (String type : index.classByType.keySet()) {
-                String dotted = type.substring(1, type.length() - 1).replace('/', '.');
-                if (nativeRoots.contains(packageRoot(dotted))) nativeMemberKeep.add(type);
+
+            if (options.verifyOutput) {
+                if (control != null) control.checkpoint();
+                if (dexItemsRemoved) checkMemoryHeadroom("before post-build validation");
+                try {
+                    ApkValidator.validate(outFile, index, keptClasses, keptMethodKeys, keptFieldKeys,
+                            originalResourceIds, originalResFilePaths, dexItemsRemoved, control);
+                    log("Post-build validation passed");
+                } catch (TransferCancelledException cancelled) {
+                    throw cancelled;
+                } catch (Exception e) {
+                    report.log("Validation failed: " + e);
+                    //noinspection ResultOfMethodCallIgnored
+                    outFile.delete();
+                    writeFallbackRepack(inputApk, outFile, filesToDelete, control);
+                    report.fellBackToRepack = true;
+                    report.fallbackReason = e.getMessage() != null ? e.getMessage() : e.toString();
+                    log("Validation failed; wrote safe repack-only fallback output: " + outFile.getName());
+                }
             }
-            reachability.setNativeKeepClasses(nativeMemberKeep);
-            reachability.run();
-        }
-        if (!options.removeClasses) expandKeptClasses(index);
-        log("Reachable: " + keptMethodKeys.size() + " methods, " + keptFieldKeys.size()
-                + " fields, " + keptClasses.size() + "/" + index.classesTotal + " classes");
-
-        if (options.removeMethods && options.maxPasses > 0) {
-            EmptyMethodCascade cascade = new EmptyMethodCascade(index, reachability, keptClasses,
-                    keptMethodKeys, keptFieldKeys, modifiedClasses, report,
-                    options.preserveDebug, options.maxPasses);
-            cascade.run();
-            reachability.run();
-            if (!options.removeClasses) expandKeptClasses(index);
-            log("After cascade: " + keptMethodKeys.size() + " methods, " + keptFieldKeys.size()
-                    + " fields, " + keptClasses.size() + " classes");
-        } else {
-            log("Method removal disabled - keeping all methods");
-        }
-        if (debugType != null) {
-            String dbg = "L" + debugType.replace('.', '/') + ";";
-            log("debug: after cascade kept=" + keptClasses.contains(dbg));
-        }
-
-        ResourceTableIndex tableIndex = module.hasTableBlock()
-                ? ResourceTableIndex.build(module.getTableBlock(), manifestPackage) : null;
-        boolean dynamicLookup = tableIndex != null && ResourceRootScanner.scan(index, keptClasses,
-                keptMethodKeys, resourceRoots, nameRefKeys, tableIndex);
-        Set<String> keepNames = null;
-        if (dynamicLookup) {
-            if (options.safeMode) {
-                keepNames = index.allStrings;
-                report.dynamicNameKeep = true;
-                log("Resources resolved by name - keeping every entry whose name matches a dex string ("
-                        + keepNames.size() + " strings)");
-            } else {
-                log("Aggressive mode - ignoring dynamic resource lookups");
+        } catch (LowMemoryException lowMem) {
+            closeQuietly(module);
+            module = null;
+            if (reachability != null) {
+                reachability.release();
+                reachability = null;
             }
-        }
-        hardConservative |= keepRoots.keepAllResources;
-
-        if (tableIndex != null)
-            ResourceSweeper.sweep(module, tableIndex, resourceRoots, nameRefKeys, keepNames,
-                    hardConservative, report);
-
-        phaseB(module, dynamicLookup);
-
-        DexRebuilder.rebuild(module, index, keptClasses, keptMethodKeys, keptFieldKeys,
-                modifiedClasses, options.removeClasses, options.removeMethods,
-                options.removeFields, report);
-        report.classesTotal = index.classesTotal;
-        report.logSummary();
-
-        compressAll(module);
-        writeApk(module, outFile);
-        ApkZipAlignUtil.ensureInstallable(outFile);
-        log("Deep optimization complete: " + outFile.getName());
-
-        if (options.verifyOutput) {
-            try {
-                ApkValidator.validate(outFile, index, keptClasses, keptMethodKeys, keptFieldKeys);
-                log("Post-build validation passed");
-            } catch (Exception e) {
-                report.log("Validation failed: " + e);
+            if (keepRoots != null) {
+                keepRoots.classRoots.clear();
+                keepRoots.nativeClasses.clear();
+                keepRoots.nativeStrings.clear();
+                keepRoots = null;
+            }
+            if (dexFiles != null) {
+                dexFiles.clear();
+                dexFiles = null;
+            }
+            if (index != null) {
+                index.releaseForValidation();
+                index = null;
+            }
+            tableIndex = null;
+            keepNames = null;
+            clearWorkingSets(resourceRoots, nameRefKeys, xmlMethodRoots, xmlClassRoots, componentClasses);
+            modifiedClasses.clear();
+            keptClasses.clear();
+            keptMethodKeys.clear();
+            keptFieldKeys.clear();
+            System.gc();
+            if (outFile != null && outFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outFile.delete();
-                writeFallbackRepack(inputApk, outFile, filesToDelete);
-                throw new Exception("Deep optimization failed validation; repack-only output written: " + e, e);
+            }
+            writeFallbackRepack(inputApk, outFile, filesToDelete, control);
+            report.fellBackToRepack = true;
+            report.fallbackReason = lowMem.getMessage();
+            log("Low memory guard triggered (" + lowMem.getMessage() + "); wrote safe repack-only fallback: " + outFile.getName());
+        } catch (TransferCancelledException cancelled) {
+            if (outFile != null && outFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outFile.delete();
+            }
+            throw cancelled;
+        } finally {
+            closeQuietly(module);
+        }
+    }
+
+    private static final class LowMemoryException extends Exception {
+        LowMemoryException(String message) {
+            super(message);
+        }
+    }
+
+    private static void checkMemoryHeadroom(String phase) throws LowMemoryException {
+        Runtime rt = Runtime.getRuntime();
+        long max = rt.maxMemory();
+        if (max <= 0 || max == Long.MAX_VALUE) return;
+        long floor = Math.min(28L * 1024L * 1024L, max / 12L);
+        long used = rt.totalMemory() - rt.freeMemory();
+        if (max - used >= floor) return;
+        System.gc();
+        used = rt.totalMemory() - rt.freeMemory();
+        long avail = max - used;
+        if (avail < floor) {
+            throw new LowMemoryException("Heap headroom low " + phase + " (" + (avail / (1024L * 1024L)) + " MB free)");
+        }
+    }
+
+    private static Set<Integer> collectOriginalResourceIds(ResourceTableIndex tableIndex) {
+        Set<Integer> ids = new HashSet<>();
+        if (tableIndex == null) return ids;
+        for (Map.Entry<Integer, ResourceEntry> entry : tableIndex.byId.entrySet()) {
+            for (Entry config : entry.getValue()) {
+                if (config != null && !config.isNull()) {
+                    ids.add(entry.getKey());
+                    break;
+                }
+            }
+        }
+        return ids;
+    }
+
+    private static void clearWorkingSets(Set<Integer> resourceRoots, Set<String> nameRefKeys,
+                                         Set<String> xmlMethodRoots, Set<String> xmlClassRoots,
+                                         Set<String> componentClasses) {
+        resourceRoots.clear();
+        nameRefKeys.clear();
+        xmlMethodRoots.clear();
+        xmlClassRoots.clear();
+        componentClasses.clear();
+    }
+
+    private static void closeQuietly(ApkModule module) {
+        if (module != null) {
+            try {
+                module.close();
+            } catch (Exception ignored) {
             }
         }
     }
@@ -251,21 +508,25 @@ public class DeepOptimizer {
     }
 
     /** Safety net: a valid, installable repack of the ORIGINAL apk instead of nothing. */
-    private void writeFallbackRepack(File inputApk, File outFile, Set<String> filesToDelete) throws Exception {
+    private void writeFallbackRepack(File inputApk, File outFile, Set<String> filesToDelete,
+                                     TransferControl control) throws Exception {
         report.log("Writing repack-only fallback output");
-        ApkModule fresh = ApkModule.loadApkFile(inputApk);
-        fresh.setLoadDefaultFramework(false);
-        stripSignatures(fresh);
-        deleteFiles(fresh, filesToDelete);
-        compressAll(fresh);
-        fresh.writeApk(outFile, (path, method, length) -> {
-        });
+        try (ApkModule fresh = ApkModule.loadApkFile(inputApk)) {
+            fresh.setLoadDefaultFramework(false);
+            stripSignatures(fresh);
+            deleteFiles(fresh, filesToDelete);
+            compressAll(fresh, control);
+            fresh.writeApk(outFile, (path, method, length) -> {
+                if (control != null) control.checkpoint();
+            });
+        }
         ApkZipAlignUtil.ensureInstallable(outFile);
     }
 
-    private void writeApk(ApkModule module, File outFile) throws Exception {
+    private void writeApk(ApkModule module, File outFile, TransferControl control) throws Exception {
         int[] counter = {0};
         module.writeApk(outFile, (path, method, length) -> {
+            if (control != null && (counter[0] & 0xFF) == 0) control.checkpoint();
             if (++counter[0] % 2048 == 0) log("Writing: " + counter[0] + " entries");
         });
     }
@@ -284,13 +545,16 @@ public class DeepOptimizer {
     }
 
     private void deleteFiles(ApkModule module, Set<String> filesToDelete) {
+        if (filesToDelete == null || filesToDelete.isEmpty()) return;
         List<Pattern> rules = RepackUtil.compileRules(filesToDelete);
-        if (rules.isEmpty()) return;
         List<String> toRemove = new ArrayList<>();
         for (InputSource source : module.getInputSources()) {
             String name = source.getName();
-            if (name == null || RepackUtil.isProtectedPath(name)) continue;
-            if (RepackUtil.matchesAnyRule(name, rules)) toRemove.add(name);
+            if (name == null) continue;
+            if (RepackUtil.isExplicitAssetRule(name, filesToDelete)
+                    || (!RepackUtil.isProtectedPath(name) && RepackUtil.matchesAnyRule(name, rules))) {
+                toRemove.add(name);
+            }
         }
         for (String name : toRemove) module.getZipEntryMap().remove(name);
     }
@@ -342,8 +606,9 @@ public class DeepOptimizer {
      * libraries, which must stay STORED and page aligned when not extracted at install time,
      * keep their original method.
      */
-    private void compressAll(ApkModule module) {
+    private void compressAll(ApkModule module, TransferControl control) {
         for (InputSource source : module.getInputSources()) {
+            if (control != null) control.checkpoint();
             String name = source.getName();
             if (name != null && (ApkZipAlignUtil.mustStore(name)
                     || ApkZipAlignUtil.requiresMmapAlignment(name))) continue;
@@ -373,24 +638,33 @@ public class DeepOptimizer {
         ResXmlElement application = manifest.getApplicationElement();
         if (application != null) {
             ResXmlAttribute theme = application.searchAttributeByResourceId(AndroidManifest.ID_theme);
-            if (theme != null && theme.getValueType().isReference()) resourceRoots.add(theme.getData());
+            if (theme != null && theme.getValueType() != null && theme.getValueType().isReference())
+                resourceRoots.add(theme.getData());
         }
     }
 
     private void scanResXml(ApkModule module, Set<String> componentClasses, Set<Integer> resourceRoots,
-                            Set<String> nameRefKeys, Set<String> xmlMethodRoots, Set<String> xmlClassRoots) {
+                            Set<String> nameRefKeys, Set<String> xmlMethodRoots, Set<String> xmlClassRoots,
+                            TransferControl control) {
+        Set<String> resFilePaths = collectResFilePaths(module);
         for (InputSource source : module.getInputSources()) {
+            if (control != null) control.checkpoint();
             String name = source.getName();
-            if (!name.startsWith("res/") || !name.endsWith(".xml")) continue;
+            if (name == null) continue;
+            if (!name.startsWith("res/") && !name.startsWith("r/") && !resFilePaths.contains(name)) continue;
+            if (isKnownBinaryResAsset(name)) continue;
             try {
+                if (!hasBinaryXmlMagic(source)) continue;
                 byte[] bytes = readAll(source.openStream());
-                if (!isBinaryXml(bytes)) continue; // plain-text XML (res/raw) holds no compiled refs
+                if (!isBinaryXml(bytes)) continue;
                 ResXmlDocument doc = AndroidManifestBlock.load(new ByteArrayInputStream(bytes));
                 for (Iterator<ResXmlElement> it = doc.getElements(); it.hasNext(); ) {
                     ResXmlElement element = it.next();
                     walkXml(element, componentClasses, resourceRoots, nameRefKeys,
                             xmlMethodRoots, xmlClassRoots, false);
                 }
+            } catch (TransferCancelledException cancelled) {
+                throw cancelled;
             } catch (Exception e) {
                 log("Unparseable compiled XML " + name + " - keeping all resources");
                 hardConservative = true;
@@ -398,7 +672,43 @@ public class DeepOptimizer {
         }
     }
 
-    private static boolean isBinaryXml(byte[] bytes) {
+    static Set<String> collectResFilePaths(ApkModule module) {
+        Set<String> out = new HashSet<>();
+        if (module == null || !module.hasTableBlock()) return out;
+        try {
+            for (ResFile rf : module.listResFiles()) {
+                if (rf != null && rf.getFilePath() != null) out.add(rf.getFilePath());
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    static boolean isKnownBinaryResAsset(String name) {
+        String lower = name.toLowerCase(Locale.US);
+        for (String ext : NON_XML_RES_EXTENSIONS) {
+            if (lower.endsWith(ext)) return true;
+        }
+        return false;
+    }
+
+    static boolean hasBinaryXmlMagic(InputSource source) {
+        if (source == null) return false;
+        try (InputStream is = source.openStream()) {
+            byte[] header = new byte[4];
+            int total = 0;
+            while (total < 4) {
+                int r = is.read(header, total, 4 - total);
+                if (r < 0) break;
+                total += r;
+            }
+            return total == 4 && isBinaryXml(header);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    static boolean isBinaryXml(byte[] bytes) {
         if (bytes.length < 4) return false;
         int magic = (bytes[0] & 0xFF) | ((bytes[1] & 0xFF) << 8) | ((bytes[2] & 0xFF) << 16) | ((bytes[3] & 0xFF) << 24);
         return magic == RES_XML_MAGIC;
@@ -408,23 +718,38 @@ public class DeepOptimizer {
                          Set<String> nameRefKeys, Set<String> methodRoots, Set<String> classRoots,
                          boolean isManifest) {
         String elementName = element.getName();
-        if (elementName != null && elementName.contains(".")) classRoots.add(elementName);
+        if (elementName != null && elementName.contains(".")) classRoots.add(resolveRelativeClass(elementName));
         for (int i = 0; i < element.getAttributeCount(); i++) {
             ResXmlAttribute attr = element.getAttributeAt(i);
+            int nameId = attr.getNameId();
+            if (nameId != 0 && (nameId >>> 24) != 0x01) {
+                resourceRoots.add(nameId);
+            }
+            ValueType vt = attr.getValueType();
+            String value = attr.getValueString();
+            if (vt != null && vt.isReference()) {
+                int data = attr.getData();
+                if (data != 0 && (data >>> 24) != 0x01) {
+                    resourceRoots.add(data);
+                }
+            } else if (value != null && value.startsWith("@")) {
+                String key = ResourceSweeper.resourceRefKey(value);
+                if (key != null) nameRefKeys.add(key);
+            }
+
             String attrName = attr.getName();
             if (attrName == null) continue;
             String lower = attrName.toLowerCase(Locale.US);
-            String value = attr.getValueString();
 
             if (isManifest) {
                 if (COMPONENT_TAGS.contains(elementName) && lower.equals("name")
-                        && value != null && value.contains(".") && !value.startsWith("@")) {
+                        && value != null && !value.isEmpty() && !value.startsWith("@")) {
                     componentClasses.add(toType(value));
                 } else if ((lower.equals("targetactivity") && "activity-alias".equals(elementName))
                         || (lower.equals("appcomponentfactory") && "application".equals(elementName))
                         || (lower.equals("backupagent") && "application".equals(elementName))
                         || (lower.equals("classloader") && "application".equals(elementName))) {
-                    if (value != null && value.contains(".") && !value.startsWith("@"))
+                    if (value != null && !value.isEmpty() && !value.startsWith("@"))
                         componentClasses.add(toType(value));
                 }
                 // Reflection frameworks read class names from manifest metadata
@@ -434,18 +759,17 @@ public class DeepOptimizer {
             } else {
                 if (lower.endsWith("onclick") && value != null && !value.isEmpty())
                     methodRoots.add(value);
-                if (value != null && value.contains(".")
+                if (value != null && !value.isEmpty() && !value.startsWith("@")
+                        && (value.contains(".") || value.startsWith("."))
                         && (lower.equals("class")
-                        || (lower.endsWith("name")
-                        && ("fragment".equals(elementName) || "view".equals(elementName)))))
-                    classRoots.add(value);
-            }
-
-            if (attr.getValueType().isReference()) {
-                resourceRoots.add(attr.getData());
-            } else if (value != null && value.startsWith("@")) {
-                String key = ResourceSweeper.resourceRefKey(value);
-                if (key != null) nameRefKeys.add(key);
+                        || lower.equals("layout_behavior")
+                        || lower.equals("layoutmanager")
+                        || lower.equals("fragment")
+                        || lower.equals("actionviewclass")
+                        || lower.equals("actionproviderclass")
+                        || (lower.endsWith("name") && XML_FRAGMENT_HOSTS.contains(elementName)))) {
+                    classRoots.add(resolveRelativeClass(value));
+                }
             }
         }
         for (Iterator<ResXmlElement> it = element.getElements(); it.hasNext(); ) {
@@ -453,6 +777,13 @@ public class DeepOptimizer {
             walkXml(child, componentClasses, resourceRoots, nameRefKeys,
                     methodRoots, classRoots, isManifest);
         }
+    }
+
+    private String resolveRelativeClass(String name) {
+        if (name != null && name.startsWith(".") && manifestPackage != null && !manifestPackage.isEmpty()) {
+            return manifestPackage + name;
+        }
+        return name;
     }
 
     private Set<String> dottedOf(Set<String> types) {
@@ -466,8 +797,11 @@ public class DeepOptimizer {
 
     private String toType(String dotted) {
         if (dotted.startsWith("L") && dotted.endsWith(";")) return dotted;
-        if (dotted.startsWith(".") && manifestPackage != null)
+        if (dotted.startsWith(".") && manifestPackage != null && !manifestPackage.isEmpty()) {
             dotted = manifestPackage + dotted;
+        } else if (!dotted.contains(".") && manifestPackage != null && !manifestPackage.isEmpty()) {
+            dotted = manifestPackage + "." + dotted;
+        }
         return "L" + dotted.replace('.', '/') + ";";
     }
 

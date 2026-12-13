@@ -86,19 +86,27 @@ public final class ResourceSweeper {
                         if (maps == null) continue;
                         for (int mi = 0; mi < maps.size(); mi++) {
                             ResValueMap item = maps.get(mi);
-                            if (item.getValueType().isReference()) {
+                            int nameId = item.getNameId();
+                            if (nameId != 0 && (nameId >>> 24) != 0x01) queue.add(nameId);
+                            ValueType itemType = item.getValueType();
+                            if (itemType == null) continue;
+                            if (itemType.isReference()) {
                                 queue.add(item.getData());
-                            } else if (item.getValueType() == ValueType.STRING) {
+                            } else if (itemType == ValueType.STRING) {
                                 ResourceEntry ref = refByName(index, item.getValueAsString());
                                 if (ref != null) queue.add(ref.getResourceId());
                             }
                         }
-                    } else if (config.getValueType().isReference()) {
-                        ResourceEntry ref = config.getValueAsReference();
-                        if (ref != null) queue.add(ref.getResourceId());
-                    } else if (config.getValueType() == ValueType.STRING) {
-                        ResourceEntry ref = refByName(index, config.getValueAsString());
-                        if (ref != null) queue.add(ref.getResourceId());
+                    } else {
+                        ValueType vt = config.getValueType();
+                        if (vt == null) continue;
+                        if (vt.isReference()) {
+                            ResourceEntry ref = config.getValueAsReference();
+                            if (ref != null) queue.add(ref.getResourceId());
+                        } else if (vt == ValueType.STRING) {
+                            ResourceEntry ref = refByName(index, config.getValueAsString());
+                            if (ref != null) queue.add(ref.getResourceId());
+                        }
                     }
                 } catch (Exception e) {
                     if (valueErrors++ < MAX_VALUE_ERRORS)
@@ -109,17 +117,24 @@ public final class ResourceSweeper {
         if (valueErrors > MAX_VALUE_ERRORS)
             report.log("Value read failures total: " + valueErrors);
 
-        int removedEntries = 0;
-        for (Integer id : index.byId.keySet()) {
-            if (used.contains(id)) continue;
-            ResourceEntry entry = index.byId.get(id);
+        Set<String> liveFilePaths = new HashSet<>();
+        for (Integer id : used) {
+            ResourceEntry entry = index.byId(id);
+            if (entry == null) continue;
             for (Entry config : entry) {
-                if (config != null && !config.isNull()) config.setNull(true);
+                if (config == null || config.isNull()) continue;
+                try {
+                    if (config.getValueType() == ValueType.STRING) {
+                        String val = config.getValueAsString();
+                        if (val != null) liveFilePaths.add(val);
+                    }
+                } catch (Exception ignored) {
+                }
             }
-            removedEntries++;
         }
-        report.entriesRemoved = removedEntries;
 
+        // Collect and drop unused res files BEFORE nulling table entries:
+        // ApkModule.listResFiles() skips entries that are already nulled.
         int removedFiles = 0;
         for (ResFile resFile : module.listResFiles()) {
             boolean hasEntries = false;
@@ -133,12 +148,24 @@ public final class ResourceSweeper {
                     break;
                 }
             }
-            if (hasEntries && allUnused) {
+            String filePath = resFile.getFilePath();
+            if (hasEntries && allUnused && (filePath == null || !liveFilePaths.contains(filePath))) {
                 module.getZipEntryMap().remove(resFile.getInputSource());
                 removedFiles++;
             }
         }
         report.filesRemoved = removedFiles;
+
+        int removedEntries = 0;
+        for (Integer id : index.byId.keySet()) {
+            if (used.contains(id)) continue;
+            ResourceEntry entry = index.byId.get(id);
+            for (Entry config : entry) {
+                if (config != null && !config.isNull()) config.setNull(true);
+            }
+            removedEntries++;
+        }
+        report.entriesRemoved = removedEntries;
 
         tableRefresh(index, report);
         report.log("Removed unused resources: " + removedEntries + " entries, " + removedFiles + " files");

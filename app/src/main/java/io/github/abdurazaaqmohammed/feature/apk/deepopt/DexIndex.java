@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk.deepopt;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ReferenceExtractor;
-
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
@@ -50,11 +48,16 @@ public class DexIndex {
      */
     public static final Set<String> DYNAMIC_RESOURCE_METHODS = new HashSet<>(Arrays.asList(
             "getIdentifier", "getResourceName", "getResourceEntryName", "getResourceTypeName"));
+    private static final int MAX_RESOLVE_CACHE = 16384;
+    private static final int MAX_CLOSURE_CACHE = 4096;
     private static final Set<String> KEEP_ANNOTATIONS = new HashSet<>(Arrays.asList(
             "Landroidx/annotation/Keep;", "Landroid/support/annotation/Keep;"));
 
     public final Map<String, ClassDef> classByType = new LinkedHashMap<>();
     public final Map<String, ClassDef> originalClasses = new HashMap<>();
+    private final Set<String> originalClassTypes = new HashSet<>();
+    private final Map<String, String> superclassByType = new HashMap<>();
+    private final Map<String, List<String>> interfacesByType = new HashMap<>();
     public final Map<String, String> classToDex = new HashMap<>();
     public final Map<String, List<String>> typesByDex = new LinkedHashMap<>();
     public final Map<String, Opcodes> dexOpcodes = new HashMap<>();
@@ -81,9 +84,6 @@ public class DexIndex {
     public boolean reflectionMode;
     public int classesTotal;
 
-    private final Map<String, ReferenceExtractor.ReferenceBatch> methodBatchCache = new HashMap<>();
-    private final Map<String, ReferenceExtractor.ReferenceBatch> classBatchCache = new HashMap<>();
-
     public static Opcodes opcodesForDex(byte[] dexBytes) {
         try {
             if (dexBytes != null && dexBytes.length >= 8) {
@@ -100,19 +100,105 @@ public class DexIndex {
             String dexName = entry.getKey();
             DexBackedDexFile dex = entry.getValue();
             dexOpcodes.put(dexName, dex.getOpcodes());
-            harvestStrings(dex);
             List<String> types = new ArrayList<>();
             for (ClassDef classDef : dex.getClasses()) {
-                classByType.put(classDef.getType(), classDef);
-                originalClasses.put(classDef.getType(), classDef);
-                classToDex.put(classDef.getType(), dexName);
-                types.add(classDef.getType());
+                String type = classDef.getType();
+                classByType.put(type, classDef);
+                originalClasses.put(type, classDef);
+                originalClassTypes.add(type);
+                String sup = classDef.getSuperclass();
+                if (sup != null) superclassByType.put(type, sup);
+                List<String> ifaces = classDef.getInterfaces();
+                if (ifaces != null && !ifaces.isEmpty()) interfacesByType.put(type, new ArrayList<>(ifaces));
+                classToDex.put(type, dexName);
+                types.add(type);
             }
             typesByDex.put(dexName, types);
         }
         classesTotal = classByType.size();
         buildClosures();
         buildMemberMaps();
+    }
+
+    /** Populates {@link #allStrings} on demand so normal runs avoid copying every DEX string pool. */
+    public void harvestStrings(Map<String, DexBackedDexFile> dexFiles) {
+        if (dexFiles == null) return;
+        for (DexBackedDexFile dex : dexFiles.values()) {
+            harvestStrings(dex);
+        }
+    }
+
+    /** Collects only DEX strings whose exact text appears in {@code allowedNames}. */
+    public Set<String> harvestMatchingStrings(Map<String, DexBackedDexFile> dexFiles, Set<String> allowedNames) {
+        Set<String> out = new HashSet<>();
+        if (dexFiles == null || allowedNames == null || allowedNames.isEmpty()) return out;
+        for (DexBackedDexFile dex : dexFiles.values()) {
+            harvestMatchingStrings(dex, allowedNames, out);
+        }
+        return out;
+    }
+
+    /** Streaming string filter for a single DEX file. */
+    public static void harvestMatchingStrings(DexBackedDexFile dex, Set<String> allowedNames, Set<String> out) {
+        if (dex == null || allowedNames == null || allowedNames.isEmpty() || out == null) return;
+        try {
+            for (String s : dex.getStringSection()) {
+                if (s != null && allowedNames.contains(s)) out.add(s);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Builds only member signature maps and hierarchy tables for post-build validation. */
+    public void indexForValidation(DexBackedDexFile dex) {
+        if (dex == null) return;
+        for (ClassDef classDef : dex.getClasses()) {
+            String type = classDef.getType();
+            originalClassTypes.add(type);
+            String sup = classDef.getSuperclass();
+            if (sup != null) superclassByType.put(type, sup);
+            List<String> ifaces = classDef.getInterfaces();
+            if (ifaces != null && !ifaces.isEmpty()) interfacesByType.put(type, new ArrayList<>(ifaces));
+
+            Map<String, Set<String>> sigIndex = new HashMap<>();
+            for (Method m : classDef.getMethods()) {
+                addMemberKey(sigIndex, methodSigKey(m), methodKey(m));
+            }
+            methodsBySig.put(type, sigIndex);
+
+            Map<String, Set<String>> fieldSigIndex = new HashMap<>();
+            for (Field f : classDef.getFields()) {
+                addMemberKey(fieldSigIndex, f.getName() + ":" + f.getType(), fieldKey(f));
+            }
+            fieldsBySig.put(type, fieldSigIndex);
+        }
+        classesTotal = originalClassTypes.size();
+    }
+
+    public boolean hasOriginalClass(String type) {
+        return type != null && (classByType.containsKey(type) || originalClassTypes.contains(type));
+    }
+
+    /** Frees heavy DEX backing structures before post-build validation while keeping minimal lookup tables. */
+    public void releaseForValidation() {
+        classByType.clear();
+        originalClasses.clear();
+        subclasses.clear();
+        allDescendants.clear();
+        allAncestors.clear();
+        methodByKey.clear();
+        fieldByKey.clear();
+        allStrings.clear();
+        dynamicResourceClasses.clear();
+        keepAnnotatedClasses.clear();
+        keepAnnotatedMethodKeys.clear();
+        keepAnnotatedFieldKeys.clear();
+        nativeDeclaringClasses.clear();
+        typesByDex.clear();
+        classToDex.clear();
+        dexOpcodes.clear();
+        resolvedMethodCache.clear();
+        resolvedFieldCache.clear();
     }
 
     /** Whole dex string pool - far cheaper than walking every instruction. */
@@ -132,33 +218,74 @@ public class DexIndex {
             for (String iface : e.getValue().getInterfaces())
                 subclasses.computeIfAbsent(iface, k -> new HashSet<>()).add(e.getKey());
         }
-        for (String type : classByType.keySet()) {
-            allDescendants.put(type, collectDescendants(type));
-            allAncestors.put(type, collectAncestors(type));
-        }
     }
 
-    /** Single pass: member maps, {@code @Keep} flags and reflection/dynamic-resource detection. */
+    /** Returns transitive subclass types lazily without materializing closures for every class upfront. */
+    public Set<String> getDescendants(String type) {
+        if (type == null || !subclasses.containsKey(type)) return Collections.emptySet();
+        Set<String> cached = allDescendants.get(type);
+        if (cached != null) return cached;
+        Set<String> desc = collectDescendants(type);
+        if (desc.isEmpty()) return Collections.emptySet();
+        if (allDescendants.size() < MAX_CLOSURE_CACHE) allDescendants.put(type, desc);
+        return desc;
+    }
+
+    /** Returns transitive superclasses and interfaces lazily. */
+    public Set<String> getAncestors(String type) {
+        if (type == null) return Collections.emptySet();
+        Set<String> cached = allAncestors.get(type);
+        if (cached != null) return cached;
+        String sup = superclassByType.get(type);
+        List<String> ifaces = interfacesByType.get(type);
+        if (sup == null && (ifaces == null || ifaces.isEmpty())) return Collections.emptySet();
+        if ((ifaces == null || ifaces.isEmpty())
+                && superclassByType.get(sup) == null
+                && interfacesByType.get(sup) == null) {
+            return Collections.singleton(sup);
+        }
+        Set<String> anc = collectAncestors(type);
+        if (anc.isEmpty()) return Collections.emptySet();
+        if (allAncestors.size() < MAX_CLOSURE_CACHE) allAncestors.put(type, anc);
+        return anc;
+    }
+
+    /** Single pass: member signature maps, {@code @Keep} flags and reflection/dynamic-resource detection. */
     private void buildMemberMaps() {
         for (ClassDef classDef : classByType.values()) {
             String type = classDef.getType();
             Map<String, Set<String>> sigIndex = new HashMap<>();
             for (Method m : classDef.getMethods()) {
-                methodByKey.put(methodKey(m), m);
-                sigIndex.computeIfAbsent(methodSigKey(m), k -> new HashSet<>()).add(methodKey(m));
-                if (hasKeep(m.getAnnotations())) keepAnnotatedMethodKeys.add(methodKey(m));
+                String key = methodKey(m);
+                addMemberKey(sigIndex, methodSigKey(m), key);
+                if (hasKeep(m.getAnnotations())) keepAnnotatedMethodKeys.add(key);
             }
             methodsBySig.put(type, sigIndex);
             Map<String, Set<String>> fieldSigIndex = new HashMap<>();
             for (Field f : classDef.getFields()) {
-                fieldByKey.put(fieldKey(f), f);
-                fieldSigIndex.computeIfAbsent(f.getName() + ":" + f.getType(), k -> new HashSet<>())
-                        .add(fieldKey(f));
-                if (hasKeep(f.getAnnotations())) keepAnnotatedFieldKeys.add(fieldKey(f));
+                String key = fieldKey(f);
+                addMemberKey(fieldSigIndex, f.getName() + ":" + f.getType(), key);
+                if (hasKeep(f.getAnnotations())) keepAnnotatedFieldKeys.add(key);
             }
             fieldsBySig.put(type, fieldSigIndex);
             if (hasKeep(classDef.getAnnotations())) keepAnnotatedClasses.add(type);
             scanClassCode(classDef);
+        }
+    }
+
+    private static void addMemberKey(Map<String, Set<String>> sigIndex, String sig, String key) {
+        Set<String> existing = sigIndex.get(sig);
+        if (existing == null) {
+            sigIndex.put(sig, Collections.singleton(key));
+        } else if (existing.size() == 1) {
+            if (!existing.contains(key)) {
+                Set<String> merged = new HashSet<>(4);
+                merged.addAll(existing);
+                merged.add(key);
+                sigIndex.put(sig, merged);
+            }
+        } else {
+            existing.add(key);
         }
     }
 
@@ -213,29 +340,17 @@ public class DexIndex {
         return keepAnnotatedFieldKeys.contains(fieldKey(field));
     }
 
-    /** Cached reference extraction; caches must be cleared after any class rebuild. */
+    /** Extracts method references directly to avoid retaining every method batch in heap. */
     public ReferenceExtractor.ReferenceBatch extractMethodBatch(Method method) {
-        String key = methodKey(method);
-        ReferenceExtractor.ReferenceBatch cached = methodBatchCache.get(key);
-        if (cached != null) return cached;
-        ReferenceExtractor.ReferenceBatch batch = ReferenceExtractor.extractMethod(method);
-        methodBatchCache.put(key, batch);
-        return batch;
+        return ReferenceExtractor.extractMethod(method);
     }
 
     public ReferenceExtractor.ReferenceBatch extractClassBatch(ClassDef classDef) {
-        String key = classDef.getType();
-        ReferenceExtractor.ReferenceBatch cached = classBatchCache.get(key);
-        if (cached != null) return cached;
-        ReferenceExtractor.ReferenceBatch batch = ReferenceExtractor.extractClass(classDef);
-        classBatchCache.put(key, batch);
-        return batch;
+        return ReferenceExtractor.extractClass(classDef);
     }
 
-    /** Call after rebuilding any class in {@link #classByType} so stale batches are dropped. */
+    /** Kept for caller compatibility; batches are no longer cached in heap. */
     public void clearBatchCaches() {
-        methodBatchCache.clear();
-        classBatchCache.clear();
     }
 
     private Set<String> collectDescendants(String type) {
@@ -258,34 +373,50 @@ public class DexIndex {
         stack.add(type);
         while (!stack.isEmpty()) {
             String current = stack.pop();
-            ClassDef classDef = classByType.get(current);
-            if (classDef == null) continue;
-            if (classDef.getSuperclass() != null && out.add(classDef.getSuperclass()))
-                stack.add(classDef.getSuperclass());
-            for (String iface : classDef.getInterfaces()) if (out.add(iface)) stack.add(iface);
+            String sup = superclassByType.get(current);
+            if (sup != null && out.add(sup)) stack.add(sup);
+            List<String> ifaces = interfacesByType.get(current);
+            if (ifaces != null) {
+                for (String iface : ifaces) if (out.add(iface)) stack.add(iface);
+            }
         }
         out.remove(type);
         return out;
     }
 
     public static String methodKey(Method method) {
-        return method.getDefiningClass() + "->" + method.getName()
-                + "(" + String.join("", method.getParameterTypes()) + ")" + method.getReturnType();
+        StringBuilder sb = new StringBuilder(64);
+        sb.append(method.getDefiningClass()).append("->").append(method.getName()).append('(');
+        appendParams(sb, method.getParameterTypes());
+        return sb.append(')').append(method.getReturnType()).toString();
     }
 
     public static String methodRefKey(MethodReference reference) {
-        return reference.getDefiningClass() + "->" + reference.getName()
-                + "(" + String.join("", reference.getParameterTypes()) + ")" + reference.getReturnType();
+        StringBuilder sb = new StringBuilder(64);
+        sb.append(reference.getDefiningClass()).append("->").append(reference.getName()).append('(');
+        appendParams(sb, reference.getParameterTypes());
+        return sb.append(')').append(reference.getReturnType()).toString();
     }
 
     public static String methodSigKey(MethodReference reference) {
-        return reference.getName() + "(" + String.join("", reference.getParameterTypes()) + ")"
-                + reference.getReturnType();
+        StringBuilder sb = new StringBuilder(32);
+        sb.append(reference.getName()).append('(');
+        appendParams(sb, reference.getParameterTypes());
+        return sb.append(')').append(reference.getReturnType()).toString();
     }
 
     public static String methodSigKey(Method method) {
-        return method.getName() + "(" + String.join("", method.getParameterTypes()) + ")"
-                + method.getReturnType();
+        StringBuilder sb = new StringBuilder(32);
+        sb.append(method.getName()).append('(');
+        appendParams(sb, method.getParameterTypes());
+        return sb.append(')').append(method.getReturnType()).toString();
+    }
+
+    private static void appendParams(StringBuilder sb, List<? extends CharSequence> params) {
+        if (params == null) return;
+        for (int i = 0, size = params.size(); i < size; i++) {
+            sb.append(params.get(i));
+        }
     }
 
     public static String fieldKey(Field field) {
@@ -313,22 +444,14 @@ public class DexIndex {
         String cached = resolvedMethodCache.get(refKey);
         if (cached != null) return cached.isEmpty() ? null : cached;
         String resolved = resolveMethodKeyUncached(reference);
+        if (resolvedMethodCache.size() >= MAX_RESOLVE_CACHE) resolvedMethodCache.clear();
         resolvedMethodCache.put(refKey, resolved == null ? "" : resolved);
         return resolved;
     }
 
     private String resolveMethodKeyUncached(MethodReference reference) {
-        String current = reference.getDefiningClass();
-        int guard = 0;
-        while (current != null && guard++ < 128) {
-            ClassDef classDef = originalClasses.get(current);
-            if (classDef == null) return null;
-            String sig = methodSigKey(reference);
-            Set<String> keys = methodsBySig.getOrDefault(current, Collections.emptyMap()).get(sig);
-            if (keys != null && !keys.isEmpty()) return keys.iterator().next();
-            current = classDef.getSuperclass();
-        }
-        return null;
+        String sig = methodSigKey(reference);
+        return resolveMemberKeyUncached(reference.getDefiningClass(), sig, methodsBySig);
     }
 
     public String resolveFieldKey(FieldReference reference) {
@@ -336,20 +459,40 @@ public class DexIndex {
         String cached = resolvedFieldCache.get(refKey);
         if (cached != null) return cached.isEmpty() ? null : cached;
         String resolved = resolveFieldKeyUncached(reference);
+        if (resolvedFieldCache.size() >= MAX_RESOLVE_CACHE) resolvedFieldCache.clear();
         resolvedFieldCache.put(refKey, resolved == null ? "" : resolved);
         return resolved;
     }
 
     private String resolveFieldKeyUncached(FieldReference reference) {
-        String current = reference.getDefiningClass();
         String sig = reference.getName() + ":" + reference.getType();
+        return resolveMemberKeyUncached(reference.getDefiningClass(), sig, fieldsBySig);
+    }
+
+    private String resolveMemberKeyUncached(String definingClass, String sig,
+                                            Map<String, Map<String, Set<String>>> memberMap) {
+        String current = definingClass;
+        Deque<String> ifaceQueue = new ArrayDeque<>();
+        Set<String> visitedIfaces = new HashSet<>();
         int guard = 0;
         while (current != null && guard++ < 128) {
-            ClassDef classDef = originalClasses.get(current);
-            if (classDef == null) return null;
-            Set<String> keys = fieldsBySig.getOrDefault(current, Collections.emptyMap()).get(sig);
+            if (!hasOriginalClass(current)) break;
+            Set<String> keys = memberMap.getOrDefault(current, Collections.emptyMap()).get(sig);
             if (keys != null && !keys.isEmpty()) return keys.iterator().next();
-            current = classDef.getSuperclass();
+            for (String iface : interfacesByType.getOrDefault(current, Collections.emptyList())) {
+                if (visitedIfaces.add(iface)) ifaceQueue.add(iface);
+            }
+            current = superclassByType.get(current);
+        }
+        int ifaceGuard = 0;
+        while (!ifaceQueue.isEmpty() && ifaceGuard++ < 256) {
+            String iface = ifaceQueue.poll();
+            if (!hasOriginalClass(iface)) continue;
+            Set<String> keys = memberMap.getOrDefault(iface, Collections.emptyMap()).get(sig);
+            if (keys != null && !keys.isEmpty()) return keys.iterator().next();
+            for (String parentIface : interfacesByType.getOrDefault(iface, Collections.emptyList())) {
+                if (visitedIfaces.add(parentIface)) ifaceQueue.add(parentIface);
+            }
         }
         return null;
     }

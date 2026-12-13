@@ -1,15 +1,18 @@
 package io.github.abdurazaaqmohammed.feature.apk.deepopt;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.DexIndex;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.OptimizerReport;
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.ReferenceExtractor;
-
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Field;
 import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+import com.android.tools.smali.dexlib2.iface.reference.Reference;
+import com.android.tools.smali.dexlib2.iface.reference.StringReference;
+
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -35,6 +38,9 @@ public class ReachabilityAnalyzer {
     private final Set<String> keptFieldKeys;
     private final OptimizerReport report;
     private final Deque<ReferenceExtractor.ReferenceBatch> pendingClassBatches = new ArrayDeque<>();
+    private final Set<String> dispatchedVirtualSigs = new HashSet<>();
+    private final Set<String> dispatchedDirectSigs = new HashSet<>();
+    private TransferControl control;
 
     private Set<String> componentClasses = Collections.emptySet();
     private Set<String> classRoots = Collections.emptySet();
@@ -73,11 +79,30 @@ public class ReachabilityAnalyzer {
         this.nativeStrings = strings == null ? Collections.emptySet() : strings;
     }
 
+    public void setControl(TransferControl control) {
+        this.control = control;
+    }
+
+    /** Frees working queues and root references once reachability and cascade passes complete. */
+    public void release() {
+        pendingClassBatches.clear();
+        dispatchedVirtualSigs.clear();
+        dispatchedDirectSigs.clear();
+        componentClasses = Collections.emptySet();
+        classRoots = Collections.emptySet();
+        methodRoots = Collections.emptySet();
+        nativeKeepClasses = Collections.emptySet();
+        nativeStrings = Collections.emptySet();
+    }
+
     public void run() {
+        if (control != null) control.checkpoint();
         keptClasses.clear();
         keptMethodKeys.clear();
         keptFieldKeys.clear();
         pendingClassBatches.clear();
+        dispatchedVirtualSigs.clear();
+        dispatchedDirectSigs.clear();
         Deque<Method> worklist = new ArrayDeque<>();
 
         for (String dotted : classRoots) {
@@ -94,6 +119,7 @@ public class ReachabilityAnalyzer {
         fixpoint(worklist);
 
         if (index.reflectionMode || forceReflectionMode) {
+            if (control != null) control.checkpoint();
             report.reflectionMode = true;
             reflectionSeeds(worklist);
             fixpoint(worklist);
@@ -102,7 +128,9 @@ public class ReachabilityAnalyzer {
 
     private void fixpoint(Deque<Method> worklist) {
         Set<String> processed = new HashSet<>();
+        int steps = 0;
         while (!worklist.isEmpty() || !pendingClassBatches.isEmpty()) {
+            if (control != null && (++steps & 0xFF) == 0) control.checkpoint();
             if (!pendingClassBatches.isEmpty()) {
                 handleClassBatch(pendingClassBatches.poll(), worklist);
                 continue;
@@ -135,19 +163,19 @@ public class ReachabilityAnalyzer {
 
     private void dispatchMethod(ReferenceExtractor.MethodCall call, Deque<Method> worklist) {
         MethodReference ref = call.reference;
+        String defClass = ref.getDefiningClass();
+        String sig = DexIndex.methodSigKey(ref);
         String name = call.opcode == null ? null : call.opcode.name;
-        if (call.opcode == null || name.startsWith("invoke-custom") || name.startsWith("invoke-polymorphic")) {
-            keepSignatureIn(ref.getDefiningClass(), ref, worklist);
-            for (String sub : index.allDescendants.getOrDefault(ref.getDefiningClass(), Collections.emptySet()))
-                keepSignatureInType(sub, ref, worklist);
-        } else if (name.startsWith("invoke-direct") || name.startsWith("invoke-static")) {
-            keepSignatureIn(ref.getDefiningClass(), ref, worklist);
-        } else if (name.startsWith("invoke-super")) {
-            keepSignatureIn(ref.getDefiningClass(), ref, worklist);
+        if (call.opcode == null || name.startsWith("invoke-custom") || name.startsWith("invoke-polymorphic")
+                || (!name.startsWith("invoke-direct") && !name.startsWith("invoke-static") && !name.startsWith("invoke-super"))) {
+            keepSignatureIn(defClass, sig, worklist);
+            if (defClass != null && dispatchedVirtualSigs.add(defClass + "#" + sig)) {
+                for (String sub : index.getDescendants(defClass)) {
+                    if (keptClasses.contains(sub)) keepSignatureInKeptType(sub, sig, worklist);
+                }
+            }
         } else {
-            keepSignatureIn(ref.getDefiningClass(), ref, worklist);
-            for (String sub : index.allDescendants.getOrDefault(ref.getDefiningClass(), Collections.emptySet()))
-                keepSignatureInType(sub, ref, worklist);
+            keepSignatureIn(defClass, sig, worklist);
         }
     }
 
@@ -156,51 +184,75 @@ public class ReachabilityAnalyzer {
      * ART resolves method references up the superclass chain (e.g. Kotlin multifile
      * facades emit invoke-static against an empty facade class).
      */
-    private void keepSignatureIn(String type, MethodReference ref, Deque<Method> worklist) {
+    private void keepSignatureIn(String type, String sig, Deque<Method> worklist) {
         if (type == null) return;
-        keepSignatureInType(type, ref, worklist);
-        for (String ancestor : index.allAncestors.getOrDefault(type, Collections.emptySet()))
-            keepSignatureInType(ancestor, ref, worklist);
+        addKeptClass(type, worklist);
+        if (!dispatchedDirectSigs.add(type + "#" + sig)) return;
+        keepSignatureInKeptType(type, sig, worklist);
+        for (String ancestor : index.getAncestors(type)) {
+            keepSignatureInKeptType(ancestor, sig, worklist);
+        }
     }
 
-    private void keepSignatureInType(String type, MethodReference ref, Deque<Method> worklist) {
-        addKeptClass(type, worklist);
-        Set<String> keys = index.methodsBySig.getOrDefault(type, Collections.emptyMap())
-                .get(DexIndex.methodSigKey(ref));
+    private void keepSignatureInKeptType(String type, String sig, Deque<Method> worklist) {
+        Set<String> keys = index.methodsBySig.getOrDefault(type, Collections.emptyMap()).get(sig);
         if (keys == null) return;
+        ClassDef classDef = null;
         for (String key : keys) {
             if (keptMethodKeys.add(key)) {
-                Method method = index.methodByKey.get(key);
-                if (method != null) worklist.add(method);
+                if (classDef == null) classDef = index.classByType.get(type);
+                if (classDef != null) {
+                    Method method = findMethodByKey(classDef, key);
+                    if (method != null) worklist.add(method);
+                }
             }
         }
     }
 
+    private static Method findMethodByKey(ClassDef classDef, String targetKey) {
+        for (Method m : classDef.getMethods()) {
+            if (DexIndex.methodKey(m).equals(targetKey)) return m;
+        }
+        return null;
+    }
+
     private void keepField(FieldReference ref, Deque<Method> worklist) {
         addKeptClass(ref.getDefiningClass(), worklist);
+        addKeptClass(ref.getType(), worklist);
         keptFieldKeys.add(DexIndex.fieldRefKey(ref));
         String resolved = index.resolveFieldKey(ref);
         if (resolved != null) keptFieldKeys.add(resolved);
     }
 
     private void keepMethod(Method method, Deque<Method> worklist) {
+        addKeptClass(method.getDefiningClass(), worklist);
         String key = DexIndex.methodKey(method);
         if (keptMethodKeys.add(key)) worklist.add(method);
     }
 
     private void addKeptClass(String type, Deque<Method> worklist) {
         if (type == null) return;
+        int i = 0;
+        while (i < type.length() && type.charAt(i) == '[') i++;
+        if (i > 0) type = type.substring(i);
+        if (!type.startsWith("L")) return;
         if (!keptClasses.add(type)) return;
         ClassDef classDef = index.classByType.get(type);
         if (classDef == null) return;
         keepEntryMembers(classDef, worklist);
         for (Method method : classDef.getMethods()) {
             if ((method.getAccessFlags() & AccessFlags.PRIVATE.getValue()) != 0) continue;
-            worklist.add(method);
+            keepMethod(method, worklist);
         }
         pendingClassBatches.add(index.extractClassBatch(classDef));
         if (classDef.getSuperclass() != null) addKeptClass(classDef.getSuperclass(), worklist);
         for (String iface : classDef.getInterfaces()) addKeptClass(iface, worklist);
+        if (type.startsWith("L") && type.endsWith(";") && !type.endsWith("Parcelizer;")) {
+            String parcelizer = type.substring(0, type.length() - 1) + "Parcelizer;";
+            if (index.classByType.containsKey(parcelizer)) {
+                addKeptClass(parcelizer, worklist);
+            }
+        }
     }
 
     private void keepEntryMembers(ClassDef classDef, Deque<Method> worklist) {
@@ -209,8 +261,13 @@ public class ReachabilityAnalyzer {
         boolean serializable = classDef.getInterfaces().contains("Ljava/io/Serializable;");
         boolean externalizable = classDef.getInterfaces().contains("Ljava/io/Externalizable;");
         boolean parcelable = classDef.getInterfaces().contains("Landroid/os/Parcelable;");
+        Set<String> ancestors = index.getAncestors(type);
+        boolean versionedParcelable = classDef.getInterfaces().contains("Landroidx/versionedparcelable/VersionedParcelable;")
+                || ancestors.contains("Landroidx/versionedparcelable/VersionedParcelable;");
         boolean enumType = "Ljava/lang/Enum;".equals(classDef.getSuperclass());
-        boolean keepAll = index.isKeepAnnotated(classDef) || nativeKeepClasses.contains(type);
+        boolean keepAll = index.isKeepAnnotated(classDef)
+                || nativeKeepClasses.contains(type)
+                || type.endsWith("Parcelizer;");
         for (Method method : classDef.getMethods()) {
             String name = method.getName();
             boolean entry = keepAll || index.isKeepAnnotated(method)
@@ -229,10 +286,14 @@ public class ReachabilityAnalyzer {
         for (Field field : classDef.getFields()) {
             String name = field.getName();
             boolean entryField = keepAll || index.isKeepAnnotated(field)
-                    || component || enumType || serializable || externalizable || parcelable
+                    || component || enumType || serializable || externalizable
+                    || parcelable || versionedParcelable
                     || name.equals("serialVersionUID")
                     || (parcelable && name.equals("CREATOR"));
-            if (entryField) keptFieldKeys.add(DexIndex.fieldKey(field));
+            if (entryField) {
+                keptFieldKeys.add(DexIndex.fieldKey(field));
+                addKeptClass(field.getType(), worklist);
+            }
         }
     }
 
@@ -244,12 +305,17 @@ public class ReachabilityAnalyzer {
     }
 
     private void reflectionSeeds(Deque<Method> worklist) {
+        Set<String> strings = new HashSet<>();
+        for (String s : nativeStrings) addIfReflectionCandidate(s, strings);
+        Set<String> scannedClasses = new HashSet<>();
+        Set<String> scannedMethods = new HashSet<>();
         boolean changed = true;
+        int steps = 0;
         while (changed) {
             changed = false;
-            Set<String> strings = collectKeptStrings();
-            strings.addAll(nativeStrings);
+            collectNewKeptStrings(scannedClasses, scannedMethods, strings);
             for (String s : strings) {
+                if (control != null && (++steps & 0xFF) == 0) control.checkpoint();
                 String type = DexIndex.toType(s);
                 if (type != null && index.classByType.containsKey(type) && !keptClasses.contains(type)) {
                     addKeptClass(type, worklist);
@@ -257,6 +323,7 @@ public class ReachabilityAnalyzer {
                 }
             }
             for (String type : new HashSet<>(keptClasses)) {
+                if (control != null && (++steps & 0xFF) == 0) control.checkpoint();
                 ClassDef classDef = index.classByType.get(type);
                 if (classDef == null) continue;
                 for (Method method : classDef.getMethods()) {
@@ -268,26 +335,64 @@ public class ReachabilityAnalyzer {
                 }
                 for (Field field : classDef.getFields()) {
                     if (strings.contains(field.getName())
-                            && keptFieldKeys.add(DexIndex.fieldKey(field)))
+                            && keptFieldKeys.add(DexIndex.fieldKey(field))) {
+                        addKeptClass(field.getType(), worklist);
                         changed = true;
+                    }
                 }
             }
             if (changed) fixpoint(worklist);
         }
     }
 
-    /** String literals referenced from the currently kept methods + class metadata only. */
-    private Set<String> collectKeptStrings() {
-        Set<String> strings = new HashSet<>();
+    /** Incrementally gathers only class-name / identifier strings from newly kept classes and methods. */
+    private void collectNewKeptStrings(Set<String> scannedClasses, Set<String> scannedMethods,
+                                       Set<String> out) {
+        int steps = 0;
         for (String type : keptClasses) {
+            if (control != null && (++steps & 0xFF) == 0) control.checkpoint();
             ClassDef classDef = index.classByType.get(type);
             if (classDef == null) continue;
-            strings.addAll(index.extractClassBatch(classDef).strings);
+            if (scannedClasses.add(type)) {
+                for (String s : index.extractClassBatch(classDef).strings) {
+                    addIfReflectionCandidate(s, out);
+                }
+            }
             for (Method method : classDef.getMethods()) {
-                if (!keptMethodKeys.contains(DexIndex.methodKey(method))) continue;
-                strings.addAll(index.extractMethodBatch(method).strings);
+                String key = DexIndex.methodKey(method);
+                if (!keptMethodKeys.contains(key) || !scannedMethods.add(key)) continue;
+                collectMethodStrings(method, out);
             }
         }
-        return strings;
+    }
+
+    private void collectMethodStrings(Method method, Set<String> out) {
+        MethodImplementation impl = method.getImplementation();
+        if (impl == null) return;
+        for (Instruction instruction : impl.getInstructions()) {
+            if (!(instruction instanceof ReferenceInstruction)) continue;
+            Reference reference = ((ReferenceInstruction) instruction).getReference();
+            if (reference instanceof StringReference) {
+                addIfReflectionCandidate(((StringReference) reference).getString(), out);
+            }
+        }
+    }
+
+    private void addIfReflectionCandidate(String s, Set<String> out) {
+        if (s == null || s.isEmpty() || s.length() > 200) return;
+        String type = DexIndex.toType(s);
+        if (type != null && index.classByType.containsKey(type)) {
+            out.add(s);
+            return;
+        }
+        if (isJavaIdentifier(s)) out.add(s);
+    }
+
+    private static boolean isJavaIdentifier(String s) {
+        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
+        for (int i = 1; i < s.length(); i++) {
+            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
+        }
+        return true;
     }
 }

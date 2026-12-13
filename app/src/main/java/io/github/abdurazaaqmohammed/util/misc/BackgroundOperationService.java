@@ -50,7 +50,7 @@ public final class BackgroundOperationService extends Service {
                 wakeLock.acquire(6L * 60 * 60 * 1000);
             }
         }
-        if (!ProgressManager.hasHidden()) stopSelf();
+        if (!ProgressManager.hasBackgroundWork()) stopSelf();
         return START_NOT_STICKY; // Process death cannot safely replay file operations.
     }
 

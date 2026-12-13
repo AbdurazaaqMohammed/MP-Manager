@@ -6,6 +6,8 @@ import io.github.abdurazaaqmohammed.feature.apk.deepopt.OptimizerReport;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.archive.InputSource;
 
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,16 +68,18 @@ public final class KeepRootScanner {
     private final ApkModule module;
     private final DexIndex index;
     private final OptimizerReport report;
+    private final TransferControl control;
     private final Result result = new Result();
     /** last dotted segment -> full dotted class names ("AuthCheckResult_Foo" -> "org.signal...Foo") */
     private final Map<String, List<String>> byLastSegmentDotted = new HashMap<>();
     /** last slash segment -> L-form class names */
     private final Map<String, List<String>> byLastSegmentSlash = new HashMap<>();
 
-    private KeepRootScanner(ApkModule module, DexIndex index, OptimizerReport report) {
+    private KeepRootScanner(ApkModule module, DexIndex index, OptimizerReport report, TransferControl control) {
         this.module = module;
         this.index = index;
         this.report = report;
+        this.control = control;
         for (String type : index.classByType.keySet()) {
             if (!type.startsWith("L") || !type.endsWith(";")) continue;
             String slash = type.substring(1, type.length() - 1);
@@ -90,15 +94,43 @@ public final class KeepRootScanner {
     }
 
     public static Result scan(ApkModule module, DexIndex index, OptimizerReport report) throws IOException {
-        KeepRootScanner scanner = new KeepRootScanner(module, index, report);
+        return scan(module, index, report, null);
+    }
+
+    public static Result scan(ApkModule module, DexIndex index, OptimizerReport report,
+                              TransferControl control) throws IOException {
+        KeepRootScanner scanner = new KeepRootScanner(module, index, report, control);
         scanner.doScan();
         return scanner.result;
+    }
+
+    /**
+     * Checks entry names only (packers / plugin DEX/JAR payloads) when DEX pruning is disabled
+     * so resource pruning stays conservative without reading multi-megabyte native libraries.
+     */
+    public static boolean scanForConservativeResources(ApkModule module, OptimizerReport report) {
+        if (module == null) return false;
+        boolean keepAll = false;
+        for (InputSource source : module.getInputSources()) {
+            String name = source.getName();
+            if (name == null) continue;
+            String lower = name.toLowerCase(Locale.US);
+            if (lower.endsWith(".so") && isPacker(name)) {
+                if (report != null) report.log("Packer detected: " + name + " - conservative keeps engaged");
+                keepAll = true;
+            } else if (name.startsWith("assets/") && (lower.endsWith(".dex") || lower.endsWith(".jar"))) {
+                if (report != null) report.log("Plugin payload detected: " + name + " - keeping all resources");
+                keepAll = true;
+            }
+        }
+        return keepAll;
     }
 
     private void doScan() throws IOException {
         int services = 0;
         int nativeClasses = 0;
         for (InputSource source : module.getInputSources()) {
+            if (control != null) control.checkpoint();
             String name = source.getName();
             if (name == null) continue;
             String lower = name.toLowerCase(Locale.US);
@@ -149,6 +181,7 @@ public final class KeepRootScanner {
             byte[] tail = new byte[0];
             int len;
             while ((len = is.read(buf)) != -1) {
+                if (control != null) control.checkpoint();
                 byte[] chunk = new byte[tail.length + len];
                 System.arraycopy(tail, 0, chunk, 0, tail.length);
                 System.arraycopy(buf, 0, chunk, tail.length, len);
@@ -162,11 +195,11 @@ public final class KeepRootScanner {
         }
         int count = 0;
         for (String run : found) {
-            result.nativeStrings.add(run);
             String type = toAppType(run);
             if (type != null && index.classByType.containsKey(type)) {
                 result.classRoots.add(type);
                 result.nativeClasses.add(type);
+                result.nativeStrings.add(type.substring(1, type.length() - 1).replace('/', '.'));
                 count++;
             }
         }
@@ -220,7 +253,6 @@ public final class KeepRootScanner {
                         if (verified++ > 200) break;
                         if (run.contains(dotted)) {
                             out.add(dotted);
-                            result.nativeStrings.add(dotted);
                         }
                     }
                 }
@@ -252,7 +284,7 @@ public final class KeepRootScanner {
         return DexIndex.toType(run);
     }
 
-    private boolean isPacker(String name) {
+    private static boolean isPacker(String name) {
         String base = name.substring(name.lastIndexOf('/') + 1).toLowerCase(Locale.US);
         return PACKER_SO_NAMES.contains(base);
     }

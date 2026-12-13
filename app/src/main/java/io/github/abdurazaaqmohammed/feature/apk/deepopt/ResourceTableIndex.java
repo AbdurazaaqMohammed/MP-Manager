@@ -90,6 +90,21 @@ public final class ResourceTableIndex {
         return packageByIdByte.get(resId >>> 24);
     }
 
+    /** Returns every distinct entry name across all packages in this table. */
+    public Set<String> allEntryNames() {
+        Set<String> names = new HashSet<>(byName.size());
+        for (String key : byName.keySet()) {
+            int sep = key.indexOf(':');
+            if (sep >= 0 && sep + 1 < key.length()) names.add(key.substring(sep + 1));
+        }
+        return names;
+    }
+
+    /** Returns the package ID bytes (0x7F, etc.) present in this table. */
+    public Set<Integer> packageIds() {
+        return new HashSet<>(packageByIdByte.keySet());
+    }
+
     public boolean isEmpty() {
         return byId.isEmpty();
     }

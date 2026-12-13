@@ -43,6 +43,7 @@ public final class RepackUtil {
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
                 if (isSignatureFile(name)
+                        || isExplicitAssetRule(name, filesToDelete)
                         || (!isProtectedPath(name) && matchesAnyRule(name, rules))) {
                     skip.add(name);
                 }
@@ -58,7 +59,9 @@ public final class RepackUtil {
                 || entry.endsWith(".EC") || entry.equalsIgnoreCase("MANIFEST.MF");
     }
 
-    static boolean isJunk(String name, Set<String> filesToDelete) {
+    public static boolean isJunk(String name, Set<String> filesToDelete) {
+        if (name == null || filesToDelete == null || filesToDelete.isEmpty()) return false;
+        if (name.startsWith("assets/")) return isExplicitAssetRule(name, filesToDelete);
         return !isProtectedPath(name) && matchesAnyRule(name, compileRules(filesToDelete));
     }
 
@@ -69,32 +72,56 @@ public final class RepackUtil {
                 || name.equals("resources.arsc");
     }
 
+    static boolean isExplicitAssetRule(String name, Set<String> filesToDelete) {
+        if (name == null || !name.startsWith("assets/") || filesToDelete == null) return false;
+        for (String fd : filesToDelete) {
+            if (fd != null && fd.startsWith("assets/") && name.equals(fd)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Rules are literal filename suffixes unless the user typed actual regex syntax
-     * (* + ? [ ] ( ) { } | ^ $ \\). Plain filenames containing only dots must not be treated
-     * as patterns: as a regex, the dot is a wildcard and a rule like "x-a.properties"
-     * would also match "x-aXproperties" and delete a file nobody asked for.
+     * Rules are literal filename suffixes unless the entry uses {@code re:} prefix, leading
+     * glob wildcard ({@code *.ext}), or regex metacharacters ({@code \[](){}*+?|^$}).
+     * Plain filenames match only on whole-path or {@code /} boundaries so dots never act as wildcards.
      */
     static List<Pattern> compileRules(Set<String> filesToDelete) {
         List<Pattern> rules = new ArrayList<>();
         if (filesToDelete == null) return rules;
         for (String fd : filesToDelete) {
-            if (fd == null || fd.isEmpty()) continue;
+            if (fd == null || fd.trim().isEmpty() || fd.startsWith("assets/")) continue;
+            if (fd.startsWith("re:")) {
+                try {
+                    rules.add(Pattern.compile(fd.substring(3)));
+                } catch (PatternSyntaxException ignored) {
+                }
+                continue;
+            }
+            if (fd.startsWith("*") && !hasNonStarRegexSyntax(fd)) {
+                rules.add(Pattern.compile(globToRegex(fd)));
+                continue;
+            }
             if (containsRegexSyntax(fd)) {
                 try {
                     rules.add(Pattern.compile(fd));
                 } catch (PatternSyntaxException ignored) {
                 }
             }
-            rules.add(Pattern.compile("(?s:.*)" + Pattern.quote(fd) + "$"));
+            rules.add(Pattern.compile("(?:^|(?s:.*)/)" + Pattern.quote(fd) + "$"));
         }
         return rules;
     }
 
     private static boolean containsRegexSyntax(String fd) {
         for (int i = 0; i < fd.length(); i++) {
-            char c = fd.charAt(i);
-            if ("\\[](){}*+?|^$".indexOf(c) >= 0) return true;
+            if ("\\[](){}*+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasNonStarRegexSyntax(String fd) {
+        for (int i = 0; i < fd.length(); i++) {
+            if ("\\[](){}+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
         }
         return false;
     }
@@ -104,5 +131,20 @@ public final class RepackUtil {
             if (rule.matcher(name).matches()) return true;
         }
         return false;
+    }
+
+    private static String globToRegex(String glob) {
+        StringBuilder sb = new StringBuilder();
+        int start = 0;
+        for (int i = 0; i < glob.length(); i++) {
+            if (glob.charAt(i) == '*') {
+                if (i > start) sb.append(Pattern.quote(glob.substring(start, i)));
+                sb.append("(?s:.*)");
+                start = i + 1;
+            }
+        }
+        if (start < glob.length()) sb.append(Pattern.quote(glob.substring(start)));
+        sb.append('$');
+        return sb.toString();
     }
 }

@@ -20,6 +20,8 @@ public class OptimizerReport {
     public boolean allResourcesKept;
     public boolean dynamicNameKeep;
     public boolean conservativeLock;
+    public boolean fellBackToRepack;
+    public String fallbackReason;
 
     private final APKLogger logger;
 
