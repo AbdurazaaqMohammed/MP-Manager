@@ -5,8 +5,8 @@ import android.os.Environment;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.CheckBox;
@@ -16,9 +16,13 @@ import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
+
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.PrintWriter;
@@ -37,12 +41,15 @@ import java.util.function.IntConsumer;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -126,7 +133,12 @@ public class XposedPatcherDialogs {
         options.allowDowngrade = settings.getBoolean(PREF_ALLOW_DOWN, false);
         options.versionCodeValue = settings.getInt(PREF_VERSION_CODE, 1);
         options.labelOverride = settings.getString(PREF_LABEL, "");
-        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_xposed_patcher, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        android.content.Context dialogContext = builder.getContext();
+        View dialogView = BaseDialog.inflate(dialogContext, R.layout.dialog_xposed_patcher);
+        // Inflated through the dialog context, the body bypasses the
+        // activity inflater's app-font factory; apply it explicitly.
+        applyBodyChrome(dialogView);
 
         MaterialButton bypassBtn = dialogView.findViewById(R.id.npatch_sigbypass);
         Runnable updateBypassLabel = () -> {
@@ -163,15 +175,15 @@ public class XposedPatcherDialogs {
 
         bypassBtn.setOnClickListener(v -> {
             String[] names = bypassNames();
-            new MaterialAlertDialogBuilder(context)
+            AlertDialog bypassDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(R.string.npatch_sigbypass_title)
                     .setSingleChoiceItems(names, options.sigBypassLevel, (d, which) -> {
                         options.sigBypassLevel = which;
                         bypassBtn.setText(names[which]);
                         persistInt(settings, PREF_SIGBYPASS, which);
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(bypassDialog);
         });
 
         bindSwitch(dialogView, R.id.npatch_debuggable, options.debuggable,
@@ -249,20 +261,23 @@ public class XposedPatcherDialogs {
         dialogView.findViewById(R.id.sign_settings)
                 .setOnClickListener(context.uiHelper.showSignSettingsDialog());
 
-        dialogUtil.getDialogBuilder()
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog patchDialog = DialogUtil.showHorizontal(builder
                 .setTitle(context.getString(R.string.npatch_title, fileName))
-                .setView(dialogView)
+                .setView(boundedScroll(dialogContext, dialogView))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.npatch_patch, (d, w) -> {
                     for (String module : options.modules) {
                         if (!new File(module).isFile()) {
-                            Extensions.showMessage(context, context.getString(R.string.npatch_module_missing, module));
+                            feedback(context.getString(R.string.npatch_module_missing, module));
                             return;
                         }
                     }
                     startPatch(file, options);
-                })
-                .show();
+                }));
+        applyChrome(patchDialog);
     }
 
     /** A named snapshot of every patch option, persisted as JSON in prefs. */
@@ -347,29 +362,32 @@ public class XposedPatcherDialogs {
         Map<String, Profile> profiles = loadProfiles(settings);
         List<String> names = new ArrayList<>(profiles.keySet());
 
-        LinearLayout box = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (12 * context.getResources().getDisplayMetrics().density);
+        int pad = (int) (12 * dialogContext.getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad, pad, 0);
 
-        TextView empty = new TextView(context);
+        TextView empty = new TextView(dialogContext);
+        AppFont.applyTo(empty);
         empty.setText(R.string.npatch_profile_none);
         empty.setTextSize(12);
         empty.setVisibility(names.isEmpty() ? View.VISIBLE : View.GONE);
         box.addView(empty);
 
-        ListView list = new ListView(context);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, names);
+        ListView list = new ListView(dialogContext);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, android.R.layout.simple_list_item_1, names);
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> {
             String name = names.get(position);
             profiles.get(name).into(options);
             applyLoadedProfile(dialogView, options);
-            Extensions.showMessage(context, context.getString(R.string.npatch_profile_loaded, name));
+            feedback(context.getString(R.string.npatch_profile_loaded, name));
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             String name = names.get(position);
-            new MaterialAlertDialogBuilder(context)
+            AlertDialog deleteDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
                     .setTitle(name)
                     .setPositiveButton(R.string.delete, (d, w) -> {
                         profiles.remove(name);
@@ -377,42 +395,131 @@ public class XposedPatcherDialogs {
                         names.remove(position);
                         adapter.notifyDataSetChanged();
                         empty.setVisibility(names.isEmpty() ? View.VISIBLE : View.GONE);
-                        Extensions.showMessage(context, context.getString(R.string.npatch_profile_deleted, name));
+                        feedback(context.getString(R.string.npatch_profile_deleted, name));
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(deleteDialog);
             return true;
         });
         box.addView(list);
 
-        dialogUtil.getDialogBuilder()
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog profilesDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.npatch_profiles)
-                .setView(box)
+                .setView(boundedScroll(dialogContext, box))
                 .setNeutralButton(R.string.npatch_profile_save, (d, w) ->
                         promptSaveProfile(settings, options, profiles))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(profilesDialog);
     }
 
     private void promptSaveProfile(SharedPreferences settings, PatchOptions options,
                                    Map<String, Profile> profiles) {
-        EditText nameInput = new EditText(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        android.content.Context dialogContext = builder.getContext();
+        TextInputLayout nameField = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.npatch_profile_name), null, false);
+        EditText nameInput = nameField.getEditText();
         nameInput.setSingleLine(true);
-        nameInput.setHint(R.string.npatch_profile_name);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density);
-        nameInput.setPadding(pad, pad / 2, pad, 0);
-        new MaterialAlertDialogBuilder(context)
+        AppFont.applyTo(nameInput);
+        int pad = (int) (20 * dialogContext.getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(nameField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog saveDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.npatch_profile_save)
-                .setView(nameInput)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String name = nameInput.getText().toString().trim();
                     if (TextUtils.isEmpty(name)) return;
                     profiles.put(name, Profile.of(options));
                     saveProfiles(settings, profiles);
-                    Extensions.showMessage(context, context.getString(R.string.npatch_profile_saved, name));
+                    feedback(context.getString(R.string.npatch_profile_saved, name));
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(saveDialog);
+    }
+
+    private void feedback(String message) {
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        if (dialog.getListView() != null) applyListChrome(dialog.getListView());
+    }
+
+    private static void applyListChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyListChrome(group.getChildAt(i));
+            }
+        }
+    }
+
+    private static void applyBodyChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private static NestedScrollView boundedScroll(android.content.Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(cap55, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static int dp(android.content.Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
     /**
@@ -505,15 +612,15 @@ public class XposedPatcherDialogs {
         Runnable finish = () -> {
             File produced = resultHolder[0];
             context.handler.post(() -> {
-                Extensions.showMessage(context, context.getString(R.string.npatch_done, produced.getName()));
+                feedback(context.getString(R.string.npatch_done, produced.getName()));
                 context.loadFolderInPane(file.getParentFile(), pane1, false);
-                new MaterialAlertDialogBuilder(context)
+                AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
                         .setTitle(R.string.npatch_done_title)
                         .setMessage(context.getString(R.string.npatch_install_prompt, produced.getName()))
                         .setPositiveButton(R.string.install, (d2, w2) ->
                                 InstallUtil.installApkWithDialog(context, produced))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(installDialog);
             });
         };
         if (options.autoSign) {
