@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
@@ -36,10 +37,12 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +50,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.rosemoe.sora.text.LineSeparator;
@@ -318,11 +322,10 @@ public class EditorStatusStripInstrumentedTest {
         View editPopup = pollPopupWithTexts(20_000, copyLine, toggleComment);
         assertNotNull("Edit menu popup shown", editPopup);
         AtomicReference<Integer> editCount = new AtomicReference<>();
+        ListView editList = awaitPopupList(editPopup, copyLine);
         instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(editPopup, copyLine);
-            assertNotNull("Edit menu list present", list);
-            assertNotNull("Edit menu adapter present", list.getAdapter());
-            editCount.set(list.getAdapter().getCount());
+            assertNotNull("Edit menu adapter present", editList.getAdapter());
+            editCount.set(editList.getAdapter().getCount());
         });
         assertEquals("Edit menu item count (12 base + 4)",
                 16, editCount.get() == null ? -1 : editCount.get().intValue());
@@ -345,11 +348,10 @@ public class EditorStatusStripInstrumentedTest {
         View filePopup = pollPopupWithTexts(20_000, jumpToLine, wordWrap);
         assertNotNull("File menu popup shown", filePopup);
         AtomicReference<Integer> fileCount = new AtomicReference<>();
+        ListView fileList = awaitPopupList(filePopup, jumpToLine);
         instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(filePopup, jumpToLine);
-            assertNotNull("File menu list present", list);
-            assertNotNull("File menu adapter present", list.getAdapter());
-            fileCount.set(list.getAdapter().getCount());
+            assertNotNull("File menu adapter present", fileList.getAdapter());
+            fileCount.set(fileList.getAdapter().getCount());
         });
         assertTrue("File menu item count >= 10 (was " + fileCount.get() + ")",
                 fileCount.get() != null && fileCount.get() >= 10);
@@ -405,14 +407,13 @@ public class EditorStatusStripInstrumentedTest {
         assertNotNull("Search menu popup shown", searchPopup);
         AtomicReference<Integer> searchCount = new AtomicReference<>();
         AtomicReference<boolean[]> initialChecked = new AtomicReference<>();
+        ListView searchList = awaitPopupList(searchPopup, regexText);
         instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(searchPopup, regexText);
-            assertNotNull("Search menu list present", list);
-            assertNotNull("Search menu adapter present", list.getAdapter());
-            searchCount.set(list.getAdapter().getCount());
+            assertNotNull("Search menu adapter present", searchList.getAdapter());
+            searchCount.set(searchList.getAdapter().getCount());
             boolean[] checked = new boolean[3];
             for (int i = 0; i < 3; i++) {
-                Object item = list.getAdapter().getItem(i);
+                Object item = searchList.getAdapter().getItem(i);
                 assertTrue("Search menu item " + i + " is a MenuItem",
                         item instanceof MenuItem);
                 checked[i] = ((MenuItem) item).isChecked();
@@ -473,12 +474,11 @@ public class EditorStatusStripInstrumentedTest {
         AtomicReference<Integer> headerCount = new AtomicReference<>();
         AtomicReference<Integer> headerItemId = new AtomicReference<>();
         AtomicReference<String> headerItemTitle = new AtomicReference<>();
+        ListView headerList = awaitPopupList(headerPopup, locateText);
         instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(headerPopup, locateText);
-            assertNotNull("Header popup list present", list);
-            assertNotNull("Header popup adapter present", list.getAdapter());
-            headerCount.set(list.getAdapter().getCount());
-            Object item = list.getAdapter().getItem(2);
+            assertNotNull("Header popup adapter present", headerList.getAdapter());
+            headerCount.set(headerList.getAdapter().getCount());
+            Object item = headerList.getAdapter().getItem(2);
             assertTrue("Header item at position 2 is a MenuItem", item instanceof MenuItem);
             MenuItem menuItem = (MenuItem) item;
             headerItemId.set(menuItem.getItemId());
@@ -502,6 +502,102 @@ public class EditorStatusStripInstrumentedTest {
         }
         assertEquals("Header copy item puts its title on the clipboard",
                 expectedClassName, clipText);
+    }
+
+    /**
+     * Large-file read-only prompt (Wave E): the title/message-only dialog now
+     * goes through BaseDialog + DialogUtil.showHorizontal with the shared
+     * applyMessageDialogChrome helper (title/message/both buttons). Cancel
+     * keeps the editor non-editable; OK enables editing.
+     */
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void readOnlyEnableDialogEnablesEditing() throws Exception {
+        // Seed the bundled app font like the Dex dialog tests: copy
+        // fonts/mono.ttf into the cache dir, point AppFont.PREF_KEY at it
+        // (the setUp snapshot predates this, so tearDown's restore covers it)
+        // and invalidate the cached typeface.
+        File fontFile = File.createTempFile("status-strip-readonly-font-", ".ttf",
+                context.getCacheDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+        try {
+            pollEditorReady(20_000);
+            UnifiedEditorFragment fragment = editorFragmentSnapshot();
+            assertNotNull("Unified editor fragment present", fragment);
+            View anchor = pollView(R.id.status_cursor_btn, 20_000);
+            assertNotNull("Cursor status button present as menu anchor", anchor);
+
+            instrumentation.runOnMainSync(() -> {
+                fragment.setLargeFileMode(true);
+                fragment.getEditor().setEditable(false);
+            });
+            instrumentation.waitForIdleSync();
+            assertTrue("Editor starts non-editable in large-file mode",
+                    !editorEditableOnMain(fragment));
+
+            String enableEditing = context.getString(R.string.editor_enable_editing);
+            instrumentation.runOnMainSync(() -> fragment.showFileMenu(anchor));
+            View popup = pollPopupWithTexts(20_000, enableEditing);
+            assertNotNull("File menu popup shown with enable-editing row", popup);
+            clickPopupRow(popup, enableEditing);
+
+            View dialog = pollDialogByTitle(enableEditing, 20_000);
+            assertNotNull("Enable-editing dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Enable-editing title present", titleView);
+                assertEquals(enableEditing, titleView.getText().toString());
+                assertAppFont(titleView, "enable-editing title", appFont);
+                TextView message = dialog.findViewById(android.R.id.message);
+                assertNotNull("Enable-editing message present", message);
+                assertEquals(context.getString(R.string.editor_enable_large_editing_warning),
+                        message.getText().toString());
+                assertAppFont(message, "enable-editing message", appFont);
+                TextView positive = dialog.findViewById(android.R.id.button1);
+                assertNotNull("Enable-editing positive button present", positive);
+                assertEquals(context.getString(android.R.string.ok),
+                        positive.getText().toString());
+                assertAppFont(positive, "enable-editing OK button", appFont);
+                TextView negative = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Enable-editing negative button present", negative);
+                assertEquals(context.getString(android.R.string.cancel),
+                        negative.getText().toString());
+                assertAppFont(negative, "enable-editing Cancel button", appFont);
+            });
+
+            clickButton(dialog, android.R.id.button2);
+            instrumentation.waitForIdleSync();
+            assertNull("Enable-editing dialog dismissed via Cancel",
+                    pollDialogByTitle(enableEditing, 0));
+            awaitEditable(fragment, false);
+
+            instrumentation.runOnMainSync(() -> fragment.showFileMenu(anchor));
+            View popupAgain = pollPopupWithTexts(20_000, enableEditing);
+            assertNotNull("File menu popup re-shown with enable-editing row", popupAgain);
+            clickPopupRow(popupAgain, enableEditing);
+            View dialogAgain = pollDialogByTitle(enableEditing, 20_000);
+            assertNotNull("Enable-editing dialog re-shown", dialogAgain);
+            clickButton(dialogAgain, android.R.id.button1);
+            instrumentation.waitForIdleSync();
+            assertNull("Enable-editing dialog dismissed via OK",
+                    pollDialogByTitle(enableEditing, 0));
+            awaitEditable(fragment, true);
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
     }
 
     private void pollEditorReady(long timeoutMs) throws InterruptedException {
@@ -693,6 +789,51 @@ public class EditorStatusStripInstrumentedTest {
         return null;
     }
 
+    /**
+     * Fallback when the caller-captured popup root yields no list: scan all
+     * windows (except the activity decor) for a root whose hierarchy actually
+     * contains a ListView with {@code text}. Guards against handing helpers a
+     * stale/dismissed window root that pollPopupWithTexts matched earlier.
+     * Must be called on the main thread.
+     */
+    private ListView findListViewInWindows(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (activity != null && activity.getWindow() != null
+                    && root == activity.getWindow().peekDecorView()) continue;
+            ListView list = findListViewWithText(root, text);
+            if (list != null) return list;
+        }
+        return null;
+    }
+
+    /** Bounded hierarchy summary for failure messages (visited capped). */
+    private static String popupDiag(View root, String text) {
+        if (root == null) return "root=null";
+        int[] lists = {0};
+        int[] visited = {0};
+        List<String> texts = new ArrayList<>();
+        collectPopupDiag(root, lists, texts, visited);
+        return "root=" + root.getClass().getSimpleName()
+                + " attached=" + root.isAttachedToWindow()
+                + " textPresent=" + (findText(root, text) != null)
+                + " listViews=" + lists[0]
+                + " texts=" + texts;
+    }
+
+    private static void collectPopupDiag(View view, int[] lists, List<String> texts,
+                                         int[] visited) {
+        if (++visited[0] > 400) return;
+        if (view instanceof ListView) lists[0]++;
+        if (view instanceof TextView tv && tv.getText() != null && texts.size() < 6) {
+            texts.add(tv.getText().toString());
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectPopupDiag(group.getChildAt(i), lists, texts, visited);
+            }
+        }
+    }
+
     private static boolean listContainsText(ListView list, String text) {
         if (findText(list, text) != null) return true;
         if (list.getAdapter() == null) return false;
@@ -736,60 +877,201 @@ public class EditorStatusStripInstrumentedTest {
                 ? list.getAdapter().getView(position, null, list) : null;
     }
 
-    private void clickPopupRow(View popupRoot, String text) {
-        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(popupRoot, text);
-            assertNotNull("Popup list present for row: " + text, list);
-            assertNotNull("Popup adapter present for row: " + text, list.getAdapter());
-            int position = positionForText(list, text);
-            assertTrue("Popup row present: " + text, position >= 0);
-            View row = rowForText(list, text);
-            assertNotNull("Popup row view present: " + text, row);
-            clicked.set(list.performItemClick(row, position,
-                    list.getAdapter().getItemId(position)));
-        });
-        instrumentation.waitForIdleSync();
-        assertTrue("Popup row click handled: " + text, Boolean.TRUE.equals(clicked.get()));
+    /**
+     * Bounded poll for the popup's ListView. {@code pollPopupWithTexts} can
+     * succeed via adapter titles before the ListView has laid out / had its
+     * adapter set, so a single-shot {@code findListViewWithText} raced layout
+     * on the emulator. Retries until a list with an adapter containing
+     * {@code anchorText} is present; failure message carries the last state.
+     */
+    private ListView awaitPopupList(View popupRoot, String anchorText)
+            throws InterruptedException {
+        AtomicReference<ListView> listRef = new AtomicReference<>();
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                if (popupRoot == null) {
+                    stateRef.set("popupRoot=null");
+                    return;
+                }
+                ListView list = findListViewWithText(popupRoot, anchorText);
+                if (list == null) {
+                    list = findListViewInWindows(anchorText);
+                }
+                if (list == null) {
+                    stateRef.set("list=null " + popupDiag(popupRoot, anchorText));
+                    return;
+                }
+                if (list.getAdapter() == null) {
+                    stateRef.set("list present, adapter=null");
+                    return;
+                }
+                listRef.set(list);
+                stateRef.set("list present, adapterCount=" + list.getAdapter().getCount());
+            });
+            if (listRef.get() != null) return listRef.get();
+            Thread.sleep(200);
+        }
+        assertNotNull("Popup list present for anchor: " + anchorText
+                + "; last state: " + stateRef.get(), listRef.get());
+        return listRef.get();
     }
 
-    private void clickPopupRowAtPosition(View popupRoot, String anchorText, int position) {
+    private void clickPopupRow(View popupRoot, String text) throws InterruptedException {
         AtomicReference<Boolean> clicked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(popupRoot, anchorText);
-            assertNotNull("Popup list present for position click: " + position, list);
-            assertNotNull("Popup adapter present for position click: " + position,
-                    list.getAdapter());
-            assertTrue("Popup position present: " + position,
-                    position >= 0 && position < list.getAdapter().getCount());
-            View row = null;
-            int childIndex = position - list.getFirstVisiblePosition();
-            if (childIndex >= 0 && childIndex < list.getChildCount()) {
-                row = list.getChildAt(childIndex);
-            }
-            View viewForClick = row != null && row.isShown() ? row
-                    : list.getAdapter().getView(position, null, list);
-            clicked.set(list.performItemClick(viewForClick, position,
-                    list.getAdapter().getItemId(position)));
-        });
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        // Whole lookup (list -> adapter -> position -> row, getView fallback
+        // included) inside the poll: the popup can be found via adapter
+        // titles before its ListView lays out.
+        while (SystemClock.uptimeMillis() < deadline && !Boolean.TRUE.equals(clicked.get())) {
+            instrumentation.runOnMainSync(() -> {
+                if (popupRoot == null) {
+                    stateRef.set("popupRoot=null");
+                    return;
+                }
+                ListView list = findListViewWithText(popupRoot, text);
+                if (list == null) {
+                    // Captured root may be stale (matched before layout or a
+                    // since-dismissed window): rescan windows for a root that
+                    // actually contains the list.
+                    list = findListViewInWindows(text);
+                }
+                if (list == null) {
+                    stateRef.set("list=null " + popupDiag(popupRoot, text));
+                    return;
+                }
+                if (list.getAdapter() == null) {
+                    stateRef.set("list present, adapter=null");
+                    return;
+                }
+                int position = positionForText(list, text);
+                if (position < 0) {
+                    stateRef.set("list+adapter present (count=" + list.getAdapter().getCount()
+                            + ", childCount=" + list.getChildCount() + "), position=-1");
+                    return;
+                }
+                View row = rowForText(list, text);
+                if (row == null) {
+                    stateRef.set("list+adapter present, position=" + position + ", row=null");
+                    return;
+                }
+                clicked.set(list.performItemClick(row, position,
+                        list.getAdapter().getItemId(position)));
+                stateRef.set("clicked=" + clicked.get() + ", position=" + position);
+            });
+            if (Boolean.TRUE.equals(clicked.get())) break;
+            Thread.sleep(200);
+        }
         instrumentation.waitForIdleSync();
-        assertTrue("Popup position click handled: " + position,
+        assertTrue("Popup row click handled: " + text + "; last state: " + stateRef.get(),
                 Boolean.TRUE.equals(clicked.get()));
     }
 
-    private boolean popupItemChecked(View popupRoot, String anchorText, String itemText) {
+    private void clickPopupRowAtPosition(View popupRoot, String anchorText, int position)
+            throws InterruptedException {
+        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        // Whole lookup (list -> adapter -> position -> row) inside the poll,
+        // same layout race as clickPopupRow.
+        while (SystemClock.uptimeMillis() < deadline && !Boolean.TRUE.equals(clicked.get())) {
+            instrumentation.runOnMainSync(() -> {
+                if (popupRoot == null) {
+                    stateRef.set("popupRoot=null");
+                    return;
+                }
+                ListView list = findListViewWithText(popupRoot, anchorText);
+                if (list == null) {
+                    list = findListViewInWindows(anchorText);
+                }
+                if (list == null) {
+                    stateRef.set("list=null " + popupDiag(popupRoot, anchorText));
+                    return;
+                }
+                if (list.getAdapter() == null) {
+                    stateRef.set("list present, adapter=null");
+                    return;
+                }
+                if (position < 0 || position >= list.getAdapter().getCount()) {
+                    stateRef.set("list+adapter present (count=" + list.getAdapter().getCount()
+                            + "), position=" + position + " out of range");
+                    return;
+                }
+                View row = null;
+                int childIndex = position - list.getFirstVisiblePosition();
+                if (childIndex >= 0 && childIndex < list.getChildCount()) {
+                    row = list.getChildAt(childIndex);
+                }
+                View viewForClick = row != null && row.isShown() ? row
+                        : list.getAdapter().getView(position, null, list);
+                if (viewForClick == null) {
+                    stateRef.set("list+adapter present, position=" + position + ", row=null");
+                    return;
+                }
+                clicked.set(list.performItemClick(viewForClick, position,
+                        list.getAdapter().getItemId(position)));
+                stateRef.set("clicked=" + clicked.get() + ", position=" + position);
+            });
+            if (Boolean.TRUE.equals(clicked.get())) break;
+            Thread.sleep(200);
+        }
+        instrumentation.waitForIdleSync();
+        assertTrue("Popup position click handled: " + position
+                        + "; last state: " + stateRef.get(),
+                Boolean.TRUE.equals(clicked.get()));
+    }
+
+    private boolean popupItemChecked(View popupRoot, String anchorText, String itemText)
+            throws InterruptedException {
         AtomicReference<Boolean> checked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            ListView list = findListViewWithText(popupRoot, anchorText);
-            assertNotNull("Popup list present for checked read: " + itemText, list);
-            assertNotNull("Popup adapter present for checked read: " + itemText,
-                    list.getAdapter());
-            int position = positionForText(list, itemText);
-            assertTrue("Popup item present: " + itemText, position >= 0);
-            Object item = list.getAdapter().getItem(position);
-            assertTrue("Popup item is a MenuItem: " + itemText, item instanceof MenuItem);
-            checked.set(((MenuItem) item).isChecked());
-        });
+        AtomicReference<Boolean> resolved = new AtomicReference<>(false);
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        // Whole lookup (list -> adapter -> position -> MenuItem) inside the
+        // poll, same layout race as clickPopupRow; `resolved` distinguishes
+        // a legitimately unchecked item from a never-resolved lookup.
+        while (SystemClock.uptimeMillis() < deadline && !Boolean.TRUE.equals(resolved.get())) {
+            instrumentation.runOnMainSync(() -> {
+                if (popupRoot == null) {
+                    stateRef.set("popupRoot=null");
+                    return;
+                }
+                ListView list = findListViewWithText(popupRoot, anchorText);
+                if (list == null) {
+                    list = findListViewInWindows(anchorText);
+                }
+                if (list == null) {
+                    stateRef.set("list=null " + popupDiag(popupRoot, anchorText));
+                    return;
+                }
+                if (list.getAdapter() == null) {
+                    stateRef.set("list present, adapter=null");
+                    return;
+                }
+                int position = positionForText(list, itemText);
+                if (position < 0) {
+                    stateRef.set("list+adapter present (count=" + list.getAdapter().getCount()
+                            + ", childCount=" + list.getChildCount() + "), position=-1");
+                    return;
+                }
+                Object item = list.getAdapter().getItem(position);
+                if (!(item instanceof MenuItem)) {
+                    stateRef.set("position=" + position + ", item="
+                            + (item == null ? "null" : item.getClass().getSimpleName()));
+                    return;
+                }
+                checked.set(((MenuItem) item).isChecked());
+                resolved.set(true);
+                stateRef.set("resolved, position=" + position + ", checked=" + checked.get());
+            });
+            if (Boolean.TRUE.equals(resolved.get())) break;
+            Thread.sleep(200);
+        }
+        assertTrue("Popup item resolved for checked read: " + itemText
+                        + "; last state: " + stateRef.get(),
+                Boolean.TRUE.equals(resolved.get()));
         return Boolean.TRUE.equals(checked.get());
     }
 
@@ -940,6 +1222,66 @@ public class EditorStatusStripInstrumentedTest {
     private void assertAtLeast48(String what, View view) {
         assertTrue(what + " width >= 48dp: " + view.getWidth(), view.getWidth() >= min48Px);
         assertTrue(what + " height >= 48dp: " + view.getHeight(), view.getHeight() >= min48Px);
+    }
+
+    private boolean editorEditableOnMain(UnifiedEditorFragment fragment) {
+        AtomicReference<Boolean> editable = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            if (fragment.getEditor() != null) editable.set(fragment.getEditor().isEditable());
+        });
+        return Boolean.TRUE.equals(editable.get());
+    }
+
+    private void awaitEditable(UnifiedEditorFragment fragment, boolean expected)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (editorEditableOnMain(fragment) == expected) return;
+            Thread.sleep(200);
+        }
+        assertEquals("Editor editable state " + expected,
+                expected, editorEditableOnMain(fragment));
+    }
+
+    private void awaitButtonsAtLeast48(View dialog, int... buttonIds)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean measured = false;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ok = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                boolean all = true;
+                for (int id : buttonIds) {
+                    View button = dialog.findViewById(id);
+                    if (button == null || button.getWidth() <= 0
+                            || button.getHeight() < min48Px) {
+                        all = false;
+                        break;
+                    }
+                }
+                ok.set(all);
+            });
+            if (Boolean.TRUE.equals(ok.get())) {
+                measured = true;
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertTrue("Dialog buttons measured >=48dp high", measured);
+    }
+
+    /**
+     * Same comparison as the other app-font dialog tests: {@code applyTo}
+     * wraps the loaded font via {@code Typeface.create(font, style)}, and
+     * the platform caches created typefaces, so equality holds per style.
+     */
+    private static void assertAppFont(TextView view, String role, Typeface font) {
+        assertNotNull(role + " present", view);
+        Typeface actual = view.getTypeface();
+        assertNotNull(role + " typeface", actual);
+        int style = actual.getStyle();
+        assertEquals("App font applied to " + role,
+                Typeface.create(font, style), actual);
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

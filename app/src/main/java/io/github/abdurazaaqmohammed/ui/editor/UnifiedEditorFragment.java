@@ -2156,7 +2156,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 case FILE_MENU_READ_ONLY -> {
                     if (largeFileMode && !editor.isEditable()) {
-                        new MaterialAlertDialogBuilder(requireContext())
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
                                 .setNegativeButton(android.R.string.cancel, null)
@@ -2165,7 +2165,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                     if (getActivity() instanceof DexEditorActivity dexActivity) {
                                         dexActivity.syncCurrentTabReadOnly(false);
                                     }
-                                }).show();
+                                }));
+                        applyMessageDialogChrome(dialog);
                     } else {
                         boolean newEditable = !editor.isEditable();
                         editor.setEditable(newEditable);
@@ -3062,6 +3063,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
         private void copySelection() {

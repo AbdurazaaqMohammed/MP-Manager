@@ -1351,12 +1351,15 @@ public class DexEditorActivity extends BaseActivity {
             });
         };
         if (tab.isModified) {
-            new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.hex_discard_unsaved)
                     .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         } else {
             perform.run();
         }
@@ -1410,7 +1413,7 @@ public class DexEditorActivity extends BaseActivity {
         UnifiedEditorFragment fragment = getFragmentAtIndex(index);
 
         if (tab.isModified) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.warning)
                     .setMessage(getString(R.string.class_mod, tab.title))
                     .setPositiveButton(R.string.save, (d, w) -> {
@@ -1428,6 +1431,11 @@ public class DexEditorActivity extends BaseActivity {
                     .setNegativeButton(android.R.string.cancel, (d, w) -> {
                         if (fragment != null) fragment.setClosing(false);
                     }));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         } else {
             if (fragment != null) fragment.setClosing(true);
             clearPositionSaving(className);

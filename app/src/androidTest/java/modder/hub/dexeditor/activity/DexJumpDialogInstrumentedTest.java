@@ -10,6 +10,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -39,6 +40,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -50,6 +52,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
@@ -290,6 +293,152 @@ public class DexJumpDialogInstrumentedTest {
         assertEquals("Cursor moved to line index 2", 2, cursorLine);
     }
 
+    /**
+     * Reload discard prompt + tab-close prompt (Wave E): both title/message-only
+     * dialogs now go through BaseDialog + DialogUtil.showHorizontal with the
+     * AppFont chrome applied after show. App-font asserts run on the reload
+     * dialog only; the close leg asserts the message and both dismissals
+     * (Cancel keeps the tab, Don't-save removes it).
+     */
+    @Test public void reloadAndClosePromptsDispatch() throws Exception {
+        // Seed the bundled app font like DexSmaliInstructionsDialogInstrumentedTest:
+        // copy fonts/mono.ttf into filesDir, point AppFont.PREF_KEY at it (the
+        // setUp snapshot predates this, so tearDown's restore covers it) and
+        // invalidate the cached typeface.
+        File fontFile = File.createTempFile("dex-jump-reload-font-", ".ttf",
+                context.getFilesDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+        try {
+            instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+            UnifiedEditorFragment fragment = awaitEditorFragment();
+            assertNotNull("Editor fragment ready for reload/close prompts", fragment);
+
+            String original = editorTextOnMain(fragment);
+            assertNotNull("Original smali captured", original);
+            assertTrue("Original smali non-empty", !original.isEmpty());
+
+            // Modify the tab so both prompts arm (isModified via ContentChangeEvent).
+            instrumentation.runOnMainSync(() -> {
+                fragment.getEditor().setSelection(0, 0);
+                fragment.getEditor().commitText("x", false, false);
+            });
+            instrumentation.waitForIdleSync();
+            String edited = editorTextOnMain(fragment);
+            assertTrue("Edited text contains inserted x marker; text was: " + edited,
+                    edited != null && edited.contains("x"));
+            awaitTabModified();
+
+            // Reload leg: Cancel keeps the edit, Reload restores the original smali.
+            String reloadTitle = context.getString(R.string.unsaved_changes);
+            instrumentation.runOnMainSync(() -> activity.reloadCurrentTab());
+            View reloadDialog = pollDialog(reloadTitle, 30_000);
+            assertNotNull("Reload discard dialog shown", reloadDialog);
+            awaitButtonsAtLeast48(reloadDialog, android.R.id.button1, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        reloadDialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Reload dialog title present", titleView);
+                assertEquals(reloadTitle, titleView.getText().toString());
+                assertAppFont(titleView, "reload dialog title", appFont);
+                TextView message = reloadDialog.findViewById(android.R.id.message);
+                assertNotNull("Reload dialog message present", message);
+                assertEquals(context.getString(R.string.hex_discard_unsaved),
+                        message.getText().toString());
+                assertAppFont(message, "reload dialog message", appFont);
+                TextView positive = reloadDialog.findViewById(android.R.id.button1);
+                assertNotNull("Reload positive button present", positive);
+                assertEquals(context.getString(R.string.reload_file),
+                        positive.getText().toString());
+                assertAppFont(positive, "reload positive button", appFont);
+                TextView negative = reloadDialog.findViewById(android.R.id.button2);
+                assertNotNull("Reload negative button present", negative);
+                assertEquals(context.getString(android.R.string.cancel),
+                        negative.getText().toString());
+                assertAppFont(negative, "reload negative button", appFont);
+            });
+
+            clickButton(reloadDialog, android.R.id.button2);
+            awaitDialogGone(reloadTitle, 10_000);
+            String afterCancel = editorTextOnMain(fragment);
+            assertTrue("Edited text still contains x after cancelling reload; text was: "
+                            + afterCancel,
+                    afterCancel != null && afterCancel.contains("x"));
+
+            instrumentation.runOnMainSync(() -> activity.reloadCurrentTab());
+            View reloadAgain = pollDialog(reloadTitle, 30_000);
+            assertNotNull("Reload discard dialog re-shown", reloadAgain);
+            clickButton(reloadAgain, android.R.id.button1);
+            awaitDialogGone(reloadTitle, 10_000);
+            // Async reload behind its own progress dialog: poll the editor text
+            // on the main thread until it is back to the captured original.
+            String current = null;
+            long reloadDeadline = SystemClock.uptimeMillis() + 30_000;
+            while (SystemClock.uptimeMillis() < reloadDeadline) {
+                current = editorTextOnMain(fragment);
+                if (original.equals(current)) break;
+                Thread.sleep(200);
+            }
+            assertEquals("Reload restored original smali; last text: " + current,
+                    original, current);
+
+            // Close leg: edit again, Cancel keeps the tab, Don't-save removes it.
+            instrumentation.runOnMainSync(() -> {
+                fragment.getEditor().setSelection(0, 0);
+                fragment.getEditor().commitText("y", false, false);
+            });
+            instrumentation.waitForIdleSync();
+            awaitTabModified();
+            int tabsBefore = tabCountOnMain();
+            assertTrue("Tab present before close prompt", tabsBefore >= 1);
+            AtomicReference<String> tabTitleRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> tabTitleRef.set(activity.tabs.get(0).title));
+            String tabTitle = tabTitleRef.get();
+            assertNotNull("Tab title captured", tabTitle);
+
+            String warningTitle = context.getString(R.string.warning);
+            instrumentation.runOnMainSync(() -> activity.closeCurrentTab());
+            View closeDialog = pollDialog(warningTitle, 30_000);
+            assertNotNull("Close prompt shown", closeDialog);
+            instrumentation.runOnMainSync(() -> {
+                TextView message = closeDialog.findViewById(android.R.id.message);
+                assertNotNull("Close dialog message present", message);
+                assertTrue("Close message contains tab title '" + tabTitle
+                                + "'; message was: " + message.getText(),
+                        message.getText().toString().contains(tabTitle));
+            });
+            clickButton(closeDialog, android.R.id.button2);
+            awaitDialogGone(warningTitle, 10_000);
+            assertEquals("Tab count unchanged after cancelling close",
+                    tabsBefore, tabCountOnMain());
+
+            instrumentation.runOnMainSync(() -> activity.closeCurrentTab());
+            View closeAgain = pollDialog(warningTitle, 30_000);
+            assertNotNull("Close prompt re-shown", closeAgain);
+            clickButton(closeAgain, android.R.id.button3);
+            awaitDialogGone(warningTitle, 10_000);
+            long closeDeadline = SystemClock.uptimeMillis() + 15_000;
+            while (SystemClock.uptimeMillis() < closeDeadline) {
+                if (tabCountOnMain() == tabsBefore - 1) break;
+                Thread.sleep(200);
+            }
+            assertEquals("Tab removed after Don't-save",
+                    tabsBefore - 1, tabCountOnMain());
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
     private static ImmutableMethod fooMethod() {
         return new ImmutableMethod(TYPE, "foo", Collections.emptyList(), "V",
                 AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(),
@@ -364,6 +513,140 @@ public class DexJumpDialogInstrumentedTest {
             c = wrapper.getBaseContext();
         }
         return c instanceof Activity activity ? activity : null;
+    }
+
+    private UnifiedEditorFragment awaitEditorFragment() throws InterruptedException {
+        AtomicReference<UnifiedEditorFragment> fragmentRef = new AtomicReference<>();
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("tabs=").append(activity.tabs.size());
+                    UnifiedEditorFragment current = null;
+                    try {
+                        current = activity.getCurrentFragment();
+                    } catch (Throwable t) {
+                        sb.append(" currentEx=").append(t.getClass().getSimpleName())
+                                .append(":").append(t.getMessage());
+                    }
+                    UnifiedEditorFragment fragment = current;
+                    if (fragment == null && !activity.tabs.isEmpty()) {
+                        try {
+                            fragment = activity.getFragmentAtIndex(activity.tabs.size() - 1);
+                        } catch (Throwable t) {
+                            sb.append(" altEx=").append(t.getClass().getSimpleName())
+                                    .append(":").append(t.getMessage());
+                        }
+                    }
+                    if (fragment == null) {
+                        sb.append(" fragment=null");
+                    } else if (fragment.getEditor() == null) {
+                        sb.append(" fragment editor=null");
+                    } else {
+                        sb.append(" lines=").append(fragment.getEditor().getLineCount());
+                        if (fragment.getEditor().getText() != null
+                                && fragment.getEditor().getLineCount() >= 5) {
+                            fragmentRef.set(fragment);
+                            ready.set(true);
+                        }
+                    }
+                    stateRef.set(sb.toString());
+                } catch (Throwable t) {
+                    stateRef.set("exception " + t.getClass().getName() + ": " + t.getMessage());
+                }
+            });
+            if (Boolean.TRUE.equals(ready.get())) break;
+            Thread.sleep(200);
+        }
+        assertNotNull("Editor fragment ready; last state: " + stateRef.get(), fragmentRef.get());
+        return fragmentRef.get();
+    }
+
+    private String editorTextOnMain(UnifiedEditorFragment fragment) {
+        AtomicReference<String> text = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            if (fragment.getEditor() != null && fragment.getEditor().getText() != null) {
+                text.set(fragment.getEditor().getText().toString());
+            }
+        });
+        return text.get();
+    }
+
+    private boolean tab0ModifiedOnMain() {
+        AtomicReference<Boolean> modified = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            if (!activity.tabs.isEmpty()) modified.set(activity.tabs.get(0).isModified);
+        });
+        return Boolean.TRUE.equals(modified.get());
+    }
+
+    private void awaitTabModified() throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (tab0ModifiedOnMain()) return;
+            Thread.sleep(200);
+        }
+        assertTrue("Tab marked modified after edit", tab0ModifiedOnMain());
+    }
+
+    private int tabCountOnMain() {
+        AtomicReference<Integer> count = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> count.set(activity.tabs.size()));
+        return count.get() == null ? -1 : count.get();
+    }
+
+    private void awaitDialogGone(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (pollDialog(title, 0) == null) return;
+            Thread.sleep(200);
+        }
+        assertNull("Dialog dismissed: " + title, pollDialog(title, 0));
+    }
+
+    private void awaitButtonsAtLeast48(View dialog, int... buttonIds)
+            throws InterruptedException {
+        int min48Px = (int) (48 * context.getResources().getDisplayMetrics().density + 0.5f);
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean measured = false;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ok = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                boolean all = true;
+                for (int id : buttonIds) {
+                    View button = dialog.findViewById(id);
+                    if (button == null || button.getWidth() <= 0
+                            || button.getHeight() < min48Px) {
+                        all = false;
+                        break;
+                    }
+                }
+                ok.set(all);
+            });
+            if (Boolean.TRUE.equals(ok.get())) {
+                measured = true;
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertTrue("Dialog buttons measured >=48dp high", measured);
+    }
+
+    /**
+     * Same comparison as the other app-font dialog tests: {@code applyTo}
+     * wraps the loaded font via {@code Typeface.create(font, style)}, and
+     * the platform caches created typefaces, so equality holds per style.
+     */
+    private static void assertAppFont(TextView view, String role, Typeface font) {
+        assertNotNull(role + " present", view);
+        Typeface actual = view.getTypeface();
+        assertNotNull(role + " typeface", actual);
+        int style = actual.getStyle();
+        assertEquals("App font applied to " + role,
+                Typeface.create(font, style), actual);
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
