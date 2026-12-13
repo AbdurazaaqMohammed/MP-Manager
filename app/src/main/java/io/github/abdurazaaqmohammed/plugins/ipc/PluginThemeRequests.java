@@ -3,12 +3,15 @@ package io.github.abdurazaaqmohammed.plugins.ipc;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.Toast;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -50,7 +53,7 @@ public final class PluginThemeRequests {
         }
         String digest = PluginHost.certDigest(activity, packageName);
         if (digest == null) return;
-        new MaterialAlertDialogBuilder(activity).setTitle(R.string.plugin_apply_theme)
+        AlertDialog applyDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(R.string.plugin_apply_theme)
                 .setMessage(activity.getString(R.string.plugin_apply_theme_message, packageName, id))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -71,15 +74,25 @@ public final class PluginThemeRequests {
                             boolean success = imported;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
                                 if (!success && !activity.isFinishing() && !activity.isDestroyed()) {
-                                    Toast.makeText(activity, R.string.plugin_apply_theme_failed,
-                                            Toast.LENGTH_SHORT).show();
+                                    MpFeedback.show(activity, activity.getString(R.string.plugin_apply_theme_failed), null);
                                 }
                             });
                         });
                     } catch (Exception ignored) {
-                        Toast.makeText(activity, R.string.plugin_apply_theme_failed,
-                                Toast.LENGTH_SHORT).show();
+                        MpFeedback.show(activity, activity.getString(R.string.plugin_apply_theme_failed), null);
                     }
-                }).show();
+                }));
+        applyChrome(applyDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 }
