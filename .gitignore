@@ -34,6 +34,9 @@ google-services.json
 *.hprof
 /app/release
 
+# Build script output (APKs collected by ./build.sh)
+/release/
+
 toolpacks/
 /app/release/baselineProfiles
 app/release/output-metadata.json
