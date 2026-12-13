@@ -1112,6 +1112,7 @@ Layout Inspector
     <string name="logger_target_dex">Target classes are in %1$d dex file(s)</string>
     <string name="logger_embedding_fonts">Embedding %1$d font(s) as APK assets</string>
     <string name="logger_embedding_video">Embedding video as APK asset: %1$s</string>
+    <string name="logger_embedding_audio">Embedding music as APK asset: %1$s</string>
     <string name="logger_injected_overlay">Injected overlay into %1$s</string>
     <string name="logger_skipped_patched">Skipped (already patched) %1$s</string>
     <string name="logger_no_oncreate">No onCreate found in %1$s</string>
@@ -1788,11 +1789,17 @@ Strings are sent to the external service you configured.</string>
     <string name="media_none">None</string>
     <string name="media_picture">Picture</string>
     <string name="media_video">Video</string>
+    <string name="media_music">Music</string>
     <string name="choose_video">Choose video</string>
+    <string name="choose_music">Choose music</string>
     <string name="video_selected_format">Video: %1$s (%2$s)</string>
+    <string name="music_selected_format">Music: %1$s (%2$s)</string>
     <string name="video_size_warning">Warning: Embedding video increases APK size</string>
+    <string name="audio_size_warning">Warning: Embedding music increases APK size</string>
     <string name="video_too_large">Video exceeds 25 MB limit</string>
+    <string name="audio_too_large">Music exceeds 25 MB limit</string>
     <string name="choose_video_required">Please choose a video</string>
+    <string name="choose_music_required">Please choose a music file</string>
     <string name="widghelp">Add widgets, drag to move, tap to edit</string>
     <string name="image">Image</string>
     <string name="button">Button</string>

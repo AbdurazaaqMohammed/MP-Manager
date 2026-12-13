@@ -37,6 +37,7 @@ public class OverlaySmaliAuditTest {
     private static final String FONTWALK = "Lcom/abdurazaagmohammed/AntiSplit/main/MainActivity$mpFontWalk;";
     private static final String DRAG = "Lcom/abdurazaagmohammed/AntiSplit/main/MainActivity$mpDrag;";
     private static final String VIDEO = "Lcom/abdurazaagmohammed/AntiSplit/main/MainActivity$mpVideo;";
+    private static final String AUDIO = "Lcom/abdurazaagmohammed/AntiSplit/main/MainActivity$mpAudio;";
 
     @Test
     public void regularDialogAnimatedBorder() {
@@ -364,6 +365,32 @@ public class OverlaySmaliAuditTest {
         auditMethod(OverlayInjectorUtil.fontWalkSmali(FONTWALK), "fontWalk");
         auditMethod(OverlayInjectorUtil.dragListenerSmali(DRAG), "dragListener");
         auditMethod(OverlayInjectorUtil.videoViewSmali(VIDEO), "videoView");
+        auditMethod(OverlayInjectorUtil.audioViewSmali(AUDIO), "audioView");
+    }
+
+    @Test
+    public void regularDialogWithMusicUsesAsset() {
+        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        o.title = "T";
+        o.message = "M";
+        o.positive = "OK";
+        o.audioPath = "/tmp/sample.mp3";
+        String smali = OverlayInjectorUtil.dialogHelperSmali(
+                CLS, o, null, null, null, null, null, new HashMap<>(), null);
+        auditMethod(smali, "regularDialogWithMusicUsesAsset");
+        assertTrue(smali, smali.contains(AUDIO));
+        assertTrue(smali, smali.contains(OverlayInjectorUtil.audioAssetName(o.audioPath)));
+        assertTrue(smali, smali.contains("create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;"));
+        assertFalse(smali, smali.contains(OverlayInjectorUtil.VIDEO_ASSET_NAME));
+    }
+
+    @Test
+    public void musicAssetNameKeepsExtension() {
+        assertEquals("mpaud.mp3", OverlayInjectorUtil.audioAssetName("/tmp/a.MP3"));
+        assertEquals("mpaud.flac", OverlayInjectorUtil.audioAssetName("song.flac"));
+        assertEquals("mpaud.mp3", OverlayInjectorUtil.audioAssetName("no.extension"));
+        assertEquals("mpaud.mp3", OverlayInjectorUtil.audioAssetName(null));
+        assertEquals("mpaud.wav", OverlayInjectorUtil.audioAssetName("track.WAV"));
     }
 
     @Test

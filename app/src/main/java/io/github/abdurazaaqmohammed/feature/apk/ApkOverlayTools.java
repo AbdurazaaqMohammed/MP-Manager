@@ -109,6 +109,7 @@ public class ApkOverlayTools {
     private ImageView overlayImagePreviewView;
     private String overlayImageBase64;
     private String overlayVideoPath;
+    private String overlayAudioPath;
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
     private static OverlayInjectorUtil.AdvWidget styleClipboard;
@@ -489,6 +490,7 @@ public class ApkOverlayTools {
         String mediaMode = textOf(f.mediaTv);
         String videoLabel = context.rss.getString(R.string.media_video);
         String picLabel = context.rss.getString(R.string.media_picture);
+        String musicLabel = context.rss.getString(R.string.media_music);
         if (videoLabel.equals(mediaMode)) {
             if (overlayVideoPath == null || overlayVideoPath.isEmpty()) {
                 Extensions.showMessage(context, R.string.choose_video_required);
@@ -496,12 +498,23 @@ public class ApkOverlayTools {
             }
             dlg.videoPath = overlayVideoPath;
             dlg.imageBase64 = null;
+            dlg.audioPath = null;
+        } else if (musicLabel.equals(mediaMode)) {
+            if (overlayAudioPath == null || overlayAudioPath.isEmpty()) {
+                Extensions.showMessage(context, R.string.choose_music_required);
+                return null;
+            }
+            dlg.audioPath = overlayAudioPath;
+            dlg.videoPath = null;
+            dlg.imageBase64 = null;
         } else if (picLabel.equals(mediaMode)) {
             dlg.imageBase64 = overlayImageBase64;
             dlg.videoPath = null;
+            dlg.audioPath = null;
         } else {
             dlg.imageBase64 = null;
             dlg.videoPath = null;
+            dlg.audioPath = null;
         }
         dlg.html = f.dlgHtml.isChecked();
         dlg.base64 = f.dlgB64.isChecked();
@@ -510,7 +523,8 @@ public class ApkOverlayTools {
         dlg.dlgFont = f.dlgFont;
         dlg.dlgFontPath = f.dlgFontPath;
         boolean hasMedia = (dlg.imageBase64 != null && !dlg.imageBase64.isEmpty())
-                || (dlg.videoPath != null && !dlg.videoPath.isEmpty());
+                || (dlg.videoPath != null && !dlg.videoPath.isEmpty())
+                || (dlg.audioPath != null && !dlg.audioPath.isEmpty());
         if (dlg.message.isEmpty() && dlg.title.isEmpty() && !hasMedia) {
             Extensions.showMessage(context, "Enter a title or message");
             return null;
@@ -675,11 +689,14 @@ public class ApkOverlayTools {
         f.orient = o.bgOrientation;
         overlayImageBase64 = o.imageBase64;
         overlayVideoPath = o.videoPath;
+        overlayAudioPath = o.audioPath;
         String mediaLabel = (o.videoPath != null && !o.videoPath.isEmpty())
                 ? context.rss.getString(R.string.media_video)
-                : (o.imageBase64 != null && !o.imageBase64.isEmpty())
-                        ? context.rss.getString(R.string.media_picture)
-                        : context.rss.getString(R.string.media_none);
+                : (o.audioPath != null && !o.audioPath.isEmpty())
+                        ? context.rss.getString(R.string.media_music)
+                        : (o.imageBase64 != null && !o.imageBase64.isEmpty())
+                                ? context.rss.getString(R.string.media_picture)
+                                : context.rss.getString(R.string.media_none);
         if (f.mediaTv != null) f.mediaTv.setText(mediaLabel, false);
         refreshStyleLabels(f);
         refreshFontLabels(f);
@@ -844,20 +861,35 @@ public class ApkOverlayTools {
         return context.rss.getString(R.string.video_selected_format, f.getName(), size);
     }
 
+    private String formatAudioSummary(String path) {
+        if (path == null || path.isEmpty()) return "";
+        File f = new File(path);
+        String size = Formatter.formatFileSize(context, f.isFile() ? f.length() : 0L);
+        return context.rss.getString(R.string.music_selected_format, f.getName(), size);
+    }
+
     private void syncMediaUi(OverlayForm f) {
         if (f == null || f.mediaTv == null) return;
         String mode = textOf(f.mediaTv);
         String picLabel = context.rss.getString(R.string.media_picture);
         String vidLabel = context.rss.getString(R.string.media_video);
+        String musicLabel = context.rss.getString(R.string.media_music);
         boolean isPic = picLabel.equals(mode);
         boolean isVid = vidLabel.equals(mode);
-        if (f.mediaBox != null) f.mediaBox.setVisibility((isPic || isVid) ? View.VISIBLE : View.GONE);
+        boolean isMusic = musicLabel.equals(mode);
+        if (f.mediaBox != null) f.mediaBox.setVisibility((isPic || isVid || isMusic) ? View.VISIBLE : View.GONE);
         if (f.pickMediaBtn != null) {
-            f.pickMediaBtn.setText(isVid ? R.string.choose_video : R.string.dialog_image);
+            f.pickMediaBtn.setText(isVid ? R.string.choose_video
+                    : isMusic ? R.string.choose_music : R.string.dialog_image);
         }
-        if (f.videoWarnTv != null) f.videoWarnTv.setVisibility(isVid ? View.VISIBLE : View.GONE);
+        if (f.videoWarnTv != null) {
+            boolean warn = isVid || isMusic;
+            f.videoWarnTv.setText(isMusic ? R.string.audio_size_warning : R.string.video_size_warning);
+            f.videoWarnTv.setVisibility(warn ? View.VISIBLE : View.GONE);
+        }
         if (f.videoSummaryTv != null) {
-            String summary = isVid ? formatVideoSummary(overlayVideoPath) : "";
+            String summary = isVid ? formatVideoSummary(overlayVideoPath)
+                    : isMusic ? formatAudioSummary(overlayAudioPath) : "";
             f.videoSummaryTv.setText(summary);
             f.videoSummaryTv.setVisibility(!summary.isEmpty() ? View.VISIBLE : View.GONE);
         }
@@ -870,12 +902,14 @@ public class ApkOverlayTools {
     private void updatePreviewImage(OverlayForm f) {
         String mode = f.mediaTv != null ? textOf(f.mediaTv) : "";
         boolean isVid = context.rss.getString(R.string.media_video).equals(mode);
+        boolean isMusic = context.rss.getString(R.string.media_music).equals(mode);
         if (f.dlgPreviewVideoTv != null) {
-            String summary = isVid ? formatVideoSummary(overlayVideoPath) : "";
+            String summary = isVid ? formatVideoSummary(overlayVideoPath)
+                    : isMusic ? formatAudioSummary(overlayAudioPath) : "";
             f.dlgPreviewVideoTv.setText(summary);
             f.dlgPreviewVideoTv.setVisibility(!summary.isEmpty() ? View.VISIBLE : View.GONE);
         }
-        if (isVid) {
+        if (isVid || isMusic) {
             f.dlgPreviewImage.setVisibility(View.GONE);
             return;
         }
@@ -1259,6 +1293,38 @@ public class ApkOverlayTools {
 
     private interface VideoPicked {
         void onVideo(String path);
+    }
+
+    private interface AudioPicked {
+        void onAudio(String path);
+    }
+
+    private void pickAudioFile(AudioPicked cb) {
+        try {
+            FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+            props.selection_mode = FilePickerDialog.SINGLE_MODE;
+            props.selection_type = FilePickerDialog.FILE_SELECT;
+            props.extensions = new String[]{"mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "mid", "midi", "amr"};
+            props.preferenceKey = "overlay_audio";
+            FilePickerDialog dlg = new FilePickerDialog(context, props);
+            dlg.setTitle(context.getString(R.string.choose_music));
+            dlg.setDialogSelectionListener(files -> {
+                if (files == null || files.length == 0 || files[0] == null) return;
+                File src = new File(files[0]);
+                if (!src.isFile() || src.length() <= 0) {
+                    Extensions.showMessage(context, R.string.choose_music_required);
+                    return;
+                }
+                if (src.length() > OverlayInjectorUtil.MAX_AUDIO_BYTES) {
+                    Extensions.showMessage(context, R.string.audio_too_large);
+                    return;
+                }
+                if (cb != null) cb.onAudio(src.getAbsolutePath());
+            });
+            dlg.show();
+        } catch (Exception e) {
+            Extensions.showMessage(context, R.string.choose_music_required);
+        }
     }
 
     private void pickVideoFile(VideoPicked cb) {
@@ -2341,6 +2407,7 @@ public class ApkOverlayTools {
 
         overlayImageBase64 = null;
         overlayVideoPath = null;
+        overlayAudioPath = null;
         overlayImagePreviewView = view.findViewById(R.id.overlayDlgImagePreview);
         overlayImagePreviewView.setVisibility(View.GONE);
         overlayImagePreviewView.setImageBitmap(null);
@@ -2358,7 +2425,8 @@ public class ApkOverlayTools {
         String mediaNoneLabel = context.rss.getString(R.string.media_none);
         String mediaPicLabel = context.rss.getString(R.string.media_picture);
         String mediaVidLabel = context.rss.getString(R.string.media_video);
-        String[] mediaModes = {mediaNoneLabel, mediaPicLabel, mediaVidLabel};
+        String mediaMusicLabel = context.rss.getString(R.string.media_music);
+        String[] mediaModes = {mediaNoneLabel, mediaPicLabel, mediaVidLabel, mediaMusicLabel};
         if (form.mediaTv != null) {
             form.mediaTv.setAdapter(new ArrayAdapter<>(context,
                     android.R.layout.simple_dropdown_item_1line, mediaModes));
@@ -2367,10 +2435,16 @@ public class ApkOverlayTools {
                 if (pos == 0) {
                     overlayImageBase64 = null;
                     overlayVideoPath = null;
+                    overlayAudioPath = null;
                 } else if (pos == 1) {
                     overlayVideoPath = null;
+                    overlayAudioPath = null;
+                } else if (pos == 2) {
+                    overlayImageBase64 = null;
+                    overlayAudioPath = null;
                 } else {
                     overlayImageBase64 = null;
+                    overlayVideoPath = null;
                 }
                 syncMediaUi(form);
                 updatePreview.run();
@@ -2384,6 +2458,15 @@ public class ApkOverlayTools {
                     pickVideoFile(path -> {
                         overlayVideoPath = path;
                         overlayImageBase64 = null;
+                        overlayAudioPath = null;
+                        syncMediaUi(form);
+                        updatePreview.run();
+                    });
+                } else if (mediaMusicLabel.equals(sel)) {
+                    pickAudioFile(path -> {
+                        overlayAudioPath = path;
+                        overlayImageBase64 = null;
+                        overlayVideoPath = null;
                         syncMediaUi(form);
                         updatePreview.run();
                     });
@@ -2391,6 +2474,7 @@ public class ApkOverlayTools {
                     pickImage((thumb, b64) -> {
                         overlayImageBase64 = b64;
                         overlayVideoPath = null;
+                        overlayAudioPath = null;
                         if (overlayImagePreviewView != null) {
                             overlayImagePreviewView.setImageBitmap(thumb);
                             overlayImagePreviewView.setVisibility(View.VISIBLE);
@@ -2468,6 +2552,7 @@ public class ApkOverlayTools {
             activeAdvRender = null;
             overlayImageBase64 = null;
             overlayVideoPath = null;
+            overlayAudioPath = null;
         });
         overlayDialog.show();
     }

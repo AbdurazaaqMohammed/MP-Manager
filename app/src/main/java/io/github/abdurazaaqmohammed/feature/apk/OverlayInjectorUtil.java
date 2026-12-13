@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -53,6 +54,22 @@ public class OverlayInjectorUtil {
     public static final String SHOWONCE_KEY = "mpmanager_overlay_shown_once";
     public static final String VIDEO_ASSET_NAME = "mpvid.mp4";
     public static final long MAX_VIDEO_BYTES = 25L * 1024L * 1024L;
+    public static final String AUDIO_ASSET_PREFIX = "mpaud";
+    public static final long MAX_AUDIO_BYTES = 25L * 1024L * 1024L;
+
+    /** Embedded asset name for the dialog music track, keeping the source extension. */
+    public static String audioAssetName(String path) {
+        String ext = ".mp3";
+        if (path != null) {
+            String name = new File(path).getName();
+            int dot = name.lastIndexOf('.');
+            if (dot > 0 && dot < name.length() - 1) {
+                String raw = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+                if (raw.matches("[a-z0-9]{1,5}")) ext = "." + raw;
+            }
+        }
+        return AUDIO_ASSET_PREFIX + ext;
+    }
 
     public static class ToastOptions {
         public String message = "";
@@ -108,6 +125,7 @@ public class OverlayInjectorUtil {
         public boolean draggable;
         public String imageBase64;
         public String videoPath;
+        public String audioPath;
         public boolean bgEnabled;
         public int bgColor1 = -1;
         public int bgColor2;
@@ -219,6 +237,20 @@ public class OverlayInjectorUtil {
                     additions.put("assets/" + videoAsset, vid);
                     if (logger != null) {
                         logger.logMessage(context.getString(R.string.logger_embedding_video, vid.getName()));
+                    }
+                }
+                if (hasAudio(dialog)) {
+                    File aud = new File(dialog.audioPath);
+                    if (!aud.isFile() || aud.length() <= 0) {
+                        throw new IOException("Selected audio file does not exist: " + dialog.audioPath);
+                    }
+                    if (aud.length() > MAX_AUDIO_BYTES) {
+                        throw new IOException("Selected audio exceeds 25 MB limit");
+                    }
+                    String audioAsset = shared != null ? shared.audioAssetName : audioAssetName(dialog.audioPath);
+                    additions.put("assets/" + audioAsset, aud);
+                    if (logger != null) {
+                        logger.logMessage(context.getString(R.string.logger_embedding_audio, aud.getName()));
                     }
                 }
                 BaksmaliOptions baksmaliOptions =
@@ -357,19 +389,23 @@ public class OverlayInjectorUtil {
         final String dontShowKey;
         final String showOnceKey;
         final String videoAssetName;
+        final String audioAssetName;
         final java.security.SecureRandom rng = new java.security.SecureRandom();
         private final Set<String> used = new LinkedHashSet<>();
         private int seq;
 
-        private ProtectShared(String dontShowKey, String showOnceKey, String videoAssetName) {
+        private ProtectShared(String dontShowKey, String showOnceKey, String videoAssetName,
+                              String audioAssetName) {
             this.dontShowKey = dontShowKey;
             this.showOnceKey = showOnceKey;
             this.videoAssetName = videoAssetName;
+            this.audioAssetName = audioAssetName;
         }
 
         static ProtectShared create() {
             java.security.SecureRandom r = new java.security.SecureRandom();
-            return new ProtectShared("k_" + randIdent(r, 8), "s_" + randIdent(r, 8), randIdent(r, 7) + ".dat");
+            return new ProtectShared("k_" + randIdent(r, 8), "s_" + randIdent(r, 8),
+                    randIdent(r, 7) + ".dat", randIdent(r, 7) + ".dat");
         }
 
         String nextFontAssetName() {
@@ -411,6 +447,8 @@ public class OverlayInjectorUtil {
         final String dontShowKey;
         final String showOnceKey;
         final String videoAssetName;
+        final String audioAssetName;
+        final String audioHelperDesc;
         final String fontWalkDesc;
         final int wrapperXorKey;
 
@@ -428,6 +466,8 @@ public class OverlayInjectorUtil {
             this.dontShowKey = shared.dontShowKey;
             this.showOnceKey = shared.showOnceKey;
             this.videoAssetName = shared.videoAssetName;
+            this.audioAssetName = shared.audioAssetName;
+            this.audioHelperDesc = nextType();
             this.fontWalkDesc = nextType();
             this.wrapperXorKey = 0x11 + shared.rng.nextInt(0x6d);
         }
@@ -676,7 +716,12 @@ public class OverlayInjectorUtil {
         boolean useWave = opts.animBorder && borderDp > 0 && waveRgb != null;
         boolean useAnim = !useWave && opts.animBorder && blinkListener != null && borderDp > 0;
         boolean useVideo = hasVideo(opts) && videoHelper != null;
-        boolean useImage = !useVideo && opts.imageBase64 != null && !opts.imageBase64.isEmpty();
+        String audioHelper = hasAudio(opts)
+                ? (ps != null ? ps.audioHelperDesc
+                        : classDescriptor.substring(0, classDescriptor.length() - 1) + "$mpAudio;")
+                : null;
+        boolean useAudio = !useVideo && hasAudio(opts) && audioHelper != null;
+        boolean useImage = !useVideo && !useAudio && opts.imageBase64 != null && !opts.imageBase64.isEmpty();
         boolean useAdvanced = opts.advanced && opts.widgets != null && !opts.widgets.isEmpty();
         boolean useCountdown = !useAdvanced && opts.countdown && opts.countdownSeconds > 0 && countdownHelper != null;
         boolean useDlgFont = needsFontWalk(opts);
@@ -793,10 +838,17 @@ public class OverlayInjectorUtil {
             }
         }
         if (useCountdown) {
-            sb.append(buildCountdownContainerSmali(opts, useVideo ? videoHelper : null, useImage, ps));
+            sb.append(buildCountdownContainerSmali(opts, useVideo ? videoHelper : null,
+                    useAudio ? audioHelper : null, useImage, ps));
         } else if (useVideo && !useAdvanced) {
             sb.append(loadStringSmali(ps, ps != null ? ps.videoAssetName : VIDEO_ASSET_NAME, 1, 2));
             sb.append("    invoke-static {p0, v1}, ").append(videoHelper).append("->create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;\n");
+            sb.append("    move-result-object v2\n");
+            sb.append("    invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setView(Landroid/view/View;)Landroid/app/AlertDialog$Builder;\n");
+            sb.append("    move-result-object v0\n");
+        } else if (useAudio && !useAdvanced) {
+            sb.append(loadStringSmali(ps, ps != null ? ps.audioAssetName : audioAssetName(opts.audioPath), 1, 2));
+            sb.append("    invoke-static {p0, v1}, ").append(audioHelper).append("->create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;\n");
             sb.append("    move-result-object v2\n");
             sb.append("    invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setView(Landroid/view/View;)Landroid/app/AlertDialog$Builder;\n");
             sb.append("    move-result-object v0\n");
@@ -1858,11 +1910,8 @@ public class OverlayInjectorUtil {
                 ".end method\n";
     }
 
-    private static String buildCountdownContainerSmali(DialogOptions opts, String videoHelper, boolean useImage) {
-        return buildCountdownContainerSmali(opts, videoHelper, useImage, null);
-    }
-
-    private static String buildCountdownContainerSmali(DialogOptions opts, String videoHelper, boolean useImage, ProtectSpec ps) {
+    private static String buildCountdownContainerSmali(DialogOptions opts, String videoHelper,
+                                                       String audioHelper, boolean useImage, ProtectSpec ps) {
         StringBuilder sb = new StringBuilder();
         sb.append("    new-instance v6, Landroid/widget/LinearLayout;\n");
         sb.append("    invoke-direct {v6, p0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V\n");
@@ -1876,6 +1925,11 @@ public class OverlayInjectorUtil {
         if (videoHelper != null) {
             sb.append(loadStringSmali(ps, ps != null ? ps.videoAssetName : VIDEO_ASSET_NAME, 1, 2));
             sb.append("    invoke-static {p0, v1}, ").append(videoHelper).append("->create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;\n");
+            sb.append("    move-result-object v2\n");
+            sb.append("    invoke-virtual {v6, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V\n");
+        } else if (audioHelper != null) {
+            sb.append(loadStringSmali(ps, ps != null ? ps.audioAssetName : audioAssetName(opts.audioPath), 1, 2));
+            sb.append("    invoke-static {p0, v1}, ").append(audioHelper).append("->create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;\n");
             sb.append("    move-result-object v2\n");
             sb.append("    invoke-virtual {v6, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V\n");
         } else if (useImage) {
@@ -1900,7 +1954,7 @@ public class OverlayInjectorUtil {
         sb.append("    invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->setOrientation(I)V\n");
         sb.append("    const/16 v2, 0x11\n");
         sb.append("    invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->setGravity(I)V\n");
-        float topPad = (videoHelper != null || useImage) ? 12f : 4f;
+        float topPad = (videoHelper != null || audioHelper != null || useImage) ? 12f : 4f;
         appendDpToPx(sb, Float.floatToRawIntBits(topPad), 2, 3, 5);
         sb.append("    float-to-int v2, v2\n");
         sb.append("    const/4 v3, 0x0\n");
@@ -2133,6 +2187,84 @@ public class OverlayInjectorUtil {
                 ".end method\n";
     }
 
+    static String audioViewSmali(String audioType) {
+        return ".class public " + audioType + "\n" +
+                ".super Landroid/widget/TextView;\n" +
+                ".source \"mpAudio.java\"\n\n" +
+                ".field private p:Landroid/media/MediaPlayer;\n\n" +
+                ".method public constructor <init>(Landroid/content/Context;Ljava/lang/String;)V\n" +
+                "    .locals 7\n" +
+                "    invoke-direct {p0, p1}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V\n" +
+                "    const v0, 0x41600000\n" +
+                "    invoke-virtual {p0, v0}, Landroid/widget/TextView;->setTextSize(F)V\n" +
+                "    const/16 v0, 0x11\n" +
+                "    invoke-virtual {p0, v0}, Landroid/widget/TextView;->setGravity(I)V\n" +
+                "    const/16 v0, 0x18\n" +
+                "    const/16 v1, 0xc\n" +
+                "    invoke-virtual {p0, v0, v1, v0, v1}, Landroid/widget/TextView;->setPadding(IIII)V\n" +
+                "    const-string v0, \"Music\"\n" +
+                "    invoke-virtual {p0, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V\n" +
+                "    new-instance v0, Ljava/io/File;\n" +
+                "    invoke-virtual {p1}, Landroid/content/Context;->getCacheDir()Ljava/io/File;\n" +
+                "    move-result-object v1\n" +
+                "    invoke-direct {v0, v1, p2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V\n" +
+                "    invoke-virtual {p1}, Landroid/content/Context;->getAssets()Landroid/content/res/AssetManager;\n" +
+                "    move-result-object v1\n" +
+                "    invoke-virtual {v1, p2}, Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;\n" +
+                "    move-result-object v1\n" +
+                "    new-instance v2, Ljava/io/FileOutputStream;\n" +
+                "    invoke-direct {v2, v0}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V\n" +
+                "    const/16 v3, 0x4000\n" +
+                "    new-array v3, v3, [B\n" +
+                "    :mp_aud_loop\n" +
+                "    invoke-virtual {v1, v3}, Ljava/io/InputStream;->read([B)I\n" +
+                "    move-result v4\n" +
+                "    if-ltz v4, :mp_aud_done\n" +
+                "    const/4 v5, 0x0\n" +
+                "    invoke-virtual {v2, v3, v5, v4}, Ljava/io/FileOutputStream;->write([BII)V\n" +
+                "    goto :mp_aud_loop\n" +
+                "    :mp_aud_done\n" +
+                "    invoke-virtual {v2}, Ljava/io/FileOutputStream;->close()V\n" +
+                "    invoke-virtual {v1}, Ljava/io/InputStream;->close()V\n" +
+                "    new-instance v6, Landroid/media/MediaPlayer;\n" +
+                "    invoke-direct {v6}, Landroid/media/MediaPlayer;-><init>()V\n" +
+                "    iput-object v6, p0, " + audioType + "->p:Landroid/media/MediaPlayer;\n" +
+                "    invoke-virtual {v0}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;\n" +
+                "    move-result-object v1\n" +
+                "    invoke-virtual {v6, v1}, Landroid/media/MediaPlayer;->setDataSource(Ljava/lang/String;)V\n" +
+                "    const/4 v1, 0x1\n" +
+                "    invoke-virtual {v6, v1}, Landroid/media/MediaPlayer;->setLooping(Z)V\n" +
+                "    invoke-virtual {v6}, Landroid/media/MediaPlayer;->prepare()V\n" +
+                "    invoke-virtual {v6}, Landroid/media/MediaPlayer;->start()V\n" +
+                "    return-void\n" +
+                ".end method\n\n" +
+                ".method protected onDetachedFromWindow()V\n" +
+                "    .locals 2\n" +
+                "    invoke-super {p0}, Landroid/widget/TextView;->onDetachedFromWindow()V\n" +
+                "    iget-object v0, p0, " + audioType + "->p:Landroid/media/MediaPlayer;\n" +
+                "    if-eqz v0, :mp_aud_end\n" +
+                "    :mp_aud_try_start\n" +
+                "    invoke-virtual {v0}, Landroid/media/MediaPlayer;->stop()V\n" +
+                "    :mp_aud_try_end\n" +
+                "    .catch Ljava/lang/Throwable; {:mp_aud_try_start .. :mp_aud_try_end} :mp_aud_catch\n" +
+                "    goto :mp_aud_release\n" +
+                "    :mp_aud_catch\n" +
+                "    move-exception v1\n" +
+                "    :mp_aud_release\n" +
+                "    invoke-virtual {v0}, Landroid/media/MediaPlayer;->release()V\n" +
+                "    const/4 v1, 0x0\n" +
+                "    iput-object v1, p0, " + audioType + "->p:Landroid/media/MediaPlayer;\n" +
+                "    :mp_aud_end\n" +
+                "    return-void\n" +
+                ".end method\n\n" +
+                ".method public static create(Landroid/content/Context;Ljava/lang/String;)Landroid/view/View;\n" +
+                "    .locals 2\n" +
+                "    new-instance v0, " + audioType + "\n" +
+                "    invoke-direct {v0, p0, p1}, " + audioType + "-><init>(Landroid/content/Context;Ljava/lang/String;)V\n" +
+                "    return-object v0\n" +
+                ".end method\n";
+    }
+
     static String fontWalkType(String classDescriptor) {
         return classDescriptor.substring(0, classDescriptor.length() - 1) + "$mpFontWalk;";
     }
@@ -2344,6 +2476,11 @@ public class OverlayInjectorUtil {
                 videoHelper = targetTypeDesc(classDescriptor, "$mpVideo", ps);
                 emitSmaliClass(context, patchDir, smaliFile, videoHelper, videoViewSmali(videoHelper), protectCode, logger, patchedFiles);
             }
+            if (hasAudio(dialog)) {
+                String audioHelper = ps != null ? ps.audioHelperDesc
+                        : targetTypeDesc(classDescriptor, "$mpAudio", ps);
+                emitSmaliClass(context, patchDir, smaliFile, audioHelper, audioViewSmali(audioHelper), protectCode, logger, patchedFiles);
+            }
             if (dialog.countdown && !dialog.advanced && dialog.countdownSeconds > 0) {
                 countdownHelper = targetTypeDesc(classDescriptor, "$mpCountdown", ps);
                 emitSmaliClass(context, patchDir, smaliFile, countdownHelper, countdownSmali(countdownHelper), protectCode, logger, patchedFiles);
@@ -2444,6 +2581,10 @@ public class OverlayInjectorUtil {
 
     private static boolean hasVideo(DialogOptions opts) {
         return opts != null && notEmpty(opts.videoPath);
+    }
+
+    private static boolean hasAudio(DialogOptions opts) {
+        return opts != null && !opts.advanced && notEmpty(opts.audioPath);
     }
 
     private static boolean hasUrl(DialogOptions opts) {
