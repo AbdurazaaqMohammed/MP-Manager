@@ -1575,7 +1575,7 @@ public class TranslationModeActivity extends BaseActivity {
             TranslationPlaceholderChecker.CheckReport report =
                     TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
             if (!report.isEmpty()) {
-                DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+                AlertDialog warning = DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.translation_check)
                         .setMessage(getString(R.string.translation_check_save_warning, report.issues.size()))
                         .setPositiveButton(R.string.translation_check, (d, w) -> showCheckDialog())
@@ -1585,6 +1585,7 @@ public class TranslationModeActivity extends BaseActivity {
                         })
                         .setNegativeButton(R.string.translation_save_anyway,
                                 (d, w) -> performSaveTranslations(changes)));
+                applyChrome(warning);
                 return;
             }
         }
@@ -2525,12 +2526,13 @@ public class TranslationModeActivity extends BaseActivity {
             finish();
             return;
         }
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveTranslations(true))
                 .setNegativeButton(R.string.discard, (d, w) -> finish())
                 .setNeutralButton(android.R.string.cancel, null));
+        applyChrome(confirm);
     }
 
     private void toast(String message) {

@@ -57,7 +57,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: TranslationMode auto-translate confirm/progress dialogs (Wave E, guarded-tree slice).
-Bottom-bar evidence is preserved in commit `26f9f138`;
+Current slice: TranslationMode exit-confirm + save-warning dialogs (Wave E, guarded-tree slice).
+Auto-translate evidence is preserved in commit `24761fac`;
+bottom-bar evidence is preserved in commit `26f9f138`;
 check-dialog evidence is preserved in commit `fd5ff82a`;
 rive-dialog evidence is preserved in commit `6503c20e`;
 service-dialog evidence is preserved in commit `1e3ba17c`;
@@ -280,30 +281,28 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationAutoTranslateDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 24s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`autoConfirmChromeAcrossThemes` 4.51s, `serviceOptionsChainAndDictionaryRunCompletes` 6.551s).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationExitDialogInstrumentedTest" --console=plain` — exit 0, **3 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 28s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`exitConfirmCancelDiscardAcrossThemes` 8.931s, `saveWithPlaceholderWarningSavesAnyway` 2.442s, `cleanExitAndCleanSaveFinish` 3.619s).
 - Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
-- Bottom-bar dialogs passed 2/2 in commit `26f9f138`; check dialog passed 2/2 in commit `fd5ff82a`; rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Auto-translate dialogs passed 2/2 in commit `24761fac`; bottom-bar dialogs passed 2/2 in commit `26f9f138`; check dialog passed 2/2 in commit `fd5ff82a`; rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The TranslationMode auto-translate confirm and progress dialogs now
-build through `BaseDialog.builder` with its context, shown via
-`DialogUtil.showHorizontal` with explicit app-font chrome: the confirm
-carries the dictionary/API scope message with Start / Service-options /
-Cancel actions, and the non-cancelable running dialog's progress text
-is built on the dialog context with app font. Target computation
-(selection vs untranslated scope), the service-options chain, cancel
-generation guard, progress updates and completion handling are unchanged.
-New `TranslationAutoTranslateDialogInstrumentedTest` drives the real
-activity in JSON mode with the dictionary provider (no network): confirm
-chrome/message across light/dark/black, the Service-options chain into
-the migrated settings dialog and back, a Start run whose progress dialog
-is captured during an oversized dictionary parse and whose completion
-applies all 30 translations (`0/30`→`30/30`), and recreation retaining
-the applied translations — fixture and dictionary bytes unchanged.
-API-provider network execution and mid-run cancel remain unexercised;
-remaining TranslationMode page chrome/dialogs (exit confirm and the
-rest), draft retention, large-font behavior, packs and real TalkBack
-acceptance remain open. The bottom-bar slice is preserved in commit
-`26f9f138`.
+The TranslationMode exit-confirm and save-warning dialogs now build
+through `BaseDialog.builder`, shown via `DialogUtil.showHorizontal`
+with explicit app-font chrome. The clean/selection-mode exits are
+unchanged; the dirty-state confirm (Save / Discard / Cancel), the
+format-check save warning (Check / Never-show / Save-anyway) and their
+chained save/discard/finish semantics are preserved verbatim. New
+`TranslationExitDialogInstrumentedTest` drives the real activity in
+JSON mode with the bundled app font: confirm chrome/fonts/48dp targets
+across light/dark/black with Cancel preserving the dirty state and
+Discard finishing with both fixture files byte-identical; a
+placeholder-mismatch save surfacing the warning dialog and writing the
+file via Save-anyway before finishing; and clean exit finishing with no
+dialog plus a clean save finishing directly with the translation
+written. The warning dialog's Check/Never-show buttons are not clicked
+(save-anyway path exercised); remaining TranslationMode page chrome,
+API-provider network execution, draft retention, large-font behavior,
+packs and real TalkBack acceptance remain open. The auto-translate
+slice is preserved in commit `24761fac`.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,
