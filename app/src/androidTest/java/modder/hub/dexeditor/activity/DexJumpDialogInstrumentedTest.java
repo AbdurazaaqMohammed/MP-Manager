@@ -15,6 +15,7 @@ import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -51,6 +52,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -58,6 +60,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -746,6 +750,220 @@ public class DexJumpDialogInstrumentedTest {
         }
     }
 
+    /**
+     * Load-error dialog, corrupt-dex leg (Wave E): a garbage fixture launched
+     * in a second {@code DexEditorActivity} (NEW_TASK|CLEAR_TASK replaces the
+     * setUp instance, assigned to {@code activity} so {@code @After} finishes
+     * it) fails {@code LoadDexTask}, which posts the non-cancelable go-back
+     * error dialog through {@code BaseDialog} +
+     * {@code DialogUtil.showHorizontal} with the {@code BadTokenException}
+     * swallow preserved around the show and app-font chrome after it.
+     */
+    @Test public void loadErrorDialogForCorruptDex() throws Exception {
+        File fontFile = seedBundledAppFont();
+        File corrupt = File.createTempFile("dex-corrupt-", ".dex", context.getCacheDir());
+        try {
+            try (FileOutputStream out = new FileOutputStream(corrupt)) {
+                byte[] chunk = "not a dex file, definitely not a dex\n"
+                        .getBytes(StandardCharsets.UTF_8);
+                for (int i = 0; i < 64; i++) out.write(chunk);
+            }
+            Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                    DexEditorActivity.class.getName(), null, false);
+            instrumentation.runOnMainSync(() -> main.startActivity(
+                    new Intent(main, DexEditorActivity.class)
+                            .putExtra("path", corrupt.getPath())
+                            .putStringArrayListExtra("SelectedDexFiles",
+                                    new ArrayList<>(List.of(corrupt.getPath())))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK)));
+            Activity opened = instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            instrumentation.removeMonitor(monitor);
+            assertNotNull("Second DexEditorActivity launched for corrupt dex", opened);
+            activity = (DexEditorActivity) opened;
+
+            String errorTitle = context.getString(R.string.error);
+            View dialog = pollDialog(errorTitle, 30_000);
+            assertNotNull("Load-error dialog shown for corrupt dex", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Load-error dialog title present", titleView);
+                assertEquals(errorTitle, titleView.getText().toString());
+                assertAppFont(titleView, "load-error dialog title", appFont);
+                TextView message = dialog.findViewById(android.R.id.message);
+                assertNotNull("Load-error dialog message present", message);
+                String template = context.getString(R.string.failed_to_process_dex_files);
+                int placeholder = template.indexOf("%1$s");
+                String prefix = placeholder >= 0
+                        ? template.substring(0, placeholder) : template;
+                assertTrue("Load-error message starts with failed template prefix '"
+                                + prefix + "'; message was: " + message.getText(),
+                        message.getText().toString().startsWith(prefix));
+                assertAppFont(message, "load-error dialog message", appFont);
+                TextView positive = dialog.findViewById(android.R.id.button1);
+                assertNotNull("Load-error positive button present", positive);
+                assertEquals(context.getString(R.string.go_back),
+                        positive.getText().toString());
+                assertAppFont(positive, "load-error positive button", appFont);
+            });
+
+            // Non-cancelable probe: BACK key events dispatched to the dialog
+            // decor root (the poll root) on main must leave it present.
+            instrumentation.runOnMainSync(() -> {
+                dialog.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
+                dialog.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+            });
+            instrumentation.waitForIdleSync();
+            assertNotNull("Non-cancelable load-error dialog survives BACK",
+                    pollDialog(errorTitle, 2_000));
+
+            clickButton(dialog, android.R.id.button1);
+            assertTrue("Go Back finishes the corrupt-dex editor within 10s",
+                    pollFinishingOrDestroyed(10_000));
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+            if (corrupt.exists()) corrupt.delete();
+        }
+    }
+
+    /**
+     * Compile-error Fix dialog (Wave E): deterministic breakage is a garbage
+     * instruction committed inside the method, seeded into
+     * {@code ClassTree}'s pending map through the public {@code saveSmali}
+     * API (editor edits alone never reach {@code saveAllDexFiles}, which only
+     * assembles pending smali for dexes whose generation advanced), then
+     * compiled through the real {@code action_compile} dispatch
+     * ({@code SaveAndExitClickListener}). Fix opens the faulty class at the
+     * parsed {@code [line,column]}; the cursor is asserted against the parsed
+     * line when a bracket is present, otherwise a changed selection.
+     */
+    @Test public void compileErrorDialogFixJumpsToFaultyLine() throws Exception {
+        File fontFile = seedBundledAppFont();
+        try {
+            instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+            UnifiedEditorFragment fragment = awaitEditorFragment();
+            assertNotNull("Editor fragment ready for compile-error dialog", fragment);
+
+            String original = editorTextOnMain(fragment);
+            assertNotNull("Original smali captured", original);
+            assertTrue("Original smali non-empty", !original.isEmpty());
+
+            int methodLine = -1;
+            String[] lines = original.split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                if (lines[i].trim().startsWith(".method")) {
+                    methodLine = i;
+                    break;
+                }
+            }
+            assertTrue("Method line found in smali; text was:\n" + original,
+                    methodLine >= 0);
+            final int insertLine = methodLine;
+            instrumentation.runOnMainSync(() -> {
+                fragment.getEditor().setSelection(insertLine, 0);
+                fragment.getEditor().commitText(
+                        "    definitely_not_a_smali_instruction v0\n", false, false);
+            });
+            instrumentation.waitForIdleSync();
+            awaitTabModified();
+            String broken = editorTextOnMain(fragment);
+            assertTrue("Broken smali contains garbage instruction; text was: " + broken,
+                    broken != null && broken.contains("definitely_not_a_smali_instruction"));
+            instrumentation.runOnMainSync(() ->
+                    activity.classTree.saveSmali(OPEN_NAME, broken));
+
+            // Park the cursor at the top so the Fix jump is observable.
+            instrumentation.runOnMainSync(() -> fragment.getEditor().setSelection(0, 0));
+            instrumentation.waitForIdleSync();
+            int cursorBeforeClick = cursorLineOnMain(fragment);
+
+            // action_compile lives only in dex_editor_main_menu, which
+            // onCreateOptionsMenu inflates only when the editor pager is
+            // hidden; with a class open it inflates editor_menu instead.
+            // Hide the editor via the production path and await GONE.
+            hideEditorAwaitGone();
+            driveCompileMenu();
+            String compileTitle = context.getString(R.string.compile_error);
+            View dialog = pollDialog(compileTitle, 60_000);
+            assertNotNull("Compile-error dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1, android.R.id.button2);
+            AtomicReference<String> messageRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Compile-error dialog title present", titleView);
+                assertEquals(compileTitle, titleView.getText().toString());
+                assertAppFont(titleView, "compile-error dialog title", appFont);
+                TextView message = dialog.findViewById(android.R.id.message);
+                assertNotNull("Compile-error dialog message present", message);
+                String text = message.getText().toString();
+                messageRef.set(text);
+                assertTrue("Compile-error message starts with 'Class: '; was: " + text,
+                        text.startsWith("Class: "));
+                assertTrue("Compile-error message names the faulty class; was: " + text,
+                        text.contains(OPEN_NAME));
+                assertAppFont(message, "compile-error dialog message", appFont);
+                TextView positive = dialog.findViewById(android.R.id.button1);
+                assertNotNull("Fix button present", positive);
+                assertEquals(context.getString(R.string.fix),
+                        positive.getText().toString());
+                assertAppFont(positive, "Fix button", appFont);
+                TextView negative = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Cancel button present", negative);
+                assertEquals(context.getString(android.R.string.cancel),
+                        negative.getText().toString());
+                assertAppFont(negative, "Cancel button", appFont);
+            });
+            String message = messageRef.get();
+            assertNotNull("Compile-error message captured", message);
+
+            Matcher bracket = Pattern.compile("\\[(\\d+),(\\d+)]").matcher(message);
+            int expectedLine = -1;
+            if (bracket.find()) {
+                expectedLine = Integer.parseInt(bracket.group(1)) - 1;
+            }
+
+            clickButton(dialog, android.R.id.button1);
+            awaitDialogGone(compileTitle, 10_000);
+
+            if (expectedLine >= 0) {
+                int cursor = cursorLineOnMain(fragment);
+                long cursorDeadline = SystemClock.uptimeMillis() + 15_000;
+                while (cursor != expectedLine
+                        && SystemClock.uptimeMillis() < cursorDeadline) {
+                    Thread.sleep(200);
+                    cursor = cursorLineOnMain(fragment);
+                }
+                assertEquals("Fix jumps cursor to parsed 0-based line "
+                        + expectedLine + "; message was: " + message,
+                        expectedLine, cursor);
+            } else {
+                int cursor = cursorLineOnMain(fragment);
+                long cursorDeadline = SystemClock.uptimeMillis() + 15_000;
+                while (cursor == cursorBeforeClick
+                        && SystemClock.uptimeMillis() < cursorDeadline) {
+                    Thread.sleep(200);
+                    cursor = cursorLineOnMain(fragment);
+                }
+                assertTrue("Fix changes editor selection from pre-click line "
+                        + cursorBeforeClick + "; message was: " + message,
+                        cursor != cursorBeforeClick);
+            }
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
     private static ImmutableMethod fooMethod() {
         return new ImmutableMethod(TYPE, "foo", Collections.emptyList(), "V",
                 AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(),
@@ -872,6 +1090,16 @@ public class DexJumpDialogInstrumentedTest {
         return fragmentRef.get();
     }
 
+    private int cursorLineOnMain(UnifiedEditorFragment fragment) {
+        AtomicReference<Integer> line = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            if (fragment.getEditor() != null && fragment.getEditor().getCursor() != null) {
+                line.set(fragment.getEditor().getCursor().getLeftLine());
+            }
+        });
+        return line.get() == null ? -1 : line.get();
+    }
+
     private String editorTextOnMain(UnifiedEditorFragment fragment) {
         AtomicReference<String> text = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
@@ -995,6 +1223,67 @@ public class DexJumpDialogInstrumentedTest {
             }
             assertNotNull("Preferences menu item present", item);
             assertTrue("Preferences handled", activity.onOptionsItemSelected(item));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    // Hide the editor pager through the production hideEditor path
+    // (reflective, like showJumpToLineDialog above) and await GONE, so the
+    // next onCreateOptionsMenu inflates dex_editor_main_menu.
+    private void hideEditorAwaitGone() throws Exception {
+        Method hideEditor = DexEditorActivity.class.getDeclaredMethod("hideEditor");
+        hideEditor.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                hideEditor.invoke(activity);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean gone = false;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> hidden = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    Field field = DexEditorActivity.class.getDeclaredField("viewPager");
+                    field.setAccessible(true);
+                    Object pager = field.get(activity);
+                    hidden.set(pager instanceof View
+                            && ((View) pager).getVisibility() == View.GONE);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (Boolean.TRUE.equals(hidden.get())) {
+                gone = true;
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertTrue("Editor pager hidden so dex_editor_main_menu "
+                + "(action_compile) is inflated", gone);
+    }
+
+    // Real menu path for the compile action: a fresh PopupMenu menu is built
+    // by onCreateOptionsMenu and the top-level action_compile item is
+    // dispatched through onOptionsItemSelected (SaveAndExitClickListener).
+    private void driveCompileMenu() {
+        instrumentation.runOnMainSync(() -> {
+            View toolbar = activity.findViewById(R.id._toolbar);
+            assertNotNull("Dex editor toolbar present", toolbar);
+            Menu menu = new PopupMenu(activity, toolbar).getMenu();
+            assertTrue("Options menu created", activity.onCreateOptionsMenu(menu));
+            MenuItem item = menu.findItem(R.id.action_compile);
+            if (item == null) {
+                MenuItem more = menu.findItem(R.id.action_more);
+                assertNotNull("More menu item present", more);
+                assertNotNull("More submenu present", more.getSubMenu());
+                item = more.getSubMenu().findItem(R.id.action_compile);
+            }
+            assertNotNull("Compile menu item present", item);
+            assertTrue("Compile handled", activity.onOptionsItemSelected(item));
         });
         instrumentation.waitForIdleSync();
     }

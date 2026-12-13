@@ -3602,20 +3602,34 @@ public class DexEditorActivity extends BaseActivity {
         }
 
         private void handleUiThreadError(Exception e) {
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(DexEditorActivity.this);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(DexEditorActivity.this);
             builder.setTitle(getString(R.string.error));
             builder.setMessage(getString(R.string.ui_update_failed, e.getMessage()));
             builder.setPositiveButton(android.R.string.ok, null);
-            Notify_MT.Dlg_Style(builder);
+            try {
+                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            } catch (android.view.WindowManager.BadTokenException ignored) {
+                // Same swallow as Notify_MT.Dlg_Style: window token not yet valid.
+            }
         }
 
         private void showErrorDialog(final Exception e) {
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(DexEditorActivity.this);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(DexEditorActivity.this);
             builder.setTitle(getString(R.string.error));
             builder.setMessage(getString(R.string.failed_to_process_dex_files, e.getMessage()));
             builder.setPositiveButton(R.string.go_back, (dialog, which) -> finish());
             builder.setCancelable(false);
-            Notify_MT.Dlg_Style(builder);
+            try {
+                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            } catch (android.view.WindowManager.BadTokenException ignored) {
+                // Same swallow as Notify_MT.Dlg_Style: window token not yet valid.
+            }
         }
     }
 
@@ -3719,7 +3733,7 @@ public class DexEditorActivity extends BaseActivity {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                             alertProgress.dismiss();
                             // detect compile error from spceific classes and navigate to the class for fix
-                            new MaterialAlertDialogBuilder(DexEditorActivity.this)
+                            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
                                     .setTitle(R.string.compile_error)
                                     .setMessage("Class: " + faultyClass + "\n\n" + error)
                                     .setPositiveButton(R.string.fix, (d, w) -> {
@@ -3729,8 +3743,11 @@ public class DexEditorActivity extends BaseActivity {
                                             openClass(faultyClass);
                                         }
                                     })
-                                    .setNegativeButton(android.R.string.cancel, null)
-                                    .show();
+                                    .setNegativeButton(android.R.string.cancel, null));
+                            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
                         });
                     } else {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
