@@ -22,6 +22,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.inputmethod.EditorInfo;
 import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -41,7 +43,9 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -49,6 +53,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -794,6 +800,158 @@ public class EditorStatusStripInstrumentedTest {
             instrumentation.waitForIdleSync();
             if (fontFile.exists()) fontFile.delete();
         }
+    }
+
+    /**
+     * Remaining UnifiedEditorFragment feedback routing (Wave E): the last
+     * {@code Extensions.showMessage} sites now go through
+     * {@code MpFeedback.show} (Toast when no IME/bottom-bar, Snackbar above
+     * the IME otherwise). Capture accepts either path (accessibility queue
+     * or decor TextView), same combined poll as
+     * {@code DexJumpDialogInstrumentedTest.smaliFeedbackRoutesThroughMpFeedback}.
+     * Leg 1 drives a no-match search through the real editor-action
+     * listener; leg 2 clicks a scoped syntax row; leg 3 reflectively
+     * invokes the private {@code notifyGoToDexOnly} on the inner
+     * TextActionCallback (it is not a fragment method); leg 4 drives the
+     * public {@code _updateEditorLineNumber} with an unparseable line.
+     */
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void remainingFeedbackRoutesThroughMpFeedback() throws Exception {
+        ConcurrentLinkedQueue<String> feedbackTexts = new ConcurrentLinkedQueue<>();
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) feedbackTexts.add(text.toString());
+                }
+            }
+        });
+        try {
+            pollEditorReady(20_000);
+            UnifiedEditorFragment fragment = editorFragmentSnapshot();
+            assertNotNull("Unified editor fragment present", fragment);
+
+            // Leg 1: no-match search (no_matches_found). showSearchPanel()
+            // reveals the search panel; the editor-action listener calls
+            // performSearch() unconditionally, and jumpWhenReady exhausts
+            // its retries for a query with no matches.
+            String noMatches = context.getString(R.string.no_matches_found);
+            instrumentation.runOnMainSync(() -> {
+                fragment.showSearchPanel();
+                View fragmentView = fragment.getView();
+                assertNotNull("Fragment view present for search leg", fragmentView);
+                View inputView = fragmentView.findViewById(R.id.search_input);
+                assertNotNull("Search input present", inputView);
+                assertTrue("Search input is a TextInputEditText",
+                        inputView instanceof TextInputEditText);
+                TextInputEditText searchInput = (TextInputEditText) inputView;
+                searchInput.setText("zzz-no-match-xyz");
+                searchInput.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            });
+            instrumentation.waitForIdleSync();
+            String noMatchesPath = awaitFeedbackText(feedbackTexts, noMatches, 30_000);
+            assertNotNull("no_matches_found feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + noMatchesPath
+                    + ", queue=" + feedbackTexts, noMatchesPath);
+
+            // Leg 2: syntax row click (syntax_set_to). Reuses the syntax
+            // dialog row-finding: first visible-export row that is not the
+            // checked row; capture its radio label before clicking the row.
+            String chooseSyntax = context.getString(R.string.choose_syntax);
+            String exportDesc = context.getString(R.string.syntax_export);
+            instrumentation.runOnMainSync(() -> fragment.showSyntaxDialog());
+            View host = pollDialogByText(chooseSyntax, 20_000);
+            assertNotNull("Syntax chooser dialog shown", host);
+            View chosenRow = awaitSyntaxRow(host, exportDesc, null, false);
+            AtomicReference<String> entryLabelRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                assertTrue("Chosen syntax row is a group", chosenRow instanceof ViewGroup);
+                ViewGroup group = (ViewGroup) chosenRow;
+                assertTrue("Chosen syntax row has radio + two actions",
+                        group.getChildCount() >= 3);
+                assertTrue("Chosen syntax row starts with a radio",
+                        group.getChildAt(0) instanceof RadioButton);
+                entryLabelRef.set(((RadioButton) group.getChildAt(0)).getText().toString());
+            });
+            String entryLabel = entryLabelRef.get();
+            assertNotNull("Captured syntax entry label", entryLabel);
+            assertFalse("Captured syntax entry label non-empty", entryLabel.isEmpty());
+            instrumentation.runOnMainSync(() -> chosenRow.performClick());
+            instrumentation.waitForIdleSync();
+            awaitDialogTextGone(chooseSyntax, 10_000);
+            String syntaxSetTo = context.getString(R.string.syntax_set_to, entryLabel);
+            String syntaxPath = awaitFeedbackText(feedbackTexts, syntaxSetTo, 30_000);
+            assertNotNull("syntax_set_to feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + syntaxPath
+                    + ", queue=" + feedbackTexts, syntaxPath);
+
+            // Leg 3: go-to-dex-only (editor_go_to_dex_only). The private
+            // notifyGoToDexOnly(Activity) lives on the inner
+            // TextActionCallback, not on the fragment, so construct that
+            // callback reflectively and invoke it with getActivity().
+            String goToDexOnly = context.getString(R.string.editor_go_to_dex_only);
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    assertNotNull("Fragment activity present for dex-only leg",
+                            fragment.getActivity());
+                    Class<?> callbackClass = Class.forName(
+                            UnifiedEditorFragment.class.getName() + "$TextActionCallback");
+                    Constructor<?> ctor = callbackClass.getDeclaredConstructor(
+                            UnifiedEditorFragment.class, String.class);
+                    ctor.setAccessible(true);
+                    Object callback = ctor.newInstance(fragment, fragment.getClassName());
+                    Method method = callbackClass.getDeclaredMethod(
+                            "notifyGoToDexOnly", Activity.class);
+                    method.setAccessible(true);
+                    method.invoke(callback, fragment.getActivity());
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            });
+            instrumentation.waitForIdleSync();
+            String goToPath = awaitFeedbackText(feedbackTexts, goToDexOnly, 30_000);
+            assertNotNull("editor_go_to_dex_only feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + goToPath
+                    + ", queue=" + feedbackTexts, goToPath);
+
+            // Leg 4: invalid line number (invalid_line_number). The public
+            // _updateEditorLineNumber entry fails Double.parseDouble and
+            // reports the raw input, so drive it directly with a bad value.
+            String badLine = "not-a-line-number";
+            String invalidLine = context.getString(R.string.invalid_line_number, badLine);
+            instrumentation.runOnMainSync(() -> fragment._updateEditorLineNumber(badLine));
+            instrumentation.waitForIdleSync();
+            String invalidPath = awaitFeedbackText(feedbackTexts, invalidLine, 30_000);
+            assertNotNull("invalid_line_number feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + invalidPath
+                    + ", queue=" + feedbackTexts, invalidPath);
+        } finally {
+            instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        }
+    }
+
+    // Combined MpFeedback capture poll: Toast texts are retained in the
+    // accessibility queue; Snackbar texts are visible only in the decor
+    // subtree. Returns the capture path ("accessibility-queue" or
+    // "snackbar-decor"), or null on timeout.
+    private String awaitFeedbackText(ConcurrentLinkedQueue<String> queue, String expected,
+                                     long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            if (queue.contains(expected)) return "accessibility-queue";
+            if (decorContainsText(expected)) return "snackbar-decor";
+            if (SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(150);
+        }
+    }
+
+    private boolean decorContainsText(String expected) {
+        AtomicBoolean found = new AtomicBoolean(false);
+        instrumentation.runOnMainSync(() -> {
+            View decor = activity == null ? null : activity.getWindow().getDecorView();
+            found.set(decor != null && findText(decor, expected) != null);
+        });
+        return found.get();
     }
 
     private void pollEditorReady(long timeoutMs) throws InterruptedException {

@@ -250,7 +250,8 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: CompareHex saved-state (Wave F).
+Current slice: Remaining Unified MpFeedback routing (Wave E).
+Hex saved-state evidence is preserved in commit `08f7b910`;
 Feedback-routing evidence is preserved in commit `dc02a139`;
 Batch-failure evidence is preserved in commit `3afe2862`;
 Batch-export evidence is preserved in commit `aad08e95`;
@@ -311,6 +312,7 @@ page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
 - API 31 (`medium_phone_2(AVD) - 12`) CompareHex saved-state evidence: `CompareHexLifecycleInstrumentedTest` exit 0, **2/2, BUILD SUCCESSFUL in 18s** (new recreation restore test incl. reflective bundle contract; first run green). Prior MpFeedback evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) remaining-feedback evidence: `EditorStatusStripInstrumentedTest` exit 0, **11/11, BUILD SUCCESSFUL in 1m 13s** (new no-match/syntax-set/invalid-line/go-to-dex-only feedback legs; first run green). Prior MpFeedback evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12`) MpFeedback-routing evidence: `DexJumpDialogInstrumentedTest` exit 0, **11/11, BUILD SUCCESSFUL in 1m 26s** (new feedback test incl. mode-toggle + clean/compress legs via accessibility/Snackbar capture; first run green). Prior batch-failure evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12`) batch-failure evidence: `DexJumpDialogInstrumentedTest` exit 0, **10/10, BUILD SUCCESSFUL in 1m 14s** (new string-replace + rename failure legs with deterministic broken-smali injection; first run green). Prior batch-export evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12`) batch-export evidence: `DexJumpDialogInstrumentedTest` exit 0, **8/8, BUILD SUCCESSFUL in 1m 2s** (new batch-export test incl. empty-selection guard, seeded selection, format items and folder-picker handoff; first run green). Prior load/compile-error evidence stands below.
@@ -529,9 +531,14 @@ carrying a matching literal; broken referencing-class pending
 smali). Smali-flow feedback now routes through `MpFeedback`
 (all DexEditorActivity `Extensions.showMessage` sites and the
 Unified clean-control-flow/compress-format transform feedback;
-texts byte-identical, activity expressions preserved). Remaining
-Smali actions — the Unified translation-service picker raw
-builder — stay in Wave E scope. TranslationMode page chrome (48dp rows/bottom bar,
+texts byte-identical, activity expressions preserved). The
+remaining Unified feedback sites (search no-matches, syntax
+import/export/delete/set results, invalid-line, go-to-dex-only and
+translation-service messages) followed, removing the last
+`Extensions` uses from the fragment; the translation-service
+picker's raw builder construction itself remains. Remaining Smali
+actions — the Unified translation-service picker raw builder —
+stay in Wave E scope. TranslationMode page chrome (48dp rows/bottom bar,
 row app fonts, recreation scroll restore at 1.3×) is preserved in
 commit `37f3de33`; its selection-mode chrome, API-provider
 execution, draft retention and real TalkBack acceptance remain
