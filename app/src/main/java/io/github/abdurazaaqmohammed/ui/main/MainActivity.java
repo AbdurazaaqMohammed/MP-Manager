@@ -637,7 +637,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 0) {
-            if (doesNotHaveStoragePerm(this)) Extensions.showMessage(this, R.string.storage_perm_needed);
+            if (doesNotHaveStoragePerm(this)) MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
             else recreate();
         }
     }
@@ -653,7 +653,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         if (resultCode == 0) if (doesNotHaveStoragePerm(this)) {
-            Extensions.showMessage(this, R.string.storage_perm_needed);
+            MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
         } else {
             // Editor was closed without returning a modified file (back press /
             // discard in ARSC, text or dex editors). Refresh the listing in place;
@@ -1149,7 +1149,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent);
             else startService(serviceIntent);
         } else {
-            Extensions.showMessage(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker));
+            MpFeedback.show(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker), findViewById(R.id.bottomBar));
         }});
 
     private void setupSystemBars() {
@@ -1411,7 +1411,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             currentFolderView.setOnClickListener(v -> {
                 File shown = lastPaneSelected == 1 ? pane1Folder : pane2Folder;
                 if (shown instanceof RemoteFile || shown instanceof FTPFileWrapper) {
-                    Extensions.showMessage(this, R.string.network_browse_hint);
+                    MpFeedback.show(this, getString(R.string.network_browse_hint), findViewById(R.id.bottomBar));
                     return;
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
@@ -1471,7 +1471,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     pane2Folder = inputPath;
                                 loadFolderInPane(inputPath, isPane1);
                             } else {
-                                Extensions.showMessage(MainActivity.this, getString(R.string.navigate_create_failed, inputPath));
+                                MpFeedback.show(MainActivity.this, getString(R.string.navigate_create_failed, inputPath), findViewById(R.id.bottomBar));
                             }
                         }).create();
                 dialogRef[0] = ad;
@@ -1487,7 +1487,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         }
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                         CharSequence text = cm == null ? null : cm.getText();
-                        if (TextUtils.isEmpty(text)) Extensions.showMessage(this, rss.getString(R.string.nothing_found_to_paste));
+                        if (TextUtils.isEmpty(text)) MpFeedback.show(this, rss.getString(R.string.nothing_found_to_paste), findViewById(R.id.bottomBar));
                         else input.getText().insert(selectionStart, text);
                     });
                 }
@@ -1496,7 +1496,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
             if (addButton != null) addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
-                    Extensions.showMessage(this, R.string.network_ftp_create_unsupported);
+                    MpFeedback.show(this, getString(R.string.network_ftp_create_unsupported), findViewById(R.id.bottomBar));
                     return;
                 }
                 if (multiSelect.isActive()) {
@@ -1570,7 +1570,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                         CharSequence text = cm == null ? null : cm.getText();
                         if (TextUtils.isEmpty(text)) {
-                            Extensions.showMessage(MainActivity.this, rss.getString(R.string.nothing_found_to_paste)); return;
+                            MpFeedback.show(MainActivity.this, rss.getString(R.string.nothing_found_to_paste), findViewById(R.id.bottomBar)); return;
                         }
                         int selectionStart = input.getSelectionStart();
                         int selectionEnd = input.getSelectionEnd();
@@ -1748,8 +1748,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     try {
                         int purged = RecycleBin.purgeExpired(MainActivity.this);
                         if (purged > 0) AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                Extensions.showMessage(MainActivity.this,
-                                        rss.getString(R.string.recycle_bin_purged_x, purged)));
+                                MpFeedback.show(MainActivity.this,
+                                        rss.getString(R.string.recycle_bin_purged_x, purged),
+                                        findViewById(R.id.bottomBar)));
                     } catch (Exception ignored) {
                     }
                 });
@@ -2146,7 +2147,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             finishAffinity();
         } else {
             isBackPressedToExit = true;
-            Extensions.showMessage(this, rss.getString(R.string.press_back_again_to_exit));
+            MpFeedback.show(this, rss.getString(R.string.press_back_again_to_exit), findViewById(R.id.bottomBar));
             handler.postDelayed(resetExitPrompt, 2000);
         }
     }
@@ -2308,7 +2309,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             uri = Uri.parse(treeUri);
         } catch (Exception e) {
-            Extensions.showMessage(this, rss.getString(R.string.docs_error));
+            MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
             return;
         }
         listingExecutor.execute(() -> {
@@ -2317,7 +2318,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 try {
                     if (isFinishing() || isDestroyed()) return;
                     if (root == null) {
-                        Extensions.showMessage(this, rss.getString(R.string.docs_error));
+                        MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
                         return;
                     }
                     loadFolderInPane(root, true, true);
@@ -2580,9 +2581,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) {
-                            Extensions.showMessage(this, shizukuOnlyRootPath
+                            MpFeedback.show(this, shizukuOnlyRootPath
                                     ? getString(R.string.shizuku_root_data_unavailable)
-                                    : getString(R.string.open_folder_failed, folder.getName()));
+                                    : getString(R.string.open_folder_failed, folder.getName()),
+                                    findViewById(R.id.bottomBar));
                         }
                     } catch (Exception ignored) {
                     }
@@ -3061,7 +3063,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
-                    Extensions.showMessage(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")");
+                    MpFeedback.show(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")", findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
                 return;
@@ -3085,7 +3087,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
-                    Extensions.showMessage(this, R.string.out_of_memory_operation);
+                    MpFeedback.show(this, getString(R.string.out_of_memory_operation), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
                 return;
@@ -3351,7 +3353,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 boolean unlocked = ArchivePasswordPrompt.promptAndCache(MainActivity.this, zipFile);
                 if (unlocked) {
                     AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                            Extensions.showMessage(MainActivity.this, R.string.password_saved_for_session));
+                            MpFeedback.show(MainActivity.this, getString(R.string.password_saved_for_session), findViewById(R.id.bottomBar)));
                 }
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
@@ -3634,7 +3636,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean showMsgOnLongPress(View v) {
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         CharSequence contentDescription = v.getContentDescription();
-        if(!TextUtils.isEmpty(contentDescription)) Extensions.showMessage(this, contentDescription);
+        if(!TextUtils.isEmpty(contentDescription)) MpFeedback.show(this, contentDescription, findViewById(R.id.bottomBar));
         return false;
     }
 
@@ -4077,7 +4079,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File baseDir = pane1Folder;
         File targetDir = pane2Folder;
         if (baseDir == null || targetDir == null) {
-            Extensions.showMessage(this, getString(R.string.compare_folders_err));
+            MpFeedback.show(this, getString(R.string.compare_folders_err), findViewById(R.id.bottomBar));
             return;
         }
 
@@ -4103,7 +4105,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     pm.dismiss();
                     setDiffColorsPane2(colorMap);
                     String summary = getString(R.string.compare_folders_result, res.countAdded, res.countModified, res.countIdentical);
-                    Extensions.showMessage(MainActivity.this, summary);
+                    MpFeedback.show(MainActivity.this, summary, findViewById(R.id.bottomBar));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -4680,9 +4682,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         highlightAndFocusItem(true, itemName);
                         handler.postDelayed(() -> highlightAndFocusItem(true, itemName), 350);
                     }
-                    Extensions.showMessage(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))));
+                    MpFeedback.show(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))), findViewById(R.id.bottomBar));
                 } else {
-                    Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                    MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(true);
                 }
             }
@@ -4765,7 +4767,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File archive = new File(openArchive);
         if (isDirectlyReadableFile(archive)) {
             loadZipFolderInPane(archive, "", true, false,
-                    () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+                    () -> MpFeedback.show(this, rss.getString(R.string.loaded_X, archive.getName()), findViewById(R.id.bottomBar)));
             return;
         }
         if (PrivilegeManager.Files.fileOpsOn(this)) {
@@ -4782,16 +4784,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (isFinishing() || isDestroyed()) return;
                     if (ready != null && isDirectlyReadableFile(ready)) {
                         loadZipFolderInPane(ready, "", true, false,
-                                () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+                                () -> MpFeedback.show(this, rss.getString(R.string.loaded_X, archive.getName()), findViewById(R.id.bottomBar)));
                     } else {
-                        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                        MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
                         ensurePaneNotBlank(true);
                     }
                 });
             });
             return;
         }
-        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+        MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
         ensurePaneNotBlank(true);
     }
 
@@ -4811,7 +4813,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         ? SafFs.statWrap(path) : new File(path);
                 if (!SafFs.isSaf(target)
                         && !PrivilegeManager.Files.exists(this, target.getAbsolutePath())) {
-                    handler.post(() -> Extensions.showMessage(this, R.string.cannot_open_item));
+                    handler.post(() -> MpFeedback.show(this, getString(R.string.cannot_open_item), findViewById(R.id.bottomBar)));
                     return;
                 }
                 if (!(target instanceof SafFile) && directory) {
@@ -4829,7 +4831,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFolderInPaneAsync(resolved, true, true);
                 } else {
                     File parent = resolved.getParentFile();
-                    if (parent == null) { Extensions.showMessage(this, R.string.cannot_open_item); return; }
+                    if (parent == null) { MpFeedback.show(this, getString(R.string.cannot_open_item), findViewById(R.id.bottomBar)); return; }
                     loadFolderInPaneAsync(parent, true, true, () -> {
                         highlightAndFocusItem(true, resolved.getName());
                         var adapter = paneFilesAdapter(true);
