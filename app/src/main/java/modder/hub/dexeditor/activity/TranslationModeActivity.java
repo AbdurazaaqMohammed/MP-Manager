@@ -21,6 +21,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -523,7 +524,7 @@ public class TranslationModeActivity extends BaseActivity {
             String currentAction = TranslationBottomBarShortcuts.getAction(this, slot);
             rows[i] = bottomSlotLabel(slot) + "\n\u21B3 " + bottomActionLabel(currentAction);
         }
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.translation_customize_long_press)
                 .setItems(rows, (d, which) -> showPickBottomBarActionDialog(slots.get(which)))
                 .setNeutralButton(R.string.reset, (d, w) -> {
@@ -532,6 +533,8 @@ public class TranslationModeActivity extends BaseActivity {
                     showBottomBarLongPressDialog();
                 })
                 .setPositiveButton(R.string.close, null));
+        applyChrome(dialog);
+        applyFontToListRows(dialog);
     }
 
     private void showPickBottomBarActionDialog(String slotKey) {
@@ -544,15 +547,33 @@ public class TranslationModeActivity extends BaseActivity {
             labels[i] = bottomActionLabel(act);
             if (act.equals(current)) checked = i;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(bottomSlotLabel(slotKey))
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
                     TranslationBottomBarShortcuts.setAction(this, slotKey, actions.get(which));
-                    dialog.dismiss();
+                    d.dismiss();
                     showBottomBarLongPressDialog();
                 })
-                .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog())
-                .show();
+                .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog()));
+        applyChrome(dialog);
+        applyFontToListRows(dialog);
+    }
+
+    private void applyFontToListRows(AlertDialog dialog) {
+        ListView list = dialog.getListView();
+        if (list == null) return;
+        list.post(() -> applyAppFontToTextViews(list));
+    }
+
+    private static void applyAppFontToTextViews(View view) {
+        if (view instanceof TextView textView) {
+            AppFont.applyTo(textView);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyAppFontToTextViews(group.getChildAt(i));
+            }
+        }
     }
 
     private boolean onMenuItem(@NonNull MenuItem item) {
