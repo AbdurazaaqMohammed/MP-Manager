@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.lan;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.text.InputType;
@@ -9,10 +10,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
@@ -29,6 +30,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -43,28 +45,31 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 public final class QuickTransferDialog {
 
     private final MainActivity activity;
+    private final Context dialogContext;
+    private final MaterialAlertDialogBuilder builder;
     private final List<File> files;
     private final Set<String> seen = new HashSet<>();
     private final LinearLayout peerList;
     private final TextView status;
-    private final AlertDialog dialog;
+    private AlertDialog dialog;
     private LanTransferNsd.Registration discovery;
 
     private QuickTransferDialog(MainActivity activity, List<File> files) {
         this.activity = activity;
         this.files = files;
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
+        builder = BaseDialog.builder(activity)
                 .setTitle(R.string.quick_transfer_title)
                 .setIcon(R.drawable.ic_share_mt)
                 .setNegativeButton(R.string.quick_transfer_cancel, null);
+        dialogContext = builder.getContext();
 
-        LinearLayout column = new LinearLayout(activity);
+        LinearLayout column = new LinearLayout(dialogContext);
         column.setOrientation(LinearLayout.VERTICAL);
         int h = dp(20);
         int v = dp(6);
         column.setPadding(h, v, h, v);
 
-        TextView count = new TextView(activity);
+        TextView count = new TextView(dialogContext);
         count.setText(activity.getString(R.string.quick_transfer_items, files.size()));
         count.setTextSize(16);
         count.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -72,39 +77,47 @@ public final class QuickTransferDialog {
         AppFont.applyTo(count);
         column.addView(count);
 
-        TextView sameNetwork = new TextView(activity);
+        TextView sameNetwork = new TextView(dialogContext);
         sameNetwork.setText(R.string.quick_transfer_same_network);
         sameNetwork.setTextSize(12);
         sameNetwork.setTextColor(MaterialColors.getColor(sameNetwork,
                 com.google.android.material.R.attr.colorOnSurfaceVariant));
         sameNetwork.setPadding(0, dp(4), 0, dp(8));
+        AppFont.applyTo(sameNetwork);
         column.addView(sameNetwork);
 
-        status = new TextView(activity);
+        status = new TextView(dialogContext);
         status.setText(R.string.quick_transfer_waiting);
         status.setTextSize(13);
         status.setTextColor(MaterialColors.getColor(status,
                 com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(status);
         column.addView(status);
 
-        peerList = new LinearLayout(activity);
+        peerList = new LinearLayout(dialogContext);
         peerList.setOrientation(LinearLayout.VERTICAL);
         peerList.setPadding(0, dp(8), 0, dp(8));
         column.addView(peerList);
 
-        MaterialButton manual = new MaterialButton(activity);
+        MaterialButton manual = new MaterialButton(dialogContext);
         manual.setText(R.string.quick_transfer_connect_manually);
         manual.setGravity(Gravity.CENTER);
+        manual.setMinimumHeight(dp(48));
+        AppFont.applyTo(manual);
         manual.setOnClickListener(v2 -> showManualEntry());
         column.addView(manual, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView lanScreen = new TextView(activity);
+        TextView lanScreen = new TextView(dialogContext);
         lanScreen.setText(R.string.quick_transfer_lan_screen);
         lanScreen.setTextSize(13);
         lanScreen.setGravity(Gravity.CENTER);
         lanScreen.setPadding(dp(8), dp(14), dp(8), dp(10));
-        lanScreen.setTextColor(MaterialColors.getColor(lanScreen, android.R.attr.colorPrimary));
+        lanScreen.setMinimumHeight(dp(48));
+        lanScreen.setContentDescription(lanScreen.getText());
+        lanScreen.setTextColor(MaterialColors.getColor(lanScreen,
+                com.google.android.material.R.attr.colorPrimary));
+        AppFont.applyTo(lanScreen);
         applyRipple(lanScreen);
         lanScreen.setOnClickListener(v2 -> {
             dismiss();
@@ -113,11 +126,10 @@ public final class QuickTransferDialog {
         column.addView(lanScreen, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(column);
-        builder.setView(scroll);
-        dialog = builder.create();
-        dialog.setOnDismissListener(d -> stopDiscovery());
+        int backgroundInset = dp(24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        builder.setView(boundedScroll(column));
     }
 
     public static void show(MainActivity activity, List<File> selected) {
@@ -135,7 +147,11 @@ public final class QuickTransferDialog {
     }
 
     private void open() {
-        dialog.show();
+        dialog = DialogUtil.showHorizontal(builder);
+        if (dialog != null) {
+            applyDialogChrome(dialog);
+            dialog.setOnDismissListener(d -> stopDiscovery());
+        }
         startDiscovery();
     }
 
@@ -176,14 +192,15 @@ public final class QuickTransferDialog {
         if (!seen.add(key)) return;
         status.setText(R.string.quick_transfer_allow_receiving);
 
-        LinearLayout row = new LinearLayout(activity);
+        LinearLayout row = new LinearLayout(dialogContext);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(52));
         applyRipple(row);
         row.setPadding(dp(4), dp(6), dp(4), dp(6));
+        row.setContentDescription(name == null || name.isEmpty() ? host : name);
 
-        TextView label = new TextView(activity);
+        TextView label = new TextView(dialogContext);
         label.setText(name == null || name.isEmpty() ? host : name);
         label.setTextSize(15);
         label.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -193,11 +210,13 @@ public final class QuickTransferDialog {
         AppFont.applyTo(label);
         row.addView(label);
 
-        TextView action = new TextView(activity);
+        TextView action = new TextView(dialogContext);
         action.setText(R.string.quick_transfer_send);
         action.setTextSize(13);
         action.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        action.setTextColor(MaterialColors.getColor(action, android.R.attr.colorPrimary));
+        action.setTextColor(MaterialColors.getColor(action,
+                com.google.android.material.R.attr.colorPrimary));
+        AppFont.applyTo(action);
         row.addView(action);
 
         row.setOnClickListener(v -> promptPin(name == null || name.isEmpty() ? host : name, host, port));
@@ -205,89 +224,122 @@ public final class QuickTransferDialog {
     }
 
     private void promptPin(String peerName, String host, int port) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
+        MaterialAlertDialogBuilder pinBuilder = BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.quick_transfer_pin_title, peerName))
                 .setNegativeButton(android.R.string.cancel, null);
-        TextInputLayout pinBox = MpFields.outlinedText(builder.getContext(),
+        Context pinContext = pinBuilder.getContext();
+        TextInputLayout pinBox = MpFields.outlinedText(pinContext,
                 activity.getString(R.string.quick_transfer_pin_hint), null, false);
         EditText pin = pinBox.getEditText();
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        LinearLayout column = new LinearLayout(activity);
+        // Setting the password variation resets the typeface; restore the app font.
+        AppFont.applyTo(pin);
+        LinearLayout column = new LinearLayout(pinContext);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(20), dp(4), dp(20), 0);
+        column.setPadding(dp(pinContext, 20), dp(pinContext, 4), dp(pinContext, 20), 0);
         column.addView(pinBox);
-        builder.setView(column);
-        AlertDialog pinDialog = builder.setPositiveButton(R.string.quick_transfer_send, null).create();
-        pinDialog.setOnShowListener(ignored -> pinDialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    String value = pin.getText().toString().trim();
-                    if (value.isEmpty()) {
-                        pinBox.setError(activity.getString(R.string.quick_transfer_invalid_pin));
-                        return;
-                    }
-                    pin.setText("");
-                    pinDialog.dismiss();
-                    dismiss();
-                    send(host, port, value, peerName);
-                }));
-        pinDialog.show();
+        int backgroundInset = dp(pinContext, 24);
+        pinBuilder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        pinBuilder.setView(boundedScroll(pinContext, column));
+        AlertDialog pinDialog = DialogUtil.showHorizontal(
+                pinBuilder.setPositiveButton(R.string.quick_transfer_send, null));
+        if (pinDialog != null) {
+            applyDialogChrome(pinDialog);
+            // showHorizontal already showed the dialog, so install now; the
+            // listener reinstalls on any re-show. This keeps validation open.
+            Runnable installPositive = () -> {
+                if (pinDialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+                    pinDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                        String value = pin.getText().toString().trim();
+                        if (value.isEmpty()) {
+                            pinBox.setError(activity.getString(R.string.quick_transfer_invalid_pin));
+                            return;
+                        }
+                        pin.setText("");
+                        pinDialog.dismiss();
+                        dismiss();
+                        send(host, port, value, peerName);
+                    });
+                }
+            };
+            pinDialog.setOnShowListener(ignored -> installPositive.run());
+            installPositive.run();
+        }
     }
 
     private void showManualEntry() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
+        MaterialAlertDialogBuilder manualBuilder = BaseDialog.builder(activity)
                 .setTitle(R.string.quick_transfer_manual_title)
                 .setNegativeButton(android.R.string.cancel, null);
-        TextInputLayout hostBox = MpFields.outlinedText(builder.getContext(),
+        Context manualContext = manualBuilder.getContext();
+        TextInputLayout hostBox = MpFields.outlinedText(manualContext,
                 activity.getString(R.string.quick_transfer_host_hint), null, false);
         EditText host = hostBox.getEditText();
         host.setSingleLine(true);
         host.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        TextInputLayout pinBox = MpFields.outlinedText(builder.getContext(),
+        // Setting the input type resets the typeface; restore the app font.
+        AppFont.applyTo(host);
+        TextInputLayout pinBox = MpFields.outlinedText(manualContext,
                 activity.getString(R.string.quick_transfer_pin_hint), null, false);
         EditText pin = pinBox.getEditText();
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        AppFont.applyTo(pin);
 
-        LinearLayout column = new LinearLayout(activity);
+        LinearLayout column = new LinearLayout(manualContext);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(20), dp(4), dp(20), 0);
+        column.setPadding(dp(manualContext, 20), dp(manualContext, 4), dp(manualContext, 20), 0);
         column.addView(hostBox);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(10);
+        lp.topMargin = dp(manualContext, 10);
         pinBox.setLayoutParams(lp);
         column.addView(pinBox);
-        builder.setView(column);
+        int backgroundInset = dp(manualContext, 24);
+        manualBuilder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        manualBuilder.setView(boundedScroll(manualContext, column));
 
-        AlertDialog manual = builder.setPositiveButton(R.string.quick_transfer_send, null).create();
-        manual.setOnShowListener(ignored -> manual.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    String address = host.getText().toString().trim();
-                    String value = pin.getText().toString().trim();
-                    if (address.isEmpty()) {
-                        hostBox.setError(activity.getString(R.string.quick_transfer_invalid_host));
-                        return;
-                    }
-                    if (value.isEmpty()) {
-                        pinBox.setError(activity.getString(R.string.quick_transfer_invalid_pin));
-                        return;
-                    }
-                    host.setText("");
-                    pin.setText("");
-                    manual.dismiss();
-                    dismiss();
-                    String name = address;
-                    int port = LanTransferProtocol.DEFAULT_PORT;
-                    int colon = address.lastIndexOf(':');
-                    if (colon > 0 && address.indexOf(':') == colon) {
-                        try {
-                            port = Integer.parseInt(address.substring(colon + 1));
-                            name = address.substring(0, colon);
-                        } catch (NumberFormatException ignored2) {
+        AlertDialog manual = DialogUtil.showHorizontal(
+                manualBuilder.setPositiveButton(R.string.quick_transfer_send, null));
+        if (manual != null) {
+            applyDialogChrome(manual);
+            // showHorizontal already showed the dialog, so install now; the
+            // listener reinstalls on any re-show. This keeps validation open.
+            Runnable installPositive = () -> {
+                if (manual.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+                    manual.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                        String address = host.getText().toString().trim();
+                        String value = pin.getText().toString().trim();
+                        if (address.isEmpty()) {
+                            hostBox.setError(activity.getString(R.string.quick_transfer_invalid_host));
+                            return;
                         }
-                    }
-                    send(name, port, value, address);
-                }));
-        manual.show();
+                        if (value.isEmpty()) {
+                            pinBox.setError(activity.getString(R.string.quick_transfer_invalid_pin));
+                            return;
+                        }
+                        host.setText("");
+                        pin.setText("");
+                        manual.dismiss();
+                        dismiss();
+                        String name = address;
+                        int port = LanTransferProtocol.DEFAULT_PORT;
+                        int colon = address.lastIndexOf(':');
+                        if (colon > 0 && address.indexOf(':') == colon) {
+                            try {
+                                port = Integer.parseInt(address.substring(colon + 1));
+                                name = address.substring(0, colon);
+                            } catch (NumberFormatException ignored2) {
+                            }
+                        }
+                        send(name, port, value, address);
+                    });
+                }
+            };
+            manual.setOnShowListener(ignored -> installPositive.run());
+            installPositive.run();
+        }
     }
 
     private void send(String host, int port, String pin, String peerName) {
@@ -334,13 +386,82 @@ public final class QuickTransferDialog {
     }
 
     private int dp(int value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+        Context context = dialogContext != null ? dialogContext : activity;
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * Wraps a dialog body in the bounded-scroll precedent (48dp minimum
+     * viewport, 55% cap): AppCompat replaces custom-view LayoutParams
+     * during attachment, so measurement is bounded instead, respecting
+     * the space left by the title/actions.
+     */
+    private NestedScrollView boundedScroll(View body) {
+        // The peer list grows with discoveries; the main dialog body uses
+        // this dialog's own builder context.
+        return boundedScroll(dialogContext, body);
+    }
+
+    private static NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    // The inflated alert title/buttons bypass the activity inflater Factory2
+    // (they inflate through the dialog context), so apply the app font
+    // explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /** Resolves the theme ripple attribute to a real drawable resource id. */
-    private void applyRipple(View view) {
+    private static void applyRipple(View view) {
         TypedValue out = new TypedValue();
-        if (activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+        Context context = view.getContext();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true)
                 && out.resourceId != 0) {
             view.setBackgroundResource(out.resourceId);
         }
