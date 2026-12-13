@@ -96,7 +96,7 @@ public final class Aapt2Optimizer {
         if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
         if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
-        Set<String> availableAbis = io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.getAvailableAbis(input);
+        Set<String> availableAbis = AbiFilter.getAvailableAbis(input);
         if (!options.abis.isEmpty() && !availableAbis.isEmpty()
                 && Collections.disjoint(availableAbis, options.abis)) {
             throw new IOException("None of the selected architectures is present in the APK: " + availableAbis);
@@ -219,7 +219,7 @@ public final class Aapt2Optimizer {
                 String upper = name.toUpperCase(Locale.ROOT);
                 if ((upper.startsWith("META-INF/") && (upper.endsWith(".SF") || upper.endsWith(".RSA")
                         || upper.endsWith(".DSA") || upper.endsWith(".EC") || upper.equals("META-INF/MANIFEST.MF")))
-                        || io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.shouldPruneAbi(name, abis)) skip.add(name);
+                        || AbiFilter.shouldPruneAbi(name, abis)) skip.add(name);
             }
         }
         return skip;

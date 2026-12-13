@@ -1,18 +1,58 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
+import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy;
+import io.github.abdurazaaqmohammed.feature.files.BatchPermissionsDialog;
+import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
+import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.feature.files.SplitDialog;
+import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
-
-
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
+import io.github.abdurazaaqmohammed.plugins.ext.FileMenuAction;
+import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
+import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
+import io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity;
+import io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog;
+import io.github.abdurazaaqmohammed.re.compare.CompareHexActivity;
+import io.github.abdurazaaqmohammed.re.compare.CompareTextActivity;
+import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
+import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.text.MimeUtil;
+
+
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -50,47 +90,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
-import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ext.FileMenuAction;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.re.compare.CompareTextActivity;
-import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
-import io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity;
-import io.github.abdurazaaqmohammed.re.compare.CompareHexActivity;
-import io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog;
-import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
-import io.github.abdurazaaqmohammed.util.io.SafFile;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.feature.files.BatchPermissionsDialog;
-import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
-import io.github.abdurazaaqmohammed.feature.files.SplitDialog;
-import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
-import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.text.MimeUtil;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
 

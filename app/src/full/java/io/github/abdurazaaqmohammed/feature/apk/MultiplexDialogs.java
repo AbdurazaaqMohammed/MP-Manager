@@ -12,12 +12,12 @@ import java.io.File;
 import java.security.cert.X509Certificate;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import top.nkbe.nza.sign.GenericSignatureKey;
 import top.nkbe.nza.sign.V2V3SchemeSigner;
@@ -60,7 +60,7 @@ final class MultiplexDialogs {
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.multiplex_run, (d, w) -> {
                             if (autosign) {
-                                io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> run(context, pane1, file, fileName, detected, sw));
+                                SignWrapper.requireAuth(context, sw -> run(context, pane1, file, fileName, detected, sw));
                             } else {
                                 run(context, pane1, file, fileName, detected, null);
                             }
@@ -71,7 +71,7 @@ final class MultiplexDialogs {
     }
 
     private static void run(MainActivity context, boolean pane1, File file, String fileName,
-                            String hostEntry, io.github.abdurazaaqmohammed.re.apk.SignWrapper sw) {
+                            String hostEntry, SignWrapper sw) {
         ProgressManager pm = new ProgressManager(context, true).show();
         new Thread(() -> {
             try {

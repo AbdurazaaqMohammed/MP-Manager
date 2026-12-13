@@ -1,11 +1,19 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayProfiles;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.ToastInjectorUtil;
 
 import android.content.ClipData;
@@ -45,7 +53,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.appcompat.app.AlertDialog;
@@ -74,13 +81,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Toast/dialog overlay injection UI extracted from ApkToolsHandler.
@@ -2760,7 +2760,7 @@ public class ApkOverlayTools {
     private void runAddOverlay(File file, List<String> selectedActivities,
                                OverlayInjectorUtil.ToastOptions toast,
                                OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
-        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+        SignWrapper[] wrapper = new SignWrapper[1];
         Runnable doAdd = () -> {
             ProgressManager pm = new ProgressManager(context, true).show();
             APKLogger logger = pm.getLogger();
@@ -2776,7 +2776,7 @@ public class ApkOverlayTools {
                 }
             });
         };
-        if (sign) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+        if (sign) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
             doAdd.run();
         }); else doAdd.run();
@@ -2814,7 +2814,7 @@ public class ApkOverlayTools {
     }
 
     private void runRemoveAllToasts(File file, boolean sign) {
-        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+        SignWrapper[] wrapper = new SignWrapper[1];
         Runnable doRemove = () -> {
             ProgressManager pm = new ProgressManager(context, true).show();
             APKLogger logger = pm.getLogger();
@@ -2830,7 +2830,7 @@ public class ApkOverlayTools {
                 }
             });
         };
-        if (sign) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+        if (sign) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
             doRemove.run();
         }); else doRemove.run();

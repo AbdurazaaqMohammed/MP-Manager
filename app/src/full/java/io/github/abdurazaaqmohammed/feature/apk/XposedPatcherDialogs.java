@@ -34,14 +34,14 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.function.IntConsumer;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import com.google.gson.Gson;
@@ -522,7 +522,7 @@ public class XposedPatcherDialogs {
             // its data-multiplexed output in place with the user's key; a
             // post-hoc apksig pass would re-serialize the zip and materialize
             // the entry links, roughly doubling the file size.
-            io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> new Thread(() -> {
+            SignWrapper.requireAuth(context, sw -> new Thread(() -> {
                 try {
                     exportUserKeys(sw, options);
                     File produced = runLSPatch(file, options, logger);
@@ -568,7 +568,7 @@ public class XposedPatcherDialogs {
      * BKS on others; if that type cannot hold the key, the BKS format is
      * produced instead.
      */
-    private void exportUserKeys(io.github.abdurazaaqmohammed.re.apk.SignWrapper sw, PatchOptions options) throws Exception {
+    private void exportUserKeys(SignWrapper sw, PatchOptions options) throws Exception {
         String defaultType = KeyStore.getDefaultType();
         File keystore = new File(context.getCacheDir(), "xposed-user-key."
                 + defaultType.toLowerCase(Locale.ROOT));

@@ -1,6 +1,18 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -44,19 +56,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /**
  * Frida console for rooted devices (frida-hook-engine Path C): injects the
@@ -82,7 +82,7 @@ public class FridaConsoleActivity extends BaseActivity {
     private MaterialButton startButton;
     private MaterialButton stopButton;
 
-    private io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig config;
+    private FridaConfig config;
     private Process process;
 
     @Override
@@ -94,7 +94,7 @@ public class FridaConsoleActivity extends BaseActivity {
             finish();
             return;
         }
-        config = io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig.load(this);
+        config = FridaConfig.load(this);
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
         LinearLayout root = new LinearLayout(this);
@@ -131,7 +131,7 @@ public class FridaConsoleActivity extends BaseActivity {
         configRow.addView(moduleSummary);
         MaterialButton modulesButton = UiButtons.create(this, R.string.frida_modules_label, UiButtons.Variant.OUTLINED);
         UiButtons.configureCompactPill(modulesButton);
-        modulesButton.setOnClickListener(v -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog.show(this, config, this::updateSummary));
+        modulesButton.setOnClickListener(v -> FridaModuleDialog.show(this, config, this::updateSummary));
         configRow.addView(modulesButton);
         root.addView(configRow);
         updateSummary();
@@ -195,7 +195,7 @@ public class FridaConsoleActivity extends BaseActivity {
 
     private void updateSummary() {
         moduleSummary.setText(getString(R.string.frida_modules_summary,
-                config.enabledModuleCount(), io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig.MODULES.length));
+                config.enabledModuleCount(), FridaConfig.MODULES.length));
     }
 
     // ------------------------------------------------------------------
@@ -434,7 +434,7 @@ public class FridaConsoleActivity extends BaseActivity {
             Extensions.showMessage(this, getString(R.string.frida_console_pick_package));
             return;
         }
-        io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher.ensureInject(this, () -> {
+        FridaGadgetPatcher.ensureInject(this, () -> {
             config.save(this);
             try {
                 runInjection(pkg);
@@ -478,17 +478,17 @@ public class FridaConsoleActivity extends BaseActivity {
 
     /** engine agent (raw code, java bridge included) + our init() call. */
     private File buildScriptFile() throws Exception {
-        File agent = io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher.agentScriptFile(this);
+        File agent = FridaGadgetPatcher.agentScriptFile(this);
         if (!agent.isFile()) throw new IllegalStateException("Engine bundle is not downloaded");
         File script = new File(getFilesDir(), "frida/inject-script.js");
         new File(getFilesDir(), "frida").mkdirs();
         // The bundle ships with a frida-compile header + source map wrapped
         // around the code; Gadget strips that itself, but frida-inject only
         // accepts the raw script.
-        byte[] plain = io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher.plainAgentScript(agent);
+        byte[] plain = FridaGadgetPatcher.plainAgentScript(agent);
         try (FileOutputStream fos = new FileOutputStream(script)) {
             fos.write(plain);
-            fos.write(io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig.buildInitCall(config.params()).getBytes(StandardCharsets.UTF_8));
+            fos.write(FridaConfig.buildInitCall(config.params()).getBytes(StandardCharsets.UTF_8));
         }
         return script;
     }
@@ -501,7 +501,7 @@ public class FridaConsoleActivity extends BaseActivity {
         sb.append("#!/system/bin/sh\n")
                 .append("mkdir -p ").append(REMOTE_DIR).append('\n')
                 .append("cp ").append(ShellQuote.quoteForSh(
-                        io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher.injectBinary(this).getAbsolutePath()))
+                        FridaGadgetPatcher.injectBinary(this).getAbsolutePath()))
                 .append(' ').append(REMOTE_DIR).append("/inject\n")
                 .append("chmod 755 ").append(REMOTE_DIR).append("/inject\n")
                 .append("cp ").append(ShellQuote.quoteForSh(script.getAbsolutePath()))

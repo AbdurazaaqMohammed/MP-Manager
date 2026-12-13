@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
-
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+
 
 import android.app.Activity;
 import android.util.DisplayMetrics;
@@ -28,7 +29,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public final class ApkMoreMenuCustomizer {

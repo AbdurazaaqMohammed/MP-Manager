@@ -1,6 +1,30 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
+import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
+import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
+import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
+import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
+import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
+import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
+import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
+import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -35,23 +59,6 @@ import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
-import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
-import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
-import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -90,12 +97,7 @@ import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolAction;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionCancellation;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionResult;
-import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
-import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
-import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
 import kotlin.Unit;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import modder.hub.dexeditor.utils.EditorHelper;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
@@ -138,8 +140,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
 import modder.hub.dexeditor.views.SmaliInstructionsDialog;
 import modder.hub.dexeditor.views.TextActionWindow;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 

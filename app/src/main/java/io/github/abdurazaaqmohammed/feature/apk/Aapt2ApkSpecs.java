@@ -48,7 +48,7 @@ final class Aapt2ApkSpecs {
         if (apk == null || !apk.isFile()) throw new IOException("APK is unavailable");
         LinkedHashSet<String> densities = new LinkedHashSet<>();
         LinkedHashSet<String> languages = new LinkedHashSet<>();
-        Set<String> abis = io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.getAvailableAbis(apk);
+        Set<String> abis = AbiFilter.getAvailableAbis(apk);
 
         readResourceConfigs(apk, densities, languages);
         // resources.arsc is authoritative, but some tools also leave qualified

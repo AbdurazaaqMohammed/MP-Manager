@@ -1,15 +1,20 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
-
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
+import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
+
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -37,11 +42,6 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Pre-install comparison sheet.
@@ -274,8 +274,8 @@ public final class InstallInfoDialog {
         row.addView(status);
 
         int sigStatus = analysis.candidateSignatureStatus;
-        if (sigStatus == io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_VERIFIED || sigStatus == io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_INVALID) {
-            boolean isVer = sigStatus == io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_VERIFIED;
+        if (sigStatus == ApkSignatureInfo.STATUS_VERIFIED || sigStatus == ApkSignatureInfo.STATUS_INVALID) {
+            boolean isVer = sigStatus == ApkSignatureInfo.STATUS_VERIFIED;
             TextView verText = new TextView(activity);
             verText.setText(" (" + activity.getString(isVer ? R.string.sig_status_verified : R.string.sig_status_failed) + ")");
             verText.setTextSize(13f);

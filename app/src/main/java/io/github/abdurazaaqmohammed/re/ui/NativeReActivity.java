@@ -37,9 +37,9 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
-import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;

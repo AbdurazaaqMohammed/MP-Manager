@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -29,8 +31,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 /**
  * Compares an APK on disk with the version already installed on the device, the
@@ -255,15 +255,15 @@ public final class ApkInstallAnalysis {
 
             String checksum = sha256(effectiveApk);
 
-            io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo archiveSig = null;
+            ApkSignatureInfo archiveSig = null;
             try {
-                archiveSig = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(effectiveApk);
+                archiveSig = ApkSignatureInfo.analyze(effectiveApk);
             } catch (Throwable ignored) {
             }
             String archiveCert = archiveSig == null ? null : sha256(archiveSig.getPrimaryCertificate());
             String archiveSubject = archiveSig == null ? null : subjectOf(archiveSig.getPrimaryCertificate());
 
-            int candidateSigStatus = archiveSig == null ? io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
+            int candidateSigStatus = archiveSig == null ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
             boolean debugCert = isDebugCert(archiveSubject);
             boolean v1Only = isV1Only(archiveSig);
 
@@ -466,7 +466,7 @@ public final class ApkInstallAnalysis {
      * {@link ApkSignatureInfo#getSchemes()}) contains v1 and no v2/v3/v3.1;
      * v4 only ever accompanies v3, so it also disqualifies v1-only.
      */
-    private static boolean isV1Only(io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sig) {
+    private static boolean isV1Only(ApkSignatureInfo sig) {
         if (sig == null) return false;
         String schemes = sig.getSchemes();
         if (schemes == null || schemes.isEmpty()) return false;
@@ -614,7 +614,7 @@ public final class ApkInstallAnalysis {
         if (apks == null) return out;
         for (File f : apks) {
             try {
-                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo info = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(f);
+                ApkSignatureInfo info = ApkSignatureInfo.analyze(f);
                 out.add(info == null ? null : sha256(info.getPrimaryCertificate()));
             } catch (Throwable t) {
                 out.add(null);

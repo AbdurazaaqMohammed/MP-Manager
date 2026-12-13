@@ -8,19 +8,19 @@ import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
-import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
+import io.github.abdurazaaqmohammed.re.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so

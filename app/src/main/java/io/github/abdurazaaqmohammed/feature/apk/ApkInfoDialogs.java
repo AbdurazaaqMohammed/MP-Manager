@@ -1,34 +1,57 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
-
-import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuCustomizer;
-import io.github.abdurazaaqmohammed.feature.hardening.HardeningDialog;
-import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
-import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
-import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
-import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
-import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog;
-
-import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
+import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuCustomizer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
+import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.feature.apk.MultiplexLauncher;
+import io.github.abdurazaaqmohammed.feature.apk.XposedPatcherLauncher;
+import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
+import io.github.abdurazaaqmohammed.feature.hardening.HardeningDialog;
+import io.github.abdurazaaqmohammed.plugins.ext.ApkJob;
+import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
+import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
+import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
+import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
+import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
+import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
+import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog;
+import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
+import io.github.abdurazaaqmohammed.re.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
-import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
-import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
-import io.github.abdurazaaqmohammed.re.dex.DexTools;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
+import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+
+
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -73,15 +96,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
-import io.github.abdurazaaqmohammed.plugins.ext.ApkJob;
-import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
-import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.activity.result.ActivityResult;
@@ -140,21 +154,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.feature.apk.MultiplexLauncher;
-import io.github.abdurazaaqmohammed.feature.apk.XposedPatcherLauncher;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
-import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import mt.modder.hub.apkCloner.util.ApkCloner;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * APK info + decompile option dialogs extracted from ApkToolsHandler.
@@ -166,7 +166,7 @@ public class ApkInfoDialogs {
     private final UIHelper uiHelper;
     private final boolean pane1;
     private final ApkManifestEditor manifestEditor;
-    private final io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools signatures;
+    private final ApkSignatureTools signatures;
     private final ApkOverlayTools overlay;
     /** file identity + availability triple shared by the info loader and More menu. */
     private File nativeScanFile;
@@ -178,7 +178,7 @@ public class ApkInfoDialogs {
                           DialogUtil dialogUtil,
                           UIHelper uiHelper, boolean pane1,
                           ApkManifestEditor manifestEditor,
-                          io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools signatures, ApkOverlayTools overlay) {
+                          ApkSignatureTools signatures, ApkOverlayTools overlay) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
@@ -272,18 +272,18 @@ public class ApkInfoDialogs {
                 settings.edit().putBoolean("il2cpp_provider", checked).apply());
 
         final List<MaterialCheckBox> abiChecks = new ArrayList<>();
-        final List<io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target> targets = new ArrayList<>();
+        final List<Il2CppDumperUtil.Target> targets = new ArrayList<>();
         final String[] target = {null};
         targetLayout.setEnabled(false);
         AppExecutors.io().execute(() -> {
-            List<io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target> found = new ArrayList<>();
+            List<Il2CppDumperUtil.Target> found = new ArrayList<>();
             List<String> abis = new ArrayList<>();
             try {
-                found = io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.listTargets(context, file);
-                abis = io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.dumpableAbis(file);
+                found = Il2CppDumperUtil.listTargets(context, file);
+                abis = Il2CppDumperUtil.dumpableAbis(file);
             } catch (Exception ignored) {
             }
-            List<io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target> fTargets = found;
+            List<Il2CppDumperUtil.Target> fTargets = found;
             List<String> fAbis = abis;
             AppExecutors.runOnUiIfAlive(context, () -> {
                 targets.addAll(fTargets);
@@ -291,7 +291,7 @@ public class ApkInfoDialogs {
                     targetView.setText(context.getString(R.string.il2cpp_target_none), false);
                 } else {
                     List<String> labels = new ArrayList<>();
-                    for (io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target t : targets) labels.add(targetLabel(t));
+                    for (Il2CppDumperUtil.Target t : targets) labels.add(targetLabel(t));
                     targetView.setAdapter(new ArrayAdapter<>(context,
                             android.R.layout.simple_dropdown_item_1line, labels));
                     // Restore the last pick when this APK still offers it,
@@ -348,13 +348,13 @@ public class ApkInfoDialogs {
                         return;
                     }
                     boolean injectProvider = providerBox.isChecked();
-                    io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+                    SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doPatch = () -> {
                         ProgressManager pm = new ProgressManager(context, true).show();
                         APKLogger logger = pm.getLogger();
                         AppExecutors.io().execute(() -> {
                             try {
-                                File out = io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.patchApk(context, file, chosen,
+                                File out = Il2CppDumperUtil.patchApk(context, file, chosen,
                                         target[0], injectProvider, logger);
                                 if (sign[0]) wrapper[0].signApk(out);
                                 pm.dismiss();
@@ -368,7 +368,7 @@ public class ApkInfoDialogs {
                             }
                         });
                     };
-                    if (sign[0]) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
                         wrapper[0] = sw;
                         doPatch.run();
                     }); else doPatch.run();
@@ -378,12 +378,12 @@ public class ApkInfoDialogs {
     }
 
     /** Dropdown text for an injection point, prefixed by what kind of class it is. */
-    private String targetLabel(io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target target) {
+    private String targetLabel(Il2CppDumperUtil.Target target) {
         int res;
         switch (target.kind) {
-            case io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target.APPLICATION: res = R.string.il2cpp_target_application; break;
-            case io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target.LAUNCHER: res = R.string.il2cpp_target_launcher; break;
-            case io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.Target.UNITY: res = R.string.il2cpp_target_unity; break;
+            case Il2CppDumperUtil.Target.APPLICATION: res = R.string.il2cpp_target_application; break;
+            case Il2CppDumperUtil.Target.LAUNCHER: res = R.string.il2cpp_target_launcher; break;
+            case Il2CppDumperUtil.Target.UNITY: res = R.string.il2cpp_target_unity; break;
             default: res = R.string.il2cpp_target_activity; break;
         }
         return context.getString(res, target.className);
@@ -422,7 +422,7 @@ public class ApkInfoDialogs {
         ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
         final Map<String, TextInputEditText> offsetInputs = new LinkedHashMap<>();
-        for (String type : io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.PATCH_TYPES) {
+        for (String type : NativeLibPatcher.PATCH_TYPES) {
             TextInputLayout box = UiFields.box(context, context.getString(patchTypeLabel(type)));
             TextInputEditText edit = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
             edit.setText(settings.getString("libpatcher_" + type, ""));
@@ -438,7 +438,7 @@ public class ApkInfoDialogs {
         final List<String> libDisplay = new ArrayList<>();
         final String[] chosenEntry = {null};
         AppExecutors.io().execute(() -> {
-            Map<String, String> libs = io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.nativeLibArchives(file);
+            Map<String, String> libs = NativeLibPatcher.nativeLibArchives(file);
             List<String> entries = new ArrayList<>(libs.keySet());
             List<String> display = new ArrayList<>();
             for (String entry : entries) {
@@ -478,7 +478,7 @@ public class ApkInfoDialogs {
                         return;
                     }
                     Map<String, String> raw = new LinkedHashMap<>();
-                    for (String type : io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.PATCH_TYPES) {
+                    for (String type : NativeLibPatcher.PATCH_TYPES) {
                         CharSequence text = offsetInputs.get(type).getText();
                         String value = text == null ? "" : text.toString().trim();
                         if (!value.isEmpty()) raw.put(type, value);
@@ -488,12 +488,12 @@ public class ApkInfoDialogs {
                         return;
                     }
                     try {
-                        io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.parseOffsets(raw);
+                        NativeLibPatcher.parseOffsets(raw);
                     } catch (IOException e) {
                         Extensions.showMessage(context, context.getString(R.string.libpatcher_invalid_offsets));
                         return;
                     }
-                    io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+                    SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doPatch = () -> {
                         ProgressManager pm = new ProgressManager(context, true).show();
                         APKLogger logger = pm.getLogger();
@@ -503,8 +503,8 @@ public class ApkInfoDialogs {
                             try {
                                 workDir.mkdirs();
                                 logger.logMessage("Patching " + entry);
-                                byte[] so = io.github.abdurazaaqmohammed.re.apk.FastDexPatch.readDexBytes(file, entry);
-                                io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.patch(so, entry, io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.parseOffsets(raw));
+                                byte[] so = FastDexPatch.readDexBytes(file, entry);
+                                NativeLibPatcher.patch(so, entry, NativeLibPatcher.parseOffsets(raw));
                                 File patchedSo = new File(workDir, new File(entry).getName());
                                 try (FileOutputStream fos = new FileOutputStream(patchedSo)) {
                                     fos.write(so);
@@ -533,7 +533,7 @@ public class ApkInfoDialogs {
                             }
                         });
                     };
-                    if (sign[0]) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
                         wrapper[0] = sw;
                         doPatch.run();
                     }); else doPatch.run();
@@ -817,7 +817,7 @@ public class ApkInfoDialogs {
             dialogUtil.getDialogBuilder().setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                     .setPositiveButton(context.rss.getString(R.string.opt), (dialog7, which4) -> {
-                        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+                        SignWrapper[] wrapper = new SignWrapper[1];
                         Runnable doOpt = () -> {
                             ProgressManager pm = new ProgressManager(context, true).show();
                             APKLogger logger = pm.getLogger();
@@ -826,7 +826,7 @@ public class ApkInfoDialogs {
                                     File opt;
                                     if (deepOpt[0]) {
                                         logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
-                                        opt = io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer.optimize(context, file,
+                                        opt = ApkDeepOptimizer.optimize(context, file,
                                                 delFiles[0] ? ApkOptimizer.resolveFilesToDelete(settings) : null,
                                                 settings, logger);
                                     } else {
@@ -842,7 +842,7 @@ public class ApkInfoDialogs {
                             });
                         };
                         Runnable startOpt = () -> {
-                            if (sign[0]) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+                            if (sign[0]) SignWrapper.requireAuth(context, sw -> {
                                 wrapper[0] = sw;
                                 doOpt.run();
                             }); else doOpt.run();
@@ -1099,7 +1099,7 @@ public class ApkInfoDialogs {
                             Extensions.showMessage(context, R.string.invalid_pkg_name);
                             return;
                         }
-                        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
+                        SignWrapper[] wrapper = new SignWrapper[1];
                         Runnable doClone = () -> {
                             ProgressManager pm = new ProgressManager(context, false).show();
                             APKLogger logger = pm.getLogger();
@@ -1126,7 +1126,7 @@ public class ApkInfoDialogs {
                                 }
                             });
                         };
-                        if (sign[0]) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+                        if (sign[0]) SignWrapper.requireAuth(context, sw -> {
                             wrapper[0] = sw;
                             doClone.run();
                         }); else doClone.run();
@@ -1139,7 +1139,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
             overlay.showRemoveAllToastsDialog(file);
         } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
-            io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog.show(context, file);
+            LogInjectionDialog.show(context, file);
         } else if (ApkMoreMenuOrder.REMOVE_SIG.equals(actionId)) {
             signatures.removeSignature(file);
         } else if (ApkMoreMenuOrder.SIG_HEALTH.equals(actionId)) {
@@ -1161,13 +1161,13 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.FLUTTER.equals(actionId)) {
             FlutterToolsDialog.showForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.FRIDA.equals(actionId)) {
-            io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog.showForApk(context, file, fileName);
+            FridaGadgetDialog.showForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.PATCH_LIBS.equals(actionId)) {
             showLibPatcherDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JIAGU.equals(actionId)) {
-            io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog.show(context, file);
+            JiaguUnpackDialog.show(context, file);
         } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
-            io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog.showForApk(context, file, fileName);
+            PrivacyAuditDialog.showForApk(context, file, fileName);
         } else {
             // Check plugin APK actions
             for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {
@@ -1275,7 +1275,7 @@ public class ApkInfoDialogs {
                                                 if (selectedSign[0]) {
                                                     final String m = msg;
                                                     File finalOutFile = outFile;
-                                                    io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
+                                                    SignWrapper.requireAuth(context, sw -> {
                                                         try {
                                                             sw.signApk(finalOutFile);
                                                             Extensions.showMessage(context, m);
@@ -1931,7 +1931,7 @@ public class ApkInfoDialogs {
         signaturesInApk.setOnClickListener(v -> {
             if (sigClickable[0]) {
                 ad.dismiss();
-                io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog.show(context, dialogUtil, file);
+                SignatureInfoDialog.show(context, dialogUtil, file);
             }
         });
         View.OnLongClickListener lcl = v -> {

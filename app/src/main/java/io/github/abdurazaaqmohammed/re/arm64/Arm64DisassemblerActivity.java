@@ -53,7 +53,32 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.AsmStatement;
+import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.re.arm64.util.CryptoHelper;
+import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
+import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
+import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
+import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.security.MessageDigest;
 import java.util.concurrent.Future;
 
@@ -74,31 +99,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.AsmStatement;
-import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
-import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Modern, in-app ARM64 (AArch64) Native Disassembler & Patcher:

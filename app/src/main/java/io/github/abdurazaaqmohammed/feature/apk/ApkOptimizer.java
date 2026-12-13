@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 
@@ -8,7 +9,6 @@ import android.content.SharedPreferences;
 
 import com.reandroid.apk.APKLogger;
 
-import io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil;
 
 import java.io.File;
 import java.util.Arrays;
@@ -63,7 +63,7 @@ public class ApkOptimizer {
         String base = apk.getName().replaceFirst("(?i)\\.apk$", "");
         if (base.equals(apk.getName())) base = apk.getName();
         File optFile = FileUtils.getUnusedFile(new File(apk.getParentFile(), base + "_opt.apk"));
-        io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil.repack(apk, optFile, filesToDelete, logger);
+        RepackUtil.repack(apk, optFile, filesToDelete, logger);
         return optFile;
     }
 }

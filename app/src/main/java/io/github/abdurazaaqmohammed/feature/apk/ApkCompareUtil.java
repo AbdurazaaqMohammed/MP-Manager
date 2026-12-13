@@ -1,10 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 
-import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;

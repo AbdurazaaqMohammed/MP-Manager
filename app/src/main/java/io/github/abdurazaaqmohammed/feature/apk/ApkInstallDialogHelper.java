@@ -1,13 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
+import io.github.abdurazaaqmohammed.feature.apk.InstallInfoDialog;
+import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
-import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
-
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -30,7 +34,6 @@ import android.text.style.ClickableSpan;
 import android.view.View;
 import android.widget.TextView;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.annotation.RequiresApi;
@@ -38,8 +41,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.faith.apkinstaller.APKInstallService;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
-import io.github.abdurazaaqmohammed.feature.apk.InstallInfoDialog;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -52,7 +53,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class ApkInstallDialogHelper {
 
