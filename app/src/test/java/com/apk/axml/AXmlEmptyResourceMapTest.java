@@ -90,6 +90,23 @@ public class AXmlEmptyResourceMapTest {
         parser.close();
     }
 
+    @Test
+    public void mapLongerThanStringPoolStillDecodes() throws Exception {
+        // Protected manifests can carry more ids than the pool has strings;
+        // Android ignores the extras, the parser has to do the same.
+        byte[] axml = manifest(resourceMap(24, 0, 0x7F010001, 0x7F010002, 0x7F010003));
+        String text = decode(axml);
+        assertTrue(text.contains("package=\"com.example.obfuscated\""));
+
+        AXmlResourceParser parser = new AXmlResourceParser();
+        parser.open(new ByteArrayInputStream(axml));
+        while (parser.next() != XmlPullParser.START_TAG) {
+            // advance to the root element
+        }
+        assertEquals(0x7F010001, parser.getAttributeNameResource(0));
+        parser.close();
+    }
+
     private static String decode(byte[] axml) throws Exception {
         return new aXMLDecoder(new ByteArrayInputStream(axml)).decodeAsString();
     }
