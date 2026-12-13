@@ -49,6 +49,7 @@
     import java.util.regex.Pattern;
 
     import io.github.abdurazaaqmohammed.MPManager.R;
+    import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
     import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
     /*
@@ -526,6 +527,8 @@
                 super(itemView);
                 original = itemView.findViewById(R.id.string_original);
                 translation = itemView.findViewById(R.id.string_translation);
+                AppFont.applyTo(original);
+                AppFont.applyTo(translation);
             }
         }
     }
