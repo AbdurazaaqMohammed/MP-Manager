@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
- * Open-with grid dialog (§8.67/§8.84): builder-context tiles with labels and
+ * Open-with grid dialog (آ§8.67/آ§8.84): builder-context tiles with labels and
  * accessible names, long-press default set/clear through the shared popup, MIME
  * toggle persistence across reopen, and customizer hide repopulating the grid.
  * Runs against MainActivity in the isolated regression package.
@@ -63,6 +63,7 @@ public class OpenWithDialogInstrumentedTest {
     private SharedPreferences openWithPrefs;
     private Map<String, ?> defaultBefore;
     private Map<String, ?> openWithBefore;
+    private String displaySizeBefore;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -72,6 +73,7 @@ public class OpenWithDialogInstrumentedTest {
         openWithPrefs = context.getSharedPreferences("open_with_prefs", Context.MODE_PRIVATE);
         defaultBefore = new HashMap<>(defaultPrefs.getAll());
         openWithBefore = new HashMap<>(openWithPrefs.getAll());
+        displaySizeBefore = shellRead("wm size");
 
         fixture = new File(context.getCacheDir(), FILE_NAME);
         Files.write(fixture.toPath(), "hello".getBytes("UTF-8"));
@@ -88,8 +90,13 @@ public class OpenWithDialogInstrumentedTest {
                 () -> activityDecor = activity.getWindow().getDecorView());
     }
 
-    @After public void tearDown() {
+    @After public void tearDown() throws Exception {
         try {
+            if (displaySizeBefore != null) {
+                java.util.regex.Matcher override = java.util.regex.Pattern
+                        .compile("Override size: (\\d+x\\d+)").matcher(displaySizeBefore);
+                shellRead("wm size " + (override.find() ? override.group(1) : "reset"));
+            }
             MainActivity finishing = activity;
             if (finishing != null) {
                 instrumentation.runOnMainSync(finishing::finish);
@@ -144,7 +151,7 @@ public class OpenWithDialogInstrumentedTest {
         assertNotNull("Builtin default persisted",
                 defaultPrefs.getString(BUILTIN_DEFAULT_KEY, null));
         assertTrue("Default tile marked with a check",
-                pollTileLabelEndsWith(grid, "✓", 10_000));
+                pollTileLabelEndsWith(grid, "âœ“", 10_000));
 
         // Customizer: hiding the first option repopulates the grid on dismiss.
         View editButton = findByContentDescription(dialog, context.getString(R.string.edit));
@@ -189,6 +196,20 @@ public class OpenWithDialogInstrumentedTest {
         AtomicReference<Boolean> checked = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> checked.set(reopenedSwitch.isChecked()));
         assertTrue("MIME toggle survives reopen", Boolean.TRUE.equals(checked.get()));
+    }
+
+    private String shellRead(String command) throws Exception {
+        try (android.os.ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
+                .executeShellCommand(command);
+             java.io.InputStream input = new android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+            byte[] buffer = new byte[4096];
+            int read;
+            StringBuilder out = new StringBuilder();
+            while ((read = input.read(buffer)) != -1) {
+                out.append(new String(buffer, 0, read, java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return out.toString().trim();
+        }
     }
 
     private View showGridDialog() throws Exception {
