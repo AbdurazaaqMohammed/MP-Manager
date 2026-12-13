@@ -1,30 +1,39 @@
 package io.github.abdurazaaqmohammed.mcp;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.ClipboardManager;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
  * Settings + control panel for the MCP service: start/stop, connect URL,
@@ -59,6 +68,8 @@ public class McpServerActivity extends BaseActivity {
         setContentView(R.layout.activity_mcp_server);
         MaterialToolbar toolbar = findViewById(R.id.mcp_toolbar);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(getString(R.string.mcp_regenerate_token))
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -75,6 +86,16 @@ public class McpServerActivity extends BaseActivity {
         rulesContainer = findViewById(R.id.mcpRulesContainer);
         MaterialButton addRule = findViewById(R.id.mcpAddRule);
         MaterialButton apply = findViewById(R.id.mcpApply);
+
+        // The inflater factory does not reach the text-field inputs, and the
+        // status/token labels are programmatic text: apply explicitly.
+        AppFont.applyTo(status);
+        AppFont.applyTo(url);
+        AppFont.applyTo(requestCount);
+        AppFont.applyTo(tokenView);
+        AppFont.applyTo(portInput);
+        AppFont.applyTo(homeInput);
+        AppFont.applyTo(authSwitch);
 
         portInput.setText(String.valueOf(McpPrefs.getPort(this)));
         homeInput.setText(McpPrefs.getHome(this).getPath());
@@ -100,7 +121,7 @@ public class McpServerActivity extends BaseActivity {
                 restart.putExtra(McpServerService.EXTRA_RESTART, true);
                 ContextCompat.startForegroundService(this, restart);
             }
-            Extensions.showMessage(this, getString(R.string.mcp_settings_applied));
+            MpFeedback.show(this, getString(R.string.mcp_settings_applied), null);
             refreshStatus();
         });
         addRule.setOnClickListener(v -> showAddRuleDialog());
@@ -114,7 +135,7 @@ public class McpServerActivity extends BaseActivity {
     private boolean onMenuItem(MenuItem item) {
         McpPrefs.regenerateToken(this);
         tokenView.setText(getString(R.string.mcp_token_value, McpPrefs.getToken(this)));
-        Extensions.showMessage(this, getString(R.string.mcp_token_regenerated));
+        MpFeedback.show(this, getString(R.string.mcp_token_regenerated), null);
         return true;
     }
 
@@ -170,16 +191,22 @@ public class McpServerActivity extends BaseActivity {
             String mode = rule.has("mode") ? rule.get("mode").getAsString() : "?";
             String path = rule.has("path") ? rule.get("path").getAsString() : "?";
             row.setText(getString(R.string.mcp_rule_row, mode, path));
+            row.setMinimumHeight(dp(48));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            AppFont.applyTo(row);
             row.setOnClickListener(v -> confirmDeleteRule(index));
             rulesContainer.addView(row);
         }
         TextView home = new TextView(this);
         home.setText(getString(R.string.mcp_rule_home, McpPrefs.getHome(this).getPath()));
+        home.setMinimumHeight(dp(48));
+        home.setGravity(Gravity.CENTER_VERTICAL);
+        AppFont.applyTo(home);
         rulesContainer.addView(home, 0);
     }
 
     private void confirmDeleteRule(int index) {
-        new MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle(R.string.mcp_delete_rule)
                 .setMessage(R.string.mcp_delete_rule_msg)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -194,21 +221,29 @@ public class McpServerActivity extends BaseActivity {
                     }
                     renderRules();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        applyDialogChrome(DialogUtil.showHorizontal(builder));
     }
 
     private void showAddRuleDialog() {
-        EditText pathInput = new EditText(this);
-        pathInput.setHint(R.string.mcp_rule_path_hint);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.mcp_rule_path_hint), null, false);
+        EditText pathInput = field.getEditText();
+        int pad = dp(20);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String[] modes = {McpPathPolicy.MODE_RW, McpPathPolicy.MODE_RO, McpPathPolicy.MODE_DENY};
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.mcp_add_rule)
-                .setView(pathInput)
+        builder.setTitle(R.string.mcp_add_rule)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String path = pathInput.getText().toString().trim();
                     if (path.isEmpty()) return;
-                    new MaterialAlertDialogBuilder(this)
+                    MaterialAlertDialogBuilder modeBuilder = BaseDialog.builder(this)
                             .setTitle(R.string.mcp_rule_mode_title)
                             .setItems(modes, (d2, w2) -> {
                                 try {
@@ -222,18 +257,46 @@ public class McpServerActivity extends BaseActivity {
                                 } catch (Exception ignored) {
                                 }
                                 renderRules();
-                            })
-                            .show();
+                            });
+                    AlertDialog modeDialog = DialogUtil.showHorizontal(modeBuilder);
+                    applyDialogChrome(modeDialog);
+                    if (modeDialog.getListView() != null) {
+                        applyListChrome(modeDialog.getListView());
+                    }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        applyDialogChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static void applyListChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyListChrome(group.getChildAt(i));
+            }
+        }
     }
 
     private void copy(String text) {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setText(text);
-            Extensions.showMessage(this, getString(R.string.copied));
+            MpFeedback.show(this, getString(R.string.copied), null);
         } catch (Exception ignored) {
         }
     }
