@@ -66,6 +66,8 @@ public class CompareAxmlActivity extends BaseActivity {
     private static final String EXTRA_IS_ZIP2 = "isZip2";
     private static final String EXTRA_ZIP1 = "zip1";
     private static final String EXTRA_ZIP2 = "zip2";
+    private static final String KEY_SCROLL_POS = "axmlcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "axmlcmp_scroll_offset";
     private static final String EXTRA_MODE = "mode";
     private static final String EXTRA_LABEL1 = "label1";
     private static final String EXTRA_LABEL2 = "label2";
@@ -85,6 +87,9 @@ public class CompareAxmlActivity extends BaseActivity {
     private String filePath2 = "";
     private String name1 = "";
     private String name2 = "";
+
+    private int restoredScrollPosition = -1;
+    private int restoredScrollOffset;
 
     private MaterialToolbar toolbar;
     private TextView summaryView;
@@ -121,6 +126,10 @@ public class CompareAxmlActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         Intent intent = getIntent();
         filePath1 = intent.getStringExtra(EXTRA_FILE1);
         filePath2 = intent.getStringExtra(EXTRA_FILE2);
@@ -234,6 +243,20 @@ public class CompareAxmlActivity extends BaseActivity {
             summaryDetailView.append("\n" + getString(R.string.axml_verified, identical));
         }
         invalidateOptionsMenu();
+        applyRestoredScroll();
+    }
+
+    // Consumed-once: the adapter is installed asynchronously (archive/file
+    // diff recomputes off the UI thread), so hierarchy restore sees an empty
+    // list; apply the saved scroll only after the result is installed. Later
+    // re-applies of applyResult (e.g. verification) are then no-ops.
+    private void applyRestoredScroll() {
+        if (restoredScrollPosition < 0 || listView == null || listView.getAdapter() == null) return;
+        int count = listView.getAdapter().getItemCount();
+        if (count > 0 && listView.getLayoutManager() instanceof LinearLayoutManager lm) {
+            lm.scrollToPositionWithOffset(Math.min(restoredScrollPosition, count - 1), restoredScrollOffset);
+        }
+        restoredScrollPosition = -1;
     }
 
     private void showArchiveError(Exception error) {
@@ -589,6 +612,7 @@ public class CompareAxmlActivity extends BaseActivity {
         emptyView.setVisibility(diff.hasChanges() ? View.GONE : View.VISIBLE);
         emptyView.setText(R.string.axml_no_differences);
         invalidateOptionsMenu();
+        applyRestoredScroll();
     }
 
     private String loadDocument(String path, boolean isZipEntry, String zipPath) throws Exception {
@@ -798,6 +822,23 @@ public class CompareAxmlActivity extends BaseActivity {
         int slash = path.lastIndexOf('/');
         if (slash >= 0 && slash + 1 < path.length()) return path.substring(slash + 1);
         return path;
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because install is async (adapter empty at
+        // hierarchy-restore time), so RecyclerView's own saved state cannot
+        // restore this scroll position on recreation.
+        if (listView != null
+                && listView.getLayoutManager() instanceof LinearLayoutManager lm) {
+            int pos = lm.findFirstVisibleItemPosition();
+            int offset = (pos >= 0 && lm.getChildAt(0) != null)
+                    ? lm.getChildAt(0).getTop() - listView.getPaddingTop()
+                    : 0;
+            outState.putInt(KEY_SCROLL_POS, pos);
+            outState.putInt(KEY_SCROLL_OFFSET, offset);
+        }
     }
 
     @Override
