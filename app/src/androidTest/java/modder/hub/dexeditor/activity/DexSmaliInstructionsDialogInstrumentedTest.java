@@ -18,6 +18,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
@@ -25,6 +26,7 @@ import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -45,6 +47,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -403,6 +407,116 @@ public class DexSmaliInstructionsDialogInstrumentedTest {
         assertNull("Smali instructions dialog dismissed", pollDialog(title, 0));
     }
 
+    @Test public void tracePopupsDispatch() throws Exception {
+        instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+        UnifiedEditorFragment fragment = pollEditorReadyFragment(30_000);
+        assertNotNull("Editor fragment ready for trace popups", fragment);
+
+        // Leg 1 (methodName click, site 1): park the cursor on the .method
+        // line, click the method-name view, and dispatch Trace to method,
+        // which jumps back to the method start line.
+        AtomicReference<Integer> methodLineRef = new AtomicReference<>(-1);
+        AtomicReference<String> methodLineState = new AtomicReference<>("not-scanned");
+        instrumentation.runOnMainSync(() -> {
+            assertNotNull("Editor present for method-line scan", fragment.getEditor());
+            assertNotNull("Editor text present for method-line scan", fragment.getEditor().getText());
+            int found = -1;
+            StringBuilder state = new StringBuilder();
+            int lineCount = fragment.getEditor().getLineCount();
+            state.append("lines=").append(lineCount);
+            for (int i = 0; i < lineCount; i++) {
+                String line = fragment.getEditor().getText().getLineString(i);
+                if (line != null && line.trim().startsWith(".method")) {
+                    found = i;
+                    state.append(" methodLineText=").append(line.trim());
+                    break;
+                }
+            }
+            if (found >= 0) {
+                fragment.getEditor().setSelection(found, 0);
+            }
+            methodLineRef.set(found);
+            methodLineState.set(state.toString());
+        });
+        instrumentation.waitForIdleSync();
+        int methodLine = methodLineRef.get() == null ? -1 : methodLineRef.get();
+        assertTrue("Method line found; state: " + methodLineState.get(), methodLine >= 0);
+
+        AtomicReference<View> methodNameRef = new AtomicReference<>();
+        AtomicReference<String> methodNameState = new AtomicReference<>("not-located");
+        instrumentation.runOnMainSync(() -> {
+            View root = fragment.getView();
+            View methodName = root != null ? root.findViewById(R.id.methodName) : null;
+            methodNameRef.set(methodName);
+            methodNameState.set("fragmentView=" + (root != null ? root.getClass().getSimpleName() : "null")
+                    + " methodName=" + methodName);
+        });
+        assertNotNull("methodName view present in fragment layout; state: "
+                + methodNameState.get(), methodNameRef.get());
+        instrumentation.runOnMainSync(() -> methodNameRef.get().performClick());
+        instrumentation.waitForIdleSync();
+        String traceToMethod = context.getString(R.string.trace_to_method);
+        View methodPopup = pollPopupWithText(20_000, traceToMethod, true);
+        assertNotNull("Trace-to-method popup shown", methodPopup);
+        clickPopupRowByText(methodPopup, traceToMethod, true);
+        long cursorDeadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < cursorDeadline) {
+            if (cursorLineOnMain(fragment) == methodLine) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Trace to method moves the cursor to the method line",
+                methodLine, cursorLineOnMain(fragment));
+        awaitPopupGone(10_000, traceToMethod, true);
+
+        // Leg 2 (handleTraceStringClick, site 4): the private handler lives
+        // on the fragment's inner TextActionCallback, so instantiate that
+        // callback reflectively and invoke it with the editor as the view
+        // (its production caller passes the clicked text-action view).
+        int contentCountBefore = contentChildCountOnMain();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Class<?> callbackClass = Class.forName(
+                        "io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment$TextActionCallback");
+                Constructor<?> constructor = callbackClass.getDeclaredConstructor(
+                        UnifiedEditorFragment.class, String.class);
+                constructor.setAccessible(true);
+                Object callback = constructor.newInstance(fragment, OPEN_NAME);
+                Method handle = callbackClass.getDeclaredMethod("handleTraceStringClick",
+                        View.class, String.class, String.class);
+                handle.setAccessible(true);
+                handle.invoke(callback, fragment.getEditor(), "\"hello\"", OPEN_NAME);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+        String traceString = context.getString(R.string.trace_string_usages);
+        View stringPopup = pollPopupWithText(20_000, traceString, false);
+        assertNotNull("Trace-string popup shown", stringPopup);
+        assertTrue("Temp anchor added to the activity content while popup is shown",
+                contentChildCountOnMain() > contentCountBefore);
+        clickPopupRowByText(stringPopup, traceString, false);
+        awaitPopupGone(10_000, traceString, false);
+        // Case 4 calls DexEditorActivity.searchStringInClasses("hello"):
+        // the popup dismiss removes the temp anchor (content child count
+        // returns to the pre-invoke count) and the activity switches to
+        // its Search tab (explorer pager page 2).
+        long anchorDeadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < anchorDeadline) {
+            if (contentChildCountOnMain() == contentCountBefore) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Temp anchor removed from activity content on dismiss",
+                contentCountBefore, contentChildCountOnMain());
+        long pagerDeadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < pagerDeadline) {
+            if (explorerCurrentItemOnMain() == 2) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Trace string usages switches to the search tab",
+                2, explorerCurrentItemOnMain());
+    }
+
     private static ImmutableMethod fooMethod() {
         return new ImmutableMethod(TYPE, "foo", Collections.emptyList(), "V",
                 AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(),
@@ -433,6 +547,213 @@ public class DexSmaliInstructionsDialogInstrumentedTest {
             button.performClick();
         });
         instrumentation.waitForIdleSync();
+    }
+
+    // Editor-ready poll adapted from the inline poll in
+    // smaliInstructionsDialogChromeFontSearchAndDismiss above.
+    private UnifiedEditorFragment pollEditorReadyFragment(long timeoutMs) throws InterruptedException {
+        AtomicReference<UnifiedEditorFragment> fragmentRef = new AtomicReference<>();
+        AtomicReference<String> stateRef = new AtomicReference<>("not-polled");
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("tabs=").append(activity.tabs.size());
+                    UnifiedEditorFragment fragment = null;
+                    try {
+                        fragment = activity.getCurrentFragment();
+                    } catch (Throwable t) {
+                        sb.append(" currentEx=").append(t.getClass().getSimpleName())
+                                .append(":").append(t.getMessage());
+                    }
+                    if (fragment == null && !activity.tabs.isEmpty()) {
+                        try {
+                            fragment = activity.getFragmentAtIndex(activity.tabs.size() - 1);
+                            sb.append(" which=lastIndex");
+                        } catch (Throwable t) {
+                            sb.append(" altEx=").append(t.getClass().getSimpleName())
+                                    .append(":").append(t.getMessage());
+                        }
+                    }
+                    if (fragment == null) {
+                        sb.append(" fragment=null");
+                    } else if (fragment.getEditor() == null) {
+                        sb.append(" fragment editor=null");
+                    } else {
+                        sb.append(" lines=").append(fragment.getEditor().getLineCount())
+                                .append(" textNull=").append(fragment.getEditor().getText() == null);
+                        if (fragment.getEditor().getText() != null
+                                && fragment.getEditor().getLineCount() >= 5) {
+                            fragmentRef.set(fragment);
+                            ready.set(true);
+                        }
+                    }
+                    stateRef.set(sb.toString());
+                } catch (Throwable t) {
+                    stateRef.set("exception " + t.getClass().getName() + ": " + t.getMessage());
+                }
+            });
+            if (Boolean.TRUE.equals(ready.get())) return fragmentRef.get();
+            Thread.sleep(200);
+        }
+        assertNotNull("Editor fragment ready; last state: " + stateRef.get(), fragmentRef.get());
+        return fragmentRef.get();
+    }
+
+    private int cursorLineOnMain(UnifiedEditorFragment fragment) {
+        AtomicReference<Integer> line = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            if (fragment.getEditor() != null && fragment.getEditor().getCursor() != null) {
+                line.set(fragment.getEditor().getCursor().getLeftLine());
+            }
+        });
+        return line.get();
+    }
+
+    private int contentChildCountOnMain() {
+        AtomicReference<Integer> count = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            ViewGroup content = activity.findViewById(android.R.id.content);
+            assertNotNull("Activity content root present", content);
+            count.set(content.getChildCount());
+        });
+        return count.get();
+    }
+
+    private int explorerCurrentItemOnMain() {
+        AtomicReference<Integer> current = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            ViewPager2 pager = activity.findViewById(R.id.explorer_view_pager);
+            assertNotNull("Explorer pager present", pager);
+            current.set(pager.getCurrentItem());
+        });
+        return current.get();
+    }
+
+    // Popup polls copied/adapted from EditorStatusStripInstrumentedTest.
+    private View pollPopupWithText(long timeoutMs, String text, boolean prefix)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (activity != null && activity.getWindow() != null
+                            && root == activity.getWindow().peekDecorView()) continue;
+                    if (findListViewWithText(root, text, prefix) != null
+                            || findTextMatching(root, text, prefix) != null) {
+                        found.set(root);
+                        return;
+                    }
+                }
+            });
+            if (found.get() != null) return found.get();
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    private void awaitPopupGone(long timeoutMs, String text, boolean prefix)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (pollPopupWithText(0, text, prefix) == null) return;
+            Thread.sleep(200);
+        }
+        assertTrue("Popup did not dismiss: " + text, false);
+    }
+
+    private static boolean titleMatches(CharSequence title, String text, boolean prefix) {
+        return title != null && (prefix
+                ? title.toString().startsWith(text)
+                : text.contentEquals(title));
+    }
+
+    private static ListView findListViewWithText(View root, String text, boolean prefix) {
+        if (root instanceof ListView list && listContainsText(list, text, prefix)) return list;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ListView found = findListViewWithText(group.getChildAt(i), text, prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean listContainsText(ListView list, String text, boolean prefix) {
+        if (findTextMatching(list, text, prefix) != null) return true;
+        if (list.getAdapter() == null) return false;
+        for (int i = 0; i < list.getAdapter().getCount(); i++) {
+            Object item = list.getAdapter().getItem(i);
+            if (item instanceof MenuItem menuItem
+                    && titleMatches(menuItem.getTitle(), text, prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int positionForText(ListView list, String text, boolean prefix) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            if (findTextMatching(list.getChildAt(i), text, prefix) != null) {
+                return list.getFirstVisiblePosition() + i;
+            }
+        }
+        if (list.getAdapter() != null) {
+            for (int i = 0; i < list.getAdapter().getCount(); i++) {
+                Object item = list.getAdapter().getItem(i);
+                if (item instanceof MenuItem menuItem
+                        && titleMatches(menuItem.getTitle(), text, prefix)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static View rowForText(ListView list, String text, boolean prefix) {
+        int position = positionForText(list, text, prefix);
+        if (position < 0) return null;
+        int childIndex = position - list.getFirstVisiblePosition();
+        if (childIndex >= 0 && childIndex < list.getChildCount()) {
+            View row = list.getChildAt(childIndex);
+            if (row != null && row.isShown()) return row;
+        }
+        return list.getAdapter() != null
+                ? list.getAdapter().getView(position, null, list) : null;
+    }
+
+    private void clickPopupRowByText(View popupRoot, String text, boolean prefix) {
+        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(popupRoot, text, prefix);
+            assertNotNull("Popup list present for row: " + text, list);
+            assertNotNull("Popup adapter present for row: " + text, list.getAdapter());
+            int position = positionForText(list, text, prefix);
+            assertTrue("Popup row present: " + text, position >= 0);
+            View row = rowForText(list, text, prefix);
+            assertNotNull("Popup row view present: " + text, row);
+            clicked.set(list.performItemClick(row, position,
+                    list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
+        assertTrue("Popup row click handled: " + text, Boolean.TRUE.equals(clicked.get()));
+    }
+
+    private static TextView findTextMatching(View view, String text, boolean prefix) {
+        if (view instanceof TextView textView
+                && titleMatches(textView.getText(), text, prefix)) {
+            return textView;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findTextMatching(group.getChildAt(i), text, prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /**

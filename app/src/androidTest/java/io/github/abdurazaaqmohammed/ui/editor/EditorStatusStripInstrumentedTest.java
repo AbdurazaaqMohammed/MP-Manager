@@ -37,6 +37,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -379,6 +380,130 @@ public class EditorStatusStripInstrumentedTest {
                 pollDialogByTitle(stats, 0));
     }
 
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void headerAndSearchMenusDispatch() throws Exception {
+        pollEditorReady(20_000);
+        UnifiedEditorFragment fragment = editorFragmentSnapshot();
+        assertNotNull("Unified editor fragment present", fragment);
+
+        // Leg 1 (search menu, site 3): toggling Regex flips the fragment
+        // field and the reopened item carries the new checked state.
+        // showSearchPanel() is the production entry point for revealing
+        // the (initially GONE) search panel holding btn_search_menu.
+        instrumentation.runOnMainSync(() -> fragment.showSearchPanel());
+        instrumentation.waitForIdleSync();
+        boolean[] initialFlags = searchFlagsOnMain(fragment);
+        assertNotNull("Initial search flags captured", initialFlags);
+        View searchMenuBtn = pollView(R.id.btn_search_menu, 20_000);
+        assertNotNull("Search menu button present", searchMenuBtn);
+        clickView(searchMenuBtn);
+        String regexText = context.getString(R.string.regex);
+        String wholeWordsText = context.getString(R.string.whole_words);
+        String matchCaseText = context.getString(R.string.match_case);
+        View searchPopup = pollPopupWithTexts(20_000, regexText, wholeWordsText, matchCaseText);
+        assertNotNull("Search menu popup shown", searchPopup);
+        AtomicReference<Integer> searchCount = new AtomicReference<>();
+        AtomicReference<boolean[]> initialChecked = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(searchPopup, regexText);
+            assertNotNull("Search menu list present", list);
+            assertNotNull("Search menu adapter present", list.getAdapter());
+            searchCount.set(list.getAdapter().getCount());
+            boolean[] checked = new boolean[3];
+            for (int i = 0; i < 3; i++) {
+                Object item = list.getAdapter().getItem(i);
+                assertTrue("Search menu item " + i + " is a MenuItem",
+                        item instanceof MenuItem);
+                checked[i] = ((MenuItem) item).isChecked();
+            }
+            initialChecked.set(checked);
+        });
+        assertEquals("Search menu item count",
+                3, searchCount.get() == null ? -1 : searchCount.get().intValue());
+        assertNotNull("Initial checked states captured", initialChecked.get());
+        assertTrue("Regex checked mirrors fragment field",
+                initialChecked.get()[0] == initialFlags[0]);
+        assertTrue("Whole-words checked mirrors fragment field",
+                initialChecked.get()[1] == initialFlags[1]);
+        assertTrue("Match-case checked mirrors fragment field",
+                initialChecked.get()[2] == initialFlags[2]);
+        clickPopupRow(searchPopup, regexText);
+        awaitPopupGone(10_000, regexText, wholeWordsText, matchCaseText);
+        boolean[] flippedFlags = searchFlagsOnMain(fragment);
+        assertTrue("Regex flag flipped by menu click",
+                flippedFlags != null && flippedFlags[0] == !initialFlags[0]);
+        assertTrue("Whole-words flag untouched by Regex click",
+                flippedFlags != null && flippedFlags[1] == initialFlags[1]);
+        assertTrue("Match-case flag untouched by Regex click",
+                flippedFlags != null && flippedFlags[2] == initialFlags[2]);
+
+        clickView(searchMenuBtn);
+        View searchPopupAgain = pollPopupWithTexts(20_000, regexText, wholeWordsText, matchCaseText);
+        assertNotNull("Search menu popup re-shown", searchPopupAgain);
+        assertTrue("Regex item now checked on reopen",
+                popupItemChecked(searchPopupAgain, regexText, regexText) == !initialFlags[0]);
+        // Restore the initial flag and dismiss before the header leg.
+        clickPopupRow(searchPopupAgain, regexText);
+        awaitPopupGone(10_000, regexText, wholeWordsText, matchCaseText);
+        boolean[] restoredFlags = searchFlagsOnMain(fragment);
+        assertTrue("Regex flag restored by second click",
+                restoredFlags != null && restoredFlags[0] == initialFlags[0]);
+
+        // Leg 2 (header long-click, site 2): TYPE_TEXT leaves linear_header
+        // GONE (the smali branch shows it), so reveal it on main first so
+        // the long-click anchor is attached and shown like in smali mode.
+        instrumentation.runOnMainSync(() -> {
+            View header = fragment.getView() != null
+                    ? fragment.getView().findViewById(R.id.linear_header) : null;
+            assertNotNull("Linear header present in fragment view", header);
+            header.setVisibility(View.VISIBLE);
+        });
+        instrumentation.waitForIdleSync();
+        View linearLeft = pollView(R.id.linear_left, 20_000);
+        assertNotNull("Linear left present", linearLeft);
+        String expectedClassName = stringFieldOnMain(fragment, "className");
+        AtomicReference<Boolean> longClicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> longClicked.set(linearLeft.performLongClick()));
+        instrumentation.waitForIdleSync();
+        assertTrue("Header long click handled", Boolean.TRUE.equals(longClicked.get()));
+        String locateText = context.getString(R.string.locate);
+        View headerPopup = pollPopupWithTexts(20_000, locateText);
+        assertNotNull("Header popup shown", headerPopup);
+        AtomicReference<Integer> headerCount = new AtomicReference<>();
+        AtomicReference<Integer> headerItemId = new AtomicReference<>();
+        AtomicReference<String> headerItemTitle = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(headerPopup, locateText);
+            assertNotNull("Header popup list present", list);
+            assertNotNull("Header popup adapter present", list.getAdapter());
+            headerCount.set(list.getAdapter().getCount());
+            Object item = list.getAdapter().getItem(2);
+            assertTrue("Header item at position 2 is a MenuItem", item instanceof MenuItem);
+            MenuItem menuItem = (MenuItem) item;
+            headerItemId.set(menuItem.getItemId());
+            headerItemTitle.set(menuItem.getTitle() != null
+                    ? menuItem.getTitle().toString() : null);
+        });
+        assertEquals("Header popup item count",
+                5, headerCount.get() == null ? -1 : headerCount.get().intValue());
+        assertEquals("Header item at position 2 has itemId 3",
+                3, headerItemId.get() == null ? -1 : headerItemId.get().intValue());
+        assertEquals("Header item at position 2 title is the className field",
+                expectedClassName, headerItemTitle.get());
+        clickPopupRowAtPosition(headerPopup, locateText, 2);
+        awaitPopupGone(10_000, locateText);
+        long clipDeadline = SystemClock.uptimeMillis() + 10_000;
+        String clipText = null;
+        while (SystemClock.uptimeMillis() < clipDeadline) {
+            clipText = clipboardText();
+            if (expectedClassName != null && expectedClassName.equals(clipText)) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Header copy item puts its title on the clipboard",
+                expectedClassName, clipText);
+    }
+
     private void pollEditorReady(long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -626,6 +751,100 @@ public class EditorStatusStripInstrumentedTest {
         });
         instrumentation.waitForIdleSync();
         assertTrue("Popup row click handled: " + text, Boolean.TRUE.equals(clicked.get()));
+    }
+
+    private void clickPopupRowAtPosition(View popupRoot, String anchorText, int position) {
+        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(popupRoot, anchorText);
+            assertNotNull("Popup list present for position click: " + position, list);
+            assertNotNull("Popup adapter present for position click: " + position,
+                    list.getAdapter());
+            assertTrue("Popup position present: " + position,
+                    position >= 0 && position < list.getAdapter().getCount());
+            View row = null;
+            int childIndex = position - list.getFirstVisiblePosition();
+            if (childIndex >= 0 && childIndex < list.getChildCount()) {
+                row = list.getChildAt(childIndex);
+            }
+            View viewForClick = row != null && row.isShown() ? row
+                    : list.getAdapter().getView(position, null, list);
+            clicked.set(list.performItemClick(viewForClick, position,
+                    list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
+        assertTrue("Popup position click handled: " + position,
+                Boolean.TRUE.equals(clicked.get()));
+    }
+
+    private boolean popupItemChecked(View popupRoot, String anchorText, String itemText) {
+        AtomicReference<Boolean> checked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(popupRoot, anchorText);
+            assertNotNull("Popup list present for checked read: " + itemText, list);
+            assertNotNull("Popup adapter present for checked read: " + itemText,
+                    list.getAdapter());
+            int position = positionForText(list, itemText);
+            assertTrue("Popup item present: " + itemText, position >= 0);
+            Object item = list.getAdapter().getItem(position);
+            assertTrue("Popup item is a MenuItem: " + itemText, item instanceof MenuItem);
+            checked.set(((MenuItem) item).isChecked());
+        });
+        return Boolean.TRUE.equals(checked.get());
+    }
+
+    private boolean[] searchFlagsOnMain(UnifiedEditorFragment fragment) {
+        AtomicReference<boolean[]> flags = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                flags.set(new boolean[]{
+                        boolField(fragment, "regex"),
+                        boolField(fragment, "wholeWord"),
+                        boolField(fragment, "matchCase")});
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return flags.get();
+    }
+
+    private String stringFieldOnMain(Object target, String name) {
+        AtomicReference<String> value = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                value.set(stringField(target, name));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
+    }
+
+    private static boolean boolField(Object target, String name) throws Exception {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.getBoolean(target);
+            } catch (NoSuchFieldException ignored) {
+                // walk up to the superclass
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static String stringField(Object target, String name) throws Exception {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                Object value = field.get(target);
+                return value != null ? value.toString() : null;
+            } catch (NoSuchFieldException ignored) {
+                // walk up to the superclass
+            }
+        }
+        throw new NoSuchFieldException(name);
     }
 
     private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {

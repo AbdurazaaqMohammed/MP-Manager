@@ -31,7 +31,6 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -524,13 +523,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 int cursorLine = editor.getCursor().getLeftLine();
                 SmaliCursorUtils.MethodInfo info = SmaliCursorUtils.getMethodInfo(editor.getText(), cursorLine);
                 if (info == null || info.startLine < 0) return;
-                PopupMenu popup = new PopupMenu(requireContext(), v);
-                Menu m = popup.getMenu();
                 String mName = info.name != null ? info.name : "method";
-                m.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
-                m.add(0, 2, 1, getString(R.string.trace_method_callers));
-                m.add(0, 3, 2, getString(R.string.decompile_method_java));
-                popup.setOnMenuItemClickListener(item -> {
+                PopupMenus.show(v, menu -> {
+                    menu.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
+                    menu.add(0, 2, 1, getString(R.string.trace_method_callers));
+                    menu.add(0, 3, 2, getString(R.string.decompile_method_java));
+                }, item -> {
                     Activity act = getActivity();
                     if (!(act instanceof DexEditorActivity activity)) return false;
                     switch (item.getItemId()) {
@@ -552,7 +550,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                     return true;
                 });
-                popup.show();
             });
         }
         textviewLeft = view.findViewById(R.id.textview_left);
@@ -617,14 +614,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             });
             linearLeft.setOnLongClickListener(v -> {
                 if (getContext() == null) return false;
-                PopupMenu popupMenu = new PopupMenu(requireContext(), v);
-                Menu menu = popupMenu.getMenu();
-                menu.add(1, 1, 1, title);
-                menu.add(2, 2, 2, className.replace('/', '.'));
-                menu.add(3, 3, 3, className);
-                menu.add(4, 4, 4, "L" + className + ";");
-                menu.add(5, 5, 5, R.string.locate);
-                popupMenu.setOnMenuItemClickListener(menuItem -> {
+                PopupMenus.show(v, menu -> {
+                    menu.add(1, 1, 1, title);
+                    menu.add(2, 2, 2, className.replace('/', '.'));
+                    menu.add(3, 3, 3, className);
+                    menu.add(4, 4, 4, "L" + className + ";");
+                    menu.add(5, 5, 5, R.string.locate);
+                }, menuItem -> {
                     int id = menuItem.getItemId();
                     if (id == 5) {
                         Activity act = getActivity();
@@ -634,7 +630,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                     return true;
                 });
-                popupMenu.show();
                 return true;
             });
         }
@@ -664,11 +659,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
         btnReplaceAll.setOnClickListener(v -> performReplaceAll());
         btnSearchMenu.setOnClickListener(v -> {
-            PopupMenu popupMenu = new PopupMenu(requireContext(), btnSearchMenu);
-            popupMenu.getMenu().add(0, 1, 0, R.string.regex).setCheckable(true).setChecked(regex);
-            popupMenu.getMenu().add(0, 2, 0, R.string.whole_words).setCheckable(true).setChecked(wholeWord);
-            popupMenu.getMenu().add(0, 3, 0, R.string.match_case).setCheckable(true).setChecked(matchCase);
-            popupMenu.setOnMenuItemClickListener(item -> {
+            PopupMenus.show(btnSearchMenu, menu -> {
+                menu.add(0, 1, 0, R.string.regex).setCheckable(true).setChecked(regex);
+                menu.add(0, 2, 0, R.string.whole_words).setCheckable(true).setChecked(wholeWord);
+                menu.add(0, 3, 0, R.string.match_case).setCheckable(true).setChecked(matchCase);
+            }, item -> {
                 item.setChecked(!item.isChecked());
                 switch (item.getItemId()) {
                     case 1: regex = item.isChecked(); break;
@@ -677,7 +672,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            popupMenu.show();
         });
         btnStopSearch.setOnClickListener(v -> {
             if (editor != null) editor.getSearcher().stopSearch();
@@ -3371,24 +3365,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 anchor = tempAnchor;
             }
 
-            PopupMenu popup = new PopupMenu(requireContext(), anchor);
-            Menu m = popup.getMenu();
-
-            if (methodInfo != null && methodInfo.startLine >= 0) {
-                String mName = methodInfo.name != null ? methodInfo.name : "method";
-                m.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
-                m.add(0, 2, 1, getString(R.string.trace_method_callers));
-                m.add(0, 3, 2, getString(R.string.decompile_method_java));
-            }
-            m.add(0, 4, 3, getString(R.string.trace_string_usages));
-
             final View removeAnchor = tempAnchor;
-            popup.setOnDismissListener(p -> {
-                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
-                    parent.removeView(removeAnchor);
+            // Defer showing until the temp anchor is attached (same
+            // post() deferral the raw PopupMenu used); PopupMenus.show
+            // shows synchronously, so wrap the whole show in post().
+            final View popupAnchor = anchor;
+            popupAnchor.post(() -> {
+            androidx.appcompat.widget.PopupMenu popup = PopupMenus.show(popupAnchor, menu -> {
+                if (methodInfo != null && methodInfo.startLine >= 0) {
+                    String mName = methodInfo.name != null ? methodInfo.name : "method";
+                    menu.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
+                    menu.add(0, 2, 1, getString(R.string.trace_method_callers));
+                    menu.add(0, 3, 2, getString(R.string.decompile_method_java));
                 }
-            });
-            popup.setOnMenuItemClickListener(item -> {
+                menu.add(0, 4, 3, getString(R.string.trace_string_usages));
+            }, item -> {
                 switch (item.getItemId()) {
                     case 1:
                         if (methodInfo != null && methodInfo.startLine >= 0) {
@@ -3413,7 +3404,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            anchor.post(popup::show);
+            popup.setOnDismissListener(p -> {
+                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(removeAnchor);
+                }
+            });
+            });
         }
 
         @Override
