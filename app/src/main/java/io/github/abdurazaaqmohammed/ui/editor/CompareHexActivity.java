@@ -66,6 +66,10 @@ public class CompareHexActivity extends BaseActivity {
     private static final String EXTRA_NAME1 = "name1";
     private static final String EXTRA_NAME2 = "name2";
 
+    private static final String KEY_DIFF_ONLY = "hexcmp_diff_only";
+    private static final String KEY_SCROLL_POS = "hexcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "hexcmp_scroll_offset";
+
     private static final int BYTES_PER_ROW = 8;
     private static final int MAX_FILTER_ROWS = 3_000_000;
 
@@ -107,6 +111,8 @@ public class CompareHexActivity extends BaseActivity {
     private long totalRows;
     private int[] filteredRows;
     private boolean differencesOnly;
+    private int restoredScrollPosition = -1;
+    private int restoredScrollOffset;
     private int offsetWidth = 8;
 
     private volatile boolean compareStarted;
@@ -117,6 +123,11 @@ public class CompareHexActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            differencesOnly = savedInstanceState.getBoolean(KEY_DIFF_ONLY, false);
+            restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         setContentView(R.layout.activity_compare_hex);
 
         toolbar = findViewById(R.id.compare_hex_toolbar);
@@ -247,6 +258,18 @@ public class CompareHexActivity extends BaseActivity {
         listView.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) emptyView.setText(R.string.hex_diff_both_empty);
         adapter.notifyDataSetChanged();
+        if (differencesOnly) {
+            setDifferencesOnly(true);
+            if (filteredRows == null) differencesOnly = false;
+        }
+        if (restoredScrollPosition >= 0) {
+            int count = adapter.getItemCount();
+            if (count > 0) {
+                layoutManager.scrollToPositionWithOffset(
+                        Math.min(restoredScrollPosition, count - 1), restoredScrollOffset);
+            }
+            restoredScrollPosition = -1;
+        }
         invalidateOptionsMenu();
     }
 
@@ -690,6 +713,23 @@ public class CompareHexActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because install is async and positions live in
+        // filtered space when the filter is on; RecyclerView hierarchy
+        // state alone cannot restore this reliably.
+        outState.putBoolean(KEY_DIFF_ONLY, differencesOnly);
+        int pos = layoutManager == null ? -1 : layoutManager.findFirstVisibleItemPosition();
+        outState.putInt(KEY_SCROLL_POS, pos);
+        int offset = 0;
+        if (pos >= 0 && layoutManager != null && listView != null
+                && layoutManager.getChildAt(0) != null) {
+            offset = layoutManager.getChildAt(0).getTop() - listView.getPaddingTop();
+        }
+        outState.putInt(KEY_SCROLL_OFFSET, offset);
+    }
 
     @Override
     protected void onDestroy() {
