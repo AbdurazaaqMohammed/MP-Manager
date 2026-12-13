@@ -57,7 +57,7 @@ screen-wide theme, accessibility or restoration acceptance.
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs + page chrome; status-strip jump/charset/linebreak dialogs | Remaining TranslationMode/editor chrome; Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs + page chrome; status-strip jump/charset/linebreak/statistics dialogs + EOL `MpFeedback` | Remaining TranslationMode/editor chrome; Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
 | F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels; Studio page chrome (48dp more target with menu label, recent-card minimum height, toolbar navigation description, library search app font/behavior) | Explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
@@ -308,10 +308,12 @@ and the record-position/set-selection contract; the charset
 single-choice dialog (and nested Info dialog) applies the app font to
 list rows and preserves dismiss-before-`changeTextFileEncoding`
 ordering; the linebreak `setItems` dialog keeps its button-less
-contract. `toggleLineEndings` still reports via the vendored
-`Extensions.showMessage` (an `MpFeedback` follow-up candidate), and
-`showStatistics` plus the Smali/compare jump dialogs remain raw —
-out of scope here. TranslationMode page chrome (48dp rows/bottom bar,
+contract. `toggleLineEndings` and the linebreak selector now report
+via `MpFeedback`, and `showStatistics` uses `BaseDialog` with
+explicit message-dialog app-font chrome (both in this commit; the
+status-strip class passes 6/6 — first run hit an emulator
+key-dispatch wedge on the jump test, rerun clean). The Smali/compare
+jump dialogs remain raw — Smali-actions wave scope. TranslationMode page chrome (48dp rows/bottom bar,
 row app fonts, recreation scroll restore at 1.3×) is preserved in
 commit `37f3de33`; its toolbar title-font internals, selection-mode
 chrome, API-provider execution, draft retention and real TalkBack

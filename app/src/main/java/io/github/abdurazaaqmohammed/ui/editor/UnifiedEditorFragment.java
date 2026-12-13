@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -818,7 +819,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 ? LineSeparator.LF : LineSeparator.CRLF;
         editor.setLineSeparator(target);
         updateInteractiveStatusStrip();
-        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
+        MpFeedback.show(requireActivity(),
+                getString(R.string.linebreak_type_set_to, eolLabel(target)), null);
     }
 
     /**
@@ -3052,7 +3054,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
                     editor.setLineSeparator(ls);
                     refreshStatusStrip();
-                    Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, LINEBREAKS[which]));
+                    MpFeedback.show(requireActivity(),
+                            getString(R.string.linebreak_type_set_to, LINEBREAKS[which]), null);
                 }));
     }
 
@@ -3062,11 +3065,18 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int chars = text.length();
         int words = text.isEmpty() ? 0 : text.trim().split("\\s+").length;
         int lines = editor.getLineCount();
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.stats)
                 .setMessage(getString(R.string.statss, bytes, chars, words, lines))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
+        applyMessageDialogChrome(dialog);
+    }
+
+    private static void applyMessageDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
         private void copySelection() {

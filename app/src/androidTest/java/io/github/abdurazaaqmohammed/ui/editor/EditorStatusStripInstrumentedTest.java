@@ -272,6 +272,32 @@ public class EditorStatusStripInstrumentedTest {
         }
     }
 
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void statisticsDialogShowsFixtureCountsAndDismisses() throws Exception {
+        pollEditorReady(20_000);
+        AtomicReference<Integer> lines = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            Fragment fragment = activity.getSupportFragmentManager()
+                    .findFragmentById(R.id.editor_container);
+            assertTrue(fragment instanceof UnifiedEditorFragment);
+            UnifiedEditorFragment unified = (UnifiedEditorFragment) fragment;
+            lines.set(unified.getEditor().getLineCount());
+            unified.showStatistics();
+        });
+        View dialog = pollDialogByTitle(context.getString(R.string.stats), 20_000);
+        assertNotNull("Statistics dialog shown", dialog);
+        // Fixture is "hello\nworld\n": 12 bytes, 12 chars, 2 words.
+        String expected = context.getString(R.string.statss,
+                12, 12, 2, lines.get() == null ? -1 : lines.get().intValue());
+        assertNotNull("Statistics message shows fixture counts",
+                findText(dialog, expected));
+        clickButton(dialog, android.R.id.button1);
+        instrumentation.waitForIdleSync();
+        assertNull("Statistics dialog dismissed via OK",
+                pollDialogByTitle(context.getString(R.string.stats), 0));
+    }
+
     private void pollEditorReady(long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
