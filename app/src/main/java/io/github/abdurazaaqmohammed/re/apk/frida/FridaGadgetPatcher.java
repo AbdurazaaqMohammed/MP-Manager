@@ -209,14 +209,7 @@ public final class FridaGadgetPatcher {
      * file with a SyntaxError, so the console path needs the code section.
      */
     public static byte[] plainAgentScript(File agentFile) throws IOException {
-        byte[] data;
-        try (InputStream in = new FileInputStream(agentFile)) {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
-            data = bos.toByteArray();
-        }
+        byte[] data = java.nio.file.Files.readAllBytes(agentFile.toPath());
         int first = indexOf(data, BUNDLE_SCISSORS, 0);
         if (first < 0) return data; // already a plain script
         int second = indexOf(data, BUNDLE_SCISSORS, first + BUNDLE_SCISSORS.length);
@@ -669,7 +662,7 @@ public final class FridaGadgetPatcher {
             if (logger != null) logger.logMessage("Saved " + outputFile.getName());
             return outputFile;
         } finally {
-            deleteDirectory(workDir);
+            FileUtils.deleteTree(workDir, null);
         }
     }
 
@@ -897,17 +890,5 @@ public final class FridaGadgetPatcher {
             int n;
             while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
         }
-    }
-
-    private static void deleteDirectory(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) deleteDirectory(f);
-                else f.delete();
-            }
-        }
-        dir.delete();
     }
 }

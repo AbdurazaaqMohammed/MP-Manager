@@ -252,17 +252,7 @@ public final class JadxDecompileHelper {
     }
 
     public static void deleteRecursively(File target) {
-        if (target == null || !target.exists()) return;
-        if (target.isDirectory()) {
-            File[] children = target.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    deleteRecursively(child);
-                }
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        target.delete();
+        FileUtils.deleteTree(target, null);
     }
 
     public static String sanitizeRelativeSourcePath(String rawClassName) {

@@ -19,12 +19,9 @@ import net.lingala.zip4j.model.FileHeader;
 
 import org.apache.commons.io.FilenameUtils;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -284,7 +281,7 @@ public final class LogInjector {
      */
     public static Result inject(File inputApk, File workDir, Options options,
                                 APKLogger logger) throws Exception {
-        if (workDir.exists() && !deleteTree(workDir)) {
+        if (workDir.exists() && !FileUtils.deleteTree(workDir, null)) {
             throw new IOException("Cannot clean work directory: " + workDir);
         }
         if (!workDir.mkdirs() && !workDir.isDirectory()) {
@@ -404,7 +401,7 @@ public final class LogInjector {
                     + result.methodsSkipped + " methods skipped by safety checks");
             return result;
         } finally {
-            deleteTree(workDir);
+            FileUtils.deleteTree(workDir, null);
         }
     }
 
@@ -500,7 +497,7 @@ public final class LogInjector {
      * field sites that received logging.
      */
     static Patch patchClass(File file, Options options) throws IOException {
-        String content = new String(readBytes(file), StandardCharsets.UTF_8);
+        String content = new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
         if (content.contains(HELPER_MARKER)) return new Patch(0, 0, 0, 0, List.of());
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
@@ -1200,16 +1197,6 @@ public final class LogInjector {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    private static byte[] readBytes(File file) throws IOException {
-        try (InputStream in = new FileInputStream(file);
-             ByteArrayOutputStream out = new ByteArrayOutputStream(
-                     (int) Math.max(64, Math.min(file.length(), 1 << 20)))) {
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            return out.toByteArray();
-        }
-    }
 
     private static void writeBytes(File file, byte[] bytes) throws IOException {
         try (FileOutputStream out = new FileOutputStream(file)) {
@@ -1219,20 +1206,5 @@ public final class LogInjector {
 
     private static void log(APKLogger logger, String message) {
         if (logger != null) logger.logMessage(message);
-    }
-
-    private static boolean deleteTree(File dir) {
-        if (dir == null || !dir.exists()) return true;
-        File[] children = dir.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (child.isDirectory()) {
-                    if (!deleteTree(child)) return false;
-                } else if (!child.delete()) {
-                    return false;
-                }
-            }
-        }
-        return dir.delete();
     }
 }

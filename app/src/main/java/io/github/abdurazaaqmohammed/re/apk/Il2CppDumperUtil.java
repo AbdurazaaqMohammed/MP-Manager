@@ -363,7 +363,7 @@ public final class Il2CppDumperUtil {
             if (logger != null) logger.logMessage("Saved " + outputFile.getName());
             return outputFile;
         } finally {
-            deleteDirectory(workDir);
+            FileUtils.deleteTree(workDir, null);
         }
     }
 
@@ -505,19 +505,5 @@ public final class Il2CppDumperUtil {
         } catch (IOException e) {
             return null;
         }
-    }
-
-    private static void deleteDirectory(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) deleteDirectory(f);
-                else //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        dir.delete();
     }
 }

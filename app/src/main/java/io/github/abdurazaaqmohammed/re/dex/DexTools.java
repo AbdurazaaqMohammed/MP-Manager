@@ -811,14 +811,7 @@ public class DexTools {
         pm.show();
         AppExecutors.io().execute(() -> {
             try {
-                byte[] bytes;
-                try (FileInputStream fis = new FileInputStream(dexFile);
-                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = fis.read(buf)) != -1) bos.write(buf, 0, n);
-                    bytes = bos.toByteArray();
-                }
+                byte[] bytes = java.nio.file.Files.readAllBytes(dexFile.toPath());
                 int version = HeaderItem.getVersion(bytes, 0);
                 int api = VersionMap.mapDexVersionToApi(version);
                 BaksmaliOptions options = new BaksmaliOptions();

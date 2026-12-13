@@ -23,6 +23,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 public final class DexStringUtil {
 
     private DexStringUtil() {
@@ -92,7 +94,7 @@ public final class DexStringUtil {
             }
             return total;
         } finally {
-            deleteRecursive(tmpRoot);
+            FileUtils.deleteTree(tmpRoot, null);
         }
     }
 
@@ -108,17 +110,5 @@ public final class DexStringUtil {
                 out.add(f);
             }
         }
-    }
-
-    private static void deleteRecursive(File f) {
-        if (f.isDirectory()) {
-            File[] files = f.listFiles();
-            if (files != null) {
-                for (File child : files) {
-                    deleteRecursive(child);
-                }
-            }
-        }
-        f.delete();
     }
 }
