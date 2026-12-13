@@ -2,8 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import android.view.View;
 import android.view.ViewGroup;
-
-import com.google.android.material.snackbar.Snackbar;
+import android.widget.TextView;
 
 import java.io.File;
 import java.util.List;
@@ -27,6 +26,8 @@ public class SamePanePasteController {
 
     private final MainActivity activity;
     private ViewGroup pasteBar;
+    private View modeHint;
+    private TextView modeHintText;
     private boolean active;
     private boolean move;
     private List<Object> items;
@@ -41,11 +42,19 @@ public class SamePanePasteController {
      * onCreate, so views cannot be resolved from the constructor.
      */
     private void ensureViews() {
-        if (pasteBar != null) return;
-        pasteBar = activity.findViewById(R.id.samePanePasteBar);
-        if (pasteBar != null) {
-            pasteBar.findViewById(R.id.samePanePasteFab).setOnClickListener(v -> paste());
-            pasteBar.findViewById(R.id.samePaneCancelFab).setOnClickListener(v -> cancel());
+        if (pasteBar == null) {
+            pasteBar = activity.findViewById(R.id.samePanePasteBar);
+            if (pasteBar != null) {
+                pasteBar.findViewById(R.id.samePanePasteFab).setOnClickListener(v -> paste());
+                pasteBar.findViewById(R.id.samePaneCancelFab).setOnClickListener(v -> cancel());
+            }
+        }
+        if (modeHint == null) {
+            modeHint = activity.findViewById(R.id.samePaneModeHint);
+            modeHintText = activity.findViewById(R.id.samePaneModeHintText);
+            if (modeHint != null) {
+                modeHint.findViewById(R.id.samePaneModeHintCancel).setOnClickListener(v -> cancel());
+            }
         }
     }
 
@@ -57,8 +66,6 @@ public class SamePanePasteController {
         return move;
     }
 
-    private Snackbar currentSnackbar;
-
     /** Starts the mode: parks {@code items} and shows the FABs over {@code pane1}. */
     public void start(boolean move, List<Object> items, boolean pane1) {
         ensureViews();
@@ -69,38 +76,18 @@ public class SamePanePasteController {
         this.active = true;
         positionBar();
         pasteBar.setVisibility(View.VISIBLE);
-        String hint = activity.getString(move
-                ? R.string.same_pane_move_hint : R.string.same_pane_copy_hint);
-        
-        dismissSnackbar();
-        View anchor = activity.findViewById(R.id.bottomBar);
-        View root = (anchor != null && anchor.getVisibility() == View.VISIBLE) ? anchor : activity.findViewById(android.R.id.content);
-        if (root != null) {
-            currentSnackbar = Snackbar.make(root, hint, Snackbar.LENGTH_LONG);
-            if (anchor != null && anchor.getVisibility() == View.VISIBLE) {
-                currentSnackbar.setAnchorView(anchor);
-            }
-            currentSnackbar.setAction(android.R.string.ok, v -> dismissSnackbar());
-            currentSnackbar.getView().setOnClickListener(v -> dismissSnackbar());
-            currentSnackbar.show();
+        if (modeHintText != null) {
+            modeHintText.setText(move
+                    ? R.string.same_pane_move_header : R.string.same_pane_copy_header);
         }
-    }
-
-    private void dismissSnackbar() {
-        if (currentSnackbar != null) {
-            try {
-                currentSnackbar.dismiss();
-            } catch (Exception ignored) {
-            }
-            currentSnackbar = null;
-        }
+        if (modeHint != null) modeHint.setVisibility(View.VISIBLE);
     }
 
     public void cancel() {
         active = false;
         items = null;
-        dismissSnackbar();
         if (pasteBar != null) pasteBar.setVisibility(View.GONE);
+        if (modeHint != null) modeHint.setVisibility(View.GONE);
     }
 
     /** Back button hook: the mode ends first, navigation continues next press. */
