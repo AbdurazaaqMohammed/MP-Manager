@@ -82,6 +82,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
@@ -310,6 +311,10 @@ public class WebPreviewDialogsInstrumentedTest {
                     StorageManagerActivity.class).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+            // Seed history on the first font pass only; popup selection is exercised there.
+            if (!useFont) {
+                SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, "beta");
+            }
             WorkspaceStateManager state = new WorkspaceStateManager();
             AtomicReference<View> rootReference = new AtomicReference<>();
             AtomicReference<ProjectFileExplorer> explorerReference = new AtomicReference<>();
@@ -383,6 +388,10 @@ public class WebPreviewDialogsInstrumentedTest {
                 EditText input = root.findViewById(R.id.lr_explorer_search_input);
                 TextInputLayout layout = fieldLayoutOf(input);
                 assertTrue("Explorer search field at least 48dp high", layout.getHeight() >= dp(48));
+                assertEquals("Explorer search field has a history end icon",
+                        TextInputLayout.END_ICON_CUSTOM, layout.getEndIconMode());
+                assertNotNull("Explorer history end icon drawable present",
+                        layout.getEndIconDrawable());
                 View close = root.findViewById(R.id.lr_explorer_search_close);
                 assertNotNull("Explorer search close button present", close);
                 assertTrue("Explorer search close at least 48dp wide", close.getWidth() >= dp(48));
@@ -392,6 +401,18 @@ public class WebPreviewDialogsInstrumentedTest {
                         String.valueOf(root.findViewById(R.id.lr_explorer_search_btn)
                                 .getContentDescription()));
             });
+            if (!useFont) {
+                clickHistoryEndIcon(root, R.id.lr_explorer_search_input);
+                View historyPopup = pollHistoryPopup("beta");
+                clickHistoryEntry(historyPopup, "beta");
+                instrumentation.runOnMainSync(() -> {
+                    EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                    assertEquals("History selection fills the explorer search", "beta",
+                            input.getText().toString());
+                });
+                await("Explorer history query did not filter the tree", () ->
+                        tree.getAdapter() != null && tree.getAdapter().getItemCount() < baseline);
+            }
             instrumentation.runOnMainSync(() -> {
                 EditText input = root.findViewById(R.id.lr_explorer_search_input);
                 input.setText("about");
@@ -415,6 +436,8 @@ public class WebPreviewDialogsInstrumentedTest {
                 assertEquals("Cleared query restores the tree", baseline,
                         tree.getAdapter().getItemCount());
             });
+            await("Explorer search history did not record the closed query", () ->
+                    historyContains(SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, "about"));
             instrumentation.runOnMainSync(() ->
                     assertTrue("Explorer search toggle handled",
                             root.findViewById(R.id.lr_explorer_search_btn).performClick()));
@@ -453,6 +476,10 @@ public class WebPreviewDialogsInstrumentedTest {
                     StorageManagerActivity.class).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+            // Seed history on the first font pass only; popup selection is exercised there.
+            if (!useFont) {
+                SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, "world");
+            }
             WorkspaceStateManager state = new WorkspaceStateManager();
             AtomicReference<View> rootReference = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
@@ -534,6 +561,10 @@ public class WebPreviewDialogsInstrumentedTest {
                 EditText input = root.findViewById(R.id.lr_editor_search_input);
                 TextInputLayout layout = fieldLayoutOf(input);
                 assertTrue("Editor search field at least 48dp high", layout.getHeight() >= dp(48));
+                assertEquals("Editor search field has a history end icon",
+                        TextInputLayout.END_ICON_CUSTOM, layout.getEndIconMode());
+                assertNotNull("Editor history end icon drawable present",
+                        layout.getEndIconDrawable());
                 int[] searchButtonIds = {R.id.lr_editor_search_prev, R.id.lr_editor_search_next,
                         R.id.lr_editor_search_close};
                 for (int id : searchButtonIds) {
@@ -549,6 +580,16 @@ public class WebPreviewDialogsInstrumentedTest {
                         String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
                                 .getContentDescription()));
             });
+            if (!useFont) {
+                clickHistoryEndIcon(root, R.id.lr_editor_search_input);
+                View historyPopup = pollHistoryPopup("world");
+                clickHistoryEntry(historyPopup, "world");
+                instrumentation.runOnMainSync(() -> {
+                    EditText input = root.findViewById(R.id.lr_editor_search_input);
+                    assertEquals("History selection fills the editor search", "world",
+                            input.getText().toString());
+                });
+            }
             instrumentation.runOnMainSync(() -> {
                 liveCodeEditor.getCodeEditor().setText("hello world hello");
                 EditText input = root.findViewById(R.id.lr_editor_search_input);
@@ -581,6 +622,8 @@ public class WebPreviewDialogsInstrumentedTest {
                         String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
                                 .getContentDescription()));
             });
+            await("Editor search history did not record the closed query", () ->
+                    historyContains(SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, "hello"));
             instrumentation.runOnMainSync(() ->
                     assertTrue("Editor search toggle handled",
                             root.findViewById(R.id.lr_editor_search_btn).performClick()));
@@ -1741,6 +1784,78 @@ public class WebPreviewDialogsInstrumentedTest {
             for (int i = 0; i < group.getChildCount(); i++) views.addAll(all(group.getChildAt(i), type));
         }
         return views;
+    }
+
+    private void clickHistoryEndIcon(View root, int inputId) {
+        instrumentation.runOnMainSync(() -> {
+            EditText input = root.findViewById(inputId);
+            assertNotNull("Search input present for history end icon", input);
+            TextInputLayout layout = fieldLayoutOf(input);
+            assertNotNull("Search input inside a TextInputLayout", layout);
+            View endIcon = findByContentDescription(layout, context.getString(R.string.history));
+            assertNotNull("Search history end icon present", endIcon);
+            assertTrue("Search history end icon handled", endIcon.performClick());
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollHistoryPopup(String query) throws InterruptedException {
+        AtomicReference<View> found = new AtomicReference<>();
+        await("Search history popup did not show " + query, () -> {
+            if (host == null) return false;
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root == host.getWindow().peekDecorView() || !root.isShown()) continue;
+                for (TextView text : all(root, TextView.class)) {
+                    if (query.contentEquals(text.getText())) {
+                        found.set(root);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        });
+        return found.get();
+    }
+
+    private void clickHistoryEntry(View popupRoot, String query) {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = only(popupRoot, ListView.class);
+            assertNotNull("History list adapter present", list.getAdapter());
+            int position = -1;
+            for (int i = 0; i < list.getCount(); i++) {
+                Object item = list.getAdapter().getItem(i);
+                if (item instanceof SearchHistoryHelper.Item history
+                        && query.equals(history.query)) {
+                    position = i;
+                    break;
+                }
+            }
+            assertTrue("Seeded history entry present: " + query, position >= 0);
+            View row = rowAt(list, position);
+            assertTrue("History entry click handled", list.performItemClick(row, position,
+                    list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private boolean historyContains(String key, String query) {
+        for (SearchHistoryHelper.Item item : SearchHistoryHelper.load(context, key)) {
+            if (query.equals(item.query)) return true;
+        }
+        return false;
+    }
+
+    private static View findByContentDescription(View root, String description) {
+        if (root == null || description == null) return null;
+        CharSequence actual = root.getContentDescription();
+        if (actual != null && description.contentEquals(actual)) return root;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static TextInputLayout fieldLayoutOf(View input) {

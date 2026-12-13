@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.livecoding;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -27,12 +28,16 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.textfield.TextInputLayout;
+
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
 import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.rosemoe.sora.event.ClickEvent;
@@ -115,6 +120,22 @@ public final class LiveCodeEditor {
         // The inflater factory does not reach this TextInputEditText's typeface;
         // same explicit pattern as ProjectFileExplorer/WebPreviewStudioActivity.
         AppFont.applyTo(searchInput);
+        // Material re-parents the EditText into an internal layout, so walk up
+        // to the enclosing TextInputLayout instead of taking the direct parent.
+        Activity hostActivity = context instanceof Activity activity ? activity : null;
+        Object searchParent = searchInput == null ? null : searchInput.getParent();
+        TextInputLayout searchLayout = null;
+        while (searchParent instanceof View parentView) {
+            if (parentView instanceof TextInputLayout layout) {
+                searchLayout = layout;
+                break;
+            }
+            searchParent = parentView.getParent();
+        }
+        if (searchLayout != null) {
+            SearchHistoryDropdown.attach(searchLayout, searchInput,
+                    SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, hostActivity, null);
+        }
         this.tabsRecycler = root.findViewById(R.id.lr_editor_tabs);
         this.footerLang = root.findViewById(R.id.lr_footer_lang);
         this.footerEncoding = root.findViewById(R.id.lr_footer_encoding);
@@ -756,6 +777,10 @@ public final class LiveCodeEditor {
     }
 
     private void hideSearchBar() {
+        String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
+        if (!query.isEmpty()) {
+            SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, query);
+        }
         searchInput.clearFocus();
         searchBar.setVisibility(View.GONE);
         View searchBtn = rootView.findViewById(R.id.lr_editor_search_btn);

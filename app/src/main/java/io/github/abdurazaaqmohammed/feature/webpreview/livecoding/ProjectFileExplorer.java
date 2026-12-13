@@ -38,6 +38,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
@@ -99,6 +101,21 @@ public final class ProjectFileExplorer {
         this.searchInput = root.findViewById(R.id.lr_explorer_search_input);
         // Inflater factory does not reach this TextInputEditText's typeface.
         AppFont.applyTo(searchInput);
+        // Material re-parents the EditText into an internal layout, so walk up
+        // to the enclosing TextInputLayout instead of taking the direct parent.
+        Object searchParent = searchInput == null ? null : searchInput.getParent();
+        TextInputLayout searchLayout = null;
+        while (searchParent instanceof View parentView) {
+            if (parentView instanceof TextInputLayout layout) {
+                searchLayout = layout;
+                break;
+            }
+            searchParent = parentView.getParent();
+        }
+        if (searchLayout != null) {
+            SearchHistoryDropdown.attach(searchLayout, searchInput,
+                    SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, activity, null);
+        }
 
         this.adapter = new TreeAdapter();
         recyclerView.setLayoutManager(new LinearLayoutManager(activity));
@@ -114,6 +131,7 @@ public final class ProjectFileExplorer {
         searchBtn.setOnClickListener(v -> {
             if (searchBar.getVisibility() == View.VISIBLE) {
                 searchBar.setVisibility(View.GONE);
+                pushCurrentSearchQuery();
                 searchInput.setText("");
                 searchBtn.setContentDescription(
                         activity.getString(R.string.wp_lc_search_files_hint));
@@ -126,6 +144,7 @@ public final class ProjectFileExplorer {
         });
         root.findViewById(R.id.lr_explorer_search_close).setOnClickListener(v -> {
             searchBar.setVisibility(View.GONE);
+            pushCurrentSearchQuery();
             searchInput.setText("");
             searchBtn.setContentDescription(
                     activity.getString(R.string.wp_lc_search_files_hint));
@@ -145,6 +164,13 @@ public final class ProjectFileExplorer {
             @Override
             public void afterTextChanged(Editable s) {}
         });
+    }
+
+    private void pushCurrentSearchQuery() {
+        String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
+        if (!query.isEmpty()) {
+            SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, query);
+        }
     }
 
     public void setListener(ExplorerListener listener) {
