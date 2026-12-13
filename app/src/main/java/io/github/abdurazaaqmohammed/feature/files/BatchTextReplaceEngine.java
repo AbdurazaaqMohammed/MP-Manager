@@ -635,7 +635,8 @@ public final class BatchTextReplaceEngine {
             return null;
         }
         Matcher matcher = pattern.matcher(body);
-        StringBuilder sb = new StringBuilder(body.length());
+        // StringBuffer overloads: the StringBuilder ones are API 34+.
+        StringBuffer sb = new StringBuffer(body.length());
         int occurrences = 0;
         while (matcher.find()) {
             occurrences++;

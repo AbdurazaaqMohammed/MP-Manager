@@ -1,14 +1,18 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import android.content.Context;
 import android.text.InputType;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -17,7 +21,10 @@ import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -57,55 +64,72 @@ public final class BatchTextReplaceDialog {
         final File targetFolder = folder;
         final boolean inArchive = archive != null;
 
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(activity, 16);
-        root.setPadding(pad, dp(activity, 8), pad, 0);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
 
-        TextView targetView = new TextView(activity);
-        targetView.setTextSize(12);
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(dialogContext, 16);
+        root.setPadding(pad, dp(dialogContext, 8), pad, 0);
+
+        TextView targetView = smallLabel(dialogContext);
         String path = inArchive ? archive.getAbsolutePath() : folder.getAbsolutePath();
-        targetView.setText(activity.getString(
+        targetView.setText(dialogContext.getString(
                 inArchive ? R.string.batch_replace_target_archive
                         : R.string.batch_replace_target_folder, path));
         root.addView(targetView);
 
-        TextInputLayout findBox = UiFields.box(activity, activity.getString(R.string.batch_replace_find));
-        EditText findInput = UiFields.field(findBox, InputType.TYPE_CLASS_TEXT);
-        root.addView(findBox);
+        TextInputLayout findBox = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.batch_replace_find), null, false);
+        EditText findInput = findBox.getEditText();
+        findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams findLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        findLp.topMargin = dp(dialogContext, 8);
+        root.addView(findBox, findLp);
 
-        TextInputLayout replaceBox = UiFields.box(activity, activity.getString(R.string.batch_replace_with));
-        EditText replaceInput = UiFields.field(replaceBox, InputType.TYPE_CLASS_TEXT);
-        root.addView(replaceBox);
+        TextInputLayout replaceBox = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.batch_replace_with), null, false);
+        EditText replaceInput = replaceBox.getEditText();
+        replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams replaceLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        replaceLp.topMargin = dp(dialogContext, 8);
+        root.addView(replaceBox, replaceLp);
 
-        MaterialCheckBox regexCheck = new MaterialCheckBox(activity);
-        regexCheck.setText(R.string.regex);
+        MaterialCheckBox regexCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.regex), false, null);
         root.addView(regexCheck);
 
-        MaterialCheckBox caseCheck = new MaterialCheckBox(activity);
-        caseCheck.setText(R.string.match_case);
+        MaterialCheckBox caseCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
         root.addView(caseCheck);
 
-        MaterialCheckBox subfoldersCheck = new MaterialCheckBox(activity);
-        subfoldersCheck.setText(R.string.batch_replace_subfolders);
-        subfoldersCheck.setChecked(true);
+        MaterialCheckBox subfoldersCheck = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.batch_replace_subfolders), true, null);
         root.addView(subfoldersCheck);
 
         if (inArchive) {
-            TextView note = new TextView(activity);
-            note.setTextSize(12);
+            TextView note = smallLabel(dialogContext);
             note.setText(R.string.batch_replace_archive_note);
-            note.setPadding(0, dp(activity, 4), 0, 0);
+            note.setPadding(0, dp(dialogContext, 4), 0, 0);
             root.addView(note);
         }
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        NestedScrollView scroll = new NestedScrollView(dialogContext);
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = builder
                 .setTitle(R.string.batch_replace)
-                .setView(root)
+                .setView(scroll)
                 .setPositiveButton(R.string.batch_replace_apply, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             findBox.setError(null);
@@ -171,17 +195,18 @@ public final class BatchTextReplaceDialog {
                         Extensions.showMessage(activity, R.string.batch_replace_no_change);
                         return;
                     }
-                    new MaterialAlertDialogBuilder(activity)
-                            .setTitle(R.string.batch_replace_confirm_title)
-                            .setMessage(activity.getString(R.string.batch_replace_confirm,
-                                    counted.occurrences(), counted.filesChanged()))
-                            .setPositiveButton(R.string.batch_replace_apply, (d2, w2) -> {
-                                dialog.dismiss();
-                                runApply(activity, targetArchive, targetFolder, find, replacement,
-                                        regex, matchCase, subfolders, isPane1);
-                            })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                    AlertDialog confirmation = DialogUtil.showHorizontal(
+                            BaseDialog.builder(activity)
+                                    .setTitle(R.string.batch_replace_confirm_title)
+                                    .setMessage(activity.getString(R.string.batch_replace_confirm,
+                                            counted.occurrences(), counted.filesChanged()))
+                                    .setPositiveButton(R.string.batch_replace_apply, (d2, w2) -> {
+                                        dialog.dismiss();
+                                        runApply(activity, targetArchive, targetFolder, find, replacement,
+                                                regex, matchCase, subfolders, isPane1);
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, null));
+                    applyChrome(confirmation);
                 });
             });
         });
@@ -300,7 +325,25 @@ public final class BatchTextReplaceDialog {
         return edit.getText() != null ? edit.getText().toString() : "";
     }
 
-    private static int dp(MainActivity activity, int value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    private static TextView smallLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
+        return label;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }

@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -50,8 +51,11 @@ import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Full-screen Rive animation preview.
@@ -254,14 +258,14 @@ public class RiveViewerActivity extends BaseActivity {
 
     private void showRiveDownloadDialog() {
         if (riveDownloadBusy || isFinishing() || isDestroyed()) return;
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.rive_download_title)
                 .setMessage(R.string.rive_download_message)
                 .setNeutralButton(R.string.rive_license, (d, which) -> showRiveLicense())
                 .setNegativeButton(android.R.string.cancel, (d, which) ->
                         showFailure(getString(R.string.rive_not_downloaded)))
-                .setPositiveButton(R.string.download, (d, which) -> downloadRiveRuntime())
-                .show();
+                .setPositiveButton(R.string.download, (d, which) -> downloadRiveRuntime()));
+        applyChrome(dialog);
         dialog.setOnCancelListener(d ->
                 showFailure(getString(R.string.rive_not_downloaded)));
     }
@@ -270,7 +274,7 @@ public class RiveViewerActivity extends BaseActivity {
         if (riveDownloadBusy || isFinishing() || isDestroyed()) return;
         riveDownloadBusy = true;
         final int generation = ++riveDownloadGeneration;
-        riveDownloadDialog = new MaterialAlertDialogBuilder(this)
+        riveDownloadDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.rive_download_title)
                 .setMessage(getString(R.string.rive_download_progress, 0))
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
@@ -280,7 +284,8 @@ public class RiveViewerActivity extends BaseActivity {
                     riveDownloadDialog = null;
                     riveDownloadTask = null;
                     showFailure(getString(R.string.rive_not_downloaded));
-                }).setCancelable(false).show();
+                }).setCancelable(false));
+        applyChrome(riveDownloadDialog);
         Context app = getApplicationContext();
         AtomicInteger lastPercent = new AtomicInteger(-1);
         riveDownloadTask = AppExecutors.io().submit(() -> {
@@ -333,9 +338,49 @@ public class RiveViewerActivity extends BaseActivity {
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
             String notice = "Rive runtime " + RiveRuntimeFiles.VERSION + " - Rive\n\n"
                     + output.toString("UTF-8");
-            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.rive_license).setMessage(notice)
-                    .setPositiveButton(android.R.string.ok, null).show();
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+            Context dialogContext = builder.getContext();
+            TextView content = new TextView(builder.getContext());
+            content.setText(notice);
+            AppFont.applyTo(content);
+            int pad = Extensions.dp2px(dialogContext, 16);
+            content.setPadding(pad, pad, pad, pad);
+            // Bound measurement because AppCompat replaces custom-view LayoutParams.
+            NestedScrollView scroll = new NestedScrollView(dialogContext) {
+                @Override
+                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                    int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                    int maxHeight = cap55;
+                    if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                        int available = MeasureSpec.getSize(heightMeasureSpec);
+                        View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                        if (buttons != null && buttons.getVisibility() != View.GONE) {
+                            // AlertDialogLayout reserves only the footer minimum
+                            // before measuring us. Leave room for its full height,
+                            // including the shared action bar's stacked fallback.
+                            available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                        }
+                        maxHeight = Math.min(maxHeight, Math.max(0, available));
+                    }
+                    // Never let panel/inset accounting collapse the viewport to
+                    // nothing: keep a 48dp minimum, still within the 55% cap.
+                    int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                            Math.max(1, cap55));
+                    maxHeight = Math.max(maxHeight, minViewport);
+                    super.onMeasure(widthMeasureSpec,
+                            MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+                }
+            };
+            scroll.setFillViewport(false);
+            scroll.addView(content, new NestedScrollView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            int backgroundInset = Extensions.dp2px(dialogContext, 24);
+            builder.setBackgroundInsetTop(backgroundInset)
+                    .setBackgroundInsetBottom(backgroundInset);
+            AlertDialog dialog = DialogUtil.showHorizontal(
+                    builder.setTitle(R.string.rive_license).setView(scroll)
+                            .setPositiveButton(android.R.string.ok, null));
+            applyChrome(dialog);
             // The consent dialog was dismissed by the neutral click; return to
             // it (this viewer has no fallback content behind the license).
             dialog.setOnDismissListener(dismissed -> {
@@ -347,6 +392,23 @@ public class RiveViewerActivity extends BaseActivity {
         } catch (IOException e) {
             showFailure(getString(R.string.rive_not_downloaded));
         }
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void attach(LoadResult result) {

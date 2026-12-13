@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 
 import android.app.Activity;
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
@@ -14,10 +15,14 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
  * Native-style Material 3 smart file-opening dialog presenting clear Preview vs Standard Open
@@ -40,7 +45,10 @@ public final class WebPreviewOpeningDialog {
             return;
         }
 
-        View root = LayoutInflater.from(activity).inflate(R.layout.dialog_web_preview_opening, null, false);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        View root = LayoutInflater.from(dialogContext)
+                .inflate(R.layout.dialog_web_preview_opening, null, false);
         ImageView itemIcon = root.findViewById(R.id.wp_open_item_icon);
         TextView itemTitle = root.findViewById(R.id.wp_open_item_title);
         TextView itemSubtitle = root.findViewById(R.id.wp_open_item_subtitle);
@@ -60,6 +68,15 @@ public final class WebPreviewOpeningDialog {
         TextView secondaryDesc = root.findViewById(R.id.wp_open_secondary_desc);
 
         View cancelBtn = root.findViewById(R.id.wp_open_cancel_btn);
+
+        AppFont.applyTo(itemTitle);
+        AppFont.applyTo(itemSubtitle);
+        AppFont.applyTo(warningText);
+        AppFont.applyTo(primaryTitle);
+        AppFont.applyTo(primaryDesc);
+        AppFont.applyTo(secondaryTitle);
+        AppFont.applyTo(secondaryDesc);
+        if (cancelBtn instanceof TextView cancelText) AppFont.applyTo(cancelText);
 
         itemTitle.setText(target.getName());
         itemSubtitle.setText(FileTypeResolver.formatSubtitle(activity, target, eligibility.kind));
@@ -109,15 +126,12 @@ public final class WebPreviewOpeningDialog {
             warningCard.setVisibility(View.GONE);
         }
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setView(root)
-                .create();
-
+        AtomicReference<AlertDialog> dialogRef = new AtomicReference<>();
         AtomicBoolean acted = new AtomicBoolean(false);
 
         primaryCard.setOnClickListener(v -> {
             if (!acted.compareAndSet(false, true)) return;
-            dialog.dismiss();
+            if (dialogRef.get() != null) dialogRef.get().dismiss();
             if (onPreviewSelected != null) {
                 String entry = eligibility.report != null ? eligibility.report.selectedEntry : null;
                 onPreviewSelected.accept(entry);
@@ -126,20 +140,22 @@ public final class WebPreviewOpeningDialog {
 
         secondaryCard.setOnClickListener(v -> {
             if (!acted.compareAndSet(false, true)) return;
-            dialog.dismiss();
+            if (dialogRef.get() != null) dialogRef.get().dismiss();
             if (onStandardOpenSelected != null) {
                 onStandardOpenSelected.run();
             }
         });
 
-        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        cancelBtn.setOnClickListener(v -> {
+            if (dialogRef.get() != null) dialogRef.get().dismiss();
+        });
 
         if (eligibility.report != null) {
             infoBtn.setVisibility(View.VISIBLE);
             infoBtn.setOnClickListener(v -> WebPreviewUiHelper.showProjectStructureDialog(
                     activity, eligibility.report, chosenEntry -> {
                         if (!acted.compareAndSet(false, true)) return;
-                        dialog.dismiss();
+                        if (dialogRef.get() != null) dialogRef.get().dismiss();
                         if (onPreviewSelected != null) {
                             onPreviewSelected.accept(chosenEntry);
                         }
@@ -148,6 +164,6 @@ public final class WebPreviewOpeningDialog {
             infoBtn.setVisibility(View.GONE);
         }
 
-        dialog.show();
+        dialogRef.set(DialogUtil.showHorizontal(builder.setView(root)));
     }
 }

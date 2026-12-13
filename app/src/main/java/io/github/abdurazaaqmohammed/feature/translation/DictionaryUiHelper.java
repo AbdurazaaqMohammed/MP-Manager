@@ -14,6 +14,9 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;
@@ -64,7 +67,7 @@ public final class DictionaryUiHelper {
         for (int i = 0; i < dictionaries.size(); i++) {
             names[i] = dictionaries.get(i).getName();
         }
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
                 .setTitle(R.string.translation_dictionary_manager)
                 .setItems(names, (dialog, which) -> {
                     File chosen = dictionaries.get(which);
@@ -80,13 +83,15 @@ public final class DictionaryUiHelper {
                     showMultiDeleteDialog(activity, preferredPrefix, dictionaries, onApply));
         }
         AlertDialog dialog = builder.create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
         if (!applyOnly) {
             dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
                 int idx = (int) id;
                 if (idx < 0 || idx >= dictionaries.size()) return false;
                 File target = dictionaries.get(idx);
-                new MaterialAlertDialogBuilder(activity)
+                AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.delete)
                         .setMessage(activity.getString(R.string.translation_delete_dictionary, target.getName()))
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -98,8 +103,8 @@ public final class DictionaryUiHelper {
                                         activity.getString(R.string.delete_failed, target.getName()));
                             }
                         })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(confirm);
                 return true;
             });
         }
@@ -108,11 +113,13 @@ public final class DictionaryUiHelper {
     private static void showDictionarySummary(Activity activity, File file) {
         AppExecutors.io().execute(() -> {
             Map<String, String> entries = SavedDictionaryHelper.parseFile(file);
-            AppExecutors.runOnUiIfAlive(activity, () -> new MaterialAlertDialogBuilder(activity)
-                    .setTitle(file.getName())
-                    .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show());
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                        .setTitle(file.getName())
+                        .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
+                        .setPositiveButton(android.R.string.ok, null));
+                applyChrome(summary);
+            });
         });
     }
 
@@ -126,13 +133,15 @@ public final class DictionaryUiHelper {
         for (int i = 0; i < dictionaries.size(); i++) {
             names[i] = dictionaries.get(i).getName();
         }
-        AlertDialog dlg = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dlg = BaseDialog.builder(activity)
                 .setTitle(R.string.delete)
                 .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, null)
                 .create();
+        DialogUtil.keepButtonsHorizontal(dlg);
         dlg.show();
+        applyChrome(dlg);
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             int deleted = 0;
             for (int i = 0; i < dictionaries.size(); i++) {
@@ -145,5 +154,13 @@ public final class DictionaryUiHelper {
             dlg.dismiss();
             showDictionaryManager(activity, preferredPrefix, false, onApply);
         });
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 }

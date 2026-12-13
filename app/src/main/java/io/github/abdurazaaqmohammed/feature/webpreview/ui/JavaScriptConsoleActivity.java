@@ -23,7 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -43,6 +43,9 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
@@ -270,7 +273,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             details.append("\n\nStack Trace:\n").append(entry.stackTrace);
         }
         String text = details.toString();
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.wp_jc_details_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.wp_jc_copy_details, (d, w) -> {
@@ -280,8 +283,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                         Toast.makeText(this, R.string.wp_jc_copied, Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(android.R.string.ok, null)
-                .show();
+                .setNegativeButton(android.R.string.ok, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     @Override

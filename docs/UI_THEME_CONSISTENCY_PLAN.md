@@ -55,10 +55,10 @@ screen-wide theme, accessibility or restoration acceptance.
 | --- | --- | --- |
 | A — common UI | Fields, scaffolds, ThemeDialogs, popup/feedback, search history, marquee motion gates; ErrorUtil dialogs (current slice) | Remaining common utilities and feedback contracts; broader overlay/accessibility review |
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
-| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog (current slice) | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
+| C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font (current slice) | Studio page and explorer row/search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs + page chrome (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,28 +250,58 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Studio import dialogs, project popup and recent-card font.
-WebPreviewUiHelper and ProjectFileExplorer dialog evidence is preserved in commit `fc50415b`.
+Current slice: TranslationMode page chrome (Wave E, guarded-tree slice).
+Exit-confirm evidence is preserved in commit `1ed9d75f`;
+auto-translate evidence is preserved in commit `24761fac`;
+bottom-bar evidence is preserved in commit `26f9f138`;
+check-dialog evidence is preserved in commit `fd5ff82a`;
+rive-dialog evidence is preserved in commit `6503c20e`;
+service-dialog evidence is preserved in commit `1e3ba17c`;
+edit-dialog evidence is preserved in commit `9bc5db7b`;
+language-dialog evidence is preserved in commit `c1cf33c2`;
+replace-dialog evidence is preserved in commit `43229eb7`;
+filter-dialog evidence is preserved in commit `a3ebb23b`;
+jump-dialog evidence is preserved in commit `35fee796`;
+privacy Sanitizer evidence is preserved in commit `2f74062e`;
+search-within-results evidence is preserved in commit `60600c96`;
+comic tune evidence is preserved in commit `f8904e5a`;
+class-editor evidence is preserved in commit `f5a210ee`;
+bulk-AXML evidence is preserved in commit `c7e6346f`;
+saved-dictionary evidence is preserved in commit `688942d8`;
+batch text-replace evidence is preserved in commit `9f25b157`;
+smart web-opening evidence is preserved in commit `5f7d5a6a`;
+explorer row/badge evidence is preserved in commit `14d44c23`;
+JS console details evidence is preserved in commit `72fca714`;
+archive-subproject chooser evidence is preserved in commit `28d08c18`;
+log-injection level exposed-select evidence is preserved in commit `37a785ca`.
+Studio import-dialog evidence is preserved in commit `e27b7177f`; WebPreviewUiHelper
+and ProjectFileExplorer dialog evidence is preserved in commit `fc50415b`.
 Earlier ErrorUtil, SignatureInfo, AppDetails,
 InstallInfo, Frida gadget/module, FlutterTools, BootInspect/Payload, DexTools,
 Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewDialogsInstrumentedTest#studioDialogsPreserveBehaviorAcrossThemesAndFonts" --console=plain` — exit 0, **1 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 1m 28s** (170 tasks; 13 executed). The task compiles/packages both regression APKs. Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml`.
-- Verified app/test APK IDs are `io.github.abdurazaaqmohammed.MPManager.editorregression` and `io.github.abdurazaaqmohammed.MPManager.editorregression.test`. `git diff --check` passed.
-- Combined shared-harness regression: `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewDialogsInstrumentedTest" --console=plain` — exit 0, **3 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 2m 16s** (170 tasks; 9 executed). The XML report above contains all three helper, explorer and Studio methods at the settled implementation state.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationPageChromeInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 28s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`pageChromeAcrossThemes` 4.127s, `largeFontRowsAndRecreationScroll` 4.041s). Earlier runs hit an emulator UiAutomation wedge (stale client after a crashed finish; cleared by reboot) and a font-scale recreation race in the test; the settled run is clean with the system font scale restored to 1.0.
+- Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
+- Exit-confirm dialogs passed 3/3 in commit `1ed9d75f`; auto-translate dialogs passed 2/2 in commit `24761fac`; bottom-bar dialogs passed 2/2 in commit `26f9f138`; check dialog passed 2/2 in commit `fd5ff82a`; rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-Studio's three import dialogs now use `BaseDialog` and `DialogUtil.showHorizontal`
-with explicit app-font chrome. Project actions use `PopupMenus.show`, retaining
-all nine IDs, order and callbacks. Programmatic recent-card labels use `AppFont`.
-Across light/dark/black with default and bundled fonts, the focused test checks
-48dp dialog actions, import cancellation, folder-source transition/cancellation,
-recent-card font and project-popup ordering with Rename cancellation, preserving
-library bytes and restoring preferences. Archive multi-project runtime selection,
-actual picker imports and tool launches remain outside this slice.
-Accents/theme packs/system theme, large-font,
-narrow/landscape, IME, recreation, RTL and real TalkBack acceptance remain open.
+TranslationMode page chrome now guarantees its targets and fonts: each
+string row keeps a 48dp minimum height (`item_string_translation`
+inner container), and `StringAdapter.ViewHolder` applies the app font
+to the original/translation text views on creation (idempotent with the
+inflater factory). The bottom-bar buttons were already fixed 48dp
+ImageButtons with content descriptions — now covered by test — and the
+modified-state green (`COLOR_MODIFIED`) stays as the intentional
+indicator color. New `TranslationPageChromeInstrumentedTest` drives the
+real activity in JSON mode with the bundled app font: toolbar subtitle,
+bottom-bar heights/descriptions, row height/fonts and the em-dash
+untranslated placeholder across light/dark/black; at 1.3× font scale
+rows and bottom bar keep 48dp, and recreation restores the settled
+scroll position from retained view state. Toolbar title-font internals,
+selection-mode chrome, API-provider network execution, draft retention,
+font scales beyond 1.3, packs and real TalkBack acceptance remain open.
+The exit-confirm slice is preserved in commit `1ed9d75f`.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,

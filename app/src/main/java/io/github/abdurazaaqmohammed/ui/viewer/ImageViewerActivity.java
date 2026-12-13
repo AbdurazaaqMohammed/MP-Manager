@@ -28,6 +28,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -35,12 +36,14 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import androidx.core.content.FileProvider;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 
@@ -345,22 +348,22 @@ public class ImageViewerActivity extends BaseActivity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(pad, pad / 2, pad, 0);
 
-        TextView hint = new TextView(context);
+        TextView hint = smallLabel(context);
         hint.setText(R.string.comic_options_hint);
-        hint.setTextSize(13);
-        hint.setTextColor(com.google.android.material.color.MaterialColors.getColor(hint,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(hint);
         body.addView(hint);
 
         MaterialButtonToggleGroup fitGroup = new MaterialButtonToggleGroup(context);
+        fitGroup.setId(View.generateViewId());
+        hint.setLabelFor(fitGroup.getId());
         fitGroup.setSingleSelection(true);
         fitGroup.setSelectionRequired(true);
         MaterialButton fitWidth = UiButtons.create(context, R.string.comic_fit_width,
                 UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(fitWidth);
         fitWidth.setId(View.generateViewId());
         MaterialButton fitHeight = UiButtons.create(context, R.string.comic_fit_height,
                 UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(fitHeight);
         fitHeight.setId(View.generateViewId());
         fitGroup.addView(fitWidth);
         fitGroup.addView(fitHeight);
@@ -370,13 +373,14 @@ public class ImageViewerActivity extends BaseActivity {
         groupParams.topMargin = pad / 2;
         body.addView(fitGroup, groupParams);
 
-        TextView spacingLabel = new TextView(context);
-        spacingLabel.setTextSize(13);
-        AppFont.applyTo(spacingLabel);
+        TextView spacingLabel = smallLabel(context);
         spacingLabel.setPadding(0, pad, 0, 0);
-        Runnable updateSpacingLabel = () -> spacingLabel.setText(
-                context.getString(R.string.comic_spacing_value, comicSpacingDp));
-        updateSpacingLabel.run();
+        final Slider[] spacingHolder = new Slider[1];
+        Runnable updateSpacingLabel = () -> {
+            String label = context.getString(R.string.comic_spacing_value, comicSpacingDp);
+            spacingLabel.setText(label);
+            if (spacingHolder[0] != null) spacingHolder[0].setContentDescription(label);
+        };
         body.addView(spacingLabel);
 
         Slider spacing = MpFields.integerSlider(context, 0, MAX_COMIC_SPACING_DP,
@@ -385,6 +389,11 @@ public class ImageViewerActivity extends BaseActivity {
                     updateSpacingLabel.run();
                     applyComicOptions();
                 });
+        spacing.setId(View.generateViewId());
+        spacing.setMinimumHeight(UiButtons.dp(context, 48));
+        spacingLabel.setLabelFor(spacing.getId());
+        spacingHolder[0] = spacing;
+        updateSpacingLabel.run();
         body.addView(spacing, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -394,10 +403,66 @@ public class ImageViewerActivity extends BaseActivity {
             applyComicOptions();
         });
 
-        builder.setTitle(R.string.comic_options)
-                .setView(body)
-                .setPositiveButton(android.R.string.ok, null);
-        DialogUtil.showHorizontal(builder);
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int backgroundInset = Extensions.dp2px(context, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder.setTitle(R.string.comic_options)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null));
+        applyChrome(dialog);
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static TextView smallLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
+        return label;
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void applyComicOptions() {

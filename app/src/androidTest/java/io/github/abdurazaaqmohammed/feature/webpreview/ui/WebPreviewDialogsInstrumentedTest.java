@@ -10,6 +10,8 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Instrumentation;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -54,12 +56,14 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -68,6 +72,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -76,9 +81,15 @@ import java.util.stream.Stream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewOpeningDialog;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
@@ -195,6 +206,7 @@ public class WebPreviewDialogsInstrumentedTest {
                 await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
                 checkEntryChooser();
                 checkProjectLists();
+                checkArchiveSubProjectChooser();
                 checkRename();
                 checkStructure();
                 checkExternalCancellation();
@@ -251,6 +263,25 @@ public class WebPreviewDialogsInstrumentedTest {
                             && root.isAttachedToWindow() && !tree.isComputingLayout()
                             && row != null && row.isShown() && row.isLaidOut();
                 });
+                instrumentation.runOnMainSync(() -> {
+                    for (int i = 0; i < tree.getChildCount(); i++) {
+                        View rowRoot = tree.getChildAt(i).findViewById(R.id.node_root);
+                        if (rowRoot != null) {
+                            assertTrue("Explorer rows keep a 48dp target",
+                                    rowRoot.getHeight() >= dp(48));
+                        }
+                    }
+                    View assetRow = explorerRow(tree, asset.getName());
+                    assertNotNull("Image row present for badge checks", assetRow);
+                    TextView badge = assetRow.findViewById(R.id.node_type_badge);
+                    assertEquals("File badge visible", View.VISIBLE, badge.getVisibility());
+                    assertEquals("Image badge label", "IMG", badge.getText().toString());
+                    assertTrue("Badge keeps its 34dp minimum width", badge.getWidth() >= dp(34));
+                    assertTrue("Badge keeps its 22dp minimum height", badge.getHeight() >= dp(22));
+                    assertNotNull("Badge laid out", badge.getLayout());
+                    assertEquals("Badge text not ellipsized", 0,
+                            badge.getLayout().getEllipsisCount(0));
+                });
                 checkExplorerAssetDialog(tree, asset);
                 checkExplorerNewFileDialogs(root, state, projectRoot, created);
                 finishHost();
@@ -281,6 +312,225 @@ public class WebPreviewDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    @Test public void jsConsoleDetailsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
+        // The first-run long-press hint dialog would steal window focus from
+        // the console activity (same suppression as the Studio test).
+        hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hintPrefs.getAll());
+        assertTrue("JS console hint suppressed", hintPrefs.edit()
+                .putBoolean(EditorLongPressHints.prefKey("js_console"), true).commit());
+        ConsoleLogEntry entry = new ConsoleLogEntry(7L, 1_700_000_000_000L,
+                ConsoleLogEntry.LogLevel.ERROR, "fixture failure",
+                "https://example.invalid/app.js", 42,
+                "Error: fixture failure\n    at fixture (app.js:42)", "", 500);
+        String expected = "Level: ERROR\n"
+                + "Time: " + new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+                        .format(new Date(entry.timestampMs)) + "\n"
+                + "Source: https://example.invalid/app.js:42\n"
+                + "Status: 500\n"
+                + "\nMessage:\nfixture failure"
+                + "\n\nStack Trace:\nError: fixture failure\n    at fixture (app.js:42)";
+        for (String id : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            for (boolean useFont : new boolean[]{false, true}) {
+                configureAppearance(id, useFont);
+                host = (JavaScriptConsoleActivity) instrumentation.startActivitySync(new Intent(context,
+                        JavaScriptConsoleActivity.class).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                // First WebView creation in the process can take ~35s on this
+                // emulator ('Displayed +34s'), exceeding the shared 30s await.
+                long foregroundDeadline = SystemClock.uptimeMillis() + 90_000;
+                boolean foreground = false;
+                while (SystemClock.uptimeMillis() < foregroundDeadline) {
+                    AtomicBoolean ready = new AtomicBoolean();
+                    instrumentation.runOnMainSync(() -> ready.set(
+                            !host.isDestroyed() && host.hasWindowFocus()));
+                    if (ready.get()) { foreground = true; break; }
+                    Thread.sleep(50);
+                }
+                assertTrue("JS console did not become foreground", foreground);
+                Runnable show = () -> {
+                    try {
+                        Method details = JavaScriptConsoleActivity.class.getDeclaredMethod(
+                                "showEntryDetailsDialog", ConsoleLogEntry.class);
+                        details.setAccessible(true);
+                        details.invoke(host, entry);
+                    } catch (Exception error) {
+                        throw new AssertionError("JS console details dialog failed", error);
+                    }
+                };
+                String title = context.getString(R.string.wp_jc_details_title);
+                View dialog = showDialog(title, show);
+                instrumentation.runOnMainSync(() -> {
+                    TextView message = dialog.findViewById(android.R.id.message);
+                    assertNotNull("Details message present", message);
+                    assertEquals("Complete details text", expected, message.getText().toString());
+                    assertFont(message, title + "/message");
+                    TextView copy = dialog.findViewById(android.R.id.button1);
+                    assertEquals("Copy action label", host.getString(R.string.wp_jc_copy_details),
+                            copy.getText().toString());
+                });
+                clickButton(dialog, android.R.id.button1);
+                awaitDismissed(dialog);
+                checkToast(host.getString(R.string.wp_jc_copied));
+                String[] clipped = new String[1];
+                instrumentation.runOnMainSync(() -> {
+                    ClipboardManager clipboard = (ClipboardManager) host.getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+                    ClipData clip = clipboard.getPrimaryClip();
+                    assertNotNull("Copy wrote a clip", clip);
+                    // The automation host rewrites clip labels ("host
+                    // clipboard"); the copied text below is the contract.
+                    clipped[0] = String.valueOf(clip.getItemAt(0).coerceToText(host));
+                });
+                assertEquals("Clipboard holds the complete details text", expected, clipped[0]);
+
+                View acknowledged = showDialog(title, show);
+                clickButton(acknowledged, android.R.id.button2);
+                awaitDismissed(acknowledged);
+                instrumentation.runOnMainSync(() -> {
+                    ClipboardManager clipboard = (ClipboardManager) host.getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+                    assertEquals("OK leaves the copied clip untouched", expected,
+                            String.valueOf(clipboard.getPrimaryClip().getItemAt(0).coerceToText(host)));
+                });
+                finishHost();
+            }
+        }
+    }
+
+    @Test public void openingDialogPreserveBehaviorAcrossThemesAndFonts() throws Exception {
+        ProjectStructureReport report = new ProjectStructureReport();
+        report.displayTitle = "Fixture structure";
+        report.rootPath = fixtureDirectory.getAbsolutePath();
+        report.status = DetectionStatus.SUPPORTED;
+        report.selectedEntry = ENTRIES.get(1);
+        report.htmlCount = 2;
+        report.entryPoints.add(new HtmlEntryPoint(ENTRIES.get(0), "Index", 0, true));
+        report.entryPoints.add(new HtmlEntryPoint(ENTRIES.get(1), "About", 0, false));
+        File target = new File(fixtureDirectory, "fixture-page.html");
+        WebPreviewEligibilityChecker.EligibilityResult eligible =
+                new WebPreviewEligibilityChecker.EligibilityResult(true,
+                        FileTypeResolver.FileKind.HTML_FILE, report, false, 0);
+        for (String id : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            for (boolean useFont : new boolean[]{false, true}) {
+                configureAppearance(id, useFont);
+                seedLibrary();
+                host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                        StorageManagerActivity.class).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+
+                List<String> preview = new ArrayList<>();
+                AtomicInteger standard = new AtomicInteger();
+                instrumentation.runOnMainSync(() -> WebPreviewOpeningDialog.show(host, target,
+                        WebPreviewEligibilityChecker.EligibilityResult.ineligible(
+                                FileTypeResolver.FileKind.HTML_FILE),
+                        preview::add, standard::incrementAndGet));
+                assertEquals("Ineligible target falls back to standard open", 1, standard.get());
+                assertTrue("Ineligible fallback never previews", preview.isEmpty());
+
+                View primary = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                instrumentation.runOnMainSync(() -> {
+                    TextView title = primary.findViewById(R.id.wp_open_item_title);
+                    assertEquals("Item title is the target name", target.getName(),
+                            title.getText().toString());
+                    assertFont(title, "opening/item-title");
+                    TextView primaryTitle = primary.findViewById(R.id.wp_open_primary_title);
+                    assertEquals("Primary choice for HTML files",
+                            host.getString(R.string.wp_open_choice_preview_code),
+                            primaryTitle.getText().toString());
+                    assertFont(primaryTitle, "opening/primary-title");
+                    TextView secondaryTitle = primary.findViewById(R.id.wp_open_secondary_title);
+                    assertEquals("Secondary choice for HTML files",
+                            host.getString(R.string.wp_open_choice_open_file),
+                            secondaryTitle.getText().toString());
+                    assertFont(secondaryTitle, "opening/secondary-title");
+                    TextView cancel = primary.findViewById(R.id.wp_open_cancel_btn);
+                    assertTrue("Cancel keeps a 48dp target", cancel.getHeight() >= dp(48));
+                    assertFont(cancel, "opening/cancel");
+                    assertTrue("Rendering selects nothing",
+                            preview.isEmpty() && standard.get() == 1);
+                });
+                clickView(primary, R.id.wp_open_primary_card);
+                awaitDismissed(primary);
+                assertEquals("Preview delivers the report entry exactly once",
+                        List.of(ENTRIES.get(1)), preview);
+                assertEquals("Preview does not run standard open", 1, standard.get());
+
+                preview.clear();
+                View secondary = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(secondary, R.id.wp_open_secondary_card);
+                awaitDismissed(secondary);
+                assertEquals("Standard card runs standard open once", 2, standard.get());
+                assertTrue("Standard card never previews", preview.isEmpty());
+
+                View canceled = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(canceled, R.id.wp_open_cancel_btn);
+                awaitDismissed(canceled);
+                assertEquals("Cancel runs neither callback",
+                        2, standard.get());
+                assertTrue("Cancel never previews", preview.isEmpty());
+
+                View info = showOpeningDialog(target, eligible, preview::add, standard::incrementAndGet);
+                clickView(info, R.id.wp_open_info_btn);
+                View structure = pollDialogByTitle(report.displayTitle, 15_000);
+                assertNotNull("Info opens the structure dialog", structure);
+                clickButton(structure, android.R.id.button1);
+                awaitDismissed(info);
+                assertEquals("Nested structure choice previews exactly once",
+                        List.of(ENTRIES.get(1)), preview);
+                assertEquals("Nested choice does not run standard open", 2, standard.get());
+                finishHost();
+            }
+        }
+    }
+
+    private void clickView(View dialog, int id) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View view = dialog.findViewById(id);
+            assertNotNull("View present: " + id, view);
+            assertTrue("Click handled: " + id, view.performClick());
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View showOpeningDialog(File target,
+                                   WebPreviewEligibilityChecker.EligibilityResult eligibility,
+                                   Consumer<String> preview, Runnable standard) throws Exception {
+        instrumentation.runOnMainSync(() -> WebPreviewOpeningDialog.show(
+                host, target, eligibility, preview, standard));
+        View found = null;
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView title = root.findViewById(R.id.wp_open_item_title);
+                if (title != null && target.getName().contentEquals(title.getText())) {
+                    found = root;
+                    break;
+                }
+            }
+            if (found != null) break;
+            Thread.sleep(200);
+        }
+        assertNotNull("Opening dialog shown for " + target.getName(), found);
+        return found;
+    }
+
+    private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate != null && title.contentEquals(candidate.getText())) return root;
+            }
+            Thread.sleep(200);
+        }
+        return null;
     }
 
     private void checkStudioImportDialogs() throws Exception {
@@ -600,6 +850,50 @@ public class WebPreviewDialogsInstrumentedTest {
         clickItem(recent, 1);
         awaitDismissed(recent);
         assertEquals("Recent list returns the clicked project's ID", List.of(alpha.id), selected);
+    }
+
+    private void checkArchiveSubProjectChooser() throws Exception {
+        ProjectStructureReport rootReport = new ProjectStructureReport();
+        rootReport.selectedEntry = "index.html";
+        ProjectStructureReport subReport = new ProjectStructureReport();
+        subReport.selectedEntry = "home.html";
+        ArchiveProjectAnalyzer.ArchiveSubProject root = new ArchiveProjectAnalyzer.ArchiveSubProject(
+                "", "Root fixture", rootReport);
+        ArchiveProjectAnalyzer.ArchiveSubProject sub = new ArchiveProjectAnalyzer.ArchiveSubProject(
+                "site-b/", "site-b", subReport);
+        List<ArchiveProjectAnalyzer.ArchiveSubProject> subs = List.of(root, sub);
+        List<ArchiveProjectAnalyzer.ArchiveSubProject> selected = new ArrayList<>();
+        Runnable show = () -> {
+            try {
+                Method chooser = WebPreviewActionHandler.class.getDeclaredMethod(
+                        "showArchiveSubProjectChooser", Activity.class, List.class, Consumer.class);
+                chooser.setAccessible(true);
+                chooser.invoke(null, host, subs, (Consumer<ArchiveProjectAnalyzer.ArchiveSubProject>) selected::add);
+            } catch (Exception error) {
+                throw new AssertionError("Archive sub-project chooser failed", error);
+            }
+        };
+        String title = context.getString(R.string.wp_archive_multi_project_title);
+        View dialog = showDialog(title, show);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = only(dialog, ListView.class);
+            assertEquals("Archive chooser lists every sub-project", subs.size(), list.getCount());
+            String[] expected = {"/ (index.html)", "site-b/ (home.html)"};
+            for (int i = 0; i < expected.length; i++) {
+                TextView text = rowAt(list, i).findViewById(android.R.id.text1);
+                assertEquals("Archive chooser label " + i, expected[i], text.getText().toString());
+                assertFont(text, "archive-subproject/" + i);
+            }
+            assertTrue("Rendering the chooser selects nothing", selected.isEmpty());
+        });
+        clickItem(dialog, 1);
+        awaitDismissed(dialog);
+        assertEquals("Chooser returns the clicked sub-project object", List.of(sub), selected);
+
+        selected.clear();
+        View canceled = showDialog(title, show);
+        clickButton(canceled, android.R.id.button2);
+        assertTrue("Cancel never calls the chooser callback", selected.isEmpty());
     }
 
     private void checkRename() throws Exception {
