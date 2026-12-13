@@ -285,32 +285,87 @@ public final class LivenessAnalyzer {
         Set<Integer> out = new HashSet<>();
         String op = ins.getOpcode().name;
         if (ins instanceof FiveRegisterInstruction f) {
-            out.add(f.getRegisterC());
-            out.add(f.getRegisterD());
-            out.add(f.getRegisterE());
-            out.add(f.getRegisterF());
-            out.add(f.getRegisterG());
+            int count = f.getRegisterCount();
+            if (count > 0) out.add(f.getRegisterC());
+            if (count > 1) out.add(f.getRegisterD());
+            if (count > 2) out.add(f.getRegisterE());
+            if (count > 3) out.add(f.getRegisterF());
+            if (count > 4) out.add(f.getRegisterG());
         } else if (ins instanceof RegisterRangeInstruction r) {
             for (int i = 0; i < r.getRegisterCount(); i++) out.add(r.getStartRegister() + i);
         } else if (ins instanceof ThreeRegisterInstruction t) {
-            if (op.startsWith("aput")) out.add(t.getRegisterA());
-            out.add(t.getRegisterB());
-            out.add(t.getRegisterC());
+            if (op.equals("aput-wide")) {
+                addWide(out, t.getRegisterA());
+                out.add(t.getRegisterB());
+                out.add(t.getRegisterC());
+            } else if (op.startsWith("aput")) {
+                out.add(t.getRegisterA());
+                out.add(t.getRegisterB());
+                out.add(t.getRegisterC());
+            } else if (isWideThreeRegRead(op)) {
+                addWide(out, t.getRegisterB());
+                if (isShiftLongOp(op)) {
+                    out.add(t.getRegisterC());
+                } else {
+                    addWide(out, t.getRegisterC());
+                }
+            } else {
+                out.add(t.getRegisterB());
+                out.add(t.getRegisterC());
+            }
         } else if (ins instanceof TwoRegisterInstruction t) {
-            if (op.startsWith("if-") || op.startsWith("iput")) out.add(t.getRegisterA());
-            out.add(t.getRegisterB());
+            if (op.equals("iput-wide")) {
+                addWide(out, t.getRegisterA());
+                out.add(t.getRegisterB());
+            } else if (op.startsWith("iput") || op.startsWith("if-")) {
+                out.add(t.getRegisterA());
+                out.add(t.getRegisterB());
+            } else if (op.endsWith("/2addr")) {
+                if (op.endsWith("-long/2addr") || op.endsWith("-double/2addr")) {
+                    addWide(out, t.getRegisterA());
+                    if (isShiftLongOp(op)) {
+                        out.add(t.getRegisterB());
+                    } else {
+                        addWide(out, t.getRegisterB());
+                    }
+                } else {
+                    out.add(t.getRegisterA());
+                    out.add(t.getRegisterB());
+                }
+            } else if (isWideTwoRegUnaryRead(op)) {
+                addWide(out, t.getRegisterB());
+            } else {
+                out.add(t.getRegisterB());
+            }
         } else if (ins instanceof OneRegisterInstruction o) {
-            if (op.startsWith("if-") || op.equals("return") || op.equals("return-wide") || op.equals("return-object")
+            if (op.equals("return-wide") || op.equals("sput-wide")) {
+                addWide(out, o.getRegisterA());
+            } else if (op.startsWith("if-") || op.equals("return") || op.equals("return-object")
                     || op.equals("throw") || op.equals("monitor-enter") || op.equals("monitor-exit")
                     || op.equals("packed-switch") || op.equals("sparse-switch") || op.equals("fill-array-data")
                     || op.startsWith("sput") || op.equals("check-cast")) {
                 out.add(o.getRegisterA());
             }
         }
-        if (ins.getOpcode().setsWideRegister()) {
-            Set<Integer> copy = new HashSet<>(out);
-            for (int r : copy) out.add(r + 1);
-        }
         return out;
+    }
+
+    private static void addWide(Set<Integer> out, int reg) {
+        out.add(reg);
+        out.add(reg + 1);
+    }
+
+    private static boolean isShiftLongOp(String op) {
+        return op.startsWith("shl-long") || op.startsWith("shr-long") || op.startsWith("ushr-long");
+    }
+
+    private static boolean isWideThreeRegRead(String op) {
+        return op.equals("cmp-long") || op.equals("cmpl-double") || op.equals("cmpg-double")
+                || op.endsWith("-long") || op.endsWith("-double");
+    }
+
+    private static boolean isWideTwoRegUnaryRead(String op) {
+        return op.startsWith("move-wide") || op.equals("neg-long") || op.equals("not-long")
+                || op.equals("neg-double") || op.startsWith("long-to-") || op.startsWith("double-to-");
     }
 }

@@ -13,9 +13,8 @@ import io.github.abdurazaaqmohammed.feature.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.feature.apk.privacy.PrivacyAuditDialog;
 import io.github.abdurazaaqmohammed.feature.apk.loginjection.LogInjectionDialog;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizeDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -70,7 +69,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
@@ -127,8 +125,8 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Enumeration;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -726,136 +724,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.SIGN.equals(actionId)) {
             SignatureKeyDialog.show(context, file, false);
         } else if (ApkMoreMenuOrder.OPT.equals(actionId)) {
-            View ll = LayoutInflater.from(context).inflate(R.layout.dialog_opt, null);
-            final boolean[] sign = new boolean[1];
-            final boolean[] delFiles = new boolean[1];
-            final boolean[] deepOpt = new boolean[1];
-            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-            CheckBox autosign = ll.findViewById(R.id.autosign);
-            autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
-            autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
-            ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-            CheckBox deepOptimize = ll.findViewById(R.id.deep_optimize);
-            deepOptimize.setChecked(deepOpt[0] = settings.getBoolean("deep_optimize", false));
-            deepOptimize.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_optimize", deepOpt[0] = isChecked).apply());
-            MaterialCheckBox preserveDebug = ll.findViewById(R.id.deep_optimize_preserve_debug);
-            preserveDebug.setChecked(settings.getBoolean("deep_opt_preserve_debug", true));
-            preserveDebug.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_preserve_debug", isChecked).apply());
-            MaterialCheckBox removeClasses = ll.findViewById(R.id.deep_optimize_remove_classes);
-            removeClasses.setChecked(settings.getBoolean("deep_opt_remove_classes", true));
-            removeClasses.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_remove_classes", isChecked).apply());
-            MaterialCheckBox removeMethods = ll.findViewById(R.id.deep_optimize_remove_methods);
-            removeMethods.setChecked(settings.getBoolean("deep_opt_remove_methods", true));
-            removeMethods.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_remove_methods", isChecked).apply());
-            MaterialCheckBox removeFields = ll.findViewById(R.id.deep_optimize_remove_fields);
-            removeFields.setChecked(settings.getBoolean("deep_opt_remove_fields", true));
-            removeFields.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_remove_fields", isChecked).apply());
-            TextInputEditText passesInput = ll.findViewById(R.id.deep_optimize_passes);
-            passesInput.setText(String.valueOf(settings.getInt("deep_opt_max_passes", 0)));
-            passesInput.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-                @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-                @Override public void afterTextChanged(Editable s) {
-                    try {
-                        int value = Integer.parseInt(s.toString());
-                        if (value >= 0) settings.edit().putInt("deep_opt_max_passes", value).apply();
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-            });
-            CheckBox deleteFiles = ll.findViewById(R.id.files_to_delete);
-            deleteFiles.setChecked(delFiles[0] = settings.getBoolean("delFiles", true));
-            deleteFiles.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("delFiles", delFiles[0] = isChecked).apply());
-            MaterialCheckBox safeMode = ll.findViewById(R.id.deep_optimize_safe_mode);
-            safeMode.setChecked(settings.getBoolean("deep_opt_safe_mode", true));
-            safeMode.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("deep_opt_safe_mode", isChecked).apply());
-            ll.findViewById(R.id.choose_files_delete).setOnClickListener(v8 -> {
-                List<String> filesFiDel = new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings));
-                java.util.Collections.sort(filesFiDel);
-                ListView listView = new ListView(context);
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_bottom_bar_config, filesFiDel) {
-                    @NonNull
-                    @Override
-                    public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                        if (convertView == null)
-                            convertView = LayoutInflater.from(context).inflate(R.layout.item_bottom_bar_config, parent, false);
-                        TextView textLabel = convertView.findViewById(R.id.text_label);
-                        ImageButton btnEdit = convertView.findViewById(R.id.btn_edit);
-                        ImageButton btnDelete = convertView.findViewById(R.id.btn_delete);
-                        textLabel.setText(filesFiDel.get(position));
-                        btnEdit.setVisibility(View.GONE);
-                        btnDelete.setOnClickListener(v -> {
-                            filesFiDel.remove(position);
-                            notifyDataSetChanged();
-                        });
-                        return convertView;
-                    }
-                };
-                listView.setAdapter(adapter);
-                AlertDialog listDialog = dialogUtil.getDialogBuilder()
-                        .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                        .setNeutralButton(context.rss.getString(R.string.add), null)
-                        .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next),
-                                (dialog8, which5) -> settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
-                        .setView(listView)
-                        .create();
-                listDialog.setOnShowListener(d -> listDialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).setOnClickListener(vAdd -> {
-                    EditText et = new EditText(context);
-                    dialogUtil.getDialogBuilder()
-                            .setView(UiFields.wrap(context, et, null, 16))
-                            .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                            .setPositiveButton(context.rss.getString(io.github.rosemoe.sora.R.string.sora_editor_next), (dialog8, which5) -> {
-                                String entry = et.getText() == null ? "" : et.getText().toString().trim();
-                                if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
-                                    filesFiDel.add(entry);
-                                    adapter.notifyDataSetChanged();
-                                }
-                            }).show();
-                }));
-                listDialog.show();
-            });
-            dialogUtil.getDialogBuilder().setView(ll)
-                    .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                    .setPositiveButton(context.rss.getString(R.string.opt), (dialog7, which4) -> {
-                        SignWrapper[] wrapper = new SignWrapper[1];
-                        Runnable doOpt = () -> {
-                            ProgressManager pm = new ProgressManager(context, true).show();
-                            APKLogger logger = pm.getLogger();
-                            AppExecutors.io().execute(() -> {
-                                try {
-                                    File opt;
-                                    if (deepOpt[0]) {
-                                        logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
-                                        opt = ApkDeepOptimizer.optimize(context, file,
-                                                delFiles[0] ? ApkOptimizer.resolveFilesToDelete(settings) : null,
-                                                settings, logger);
-                                    } else {
-                                        opt = ApkOptimizer.optimize(context, file, delFiles[0], settings, logger);
-                                    }
-                                    if (sign[0]) wrapper[0].signApk(opt);
-                                    pm.dismiss();
-                                    AppExecutors.runOnUiIfAlive(context, context::refreshAllPanes);
-                                } catch (Exception e) {
-                                    pm.dismiss();
-                                    new ErrorUtil(context).showError(e);
-                                }
-                            });
-                        };
-                        Runnable startOpt = () -> {
-                            if (sign[0]) SignWrapper.requireAuth(context, sw -> {
-                                wrapper[0] = sw;
-                                doOpt.run();
-                            }); else doOpt.run();
-                        };
-                        if (deepOpt[0]) {
-                            new MaterialAlertDialogBuilder(context)
-                                    .setTitle(context.rss.getString(R.string.deep_optimize))
-                                    .setMessage(context.rss.getString(R.string.deep_optimize_warning))
-                                    .setPositiveButton(context.rss.getString(R.string.opt), (dialog8, which5) -> startOpt.run())
-                                    .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
-                                    .show();
-                        } else startOpt.run();
-                    }).show();
+            ApkOptimizeDialog.show(context, dialogUtil, uiHelper, Collections.singletonList(file));
         } else if (ApkMoreMenuOrder.AAPT2_OPT.equals(actionId)) {
             Aapt2OptimizeDialog.show(context, uiHelper, file);
         } else if (ApkMoreMenuOrder.DECOMPILE.equals(actionId)) {

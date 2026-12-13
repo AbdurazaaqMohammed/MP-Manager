@@ -10,6 +10,8 @@ public class DeepOptOptions {
     public boolean repack = true;
     /** Remove the user's junk-file set (filesToDelete). */
     public boolean deleteFiles = true;
+    /** Sweep unused entries from resources.arsc and their unreferenced res files. */
+    public boolean removeResources = true;
     /** Drop unreachable classes from the dexes. */
     public boolean removeClasses = true;
     /** Drop unreachable private methods. */

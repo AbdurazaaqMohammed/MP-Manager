@@ -16,9 +16,18 @@ import com.android.tools.smali.dexlib2.iface.MethodImplementation;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.CallSiteReference;
+import com.android.tools.smali.dexlib2.iface.reference.MethodHandleReference;
+import com.android.tools.smali.dexlib2.iface.reference.Reference;
+import com.android.tools.smali.dexlib2.iface.value.EncodedValue;
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
 
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +43,9 @@ import java.util.Set;
  */
 public class EmptyMethodCascade {
 
+    private static final Set<String> OBJECT_METHOD_NAMES = new HashSet<>(Arrays.asList(
+            "toString", "hashCode", "equals", "finalize", "clone", "notify", "notifyAll", "wait"));
+
     private final DexIndex index;
     private final ReachabilityAnalyzer reachability;
     private final Set<String> keptClasses;
@@ -43,13 +55,25 @@ public class EmptyMethodCascade {
     private final OptimizerReport report;
     private final boolean preserveDebug;
     private final int maxPasses;
+    private final Set<String> nativeKeepClasses;
+    private final boolean reflectionActive;
 
     private Set<String> staticMethodRefs = new HashSet<>();
+    private TransferControl control;
 
     public EmptyMethodCascade(DexIndex index, ReachabilityAnalyzer reachability, Set<String> keptClasses,
                               Set<String> keptMethodKeys, Set<String> keptFieldKeys,
                               Set<String> modifiedClasses, OptimizerReport report,
                               boolean preserveDebug, int maxPasses) {
+        this(index, reachability, keptClasses, keptMethodKeys, keptFieldKeys, modifiedClasses,
+                report, preserveDebug, maxPasses, Collections.emptySet(), false);
+    }
+
+    public EmptyMethodCascade(DexIndex index, ReachabilityAnalyzer reachability, Set<String> keptClasses,
+                              Set<String> keptMethodKeys, Set<String> keptFieldKeys,
+                              Set<String> modifiedClasses, OptimizerReport report,
+                              boolean preserveDebug, int maxPasses,
+                              Set<String> nativeKeepClasses, boolean reflectionActive) {
         this.index = index;
         this.reachability = reachability;
         this.keptClasses = keptClasses;
@@ -59,17 +83,26 @@ public class EmptyMethodCascade {
         this.report = report;
         this.preserveDebug = preserveDebug;
         this.maxPasses = maxPasses;
+        this.nativeKeepClasses = nativeKeepClasses == null ? Collections.emptySet() : nativeKeepClasses;
+        this.reflectionActive = reflectionActive;
+    }
+
+    public void setControl(TransferControl control) {
+        this.control = control;
     }
 
     public void run() {
+        if (control != null) control.checkpoint();
         collectStaticMethodRefs();
         Set<String> removedKeys = new HashSet<>();
         boolean changed = true;
         int pass = 0;
         while (changed && pass < maxPasses && !report.conservativeLock) {
+            if (control != null) control.checkpoint();
             changed = false;
             pass++;
             for (String type : new HashSet<>(index.classByType.keySet())) {
+                if (control != null) control.checkpoint();
                 ClassDef classDef = index.classByType.get(type);
                 if (classDef == null || !keptClasses.contains(type)) continue;
                 List<Method> removable = new ArrayList<>();
@@ -87,6 +120,7 @@ public class EmptyMethodCascade {
             }
             if (!changed) break;
             for (String type : new ArrayList<>(index.classByType.keySet())) {
+                if (control != null) control.checkpoint();
                 ClassDef classDef = index.classByType.get(type);
                 if (classDef != null) rewriteCallSites(classDef, removedKeys);
             }
@@ -102,48 +136,90 @@ public class EmptyMethodCascade {
         if (pass > 0) report.log("Empty-method cascade: " + pass + " pass(es), " + report.methodsRemoved + " methods removed");
     }
 
-    /** Method keys referenced from annotations / field initial values can never be removed. */
+    /** Method keys referenced from annotations, field initial values, or call-site handles can never be removed. */
     private void collectStaticMethodRefs() {
         Set<String> refs = new HashSet<>();
         for (ClassDef classDef : index.classByType.values()) {
             ReferenceExtractor.ReferenceBatch batch = ReferenceExtractor.extractClass(classDef);
-            for (ReferenceExtractor.MethodCall call : batch.calls)
-                refs.add(DexIndex.methodRefKey(call.reference));
+            addCallRefs(batch.calls, refs);
             for (Method method : classDef.getMethods()) {
-                if (method.getAnnotations() == null) continue;
-                ReferenceExtractor.ReferenceBatch mb = new ReferenceExtractor.ReferenceBatch();
-                for (Annotation annotation : method.getAnnotations())
-                    ReferenceExtractor.extractAnnotation(annotation, mb);
-                for (ReferenceExtractor.MethodCall call : mb.calls)
-                    refs.add(DexIndex.methodRefKey(call.reference));
+                if (method.getAnnotations() != null) {
+                    ReferenceExtractor.ReferenceBatch mb = new ReferenceExtractor.ReferenceBatch();
+                    for (Annotation annotation : method.getAnnotations())
+                        ReferenceExtractor.extractAnnotation(annotation, mb);
+                    addCallRefs(mb.calls, refs);
+                }
+                MethodImplementation impl = method.getImplementation();
+                if (impl == null) continue;
+                for (Instruction ins : impl.getInstructions()) {
+                    if (!(ins instanceof ReferenceInstruction refIns)) continue;
+                    Reference ref = refIns.getReference();
+                    if (ref instanceof CallSiteReference cs) {
+                        Reference m = cs.getMethodHandle().getMemberReference();
+                        if (m instanceof MethodReference mr) addMethodRefKey(mr, refs);
+                        ReferenceExtractor.ReferenceBatch csBatch = new ReferenceExtractor.ReferenceBatch();
+                        for (EncodedValue arg : cs.getExtraArguments()) {
+                            ReferenceExtractor.extractEncodedValue(arg, csBatch);
+                        }
+                        addCallRefs(csBatch.calls, refs);
+                    } else if (ref instanceof MethodHandleReference mh) {
+                        Reference m = mh.getMemberReference();
+                        if (m instanceof MethodReference mr) addMethodRefKey(mr, refs);
+                    }
+                }
             }
         }
         staticMethodRefs = refs;
     }
 
+    private void addCallRefs(List<ReferenceExtractor.MethodCall> calls, Set<String> refs) {
+        for (ReferenceExtractor.MethodCall call : calls) addMethodRefKey(call.reference, refs);
+    }
+
+    private void addMethodRefKey(MethodReference mr, Set<String> refs) {
+        refs.add(DexIndex.methodRefKey(mr));
+        String resolved = index.resolveMethodKey(mr);
+        if (resolved != null) refs.add(resolved);
+    }
+
     private boolean isSafelyRemovable(Method method, String type) {
+        if (nativeKeepClasses.contains(type) || type.endsWith("Parcelizer;")) return false;
+        ClassDef classDef = index.classByType.get(type);
+        if (classDef == null || index.isKeepAnnotated(classDef) || index.isKeepAnnotated(method)) return false;
         String name = method.getName();
         if (name.equals("<init>") || name.equals("<clinit>") || name.startsWith("on")) return false;
         int flags = method.getAccessFlags();
-        if ((flags & AccessFlags.ABSTRACT.getValue()) != 0
-                || (flags & AccessFlags.NATIVE.getValue()) != 0) return false;
+        if ((flags & (AccessFlags.ABSTRACT.getValue()
+                | AccessFlags.NATIVE.getValue()
+                | AccessFlags.SYNTHETIC.getValue()
+                | AccessFlags.BRIDGE.getValue())) != 0) return false;
         MethodImplementation impl = method.getImplementation();
         if (impl == null || !isReturnVoidOnly(method)) return false;
         if (staticMethodRefs.contains(DexIndex.methodKey(method))) return false;
-        if ((flags & AccessFlags.PRIVATE.getValue()) != 0 || (flags & AccessFlags.STATIC.getValue()) != 0)
-            return true;
-        ClassDef classDef = index.classByType.get(type);
-        if (classDef == null || classDef.getSuperclass() == null) return false;
-        if (index.classByType.get(classDef.getSuperclass()) == null) return false;
+        if ((flags & AccessFlags.PRIVATE.getValue()) != 0) return true;
+        if ((flags & AccessFlags.STATIC.getValue()) != 0) return !reflectionActive;
+        if (reflectionActive || OBJECT_METHOD_NAMES.contains(name)) return false;
+        if (classDef.getSuperclass() == null || index.classByType.get(classDef.getSuperclass()) == null)
+            return false;
         if (hasInterfaceSignature(classDef, method)) return false;
+        for (String sub : index.getDescendants(type)) {
+            ClassDef subDef = index.classByType.get(sub);
+            if (subDef == null) continue;
+            for (Method m : subDef.getMethods()) {
+                if (!sameSignature(m, method)) continue;
+                int sf = m.getAccessFlags();
+                if ((sf & (AccessFlags.ABSTRACT.getValue() | AccessFlags.NATIVE.getValue())) != 0) return false;
+                if (m.getImplementation() == null || !isReturnVoidOnly(m)) return false;
+            }
+        }
         String current = classDef.getSuperclass();
-        while (current != null) {
+        while (current != null && !"Ljava/lang/Object;".equals(current)) {
             ClassDef sup = index.classByType.get(current);
-            if (sup == null) break;
+            if (sup == null) return false;
             for (Method m : sup.getMethods()) {
                 if (!sameSignature(m, method)) continue;
                 int sf = m.getAccessFlags();
-                if ((sf & AccessFlags.ABSTRACT.getValue()) != 0) return false;
+                if ((sf & (AccessFlags.ABSTRACT.getValue() | AccessFlags.NATIVE.getValue())) != 0) return false;
                 if (m.getImplementation() != null && !isReturnVoidOnly(m)) return false;
             }
             if (hasInterfaceSignature(sup, method)) return false;
