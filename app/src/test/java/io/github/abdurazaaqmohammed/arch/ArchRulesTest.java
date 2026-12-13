@@ -66,22 +66,31 @@ public class ArchRulesTest {
             // compare family (Phase 8):
             "io/github/abdurazaaqmohammed/ui/editor/CompareHexActivity.java",
             "io/github/abdurazaaqmohammed/ui/editor/CompareAxmlActivity.java",
+            "io/github/abdurazaaqmohammed/ui/editor/CompareDexActivity.java",
+            "io/github/abdurazaaqmohammed/ui/editor/CompareDexOptionsDialog.java",
             // arsc editor layer-2 (Phase 8):
             "io/github/abdurazaaqmohammed/feature/apk/ArscEditorPlusActivity.java",
+            // apk dialogs reach into re.dex for the decompile/export flow and
+            // the dex-editor tree shares that coupling — both flip to the
+            // gateway or relocate when the apk/bytecode batch lands (Phase 8):
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java",
+            "modder/hub/dexeditor/activity/DexEditorActivity.java",
+            "modder/hub/dexeditor/smali/Smali2Java.java",
+            "modder/hub/dexeditor/utils/DexBatchExporter.java",
             // dex-editor translation entry (Phase 7/8):
             "modder/hub/dexeditor/activity/TranslationModeActivity.java"
     );
 
     /**
      * Rule 2 exceptions — domain files still importing the host shell. The
-     * two dex files need MainActivity decoupling that lands with their
-     * relocation batch.
+     * dex shell-coupling entries were retired when feature/dex relocated into
+     * the domain; only the bytecode-viewer renderer entry remains until the
+     * Phase 8 batch moves it.
      */
     private static final List<String> RULE2_ALLOWED = List.of(
             // DexTools renders drawable previews through ui.viewer's renderer;
             // both relocate together in the bytecode-viewer batch.
-            "io/github/abdurazaaqmohammed/feature/dex/DexTools.java",
-            "io/github/abdurazaaqmohammed/feature/dex/JadxDecompileHelper.java"
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java"
     );
 
     private static final Pattern IMPORT = Pattern.compile(
@@ -137,10 +146,7 @@ public class ArchRulesTest {
     // ------------------------------------------------------------------
     private static boolean insideReDomain(String rel) {
         if (rel.startsWith("io/github/abdurazaaqmohammed/re/")) return true; // api + impl + engines
-        return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*")
-                // dex joins the domain with its relocation batch; until then its
-                // two shell-coupled files sit on RULE2_ALLOWED.
-                || rel.startsWith("io/github/abdurazaaqmohammed/feature/dex/");
+        return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*");
     }
 
     /**
