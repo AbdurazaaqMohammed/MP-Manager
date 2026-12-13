@@ -19,10 +19,12 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
@@ -35,6 +37,8 @@ import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
+import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
@@ -43,6 +47,7 @@ import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -51,6 +56,7 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -98,6 +104,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
@@ -124,6 +131,7 @@ public class SettingsController {
     private final ExternalSettingLauncher externalSettingLauncher;
     /** Listener feedback guard while channel switches are restored programmatically. */
     private final boolean[] suppressChannelListeners = {false};
+    private final AtomicBoolean cloudBackupInFlight = new AtomicBoolean(false);
     private Runnable refreshBottomBarsUi;
     private TextView autoBackupPathText;
 
@@ -492,6 +500,11 @@ public class SettingsController {
             autoBackupSwitch.setChecked(SettingsAutoBackupManager.isAutoBackupEnabled(activity));
             autoBackupSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
                     SettingsAutoBackupManager.setAutoBackupEnabled(activity, isChecked));
+        }
+
+        View btnCloudBackupNow = settingsDialog.findViewById(R.id.btn_cloud_backup_now);
+        if (btnCloudBackupNow != null) {
+            btnCloudBackupNow.setOnClickListener(v -> performCloudBackupNow(v));
         }
 
         View btnExport = settingsDialog.findViewById(R.id.btn_export_settings);
@@ -2227,6 +2240,82 @@ public class SettingsController {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void performCloudBackupNow(View button) {
+        if (!cloudBackupInFlight.compareAndSet(false, true)) return;
+        button.setEnabled(false);
+        if (button instanceof TextView) {
+            ((TextView) button).setText(R.string.cloud_backup_now_running);
+        }
+        AppExecutors.io().execute(() -> {
+            CloudBackupParser.Outcome outcome;
+            try {
+                outcome = CloudBackupTrigger.triggerNow(activity);
+            } catch (Throwable t) {
+                outcome = new CloudBackupParser.Outcome(CloudBackupParser.Status.FAILED, t.getMessage());
+            } finally {
+                cloudBackupInFlight.set(false);
+            }
+            final CloudBackupParser.Outcome finalOutcome = outcome;
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                button.setEnabled(true);
+                if (button instanceof TextView) {
+                    ((TextView) button).setText(R.string.cloud_backup_now);
+                }
+                if (finalOutcome == null) return;
+                switch (finalOutcome.status) {
+                    case SUCCESS:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_success);
+                        break;
+                    case NO_PRIVILEGE:
+                        showCloudBackupSettingsPrompt(R.string.cloud_backup_now_no_privilege);
+                        break;
+                    case BACKUP_DISABLED:
+                        showCloudBackupSettingsPrompt(R.string.cloud_backup_now_disabled);
+                        break;
+                    case TRANSPORT_REJECTED:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_rejected);
+                        break;
+                    case QUOTA_EXCEEDED:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_quota);
+                        break;
+                    case TRANSPORT_ERROR:
+                    case NOT_ALLOWED:
+                    case FAILED:
+                    default:
+                        String detail = finalOutcome.detail.isEmpty()
+                                ? finalOutcome.status.name()
+                                : finalOutcome.detail;
+                        Extensions.showMessage(activity,
+                                activity.getString(R.string.cloud_backup_now_failed, detail));
+                        break;
+                }
+            });
+        });
+    }
+
+    private void showCloudBackupSettingsPrompt(int messageRes) {
+        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.cloud_backup_now)
+                .setMessage(messageRes)
+                .setPositiveButton(R.string.open_system_backup_settings, (d, w) -> openSystemBackupSettings())
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private void openSystemBackupSettings() {
+        String[] actions = {
+                "android.settings.BACKUP_AND_RESET_SETTINGS",
+                Settings.ACTION_PRIVACY_SETTINGS,
+                Settings.ACTION_SETTINGS
+        };
+        for (String action : actions) {
+            try {
+                activity.startActivity(new Intent(action));
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) {
+            }
+        }
     }
 
     private void updateAutoBackupPathText() {

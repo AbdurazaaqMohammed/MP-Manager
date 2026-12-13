@@ -2034,6 +2034,16 @@
     <string name="auto_backup_settings">النسخ الاحتياطي التلقائي للتفضيلات</string>
     <string name="auto_backup_settings_summary">حفظ التفضيلات تلقائياً مع كل تغيير داخل مجلد MP Manager</string>
     <string name="auto_backup_path_label">ملف النسخ التلقائي: %1$s</string>
+    <string name="cloud_backup_now">تحديث النسخة السحابية الآن</string>
+    <string name="cloud_backup_now_summary">النسخ السحابي اليومي عبر أندرويد يظل تلقائياً. اضغط لطلب تحديث فوري (يستخدم Root أو Shizuku، أو يفتح إعدادات النسخ بالنظام).</string>
+    <string name="cloud_backup_now_running">جاري تحديث النسخة السحابية…</string>
+    <string name="cloud_backup_now_success">تم تحديث النسخة السحابية بنجاح</string>
+    <string name="cloud_backup_now_no_privilege">التحديث الفوري للنسخة السحابية يتطلب Root أو Shizuku. يظل النسخ السحابي اليومي التلقائي فعّالاً، ويمكنك فتح إعدادات النسخ بالنظام للتشغيل يدوياً.</string>
+    <string name="cloud_backup_now_disabled">النسخ الاحتياطي السحابي معطّل حالياً في إعدادات النظام.</string>
+    <string name="cloud_backup_now_rejected">أجّل نظام النسخ بالخدمة طلب الرفع. تأكد من اتصالك بالإنترنت ووجود حساب نسخ احتياطي ثم حاول لاحقاً.</string>
+    <string name="cloud_backup_now_quota">فشل النسخ السحابي: تجاوزت بيانات التطبيق الحد المسموح به في النظام.</string>
+    <string name="cloud_backup_now_failed">فشل النسخ السحابي: %1$s</string>
+    <string name="open_system_backup_settings">فتح إعدادات النسخ الاحتياطي</string>
 
     <string name="first_run_restore_title">تم العثور على نسخة تفضيلات</string>
     <string name="first_run_restore_message">تم العثور على نسخة احتياطية تلقائية سابقة للتفضيلات:\n%1$s\n\nتاريخ آخر حفظ: %2$s\n\nهل تريد استعادة تفضيلاتك السابقة؟</string>
