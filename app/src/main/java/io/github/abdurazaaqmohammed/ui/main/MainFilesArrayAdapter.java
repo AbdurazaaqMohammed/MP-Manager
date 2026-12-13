@@ -243,8 +243,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             if (upZipPath == null) {
                 final String exitedName = upZipFile.getName();
-                context.leaveArchive(upZipFile, pane1);
-                if (blink) context.focusAndBlinkItem(pane1, exitedName);
+                context.leaveArchive(upZipFile, pane1, blink ? exitedName : null);
             } else {
                 String currentPath = currentZipPath != null ? currentZipPath : "";
                 String clean = currentPath.endsWith("/") ? currentPath.substring(0, currentPath.length() - 1) : currentPath;

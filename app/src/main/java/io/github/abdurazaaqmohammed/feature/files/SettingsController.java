@@ -34,6 +34,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1491,6 +1492,17 @@ public class SettingsController {
         showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
 
+        CompoundButton deferredArchiveSaveToggle = root.findViewById(R.id.deferredArchiveSaveToggle);
+        if (deferredArchiveSaveToggle != null) {
+            deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
+            deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
+                settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
+            });
+        }
+
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
         binModes.add(activity.getString(R.string.ask));
@@ -2510,6 +2522,7 @@ public class SettingsController {
             try {
                 deleteCleanableDirContents(activity.getCacheDir());
                 deleteCleanableDirContents(activity.getExternalCacheDir());
+                ArchiveStagingStore.pruneMissingFromDisk();
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
@@ -2518,6 +2531,9 @@ public class SettingsController {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 Extensions.showMessage(activity, activity.getString(R.string.clear_cache_success, freedStr));
                 updateCacheSizeDisplay(cacheDesc);
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
             });
         });
     }

@@ -50,6 +50,8 @@ import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -2255,6 +2257,20 @@ public class FileOpener {
     private File stageZipEntry(ZipEntryInfo zipEntry) throws IOException {
         if (zipEntry == null || zipEntry.isDirectory() || zipEntry.getFullPath() == null) throw new IOException(context.getString(R.string.cannot_open_item));
         File out = new File(context.getCacheDir(), "zip_entry_" + System.currentTimeMillis() + "_" + zipEntry.getName().replaceAll("[^a-zA-Z0-9._-]", "_"));
+        ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipEntry.getZipFile());
+        if (stagedSession != null && !stagedSession.isEmpty()) {
+            List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                    zipEntry.getZipFile(), ArchiveBrowseUtil.getCachedPassword(zipEntry.getZipFile()));
+            ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagedSession, baseEntries, zipEntry.getFullPath());
+            if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
+                FileUtils.copyFile(resolved.stagedPayloadFile(), out);
+                return out;
+            }
+            String origin = resolved != null && resolved.originBasePath() != null
+                    ? resolved.originBasePath() : zipEntry.getFullPath();
+            ArchivePasswordPrompt.extractEntry(context, zipEntry.getZipFile(), origin, out);
+            return out;
+        }
         ArchivePasswordPrompt.extractEntry(context, zipEntry.getZipFile(), zipEntry.getFullPath(), out);
         return out;
     }
@@ -2779,19 +2795,47 @@ public class FileOpener {
                 File extractTarget = new File(stageExtractDir, entry.getName());
                 extractTarget.mkdirs();
 
-                try (ZipFile srcZip = ZipCompat.openZip(entry.getZipFile())) {
-                    String prefix = entry.getFullPath();
-                    if (!prefix.endsWith("/")) prefix += "/";
-                    for (FileHeader fh : srcZip.getFileHeaders()) {
-                        if (fh.getFileName().startsWith(prefix)) {
-                            String rel = fh.getFileName().substring(prefix.length());
-                            if (rel.isEmpty()) continue;
-                            if (fh.isDirectory()) {
-                                new File(extractTarget, rel).mkdirs();
+                String prefix = entry.getFullPath();
+                if (!prefix.endsWith("/")) prefix += "/";
+                ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(entry.getZipFile());
+                if (stagedSession != null && !stagedSession.isEmpty()) {
+                    List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                            entry.getZipFile(), ArchiveBrowseUtil.getCachedPassword(entry.getZipFile()));
+                    List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(stagedSession, baseEntries);
+                    for (ArchiveBrowseUtil.RawEntry re : overlay) {
+                        if (!re.path().startsWith(prefix)) continue;
+                        String rel = re.path().substring(prefix.length());
+                        if (rel.isEmpty()) continue;
+                        File dest = new File(extractTarget, rel);
+                        if (re.isDirectory()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            dest.mkdirs();
+                        } else {
+                            if (dest.getParentFile() != null) //noinspection ResultOfMethodCallIgnored
+                                dest.getParentFile().mkdirs();
+                            ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagedSession, baseEntries, re.path());
+                            if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
+                                FileUtils.copyFile(resolved.stagedPayloadFile(), dest);
                             } else {
-                                File dest = new File(extractTarget, rel);
-                                if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
-                                srcZip.extractFile(fh, extractTarget.getAbsolutePath(), rel);
+                                String origin = resolved != null && resolved.originBasePath() != null
+                                        ? resolved.originBasePath() : re.path();
+                                ArchivePasswordPrompt.extractEntry(context, entry.getZipFile(), origin, dest);
+                            }
+                        }
+                    }
+                } else {
+                    try (ZipFile srcZip = ZipCompat.openZip(entry.getZipFile())) {
+                        for (FileHeader fh : srcZip.getFileHeaders()) {
+                            if (fh.getFileName().startsWith(prefix)) {
+                                String rel = fh.getFileName().substring(prefix.length());
+                                if (rel.isEmpty()) continue;
+                                if (fh.isDirectory()) {
+                                    new File(extractTarget, rel).mkdirs();
+                                } else {
+                                    File dest = new File(extractTarget, rel);
+                                    if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
+                                    srcZip.extractFile(fh, extractTarget.getAbsolutePath(), rel);
+                                }
                             }
                         }
                     }

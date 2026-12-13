@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.CopyConflictDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
@@ -158,7 +159,8 @@ public class EntryDialogs {
         // signature. Offer to re-sign when the container being browsed is an
         // APK, the same way the add-to-zip and modified-file dialogs do.
         final File zipFile = isInZip && entry != null ? entry.getZipFile() : null;
-        final boolean zipIsApk = zipFile != null && ApkIconHelper.isApkArchiveName(zipFile.getName());
+        final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
+        final boolean zipIsApk = zipFile != null && !deferStage && ApkIconHelper.isApkArchiveName(zipFile.getName());
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
         LinearLayout container = new LinearLayout(dialogContext);
@@ -199,12 +201,14 @@ public class EntryDialogs {
                     }
                     if (isInZip) {
                         String target = s;
-                        final boolean signIt = zipIsApk && sign[0];
+                        final boolean signIt = zipIsApk && !deferStage && sign[0];
                         Runnable doRename = () -> RenameUtil.renameZipEntry(context, entry, target,
                                 state.currentZipPath(), pane1,
                                 () -> {
                                     context.flashPaneItem(pane1, target);
-                                    context.offerOuterUpdate(entry.getZipFile(), pane1);
+                                    if (!deferStage) {
+                                        context.offerOuterUpdate(entry.getZipFile(), pane1);
+                                    }
                                 });
                         if (signIt) {
                             // The rename rewrites the archive; sign it afterwards
@@ -340,7 +344,8 @@ public class EntryDialogs {
             }
         }
         final boolean isTargetInsideBin = targetInsideBinCalc;
-        if (isInZip && zipFile.getName().endsWith(".apk")) {
+        final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
+        if (isInZip && !deferStage && zipFile.getName().endsWith(".apk")) {
             recycleCb = null;
             LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             customMsgView = ll.findViewById(R.id.modifiedText);
@@ -373,7 +378,7 @@ public class EntryDialogs {
                 pm.show();
                 AppExecutors.io().execute(() -> {
                     try {
-                        if (isInZip) {
+                        if (isInZip && !deferStage) {
                             if (UiPrefs.genBackup(context)) FileUtils.backupOnce(zipFile);
                         }
                         boolean useElevatedForDelete = PrivilegeManager.Files.fileOpsOn(context);
@@ -414,10 +419,10 @@ public class EntryDialogs {
                             }
                             fileOps.deleteZipEntry(selected.toArray(new ZipEntryInfo[0]));
                             pm.setProgress(Math.max(1, selected.size()), Math.max(1, selected.size()));
-                            if (sign[0]) wrapper[0].signApk(zipFile);
+                            if (!deferStage && sign[0]) wrapper[0].signApk(zipFile);
                             File changedZip = zipFile != null ? zipFile
                                     : (selected.isEmpty() ? null : selected.get(0).getZipFile());
-                            context.offerOuterUpdate(changedZip, pane1);
+                            if (!deferStage) context.offerOuterUpdate(changedZip, pane1);
                             context.handler.post(state::clearSelection);
                         } else {
                             pm.setProgress(0, 1);
@@ -426,8 +431,8 @@ public class EntryDialogs {
                                     entry.getFullPath());
                             fileOps.deleteZipEntry(entry);
                             pm.setProgress(1, 1);
-                            if (sign[0]) wrapper[0].signApk(zipFile);
-                            context.offerOuterUpdate(zipFile, pane1);
+                            if (!deferStage && sign[0]) wrapper[0].signApk(zipFile);
+                            if (!deferStage) context.offerOuterUpdate(zipFile, pane1);
                             context.handler.post(state::clearSelection);
                         }
                         pm.dismiss();
@@ -457,7 +462,7 @@ public class EntryDialogs {
                 });
             };
             Runnable proceedWithAuth = () -> {
-                if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                if (!deferStage && sign[0]) SignWrapper.requireAuth(context, sw -> {
                     wrapper[0] = sw;
                     doDelete.run();
                 });
@@ -604,7 +609,17 @@ public class EntryDialogs {
         Object[] values = state.values();
         boolean isInZip = state.isInZip();
         File zipFile = isInZip && entry != null ? entry.getZipFile() : null;
-        boolean isApk = isInZip && zipFile != null && ApkIconHelper.isApkArchiveName(zipFile.getName());
+        if (isInZip && zipFile == null && multi && values != null) {
+            for (int pos : state.selectedPositions()) {
+                if (pos >= 0 && pos < values.length && values[pos] instanceof ZipEntryInfo ze) {
+                    zipFile = ze.getZipFile();
+                    if (zipFile != null) break;
+                }
+            }
+        }
+        final File targetZip = zipFile;
+        final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, targetZip);
+        boolean isApk = isInZip && targetZip != null && !deferStage && ApkIconHelper.isApkArchiveName(targetZip.getName());
 
         if (!isInZip) {
             // Regular folder move: proceed directly via fileOps without unnecessary dialog
@@ -638,7 +653,7 @@ public class EntryDialogs {
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doMove = () -> {
                         Object item = multi ? null : (values != null && position >= 0 && position < values.length ? values[position] : entry);
-                        fileOps.moveZipEntryWithSigning(item, zipFile, isApk && sign[0], wrapper[0]);
+                        fileOps.moveZipEntryWithSigning(item, targetZip, isApk && sign[0], wrapper[0]);
                     };
                     if (isApk && sign[0]) {
                         SignWrapper.requireAuth(context, sw -> {
