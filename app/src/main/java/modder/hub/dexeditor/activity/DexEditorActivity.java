@@ -4955,7 +4955,7 @@ public class DexEditorActivity extends BaseActivity {
         String currentText = frag.getEditor().getText().toString();
         java.util.List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
         String explicitApk = getIntent().getStringExtra("apkPath");
-        java.io.File candidate = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+        java.io.File candidate = io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                 .findCandidateArscOrApk(dexPaths, explicitApk);
         if (candidate != null) {
             applyResourceResolutionFromFile(frag, candidate, currentText);
@@ -4983,17 +4983,17 @@ public class DexEditorActivity extends BaseActivity {
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
             try {
                 // Extraction scans the whole snapshot; keep it off the UI thread.
-                if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                if (io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                         .extractUniqueResourceIds(originalSmali).isEmpty()) {
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
                             () -> MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null));
                     return;
                 }
                 java.util.Map<Integer, String> resMap =
-                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                                 .loadResourceMapFromFile(apkOrArsc);
-                io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver.AnnotationResult result =
-                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver.AnnotationResult result =
+                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                                 .annotateSmaliResourceIdsWithReport(originalSmali, resMap);
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
                     // The editor is editable while the table loads; never replace

@@ -9,7 +9,7 @@
  * Single-class stream extraction, Android-safe JADX configuration, and Dexlib2 fallback
  * adapted from OpenManager (GPL-3.0, uamo11/OpenManager).
  */
-package io.github.abdurazaaqmohammed.feature.dex;
+package io.github.abdurazaaqmohammed.re.dex;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;

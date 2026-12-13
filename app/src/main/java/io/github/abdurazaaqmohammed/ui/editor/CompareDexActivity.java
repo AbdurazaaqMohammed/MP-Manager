@@ -103,7 +103,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
-import io.github.abdurazaaqmohammed.feature.dex.DexCompareEngine;
+import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

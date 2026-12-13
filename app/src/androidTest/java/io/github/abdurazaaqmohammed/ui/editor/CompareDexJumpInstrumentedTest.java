@@ -66,7 +66,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.dex.DexCompareEngine;
+import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 
 /**
  * CompareDexActivity jump-to-line dialog (Wave E): two one-class DEX

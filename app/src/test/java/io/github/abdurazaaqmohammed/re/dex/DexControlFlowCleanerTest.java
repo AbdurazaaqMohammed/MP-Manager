@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.dex;
+package io.github.abdurazaaqmohammed.re.dex;
 
 
 import com.android.tools.smali.dexlib2.iface.ClassDef;

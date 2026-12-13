@@ -1934,7 +1934,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         String original = editor.getText().toString();
         Activity activity = getActivity();
         AppExecutors.io().execute(() -> {
-            String cleaned = io.github.abdurazaaqmohammed.feature.dex.DexControlFlowCleaner
+            String cleaned = io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner
                     .cleanSmaliControlFlow(original);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (!isAdded() || editor == null

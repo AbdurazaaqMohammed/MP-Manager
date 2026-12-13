@@ -12,7 +12,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;

@@ -25,8 +25,8 @@ import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.feature.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.NativeLibPatcher;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
-import io.github.abdurazaaqmohammed.feature.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.re.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 

@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.dex;
+package io.github.abdurazaaqmohammed.re.dex;
 
 
 import io.github.abdurazaaqmohammed.feature.apk.DexAntiConfuse;
