@@ -27,11 +27,13 @@ exporting code's internals. Measured on this checkout (source-import scan,
 
 The practical effect: no domain can be changed, moved, tested or deleted
 without dragging others along — the "edit one thing, break everything" failure
-mode. Concrete examples on the pre-move tree: `ApkInfoDialogs` (2,564 lines)
-mixed file-management dialogs with the decompilation surface;
-`util/misc/EditorTasks` imported feature classes; twelve files under `ui/main`
-constructed reverse-engineering Activities directly. All three examples are
-resolved by the relocation below.
+mode. Concrete examples on the pre-move tree: `ApkInfoDialogs` (2,566 lines)
+still mixes file-management dialogs with the decompilation surface — its
+thirty imports of relocated classes are ratcheted and flip to the gateway in
+the follow-up slice, but the class itself remains split-candidate;
+`util/misc/EditorTasks` imports feature classes; nine files under `ui/main`
+still import relocated `re.*` classes directly (down from twelve constructing
+Activities pre-move) — all ratcheted for the gateway flip.
 
 ## The rule (two sentences)
 
@@ -144,7 +146,7 @@ the table below):
 
 | Domain | Contents | api surface |
 | --- | --- | --- |
-| `re/` | built — see above | `ReGateway`, `ReHost`, `ReContract` |
+| `re/` | built — see the table above | `ReGateway` (nine methods + `DexToolsFacade` + `DexPreExtractHandle`), `ReHost`, `ReContract` |
 | `viewer/` (later) | document/image/media families in `ui/viewer` | `ViewerFacade` |
 | `tools/` (later) | `feature/system` hubs, database/sqlite viewers | per-hub facades |
 | shared layer | `ui/common`, `ui/editor` generic editors, `util`, `data`, `privilege`, `plugins` | open to all; depends on nothing above |
