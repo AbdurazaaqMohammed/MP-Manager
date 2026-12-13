@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -62,6 +63,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             app:icon="@drawable/ic_github"
             app:iconGravity="textStart"
             android:layout_marginTop="16dp"
@@ -72,6 +74,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             app:icon="@drawable/tg"
             app:iconGravity="textStart"
             android:text="@string/tg" />
@@ -81,6 +84,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             app:icon="@drawable/paypal"
             app:iconGravity="textStart"
             android:text="@string/donate" />
@@ -90,6 +94,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             app:icon="@drawable/baseline_settings_24"
             app:iconGravity="textStart"
             android:text="@string/settings" />
@@ -134,4 +139,4 @@
             android:textSize="12sp"
             android:text="@string/about_tap_for_license" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
