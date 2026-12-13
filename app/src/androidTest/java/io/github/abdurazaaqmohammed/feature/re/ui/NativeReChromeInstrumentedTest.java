@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,13 +33,19 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.re.NativeReFiles;
+import io.github.abdurazaaqmohammed.feature.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
@@ -736,6 +743,148 @@ public class NativeReChromeInstrumentedTest {
         INSTRUMENTATION.waitForIdleSync();
         awaitMain("CFG dialog dismissed",
                 () -> findSecondaryDialogOnce(activity) == null);
+    }
+
+    /**
+     * Download-consent dialog (Wave F): deterministically force the prompt
+     * (clear the loaded flag, delete the installed libraries), verify the
+     * shared-builder chrome (app font on title/message/buttons, 48dp button
+     * targets, exact size-labelled message), then click "Continue without"
+     * and verify the fallback proceed path loads the analysis. The positive
+     * (download) and BACK-cancel paths are intentionally not exercised here
+     * (network/focus risks); their wiring is construction-identical.
+     */
+    @Test public void consentDialogChromeAndFallbackProceeds() throws Exception {
+        Field capstoneLoadedField =
+                NativeReLibraries.class.getDeclaredField("capstoneLoaded");
+        capstoneLoadedField.setAccessible(true);
+        boolean savedCapstoneLoaded = capstoneLoadedField.getBoolean(null);
+        File nativeReDir = new File(context.getNoBackupFilesDir(), "native-re");
+        try {
+            enableAppFont();
+            INSTRUMENTATION.runOnMainSync(() -> {
+                try {
+                    capstoneLoadedField.setBoolean(null, false);
+                } catch (IllegalAccessException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (nativeReDir.exists()) {
+                // Downloaded libraries are read-only; make them writable so
+                // the recursive delete can unlink them.
+                try (Stream<Path> walk = Files.walk(nativeReDir.toPath())) {
+                    walk.forEach(path -> path.toFile().setWritable(true, false));
+                }
+                delete(nativeReDir);
+            }
+            assertFalse("Native RE libs not installed after cleanup",
+                    NativeReLibraries.isInstalled(context));
+            assertFalse("Capstone marked not loaded after forced clear",
+                    NativeReLibraries.isCapstoneLoaded());
+
+            // Manual launch: do not run the gate-click helper first, so the
+            // consent dialog can be inspected before any click.
+            NativeReActivity activity = (NativeReActivity) INSTRUMENTATION.startActivitySync(
+                    NativeReActivity.intent(context, staged, staged, null, null)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            activities.add(activity);
+            INSTRUMENTATION.waitForIdleSync();
+
+            String expectedTitle = activity.getString(R.string.re_native_download_title);
+            View consentPoll = null;
+            long deadline = SystemClock.uptimeMillis() + 15_000;
+            while (SystemClock.uptimeMillis() < deadline) {
+                for (View root : ownedDialogRoots(activity)) {
+                    TextView title = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                    if (title != null && title.getText() != null
+                            && expectedTitle.contentEquals(title.getText())) {
+                        consentPoll = root;
+                        break;
+                    }
+                }
+                if (consentPoll != null) break;
+                SystemClock.sleep(100);
+            }
+            assertNotNull("Consent dialog shown; windows=" + dumpDialogWindows(activity),
+                    consentPoll);
+            final View dialog = consentPoll;
+            assertFalse("Analysis has not proceeded before consent is answered",
+                    isRetainedLoaded(activity));
+
+            // Mirror NativeReLibraries.deviceAbi() (private) for the exact
+            // production size label: size / (1024.0 * 1024.0) == size / 1048576.0.
+            String abi = NativeReFiles.chooseAbi(Build.SUPPORTED_ABIS);
+            assertNotNull("Supported ABI for the consent size label", abi);
+            String sizeLabel = String.format(Locale.US, "%.1f",
+                    NativeReFiles.zipSizeForAbi(abi) / 1048576.0);
+            String expectedMessage = activity.getString(
+                    R.string.re_native_download_message, sizeLabel);
+            Typeface font = AppFont.typeface(activity);
+            assertNotNull("Copied app font loaded", font);
+
+            awaitMain("Consent buttons measured at 48dp", () -> {
+                Button positive = dialog.findViewById(android.R.id.button1);
+                Button negative = dialog.findViewById(android.R.id.button2);
+                return positive != null && negative != null
+                        && positive.getHeight() >= dp(48)
+                        && negative.getHeight() >= dp(48);
+            });
+
+            INSTRUMENTATION.runOnMainSync(() -> {
+                TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Consent title present", title);
+                assertEquals("Consent title text", expectedTitle, title.getText().toString());
+                assertAppFont(title, "consent title", font);
+
+                TextView message = dialog.findViewById(android.R.id.message);
+                assertNotNull("Consent message present", message);
+                assertEquals("Consent message text", expectedMessage,
+                        message.getText().toString());
+                assertAppFont(message, "consent message", font);
+
+                Button positive = dialog.findViewById(android.R.id.button1);
+                Button negative = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Consent positive button present", positive);
+                assertNotNull("Consent negative button present", negative);
+                assertEquals("Consent positive label",
+                        activity.getString(R.string.download), positive.getText().toString());
+                assertEquals("Consent negative label",
+                        activity.getString(R.string.re_native_continue_without),
+                        negative.getText().toString());
+                assertAppFont(positive, "consent positive button", font);
+                assertAppFont(negative, "consent negative button", font);
+                assertTrue("Consent positive button keeps a 48dp target",
+                        positive.getHeight() >= dp(48));
+                assertTrue("Consent negative button keeps a 48dp target",
+                        negative.getHeight() >= dp(48));
+                // Negative only: never trigger the download path.
+                assertTrue("Continue without click handled", negative.performClick());
+            });
+            INSTRUMENTATION.waitForIdleSync();
+
+            awaitMain("Consent dialog gone after Continue without", () -> {
+                for (View root : ownedDialogRoots(activity)) {
+                    TextView title = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                    if (title != null && title.getText() != null
+                            && expectedTitle.contentEquals(title.getText())) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            // awaitLoaded does not click the gate itself, so the fallback
+            // proceed above is the only gate handling this test performs.
+            awaitLoaded(activity);
+        } finally {
+            // Restore the loaded flag; the deleted install dir is not
+            // recreated, so a later process launch re-prompts and the other
+            // tests' handleDownloadGate clicks the fallback as before.
+            try {
+                capstoneLoadedField.setBoolean(null, savedCapstoneLoaded);
+            } catch (IllegalAccessException | RuntimeException ignored) {
+                // Best-effort isolation restore; the field was accessible above.
+            }
+        }
     }
 
     private static void assertZhDiffers(Activity activity, Context zhContext, int resId) {
