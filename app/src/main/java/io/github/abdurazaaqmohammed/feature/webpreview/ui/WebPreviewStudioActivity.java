@@ -10,6 +10,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -30,6 +31,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -37,6 +39,8 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
@@ -157,6 +161,37 @@ public class WebPreviewStudioActivity extends BaseActivity {
         // The inflater factory does not reach this TextInputEditText's
         // typeface, so apply the app font explicitly (as dialog chrome does).
         AppFont.applyTo(searchInput);
+        // Material re-parents the EditText into an internal layout, so walk up
+        // to the enclosing TextInputLayout instead of taking the direct parent.
+        // attach() installs the dropdown-arrow end icon (replacing the layout's
+        // former clear_text icon, as on the other attached search fields).
+        Object searchParent = searchInput.getParent();
+        TextInputLayout searchLayout = null;
+        while (searchParent instanceof View parentView) {
+            if (parentView instanceof TextInputLayout layout) {
+                searchLayout = layout;
+                break;
+            }
+            searchParent = parentView.getParent();
+        }
+        if (searchLayout != null) {
+            SearchHistoryDropdown.attach(searchLayout, searchInput,
+                    SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, this, null);
+        }
+        // Execution point for this always-visible field is the IME done action;
+        // the live watcher already filters, so we only record the query here.
+        // Returning false preserves the default IME behavior.
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                String q = searchInput.getText() == null ? ""
+                        : searchInput.getText().toString().trim();
+                if (!q.isEmpty()) {
+                    SearchHistoryHelper.push(this,
+                            SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, q);
+                }
+            }
+            return false;
+        });
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {

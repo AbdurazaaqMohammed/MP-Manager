@@ -1205,11 +1205,31 @@ public class WebPreviewDialogsInstrumentedTest {
             assertNotNull("Library search layout present", searchLayout);
             assertTrue("Library search layout at least 48dp high",
                     searchLayout.getHeight() >= dp(48));
+            TextInputLayout fieldLayout = fieldLayoutOf(searchInput);
+            assertNotNull("Library search field layout present", fieldLayout);
+            assertEquals("Library search field has a history end icon",
+                    TextInputLayout.END_ICON_CUSTOM, fieldLayout.getEndIconMode());
+            assertNotNull("Library search history end icon drawable present",
+                    fieldLayout.getEndIconDrawable());
             assertFont(searchInput, "studio/search");
         });
         RecyclerView library = host.findViewById(R.id.wp_library_list);
         TextView empty = host.findViewById(R.id.wp_library_empty);
         TextView searchInput = host.findViewById(R.id.wp_library_search);
+        // History loads on click, so seeding after attach() in onCreate works.
+        // The default-prefs snapshot/restore in setUp/tearDown covers this key.
+        instrumentation.runOnMainSync(() ->
+                SearchHistoryHelper.push(context,
+                        SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, "beta"));
+        clickHistoryEndIcon(host.getWindow().getDecorView(), R.id.wp_library_search);
+        View historyPopup = pollHistoryPopup("beta");
+        clickHistoryEntry(historyPopup, "beta");
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("History selection fills the library search", "beta",
+                    searchInput.getText().toString());
+            assertEquals("History selection narrows library to beta", 1,
+                    library.getAdapter().getItemCount());
+        });
         instrumentation.runOnMainSync(() -> {
             searchInput.setText("beta");
             assertEquals("Search narrows library to beta", 1, library.getAdapter().getItemCount());
@@ -1224,6 +1244,22 @@ public class WebPreviewDialogsInstrumentedTest {
             searchInput.setText("");
             assertEquals("Cleared search restores library", 3, library.getAdapter().getItemCount());
             assertEquals("Cleared search hides empty view", View.GONE, empty.getVisibility());
+        });
+        // Push-on-execute: the IME done action records the trimmed query. There
+        // is no onEditorAction(EditorInfo) overload; the int overload dispatches
+        // to the OnEditorActionListener first (verified in SDK TextView source).
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("alpha");
+            searchInput.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        });
+        await("Studio library search history did not record the executed query", () ->
+                historyContains(SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, "alpha"));
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("");
+            assertEquals("Cleared search restores library after push check", 3,
+                    library.getAdapter().getItemCount());
+            assertEquals("Cleared search hides empty view after push check", View.GONE,
+                    empty.getVisibility());
         });
     }
 
