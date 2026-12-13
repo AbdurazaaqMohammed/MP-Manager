@@ -15,7 +15,6 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -26,6 +25,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
@@ -227,6 +228,7 @@ public class StorageUtil {
 
         if (infos.isEmpty()) {
             TextView tv = new TextView(ctx);
+            AppFont.applyTo(tv);
             tv.setText(R.string.no_mounted_storage_found);
             storageContainer.addView(tv);
             return;
@@ -237,11 +239,11 @@ public class StorageUtil {
             row.setOnClickListener(v -> ctx.runFromDrawer(GravityCompat.START, () ->
                     ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1)));
             row.setOnLongClickListener(v -> {
-                PopupMenu menu = new PopupMenu(ctx, v);
                 String s = ctx.rss.getString(R.string.manage_storage);
-                menu.getMenu().add(s);
-                menu.getMenu().add(ctx.rss.getString(R.string.open_location));
-                menu.setOnMenuItemClickListener(item -> {
+                PopupMenus.show(v, menu -> {
+                    menu.add(s);
+                    menu.add(ctx.rss.getString(R.string.open_location));
+                }, item -> {
                     if (s.equals(item.getTitle().toString())) {
                         ctx.runFromDrawer(GravityCompat.START, () ->
                                 ctx.startActivity(new Intent(ctx, StorageManagerActivity.class)));
@@ -251,18 +253,20 @@ public class StorageUtil {
                     }
                     return true;
                 });
-                menu.show();
                 return true;
             });
             TextView tvName = row.findViewById(R.id.tvStorageName);
             ProgressBar pb = row.findViewById(R.id.pbUsed);
             TextView tvUsedFree = row.findViewById(R.id.tvUsedFree);
+            AppFont.applyTo(tvName);
+            AppFont.applyTo(tvUsedFree);
 
             tvName.setText(si.name);
             pb.setProgress(si.usedPercent());
 
             tvUsedFree.setText(ctx.rss.getString(R.string.used, FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.freeBytes)));
             TextView tvPercent = row.findViewById(R.id.tvUsedPercent);
+            AppFont.applyTo(tvPercent);
 
             int usedPct = si.usedPercent();
             pb.setProgress(usedPct);
