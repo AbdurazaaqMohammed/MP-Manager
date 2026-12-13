@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Build MP-Manager and collect the APK(s) into ./release/.
 #
-# Works on desktop Linux (this repo's CI/dev boxes) and still tolerates the
-# Termux on-device layout the script originally targeted: environment paths
-# are only defaulted when unset, the Android SDK is located from
-# local.properties / ANDROID_HOME / ANDROID_SDK_ROOT / the well-known
-# /opt/android-sdk, and every device-specific directory is created on demand.
+# Runs both on desktop Linux and inside Termux on the build phone: the
+# Termux layout (SDK under /data/user/0/com.agy, tmp redirect, no gradle
+# daemon) is detected and applied automatically, and on the phone the
+# finished APK is additionally copied to /storage/emulated/0/Download so
+# it is installable straight from the Android UI. On desktop the APK
+# lands only in ./release.
 #
 # Usage:
-#   ./build.sh              # full debug APK
-#   ./build.sh release      # full release APK
-#   ./build.sh release lite # lite release APK
+#   ./build.sh              # full release APK (default)
+#   ./build.sh lite         # lite release APK
+#   ./build.sh debug        # full debug APK
 #   ./build.sh debug lite   # lite debug APK
 set -euo pipefail
 
@@ -46,27 +47,28 @@ if ! grep -q '^sdk.dir=' local.properties 2>/dev/null; then
 fi
 
 # ---------------------------------------------------------------- flavor/type
-BUILD_TYPE="Debug"
+# Release is the default; "debug" as the first argument opts out.
+BUILD_TYPE="Release"
 FLAVOR="full"
-GRADLE_TASK="assembleFullDebug"
-APK_DIR="app/build/outputs/apk/full/debug"
-OUT_PREFIX="MP-Manager-debug.apk"
+GRADLE_TASK="assembleFullRelease"
+APK_DIR="app/build/outputs/apk/full/release"
+OUT_PREFIX="MP-Manager-release.apk"
 
-if [ "${1:-}" == "release" ]; then
-    BUILD_TYPE="Release"
-    GRADLE_TASK="assembleFullRelease"
-    APK_DIR="app/build/outputs/apk/full/release"
-    OUT_PREFIX="MP-Manager-release.apk"
-elif [ "${1:-}" != "debug" ] && [ -n "${1:-}" ]; then
-    echo "Error: first argument must be 'debug' or 'release' (got: '$1')." >&2
+if [ "${1:-}" == "debug" ]; then
+    BUILD_TYPE="Debug"
+    GRADLE_TASK="assembleFullDebug"
+    APK_DIR="app/build/outputs/apk/full/debug"
+    OUT_PREFIX="MP-Manager-debug.apk"
+elif [ -n "${1:-}" ] && [ "${1:-}" != "lite" ]; then
+    echo "Error: first argument must be 'debug' or 'lite' (got: '$1')." >&2
     exit 1
 fi
 
-if [ "${2:-}" == "lite" ]; then
+if [ "${1:-}" == "lite" ] || [ "${2:-}" == "lite" ]; then
     FLAVOR="lite"
-    GRADLE_TASK="assemble${FLAVOR^}${BUILD_TYPE}"
-    APK_DIR="app/build/outputs/apk/lite/${1,,}"
-    OUT_PREFIX="MP-Manager-lite-${1,,}.apk"
+    GRADLE_TASK="assembleLite${BUILD_TYPE}"
+    APK_DIR="app/build/outputs/apk/lite/${BUILD_TYPE,,}"
+    OUT_PREFIX="MP-Manager-lite-${BUILD_TYPE,,}.apk"
 elif [ -n "${2:-}" ]; then
     echo "Error: second argument must be 'lite' (got: '$2')." >&2
     exit 1
@@ -85,18 +87,28 @@ fi
 $GRADLE_CMD "$GRADLE_TASK"
 
 # ---------------------------------------------------------------- collect
+# Where the APK lands: the checkout's release/ everywhere, plus the phone's
+# Download folder when running on the Termux layout so the package is
+# reachable from the Android UI without a file manager dive.
 RELEASE_DIR="$PROJECT_DIR/release"
 mkdir -p "$RELEASE_DIR"
 
-DEST="$RELEASE_DIR/$OUT_PREFIX"
+DESTS=("$RELEASE_DIR/$OUT_PREFIX")
+
+if [ -d "/data/user/0/com.agy/files" ] && [ -d "/storage/emulated/0/Download" ]; then
+    DESTS+=("/storage/emulated/0/Download/$OUT_PREFIX")
+fi
+
 OUTPUT_APK=$(find "$APK_DIR" -name "*.apk" 2>/dev/null | head -1)
 
 if [ -f "$OUTPUT_APK" ]; then
-    cp -f "$OUTPUT_APK" "$DEST"
+    for DEST in "${DESTS[@]}"; do
+        cp -f "$OUTPUT_APK" "$DEST"
+        echo "  APK copied to: $DEST"
+    done
     echo "=========================================="
     echo "  Build SUCCESSFUL!"
-    echo "  APK copied to: $DEST"
-    echo "  Size: $(du -h "$DEST" | cut -f1)"
+    echo "  Size: $(du -h "${DESTS[0]}" | cut -f1)"
     echo "=========================================="
 
     # Keep phone storage in check; harmless on desktop.
