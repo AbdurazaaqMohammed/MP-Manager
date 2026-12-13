@@ -612,6 +612,333 @@ public class EditorStatusStripInstrumentedTest {
     }
 
     /**
+     * TextEditorActivity reload/charset/close dialogs (Wave E): the
+     * remaining raw-builder sites in this activity (reload discard,
+     * encoding-reload warning, exported close-tab and terminal close)
+     * now go through BaseDialog + DialogUtil.showHorizontal with the
+     * activity-local applyDialogChrome helper (title/message/all
+     * buttons). Legs run in order on one activity instance: reload
+     * Cancel preserves the buffer, charset-reload Cancel preserves
+     * encoding+buffer then OK applies windows-1252 from disk, the
+     * exported-copy close Cancel keeps the activity alive, and the
+     * terminal Don't-save finishes without touching the fixture.
+     */
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void textEditorReloadCharsetCloseDialogsChrome() throws Exception {
+        // Seed the bundled app font like the read-only test above: copy
+        // fonts/mono.ttf into the cache dir, point AppFont.PREF_KEY at it
+        // (the setUp snapshot predates this, so tearDown's restore covers
+        // the default-prefs entry) and invalidate the cached typeface.
+        File fontFile = File.createTempFile("status-strip-reload-font-", ".ttf",
+                context.getCacheDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+        try {
+            pollEditorReady(20_000);
+            UnifiedEditorFragment fragment = editorFragmentSnapshot();
+            assertNotNull("Unified editor fragment present", fragment);
+
+            // The current tab is a private inner class; capture it
+            // reflectively (TextEditorEncodingTest shape) so its
+            // modified/exportedCopyPath fields can be observed/driven.
+            AtomicReference<Object> tabRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    Method getCurrentTab = TextEditorActivity.class
+                            .getDeclaredMethod("getCurrentTab");
+                    getCurrentTab.setAccessible(true);
+                    tabRef.set(getCurrentTab.invoke(activity));
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            });
+            Object tab = tabRef.get();
+            assertNotNull("Current editor tab present", tab);
+            String changesMade = context.getString(R.string.changes_made);
+
+            // Leg A (reload discard): an edit marks the tab modified;
+            // onReloadRequested asks before discarding.
+            {
+                String unsavedChanges = context.getString(R.string.unsaved_changes);
+                instrumentation.runOnMainSync(() ->
+                        fragment.getEditor().getText().insert(0, 0, "X"));
+                long modifiedDeadline = SystemClock.uptimeMillis() + 10_000;
+                boolean modified = false;
+                while (SystemClock.uptimeMillis() < modifiedDeadline) {
+                    if (Boolean.TRUE.equals(objectFieldOnMain(tab, "modified"))) {
+                        modified = true;
+                        break;
+                    }
+                    Thread.sleep(200);
+                }
+                assertTrue("Tab marked modified after inserting X", modified);
+
+                instrumentation.runOnMainSync(() -> activity.onReloadRequested());
+                View dialog = pollDialogByTitle(unsavedChanges, 20_000);
+                assertNotNull("Reload discard dialog shown", dialog);
+                awaitButtonsAtLeast48(dialog,
+                        android.R.id.button1, android.R.id.button2);
+                instrumentation.runOnMainSync(() -> {
+                    Typeface appFont = AppFont.typeface(activity);
+                    assertNotNull("Seeded app font loaded", appFont);
+                    TextView titleView =
+                            dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                    assertNotNull("Reload dialog title present", titleView);
+                    assertEquals(unsavedChanges, titleView.getText().toString());
+                    assertAppFont(titleView, "reload dialog title", appFont);
+                    TextView message = dialog.findViewById(android.R.id.message);
+                    assertNotNull("Reload dialog message present", message);
+                    assertEquals(context.getString(R.string.hex_discard_unsaved),
+                            message.getText().toString());
+                    assertAppFont(message, "reload dialog message", appFont);
+                    TextView positive = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("Reload dialog positive button present", positive);
+                    assertEquals(context.getString(R.string.reload_file),
+                            positive.getText().toString());
+                    assertAppFont(positive, "reload dialog positive button", appFont);
+                    TextView negative = dialog.findViewById(android.R.id.button2);
+                    assertNotNull("Reload dialog Cancel button present", negative);
+                    assertEquals(context.getString(android.R.string.cancel),
+                            negative.getText().toString());
+                    assertAppFont(negative, "reload dialog Cancel button", appFont);
+                });
+                clickButton(dialog, android.R.id.button2);
+                instrumentation.waitForIdleSync();
+                assertNull("Reload dialog dismissed via Cancel",
+                        pollDialogByTitle(unsavedChanges, 0));
+                AtomicReference<String> textAfterCancel = new AtomicReference<>();
+                instrumentation.runOnMainSync(() ->
+                        textAfterCancel.set(fragment.getEditor().getText().toString()));
+                assertTrue("Editor text still starts with X after reload Cancel",
+                        textAfterCancel.get() != null
+                                && textAfterCancel.get().startsWith("X"));
+            }
+
+            // Leg B (charset reload): still modified. Cancel preserves
+            // encoding+buffer; re-driving and clicking OK reloads the
+            // fixture from disk as windows-1252.
+            {
+                TextFileEncoding encodingBefore = currentEncodingOnMain();
+                assertNotNull("Encoding present before charset reload", encodingBefore);
+                AtomicReference<String> textBefore = new AtomicReference<>();
+                instrumentation.runOnMainSync(() ->
+                        textBefore.set(fragment.getEditor().getText().toString()));
+                TextFileEncoding target = new TextFileEncoding("windows-1252", false);
+                String reloadCharset = context.getString(R.string.reload_with_charset);
+
+                instrumentation.runOnMainSync(() ->
+                        activity.changeTextFileEncoding(target, true));
+                View dialog = pollDialogByTitle(reloadCharset, 20_000);
+                assertNotNull("Charset reload dialog shown", dialog);
+                awaitButtonsAtLeast48(dialog,
+                        android.R.id.button1, android.R.id.button2);
+                instrumentation.runOnMainSync(() -> {
+                    Typeface appFont = AppFont.typeface(activity);
+                    assertNotNull("Seeded app font loaded", appFont);
+                    TextView titleView =
+                            dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                    assertNotNull("Charset reload title present", titleView);
+                    assertEquals(reloadCharset, titleView.getText().toString());
+                    assertAppFont(titleView, "charset reload title", appFont);
+                    TextView message = dialog.findViewById(android.R.id.message);
+                    assertNotNull("Charset reload message present", message);
+                    assertEquals(context.getString(
+                                    R.string.editor_encoding_reload_warning),
+                            message.getText().toString());
+                    assertAppFont(message, "charset reload message", appFont);
+                    TextView positive = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("Charset reload OK button present", positive);
+                    assertEquals(context.getString(android.R.string.ok),
+                            positive.getText().toString());
+                    assertAppFont(positive, "charset reload OK button", appFont);
+                    TextView negative = dialog.findViewById(android.R.id.button2);
+                    assertNotNull("Charset reload Cancel button present", negative);
+                    assertEquals(context.getString(android.R.string.cancel),
+                            negative.getText().toString());
+                    assertAppFont(negative, "charset reload Cancel button", appFont);
+                });
+                clickButton(dialog, android.R.id.button2);
+                instrumentation.waitForIdleSync();
+                assertNull("Charset reload dialog dismissed via Cancel",
+                        pollDialogByTitle(reloadCharset, 0));
+                long encodingDeadline = SystemClock.uptimeMillis() + 10_000;
+                while (SystemClock.uptimeMillis() < encodingDeadline) {
+                    if (encodingBefore.equals(currentEncodingOnMain())) break;
+                    Thread.sleep(200);
+                }
+                assertEquals("Encoding unchanged after charset reload Cancel",
+                        encodingBefore, currentEncodingOnMain());
+                AtomicReference<String> textAfterCancel = new AtomicReference<>();
+                instrumentation.runOnMainSync(() ->
+                        textAfterCancel.set(fragment.getEditor().getText().toString()));
+                assertEquals("Editor text unchanged after charset reload Cancel",
+                        textBefore.get(), textAfterCancel.get());
+
+                instrumentation.runOnMainSync(() ->
+                        activity.changeTextFileEncoding(target, true));
+                View dialogAgain = pollDialogByTitle(reloadCharset, 20_000);
+                assertNotNull("Charset reload dialog re-shown", dialogAgain);
+                clickButton(dialogAgain, android.R.id.button1);
+                long reloadDeadline = SystemClock.uptimeMillis() + 15_000;
+                boolean reloaded = false;
+                while (SystemClock.uptimeMillis() < reloadDeadline) {
+                    AtomicReference<String> currentText = new AtomicReference<>();
+                    instrumentation.runOnMainSync(() ->
+                            currentText.set(fragment.getEditor().getText().toString()));
+                    if (target.equals(currentEncodingOnMain())
+                            && "hello\nworld\n".equals(currentText.get())) {
+                        reloaded = true;
+                        break;
+                    }
+                    Thread.sleep(200);
+                }
+                assertTrue("Charset reload applied windows-1252 and restored "
+                        + "the fixture text", reloaded);
+            }
+
+            // Leg C (exported close-tab): a fresh edit on a tab whose
+            // exportedCopyPath is set (the value only branches on the
+            // null check); neutral Cancel keeps the activity alive.
+            {
+                instrumentation.runOnMainSync(() ->
+                        fragment.getEditor().getText().insert(0, 0, "Y"));
+                long modifiedDeadline = SystemClock.uptimeMillis() + 10_000;
+                boolean modified = false;
+                while (SystemClock.uptimeMillis() < modifiedDeadline) {
+                    if (Boolean.TRUE.equals(objectFieldOnMain(tab, "modified"))) {
+                        modified = true;
+                        break;
+                    }
+                    Thread.sleep(200);
+                }
+                assertTrue("Tab marked modified after inserting Y", modified);
+
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Field exportedCopyPath = tab.getClass()
+                                .getDeclaredField("exportedCopyPath");
+                        exportedCopyPath.setAccessible(true);
+                        exportedCopyPath.set(tab, "/data/local/tmp/exported-copy.xml");
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                AtomicReference<Integer> tabIndexRef = new AtomicReference<>();
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Field tabsField = TextEditorActivity.class.getDeclaredField("tabs");
+                        tabsField.setAccessible(true);
+                        Object tabsValue = tabsField.get(activity);
+                        assertTrue("Tabs list present", tabsValue instanceof List);
+                        tabIndexRef.set(((List<?>) tabsValue).indexOf(tab));
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                Integer tabIndexBoxed = tabIndexRef.get();
+                assertNotNull("Current tab index resolved", tabIndexBoxed);
+                int tabIndex = tabIndexBoxed.intValue();
+                assertTrue("Current tab index in range: " + tabIndex, tabIndex >= 0);
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Method closeTab = TextEditorActivity.class
+                                .getDeclaredMethod("closeTab", int.class);
+                        closeTab.setAccessible(true);
+                        closeTab.invoke(activity, tabIndex);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                instrumentation.waitForIdleSync();
+                View dialog = pollDialogByTitle(changesMade, 20_000);
+                assertNotNull("Exported close-tab dialog shown", dialog);
+                assertEquals(context.getString(R.string.save_to_original),
+                        buttonText(dialog, android.R.id.button1));
+                awaitButtonsAtLeast48(dialog, android.R.id.button1);
+                instrumentation.runOnMainSync(() -> {
+                    Typeface appFont = AppFont.typeface(activity);
+                    assertNotNull("Seeded app font loaded", appFont);
+                    TextView titleView =
+                            dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                    assertNotNull("Exported close-tab title present", titleView);
+                    assertEquals(changesMade, titleView.getText().toString());
+                    assertAppFont(titleView, "exported close-tab title", appFont);
+                    TextView positive = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("Exported close-tab positive button present", positive);
+                    assertAppFont(positive, "exported close-tab positive button", appFont);
+                });
+                clickButton(dialog, android.R.id.button3);
+                instrumentation.waitForIdleSync();
+                assertNull("Exported close-tab dialog dismissed via Cancel",
+                        pollDialogByTitle(changesMade, 0));
+                AtomicBoolean finishing = new AtomicBoolean(true);
+                instrumentation.runOnMainSync(() -> finishing.set(activity.isFinishing()));
+                assertFalse("Activity not finishing after exported close Cancel",
+                        finishing.get());
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Field exportedCopyPath = tab.getClass()
+                                .getDeclaredField("exportedCopyPath");
+                        exportedCopyPath.setAccessible(true);
+                        exportedCopyPath.set(tab, null);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                });
+            }
+
+            // Leg D (terminal close; MUST BE LAST): still modified with
+            // exportedCopyPath cleared, so Back shows the normal close
+            // prompt; Don't save finishes and the fixture bytes on disk
+            // stay untouched (discard contract).
+            {
+                instrumentation.runOnMainSync(() -> activity.onBackPressed());
+                View dialog = pollDialogByTitle(changesMade, 20_000);
+                assertNotNull("Terminal close dialog shown", dialog);
+                assertEquals(context.getString(R.string.dont_save),
+                        buttonText(dialog, android.R.id.button2));
+                String capturedBefore = new String(
+                        Files.readAllBytes(fixture.toPath()), StandardCharsets.UTF_8);
+                clickButton(dialog, android.R.id.button2);
+                long finishDeadline = SystemClock.uptimeMillis() + 15_000;
+                boolean finishing = false;
+                while (SystemClock.uptimeMillis() < finishDeadline) {
+                    AtomicBoolean current = new AtomicBoolean(false);
+                    instrumentation.runOnMainSync(() ->
+                            current.set(activity.isFinishing()));
+                    if (current.get()) {
+                        finishing = true;
+                        break;
+                    }
+                    Thread.sleep(200);
+                }
+                assertTrue("Activity finishing after Don't save", finishing);
+                // Cache-staged copies are deleted by activity-finish
+                // cleanup (observed NoSuchFileException on the direct
+                // read), so the discard contract is "never overwritten",
+                // verifiable as unchanged-or-absent.
+                assertTrue("Don't-save leaves original bytes untouched "
+                                + "(or staged cache copy cleaned up on finish)",
+                        !fixture.exists()
+                                || new String(Files.readAllBytes(fixture.toPath()),
+                                        StandardCharsets.UTF_8).equals(capturedBefore));
+            }
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            instrumentation.waitForIdleSync();
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
      * Syntax-picker trio (Wave E): the chooser host, its stacked
      * export-format dialog and its stacked delete-confirm dialog all go
      * through BaseDialog + DialogUtil.showHorizontal with shared chrome,
