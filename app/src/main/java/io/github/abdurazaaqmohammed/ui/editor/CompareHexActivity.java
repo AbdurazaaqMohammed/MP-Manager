@@ -20,10 +20,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -66,13 +68,20 @@ public class CompareHexActivity extends BaseActivity {
     private static final String EXTRA_NAME1 = "name1";
     private static final String EXTRA_NAME2 = "name2";
 
+    private static final String KEY_DIFF_ONLY = "hexcmp_diff_only";
+    private static final String KEY_SCROLL_POS = "hexcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "hexcmp_scroll_offset";
+
     private static final int BYTES_PER_ROW = 8;
     private static final int MAX_FILTER_ROWS = 3_000_000;
 
-    private static final int TINT_LEFT = 0x55F44336;
-    private static final int TINT_RIGHT = 0x5534A853;
-    private static final int TINT_LEFT_SOFT = 0x22F44336;
-    private static final int TINT_RIGHT_SOFT = 0x2234A853;
+    private static final int FALLBACK_ERROR_BASE = 0xFFF44336;
+    private static final int FALLBACK_DIFF_ADDED_BASE = 0xFF34A853;
+
+    private int tintLeft;
+    private int tintRight;
+    private int tintLeftSoft;
+    private int tintRightSoft;
 
     private static final String[] HEX_BYTES = new String[256];
 
@@ -107,6 +116,8 @@ public class CompareHexActivity extends BaseActivity {
     private long totalRows;
     private int[] filteredRows;
     private boolean differencesOnly;
+    private int restoredScrollPosition = -1;
+    private int restoredScrollOffset;
     private int offsetWidth = 8;
 
     private volatile boolean compareStarted;
@@ -117,6 +128,11 @@ public class CompareHexActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            differencesOnly = savedInstanceState.getBoolean(KEY_DIFF_ONLY, false);
+            restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         setContentView(R.layout.activity_compare_hex);
 
         toolbar = findViewById(R.id.compare_hex_toolbar);
@@ -133,6 +149,15 @@ public class CompareHexActivity extends BaseActivity {
         emptyView = findViewById(R.id.hex_diff_empty);
         progressBar = findViewById(R.id.hex_diff_progress);
         listView = findViewById(R.id.hex_diff_list);
+
+        int errorColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_ERROR_BASE);
+        int addedColor = MaterialColors.getColor(this, R.attr.diffAdded,
+                FALLBACK_DIFF_ADDED_BASE);
+        tintLeft = ColorUtils.setAlphaComponent(errorColor, 0x55);
+        tintLeftSoft = ColorUtils.setAlphaComponent(errorColor, 0x22);
+        tintRight = ColorUtils.setAlphaComponent(addedColor, 0x55);
+        tintRightSoft = ColorUtils.setAlphaComponent(addedColor, 0x22);
 
         layoutManager = new LinearLayoutManager(this);
         listView.setLayoutManager(layoutManager);
@@ -247,6 +272,18 @@ public class CompareHexActivity extends BaseActivity {
         listView.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) emptyView.setText(R.string.hex_diff_both_empty);
         adapter.notifyDataSetChanged();
+        if (differencesOnly) {
+            setDifferencesOnly(true);
+            if (filteredRows == null) differencesOnly = false;
+        }
+        if (restoredScrollPosition >= 0) {
+            int count = adapter.getItemCount();
+            if (count > 0) {
+                layoutManager.scrollToPositionWithOffset(
+                        Math.min(restoredScrollPosition, count - 1), restoredScrollOffset);
+            }
+            restoredScrollPosition = -1;
+        }
         invalidateOptionsMenu();
     }
 
@@ -625,22 +662,22 @@ public class CompareHexActivity extends BaseActivity {
         int[] leftTint = new int[BYTES_PER_ROW];
         int[] rightTint = new int[BYTES_PER_ROW];
         if (run.type == HexDiffEngine.TYPE_DELETE) {
-            for (int i = 0; i < leftCount; i++) leftTint[i] = TINT_LEFT_SOFT;
+            for (int i = 0; i < leftCount; i++) leftTint[i] = tintLeftSoft;
         } else if (run.type == HexDiffEngine.TYPE_INSERT) {
-            for (int i = 0; i < rightCount; i++) rightTint[i] = TINT_RIGHT_SOFT;
+            for (int i = 0; i < rightCount; i++) rightTint[i] = tintRightSoft;
         } else if (run.type == HexDiffEngine.TYPE_MODIFIED) {
             for (int i = 0; i < BYTES_PER_ROW; i++) {
                 boolean hasLeft = i < leftCount && leftBytes[i] >= 0;
                 boolean hasRight = i < rightCount && rightBytes[i] >= 0;
                 if (hasLeft && hasRight) {
                     if (leftBytes[i] != rightBytes[i]) {
-                        leftTint[i] = TINT_LEFT;
-                        rightTint[i] = TINT_RIGHT;
+                        leftTint[i] = tintLeft;
+                        rightTint[i] = tintRight;
                     }
                 } else if (hasLeft) {
-                    leftTint[i] = TINT_LEFT_SOFT;
+                    leftTint[i] = tintLeftSoft;
                 } else if (hasRight) {
-                    rightTint[i] = TINT_RIGHT_SOFT;
+                    rightTint[i] = tintRightSoft;
                 }
             }
         }
@@ -690,6 +727,23 @@ public class CompareHexActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because install is async and positions live in
+        // filtered space when the filter is on; RecyclerView hierarchy
+        // state alone cannot restore this reliably.
+        outState.putBoolean(KEY_DIFF_ONLY, differencesOnly);
+        int pos = layoutManager == null ? -1 : layoutManager.findFirstVisibleItemPosition();
+        outState.putInt(KEY_SCROLL_POS, pos);
+        int offset = 0;
+        if (pos >= 0 && layoutManager != null && listView != null
+                && layoutManager.getChildAt(0) != null) {
+            offset = layoutManager.getChildAt(0).getTop() - listView.getPaddingTop();
+        }
+        outState.putInt(KEY_SCROLL_OFFSET, offset);
+    }
 
     @Override
     protected void onDestroy() {

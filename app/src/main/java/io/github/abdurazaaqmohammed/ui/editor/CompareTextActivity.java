@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -36,6 +37,8 @@ import com.apk.axml.serializableItems.ResEntry;
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
@@ -56,6 +59,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ManifestPermissionCommenter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -79,6 +86,12 @@ public class CompareTextActivity extends BaseActivity {
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
 
+    private static final String KEY_FILTER = "textcmp_filter";
+    private static final String KEY_IGNORE = "textcmp_ignore";
+    private static final String KEY_SCROLL_POS = "textcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "textcmp_scroll_offset";
+    private static final String KEY_HUNK_CURSOR = "textcmp_hunk_cursor";
+
     /** Layout used by the diff view. */
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
@@ -93,6 +106,9 @@ public class CompareTextActivity extends BaseActivity {
 
     private TextDiffEngine.IgnoreMode ignoreMode = TextDiffEngine.IgnoreMode.NONE;
     private TextDiffEngine.FilterMode filterMode = TextDiffEngine.FilterMode.ALL;
+    private int pendingScrollPos = -1;
+    private int pendingScrollOffset;
+    private int pendingHunkCursor = -1;
     private boolean matchCase = true;
     private boolean wordWrap = true;
     private ViewMode viewMode = ViewMode.SIDE_BY_SIDE;
@@ -124,6 +140,25 @@ public class CompareTextActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            String savedFilter = savedInstanceState.getString(KEY_FILTER);
+            if (savedFilter != null) {
+                try {
+                    filterMode = TextDiffEngine.FilterMode.valueOf(savedFilter);
+                } catch (Exception ignored) {
+                }
+            }
+            String savedIgnore = savedInstanceState.getString(KEY_IGNORE);
+            if (savedIgnore != null) {
+                try {
+                    ignoreMode = TextDiffEngine.IgnoreMode.valueOf(savedIgnore);
+                } catch (Exception ignored) {
+                }
+            }
+            pendingScrollPos = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            pendingScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+            pendingHunkCursor = savedInstanceState.getInt(KEY_HUNK_CURSOR, -1);
+        }
         setContentView(R.layout.activity_compare_text);
 
         toolbar = findViewById(R.id.compare_text_toolbar);
@@ -260,6 +295,7 @@ public class CompareTextActivity extends BaseActivity {
                     diffContainer.setVisibility(View.VISIBLE);
                     EditorLongPressHints.showMinimizeOnlyHint(
                             CompareTextActivity.this, "compare_text", R.string.compare_text);
+                    applyPendingRestoredScroll();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
@@ -269,6 +305,31 @@ public class CompareTextActivity extends BaseActivity {
                 });
             }
         });
+    }
+
+    /** Applies the bundle-restored scroll/hunk position once, after the fresh
+     * install has applied the restored filter. Parked (minimize) launches never
+     * reach here: they restore synchronously in onCreate and return early. */
+    private void applyPendingRestoredScroll() {
+        int scrollPos = pendingScrollPos;
+        int scrollOffset = pendingScrollOffset;
+        int hunkCursor = pendingHunkCursor;
+        pendingScrollPos = -1;
+        pendingScrollOffset = 0;
+        pendingHunkCursor = -1;
+        if (isUnified()) {
+            if (scrollPos >= 0 && scrollPos < visibleLines.size()) {
+                scrollToDiffLine(scrollPos);
+                if (scrollOffset != 0 && diffListView != null
+                        && diffListView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                    lm.scrollToPositionWithOffset(scrollPos, scrollOffset);
+                }
+            }
+        } else if (hunkCursor >= 0 && hunkCursor < diffHunkIndices.size()) {
+            currentDiffHunkCursor = hunkCursor;
+            diffCanvasView.scrollToHunk(diffHunkIndices.get(currentDiffHunkCursor));
+            updateDiffCounterSubtitle();
+        }
     }
 
     /** Lines of one side plus whether the content ends with a line terminator. */
@@ -564,21 +625,32 @@ public class CompareTextActivity extends BaseActivity {
     }
 
     private void showJumpDialog() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1…" + visibleLines.size(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setHint("1…" + visibleLines.size());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.jump_to_line)
-                .setView(input)
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             CharSequence text = input.getText();
             if (TextUtils.isEmpty(text)) {
-                input.setError(getString(R.string.enter_line_to_jump_to));
+                field.setError(getString(R.string.enter_line_to_jump_to));
                 return;
             }
             try {
@@ -587,7 +659,7 @@ public class CompareTextActivity extends BaseActivity {
                 scrollToDiffLine(line - 1);
                 dialog.dismiss();
             } catch (NumberFormatException e) {
-                input.setError(getString(R.string.value_is_out_of_range));
+                field.setError(getString(R.string.value_is_out_of_range));
             }
         });
     }
@@ -672,6 +744,28 @@ public class CompareTextActivity extends BaseActivity {
             return lm.findFirstVisibleItemPosition();
         }
         return 0;
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because install is async and the unified scroll
+        // position lives in filtered space; viewMode/wordWrap are
+        // prefs-persisted and deliberately not bundled.
+        outState.putString(KEY_FILTER,
+                filterMode != null ? filterMode.name() : TextDiffEngine.FilterMode.ALL.name());
+        outState.putString(KEY_IGNORE,
+                ignoreMode != null ? ignoreMode.name() : TextDiffEngine.IgnoreMode.NONE.name());
+        int scrollPos = isUnified() ? firstVisibleDiffLine() : -1;
+        outState.putInt(KEY_SCROLL_POS, scrollPos);
+        int offset = 0;
+        if (scrollPos >= 0 && diffListView != null
+                && diffListView.getLayoutManager() instanceof LinearLayoutManager lm
+                && lm.getChildAt(0) != null) {
+            offset = lm.getChildAt(0).getTop() - diffListView.getPaddingTop();
+        }
+        outState.putInt(KEY_SCROLL_OFFSET, offset);
+        outState.putInt(KEY_HUNK_CURSOR, currentDiffHunkCursor);
     }
 
     // ==========================================

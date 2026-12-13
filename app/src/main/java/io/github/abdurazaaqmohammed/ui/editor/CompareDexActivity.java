@@ -40,6 +40,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.OverScroller;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -49,6 +50,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -57,6 +59,8 @@ import com.github.difflib.text.DiffRowGenerator;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.json.JSONObject;
 
@@ -94,6 +98,9 @@ import java.util.zip.ZipOutputStream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.dex.DexCompareEngine;
@@ -120,10 +127,13 @@ public class CompareDexActivity extends BaseActivity {
     private String mtcrFilePath;
     private ZipFile mtcrZipFile;
 
-    private static final int COLOR_ADDED = 0xFF4CAF50;
-    private static final int COLOR_REMOVED = 0xFFF44336;
-    private static final int BG_DELETED = 0x33F44336;
-    private static final int BG_INSERTED = 0x3334A853;
+    private static final int FALLBACK_DIFF_ADDED = 0xFF4CAF50;
+    private static final int FALLBACK_DIFF_REMOVED = 0xFFF44336;
+
+    private int diffAddedColor;
+    private int diffRemovedColor;
+    private int bgDeletedColor;
+    private int bgInsertedColor;
 
     /** How whitespace and case are treated while matching lines. */
     private enum IgnoreMode {NONE, TRIM, WHITESPACE, WHITESPACE_EMPTY}
@@ -142,6 +152,16 @@ public class CompareDexActivity extends BaseActivity {
     private static final String PREF_FILE = "compare_dex_prefs";
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
+
+    private static final String KEY_HIDE_ADDED = "dexcmp_hide_added";
+    private static final String KEY_HIDE_REMOVED = "dexcmp_hide_removed";
+    private static final String KEY_HIDE_CHANGED = "dexcmp_hide_changed";
+    private static final String KEY_IGNORE = "dexcmp_ignore";
+    private static final String KEY_MATCH_CASE = "dexcmp_match_case";
+    private static final String KEY_DIFF_SCREEN = "dexcmp_diff_screen";
+    private static final String KEY_CURRENT_TYPE = "dexcmp_current_type";
+    private static final String KEY_SCROLL_POS = "dexcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "dexcmp_scroll_offset";
 
     private boolean hideAdded;
     private boolean hideRemoved;
@@ -169,6 +189,10 @@ public class CompareDexActivity extends BaseActivity {
 
     private boolean diffScreen;
     private String currentType;
+    private boolean pendingDiffScreen;
+    private String pendingCurrentType;
+    private int pendingScrollPos = -1;
+    private int pendingScrollOffset;
     private String currentLeftSmali = "";
     private String currentRightSmali = "";
     private int lastSearchIndex = -1;
@@ -232,6 +256,28 @@ public class CompareDexActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        diffAddedColor = MaterialColors.getColor(this, R.attr.diffAdded, FALLBACK_DIFF_ADDED);
+        diffRemovedColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_DIFF_REMOVED);
+        bgDeletedColor = ColorUtils.setAlphaComponent(diffRemovedColor, 0x33);
+        bgInsertedColor = ColorUtils.setAlphaComponent(diffAddedColor, 0x33);
+        if (savedInstanceState != null) {
+            hideAdded = savedInstanceState.getBoolean(KEY_HIDE_ADDED, hideAdded);
+            hideRemoved = savedInstanceState.getBoolean(KEY_HIDE_REMOVED, hideRemoved);
+            hideChanged = savedInstanceState.getBoolean(KEY_HIDE_CHANGED, hideChanged);
+            String savedIgnore = savedInstanceState.getString(KEY_IGNORE);
+            if (savedIgnore != null) {
+                try {
+                    ignoreMode = IgnoreMode.valueOf(savedIgnore);
+                } catch (Exception ignored) {
+                }
+            }
+            matchCase = savedInstanceState.getBoolean(KEY_MATCH_CASE, matchCase);
+            pendingDiffScreen = savedInstanceState.getBoolean(KEY_DIFF_SCREEN, false);
+            pendingCurrentType = savedInstanceState.getString(KEY_CURRENT_TYPE);
+            pendingScrollPos = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            pendingScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         setContentView(R.layout.activity_compare_dex);
 
         toolbar = findViewById(R.id.compare_dex_toolbar);
@@ -753,6 +799,7 @@ public class CompareDexActivity extends BaseActivity {
                             EditorLongPressHints.minimizeHint(),
                             EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
                             EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    applyPendingRestoredState();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -821,6 +868,7 @@ public class CompareDexActivity extends BaseActivity {
                             EditorLongPressHints.minimizeHint(),
                             EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
                             EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    applyPendingRestoredState();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -858,6 +906,45 @@ public class CompareDexActivity extends BaseActivity {
         }
         buildTree();
         treeAdapter.notifyDataSetChanged();
+    }
+
+    /** Reopens the bundle-restored diff screen (or restores the class-list
+     * scroll) once, after the fresh class install. When a diff entry is
+     * reopened, the pending scroll stays armed and is applied by the
+     * rebuildDiff completion that installs its diff lines; the list scroll
+     * is consumed here. Parked (minimize) launches never reach here. */
+    private void applyPendingRestoredState() {
+        if (pendingDiffScreen && pendingCurrentType != null) {
+            DexCompareEngine.ComparedClass entry = null;
+            for (DexCompareEngine.ComparedClass item : allClasses) {
+                if (pendingCurrentType.equals(item.type)) {
+                    entry = item;
+                    break;
+                }
+            }
+            pendingDiffScreen = false;
+            pendingCurrentType = null;
+            if (entry != null) {
+                openDiff(entry);
+                return;
+            }
+        } else {
+            pendingDiffScreen = false;
+            pendingCurrentType = null;
+        }
+        if (pendingScrollPos >= 0 && classListView != null) {
+            int count = treeAdapter != null ? treeAdapter.getItemCount() : 0;
+            if (count > 0) {
+                int pos = Math.min(pendingScrollPos, count - 1);
+                if (classListView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                    lm.scrollToPositionWithOffset(pos, pendingScrollOffset);
+                } else {
+                    classListView.scrollToPosition(pos);
+                }
+            }
+        }
+        pendingScrollPos = -1;
+        pendingScrollOffset = 0;
     }
 
     // ==========================================
@@ -936,6 +1023,19 @@ public class CompareDexActivity extends BaseActivity {
                     diffListView.setVisibility(View.VISIBLE);
                     lastSearchIndex = -1;
                     activeSearchQuery = "";
+                    if (pendingScrollPos >= 0) {
+                        int pendingPos = pendingScrollPos;
+                        int pendingOffset = pendingScrollOffset;
+                        pendingScrollPos = -1;
+                        pendingScrollOffset = 0;
+                        if (pendingPos < diffLines.size()) {
+                            scrollToDiffLine(pendingPos);
+                            if (pendingOffset != 0
+                                    && diffListView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                                lm.scrollToPositionWithOffset(pendingPos, pendingOffset);
+                            }
+                        }
+                    }
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -1079,21 +1179,32 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void showJumpDialog() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1…" + diffLines.size(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setHint("1…" + diffLines.size());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.jump_to_line)
-                .setView(input)
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             CharSequence text = input.getText();
             if (TextUtils.isEmpty(text)) {
-                input.setError(getString(R.string.enter_line_to_jump_to));
+                field.setError(getString(R.string.enter_line_to_jump_to));
                 return;
             }
             try {
@@ -1102,7 +1213,7 @@ public class CompareDexActivity extends BaseActivity {
                 scrollToDiffLine(line - 1);
                 dialog.dismiss();
             } catch (NumberFormatException e) {
-                input.setError(getString(R.string.value_is_out_of_range));
+                field.setError(getString(R.string.value_is_out_of_range));
             }
         });
     }
@@ -1189,6 +1300,34 @@ public class CompareDexActivity extends BaseActivity {
             detail = !TextUtils.isEmpty(names2) ? (names1 + "  ⟷  " + names2) : names1;
         }
         return MinimizedEditors.composeLabel(this, R.string.compare_dex, detail);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because the class install and the diff rebuild are
+        // async; the engine/diff lines themselves are recomputed on restore.
+        // viewMode/wordWrap are prefs-persisted and deliberately not bundled.
+        outState.putBoolean(KEY_HIDE_ADDED, hideAdded);
+        outState.putBoolean(KEY_HIDE_REMOVED, hideRemoved);
+        outState.putBoolean(KEY_HIDE_CHANGED, hideChanged);
+        outState.putString(KEY_IGNORE,
+                ignoreMode != null ? ignoreMode.name() : IgnoreMode.NONE.name());
+        outState.putBoolean(KEY_MATCH_CASE, matchCase);
+        outState.putBoolean(KEY_DIFF_SCREEN, diffScreen);
+        outState.putString(KEY_CURRENT_TYPE, currentType);
+        RecyclerView activeList = diffScreen ? diffListView : classListView;
+        int scrollPos = -1;
+        int offset = 0;
+        if (activeList != null
+                && activeList.getLayoutManager() instanceof LinearLayoutManager lm) {
+            scrollPos = lm.findFirstVisibleItemPosition();
+            if (scrollPos >= 0 && lm.getChildAt(0) != null) {
+                offset = lm.getChildAt(0).getTop() - activeList.getPaddingTop();
+            }
+        }
+        outState.putInt(KEY_SCROLL_POS, scrollPos);
+        outState.putInt(KEY_SCROLL_OFFSET, offset);
     }
 
     @Override
@@ -1521,11 +1660,11 @@ public class CompareDexActivity extends BaseActivity {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (DiffLine line : diffLines) {
             switch (line.tag) {
-                case DELETE -> appendDiffSpanLine(sb, "- " + line.oldLine, BG_DELETED);
-                case INSERT -> appendDiffSpanLine(sb, "+ " + line.newLine, BG_INSERTED);
+                case DELETE -> appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
+                case INSERT -> appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
                 case CHANGE -> {
-                    appendDiffSpanLine(sb, "- " + line.oldLine, BG_DELETED);
-                    appendDiffSpanLine(sb, "+ " + line.newLine, BG_INSERTED);
+                    appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
+                    appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
                 }
                 default -> appendDiffSpanLine(sb, "  " + line.oldLine, 0);
             }
@@ -1985,9 +2124,9 @@ public class CompareDexActivity extends BaseActivity {
             }
             int color;
             if (node.item != null && node.item.status == DexCompareEngine.Status.ADDED) {
-                color = COLOR_ADDED;
+                color = diffAddedColor;
             } else if (node.item != null && node.item.status == DexCompareEngine.Status.REMOVED) {
-                color = COLOR_REMOVED;
+                color = diffRemovedColor;
             } else {
                 color = MaterialColors.getColor(CompareDexActivity.this,
                         com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF);
@@ -2093,13 +2232,13 @@ public class CompareDexActivity extends BaseActivity {
         private int backgroundColor(DiffRow.Tag tag, boolean oldSide) {
             switch (tag) {
                 case DELETE -> {
-                    return oldSide ? BG_DELETED : 0;
+                    return oldSide ? bgDeletedColor : 0;
                 }
                 case INSERT -> {
-                    return oldSide ? 0 : BG_INSERTED;
+                    return oldSide ? 0 : bgInsertedColor;
                 }
                 case CHANGE -> {
-                    return oldSide ? BG_DELETED : BG_INSERTED;
+                    return oldSide ? bgDeletedColor : bgInsertedColor;
                 }
                 default -> {
                     return 0;
@@ -2114,16 +2253,16 @@ public class CompareDexActivity extends BaseActivity {
                     holder.rowNew.setVisibility(View.GONE);
                 }
                 case DELETE -> {
-                    showOld(holder, line, position, "-", BG_DELETED);
+                    showOld(holder, line, position, "-", bgDeletedColor);
                     holder.rowNew.setVisibility(View.GONE);
                 }
                 case INSERT -> {
                     holder.rowOld.setVisibility(View.GONE);
-                    showNew(holder, line, position, "+", BG_INSERTED);
+                    showNew(holder, line, position, "+", bgInsertedColor);
                 }
                 default -> {
-                    showOld(holder, line, position, "-", BG_DELETED);
-                    showNew(holder, line, position, "+", BG_INSERTED);
+                    showOld(holder, line, position, "-", bgDeletedColor);
+                    showNew(holder, line, position, "+", bgInsertedColor);
                 }
             }
         }

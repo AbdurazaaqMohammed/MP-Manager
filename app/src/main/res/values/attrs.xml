@@ -32,4 +32,7 @@
             format="string"/>
 
     </declare-styleable>
+
+    <attr name="diffAdded" format="color" />
+    <attr name="diffModified" format="color" />
 </resources>

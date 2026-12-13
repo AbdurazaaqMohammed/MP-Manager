@@ -3,14 +3,19 @@ package io.github.abdurazaaqmohammed.ui.common.base;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
@@ -91,6 +96,44 @@ public abstract class BaseActivity extends AppCompatActivity {
             ThemeRegistry.applySystemBars(this);
         }
         ThemeRegistry.applyActivityBackgroundSmart(this);
+    }
+
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        View decor = getWindow() == null ? null : getWindow().getDecorView();
+        if (decor != null) decor.post(() -> applyToolbarTitleFonts(decor));
+    }
+
+    @Override
+    public void setSupportActionBar(@Nullable Toolbar toolbar) {
+        super.setSupportActionBar(toolbar);
+        if (toolbar != null) toolbar.post(() -> applyToolbarTitleFonts(toolbar));
+    }
+
+    /**
+     * Toolbar creates its title/subtitle TextViews internally, so the
+     * inflater factory never reaches them; apply the app font after
+     * layout. Identity is by text match against the toolbar's own
+     * title/subtitle, styles preserved by AppFont.applyTo.
+     */
+    private void applyToolbarTitleFonts(View view) {
+        if (view instanceof Toolbar toolbar) {
+            CharSequence title = toolbar.getTitle();
+            CharSequence subtitle = toolbar.getSubtitle();
+            for (int i = 0; i < toolbar.getChildCount(); i++) {
+                View child = toolbar.getChildAt(i);
+                if (child instanceof TextView textView
+                        && (TextUtils.equals(title, textView.getText())
+                            || TextUtils.equals(subtitle, textView.getText()))) {
+                    AppFont.applyTo(textView);
+                }
+            }
+        }
+        if (view instanceof RecyclerView) return; // toolbars are never list items; keep resume walks cheap
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) applyToolbarTitleFonts(group.getChildAt(i));
+        }
     }
 
     /**
@@ -181,6 +224,13 @@ public abstract class BaseActivity extends AppCompatActivity {
         // listener only fires while foregrounded).
         if (appliedThemeEpoch != ThemeRegistry.currentEpoch()) {
             handleThemeChanged();
+        }
+        // Covers title/subtitle views first created after resume in some
+        // activities; font/theme changes recreate anyway.
+        if (appliedFontEpoch == AppFont.currentEpoch()
+                && appliedThemeEpoch == ThemeRegistry.currentEpoch()) {
+            View decor = getWindow() == null ? null : getWindow().getDecorView();
+            if (decor != null) decor.post(() -> applyToolbarTitleFonts(decor));
         }
     }
 

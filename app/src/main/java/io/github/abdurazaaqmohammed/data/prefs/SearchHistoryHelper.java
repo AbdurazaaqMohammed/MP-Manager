@@ -22,6 +22,9 @@ public final class SearchHistoryHelper {
     public static final String KEY_EDITOR_SEARCH = "editor_search_history";
     public static final String KEY_COMPARE_DEX = "compare_dex_search_history";
     public static final String KEY_COMPARE_TEXT = "compare_text_search_history";
+    public static final String KEY_LIVE_EXPLORER_SEARCH = "live_explorer_search_history";
+    public static final String KEY_LIVE_EDITOR_SEARCH = "live_editor_search_history";
+    public static final String KEY_STUDIO_LIBRARY_SEARCH = "studio_library_search_history";
     public static final String KEY_LIMIT = "search_history_limit";
     public static final int DEFAULT_LIMIT = 50;
 

@@ -29,13 +29,11 @@
 
     <ImageButton
         android:id="@+id/tab_close"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginStart="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@android:string/cancel"
-        android:padding="4dp"
-        android:scaleType="centerInside"
         android:src="@drawable/close_24px"
         app:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

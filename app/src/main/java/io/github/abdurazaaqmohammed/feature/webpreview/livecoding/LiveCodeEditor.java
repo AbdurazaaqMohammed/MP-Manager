@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.livecoding;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -27,13 +28,18 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.textfield.TextInputLayout;
+
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
 import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.rosemoe.sora.event.ClickEvent;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.ScrollEvent;
@@ -111,6 +117,25 @@ public final class LiveCodeEditor {
         this.saveBtn = root.findViewById(R.id.lr_editor_save_btn);
         this.searchBar = root.findViewById(R.id.lr_editor_search_bar);
         this.searchInput = root.findViewById(R.id.lr_editor_search_input);
+        // The inflater factory does not reach this TextInputEditText's typeface;
+        // same explicit pattern as ProjectFileExplorer/WebPreviewStudioActivity.
+        AppFont.applyTo(searchInput);
+        // Material re-parents the EditText into an internal layout, so walk up
+        // to the enclosing TextInputLayout instead of taking the direct parent.
+        Activity hostActivity = context instanceof Activity activity ? activity : null;
+        Object searchParent = searchInput == null ? null : searchInput.getParent();
+        TextInputLayout searchLayout = null;
+        while (searchParent instanceof View parentView) {
+            if (parentView instanceof TextInputLayout layout) {
+                searchLayout = layout;
+                break;
+            }
+            searchParent = parentView.getParent();
+        }
+        if (searchLayout != null) {
+            SearchHistoryDropdown.attach(searchLayout, searchInput,
+                    SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, hostActivity, null);
+        }
         this.tabsRecycler = root.findViewById(R.id.lr_editor_tabs);
         this.footerLang = root.findViewById(R.id.lr_footer_lang);
         this.footerEncoding = root.findViewById(R.id.lr_footer_encoding);
@@ -706,7 +731,7 @@ public final class LiveCodeEditor {
         tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tv.setPadding(padH, 0, padH, 0);
         tv.setGravity(android.view.Gravity.CENTER);
-        tv.setMinHeight((int) (34 * context.getResources().getDisplayMetrics().density));
+        tv.setMinHeight((int) (48 * context.getResources().getDisplayMetrics().density));
         tv.setBackgroundResource(R.drawable.rounded_corner_ripple);
         return tv;
     }
@@ -738,6 +763,12 @@ public final class LiveCodeEditor {
             hideSearchBar();
         } else {
             searchBar.setVisibility(View.VISIBLE);
+            View searchBtn = rootView.findViewById(R.id.lr_editor_search_btn);
+            if (searchBtn != null) {
+                String closeLabel = context.getString(R.string.wp_lc_close_search);
+                searchBtn.setContentDescription(closeLabel);
+                TooltipCompat.setTooltipText(searchBtn, closeLabel);
+            }
             searchInput.requestFocus();
             String q = searchInput.getText().toString();
             if (!q.isEmpty()) runSearch(q);
@@ -746,8 +777,18 @@ public final class LiveCodeEditor {
     }
 
     private void hideSearchBar() {
+        String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
+        if (!query.isEmpty()) {
+            SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, query);
+        }
         searchInput.clearFocus();
         searchBar.setVisibility(View.GONE);
+        View searchBtn = rootView.findViewById(R.id.lr_editor_search_btn);
+        if (searchBtn != null) {
+            String hintLabel = context.getString(R.string.wp_lc_search_code_hint);
+            searchBtn.setContentDescription(hintLabel);
+            TooltipCompat.setTooltipText(searchBtn, hintLabel);
+        }
         try {
             editor.getSearcher().stopSearch();
         } catch (Exception ignored) {

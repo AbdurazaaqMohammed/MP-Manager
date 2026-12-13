@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
 
 /**
@@ -81,7 +82,7 @@ public final class CfgView extends View {
         gapX = GAP_X_DP * density;
         gapY = GAP_Y_DP * density;
         setFocusable(true);
-        setContentDescription("Control flow graph. Drag to pan, pinch to zoom, tap a block for details.");
+        setContentDescription(getContext().getString(R.string.native_re_cfg_description));
         int bg = MaterialColors.getColor(this, android.R.attr.colorBackground, 0xFF121212);
         int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface,
                 bg);
@@ -220,7 +221,7 @@ public final class CfgView extends View {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setColor(subText.getColor());
             p.setTextSize(12f);
-            canvas.drawText("No control-flow graph available.", 24f, 40f, p);
+            canvas.drawText(getContext().getString(R.string.native_re_cfg_empty), 24f, 40f, p);
             return;
         }
         canvas.save();
@@ -258,13 +259,19 @@ public final class CfgView extends View {
                     : node.instructions.get(0).text.replace('\t', ' ');
             if (first.length() > 26) first = first.substring(0, 25) + "\u2026";
             canvas.drawText(first, box.left + 7f * density, box.top + 31f * density, subText);
-            String meta = node.instructions.size() + " insn"
-                    + (node.reachable ? "" : " \u00b7 unreachable");
+            String meta = getContext().getString(R.string.native_re_cfg_insn_meta,
+                    node.instructions.size())
+                    + (node.reachable ? ""
+                            : getContext().getString(R.string.native_re_cfg_unreachable_suffix));
             canvas.drawText(meta, box.left + 7f * density, box.top + 43f * density, subText);
         }
         canvas.restore();
 
-        String summary = graph.summary() + (graph.truncated ? " \u00b7 capped" : "");
+        String summary = getContext().getString(R.string.native_re_cfg_summary,
+                graph.nodes.size(), graph.edgeCount(), graph.backEdgeCount)
+                + (graph.truncated
+                        ? getContext().getString(R.string.native_re_cfg_capped_short_suffix)
+                        : "");
         labelPaint.setTextSize(9f * scaledDensity);
         canvas.drawText(summary, 12f, getHeight() - 10f, labelPaint);
     }
@@ -363,6 +370,22 @@ public final class CfgView extends View {
         int g = (int) (Color.green(a) * inverse + Color.green(b) * ratio);
         int bl = (int) (Color.blue(a) * inverse + Color.blue(b) * ratio);
         return Color.rgb(r, g, bl);
+    }
+
+    /** Localized one-line block text for the detail strip. */
+    public static String describeBlock(Context context, CfgGraph.Node node) {
+        if (node == null) return "";
+        StringBuilder sb = new StringBuilder(256);
+        sb.append(context.getString(R.string.native_re_cfg_block_detail, node.label(),
+                node.start, node.instructions.size()));
+        if (!node.reachable) {
+            sb.append(context.getString(R.string.native_re_cfg_unreachable_suffix));
+        }
+        for (io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn insn : node.instructions) {
+            sb.append('\n').append(String.format(Locale.US, "%08x  ", insn.address))
+                    .append(insn.text.replace('\t', ' '));
+        }
+        return sb.toString();
     }
 
     /** One-line block text for the detail strip. */

@@ -430,7 +430,8 @@
                 <!-- Editor Header -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainer"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -439,8 +440,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_fs_back"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_restore_split"
                         android:src="@drawable/ic_back"
@@ -470,56 +471,46 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_search_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_search_code_hint"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/search_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_editor_save_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_save_file"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/save_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_editor_expand_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_btn_expand_editor"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/fullscreen_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_editor_explorer_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_btn_explorer"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/folder_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_editor_more_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/more"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/baseline_more_vert_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
@@ -528,7 +519,8 @@
                 <LinearLayout
                     android:id="@+id/lr_editor_search_bar"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainerHigh"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -536,24 +528,32 @@
                     android:paddingEnd="4dp"
                     android:visibility="gone">
 
-                    <EditText
-                        android:id="@+id/lr_editor_search_input"
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@null"
                         android:hint="@string/wp_lc_search_code_hint"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textColorHint="?attr/colorOnSurfaceVariant" />
+                        app:boxCornerRadiusBottomEnd="20dp"
+                        app:boxCornerRadiusBottomStart="20dp"
+                        app:boxCornerRadiusTopEnd="20dp"
+                        app:boxCornerRadiusTopStart="20dp"
+                        app:startIconDrawable="@drawable/search_24px">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/lr_editor_search_input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:singleLine="true" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
                     <ImageButton
                         android:id="@+id/lr_editor_search_prev"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/previous"
                         android:src="@drawable/ic_arrow_up_mt"
@@ -561,8 +561,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_search_next"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/next"
                         android:src="@drawable/ic_arrow_down_mt"
@@ -570,8 +570,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_search_close"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@android:string/cancel"
                         android:src="@drawable/close_24px"
@@ -581,7 +581,8 @@
                 <!-- File Tabs Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="34dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurface"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
@@ -597,8 +598,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_add_file_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_new_file"
                         android:src="@drawable/add_24px"
@@ -618,7 +619,7 @@
                 <HorizontalScrollView
                     android:id="@+id/lr_symbol_scroll"
                     android:layout_width="match_parent"
-                    android:layout_height="34dp"
+                    android:layout_height="48dp"
                     android:background="?attr/colorSurfaceContainer"
                     android:scrollbars="none">
 
@@ -635,7 +636,8 @@
                 <!-- Status Footer -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="28dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -644,12 +646,10 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_info_btn"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/info"
-                        android:padding="3dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/baseline_info_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -710,7 +710,8 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainer"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -719,8 +720,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_explorer_back_btn"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_restore_split"
                         android:src="@drawable/ic_back"
@@ -737,8 +738,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_explorer_search_btn"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_search_files_hint"
                         android:src="@drawable/search_24px"
@@ -746,8 +747,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_explorer_add_btn"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_new_file"
                         android:src="@drawable/add_24px"
@@ -755,8 +756,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_explorer_expand_btn"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_restore_split"
                         android:src="@drawable/ic_fullscreen_exit_24"
@@ -766,7 +767,8 @@
                 <LinearLayout
                     android:id="@+id/lr_explorer_search_bar"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainerHigh"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -774,23 +776,32 @@
                     android:paddingEnd="6dp"
                     android:visibility="gone">
 
-                    <EditText
-                        android:id="@+id/lr_explorer_search_input"
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@null"
                         android:hint="@string/wp_lc_search_files_hint"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textColorHint="?attr/colorOnSurfaceVariant" />
+                        app:boxCornerRadiusBottomEnd="20dp"
+                        app:boxCornerRadiusBottomStart="20dp"
+                        app:boxCornerRadiusTopEnd="20dp"
+                        app:boxCornerRadiusTopStart="20dp"
+                        app:startIconDrawable="@drawable/search_24px">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/lr_explorer_search_input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:singleLine="true" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
                     <ImageButton
                         android:id="@+id/lr_explorer_search_close"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@android:string/cancel"
                         android:src="@drawable/close_24px"

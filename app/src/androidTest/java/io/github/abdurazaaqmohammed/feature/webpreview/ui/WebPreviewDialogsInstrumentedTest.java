@@ -23,14 +23,17 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.text.format.Formatter;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -43,6 +46,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -79,6 +83,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
@@ -87,6 +92,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewAct
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewOpeningDialog;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
+import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodeEditor;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
@@ -289,6 +295,495 @@ public class WebPreviewDialogsInstrumentedTest {
         }
     }
 
+    @Test public void explorerSearchChromeRealLayoutAcrossFontStates() throws Exception {
+        File projectRoot = new File(fixtureDirectory, "explorer-search-project");
+        assertTrue("Writable explorer search fixture created",
+                projectRoot.mkdirs() && projectRoot.canWrite());
+        Files.write(new File(projectRoot, "index.html").toPath(),
+                "<!doctype html><title>Explorer search fixture</title>"
+                        .getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(projectRoot, "about.html").toPath(),
+                "<!doctype html><title>About fixture</title>".getBytes(StandardCharsets.UTF_8));
+        WebProject project = new WebProject("explorer-search-fixture", "Explorer search fixture",
+                WebProjectType.FOLDER, projectRoot.getAbsolutePath());
+        for (boolean useFont : new boolean[]{false, true}) {
+            configureAppearance(BuiltInThemes.LIGHT_ID, useFont);
+            host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                    StorageManagerActivity.class).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+            // Seed history on the first font pass only; popup selection is exercised there.
+            if (!useFont) {
+                SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, "beta");
+            }
+            WorkspaceStateManager state = new WorkspaceStateManager();
+            AtomicReference<View> rootReference = new AtomicReference<>();
+            AtomicReference<ProjectFileExplorer> explorerReference = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                state.resetForProject(project, projectRoot);
+                View root = LayoutInflater.from(host).inflate(
+                        R.layout.activity_web_live_reload, null, false);
+                host.setContentView(root);
+                root.findViewById(R.id.lr_explorer_card).setVisibility(View.VISIBLE);
+                ProjectFileExplorer explorer = new ProjectFileExplorer(host, root, state);
+                explorer.setListener(new ProjectFileExplorer.ExplorerListener() {
+                    @Override public void onCodeFileSelected(String relativePath) { }
+                    @Override public void onCreateFileRequested(String relativePath) { }
+                    @Override public void onCloseExplorerRequested() { }
+                });
+                rootReference.set(root);
+                explorerReference.set(explorer);
+                explorer.refreshTreeAsync();
+            });
+            View root = rootReference.get();
+            ProjectFileExplorer explorer = explorerReference.get();
+            RecyclerView tree = root.findViewById(R.id.lr_explorer_recycler);
+            await("Explorer search tree did not render both files", () ->
+                    explorer.getProjectFilesSnapshot().containsAll(List.of("index.html", "about.html"))
+                            && root.isAttachedToWindow() && tree.isLaidOut() && !tree.isComputingLayout()
+                            && tree.getAdapter() != null && tree.getAdapter().getItemCount() >= 3);
+            AtomicInteger baselineReference = new AtomicInteger();
+            instrumentation.runOnMainSync(() ->
+                    baselineReference.set(tree.getAdapter().getItemCount()));
+            int baseline = baselineReference.get();
+            instrumentation.runOnMainSync(() -> {
+                int[] headerIds = {R.id.lr_explorer_back_btn, R.id.lr_explorer_search_btn,
+                        R.id.lr_explorer_add_btn, R.id.lr_explorer_expand_btn};
+                View header = null;
+                for (int id : headerIds) {
+                    View button = root.findViewById(id);
+                    assertNotNull("Explorer header button present: " + id, button);
+                    assertTrue("Explorer header button at least 48dp wide: " + id,
+                            button.getWidth() >= dp(48));
+                    assertTrue("Explorer header button at least 48dp high: " + id,
+                            button.getHeight() >= dp(48));
+                    header = (View) button.getParent();
+                }
+                assertNotNull("Explorer header row present", header);
+                assertTrue("Explorer header row at least 48dp high", header.getHeight() >= dp(48));
+                assertEquals("Explorer search bar starts gone", View.GONE,
+                        root.findViewById(R.id.lr_explorer_search_bar).getVisibility());
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                assertNotNull("Explorer search input present", input);
+                assertTrue("Explorer search input is inside a TextInputLayout",
+                        fieldLayoutOf(input) != null);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertEquals("Explorer search field is outlined",
+                        TextInputLayout.BOX_BACKGROUND_OUTLINE, layout.getBoxBackgroundMode());
+                assertTrue("Explorer search input is single line", input.isSingleLine());
+                assertTrue("Explorer search input uses the search IME action",
+                        (input.getImeOptions() & EditorInfo.IME_ACTION_SEARCH) != 0);
+                assertFont(input, "explorer/search-input");
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Explorer search toggle handled",
+                            root.findViewById(R.id.lr_explorer_search_btn).performClick()));
+            await("Explorer search field did not lay out", () -> {
+                View bar = root.findViewById(R.id.lr_explorer_search_bar);
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                View layout = fieldLayoutOf(input);
+                return bar.getVisibility() == View.VISIBLE && layout.isLaidOut()
+                        && layout.getHeight() > 0 && !layout.isLayoutRequested();
+            });
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertTrue("Explorer search field at least 48dp high", layout.getHeight() >= dp(48));
+                assertEquals("Explorer search field has a history end icon",
+                        TextInputLayout.END_ICON_CUSTOM, layout.getEndIconMode());
+                assertNotNull("Explorer history end icon drawable present",
+                        layout.getEndIconDrawable());
+                View close = root.findViewById(R.id.lr_explorer_search_close);
+                assertNotNull("Explorer search close button present", close);
+                assertTrue("Explorer search close at least 48dp wide", close.getWidth() >= dp(48));
+                assertTrue("Explorer search close at least 48dp high", close.getHeight() >= dp(48));
+                assertEquals("Open search toggle describes closing",
+                        context.getString(R.string.wp_lc_close_search),
+                        String.valueOf(root.findViewById(R.id.lr_explorer_search_btn)
+                                .getContentDescription()));
+            });
+            if (!useFont) {
+                clickHistoryEndIcon(root, R.id.lr_explorer_search_input);
+                View historyPopup = pollHistoryPopup("beta");
+                clickHistoryEntry(historyPopup, "beta");
+                instrumentation.runOnMainSync(() -> {
+                    EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                    assertEquals("History selection fills the explorer search", "beta",
+                            input.getText().toString());
+                });
+                await("Explorer history query did not filter the tree", () ->
+                        tree.getAdapter() != null && tree.getAdapter().getItemCount() < baseline);
+            }
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                input.setText("about");
+            });
+            await("Explorer search did not filter the tree", () ->
+                    tree.getAdapter() != null && tree.getAdapter().getItemCount() < baseline
+                            && explorer.getProjectFilesSnapshot()
+                                    .containsAll(List.of("index.html", "about.html")));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Explorer search toggle handled",
+                            root.findViewById(R.id.lr_explorer_search_btn).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                assertEquals("Closing via toggle hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_explorer_search_bar).getVisibility());
+                assertEquals("Closing via toggle clears the query", "", input.getText().toString());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_files_hint),
+                        String.valueOf(root.findViewById(R.id.lr_explorer_search_btn)
+                                .getContentDescription()));
+                assertEquals("Cleared query restores the tree", baseline,
+                        tree.getAdapter().getItemCount());
+            });
+            await("Explorer search history did not record the closed query", () ->
+                    historyContains(SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, "about"));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Explorer search toggle handled",
+                            root.findViewById(R.id.lr_explorer_search_btn).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Reopened search bar visible", View.VISIBLE,
+                        root.findViewById(R.id.lr_explorer_search_bar).getVisibility());
+                assertTrue("Explorer search close handled",
+                        root.findViewById(R.id.lr_explorer_search_close).performClick());
+            });
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_explorer_search_input);
+                assertEquals("Close button hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_explorer_search_bar).getVisibility());
+                assertEquals("Close button clears the query", "", input.getText().toString());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_files_hint),
+                        String.valueOf(root.findViewById(R.id.lr_explorer_search_btn)
+                                .getContentDescription()));
+            });
+            finishHost();
+        }
+    }
+
+    @Test public void editorSearchChromeRealLayoutAcrossFontStates() throws Exception {
+        File projectRoot = new File(fixtureDirectory, "editor-search-project");
+        assertTrue("Writable editor search fixture created",
+                projectRoot.mkdirs() && projectRoot.canWrite());
+        Files.write(new File(projectRoot, "index.html").toPath(),
+                "<!doctype html><title>Editor search fixture</title>"
+                        .getBytes(StandardCharsets.UTF_8));
+        WebProject project = new WebProject("editor-search-fixture", "Editor search fixture",
+                WebProjectType.FOLDER, projectRoot.getAbsolutePath());
+        for (boolean useFont : new boolean[]{false, true}) {
+            configureAppearance(BuiltInThemes.LIGHT_ID, useFont);
+            host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                    StorageManagerActivity.class).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+            // Seed history on the first font pass only; popup selection is exercised there.
+            if (!useFont) {
+                SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, "world");
+            }
+            WorkspaceStateManager state = new WorkspaceStateManager();
+            AtomicReference<View> rootReference = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                state.resetForProject(project, projectRoot);
+                assertFalse("Folder fixture is writable", state.isReadOnlyProject());
+                View root = LayoutInflater.from(host).inflate(
+                        R.layout.activity_web_live_reload, null, false);
+                host.setContentView(root);
+                root.findViewById(R.id.lr_editor_card).setVisibility(View.VISIBLE);
+                rootReference.set(root);
+            });
+            View root = rootReference.get();
+            await("Editor header did not lay out", () -> {
+                View searchBtn = root.findViewById(R.id.lr_editor_search_btn);
+                return root.isAttachedToWindow() && searchBtn != null
+                        && searchBtn.isLaidOut() && searchBtn.getHeight() > 0
+                        && !searchBtn.isLayoutRequested();
+            });
+            instrumentation.runOnMainSync(() ->
+                    root.findViewById(R.id.lr_editor_fs_back).setVisibility(View.VISIBLE));
+            await("Editor fullscreen-back did not lay out", () -> {
+                View fsBack = root.findViewById(R.id.lr_editor_fs_back);
+                return fsBack != null && fsBack.getVisibility() == View.VISIBLE
+                        && fsBack.isLaidOut() && fsBack.getHeight() > 0
+                        && !fsBack.isLayoutRequested();
+            });
+            // Size/structure first, before LiveCodeEditor construction, so they stand alone.
+            instrumentation.runOnMainSync(() -> {
+                int[] headerButtonIds = {R.id.lr_editor_search_btn, R.id.lr_editor_save_btn,
+                        R.id.lr_editor_expand_btn, R.id.lr_editor_explorer_btn,
+                        R.id.lr_editor_more_btn, R.id.lr_editor_fs_back};
+                View header = null;
+                for (int id : headerButtonIds) {
+                    View button = root.findViewById(id);
+                    assertNotNull("Editor header button present: " + id, button);
+                    assertTrue("Editor header button at least 48dp wide: " + id,
+                            button.getWidth() >= dp(48));
+                    assertTrue("Editor header button at least 48dp high: " + id,
+                            button.getHeight() >= dp(48));
+                    header = (View) button.getParent();
+                }
+                assertNotNull("Editor header row present", header);
+                assertTrue("Editor header row at least 48dp high", header.getHeight() >= dp(48));
+                assertEquals("Editor search bar starts gone", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                assertNotNull("Editor search input present", input);
+                assertTrue("Editor search input is inside a TextInputLayout",
+                        fieldLayoutOf(input) != null);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertEquals("Editor search field is outlined",
+                        TextInputLayout.BOX_BACKGROUND_OUTLINE, layout.getBoxBackgroundMode());
+                assertTrue("Editor search input is single line", input.isSingleLine());
+                assertTrue("Editor search input uses the search IME action",
+                        (input.getImeOptions() & EditorInfo.IME_ACTION_SEARCH) != 0);
+            });
+            AtomicReference<LiveCodeEditor> liveCodeEditorReference = new AtomicReference<>();
+            instrumentation.runOnMainSync(() ->
+                    liveCodeEditorReference.set(new LiveCodeEditor(root, state)));
+            LiveCodeEditor liveCodeEditor = liveCodeEditorReference.get();
+            // AppFont.applyTo runs in the LiveCodeEditor constructor, so the font
+            // assertion can only run after construction (pass 2 would fail before it).
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                assertNotNull("Editor search input present after construction", input);
+                assertFont(input, "editor/search-input");
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            await("Editor search field did not lay out", () -> {
+                View bar = root.findViewById(R.id.lr_editor_search_bar);
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                View layout = fieldLayoutOf(input);
+                return bar.getVisibility() == View.VISIBLE && layout.isLaidOut()
+                        && layout.getHeight() > 0 && !layout.isLayoutRequested();
+            });
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertTrue("Editor search field at least 48dp high", layout.getHeight() >= dp(48));
+                assertEquals("Editor search field has a history end icon",
+                        TextInputLayout.END_ICON_CUSTOM, layout.getEndIconMode());
+                assertNotNull("Editor history end icon drawable present",
+                        layout.getEndIconDrawable());
+                int[] searchButtonIds = {R.id.lr_editor_search_prev, R.id.lr_editor_search_next,
+                        R.id.lr_editor_search_close};
+                for (int id : searchButtonIds) {
+                    View button = root.findViewById(id);
+                    assertNotNull("Editor search button present: " + id, button);
+                    assertTrue("Editor search button at least 48dp wide: " + id,
+                            button.getWidth() >= dp(48));
+                    assertTrue("Editor search button at least 48dp high: " + id,
+                            button.getHeight() >= dp(48));
+                }
+                assertEquals("Open search toggle describes closing",
+                        context.getString(R.string.wp_lc_close_search),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
+                                .getContentDescription()));
+            });
+            if (!useFont) {
+                clickHistoryEndIcon(root, R.id.lr_editor_search_input);
+                View historyPopup = pollHistoryPopup("world");
+                clickHistoryEntry(historyPopup, "world");
+                instrumentation.runOnMainSync(() -> {
+                    EditText input = root.findViewById(R.id.lr_editor_search_input);
+                    assertEquals("History selection fills the editor search", "world",
+                            input.getText().toString());
+                });
+            }
+            instrumentation.runOnMainSync(() -> {
+                liveCodeEditor.getCodeEditor().setText("hello world hello");
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                input.setText("hello");
+            });
+            await("Editor search did not acquire a query", () -> {
+                try {
+                    return liveCodeEditor.getCodeEditor().getSearcher().hasQuery();
+                } catch (Exception ignored) {
+                    return false;
+                }
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search next handled",
+                            root.findViewById(R.id.lr_editor_search_next).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search previous handled",
+                            root.findViewById(R.id.lr_editor_search_prev).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertEquals("Search navigation keeps the bar visible", View.VISIBLE,
+                            root.findViewById(R.id.lr_editor_search_bar).getVisibility()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search close handled",
+                            root.findViewById(R.id.lr_editor_search_close).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Close button hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_code_hint),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
+                                .getContentDescription()));
+            });
+            await("Editor search history did not record the closed query", () ->
+                    historyContains(SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, "hello"));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertEquals("Reopened search bar visible", View.VISIBLE,
+                            root.findViewById(R.id.lr_editor_search_bar).getVisibility()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Toggle hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_code_hint),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
+                                .getContentDescription()));
+            });
+            finishHost();
+        }
+    }
+
+    @Test public void editorChromeRowsRealLayoutTargetsAndBehavior() throws Exception {
+        File projectRoot = new File(fixtureDirectory, "editor-chrome-project");
+        assertTrue("Writable editor chrome fixture created",
+                projectRoot.mkdirs() && projectRoot.canWrite());
+        Files.write(new File(projectRoot, "index.html").toPath(),
+                "<html>hello</html>".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(projectRoot, "about.html").toPath(),
+                "<html>about</html>".getBytes(StandardCharsets.UTF_8));
+        WebProject project = new WebProject("editor-chrome-fixture", "Editor chrome fixture",
+                WebProjectType.FOLDER, projectRoot.getAbsolutePath());
+        configureAppearance(BuiltInThemes.LIGHT_ID, false);
+        host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                StorageManagerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+        WorkspaceStateManager state = new WorkspaceStateManager();
+        AtomicBoolean newFileRequested = new AtomicBoolean();
+        List<String> selectedTabs = new ArrayList<>();
+        List<String> closedTabs = new ArrayList<>();
+        AtomicReference<View> rootReference = new AtomicReference<>();
+        AtomicReference<LiveCodeEditor> liveEditorReference = new AtomicReference<>();
+        AtomicReference<String> firstTabPathReference = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            state.resetForProject(project, projectRoot);
+            assertFalse("Folder fixture is writable", state.isReadOnlyProject());
+            state.openTab("index.html", "<html>hello</html>", true);
+            state.openTab("about.html", "<html>about</html>", false);
+            View root = LayoutInflater.from(host).inflate(
+                    R.layout.activity_web_live_reload, null, false);
+            host.setContentView(root);
+            root.findViewById(R.id.lr_editor_card).setVisibility(View.VISIBLE);
+            LiveCodeEditor liveEditor = new LiveCodeEditor(root, state);
+            liveEditor.setListener(new LiveCodeEditor.EditorEventsListener() {
+                @Override public void onTabSelected(String relPath) { selectedTabs.add(relPath); }
+                @Override public void onTabCloseRequested(String relPath) { closedTabs.add(relPath); }
+                @Override public void onNewFileRequested() { newFileRequested.set(true); }
+                @Override public void onContentEdited(String relPath, String newContent) { }
+                @Override public void onCursorMoved(String relPath, int line1Based, int column0Based) { }
+                @Override public void onSaveActiveRequested() { }
+                @Override public void onSaveAllRequested() { }
+                @Override public void onExpandToggleRequested() { }
+                @Override public void onExplorerToggleRequested() { }
+                @Override public void onSearchVisibilityChanged(boolean visible) { }
+            });
+            liveEditor.displayBuffer(state.getActiveBuffer());
+            rootReference.set(root);
+            liveEditorReference.set(liveEditor);
+        });
+        View root = rootReference.get();
+        LiveCodeEditor liveEditor = liveEditorReference.get();
+        RecyclerView tabs = root.findViewById(R.id.lr_editor_tabs);
+        await("Editor tabs and symbol bar did not render", () -> {
+            View symbolBar = root.findViewById(R.id.lr_symbol_bar);
+            View firstTab = tabs.getChildCount() > 0 ? tabs.getChildAt(0) : null;
+            return root.isAttachedToWindow()
+                    && tabs.getAdapter() != null && tabs.getAdapter().getItemCount() == 2
+                    && firstTab != null && firstTab.isShown() && firstTab.isLaidOut()
+                    && symbolBar instanceof ViewGroup
+                    && ((ViewGroup) symbolBar).getChildCount() >= 3;
+        });
+        instrumentation.runOnMainSync(() -> {
+            firstTabPathReference.set(state.getOpenTabs().get(0));
+            View addBtn = root.findViewById(R.id.lr_editor_add_file_btn);
+            assertNotNull("Add-file button present", addBtn);
+            View tabsRow = (View) addBtn.getParent();
+            assertNotNull("Tabs row present", tabsRow);
+            assertTrue("Tabs row at least 48dp high", tabsRow.getHeight() >= dp(48));
+            assertTrue("Add-file button at least 48dp wide", addBtn.getWidth() >= dp(48));
+            assertTrue("Add-file button at least 48dp high", addBtn.getHeight() >= dp(48));
+            assertTrue("Tabs rendered", tabs.getChildCount() > 0);
+            View firstTabItem = tabs.getChildAt(0);
+            View tabRoot = firstTabItem.findViewById(R.id.tab_root);
+            assertNotNull("Tab root present", tabRoot);
+            assertTrue("Tab root at least 48dp high", tabRoot.getHeight() >= dp(48));
+            View tabClose = firstTabItem.findViewById(R.id.tab_close);
+            assertNotNull("Tab close present", tabClose);
+            assertEquals("Tab close visible with two tabs", View.VISIBLE, tabClose.getVisibility());
+            assertTrue("Tab close at least 48dp wide", tabClose.getWidth() >= dp(48));
+            assertTrue("Tab close at least 48dp high", tabClose.getHeight() >= dp(48));
+        });
+        String firstTabPath = firstTabPathReference.get();
+        assertEquals("First tab is index.html", "index.html", firstTabPath);
+        instrumentation.runOnMainSync(() ->
+                assertTrue("Add-file button handled",
+                        root.findViewById(R.id.lr_editor_add_file_btn).performClick()));
+        assertTrue("Add-file click records a new-file request", newFileRequested.get());
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Tabs rendered for close click", tabs.getChildCount() > 0);
+            View tabClose = tabs.getChildAt(0).findViewById(R.id.tab_close);
+            assertNotNull("Tab close present for click", tabClose);
+            assertTrue("Tab close click handled", tabClose.performClick());
+        });
+        assertEquals("Close click records the first tab path", List.of(firstTabPath), closedTabs);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Tabs rendered for select click", tabs.getChildCount() > 0);
+            View tabRoot = tabs.getChildAt(0).findViewById(R.id.tab_root);
+            assertNotNull("Tab root present for click", tabRoot);
+            assertTrue("Tab root click handled", tabRoot.performClick());
+        });
+        assertNotNull("Tab selection recorded", firstTabPath);
+        assertTrue("Tab click records the first tab selection",
+                selectedTabs.contains(firstTabPath));
+        AtomicInteger textLengthBeforeReference = new AtomicInteger(-1);
+        instrumentation.runOnMainSync(() -> {
+            View symbolScroll = root.findViewById(R.id.lr_symbol_scroll);
+            assertNotNull("Symbol scroll present", symbolScroll);
+            assertTrue("Symbol scroll at least 48dp high", symbolScroll.getHeight() >= dp(48));
+            View symbolBar = root.findViewById(R.id.lr_symbol_bar);
+            assertNotNull("Symbol bar present", symbolBar);
+            assertTrue("Symbol bar has chips", ((ViewGroup) symbolBar).getChildCount() >= 3);
+            View undoChip = ((ViewGroup) symbolBar).getChildAt(0);
+            assertNotNull("Undo chip present", undoChip);
+            assertTrue("Undo chip at least 48dp high", undoChip.getHeight() >= dp(48));
+            textLengthBeforeReference.set(
+                    liveEditor.getCodeEditor().getText().toString().length());
+            View chip = ((ViewGroup) symbolBar).getChildAt(2);
+            assertNotNull("First quick-symbol chip present", chip);
+            assertTrue("Quick-symbol chip handled", chip.performClick());
+        });
+        int textLengthBefore = textLengthBeforeReference.get();
+        assertTrue("Editor text captured before chip click", textLengthBefore >= 0);
+        await("Quick-symbol chip did not insert two spaces", () ->
+                liveEditor.getCodeEditor().getText().toString().length() == textLengthBefore + 2);
+        instrumentation.runOnMainSync(() -> {
+            View infoBtn = root.findViewById(R.id.lr_editor_info_btn);
+            assertNotNull("Info button present", infoBtn);
+            View footerRow = (View) infoBtn.getParent();
+            assertNotNull("Footer row present", footerRow);
+            assertTrue("Footer row at least 48dp high", footerRow.getHeight() >= dp(48));
+            assertTrue("Info button at least 48dp wide", infoBtn.getWidth() >= dp(48));
+            assertTrue("Info button at least 48dp high", infoBtn.getHeight() >= dp(48));
+            toastTexts.clear();
+            assertTrue("Info button handled", infoBtn.performClick());
+        });
+        checkToast(host.getString(R.string.wp_lc_workspace_help_msg));
+        finishHost();
+    }
+
     @Test public void studioDialogsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
         hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
         hintsBefore = new HashMap<>(hintPrefs.getAll());
@@ -312,6 +807,65 @@ public class WebPreviewDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    @Test public void studioLibraryQueryRestoresAcrossRecreation() throws Exception {
+        hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hintPrefs.getAll());
+        assertTrue("Studio hint suppressed", hintPrefs.edit()
+                .putBoolean(EditorLongPressHints.prefKey("web_preview_studio"), true).commit());
+        configureAppearance(BuiltInThemes.LIGHT_ID, false);
+        seedLibrary();
+        host = (WebPreviewStudioActivity) instrumentation.startActivitySync(new Intent(context,
+                WebPreviewStudioActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        await("Studio did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+        TextView searchInput = host.findViewById(R.id.wp_library_search);
+        RecyclerView libraryList = host.findViewById(R.id.wp_library_list);
+        TextView emptyView = host.findViewById(R.id.wp_library_empty);
+        assertNotNull("Library search input present", searchInput);
+        assertNotNull("Library list present", libraryList);
+        assertNotNull("Library empty view present", emptyView);
+        instrumentation.runOnMainSync(() -> searchInput.setText("beta"));
+        await("Library did not filter to beta", () ->
+                libraryList.getAdapter() != null && libraryList.getAdapter().getItemCount() == 1);
+        // Bundle contract: the watcher-synced query field is saved explicitly.
+        // Manual invoke is side-effect-free here (only writes the bundle).
+        AtomicReference<String> savedQuery = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            Bundle bundle = new Bundle();
+            try {
+                Method save = WebPreviewStudioActivity.class.getDeclaredMethod(
+                        "onSaveInstanceState", Bundle.class);
+                save.setAccessible(true);
+                save.invoke(host, bundle);
+            } catch (Exception error) {
+                throw new AssertionError("onSaveInstanceState invoke failed", error);
+            }
+            savedQuery.set(bundle.getString("studio_search_query"));
+        });
+        assertEquals("Saved-state bundle carries the library query", "beta", savedQuery.get());
+        recreateStudioHost();
+        await("Restored library query did not filter to beta", () -> {
+            TextView input = host.findViewById(R.id.wp_library_search);
+            RecyclerView list = host.findViewById(R.id.wp_library_list);
+            TextView empty = host.findViewById(R.id.wp_library_empty);
+            return input != null && list != null && empty != null && list.getAdapter() != null
+                    && "beta".contentEquals(input.getText())
+                    && list.getAdapter().getItemCount() == 1
+                    && empty.getVisibility() == View.GONE;
+        });
+        instrumentation.runOnMainSync(() -> {
+            TextView input = host.findViewById(R.id.wp_library_search);
+            assertNotNull("Restored library search input present", input);
+            input.setText("");
+        });
+        await("Cleared restored query did not restore the library", () -> {
+            RecyclerView list = host.findViewById(R.id.wp_library_list);
+            return list != null && list.getAdapter() != null
+                    && list.getAdapter().getItemCount() == 3;
+        });
+        finishHost();
     }
 
     @Test public void jsConsoleDetailsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
@@ -573,6 +1127,7 @@ public class WebPreviewDialogsInstrumentedTest {
     }
 
     private void checkStudioRecentAndProjectMenu() throws Exception {
+        checkStudioPageChrome();
         RecyclerView recent = host.findViewById(R.id.recent_projects_list);
         await("Recent card did not bind", () -> recent.findViewHolderForAdapterPosition(0) != null);
         instrumentation.runOnMainSync(() -> {
@@ -641,6 +1196,136 @@ public class WebPreviewDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertEquals("Rename targets the clicked project",
                 unpreviewed.displayName, only(rename, EditText.class).getText().toString()));
         clickButton(rename, android.R.id.button2);
+    }
+
+    private void checkStudioPageChrome() throws Exception {
+        await("Studio chrome did not lay out", () -> {
+            View add = host.findViewById(R.id.btn_add_web_project);
+            View liveReload = host.findViewById(R.id.card_tool_live_reload);
+            View responsive = host.findViewById(R.id.card_tool_responsive);
+            View jsConsole = host.findViewById(R.id.card_tool_js_console);
+            View projectPreview = host.findViewById(R.id.card_tool_project_preview);
+            RecyclerView recentList = host.findViewById(R.id.recent_projects_list);
+            RecyclerView libraryList = host.findViewById(R.id.wp_library_list);
+            if (add == null || liveReload == null || responsive == null || jsConsole == null
+                    || projectPreview == null || recentList == null || libraryList == null) {
+                return false;
+            }
+            RecyclerView.ViewHolder recentHolder = recentList.findViewHolderForAdapterPosition(0);
+            RecyclerView.ViewHolder libraryHolder = libraryList.findViewHolderForAdapterPosition(0);
+            if (recentHolder == null || libraryHolder == null) return false;
+            View more = libraryHolder.itemView.findViewById(R.id.wp_item_more);
+            return add.isLaidOut() && add.getHeight() > 0
+                    && liveReload.isLaidOut() && liveReload.getHeight() > 0
+                    && responsive.isLaidOut() && responsive.getHeight() > 0
+                    && jsConsole.isLaidOut() && jsConsole.getHeight() > 0
+                    && projectPreview.isLaidOut() && projectPreview.getHeight() > 0
+                    && recentHolder.itemView.isLaidOut() && recentHolder.itemView.getHeight() > 0
+                    && libraryHolder.itemView.isLaidOut()
+                    && more != null && more.isLaidOut() && more.getWidth() > 0 && more.getHeight() > 0;
+        });
+        instrumentation.runOnMainSync(() -> {
+            MaterialToolbar toolbar = host.findViewById(R.id.wp_studio_toolbar);
+            assertNotNull("Studio toolbar present", toolbar);
+            assertEquals("Studio toolbar navigation description",
+                    host.getString(androidx.appcompat.R.string.abc_action_bar_up_description),
+                    String.valueOf(toolbar.getNavigationContentDescription()));
+            int[] chromeIds = {R.id.btn_add_web_project, R.id.card_tool_live_reload,
+                    R.id.card_tool_responsive, R.id.card_tool_js_console,
+                    R.id.card_tool_project_preview};
+            for (int id : chromeIds) {
+                View chrome = host.findViewById(id);
+                assertNotNull("Studio chrome present: " + id, chrome);
+                assertTrue("Studio chrome laid out at least 48dp high: " + id,
+                        chrome.isLaidOut() && chrome.getHeight() > 0 && chrome.getHeight() >= dp(48));
+            }
+            RecyclerView recent = host.findViewById(R.id.recent_projects_list);
+            RecyclerView.ViewHolder recentHolder = recent.findViewHolderForAdapterPosition(0);
+            assertNotNull("Recent holder bound for chrome check", recentHolder);
+            assertTrue("Recent card keeps a 48dp target",
+                    recentHolder.itemView.getHeight() >= dp(48));
+
+            RecyclerView library = host.findViewById(R.id.wp_library_list);
+            RecyclerView.ViewHolder libraryHolder = library.findViewHolderForAdapterPosition(0);
+            assertNotNull("Library holder bound for chrome check", libraryHolder);
+            View more = libraryHolder.itemView.findViewById(R.id.wp_item_more);
+            assertNotNull("Library more button present", more);
+            assertTrue("Library more button at least 48dp wide", more.getWidth() >= dp(48));
+            assertTrue("Library more button at least 48dp high", more.getHeight() >= dp(48));
+            assertEquals("Library more button description", context.getString(R.string.more),
+                    String.valueOf(more.getContentDescription()));
+
+            TextView searchInput = host.findViewById(R.id.wp_library_search);
+            assertNotNull("Library search input present", searchInput);
+            View searchLayout = searchInput;
+            while (searchLayout != null && !(searchLayout instanceof TextInputLayout)) {
+                Object parent = searchLayout.getParent();
+                searchLayout = parent instanceof View ? (View) parent : null;
+            }
+            assertNotNull("Library search layout present", searchLayout);
+            assertTrue("Library search layout at least 48dp high",
+                    searchLayout.getHeight() >= dp(48));
+            TextInputLayout fieldLayout = fieldLayoutOf(searchInput);
+            assertNotNull("Library search field layout present", fieldLayout);
+            assertEquals("Library search field has a history end icon",
+                    TextInputLayout.END_ICON_CUSTOM, fieldLayout.getEndIconMode());
+            assertNotNull("Library search history end icon drawable present",
+                    fieldLayout.getEndIconDrawable());
+            assertEquals("Library search field hint",
+                    context.getString(R.string.wp_library_search_hint),
+                    String.valueOf(fieldLayout.getHint()));
+            assertNotNull("Library search start icon drawable present",
+                    fieldLayout.getStartIconDrawable());
+            assertFont(searchInput, "studio/search");
+        });
+        RecyclerView library = host.findViewById(R.id.wp_library_list);
+        TextView empty = host.findViewById(R.id.wp_library_empty);
+        TextView searchInput = host.findViewById(R.id.wp_library_search);
+        // History loads on click, so seeding after attach() in onCreate works.
+        // The default-prefs snapshot/restore in setUp/tearDown covers this key.
+        instrumentation.runOnMainSync(() ->
+                SearchHistoryHelper.push(context,
+                        SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, "beta"));
+        clickHistoryEndIcon(host.getWindow().getDecorView(), R.id.wp_library_search);
+        View historyPopup = pollHistoryPopup("beta");
+        clickHistoryEntry(historyPopup, "beta");
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("History selection fills the library search", "beta",
+                    searchInput.getText().toString());
+            assertEquals("History selection narrows library to beta", 1,
+                    library.getAdapter().getItemCount());
+        });
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("beta");
+            assertEquals("Search narrows library to beta", 1, library.getAdapter().getItemCount());
+            assertEquals("Non-empty search result hides empty view", View.GONE, empty.getVisibility());
+        });
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("no-such-project");
+            assertEquals("Search with no match empties library", 0, library.getAdapter().getItemCount());
+            assertEquals("Empty search result shows empty view", View.VISIBLE, empty.getVisibility());
+        });
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("");
+            assertEquals("Cleared search restores library", 3, library.getAdapter().getItemCount());
+            assertEquals("Cleared search hides empty view", View.GONE, empty.getVisibility());
+        });
+        // Push-on-execute: the IME done action records the trimmed query. There
+        // is no onEditorAction(EditorInfo) overload; the int overload dispatches
+        // to the OnEditorActionListener first (verified in SDK TextView source).
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("alpha");
+            searchInput.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        });
+        await("Studio library search history did not record the executed query", () ->
+                historyContains(SearchHistoryHelper.KEY_STUDIO_LIBRARY_SEARCH, "alpha"));
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("");
+            assertEquals("Cleared search restores library after push check", 3,
+                    library.getAdapter().getItemCount());
+            assertEquals("Cleared search hides empty view after push check", View.GONE,
+                    empty.getVisibility());
+        });
     }
 
     private View attachExplorerRoot() {
@@ -1145,6 +1830,22 @@ public class WebPreviewDialogsInstrumentedTest {
         await("Dialog did not dismiss", () -> !dialog.isAttachedToWindow() || !dialog.isShown());
     }
 
+    private void recreateStudioHost() {
+        BaseActivity previous = host;
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                WebPreviewStudioActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(() -> host.recreate());
+            Activity restored = monitor.waitForActivityWithTimeout(10_000);
+            assertNotNull("Studio recreated", restored);
+            host = (WebPreviewStudioActivity) restored;
+            instrumentation.waitForIdleSync();
+            assertTrue("Previous studio instance destroyed", previous.isDestroyed());
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
     private void finishHost() throws InterruptedException {
         BaseActivity closing = host;
         if (closing == null) return;
@@ -1200,6 +1901,86 @@ public class WebPreviewDialogsInstrumentedTest {
             for (int i = 0; i < group.getChildCount(); i++) views.addAll(all(group.getChildAt(i), type));
         }
         return views;
+    }
+
+    private void clickHistoryEndIcon(View root, int inputId) {
+        instrumentation.runOnMainSync(() -> {
+            EditText input = root.findViewById(inputId);
+            assertNotNull("Search input present for history end icon", input);
+            TextInputLayout layout = fieldLayoutOf(input);
+            assertNotNull("Search input inside a TextInputLayout", layout);
+            View endIcon = findByContentDescription(layout, context.getString(R.string.history));
+            assertNotNull("Search history end icon present", endIcon);
+            assertTrue("Search history end icon handled", endIcon.performClick());
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollHistoryPopup(String query) throws InterruptedException {
+        AtomicReference<View> found = new AtomicReference<>();
+        await("Search history popup did not show " + query, () -> {
+            if (host == null) return false;
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (root == host.getWindow().peekDecorView() || !root.isShown()) continue;
+                for (TextView text : all(root, TextView.class)) {
+                    if (query.contentEquals(text.getText())) {
+                        found.set(root);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        });
+        return found.get();
+    }
+
+    private void clickHistoryEntry(View popupRoot, String query) {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = only(popupRoot, ListView.class);
+            assertNotNull("History list adapter present", list.getAdapter());
+            int position = -1;
+            for (int i = 0; i < list.getCount(); i++) {
+                Object item = list.getAdapter().getItem(i);
+                if (item instanceof SearchHistoryHelper.Item history
+                        && query.equals(history.query)) {
+                    position = i;
+                    break;
+                }
+            }
+            assertTrue("Seeded history entry present: " + query, position >= 0);
+            View row = rowAt(list, position);
+            assertTrue("History entry click handled", list.performItemClick(row, position,
+                    list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private boolean historyContains(String key, String query) {
+        for (SearchHistoryHelper.Item item : SearchHistoryHelper.load(context, key)) {
+            if (query.equals(item.query)) return true;
+        }
+        return false;
+    }
+
+    private static View findByContentDescription(View root, String description) {
+        if (root == null || description == null) return null;
+        CharSequence actual = root.getContentDescription();
+        if (actual != null && description.contentEquals(actual)) return root;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextInputLayout fieldLayoutOf(View input) {
+        View parent = input;
+        while (parent != null && !(parent instanceof TextInputLayout)) {
+            parent = (View) parent.getParent();
+        }
+        return (TextInputLayout) parent;
     }
 
     private static <T extends View> T only(View root, Class<T> type) {

@@ -12,10 +12,12 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -50,7 +52,7 @@ import modder.hub.dexeditor.activity.TranslationModeActivity;
  * list-row minimum height and app-font row text, plus the bottom-bar
  * targets/labels already fixed at 48dp in the layout XML.
  * <p>
- * Toolbar title font internals, the {@code COLOR_MODIFIED} literal
+ * The {@code COLOR_MODIFIED} literal
  * (intentional modified-state indicator), selection-mode chrome,
  * large-font behavior beyond the 1.3 row/bottom checks here, and real
  * TalkBack acceptance remain open.
@@ -176,6 +178,11 @@ public class TranslationPageChromeInstrumentedTest {
                         : host.getSupportActionBar().getSubtitle();
                 assertEquals("Toolbar subtitle", "0/30",
                         subtitle == null ? null : subtitle.toString().trim());
+                TextView[] titleSubtitle = findToolbarTitleAndSubtitle(host);
+                assertNotNull("Toolbar title view", titleSubtitle[0]);
+                assertNotNull("Toolbar subtitle view", titleSubtitle[1]);
+                assertAppFont(titleSubtitle[0], "toolbar title");
+                assertAppFont(titleSubtitle[1], "toolbar subtitle");
             });
 
             pollBottomButton48(R.id.btn_select_all);
@@ -293,6 +300,11 @@ public class TranslationPageChromeInstrumentedTest {
             int restoredCount = pollLoaded();
             assertEquals("Loaded count after recreation", 30, restoredCount);
             pollFirstVisible(settledFirst, 15_000);
+            instrumentation.runOnMainSync(() -> {
+                TextView[] titleSubtitle = findToolbarTitleAndSubtitle(host);
+                assertNotNull("Toolbar title view after recreation", titleSubtitle[0]);
+                assertAppFont(titleSubtitle[0], "toolbar title after recreation");
+            });
             closeHost();
         } finally {
             try {
@@ -499,6 +511,42 @@ public class TranslationPageChromeInstrumentedTest {
         int style = actual == null ? Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
+    }
+
+    /**
+     * Title/subtitle TextViews of the first toolbar in the decor subtree
+     * (RecyclerView descent skipped), identified by direct-child text match
+     * against the toolbar's own title/subtitle. Returns {title, subtitle},
+     * either of which may be null. Call on the main thread.
+     */
+    private TextView[] findToolbarTitleAndSubtitle(TranslationModeActivity host) {
+        View decor = host.getWindow() == null ? null : host.getWindow().getDecorView();
+        Toolbar toolbar = findFirstToolbar(decor);
+        TextView[] found = {null, null};
+        if (toolbar == null) return found;
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            View child = toolbar.getChildAt(i);
+            if (!(child instanceof TextView textView)) continue;
+            if (found[0] == null && TextUtils.equals(toolbar.getTitle(), textView.getText())) {
+                found[0] = textView;
+            } else if (found[1] == null
+                    && TextUtils.equals(toolbar.getSubtitle(), textView.getText())) {
+                found[1] = textView;
+            }
+        }
+        return found;
+    }
+
+    private Toolbar findFirstToolbar(View view) {
+        if (view == null || view instanceof RecyclerView) return null;
+        if (view instanceof Toolbar toolbar) return toolbar;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Toolbar found = findFirstToolbar(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void resetFixture() throws Exception {

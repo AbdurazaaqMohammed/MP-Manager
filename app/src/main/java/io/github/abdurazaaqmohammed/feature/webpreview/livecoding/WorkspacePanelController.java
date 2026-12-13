@@ -259,11 +259,12 @@ public final class WorkspacePanelController {
         }
         float density = rootView.getResources().getDisplayMetrics().density;
         int dividerH = splitDivider.getHeight() > 0 ? splitDivider.getHeight() : Math.round(22 * density);
-        // Editor header (40dp) + tabs (34dp) + symbol bar (34dp) + footer (28dp) + card border (2dp) = 138dp
+        // Editor header (48dp) + tabs (48dp) + symbol bar (48dp) + footer (48dp) + card border (2dp) = 194dp
+        // Search bar is measured when laid out; 56dp outlined-field fallback before first layout.
         int searchH = (editorSearchBar != null && editorSearchBar.getVisibility() == View.VISIBLE)
-                ? (editorSearchBar.getHeight() > 0 ? editorSearchBar.getHeight() : Math.round(40 * density))
+                ? (editorSearchBar.getHeight() > 0 ? editorSearchBar.getHeight() : Math.round(56 * density))
                 : 0;
-        int editorChromePx = Math.round(138 * density) + searchH;
+        int editorChromePx = Math.round(194 * density) + searchH;
         int lineHeightPx = (codeEditor != null && codeEditor.getRowHeight() > 0)
                 ? codeEditor.getRowHeight()
                 : Math.round(19 * density);

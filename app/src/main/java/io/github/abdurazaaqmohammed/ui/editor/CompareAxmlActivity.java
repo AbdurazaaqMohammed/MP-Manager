@@ -26,6 +26,7 @@ import com.apk.axml.ResourceTableParser;
 import com.apk.axml.aXMLDecoder;
 import com.apk.axml.serializableItems.ResEntry;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -66,6 +67,8 @@ public class CompareAxmlActivity extends BaseActivity {
     private static final String EXTRA_IS_ZIP2 = "isZip2";
     private static final String EXTRA_ZIP1 = "zip1";
     private static final String EXTRA_ZIP2 = "zip2";
+    private static final String KEY_SCROLL_POS = "axmlcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "axmlcmp_scroll_offset";
     private static final String EXTRA_MODE = "mode";
     private static final String EXTRA_LABEL1 = "label1";
     private static final String EXTRA_LABEL2 = "label2";
@@ -73,9 +76,15 @@ public class CompareAxmlActivity extends BaseActivity {
     /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
     private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
 
-    private static final int COLOR_ADDED = 0xFF2E7D32;
-    private static final int COLOR_REMOVED = 0xFFC62828;
-    private static final int COLOR_MODIFIED = 0xFFB26A00;
+    private static final int FALLBACK_DIFF_ADDED = 0xFF2E7D32;
+    private static final int FALLBACK_DIFF_REMOVED = 0xFFC62828;
+    private static final int FALLBACK_DIFF_MODIFIED = 0xFFB26A00;
+    private static final int FALLBACK_BADGE_REMOVED_TEXT = 0xFFFFFFFF;
+
+    private int diffAddedColor;
+    private int diffRemovedColor;
+    private int diffModifiedColor;
+    private int badgeRemovedTextColor;
 
     private static final int TYPE_SECTION = 0;
     private static final int TYPE_FILE = 1;
@@ -85,6 +94,9 @@ public class CompareAxmlActivity extends BaseActivity {
     private String filePath2 = "";
     private String name1 = "";
     private String name2 = "";
+
+    private int restoredScrollPosition = -1;
+    private int restoredScrollOffset;
 
     private MaterialToolbar toolbar;
     private TextView summaryView;
@@ -121,6 +133,17 @@ public class CompareAxmlActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        diffAddedColor = MaterialColors.getColor(this, R.attr.diffAdded, FALLBACK_DIFF_ADDED);
+        diffRemovedColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_DIFF_REMOVED);
+        diffModifiedColor = MaterialColors.getColor(this, R.attr.diffModified,
+                FALLBACK_DIFF_MODIFIED);
+        badgeRemovedTextColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnError, FALLBACK_BADGE_REMOVED_TEXT);
+        if (savedInstanceState != null) {
+            restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         Intent intent = getIntent();
         filePath1 = intent.getStringExtra(EXTRA_FILE1);
         filePath2 = intent.getStringExtra(EXTRA_FILE2);
@@ -234,6 +257,20 @@ public class CompareAxmlActivity extends BaseActivity {
             summaryDetailView.append("\n" + getString(R.string.axml_verified, identical));
         }
         invalidateOptionsMenu();
+        applyRestoredScroll();
+    }
+
+    // Consumed-once: the adapter is installed asynchronously (archive/file
+    // diff recomputes off the UI thread), so hierarchy restore sees an empty
+    // list; apply the saved scroll only after the result is installed. Later
+    // re-applies of applyResult (e.g. verification) are then no-ops.
+    private void applyRestoredScroll() {
+        if (restoredScrollPosition < 0 || listView == null || listView.getAdapter() == null) return;
+        int count = listView.getAdapter().getItemCount();
+        if (count > 0 && listView.getLayoutManager() instanceof LinearLayoutManager lm) {
+            lm.scrollToPositionWithOffset(Math.min(restoredScrollPosition, count - 1), restoredScrollOffset);
+        }
+        restoredScrollPosition = -1;
     }
 
     private void showArchiveError(Exception error) {
@@ -589,6 +626,7 @@ public class CompareAxmlActivity extends BaseActivity {
         emptyView.setVisibility(diff.hasChanges() ? View.GONE : View.VISIBLE);
         emptyView.setText(R.string.axml_no_differences);
         invalidateOptionsMenu();
+        applyRestoredScroll();
     }
 
     private String loadDocument(String path, boolean isZipEntry, String zipPath) throws Exception {
@@ -801,6 +839,23 @@ public class CompareAxmlActivity extends BaseActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because install is async (adapter empty at
+        // hierarchy-restore time), so RecyclerView's own saved state cannot
+        // restore this scroll position on recreation.
+        if (listView != null
+                && listView.getLayoutManager() instanceof LinearLayoutManager lm) {
+            int pos = lm.findFirstVisibleItemPosition();
+            int offset = (pos >= 0 && lm.getChildAt(0) != null)
+                    ? lm.getChildAt(0).getTop() - listView.getPaddingTop()
+                    : 0;
+            outState.putInt(KEY_SCROLL_POS, pos);
+            outState.putInt(KEY_SCROLL_OFFSET, offset);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         synchronized (sourceLock) {
             destroyed = true;
@@ -861,10 +916,13 @@ public class CompareAxmlActivity extends BaseActivity {
             }
             FileHolder fileHolder = (FileHolder) holder;
             AxmlArchiveDiff.FileChange change = row.change;
-            int color = change.kind == AxmlArchiveDiff.Kind.ADDED ? COLOR_ADDED
-                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? COLOR_REMOVED : COLOR_MODIFIED;
+            int color = change.kind == AxmlArchiveDiff.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? diffRemovedColor
+                    : diffModifiedColor;
             fileHolder.badge.setText(change.kind == AxmlArchiveDiff.Kind.ADDED ? "+"
                     : change.kind == AxmlArchiveDiff.Kind.REMOVED ? "−" : "~");
+            fileHolder.badge.setTextColor(change.kind == AxmlArchiveDiff.Kind.REMOVED
+                    ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);
             background.setCornerRadius(6f * holder.itemView.getResources().getDisplayMetrics().density);
@@ -928,10 +986,13 @@ public class CompareAxmlActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             AxmlDiffEngine.Change change = changes.get(position);
-            int color = change.kind == AxmlDiffEngine.Kind.ADDED ? COLOR_ADDED
-                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? COLOR_REMOVED : COLOR_MODIFIED;
+            int color = change.kind == AxmlDiffEngine.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? diffRemovedColor
+                    : diffModifiedColor;
             holder.badge.setText(change.kind == AxmlDiffEngine.Kind.ADDED ? "+"
                     : change.kind == AxmlDiffEngine.Kind.REMOVED ? "−" : "~");
+            holder.badge.setTextColor(change.kind == AxmlDiffEngine.Kind.REMOVED
+                    ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);
             background.setCornerRadius(6f * holder.itemView.getResources().getDisplayMetrics().density);

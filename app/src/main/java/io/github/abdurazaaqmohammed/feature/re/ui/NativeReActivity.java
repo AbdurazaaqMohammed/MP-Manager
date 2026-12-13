@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModel;
@@ -47,7 +48,10 @@ import io.github.abdurazaaqmohammed.feature.re.elf.ElfVersionInfo;
 import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.feature.re.elf.JniNames;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -150,6 +154,16 @@ public class NativeReActivity extends BaseActivity {
     private String zipEntryPath;
     private boolean pickerLaunched;
     private String searchQuery = "";
+    /** Query captured before the framework collapses the SearchView on pause. */
+    private String queryAtPause;
+    /**
+     * Immutable bundle-restored query for this instance. Unlike
+     * {@link #searchQuery} (overwritten by the listener when framework
+     * restoration clears the widget after menu creation), this only changes
+     * when the user clears the query while expanded (see the listener), so
+     * deferred re-applies can always recover the intended restore.
+     */
+    private String restoredQuery;
     private int renderGeneration;
 
     private Toolbar toolbar;
@@ -199,6 +213,7 @@ public class NativeReActivity extends BaseActivity {
             selectedTab = Math.max(0, Math.min(9, savedInstanceState.getInt(KEY_TAB, 0)));
             String savedSearch = savedInstanceState.getString(KEY_SEARCH);
             searchQuery = savedSearch == null ? "" : savedSearch;
+            restoredQuery = searchQuery;
             pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
             originalPath = savedInstanceState.getString(EXTRA_ORIGINAL_PATH);
             zipFilePath = savedInstanceState.getString("zipFilePath");
@@ -285,6 +300,38 @@ public class NativeReActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        // The presenter collapses the SearchView during super.onPause(),
+        // which clears its text and fires onQueryTextChange(""); capture
+        // the live query first so onSaveInstanceState can restore it.
+        queryAtPause = searchView != null ? searchView.getQuery().toString() : searchQuery;
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Deferred second re-apply of the bundle-restored query: presenter/
+        // menu (re)creation can land after onResume (its init is posted),
+        // and its restore cycle clears the widget again. Posting to the
+        // toolbar queues after that init, and applying to the live
+        // searchView field covers a replaced SearchView instance. The
+        // immutable restoredQuery survives the listener "" from those
+        // clears (see onQueryTextChange guard) and is only retired by an
+        // intentional clear while expanded.
+        if (!TextUtils.isEmpty(restoredQuery) && toolbar != null) {
+            final String toRestore = restoredQuery;
+            toolbar.post(() -> {
+                SearchView current = searchView;
+                if (current != null
+                        && !toRestore.contentEquals(current.getQuery())) {
+                    current.setQuery(toRestore, false);
+                }
+            });
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         String currentPath = path;
@@ -292,6 +339,7 @@ public class NativeReActivity extends BaseActivity {
         outState.putString(KEY_PATH, currentPath);
         outState.putInt(KEY_TAB, selectedTab);
         String query = searchView != null ? searchView.getQuery().toString() : searchQuery;
+        if (TextUtils.isEmpty(query) && !TextUtils.isEmpty(queryAtPause)) query = queryAtPause;
         outState.putString(KEY_SEARCH, query);
         outState.putBoolean(KEY_PICKER, pickerLaunched);
         outState.putString(EXTRA_ORIGINAL_PATH, originalPath);
@@ -311,6 +359,8 @@ public class NativeReActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setTitle(R.string.native_re_title);
         toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationContentDescription(
+                androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
         setSupportActionBar(toolbar);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -323,6 +373,8 @@ public class NativeReActivity extends BaseActivity {
         TextView fileLabel = new TextView(this);
         fileLabel.setText(R.string.native_re_no_file_selected);
         fileLabel.setTextSize(12);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(fileLabel);
         fileLabel.setSingleLine(true);
         fileLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         int dim = MaterialColors.getColor(fileLabel, android.R.attr.textColorSecondary, 0xFF9E9E9E);
@@ -363,6 +415,8 @@ public class NativeReActivity extends BaseActivity {
 
         status = new TextView(this);
         status.setTextSize(11);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(status);
         status.setTextColor(dim);
         status.setPadding(dp(14), dp(6), dp(14), dp(6));
         root.addView(status, new LinearLayout.LayoutParams(
@@ -384,6 +438,7 @@ public class NativeReActivity extends BaseActivity {
             boolean active = index == selectedTab;
             MaterialButton chip = UiButtons.create(this, tabs[i],
                     active ? UiButtons.Variant.TONAL : UiButtons.Variant.TEXT);
+            chip.setSelected(active);
             chip.setAllCaps(false);
             chip.setSingleLine(true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -745,42 +800,61 @@ public class NativeReActivity extends BaseActivity {
 
     private String statusForTab() {
         switch (selectedTab) {
-            case 2: return result.functions.size() + " functions";
-            case 3: return "dynamic + static symbols";
-            case 4: return "imported symbols";
-            case 5: return "exported symbols";
-            case 6: return (strings == null ? 0 : strings.size()) + " strings";
-            case 7: return result.xrefs.size() + " cross references";
-            case 8: return "Java_* and JNI_OnLoad entries";
+            case 2: return getString(R.string.native_re_status_functions,
+                    result.functions.size());
+            case 3: return getString(R.string.native_re_status_symbols_dyn_static);
+            case 4: return getString(R.string.native_re_status_imported);
+            case 5: return getString(R.string.native_re_status_exported);
+            case 6: return getString(R.string.native_re_status_strings,
+                    strings == null ? 0 : strings.size());
+            case 7: return getString(R.string.native_re_status_xrefs, result.xrefs.size());
+            case 8: return getString(R.string.native_re_status_jni);
             default:
-                return result.instructionCount + " instructions analysed"
-                        + (result.truncated ? " · analysis capped" : "");
+                return getString(R.string.native_re_status_instructions,
+                        result.instructionCount)
+                        + (result.truncated
+                                ? getString(R.string.native_re_analysis_capped_suffix) : "");
         }
     }
 
     private List<NativeReRowAdapter.Row> buildOverviewRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         String arch = analysis.archName();
-        rows.add(row("Architecture", arch + " · " + analysis.abiName(), null, 0));
-        rows.add(row("Decoder", NativeDisassembler.engineName(), null, 0));
-        rows.add(row("Format", (elf.is64 ? "ELF64" : "ELF32") + " little-endian", null, 0));
-        rows.add(row("Entry point", analysis.entryHex(), null, 0));
-        rows.add(row("Build ID", safeBuildId(), null, 0));
-        rows.add(row("File size", humanSize(workFile != null ? workFile.length() : 0), null, 0));
-        rows.add(row("Functions", String.valueOf(result.functions.size()), null, 0));
-        rows.add(row("Instructions decoded", String.valueOf(result.instructionCount), null, 0));
-        rows.add(row("Cross references", String.valueOf(result.xrefs.size()), null, 0));
-        rows.add(row("Executable bytes", String.valueOf(result.executableBytes), null, 0));
-        rows.add(row("JNI entry points", String.valueOf(safeJniCount()), "JNI", 0xFF7C3AED));
-        rows.add(row("Analysis", result.truncated ? "capped for large file" : "complete", null, 0));
+        rows.add(row(getString(R.string.native_re_fact_architecture),
+                arch + " · " + analysis.abiName(), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_decoder),
+                NativeDisassembler.engineName(), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_format),
+                getString(R.string.native_re_fact_format_value, elf.is64 ? "ELF64" : "ELF32"),
+                null, 0));
+        rows.add(row(getString(R.string.native_re_fact_entry_point), analysis.entryHex(), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_build_id), safeBuildId(), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_file_size),
+                humanSize(workFile != null ? workFile.length() : 0), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_functions),
+                String.valueOf(result.functions.size()), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_instructions_decoded),
+                String.valueOf(result.instructionCount), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_cross_references),
+                String.valueOf(result.xrefs.size()), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_executable_bytes),
+                String.valueOf(result.executableBytes), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_jni_entry_points),
+                String.valueOf(safeJniCount()), "JNI", 0xFF7C3AED));
+        rows.add(row(getString(R.string.native_re_fact_analysis),
+                getString(result.truncated ? R.string.native_re_fact_analysis_capped
+                        : R.string.native_re_fact_analysis_complete), null, 0));
         if (facts != null) {
-            rows.add(new NativeReRowAdapter.Row(facts.sha256, "SHA-256 · tap to copy", null, 0,
+            rows.add(new NativeReRowAdapter.Row(facts.sha256,
+                    getString(R.string.native_re_tap_to_copy_format, "SHA-256"), null, 0,
                     true, null, facts.sha256));
-            rows.add(new NativeReRowAdapter.Row(facts.sha1, "SHA-1 · tap to copy", null, 0,
+            rows.add(new NativeReRowAdapter.Row(facts.sha1,
+                    getString(R.string.native_re_tap_to_copy_format, "SHA-1"), null, 0,
                     true, null, facts.sha1));
-            rows.add(new NativeReRowAdapter.Row(facts.md5, "MD5 · tap to copy", null, 0,
+            rows.add(new NativeReRowAdapter.Row(facts.md5,
+                    getString(R.string.native_re_tap_to_copy_format, "MD5"), null, 0,
                     true, null, facts.md5));
-            rows.add(row("Entropy", facts.entropyText(), null, 0));
+            rows.add(row(getString(R.string.native_re_fact_entropy), facts.entropyText(), null, 0));
         }
         if (result.truncated) {
             rows.add(row(getString(R.string.native_re_note),
@@ -796,78 +870,95 @@ public class NativeReActivity extends BaseActivity {
 
     private List<NativeReRowAdapter.Row> buildElfRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
-        rows.add(sectionHeader("Header"));
-        rows.add(row("Machine", analysis.archName() + " (" + hex(elf.machine, 2) + ")", null, 0));
-        rows.add(new NativeReRowAdapter.Row("Entry", analysis.entryHex(),
-                "copy", 0xFF0284C7, true, null, analysis.entryHex()));
-        rows.add(row("Build ID", safeBuildId(), null, 0));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_header)));
+        rows.add(row(getString(R.string.native_re_elf_machine),
+                analysis.archName() + " (" + hex(elf.machine, 2) + ")", null, 0));
+        rows.add(new NativeReRowAdapter.Row(getString(R.string.native_re_elf_entry),
+                analysis.entryHex(),
+                getString(R.string.native_re_elf_entry_copy_tag), 0xFF0284C7, true, null,
+                analysis.entryHex()));
+        rows.add(row(getString(R.string.native_re_fact_build_id), safeBuildId(), null, 0));
 
-        rows.add(sectionHeader("Sections"));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_sections)));
         try {
             for (ElfParser.Section s : elf.sections()) {
                 final long start = s.addr;
                 final boolean canOpen = s.size > 0 && s.addr > 0;
                 rows.add(new NativeReRowAdapter.Row("[" + s.index + "] " + s.name,
-                        "type " + s.type + " · flags " + s.flagsToString()
-                                + " · addr " + hex(s.addr, 8) + " · size " + s.size
-                                + (canOpen ? " · tap to hex" : ""),
+                        getString(R.string.native_re_elf_section_meta, s.type,
+                                s.flagsToString(), hex(s.addr, 8), s.size)
+                                + (canOpen
+                                        ? getString(R.string.native_re_elf_tap_to_hex_suffix)
+                                        : ""),
                         null, 0, false,
                         canOpen ? () -> openHexAt(start) : null, null));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
-            rows.add(row("Sections unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_sections_unavailable),
+                    e.getMessage(), null, 0));
         }
 
-        rows.add(sectionHeader("Segments"));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_segments)));
         try {
             for (ElfParser.ProgramHeader ph : elf.segments()) {
                 rows.add(row(ph.typeName(),
-                        "offset " + hex(ph.offset, 8) + " · vaddr " + hex(ph.vaddr, 8)
-                                + " · filesz " + ph.filesz + " · memsz " + ph.memsz,
+                        getString(R.string.native_re_elf_segment_meta, hex(ph.offset, 8),
+                                hex(ph.vaddr, 8), ph.filesz, ph.memsz),
                         null, 0));
             }
         } catch (Exception e) {
-            rows.add(row("Segments unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_segments_unavailable),
+                    e.getMessage(), null, 0));
         }
 
-        rows.add(sectionHeader("Dynamic"));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_dynamic)));
         try {
             for (Map.Entry<String, String> e : elf.dynamicInfo().entrySet()) {
                 rows.add(row(e.getKey(), e.getValue(), null, 0));
             }
         } catch (Exception e) {
-            rows.add(row("Dynamic info unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_dynamic_unavailable),
+                    e.getMessage(), null, 0));
         }
 
-        rows.add(sectionHeader("Relocations"));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_relocations)));
         try {
             List<ElfRelocation> relocs = analysis.relocations();
-            rows.add(row("Total", String.valueOf(relocs.size()), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_total),
+                    String.valueOf(relocs.size()), null, 0));
             int shown = 0;
             for (ElfRelocation r : relocs) {
                 rows.add(row(r.typeName,
-                        (r.symbolName.isEmpty() ? "(no symbol)" : r.symbolName)
-                                + " · offset " + hex(r.offset, 8)
-                                + (r.hasAddend ? " · addend " + r.addend : "")
+                        getString(R.string.native_re_elf_reloc_meta,
+                                r.symbolName.isEmpty()
+                                        ? getString(R.string.native_re_elf_reloc_no_symbol)
+                                        : r.symbolName, hex(r.offset, 8))
+                                + (r.hasAddend
+                                        ? getString(R.string.native_re_elf_reloc_addend_suffix,
+                                                r.addend)
+                                        : "")
                                 + (r.targetSection != null ? " · " + r.targetSection : ""),
                         null, 0));
                 if (++shown >= 400) break;
             }
         } catch (Exception e) {
-            rows.add(row("Relocations unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_relocations_unavailable),
+                    e.getMessage(), null, 0));
         }
 
-        rows.add(sectionHeader("Symbol versions"));
+        rows.add(sectionHeader(getString(R.string.native_re_elf_symbol_versions)));
         try {
             for (ElfVersionInfo.Need n : analysis.versionNeeds()) {
                 rows.add(row(n.library, n.toString(), null, 0));
             }
             for (ElfVersionInfo.Definition d : analysis.versionDefinitions()) {
-                rows.add(row("Defined " + d.name, d.toString(), "VER", 0xFF0284C7));
+                rows.add(row(getString(R.string.native_re_elf_version_defined, d.name),
+                        d.toString(), "VER", 0xFF0284C7));
             }
         } catch (Exception e) {
-            rows.add(row("Version data unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_elf_versions_unavailable),
+                    e.getMessage(), null, 0));
         }
         return rows;
     }
@@ -878,8 +969,8 @@ public class NativeReActivity extends BaseActivity {
         for (NativeAnalyzer.Function f : result.functions) {
             rows.add(new NativeReRowAdapter.Row(
                     hex(f.address, 8) + "  " + f.displayName,
-                    "size " + f.size + " · " + f.blocks.size() + " blocks · "
-                            + f.instructionCount + " insns"
+                    getString(R.string.native_re_functions_row_meta, f.size,
+                            f.blocks.size(), f.instructionCount)
                             + (f.rawName != null && !f.rawName.equals(f.displayName)
                             ? " · " + f.rawName : ""),
                     f.jni ? "JNI" : (f.exported ? "EXP" : null),
@@ -903,7 +994,8 @@ public class NativeReActivity extends BaseActivity {
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
-            rows.add(row("Symbols unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_symbols_unavailable),
+                    e.getMessage(), null, 0));
         }
         return rows;
     }
@@ -916,9 +1008,11 @@ public class NativeReActivity extends BaseActivity {
         String key = source + ":" + name + ":" + s.value;
         if (!seen.add(key)) return;
         String display = CppDemangler.demangle(name);
-        rows.add(new NativeReRowAdapter.Row(display.isEmpty() ? "(unnamed)" : display,
-                "value " + hex(s.value, 8) + " · size " + s.size + " · "
-                        + (s.shndx == 0 ? "undefined" : "section " + s.shndx),
+        rows.add(new NativeReRowAdapter.Row(display.isEmpty()
+                        ? getString(R.string.native_re_symbol_unnamed) : display,
+                getString(R.string.native_re_symbol_meta, hex(s.value, 8), s.size,
+                        s.shndx == 0 ? getString(R.string.native_re_symbol_undefined)
+                                : getString(R.string.native_re_symbol_section, s.shndx)),
                 source, "SYM".equals(source) ? 0xFF6B7280 : 0xFF0284C7, true,
                 null, name));
     }
@@ -938,7 +1032,8 @@ public class NativeReActivity extends BaseActivity {
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
-            rows.add(row("Imports unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_imports_unavailable),
+                    e.getMessage(), null, 0));
         }
         return rows;
     }
@@ -952,13 +1047,15 @@ public class NativeReActivity extends BaseActivity {
                 if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
                 boolean jni = ElfAnalysis.isJniSymbol(s.name);
                 rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
-                        hex(s.value, 8) + " · size " + s.size + " · " + s.typeName(),
+                        getString(R.string.native_re_export_meta, hex(s.value, 8), s.size,
+                                s.typeName()),
                         jni ? "JNI" : "EXP", jni ? 0xFF7C3AED : 0xFF22C55E, true,
                         () -> showFunctionDetail(s.value), s.name));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
-            rows.add(row("Exports unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_exports_unavailable),
+                    e.getMessage(), null, 0));
         }
         return rows;
     }
@@ -977,7 +1074,9 @@ public class NativeReActivity extends BaseActivity {
             String value = s.value == null ? "" : s.value.trim();
             if (value.isEmpty()) continue;
             Integer refs = refCounts.get(s.vaddr);
-            String xrefNote = refs == null ? "" : " · " + refs + " xref" + (refs == 1 ? "" : "s");
+            String xrefNote = refs == null ? "" : getString(
+                    refs == 1 ? R.string.native_re_string_xref_one
+                            : R.string.native_re_string_xref_many, refs);
             rowWithDataXref(value, s, xrefNote, rows);
             if (rows.size() >= MAX_SHOWN_ROWS) break;
         }
@@ -987,8 +1086,8 @@ public class NativeReActivity extends BaseActivity {
     private void rowWithDataXref(String value, ElfParser.ElfString s, String xrefNote,
                                  List<NativeReRowAdapter.Row> rows) {
         rows.add(new NativeReRowAdapter.Row(value,
-                hex(s.vaddr, 8) + " · offset " + hex(s.fileOffset, 8)
-                        + " · " + s.length + " chars" + xrefNote,
+                getString(R.string.native_re_string_meta, hex(s.vaddr, 8),
+                        hex(s.fileOffset, 8), s.length) + xrefNote,
                 xrefNote.isEmpty() ? null : "DATA", xrefNote.isEmpty() ? 0 : 0xFF0284C7,
                 true, xrefNote.isEmpty() ? null : () -> showXrefsTo(s.vaddr), value));
     }
@@ -1017,13 +1116,17 @@ public class NativeReActivity extends BaseActivity {
                 if (parsed == null) continue;
                 rows.add(new NativeReRowAdapter.Row(parsed.display(),
                         hex(s.value, 8) + " · " + s.name
-                                + (parsed.returnType != null ? " · returns " + parsed.returnType : ""),
+                                + (parsed.returnType != null
+                                        ? getString(R.string.native_re_jni_returns_suffix,
+                                                parsed.returnType)
+                                        : ""),
                         parsed.special ? "JNI" : "JNI", parsed.special ? 0xFFEF4444 : 0xFF7C3AED,
                         true, () -> showFunctionDetail(s.value), parsed.display()));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
         } catch (Exception e) {
-            rows.add(row("JNI entries unavailable", e.getMessage(), null, 0));
+            rows.add(row(getString(R.string.native_re_jni_unavailable),
+                    e.getMessage(), null, 0));
         }
         return rows;
     }
@@ -1179,13 +1282,19 @@ public class NativeReActivity extends BaseActivity {
             toast(getString(R.string.native_re_open_elf_first));
             return;
         }
-        TextInputLayout field = MpFields.outlinedText(this,
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        TextInputLayout field = MpFields.outlinedText(builder.getContext(),
                 getString(R.string.native_re_goto_address),
                 getString(R.string.native_re_address_hint), false);
-        new MaterialAlertDialogBuilder(this)
+        LinearLayout container = new LinearLayout(builder.getContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(16), dp(8), dp(16), 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.native_re_goto_address)
-                .setView(field)
-                .setPositiveButton(R.string.native_re_go, (dialog, which) -> {
+                .setView(container)
+                .setPositiveButton(R.string.native_re_go, (d, which) -> {
                     String text = field.getEditText() == null
                             ? "" : field.getEditText().getText().toString().trim();
                     if (text.startsWith("0x") || text.startsWith("0X")) text = text.substring(2);
@@ -1196,8 +1305,10 @@ public class NativeReActivity extends BaseActivity {
                         toast(getString(R.string.native_re_not_hex_address));
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void openHexAt(long vaddr) {
@@ -1325,13 +1436,44 @@ public class NativeReActivity extends BaseActivity {
                     @Override
                     public boolean onQueryTextChange(String newText) {
                         searchQuery = newText == null ? "" : newText;
+                        // Retire the bundle-restored query only on an
+                        // intentional clear while expanded. Framework
+                        // restore-clears fire with isIconified already true
+                        // (saved collapsed state), so they keep restoredQuery
+                        // available for the deferred re-applies.
+                        if (searchQuery.isEmpty() && searchView != null
+                                && !searchView.isIconified()) {
+                            restoredQuery = null;
+                        }
                         if (adapter != null) adapter.filter(searchQuery);
                         return false;
                     }
                 });
+                TextView searchText = sv.findViewById(androidx.appcompat.R.id.search_src_text);
+                if (searchText != null) AppFont.applyTo(searchText);
                 if (!TextUtils.isEmpty(searchQuery)) {
                     sv.setQuery(searchQuery, false);
                     searchItem.expandActionView();
+                    // Hierarchy-state restore of the SearchView runs after
+                    // menu creation and clears the text again (its saved
+                    // state is the collapsed/empty one from pause);
+                    // re-apply the restored query after that restore. Source
+                    // is the immutable bundle query when present (the live
+                    // searchQuery field may already have been cleared by
+                    // that restore's listener callback); fall back to the
+                    // live field for menu recreations in fresh sessions.
+                    final String toRestore = !TextUtils.isEmpty(restoredQuery)
+                            ? restoredQuery : searchQuery;
+                    toolbar.post(() -> {
+                        // Read the live field: the presenter may have
+                        // re-created the menu (new SearchView instance)
+                        // after hierarchy restore cleared the first one.
+                        SearchView current = searchView;
+                        if (current != null
+                                && !toRestore.contentEquals(current.getQuery())) {
+                            current.setQuery(toRestore, false);
+                        }
+                    });
                 }
             }
         }

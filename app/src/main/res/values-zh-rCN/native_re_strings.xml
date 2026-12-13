@@ -92,5 +92,88 @@ B：%2$s</string>
     <string name="native_re_subtitle">检查 ELF 库、符号、重定位与交叉引用</string>
     <string name="native_re_summary">%1$d 个函数 · %2$d 条指令 · %3$d 个交叉引用</string>
     <string name="native_re_tab_failed">无法准备此标签页</string>
+    <string-array name="native_re_tabs">
+        <item>概览</item>
+        <item>ELF</item>
+        <item>函数</item>
+        <item>符号</item>
+        <item>导入</item>
+        <item>导出</item>
+        <item>字符串</item>
+        <item>交叉引用</item>
+        <item>JNI</item>
+        <item>报告</item>
+    </string-array>
     <string name="native_re_title">Native 逆向工程</string>
+    <string name="native_re_status_functions">%1$d 个函数</string>
+    <string name="native_re_status_symbols_dyn_static">动态符号 + 静态符号</string>
+    <string name="native_re_status_imported">导入符号</string>
+    <string name="native_re_status_exported">导出符号</string>
+    <string name="native_re_status_strings">%1$d 个字符串</string>
+    <string name="native_re_status_xrefs">%1$d 个交叉引用</string>
+    <string name="native_re_status_jni">Java_* 和 JNI_OnLoad 条目</string>
+    <string name="native_re_status_instructions">%1$d 条已分析指令</string>
+    <string name="native_re_fact_architecture">架构</string>
+    <string name="native_re_fact_decoder">解码器</string>
+    <string name="native_re_fact_format">格式</string>
+    <string name="native_re_fact_format_value">%1$s 小端序</string>
+    <string name="native_re_fact_entry_point">入口点</string>
+    <string name="native_re_fact_build_id">构建 ID</string>
+    <string name="native_re_fact_file_size">文件大小</string>
+    <string name="native_re_fact_functions">函数</string>
+    <string name="native_re_fact_instructions_decoded">已解码指令</string>
+    <string name="native_re_fact_cross_references">交叉引用</string>
+    <string name="native_re_fact_executable_bytes">可执行字节数</string>
+    <string name="native_re_fact_jni_entry_points">JNI 入口点</string>
+    <string name="native_re_fact_analysis">分析</string>
+    <string name="native_re_fact_analysis_capped">大文件已达上限</string>
+    <string name="native_re_fact_analysis_complete">已完成</string>
+    <string name="native_re_tap_to_copy_format">%1$s · 点击复制</string>
+    <string name="native_re_fact_entropy">熵</string>
+    <string name="native_re_elf_header">文件头</string>
+    <string name="native_re_elf_sections">节区</string>
+    <string name="native_re_elf_segments">程序段</string>
+    <string name="native_re_elf_dynamic">动态段</string>
+    <string name="native_re_elf_relocations">重定位</string>
+    <string name="native_re_elf_symbol_versions">符号版本</string>
+    <string name="native_re_elf_machine">机器</string>
+    <string name="native_re_elf_entry">入口</string>
+    <string name="native_re_elf_entry_copy_tag">复制</string>
+    <string name="native_re_elf_section_meta">类型 %1$d · 标志 %2$s · 地址 %3$s · 大小 %4$d</string>
+    <string name="native_re_elf_tap_to_hex_suffix"> · 点击查看十六进制</string>
+    <string name="native_re_elf_sections_unavailable">节区不可用</string>
+    <string name="native_re_elf_segment_meta">偏移 %1$s · 虚拟地址 %2$s · 文件大小 %3$d · 内存大小 %4$d</string>
+    <string name="native_re_elf_segments_unavailable">程序段不可用</string>
+    <string name="native_re_elf_dynamic_unavailable">动态信息不可用</string>
+    <string name="native_re_elf_relocations_unavailable">重定位不可用</string>
+    <string name="native_re_elf_total">总计</string>
+    <string name="native_re_elf_reloc_no_symbol">(无符号)</string>
+    <string name="native_re_elf_reloc_meta">%1$s · 偏移 %2$s</string>
+    <string name="native_re_elf_reloc_addend_suffix"> · 附加值 %1$d</string>
+    <string name="native_re_elf_versions_unavailable">版本数据不可用</string>
+    <string name="native_re_elf_version_defined">已定义 %1$s</string>
+    <string name="native_re_functions_row_meta">大小 %1$d · %2$d 个块 · %3$d 条指令</string>
+    <string name="native_re_symbols_unavailable">符号不可用</string>
+    <string name="native_re_symbol_unnamed">(未命名)</string>
+    <string name="native_re_symbol_meta">值 %1$s · 大小 %2$d · %3$s</string>
+    <string name="native_re_symbol_undefined">未定义</string>
+    <string name="native_re_symbol_section">节区 %1$d</string>
+    <string name="native_re_imports_unavailable">导入不可用</string>
+    <string name="native_re_exports_unavailable">导出不可用</string>
+    <string name="native_re_export_meta">%1$s · 大小 %2$d · %3$s</string>
+    <string name="native_re_string_xref_one"> · %1$d 个交叉引用</string>
+    <string name="native_re_string_xref_many"> · %1$d 个交叉引用</string>
+    <string name="native_re_string_meta">%1$s · 偏移 %2$s · %3$d 个字符</string>
+    <string name="native_re_jni_unavailable">JNI 条目不可用</string>
+    <string name="native_re_jni_returns_suffix"> · 返回 %1$s</string>
+    <string name="native_re_cfg_title_fallback">控制流图</string>
+    <string name="native_re_cfg_no_graph">无图</string>
+    <string name="native_re_cfg_capped_suffix"> · 已达上限 %1$d 个块</string>
+    <string name="native_re_cfg_summary">%1$d 个块，%2$d 条边，%3$d 个循环</string>
+    <string name="native_re_cfg_empty">无可用的控制流图。</string>
+    <string name="native_re_cfg_insn_meta">%1$d 条指令</string>
+    <string name="native_re_cfg_unreachable_suffix"> · 不可达</string>
+    <string name="native_re_cfg_capped_short_suffix"> · 已达上限</string>
+    <string name="native_re_cfg_description">控制流图。拖动平移，双指捏合缩放，点按块查看详情。</string>
+    <string name="native_re_cfg_block_detail">%1$s · 0x%2$x · %3$d 条指令</string>
 </resources>

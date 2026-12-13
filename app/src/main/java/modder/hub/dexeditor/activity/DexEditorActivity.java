@@ -135,7 +135,6 @@ import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
@@ -513,7 +512,7 @@ public class DexEditorActivity extends BaseActivity {
             exitActivity();
         } else {
             lastBackPressTime = currentTime;
-            Extensions.showMessage(this, "Press back again to exit");
+            MpFeedback.show(this, "Press back again to exit", null);
         }
     }
 
@@ -628,7 +627,7 @@ public class DexEditorActivity extends BaseActivity {
             drawerArscSwitch.setOnClickListener(v -> {
                 if (arscSwitchTarget == null) return;
                 if (session == null || classTree == null) {
-                    Extensions.showMessage(this, R.string.loading);
+                    MpFeedback.show(this, this.getString(R.string.loading), null);
                     return;
                 }
                 if (drawerLayout != null) drawerLayout.closeDrawer(GravityCompat.START);
@@ -1117,10 +1116,10 @@ public class DexEditorActivity extends BaseActivity {
             isJavaMode = !isJavaMode;
             if (isJavaMode) {
                 setTitle(getString(R.string.dex_editor_plus) + " [" + getString(R.string.java_mode) + "]");
-                Extensions.showMessage(this, R.string.java_mode);
+                MpFeedback.show(this, this.getString(R.string.java_mode), null);
             } else {
                 setTitle(R.string.dex_editor_plus);
-                Extensions.showMessage(this, R.string.smali_mode);
+                MpFeedback.show(this, this.getString(R.string.smali_mode), null);
             }
             invalidateOptionsMenu();
             return true;
@@ -1351,12 +1350,15 @@ public class DexEditorActivity extends BaseActivity {
             });
         };
         if (tab.isModified) {
-            new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.hex_discard_unsaved)
                     .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         } else {
             perform.run();
         }
@@ -1410,7 +1412,7 @@ public class DexEditorActivity extends BaseActivity {
         UnifiedEditorFragment fragment = getFragmentAtIndex(index);
 
         if (tab.isModified) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.warning)
                     .setMessage(getString(R.string.class_mod, tab.title))
                     .setPositiveButton(R.string.save, (d, w) -> {
@@ -1428,6 +1430,11 @@ public class DexEditorActivity extends BaseActivity {
                     .setNegativeButton(android.R.string.cancel, (d, w) -> {
                         if (fragment != null) fragment.setClosing(false);
                     }));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         } else {
             if (fragment != null) fragment.setClosing(true);
             clearPositionSaving(className);
@@ -1483,32 +1490,41 @@ public class DexEditorActivity extends BaseActivity {
 
     // jump to line
     private void showJumpToLineDialog(UnifiedEditorFragment fragment) {
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_jump_to_line, null);
-        EditText editText = view.findViewById(R.id.editText);
         CodeEditor smaliEditor = fragment.getEditor();
 
-        // set dynamic hint
-        String hint = "1⋯" + smaliEditor.getLineCount();
-        editText.setHint(hint);
-
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.jump_to_line)
-                .setView(view)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1⋯" + smaliEditor.getLineCount(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null);
 
-        AlertDialog dialog_mt = builder.create();
-        dialog_mt.show();
-        dialog_mt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            CharSequence text = editText.getText();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = input.getText();
             if (TextUtils.isEmpty(text)) {
-                editText.setError(getString(R.string.enter_line_to_jump_to));
+                field.setError(getString(R.string.enter_line_to_jump_to));
             } else {
                 try {
                     smaliEditor.jumpToLine(Integer.parseInt(text.toString()) - 1);
-                    dialog_mt.dismiss();
+                    dialog.dismiss();
                 } catch (Exception e) {
-                    editText.setError(getString(R.string.value_is_out_of_range));
+                    field.setError(getString(R.string.value_is_out_of_range));
                 }
             }
 
@@ -1944,14 +1960,16 @@ public class DexEditorActivity extends BaseActivity {
         final int index = viewPager.getCurrentItem();
         if (index < 0 || index >= tabs.size()) return;
         final EditorTab tab = tabs.get(index);
-        saveTab(tab, () -> Extensions.showMessage(DexEditorActivity.this, "Saved " + tab.title));
+        saveTab(tab, () -> MpFeedback.show(DexEditorActivity.this, "Saved " + tab.title, null));
     }
 
     // Compilation options when pressed the dex preference
     // I know the smali libry support version 40 and 41 api
     // but this smali library was newly lauched when I used never knew that there is  bugs releted to api
     private void showCompilationOptionsDialog() {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_compilation_options, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        View dialogView = BaseDialog.inflate(dialogContext, R.layout.dialog_compilation_options);
         Spinner spinnerDexVersion = dialogView.findViewById(R.id.spinner_dex_version);
         SwitchCompat swRemoveAllDebug = dialogView.findViewById(R.id.sw_remove_all_debug);
         SwitchCompat swRemoveDebugSource = dialogView.findViewById(R.id.sw_remove_debug_source);
@@ -1961,9 +1979,12 @@ public class DexEditorActivity extends BaseActivity {
         SwitchCompat swRemoveDebugLocal = dialogView.findViewById(R.id.sw_remove_debug_local);
         SwitchCompat swRememberOptions = dialogView.findViewById(R.id.sw_remember_options);
         SwitchCompat swAutoSave = dialogView.findViewById(R.id.sw_autosave_background);
+        List<SwitchCompat> switches = List.of(swRemoveAllDebug, swRemoveDebugSource,
+                swRemoveDebugLine, swRemoveDebugParam, swRemoveDebugPrologue,
+                swRemoveDebugLocal, swRememberOptions, swAutoSave);
 
         String[] versions = {"Keep the same", "35", "37", "38", "39"}; // upto 39 is okk
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, versions);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, android.R.layout.simple_spinner_item, versions);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerDexVersion.setAdapter(adapter);
 
@@ -2007,9 +2028,7 @@ public class DexEditorActivity extends BaseActivity {
             swRemoveDebugLocal.setEnabled(false);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
-        builder.setView(dialogView);
-        builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
+        AlertDialog compilationDialog = DialogUtil.showHorizontal(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
             sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
             sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
             sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();
@@ -2046,10 +2065,25 @@ public class DexEditorActivity extends BaseActivity {
             // "Remember" off means one-shot: the switches go back to the defaults the
             // next time this dialog opens instead of keeping the last chosen values.
             if (!remember) resetSessionCompilationOptions();
-        });
-        builder.setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = builder.create();
-        dialog.show();
+        }).setNegativeButton(android.R.string.cancel, null));
+        // No builder title on this dialog: the in-layout title TextView (no id in
+        // dialog_compilation_options.xml) is the compilation_options text among
+        // the content column's direct children.
+        ViewGroup compilationContent = (ViewGroup) ((ViewGroup) dialogView).getChildAt(0);
+        for (int i = 0; i < compilationContent.getChildCount(); i++) {
+            View child = compilationContent.getChildAt(i);
+            if (child instanceof TextView title
+                    && getString(R.string.compilation_options).contentEquals(title.getText())) {
+                AppFont.applyTo(title);
+                break;
+            }
+        }
+        for (SwitchCompat switchView : switches) {
+            AppFont.applyTo(switchView);
+        }
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /**
@@ -2098,7 +2132,7 @@ public class DexEditorActivity extends BaseActivity {
         if (!text.contains(";->")) {
             String targetClass = SmaliHelper.smali2OnlySlash(text);
             if (targetClass.equals(currentClassName)) {
-                Extensions.showMessage(this, " You are already in this class");
+                MpFeedback.show(this, " You are already in this class", null);
             } else if (classTree.classMap.get(targetClass) != null) {
                 openClass(targetClass);
             } else {
@@ -2170,7 +2204,7 @@ public class DexEditorActivity extends BaseActivity {
             if (tab.isModified) modifiedTabs.add(tab);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(R.string.unsaved_changes);
 
         if (!modifiedTabs.isEmpty()) {
@@ -2181,7 +2215,7 @@ public class DexEditorActivity extends BaseActivity {
                 checked[i] = true;
             }
             LinearLayout panel = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.createMultiChoicePanel(
-                    this,
+                    builder.getContext(),
                     java.util.Arrays.asList(titles),
                     checked,
                     getString(android.R.string.selectAll),
@@ -2195,9 +2229,12 @@ public class DexEditorActivity extends BaseActivity {
 
         builder.setNegativeButton(R.string.minimize, (dialog, which) -> minimizeThis());
         builder.setNeutralButton(R.string.exit_directly, (dialog, which) -> exitActivity());
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        io.github.abdurazaaqmohammed.ui.common.util.DialogUtil.keepButtonsHorizontal(dialog);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     @Override
@@ -3224,7 +3261,7 @@ public class DexEditorActivity extends BaseActivity {
             } catch (Exception ignored) {}
         }
         if (code == null) {
-            Extensions.showMessage(this, "Class not found");
+            MpFeedback.show(this, "Class not found", null);
             return;
         }
 
@@ -3456,11 +3493,13 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
                         }
-                        new MaterialAlertDialogBuilder(activity)
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show();
+                                .setPositiveButton(android.R.string.ok, null));
+                        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
                     }
                     if (finalReplaced > 0) {
                         activity.isChanged = true;
@@ -3564,20 +3603,34 @@ public class DexEditorActivity extends BaseActivity {
         }
 
         private void handleUiThreadError(Exception e) {
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(DexEditorActivity.this);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(DexEditorActivity.this);
             builder.setTitle(getString(R.string.error));
             builder.setMessage(getString(R.string.ui_update_failed, e.getMessage()));
             builder.setPositiveButton(android.R.string.ok, null);
-            Notify_MT.Dlg_Style(builder);
+            try {
+                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            } catch (android.view.WindowManager.BadTokenException ignored) {
+                // Same swallow as Notify_MT.Dlg_Style: window token not yet valid.
+            }
         }
 
         private void showErrorDialog(final Exception e) {
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(DexEditorActivity.this);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(DexEditorActivity.this);
             builder.setTitle(getString(R.string.error));
             builder.setMessage(getString(R.string.failed_to_process_dex_files, e.getMessage()));
             builder.setPositiveButton(R.string.go_back, (dialog, which) -> finish());
             builder.setCancelable(false);
-            Notify_MT.Dlg_Style(builder);
+            try {
+                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            } catch (android.view.WindowManager.BadTokenException ignored) {
+                // Same swallow as Notify_MT.Dlg_Style: window token not yet valid.
+            }
         }
     }
 
@@ -3617,7 +3670,7 @@ public class DexEditorActivity extends BaseActivity {
                     });
                     if (isStopped) {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                            Extensions.showMessage(DexEditorActivity.this, R.string.cancelled);
+                            MpFeedback.show(DexEditorActivity.this, DexEditorActivity.this.getString(R.string.cancelled), null);
                             alertProgress.dismiss();
                         });
                         return;
@@ -3652,7 +3705,7 @@ public class DexEditorActivity extends BaseActivity {
                 } catch (final Throwable e) {
                     if (e instanceof ClassTree.SaveCancelledException || "CANCELLED".equals(e.getMessage())) {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                            Extensions.showMessage(DexEditorActivity.this, "Operation Cancelled");
+                            MpFeedback.show(DexEditorActivity.this, "Operation Cancelled", null);
                             alertProgress.dismiss();
                         });
                         return;
@@ -3681,7 +3734,7 @@ public class DexEditorActivity extends BaseActivity {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                             alertProgress.dismiss();
                             // detect compile error from spceific classes and navigate to the class for fix
-                            new MaterialAlertDialogBuilder(DexEditorActivity.this)
+                            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
                                     .setTitle(R.string.compile_error)
                                     .setMessage("Class: " + faultyClass + "\n\n" + error)
                                     .setPositiveButton(R.string.fix, (d, w) -> {
@@ -3691,8 +3744,11 @@ public class DexEditorActivity extends BaseActivity {
                                             openClass(faultyClass);
                                         }
                                     })
-                                    .setNegativeButton(android.R.string.cancel, null)
-                                    .show();
+                                    .setNegativeButton(android.R.string.cancel, null));
+                            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
                         });
                     } else {
                         AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
@@ -3720,15 +3776,16 @@ public class DexEditorActivity extends BaseActivity {
         TreeAdapter adapter = currentTreeAdapter();
         List<TreeNode> selected = adapter == null ? null : adapter.getSelectedNodes();
         if (selected == null || selected.isEmpty() || classTree == null) {
-            Extensions.showMessage(this, getString(R.string.dex_export_none));
+            MpFeedback.show(this, getString(R.string.dex_export_none), null);
             return;
         }
         String[] formats = {getString(R.string.dex_export_smali), getString(R.string.dex_export_dex), getString(R.string.dex_export_jar)};
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.dex_export_title)
                 .setItems(formats, (d, which) -> openExportFolderPicker(selected, which))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void openExportFolderPicker(List<TreeNode> selected, int format) {
@@ -3777,7 +3834,7 @@ public class DexEditorActivity extends BaseActivity {
                 String finalDone = done;
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     progressDialog.dismiss();
-                    Extensions.showMessage(DexEditorActivity.this, finalDone);
+                    MpFeedback.show(DexEditorActivity.this, finalDone, null);
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
@@ -4367,11 +4424,13 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedRefClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedRefClasses.size() - 20).append(" more.");
                         }
-                        new MaterialAlertDialogBuilder(DexEditorActivity.this)
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show();
+                                .setPositiveButton(android.R.string.ok, null));
+                        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+                        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+                        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
                     }
                 });
             } catch (Exception e) {
@@ -4634,7 +4693,7 @@ public class DexEditorActivity extends BaseActivity {
                     refreshExplorerPage(1);
                     tabsAdapter.notifyDataSetChanged();
                     progressDialog.dismiss();
-                    Extensions.showMessage(DexEditorActivity.this, "Imported " + totalImported + " class(es)");
+                    MpFeedback.show(DexEditorActivity.this, "Imported " + totalImported + " class(es)", null);
                     if (classToOpen != null) {
                         openClass(classToOpen);
                     }
@@ -4927,7 +4986,7 @@ public class DexEditorActivity extends BaseActivity {
                 if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
                         .extractUniqueResourceIds(originalSmali).isEmpty()) {
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
-                            () -> Extensions.showMessage(this, R.string.dex_resolve_res_none_found));
+                            () -> MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null));
                     return;
                 }
                 java.util.Map<Integer, String> resMap =
@@ -4941,11 +5000,11 @@ public class DexEditorActivity extends BaseActivity {
                     // newer content with the snapshot that was sent to the worker.
                     if (frag != getCurrentFragment() || frag.getEditor() == null
                             || !frag.getEditor().getText().toString().equals(originalSmali)) {
-                        Extensions.showMessage(this, R.string.dex_resolve_res_stale);
+                        MpFeedback.show(this, this.getString(R.string.dex_resolve_res_stale), null);
                         return;
                     }
                     if (result.resolvedIds == 0 || result.text.equals(originalSmali)) {
-                        Extensions.showMessage(this, R.string.dex_resolve_res_none_found);
+                        MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null);
                         return;
                     }
                     io.github.rosemoe.sora.text.Content content = frag.getEditor().getText();
@@ -4957,8 +5016,8 @@ public class DexEditorActivity extends BaseActivity {
                     } finally {
                         content.endBatchEdit();
                     }
-                    Extensions.showMessage(this, getString(R.string.dex_resolve_res_applied,
-                            result.resolvedIds));
+                    MpFeedback.show(this, getString(R.string.dex_resolve_res_applied,
+                            result.resolvedIds), null);
                 });
             } catch (Exception e) {
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,

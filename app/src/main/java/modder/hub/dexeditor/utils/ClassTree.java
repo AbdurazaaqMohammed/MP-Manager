@@ -1430,11 +1430,17 @@ public class ClassTree {
             final int from = start;
             final int to = Math.min(start + chunkSize, classCount);
             futures.add(executor.submit(() -> {
+                // Type-tagged compile failures: the save-error dialog in
+                // DexEditorActivity consumes COMPILE_ERROR:<internal-type>:<message>
+                // to offer jump-to-faulty-class (with [line,column] parsed from
+                // the message), so failures are wrapped with the current type.
+                String currentType = null;
                 try {
                     for (int idx = from; idx < to; idx++) {
                         if (threadException[0] != null) return null;
                         final String rawType = classNames.get(idx);
                         final String type = rawType.substring(1, rawType.length() - 1);
+                        currentType = type;
 
                         if (deletedSet != null && deletedSet.contains(type)) {
                             int p = processed.incrementAndGet();
@@ -1481,7 +1487,11 @@ public class ClassTree {
                     }
                 } catch (final Throwable t) {
                     synchronized (threadException) {
-                        if (threadException[0] == null) threadException[0] = asException(t);
+                        if (threadException[0] == null) {
+                            threadException[0] = currentType != null
+                                    ? new Exception("COMPILE_ERROR:" + currentType + ":" + t.getMessage())
+                                    : asException(t);
+                        }
                     }
                 }
                 return null;

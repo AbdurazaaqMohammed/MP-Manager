@@ -9,8 +9,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,6 +32,9 @@ import java.util.zip.ZipInputStream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -590,16 +591,18 @@ public final class NativeReLibraries {
         };
         Runnable showConsent = () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(activity.getString(R.string.re_native_download_title))
                     .setMessage(activity.getString(R.string.re_native_download_message, sizeLabel))
                     .setNegativeButton(activity.getString(R.string.re_native_continue_without),
                             (d, which) -> proceedOnce.run())
                     .setPositiveButton(activity.getString(R.string.download),
-                            (d, which) -> downloadAtEntry(activity, proceedOnce))
-                    .create();
+                            (d, which) -> downloadAtEntry(activity, proceedOnce)));
             dialog.setOnCancelListener(d -> proceedOnce.run());
-            dialog.show();
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         };
         // The hub calls this from onCreate (via openPath); post until the
         // window is attached instead of showing the dialog during create

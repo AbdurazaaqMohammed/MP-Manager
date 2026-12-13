@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -65,6 +66,13 @@ public class ElfCompareActivity extends BaseActivity {
     private static final int TAB_SYMBOLS = 2;
     private static final int TAB_FUNCTIONS = 3;
 
+    private static final String KEY_LEFT_PATH = "elfcmp_left_path";
+    private static final String KEY_RIGHT_PATH = "elfcmp_right_path";
+    private static final String KEY_LEFT_LABEL = "elfcmp_left_label";
+    private static final String KEY_RIGHT_LABEL = "elfcmp_right_label";
+    private static final String KEY_TAB = "elfcmp_tab";
+    private static final String KEY_PICKER = "elfcmp_picker";
+
     private Toolbar toolbar;
     private TextView status;
     private ProgressBar progress;
@@ -80,28 +88,86 @@ public class ElfCompareActivity extends BaseActivity {
     private boolean running;
     private boolean pickerLaunched;
     private int selectedTab = TAB_SUMMARY;
+    /**
+     * Tab restored from the instance bundle, applied when the recomputed
+     * comparison finishes so recreation does not clobber the restored tab
+     * back to TAB_SUMMARY. -1 when none is pending; a manual tab selection
+     * clears it.
+     */
+    private int pendingSelectedTab = -1;
     private String pendingReport;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        String path = getIntent().getStringExtra(EXTRA_LEFT_PATH);
-        String label = getIntent().getStringExtra(EXTRA_LEFT_LABEL);
-        if (path != null && !path.isEmpty()) {
-            File file = new File(path);
-            if (file.isFile()) {
-                leftFile = file;
-                if (label != null && !label.trim().isEmpty()) leftLabel = label.trim();
+        if (savedInstanceState != null) {
+            String savedLeftPath = savedInstanceState.getString(KEY_LEFT_PATH);
+            if (savedLeftPath != null && !savedLeftPath.isEmpty()) {
+                File file = new File(savedLeftPath);
+                if (file.isFile()) leftFile = file;
+            }
+            String savedRightPath = savedInstanceState.getString(KEY_RIGHT_PATH);
+            if (savedRightPath != null && !savedRightPath.isEmpty()) {
+                File file = new File(savedRightPath);
+                if (file.isFile()) rightFile = file;
+            }
+            String savedLeftLabel = savedInstanceState.getString(KEY_LEFT_LABEL);
+            if (savedLeftLabel != null && !savedLeftLabel.isEmpty()) {
+                leftLabel = savedLeftLabel;
+            }
+            String savedRightLabel = savedInstanceState.getString(KEY_RIGHT_LABEL);
+            if (savedRightLabel != null && !savedRightLabel.isEmpty()) {
+                rightLabel = savedRightLabel;
+            }
+            selectedTab = Math.max(TAB_SUMMARY,
+                    Math.min(TAB_FUNCTIONS, savedInstanceState.getInt(KEY_TAB, TAB_SUMMARY)));
+            pickerLaunched = savedInstanceState.getBoolean(KEY_PICKER, false);
+        }
+        if (leftFile == null) {
+            String path = getIntent().getStringExtra(EXTRA_LEFT_PATH);
+            String label = getIntent().getStringExtra(EXTRA_LEFT_LABEL);
+            if (path != null && !path.isEmpty()) {
+                File file = new File(path);
+                if (file.isFile()) {
+                    leftFile = file;
+                    if (label != null && !label.trim().isEmpty()) leftLabel = label.trim();
+                }
             }
         }
         buildUi();
+        if (selectedTab != TAB_SUMMARY) {
+            TabLayout.Tab tab = tabStrip.getTabAt(selectedTab);
+            if (tab != null) tab.select();
+        }
+        if (savedInstanceState != null) {
+            // Recorded after the programmatic select above so the tab
+            // listener does not consume it; startComparison honours it
+            // instead of forcing TAB_SUMMARY when the recomputation lands.
+            pendingSelectedTab = selectedTab;
+        }
         if (leftFile == null) {
             setStatus(getString(R.string.elf_compare_pick_left), false, 0);
             pickFile(REQ_LEFT_FILE);
-        } else {
+        } else if (rightFile == null) {
             setStatus(getString(R.string.elf_compare_pick_right), false, 0);
             pickFile(REQ_RIGHT_FILE);
+        } else {
+            startComparison();
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_LEFT_PATH,
+                leftFile != null ? leftFile.getAbsolutePath() : null);
+        outState.putString(KEY_RIGHT_PATH,
+                rightFile != null ? rightFile.getAbsolutePath() : null);
+        outState.putString(KEY_LEFT_LABEL, leftLabel);
+        outState.putString(KEY_RIGHT_LABEL, rightLabel);
+        outState.putInt(KEY_TAB, Math.max(TAB_SUMMARY,
+                Math.min(TAB_FUNCTIONS, selectedTab)));
+        outState.putBoolean(KEY_PICKER, pickerLaunched);
     }
 
     private void buildUi() {
@@ -113,6 +179,7 @@ public class ElfCompareActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setTitle(R.string.elf_compare_title);
         toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
         setSupportActionBar(toolbar);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -123,6 +190,8 @@ public class ElfCompareActivity extends BaseActivity {
         head.setPadding(dp(16), dp(8), dp(16), dp(4));
         status = new TextView(this);
         status.setTextSize(12);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(status);
         status.setTextColor(MaterialColors.getColor(status, android.R.attr.textColorSecondary,
                 0xFF9E9E9E));
         head.addView(status);
@@ -143,6 +212,7 @@ public class ElfCompareActivity extends BaseActivity {
         tabStrip.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
+                pendingSelectedTab = -1;
                 selectedTab = tab.getPosition();
                 render();
             }
@@ -281,9 +351,11 @@ public class ElfCompareActivity extends BaseActivity {
                     return;
                 }
                 diff = computed;
-                selectedTab = TAB_SUMMARY;
-                if (tabStrip.getSelectedTabPosition() != TAB_SUMMARY) {
-                    TabLayout.Tab tab = tabStrip.getTabAt(TAB_SUMMARY);
+                int targetTab = pendingSelectedTab >= 0 ? pendingSelectedTab : TAB_SUMMARY;
+                pendingSelectedTab = -1;
+                selectedTab = targetTab;
+                if (tabStrip.getSelectedTabPosition() != targetTab) {
+                    TabLayout.Tab tab = tabStrip.getTabAt(targetTab);
                     if (tab != null) tab.select();
                 }
                 setStatus(summaryLine(), false, 100);

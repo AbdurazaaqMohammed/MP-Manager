@@ -30,7 +30,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -44,15 +44,20 @@ import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -60,6 +65,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.eclipse.tm4e.core.registry.IGrammarSource;
@@ -69,15 +75,15 @@ import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.function.Supplier;
 
 import android.zero.studio.widget.editor.symbolinput.BottomBarMigration;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
@@ -199,9 +205,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     final boolean success = ok;
                     Activity act = getActivity();
                     if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                        AppExecutors.runOnUiIfAlive(act, () -> Extensions.showMessage(act,
+                        AppExecutors.runOnUiIfAlive(act, () -> MpFeedback.show(act,
                                 success ? getString(R.string.syntax_exported, label)
-                                        : getString(R.string.syntax_export_failed)));
+                                        : getString(R.string.syntax_export_failed), null));
                     }
                 });
             });
@@ -235,10 +241,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                 if (pendingSyntaxImportRefresh != null) {
                                     pendingSyntaxImportRefresh.run();
                                 }
-                                Extensions.showMessage(act, getString(R.string.syntax_imported, info.displayName));
+                                MpFeedback.show(act, getString(R.string.syntax_imported, info.displayName), null);
                             } else {
                                 String reason = err != null && err.getMessage() != null ? err.getMessage() : "";
-                                Extensions.showMessage(act, getString(R.string.syntax_import_failed, reason));
+                                MpFeedback.show(act, getString(R.string.syntax_import_failed, reason), null);
                             }
                         });
                     }
@@ -519,13 +525,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 int cursorLine = editor.getCursor().getLeftLine();
                 SmaliCursorUtils.MethodInfo info = SmaliCursorUtils.getMethodInfo(editor.getText(), cursorLine);
                 if (info == null || info.startLine < 0) return;
-                PopupMenu popup = new PopupMenu(requireContext(), v);
-                Menu m = popup.getMenu();
                 String mName = info.name != null ? info.name : "method";
-                m.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
-                m.add(0, 2, 1, getString(R.string.trace_method_callers));
-                m.add(0, 3, 2, getString(R.string.decompile_method_java));
-                popup.setOnMenuItemClickListener(item -> {
+                PopupMenus.show(v, menu -> {
+                    menu.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
+                    menu.add(0, 2, 1, getString(R.string.trace_method_callers));
+                    menu.add(0, 3, 2, getString(R.string.decompile_method_java));
+                }, item -> {
                     Activity act = getActivity();
                     if (!(act instanceof DexEditorActivity activity)) return false;
                     switch (item.getItemId()) {
@@ -547,7 +552,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                     return true;
                 });
-                popup.show();
             });
         }
         textviewLeft = view.findViewById(R.id.textview_left);
@@ -612,14 +616,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             });
             linearLeft.setOnLongClickListener(v -> {
                 if (getContext() == null) return false;
-                PopupMenu popupMenu = new PopupMenu(requireContext(), v);
-                Menu menu = popupMenu.getMenu();
-                menu.add(1, 1, 1, title);
-                menu.add(2, 2, 2, className.replace('/', '.'));
-                menu.add(3, 3, 3, className);
-                menu.add(4, 4, 4, "L" + className + ";");
-                menu.add(5, 5, 5, R.string.locate);
-                popupMenu.setOnMenuItemClickListener(menuItem -> {
+                PopupMenus.show(v, menu -> {
+                    menu.add(1, 1, 1, title);
+                    menu.add(2, 2, 2, className.replace('/', '.'));
+                    menu.add(3, 3, 3, className);
+                    menu.add(4, 4, 4, "L" + className + ";");
+                    menu.add(5, 5, 5, R.string.locate);
+                }, menuItem -> {
                     int id = menuItem.getItemId();
                     if (id == 5) {
                         Activity act = getActivity();
@@ -629,7 +632,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                     return true;
                 });
-                popupMenu.show();
                 return true;
             });
         }
@@ -659,11 +661,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
         btnReplaceAll.setOnClickListener(v -> performReplaceAll());
         btnSearchMenu.setOnClickListener(v -> {
-            PopupMenu popupMenu = new PopupMenu(requireContext(), btnSearchMenu);
-            popupMenu.getMenu().add(0, 1, 0, R.string.regex).setCheckable(true).setChecked(regex);
-            popupMenu.getMenu().add(0, 2, 0, R.string.whole_words).setCheckable(true).setChecked(wholeWord);
-            popupMenu.getMenu().add(0, 3, 0, R.string.match_case).setCheckable(true).setChecked(matchCase);
-            popupMenu.setOnMenuItemClickListener(item -> {
+            PopupMenus.show(btnSearchMenu, menu -> {
+                menu.add(0, 1, 0, R.string.regex).setCheckable(true).setChecked(regex);
+                menu.add(0, 2, 0, R.string.whole_words).setCheckable(true).setChecked(wholeWord);
+                menu.add(0, 3, 0, R.string.match_case).setCheckable(true).setChecked(matchCase);
+            }, item -> {
                 item.setChecked(!item.isChecked());
                 switch (item.getItemId()) {
                     case 1: regex = item.isChecked(); break;
@@ -672,7 +674,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            popupMenu.show();
         });
         btnStopSearch.setOnClickListener(v -> {
             if (editor != null) editor.getSearcher().stopSearch();
@@ -813,7 +814,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 ? LineSeparator.LF : LineSeparator.CRLF;
         editor.setLineSeparator(target);
         updateInteractiveStatusStrip();
-        Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, eolLabel(target)));
+        MpFeedback.show(requireActivity(),
+                getString(R.string.linebreak_type_set_to, eolLabel(target)), null);
     }
 
     /**
@@ -1563,7 +1565,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     EditorSearcher s = editor.getSearcher();
                     if (!TextUtils.isEmpty(lastSearchQuery)
                             && (next ? s.gotoNext() : s.gotoPrevious())) return;
-                    if (isAdded()) Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                    if (isAdded()) MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
                 } catch (Exception ignored) {
                 }
             }, 120);
@@ -1576,7 +1578,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (!isAdded() || editor.getSearcher() != searcher) return;
         if (next ? searcher.gotoNext() : searcher.gotoPrevious()) return;
         if (attempt >= 12) {
-            Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+            MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
             return;
         }
         editor.postDelayed(() -> jumpWhenReady(searcher, attempt + 1, next), 80);
@@ -1639,7 +1641,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editor.postDelayed(() -> ensureSearchReadyAndRun(true, replacement, attempt + 1, gen), 60);
                     return;
                 }
-                Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
                 return;
             }
             if (searcher.isMatchedPositionSelected() || searcher.gotoNext()) {
@@ -1650,7 +1652,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 editor.postDelayed(() -> ensureSearchReadyAndRun(false, replacement, attempt + 1, gen), 60);
                 return;
             }
-            Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+            MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1764,7 +1766,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     count++;
                 }
                 if (count == 0) {
-                    Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                    MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
                     return;
                 }
                 m.appendTail(sb);
@@ -1776,7 +1778,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // exact caret AFTER it or the position is silently lost.
                 editor.jumpToLine(0);
                 editor.setSelection(0, 0);
-                Extensions.showMessage(requireActivity(), getString(R.string.symbol_replaced_matches, count));
+                MpFeedback.show(requireActivity(), getString(R.string.symbol_replaced_matches, count), null);
                 return;
             }
 
@@ -1787,7 +1789,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             boolean found = m.find(from);
             if (!found && from > 0) found = m.find(0); // wrap around to the start once
             if (!found) {
-                Extensions.showMessage(requireActivity(), getString(R.string.no_matches_found));
+                MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
                 return;
             }
             String replacement;
@@ -1818,30 +1820,28 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showEditMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
-        String[] baseOptions = { getString(R.string.copy_line), getString(R.string.cut_line), getString(R.string.delete_line), getString(R.string.empty_line), getString(R.string.replace_line_with_clipboard),
-                getString(R.string.duplicate_line), getString(R.string.convert_to_uppercase), getString(R.string.convert_to_lowercase), getString(R.string.convert_to_sentence_case),
-                getString(R.string.convert_to_camelcase), getString(R.string.increase_indent), getString(R.string.decrease_indent) };
-        int[] baseIcons = {
-                R.drawable.baseline_content_copy_24, R.drawable.baseline_content_cut_24,
-                R.drawable.baseline_delete_24, R.drawable.baseline_remove_circle_24,
-                R.drawable.reset_focus_24px, R.drawable.control_point_duplicate_24px,
-                R.drawable.uppercase_24px, R.drawable.lowercase_24px,
-                R.drawable.match_case_24px, R.drawable.match_case_off_24px,
-                R.drawable.horizontal_align_right_24px, R.drawable.horizontal_align_left_24px };
-        for (int i = 0; i < baseOptions.length; i++) {
-            popupMenu.getMenu().add(0, i, 0, baseOptions[i]).setIcon(baseIcons[i]);
-        }
-        popupMenu.getMenu().add(0, EDIT_ACTION_TOGGLE_COMMENT, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_COMPRESS_CODE, 0, R.string.compress_code).setIcon(R.drawable.ic_compress_code_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_FORMAT_CODE, 0, R.string.format_code).setIcon(R.drawable.ic_format_code_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_CUSTOMIZE, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
-        popupMenu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            String[] baseOptions = { getString(R.string.copy_line), getString(R.string.cut_line), getString(R.string.delete_line), getString(R.string.empty_line), getString(R.string.replace_line_with_clipboard),
+                    getString(R.string.duplicate_line), getString(R.string.convert_to_uppercase), getString(R.string.convert_to_lowercase), getString(R.string.convert_to_sentence_case),
+                    getString(R.string.convert_to_camelcase), getString(R.string.increase_indent), getString(R.string.decrease_indent) };
+            int[] baseIcons = {
+                    R.drawable.baseline_content_copy_24, R.drawable.baseline_content_cut_24,
+                    R.drawable.baseline_delete_24, R.drawable.baseline_remove_circle_24,
+                    R.drawable.reset_focus_24px, R.drawable.control_point_duplicate_24px,
+                    R.drawable.uppercase_24px, R.drawable.lowercase_24px,
+                    R.drawable.match_case_24px, R.drawable.match_case_off_24px,
+                    R.drawable.horizontal_align_right_24px, R.drawable.horizontal_align_left_24px };
+            for (int i = 0; i < baseOptions.length; i++) {
+                menu.add(0, i, 0, baseOptions[i]).setIcon(baseIcons[i]);
+            }
+            menu.add(0, EDIT_ACTION_TOGGLE_COMMENT, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
+            menu.add(0, EDIT_ACTION_COMPRESS_CODE, 0, R.string.compress_code).setIcon(R.drawable.ic_compress_code_mt);
+            menu.add(0, EDIT_ACTION_FORMAT_CODE, 0, R.string.format_code).setIcon(R.drawable.ic_format_code_mt);
+            menu.add(0, EDIT_ACTION_CUSTOMIZE, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
+        }, item -> {
             executeEditAction(item.getItemId());
             return true;
         });
-        popupMenu.show();
     }
 
     private static final int EDIT_ACTION_TOGGLE_COMMENT = 12;
@@ -1940,11 +1940,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 if (!isAdded() || editor == null
                         || !editor.isAttachedToWindow()
                         || !editor.getText().toString().equals(original)) {
-                    Extensions.showMessage(activity, R.string.clean_control_flow_stale);
+                    MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_stale), null);
                     return;
                 }
                 if (cleaned.equals(original)) {
-                    Extensions.showMessage(activity, R.string.clean_control_flow_none);
+                    MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_none), null);
                     return;
                 }
                 Content content = editor.getText();
@@ -1956,7 +1956,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } finally {
                     content.endBatchEdit();
                 }
-                Extensions.showMessage(activity, R.string.clean_control_flow_applied);
+                MpFeedback.show(activity, activity.getString(R.string.clean_control_flow_applied), null);
             });
         });
     }
@@ -1969,12 +1969,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (editor == null) return;
         Activity act = getActivity();
         if (!editor.isEditable()) {
-            if (act != null) Extensions.showMessage(act, getString(R.string.read_only));
+            if (act != null) MpFeedback.show(act, getString(R.string.read_only), null);
             return;
         }
         if (loadingProgress != null) loadingProgress.setVisibility(View.VISIBLE);
         if (act != null) {
-            Extensions.showMessage(act, getString(compress ? R.string.compressing_code : R.string.formatting_code));
+            MpFeedback.show(act, getString(compress ? R.string.compressing_code : R.string.formatting_code), null);
         }
 
         final String code = getCode();
@@ -2012,7 +2012,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         }
                     }
                     if (act != null) {
-                        Extensions.showMessage(act, getString(compress ? R.string.code_compressed : R.string.code_formatted));
+                        MpFeedback.show(act, getString(compress ? R.string.code_compressed : R.string.code_formatted), null);
                     }
                 });
             } catch (Exception e) {
@@ -2020,7 +2020,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (act != null && isAdded()) {
                         String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                        Extensions.showMessage(act, getString(R.string.format_failed, msg));
+                        MpFeedback.show(act, getString(R.string.format_failed, msg), null);
                     }
                 });
             }
@@ -2089,44 +2089,41 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static final int FILE_MENU_CLOSE = 15;
 
     public void showFileMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
-        Menu menu = popupMenu.getMenu();
-        menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
-        menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
-        menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
-        if (isJsonEditorMode()) {
-            menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
-        }
-        menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
-                .setIcon(R.drawable.keyboard_double_arrow_left_24px)
-                .setEnabled(canGoBack());
-        menu.add(0, FILE_MENU_NEXT_POS, 0, R.string.next_position)
-                .setIcon(R.drawable.keyboard_double_arrow_right_24px)
-                .setEnabled(canGoForward());
-        menu.add(0, FILE_MENU_JUMP_LINE, 0, R.string.jump_to_line).setIcon(R.drawable.jump_to_element_24px);
-        menu.add(0, FILE_MENU_LINE_START, 0, R.string.start_of_line).setIcon(R.drawable.text_select_jump_to_beginning_24px);
-        menu.add(0, FILE_MENU_LINE_END, 0, R.string.end_of_line).setIcon(R.drawable.text_select_jump_to_end_24px);
-        menu.add(0, FILE_MENU_WORD_WRAP, 0, R.string.word_wrap)
-                .setIcon(R.drawable.wrap_text_24px)
-                .setCheckable(true)
-                .setChecked(editor.isWordwrap());
-        if (type != TYPE_JAVA) {
-            menu.add(0, FILE_MENU_READ_ONLY, 0,
-                    largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
-                    .setIcon(R.drawable.edit_off_24px)
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
+            menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
+            menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
+            if (isJsonEditorMode()) {
+                menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
+            }
+            menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
+                    .setIcon(R.drawable.keyboard_double_arrow_left_24px)
+                    .setEnabled(canGoBack());
+            menu.add(0, FILE_MENU_NEXT_POS, 0, R.string.next_position)
+                    .setIcon(R.drawable.keyboard_double_arrow_right_24px)
+                    .setEnabled(canGoForward());
+            menu.add(0, FILE_MENU_JUMP_LINE, 0, R.string.jump_to_line).setIcon(R.drawable.jump_to_element_24px);
+            menu.add(0, FILE_MENU_LINE_START, 0, R.string.start_of_line).setIcon(R.drawable.text_select_jump_to_beginning_24px);
+            menu.add(0, FILE_MENU_LINE_END, 0, R.string.end_of_line).setIcon(R.drawable.text_select_jump_to_end_24px);
+            menu.add(0, FILE_MENU_WORD_WRAP, 0, R.string.word_wrap)
+                    .setIcon(R.drawable.wrap_text_24px)
                     .setCheckable(true)
-                    .setChecked(!editor.isEditable());
-        }
-        if (isSmali) {
-            menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
-            menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
-            menu.add(0, FILE_MENU_METHODS, 0, R.string.method_field_list).setIcon(R.drawable.ic_navigation);
-        }
-        menu.add(0, FILE_MENU_PREFS, 0, R.string.preferences).setIcon(R.drawable.baseline_settings_24);
-        menu.add(0, FILE_MENU_CLOSE, 0, R.string.close_file).setIcon(R.drawable.baseline_exit_to_app_24);
-
-        popupMenu.setOnMenuItemClickListener(clicked -> {
+                    .setChecked(editor.isWordwrap());
+            if (type != TYPE_JAVA) {
+                menu.add(0, FILE_MENU_READ_ONLY, 0,
+                        largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
+                        .setIcon(R.drawable.edit_off_24px)
+                        .setCheckable(true)
+                        .setChecked(!editor.isEditable());
+            }
+            if (isSmali) {
+                menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
+                menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
+                menu.add(0, FILE_MENU_METHODS, 0, R.string.method_field_list).setIcon(R.drawable.ic_navigation);
+            }
+            menu.add(0, FILE_MENU_PREFS, 0, R.string.preferences).setIcon(R.drawable.baseline_settings_24);
+            menu.add(0, FILE_MENU_CLOSE, 0, R.string.close_file).setIcon(R.drawable.baseline_exit_to_app_24);
+        }, clicked -> {
             switch (clicked.getItemId()) {
                 case FILE_MENU_FILE -> showSubFileMenu(anchor);
                 case FILE_MENU_SEARCH -> searchPanel.setVisibility(View.VISIBLE);
@@ -2161,7 +2158,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 case FILE_MENU_READ_ONLY -> {
                     if (largeFileMode && !editor.isEditable()) {
-                        new MaterialAlertDialogBuilder(requireContext())
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
                                 .setNegativeButton(android.R.string.cancel, null)
@@ -2170,7 +2167,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                     if (getActivity() instanceof DexEditorActivity dexActivity) {
                                         dexActivity.syncCurrentTabReadOnly(false);
                                     }
-                                }).show();
+                                }));
+                        applyMessageDialogChrome(dialog);
                     } else {
                         boolean newEditable = !editor.isEditable();
                         editor.setEditable(newEditable);
@@ -2201,7 +2199,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             return true;
         });
-        popupMenu.show();
     }
 
     private boolean isJsonEditorMode() {
@@ -2249,7 +2246,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 Activity act = getActivity();
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                     AppExecutors.runOnUiIfAlive(act, () ->
-                            Extensions.showMessage(act, String.valueOf(e.getMessage())));
+                            MpFeedback.show(act, String.valueOf(e.getMessage()), null));
                 }
             }
         });
@@ -2274,8 +2271,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         final int subStats = 4;
         final int subAxml = 5;
 
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
         // Main builds the menu from parallel label/icon lists so item ids stay
         // stable even when encoding-aware entries are hidden.
         List<String> opts = new ArrayList<>();
@@ -2293,15 +2288,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     ? getString(R.string.save_as_plain_xml) : getString(R.string.save_as_axml));
             icns.add(R.drawable.baseline_text_snippet_24);
         }
-        for (int i = 0; i < opts.size(); i++) {
-            // PR reload capability gating + main's encoding-aware guard.
-            if ((i == subReload || i == subReloadCharset) && !canReload) continue;
-            if ((i == subReloadCharset || i == subSetEncoding)
-                    && (!(getActivity() instanceof TextEditorActivity)
-                    || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
-            popupMenu.getMenu().add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
-        }
-        popupMenu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            for (int i = 0; i < opts.size(); i++) {
+                // PR reload capability gating + main's encoding-aware guard.
+                if ((i == subReload || i == subReloadCharset) && !canReload) continue;
+                if ((i == subReloadCharset || i == subSetEncoding)
+                        && (!(getActivity() instanceof TextEditorActivity)
+                        || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
+                menu.add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
+            }
+        }, item -> {
             switch (item.getItemId()) {
                 case subReload:
                     if (callback != null) callback.onReloadRequested();
@@ -2315,7 +2311,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             return true;
         });
-        popupMenu.show();
     }
 
     private static final class SyntaxEntry {
@@ -2348,8 +2343,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         String activeScope = currentEffectiveScope(ctx);
         final int[] selectedIndex = { indexOfSyntaxScope(entries, activeScope) };
         final AlertDialog[] hostDialog = new AlertDialog[1];
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(ctx);
+        Context dialogContext = builder.getContext();
 
-        ArrayAdapter<SyntaxEntry> adapter = new ArrayAdapter<SyntaxEntry>(ctx, 0, entries) {
+        ArrayAdapter<SyntaxEntry> adapter = new ArrayAdapter<SyntaxEntry>(dialogContext, 0, entries) {
             @NonNull
             @Override
             public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
@@ -2373,6 +2370,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     radio.setLayoutParams(new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                     radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                    AppFont.applyTo(radio);
                     radio.setTextColor(resolveThemeColor(itemCtx, android.R.attr.textColorPrimary, 0xFF000000));
                     radio.setClickable(false);
                     radio.setFocusable(false);
@@ -2408,8 +2406,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     if (hostDialog[0] != null) hostDialog[0].dismiss();
                     applySyntax(entry.scope);
                     if (getActivity() != null) {
-                        Extensions.showMessage(requireActivity(),
-                                getString(R.string.syntax_set_to, entry.label));
+                        MpFeedback.show(requireActivity(),
+                                getString(R.string.syntax_set_to, entry.label), null);
                     }
                 });
                 holder.btnExport.setOnClickListener(v -> showExportFormatDialog(entry));
@@ -2419,49 +2417,52 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
         };
 
-        LinearLayout headerRow = new LinearLayout(ctx);
+        LinearLayout headerRow = new LinearLayout(dialogContext);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.setPaddingRelative(dpToPx(ctx, 24), dpToPx(ctx, 18),
-                dpToPx(ctx, 16), dpToPx(ctx, 8));
+        headerRow.setPaddingRelative(dpToPx(dialogContext, 24), dpToPx(dialogContext, 18),
+                dpToPx(dialogContext, 16), dpToPx(dialogContext, 8));
 
-        TextView titleView = new TextView(ctx);
+        TextView titleView = new TextView(dialogContext);
         titleView.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         titleView.setText(R.string.choose_syntax);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         titleView.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
-        titleView.setTextColor(resolveThemeColor(ctx, android.R.attr.textColorPrimary, 0xFF000000));
+        AppFont.applyTo(titleView);
+        titleView.setTextColor(resolveThemeColor(dialogContext, android.R.attr.textColorPrimary, 0xFF000000));
         headerRow.addView(titleView);
 
-        int accentColor = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary,
-                resolveThemeColor(ctx, android.R.attr.colorAccent, 0xFF1976D2));
-        LinearLayout importBtn = new LinearLayout(ctx);
+        int accentColor = resolveThemeColor(dialogContext, androidx.appcompat.R.attr.colorPrimary,
+                resolveThemeColor(dialogContext, android.R.attr.colorAccent, 0xFF1976D2));
+        LinearLayout importBtn = new LinearLayout(dialogContext);
         importBtn.setOrientation(LinearLayout.HORIZONTAL);
         importBtn.setGravity(Gravity.CENTER_VERTICAL);
         importBtn.setClickable(true);
         importBtn.setFocusable(true);
+        importBtn.setMinimumHeight(dpToPx(dialogContext, 48));
         importBtn.setContentDescription(getString(R.string.syntax_import));
-        importBtn.setPaddingRelative(dpToPx(ctx, 10), dpToPx(ctx, 6),
-                dpToPx(ctx, 12), dpToPx(ctx, 6));
-        int itemBg = resolveThemeResource(ctx, android.R.attr.selectableItemBackground);
+        importBtn.setPaddingRelative(dpToPx(dialogContext, 10), dpToPx(dialogContext, 6),
+                dpToPx(dialogContext, 12), dpToPx(dialogContext, 6));
+        int itemBg = resolveThemeResource(dialogContext, android.R.attr.selectableItemBackground);
         if (itemBg != 0) importBtn.setBackgroundResource(itemBg);
 
-        ImageView importIcon = new ImageView(ctx);
-        int iconSize = dpToPx(ctx, 18);
+        ImageView importIcon = new ImageView(dialogContext);
+        int iconSize = dpToPx(dialogContext, 18);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd(dpToPx(ctx, 4));
+        iconLp.setMarginEnd(dpToPx(dialogContext, 4));
         importIcon.setLayoutParams(iconLp);
         importIcon.setImageResource(R.drawable.add_24px);
         importIcon.setColorFilter(accentColor);
         importBtn.addView(importIcon);
 
-        TextView importLabel = new TextView(ctx);
+        TextView importLabel = new TextView(dialogContext);
         importLabel.setText(R.string.imports);
         importLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         importLabel.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        AppFont.applyTo(importLabel);
         importLabel.setTextColor(accentColor);
         importBtn.addView(importLabel);
 
@@ -2483,25 +2484,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
                 if (getActivity() != null) {
                     String reason = e.getMessage() != null ? e.getMessage() : "";
-                    Extensions.showMessage(requireActivity(),
-                            getString(R.string.syntax_import_failed, reason));
+                    MpFeedback.show(requireActivity(),
+                            getString(R.string.syntax_import_failed, reason), null);
                 }
             }
         });
         headerRow.addView(importBtn);
 
-        hostDialog[0] = new MaterialAlertDialogBuilder(ctx)
-                .setCustomTitle(headerRow)
+        hostDialog[0] = DialogUtil.showHorizontal(builder.setCustomTitle(headerRow)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.close, null)
-                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null)
-                .show();
+                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null));
+        applyMessageDialogChrome(hostDialog[0]);
     }
 
     private ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
             int contentDescRes, int iconColor, int borderlessBgRes) {
-        int size = dpToPx(context, 40);
-        int pad = dpToPx(context, 8);
+        int size = dpToPx(context, 48);
+        int pad = dpToPx(context, 12);
         ImageButton button = new ImageButton(context);
         button.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         button.setPadding(pad, pad, pad, pad);
@@ -2520,11 +2520,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 getString(R.string.syntax_export_format_json),
                 getString(R.string.syntax_export_format_mtsx)
         };
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.syntax_export_format_title)
-                .setItems(formats, (dialog, which) -> launchSyntaxExport(entry, which == 1))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
+                .setNegativeButton(R.string.cancel, null));
+        applyMessageDialogChrome(dialog);
+        applyFontToListRows(dialog);
     }
 
     private void launchSyntaxExport(@NonNull SyntaxEntry entry, boolean asMtsx) {
@@ -2543,7 +2544,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         } catch (Exception e) {
             Log.e("UnifiedEditor", "Failed to launch syntax export picker", e);
             if (getActivity() != null) {
-                Extensions.showMessage(requireActivity(), getString(R.string.syntax_export_failed));
+                MpFeedback.show(requireActivity(), getString(R.string.syntax_export_failed), null);
             }
         }
     }
@@ -2551,13 +2552,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
             @NonNull int[] selectedIndex, @NonNull ArrayAdapter<SyntaxEntry> adapter) {
         if (entry.scope == null) return;
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.syntax_delete)
                 .setMessage(getString(R.string.syntax_delete_confirm, entry.label))
-                .setPositiveButton(R.string.syntax_delete, (dialog, which) ->
+                .setPositiveButton(R.string.syntax_delete, (d, which) ->
                         performDeleteSyntax(entry, entries, selectedIndex, adapter))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null));
+        applyMessageDialogChrome(dialog);
     }
 
     private void performDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
@@ -2584,7 +2585,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         adapter.notifyDataSetChanged();
         if (getActivity() != null) {
-            Extensions.showMessage(requireActivity(), getString(R.string.syntax_deleted, entry.label));
+            MpFeedback.show(requireActivity(), getString(R.string.syntax_deleted, entry.label), null);
         }
     }
 
@@ -2967,12 +2968,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showJumpToLineDialog() {
-        EditText input = new EditText(requireContext());
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.jump_to_line), null, false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        // Keep TYPE_CLASS_TEXT (not number): EditorStatusHelper.parseJumpTarget
+        // also accepts "line:col" targets such as "15:8".
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.jump_to_line)
-                .setView(UiFields.wrap(requireContext(), input, getString(R.string.jump_to_line), 16))
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(R.string.go, (dialog, which) -> {
                     int[] target = EditorStatusHelper.parseJumpTarget(
                             input.getText().toString(), editor.getLineCount());
@@ -2982,8 +2995,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editor.setSelection(target[0], col, true);
                     editor.ensureSelectionVisible();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
     }
 
     private void showCharsetDialog(boolean reload) {
@@ -2996,29 +3009,48 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (!encodings.contains(current)) encodings.add(0, current);
         String[] labels = new String[encodings.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
-        new MaterialAlertDialogBuilder(requireContext())
+        final MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setSingleChoiceItems(labels, encodings.indexOf(current), (dialog, which) -> {
-                    dialog.dismiss();
+                .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
+                    d.dismiss();
                     activity.changeTextFileEncoding(encodings.get(which), reload);
                 })
-                .setNeutralButton(R.string.info, (dialog, which) -> new MaterialAlertDialogBuilder(requireContext())
-                        .setMessage(R.string.editor_encoding_detection_hint)
-                        .setPositiveButton(android.R.string.ok, null).show())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
+                        BaseDialog.builder(builder.getContext())
+                                .setMessage(R.string.editor_encoding_detection_hint)
+                                .setPositiveButton(android.R.string.ok, null)))
+                .setNegativeButton(android.R.string.cancel, null));
+        applyFontToListRows(dialog);
+    }
+
+    private void applyFontToListRows(AlertDialog dialog) {
+        ListView list = dialog.getListView();
+        if (list == null) return;
+        list.post(() -> applyAppFontToTextViews(list));
+    }
+
+    private static void applyAppFontToTextViews(View view) {
+        if (view instanceof TextView textView) {
+            AppFont.applyTo(textView);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyAppFontToTextViews(group.getChildAt(i));
+            }
+        }
     }
 
     private void showLinebreakDialog() {
-        new MaterialAlertDialogBuilder(requireContext())
+        DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.set_linebreak_type)
                 .setItems(LINEBREAKS, (dialog, which) -> {
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
                     editor.setLineSeparator(ls);
                     refreshStatusStrip();
-                    Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, LINEBREAKS[which]));
-                })
-                .show();
+                    MpFeedback.show(requireActivity(),
+                            getString(R.string.linebreak_type_set_to, LINEBREAKS[which]), null);
+                }));
     }
 
     public void showStatistics() {
@@ -3027,11 +3059,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int chars = text.length();
         int words = text.isEmpty() ? 0 : text.trim().split("\\s+").length;
         int lines = editor.getLineCount();
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.stats)
                 .setMessage(getString(R.string.statss, bytes, chars, words, lines))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
+        applyMessageDialogChrome(dialog);
+    }
+
+    private static void applyMessageDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
         private void copySelection() {
@@ -3245,7 +3285,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             int lineNum = (int) Math.floor(Double.parseDouble(lineNumber));
             navigateTo(lineNum, null);
         } catch (Exception e) {
-           Extensions.showMessage(requireActivity(), getString(R.string.invalid_line_number, lineNumber));
+           MpFeedback.show(requireActivity(), getString(R.string.invalid_line_number, lineNumber), null);
         }
     }
 
@@ -3301,7 +3341,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         private void notifyGoToDexOnly(Activity activity) {
             if (activity != null) {
-                Extensions.showMessage(activity, R.string.editor_go_to_dex_only);
+                MpFeedback.show(activity, activity.getString(R.string.editor_go_to_dex_only), null);
             }
         }
 
@@ -3335,24 +3375,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 anchor = tempAnchor;
             }
 
-            PopupMenu popup = new PopupMenu(requireContext(), anchor);
-            Menu m = popup.getMenu();
-
-            if (methodInfo != null && methodInfo.startLine >= 0) {
-                String mName = methodInfo.name != null ? methodInfo.name : "method";
-                m.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
-                m.add(0, 2, 1, getString(R.string.trace_method_callers));
-                m.add(0, 3, 2, getString(R.string.decompile_method_java));
-            }
-            m.add(0, 4, 3, getString(R.string.trace_string_usages));
-
             final View removeAnchor = tempAnchor;
-            popup.setOnDismissListener(p -> {
-                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
-                    parent.removeView(removeAnchor);
+            // Defer showing until the temp anchor is attached (same
+            // post() deferral the raw PopupMenu used); PopupMenus.show
+            // shows synchronously, so wrap the whole show in post().
+            final View popupAnchor = anchor;
+            popupAnchor.post(() -> {
+            androidx.appcompat.widget.PopupMenu popup = PopupMenus.show(popupAnchor, menu -> {
+                if (methodInfo != null && methodInfo.startLine >= 0) {
+                    String mName = methodInfo.name != null ? methodInfo.name : "method";
+                    menu.add(0, 1, 0, getString(R.string.trace_to_method) + " (" + mName + ")");
+                    menu.add(0, 2, 1, getString(R.string.trace_method_callers));
+                    menu.add(0, 3, 2, getString(R.string.decompile_method_java));
                 }
-            });
-            popup.setOnMenuItemClickListener(item -> {
+                menu.add(0, 4, 3, getString(R.string.trace_string_usages));
+            }, item -> {
                 switch (item.getItemId()) {
                     case 1:
                         if (methodInfo != null && methodInfo.startLine >= 0) {
@@ -3377,14 +3414,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 return true;
             });
-            anchor.post(popup::show);
+            popup.setOnDismissListener(p -> {
+                if (removeAnchor != null && removeAnchor.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(removeAnchor);
+                }
+            });
+            });
         }
 
         @Override
         public void onClickTranslate(View view, String text) {
             if (!sharedPreferences.contains("selectedPackage")) {
                 Activity _context = requireActivity();
-                Extensions.showMessage(_context, R.string.sel_tl);
+                MpFeedback.show(_context, _context.getString(R.string.sel_tl), null);
                 showAvailableTranslationDlg();
                 return;
             }
@@ -3432,13 +3474,25 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         dialog.show();
     }
 
-    private void showAvailableTranslationDlg() {
+    /** Test seam: when set, supplies PROCESS_TEXT resolvers instead of querying the package manager (emulator has no resolver). */
+    @VisibleForTesting
+    static Supplier<List<ResolveInfo>> translationServicesOverrideForTest;
+
+    private List<ResolveInfo> queryTranslationServices() {
+        if (translationServicesOverrideForTest != null) {
+            List<ResolveInfo> override = translationServicesOverrideForTest.get();
+            return override != null ? override : Collections.emptyList();
+        }
         Intent intent = new Intent("android.intent.action.PROCESS_TEXT");
         intent.addCategory("android.intent.category.DEFAULT");
         intent.setType("text/plain");
-        final List<ResolveInfo> resolveInfoList = packageManager.queryIntentActivities(intent, 0);
+        return packageManager.queryIntentActivities(intent, 0);
+    }
+
+    private void showAvailableTranslationDlg() {
+        final List<ResolveInfo> resolveInfoList = queryTranslationServices();
         if (resolveInfoList.isEmpty()) {
-            Extensions.showMessage(requireActivity(), R.string.translation_no_services);
+            MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_no_services), null);
             return;
         }
         String currentPkg = sharedPreferences.getString("selectedPackage", "");
@@ -3453,22 +3507,23 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 selectedIndex = i;
             }
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.available_tl)
-                .setSingleChoiceItems(items, selectedIndex, (dialog, which) -> {
+                .setSingleChoiceItems(items, selectedIndex, (d, which) -> {
                     selectedPackage[0] = resolveInfoList.get(which).activityInfo.packageName;
                 })
-                .setPositiveButton(R.string.save, (dialog, which) -> {
+                .setPositiveButton(R.string.save, (d, which) -> {
                     if (selectedPackage[0] == null || selectedPackage[0].isEmpty()) {
-                        Extensions.showMessage(requireActivity(), R.string.translation_select_app);
+                        MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_select_app), null);
                         return;
                     }
                     preferencesEditor.putString("selectedPackage", selectedPackage[0]);
                     preferencesEditor.apply();
-                    Extensions.showMessage(requireActivity(), R.string.translation_service_saved);
+                    MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_service_saved), null);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyMessageDialogChrome(dialog);
+        applyFontToListRows(dialog);
     }
 
     public static void clearCache() {
@@ -3638,16 +3693,4 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void forceShowIcons(PopupMenu popupMenu) {
-        try {
-            Field field = popupMenu.getClass().getDeclaredField("mPopup");
-            field.setAccessible(true);
-            Object menuPopupHelper = field.get(popupMenu);
-            Method setForceIcons = menuPopupHelper.getClass().getDeclaredMethod("setForceShowIcon",
-                    boolean.class);
-            setForceIcons.invoke(menuPopupHelper, true);
-        } catch (Exception e) {
-            new ErrorUtil(getActivity()).showError(e);
-        }
-    }
 }

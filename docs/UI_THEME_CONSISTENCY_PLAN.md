@@ -57,8 +57,8 @@ screen-wide theme, accessibility or restoration acceptance.
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs + page chrome (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check/bottom-bar/auto-translate/exit dialogs + page chrome; status-strip jump/charset/linebreak/statistics dialogs + EOL `MpFeedback`; jump-to-line dialogs (Dex smali, text compare, dex compare); Smali instructions dialog chrome; editor edit/file popup menus via `PopupMenus`; reload/close/read-only dialogs; compilation-options + exit-confirmation dialogs; Unified syntax-picker trio; Dex load/compile-error dialogs (+ restored `COMPILE_ERROR:` producer); Dex batch-export dialog; Dex batch-failure dialogs (string-replace + rename); smali feedback via `MpFeedback` (Dex + Unified transforms); CompareHex saved-state (diff-only filter + scroll); CompareText/Dex saved-state (filter/mode + scroll/diff-screen); CompareAxml scroll restoration; Axml/Hex diff tokens via `colorError` + `diffAdded`/`diffModified` attrs; CompareDex diff palette via the same tokens (class-list badge blue remains literal); TextEditorActivity dialog tail (12 sites); HexEditorActivity dialog tail (11 sites) | Remaining TranslationMode/editor chrome; remaining Smali actions (none in builder tail) |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels; Studio page chrome (48dp more target with menu label, recent-card minimum height, toolbar navigation description, library search app font/behavior); explorer search chrome (48dp header/buttons/close, outlined TextInputLayout field, toggle description state); editor header/search-bar chrome (48dp row/actions, outlined field, toggle label state; `WorkspacePanelController` chrome estimate 138dp→146dp + 56dp search fallback); editor tabs/symbol/footer chrome (48dp rows, tab close, symbol chips, info button; chrome estimate →194dp); native inspector page chrome (toolbar up description, programmatic-label/search app fonts, selected tab state, go-to dialog construction, search-query restoration across recreation); native FunctionDetail/Cfg dialogs (BaseDialog construction, bounded scroll/graph bodies, app-font prose, selected tab state); native row adapter (48dp minimum rows, non-mono title/subtitle app fonts); ELF-compare chrome (toolbar up description, status app font, TabLayout verified); ELF-compare saved-state (files/labels/tab/picker flag, recompute-on-restore); native row/status localization (71 en+zh keys, exported-report contract preserved); search-history attachment (live-reload explorer + editor fields); native download-consent dialog (BaseDialog construction); Studio library-search history attachment + explicit query restoration + MpFields conversion; toolbar title fonts via BaseActivity walk | Broader dialog layout/restoration acceptance; exported-report localization (product decision) |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,7 +250,43 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: TranslationMode page chrome (Wave E, guarded-tree slice).
+Current slice: HexEditorActivity dialog tail (Wave F).
+TextEditor-dialog evidence is preserved in commit `37fc2da2`;
+Dex-palette evidence is preserved in commit `4748cd22`;
+Token evidence is preserved in commit `369cfd63`;
+Scroll evidence is preserved in commit `9d315ded`;
+Text/Dex saved-state evidence is preserved in commit `b068b738`;
+Translation-picker evidence is preserved in commit `7f703525`;
+Remaining-feedback evidence is preserved in commit `5c752814`;
+Hex saved-state evidence is preserved in commit `08f7b910`;
+Feedback-routing evidence is preserved in commit `dc02a139`;
+Batch-failure evidence is preserved in commit `3afe2862`;
+Batch-export evidence is preserved in commit `aad08e95`;
+Load/compile-error evidence is preserved in commit `c3eed949`;
+Syntax-trio evidence is preserved in commit `6c1bbcd6`;
+Compilation/exit evidence is preserved in commit `896e2279`;
+Reload/close evidence is preserved in commit `43aea228`;
+Popup-menu evidence is preserved in commit `a7a00f94`;
+Edit/file-menu evidence is preserved in commit `5d537c23`;
+Instructions-dialog evidence is preserved in commit `0e271a3e`;
+Toolbar-title evidence is preserved in commit `2ee95d15`;
+Conversion evidence is preserved in commit `af0799c7`;
+Restoration evidence is preserved in commit `d08a8ae0`;
+History evidence is preserved in commit `4a73e4f2`;
+Consent-dialog evidence is preserved in commit `54ee3dd7`;
+Search-history evidence is preserved in commit `7f1f8882`;
+Localization evidence is preserved in commit `db06ab59`;
+Saved-state evidence is preserved in commit `7bc0e6bf`;
+Chrome evidence is preserved in commit `114e625a`;
+Row-adapter evidence is preserved in commit `47477204`;
+Function/Cfg-dialog evidence is preserved in commit `7910cbec`;
+Page-chrome evidence is preserved in commit `c25bbe4c`;
+Jump-dialog evidence is preserved in commit `ce0e6fbb`;
+Tabs/symbol/footer evidence is preserved in commit `f2a60d5d`;
+Editor header/search evidence is preserved in commit `fbb81973`;
+Explorer search-chrome evidence is preserved in commit `68d8b806`;
+Studio page-chrome evidence is preserved in commit `ae6ff0c9`;
+Status-strip dialog evidence is preserved in commit `921a72f4`;
 Exit-confirm evidence is preserved in commit `1ed9d75f`;
 auto-translate evidence is preserved in commit `24761fac`;
 bottom-bar evidence is preserved in commit `26f9f138`;
@@ -282,26 +318,259 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationPageChromeInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 28s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`pageChromeAcrossThemes` 4.127s, `largeFontRowsAndRecreationScroll` 4.041s). Earlier runs hit an emulator UiAutomation wedge (stale client after a crashed finish; cleared by reboot) and a font-scale recreation race in the test; the settled run is clean with the system font scale restored to 1.0.
+- API 31 (`medium_phone_2(AVD) - 12`) HexEditor-dialog evidence: `HexEditorDialogsInstrumentedTest` exit 0, **11/11, BUILD SUCCESSFUL in 1m 14s** (first run 9/11: discard legs' post-finish fixture reads hit staged-cache deletion — fixtures moved to filesDir for exact byte asserts, rerun green). Regression guard `EditorRegressionTest` is red in this emulator at BOTH current HEAD and pre-toolbar commit `af0799c7` (identical 4 `assertSame` minimize/restore failures) — pre-existing/environmental, not caused by recent slices. Prior CompareDex-palette evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) CompareDex-palette evidence: `CompareDexJumpInstrumentedTest` exit 0, **4/4, BUILD SUCCESSFUL in 31s** (status name-color + row-background token asserts; first run green). Prior diff-token evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) diff-token evidence: `CompareAxmlRecreationInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 19s**, and `CompareHexLifecycleInstrumentedTest` exit 0, **3/3, BUILD SUCCESSFUL in 21s** (badge/tint token asserts; first runs green). Prior AXML-scroll evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) TextEditor-dialog evidence: `EditorStatusStripInstrumentedTest` exit 0, **13/13, BUILD SUCCESSFUL in 1m 24s** (new reload/charset/close dialog test; first run 12/13 on its final fixture-bytes assert — activity finish deletes the cache-staged fixture, assert adjusted to unchanged-or-cleaned-up with the capture taken pre-click), and guard `TextEditorEncodingTest` exit 0, **4/4, BUILD SUCCESSFUL in 36s**. Prior AXML-scroll evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) AXML-scroll evidence: `CompareAxmlRecreationInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 19s** (structure-mode recreate restore; first run green). Prior compare saved-state evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) compare saved-state evidence: `TextComparisonRegressionTest` exit 0, **5/5, BUILD SUCCESSFUL in 29s** (first attempts timed out at launch on the long-line fixture stacked over `prepare()`'s instance; fixed test-side with a short-line 2400-row fixture and finishing the prior instance) and `CompareDexJumpInstrumentedTest` exit 0, **2/2, BUILD SUCCESSFUL in 49s**. Prior hex evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) CompareHex saved-state evidence: `CompareHexLifecycleInstrumentedTest` exit 0, **2/2, BUILD SUCCESSFUL in 18s** (new recreation restore test incl. reflective bundle contract; first run green). Prior MpFeedback evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) translation-picker evidence: `EditorStatusStripInstrumentedTest` exit 0, **12/12, BUILD SUCCESSFUL in 1m 14s** (new picker test with fake-resolver seam incl. save/empty-selection legs; first run green). Prior remaining-feedback evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) remaining-feedback evidence: `EditorStatusStripInstrumentedTest` exit 0, **11/11, BUILD SUCCESSFUL in 1m 13s** (new no-match/syntax-set/invalid-line/go-to-dex-only feedback legs; first run green). Prior MpFeedback evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) MpFeedback-routing evidence: `DexJumpDialogInstrumentedTest` exit 0, **11/11, BUILD SUCCESSFUL in 1m 26s** (new feedback test incl. mode-toggle + clean/compress legs via accessibility/Snackbar capture; first run green). Prior batch-failure evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) batch-failure evidence: `DexJumpDialogInstrumentedTest` exit 0, **10/10, BUILD SUCCESSFUL in 1m 14s** (new string-replace + rename failure legs with deterministic broken-smali injection; first run green). Prior batch-export evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) batch-export evidence: `DexJumpDialogInstrumentedTest` exit 0, **8/8, BUILD SUCCESSFUL in 1m 2s** (new batch-export test incl. empty-selection guard, seeded selection, format items and folder-picker handoff; first run green). Prior load/compile-error evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) load/compile-error evidence: `DexJumpDialogInstrumentedTest` exit 0, **7/7, BUILD SUCCESSFUL in 1m 1s** (corrupt-dex load-error + broken-smali compile-error legs). First attempt 6/7: the compile leg's menu lookup failed because `action_compile` lives in the menu inflated while the editor pager is hidden — fixed test-side via the production hide path. Prior syntax-trio evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) syntax-trio evidence: `EditorStatusStripInstrumentedTest` exit 0, **10/10, BUILD SUCCESSFUL in 54s** (new syntax dialog test incl. stacked export/delete dialogs; first run green). Prior compilation/exit evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) compilation/exit evidence: `DexJumpDialogInstrumentedTest` exit 0, **5/5, BUILD SUCCESSFUL in 51s** (compilation persist/cancel + split minimize/exit legs; first combined run 4/5 on the minimize-park relaunch path, fixed test-side by splitting legs — production untouched). Prior reload/close evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) reload/close/read-only evidence: `DexJumpDialogInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 27s**, and `EditorStatusStripInstrumentedTest` exit 0, **9/9, BUILD SUCCESSFUL in 54s** (first run 8/9 on the recurring popup-row lookup race against the new leg; helper hardened to poll list+row presence with window rescan, rerun clean). Prior popup evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) remaining-popup evidence: `EditorStatusStripInstrumentedTest` exit 0, **8/8, BUILD SUCCESSFUL in 46s** (first run 7/8 on a flaky prior-slice file-menu row lookup; rerun clean) and `DexSmaliInstructionsDialogInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 26s** (new trace-popup legs incl. temp-anchor cleanup; first run green). Prior edit/file-menu evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) popup-menu evidence: `EditorStatusStripInstrumentedTest` exit 0, **7/7, BUILD SUCCESSFUL in 41s** (new edit/file/submenu menu test included; first run green). Prior instructions-dialog evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) Smali-instructions evidence: `DexSmaliInstructionsDialogInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 22s** (real `smali_instruction` menu path under bundled font; first run green). Prior toolbar-title evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) toolbar-title evidence: `TranslationPageChromeInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 25s** (title+subtitle app-font asserts incl. after recreation); shared-infra regressions `WebPreviewDialogsInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 3m 3s** and `EditorStatusStripInstrumentedTest` exit 0, **6/6, BUILD SUCCESSFUL in 38s** (first runs green). Prior conversion evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) MpFields-conversion evidence: `WebPreviewDialogsInstrumentedTest` exit 0, **9/9, BUILD SUCCESSFUL in 3m 10s** (conversion asserts added in `checkStudioPageChrome`; first run green). Prior restoration evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) query-restoration evidence: `WebPreviewDialogsInstrumentedTest` exit 0, **9/9, BUILD SUCCESSFUL in 3m** (new recreation test incl. reflective bundle-contract assert; first run green). Prior studio-history evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) studio-search-history evidence: `WebPreviewDialogsInstrumentedTest` exit 0, **8/8, BUILD SUCCESSFUL in 2m 59s** (extended `checkStudioPageChrome` incl. seeded popup selection via real end icon and IME-done push; first run green). Prior consent-dialog evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) consent-dialog evidence: `NativeReChromeInstrumentedTest` exit 0, **7/7, BUILD SUCCESSFUL in 28s** (new forced-prompt consent test included; first run green). Prior search-history evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) search-history evidence: `WebPreviewDialogsInstrumentedTest` exit 0, **8/8, BUILD SUCCESSFUL in 2m 58s** (extended explorer/editor real-layout tests incl. seeded-history popup selection via the real end icon and push-on-hide; first run green). Prior localization evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) localization evidence: `NativeReChromeInstrumentedTest` exit 0, **6/6, BUILD SUCCESSFUL in 30s** (new localized-row test included; en values byte-identical to prior literals). Prior saved-state evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) ELF-compare saved-state evidence: `ElfCompareChromeInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 18s** (3 tests incl. recreation tab/files and picker-flag no-relaunch; first run green), regression guard `ElfCompareThreadInstrumentedTest` exit 0, **BUILD SUCCESSFUL in 15s**. Prior chrome evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) ELF-compare evidence: `ElfCompareChromeInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 16s**, and regression guard `ElfCompareThreadInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 15s** (first runs green). Prior row-adapter evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) row-adapter evidence: `NativeReChromeInstrumentedTest` exit 0, **5/5, BUILD SUCCESSFUL in 26s** (new row height/font test included; first run green). Prior FunctionDetail/Cfg evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) FunctionDetail/Cfg evidence: `NativeReChromeInstrumentedTest` exit 0, **4/4, BUILD SUCCESSFUL in 26s** (new synthetic-function dialog tests included; first run green). Prior page-chrome evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) native-inspector evidence: `NativeReChromeInstrumentedTest` exit 0, **2/2, BUILD SUCCESSFUL in 32s** (download-consent gate clicked through to the fallback decoder; tiny synthetic ELF fixture). First runs failed on search-query restoration across recreation: bundle capture was proven correct (`re_search='Architecture'`, `queryAtPause` set), and presenter/menu re-creation after hierarchy restore was clearing the widget — fixed production-side with an immutable bundle query re-applied from deferred posts (menu + `onResume`), retiring only on intentional clear while expanded. Prior jump-dialog evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`) jump-dialog evidence: `DexJumpDialogInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 24s** (first run 0/1 on the test passing a descriptor to `openClass` instead of the internal name — editor stayed empty; fixed test-side, production untouched); `TextComparisonRegressionTest` exit 0, **BUILD SUCCESSFUL in 20s** (incl. the new jump test); `CompareDexJumpInstrumentedTest` exit 0, **1/1, BUILD SUCCESSFUL in 17s**. Prior WebPreview evidence stands below.
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewDialogsInstrumentedTest" --console=plain` — exit 0, **8 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 2m 53s** (171 tasks; report XML tests=8 failures=0). Prior explorer run in the same class: 6/6 in 2m 49s (its first run was 5/6 on the test's `TextInputLayout` parent cast — Material re-parents the edit text into its internal frame layout; production was correct, fixed test-side with an ancestor walk). Prior Studio run: 5/5 in 3m 52s (first run 4/5 on the library search input's missing app font, fixed production-side). JVM guard `:app:testLiteDebugUnitTest --tests "*WorkspaceStateManagerTest*"` BUILD SUCCESSFUL in 12s (split-ratio math over the updated chrome estimate). Status-strip: `EditorStatusStripInstrumentedTest` exit 0, **5 passed**, **BUILD SUCCESSFUL in 48s**. Guards: JVM `EditorStatusHelperTest` (`:app:testLiteDebugUnitTest --tests "*EditorStatusHelperTest*"`) BUILD SUCCESSFUL in 22s; `TextEditorEncodingTest` passed **4/4** after a test-side await for the async (Dead-Man-guarded) save — the race reproduced identically on clean HEAD (stash-bisected) before the fix. System font scale restored to 1.0. Prior Translation page-chrome evidence: 2/2 in 28s (report XML `pageChromeAcrossThemes` 4.127s, `largeFontRowsAndRecreationScroll` 4.041s; earlier UiAutomation wedge and font-scale race noted in Git history).
 - Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
-- Exit-confirm dialogs passed 3/3 in commit `1ed9d75f`; auto-translate dialogs passed 2/2 in commit `24761fac`; bottom-bar dialogs passed 2/2 in commit `26f9f138`; check dialog passed 2/2 in commit `fd5ff82a`; rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Exit-confirm dialogs passed 3/3 in commit `1ed9d75f`; auto-translate dialogs passed 2/2 in commit `24761fac`; bottom-bar dialogs passed 2/2 in commit `26f9f138`; check dialog passed 2/2 in commit `fd5ff82a`; rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`; status-strip dialogs passed 5/5 in commit `921a72f4`; Studio page chrome passed 5/5 in commit `ae6ff0c9` (first run 4/5 on the library search input's missing app font, fixed production-side); `TextEditorEncodingTest` guard passed 4/4 after the test-side async-save await; explorer search chrome passed 6/6 in commit `68d8b806` (first run 5/6 on the test-side `TextInputLayout` parent cast); editor header/search chrome passed 7/7 in commit `fbb81973` (including `LiveCodeEditor` construction and search navigation over the real layout); editor tabs/symbol/footer chrome passed 8/8 in commit `f2a60d5d` (including tab select/close, add-file, symbol insertion and info-toast behavior over the real layout); jump-to-line dialogs passed in this commit (Dex 1/1 after the test-side internal-name fix, CompareText class green incl. new jump test, CompareDex 1/1); the obsolete `JumpToLineLayoutInstrumentedTest` was removed with `dialog_jump_to_line.xml`; native inspector page chrome passed 2/2 in commit `c25bbe4c` (incl. download-gate handling, tab/search restoration across recreation under bundled font, and go-to → function-detail smoke); FunctionDetail/Cfg dialogs passed 4/4 in commit `7910cbec` (incl. synthetic-function tab/copy/DOT/bounds coverage); native row adapter passed 5/5 in commit `47477204` (incl. Overview/Report row heights and mono-vs-app-font switching on recycled holders); ELF-compare chrome passed 1/1 in commit `114e625a` (`ElfCompareThreadInstrumentedTest` regression also green there); ELF-compare saved-state passed 3/3 (chrome class) in commit `7bc0e6bf` (thread regression 1/1 there too); native localization passed 6/6 in commit `db06ab59` (incl. en-invariance row rendering and zh resource sampling); search-history attachment passed 8/8 in commit `7f1f8882` (WebPreview class incl. real end-icon popup selection and push-on-hide for both bars); download-consent dialog passed 7/7 in commit `54ee3dd7` (chrome class incl. forced-prompt consent chrome and fallback proceed); Studio library-search history passed 8/8 in commit `4a73e4f2` (WebPreview class incl. end-icon popup selection and IME-done push); studio query restoration passed 9/9 in commit `d08a8ae0` (incl. bundle contract + recreation restore); MpFields conversion passed 9/9 in commit `af0799c7` (incl. hint/start-icon asserts on the built field); toolbar title fonts passed in commit `2ee95d15` (TranslationMode title/subtitle typefaces under bundled font, incl. after recreation; WebPreview + status-strip regressions green); Smali instructions dialog passed 1/1 in commit `0e271a3e` (incl. menu-path drive, dialog fonts, search filter and dismiss); editor popup menus passed 7/7 in commit `5d537c23` (status-strip class incl. edit/file/submenu dispatch over the real editor); remaining popup menus passed 8/8 in commit `a7a00f94` (status-strip class incl. header/search menus, Dex instructions class incl. trace popups); reload/close/read-only dialogs passed in commit `43aea228` (Dex reload+close dispatch, status-strip read-only enable); compilation/exit dialogs passed 5/5 in commit `896e2279` (Dex class incl. persist/cancel and minimize/exit legs); syntax-picker trio passed 10/10 in commit `6c1bbcd6` (status-strip class incl. stacked export/delete and pending-refresh dismiss contract); load/compile-error dialogs passed 7/7 in commit `c3eed949` (Dex class incl. corrupt-dex Go-Back and compile-error Fix legs); batch-export dialog passed 8/8 in commit `aad08e95` (Dex class incl. empty-selection guard and folder-picker handoff); batch-failure dialogs passed 10/10 in commit `3afe2862` (Dex class incl. replace/rename failure injection); smali MpFeedback routing passed 11/11 in commit `dc02a139` (Dex class incl. mode-toggle and transform feedback capture); CompareHex saved-state passed 2/2 in commit `08f7b910` (lifecycle class incl. filter+scroll recreation restore); remaining Unified feedback passed 11/11 in commit `5c752814` (status-strip class incl. search/syntax/invalid-line/go-to feedback legs); translation picker passed 12/12 in commit `7f703525` (status-strip class incl. fake-resolver save/validation legs); CompareText/Dex saved-state passed 5/5 + 2/2 in commit `b068b738` (incl. filter/scroll/diff-screen recreation restores); CompareAxml scroll restoration passed 1/1 in commit `9d315ded` (structure-mode recreate restore); diff-token theming passed in commit `369cfd63` (Axml recreation class + Hex lifecycle class 3/3 incl. badge/tint token asserts); CompareDex palette passed 4/4 in commit `4748cd22` (jump class incl. status-name and row-background token asserts); TextEditorActivity dialogs passed 13/13 in commit `37fc2da2` (status-strip class incl. reload/charset/close legs, encoding guard 4/4); HexEditorActivity dialogs passed in this commit (new class 11/11 incl. dropdown/cell-menu/copy-as/delete/select-range/paste/revert/goto/discard/enable-editing legs; `EditorRegressionTest` guard is red pre-existing at both HEAD and `af0799c7`).
 
-TranslationMode page chrome now guarantees its targets and fonts: each
-string row keeps a 48dp minimum height (`item_string_translation`
-inner container), and `StringAdapter.ViewHolder` applies the app font
-to the original/translation text views on creation (idempotent with the
-inflater factory). The bottom-bar buttons were already fixed 48dp
-ImageButtons with content descriptions — now covered by test — and the
-modified-state green (`COLOR_MODIFIED`) stays as the intentional
-indicator color. New `TranslationPageChromeInstrumentedTest` drives the
-real activity in JSON mode with the bundled app font: toolbar subtitle,
-bottom-bar heights/descriptions, row height/fonts and the em-dash
-untranslated placeholder across light/dark/black; at 1.3× font scale
-rows and bottom bar keep 48dp, and recreation restores the settled
-scroll position from retained view state. Toolbar title-font internals,
-selection-mode chrome, API-provider network execution, draft retention,
-font scales beyond 1.3, packs and real TalkBack acceptance remain open.
-The exit-confirm slice is preserved in commit `1ed9d75f`.
+Studio page chrome now guarantees its targets, labels and fonts: the
+library-row more button is 48×48dp with the `@string/more` description
+(it opens the full project menu, not only structure inspection),
+recent cards carry a 48dp minimum height, the toolbar navigation
+carries the standard up description, and the library search input
+receives `AppFont.applyTo` explicitly (the inflater factory does not
+reach its typeface) with filter/empty-view behavior asserted across
+light/dark/black × bundled-font on/off. The amber `0xFFE6A100`
+partial-support color stays as the intentional warning token.
+The library field itself
+is now built with `MpFields.outlinedText` into an XML container
+(search start icon preserved, stable input id kept for view-state
+and lookups; the former XML field's 20dp pill corners are not
+reproduced — this Material version exposes no corner-radius setter
+or public box-background accessor, so the template default applies).
+The library query now also restores
+explicitly (`studio_search_query` bundle key saved from the
+watcher-synced `currentQuery`, re-applied in `onCreate` after the
+watcher attaches) instead of depending on view-state + watcher
+timing. The Studio library
+search now carries history attachment like the live bars
+(dropdown end icon replacing the former clear-text icon, per the
+shared attach precedent; queries push on IME Done, selecting an
+entry re-runs the live filter).
+
+Explorer search chrome now guarantees its targets and field: the
+header row and its four actions are 48dp, the raw edit text became an
+outlined `TextInputLayout` (search start icon, `actionSearch` IME,
+explicit `AppFont.applyTo`) with a 48dp close button, and the search
+toggle swaps its spoken label between the filter hint and the new
+`wp_lc_close_search` string (en/zh) with open state. The new test
+inflates the real `activity_web_live_reload` layout (the existing
+synthetic-root explorer test remains for dialog behavior) and asserts
+sizes, field structure, app font and filter/clear/restore behavior
+with the bundled font off and on.
+
+Editor header/search chrome in the same layout now matches: the
+header row and all its actions (fullscreen-back, search, save,
+expand, explorer, more) are 48dp, and the editor search field is the
+same outlined `TextInputLayout` pattern (explicit app font,
+`actionSearch` IME preserved with its navigate-next listener) with
+48dp prev/next/close actions and toggle spoken-label/tooltip state
+shared with the explorer bar (`wp_lc_close_search` reused). The
+`WorkspacePanelController` keyboard-aware split estimate moved in
+the same change: header 40→48dp (138→146dp base) and the search-bar
+fallback 40→56dp (outlined-field height; measured height still wins
+once laid out). The new test inflates the real layout, constructs
+`LiveCodeEditor`, and drives search open/query/next/prev/close/
+toggle with the bundled font off and on. The remaining rows of the
+same layout now match at 48dp: the tabs row (add button and per-tab
+close buttons in `item_live_editor_tab`), the symbol bar (48dp
+scroll row with programmatic chips at 48dp `minHeight`; their
+monospace/bold glyph typeface stays intentional) and the status
+footer (48dp row, info button 48dp; the language/encoding/cursor
+texts remain non-clickable status text, not targets). The
+`WorkspacePanelController` estimate moved with them in the same
+change: tabs/symbol/footer 34/34/28dp → 48dp each, base
+146dp → 194dp (search fallback unchanged at 56dp). The new test
+seeds two tabs over the real layout and drives add/select/close,
+symbol insertion (+2 chars) and the info help toast. Both live-reload
+search bars now carry search-history attachment
+(`SearchHistoryDropdown.attach` on their `TextInputLayout` fields,
+push-on-hide with the live explorer/editor history keys): selecting
+a history entry fills the field and re-runs the existing
+filter/search watchers, and hiding either bar records its trimmed
+query. The Studio library search field's history/`MpFields`
+conversion remains open (noted above).
+
+Native inspector page chrome (programmatic UI, no layout XML) now
+matches: toolbar carries the standard up description, programmatic
+file/status labels and the SearchView text get explicit `AppFont`
+(the inflater factory reaches only inflated views), tab chips carry
+real selected state, and the go-to-address dialog is built with
+`BaseDialog`/`builder.getContext()` + `DialogUtil.showHorizontal`
+(handlers verbatim, including auto-dismiss-then-toast). The missing
+zh-rCN `native_re_tabs` array was added. Testing surfaced a real
+restoration defect: the framework collapse-on-pause cleared the
+query before save, and presenter/menu re-creation after hierarchy
+restore cleared it again — the bundle value itself was correct
+(proven via a reflective pause/save diagnostic). The fix captures
+the query in `onPause` before `super`, keeps an immutable
+bundle-restored copy, and re-applies it from deferred posts (menu
+creation and `onResume`) against the live `SearchView`, retiring it
+only on an intentional clear while expanded. The FunctionDetail and
+Cfg dialogs followed: both build with `BaseDialog` +
+`builder.getContext()` + `DialogUtil.showHorizontal`, bound their
+scroll/graph bodies with the 55%-cap `onMeasure` precedent (48dp
+minimum viewport, button-panel aware), wrap action rows in
+horizontal scroll views, apply the app font to prose (meta, note,
+tabs with real selected state, Cfg summary, dialog buttons) while
+title/code/heading/detail keep intentional monospace, and Cfg's
+Close is now the builder positive button (Fit/DOT, node detail,
+tab switching, decompile async flow and copy contracts preserved).
+The shared row adapter now guarantees 48dp minimum row height with
+centered content (no-subtitle rows were ~38dp), applies the app font
+to subtitles at holder creation and to titles per-bind only on
+non-mono rows — monospace data rows (hashes, symbols, report lines)
+keep `MONOSPACE`, and recycled holders switch correctly in both
+directions. ELF-compare chrome followed: toolbar up description,
+status app font, and TabLayout verified at 48dp with correct
+selected-tab behavior over a real comparison. ElfCompare saved-state
+followed: left/right paths and labels, clamped selected tab and the
+picker-launched flag round-trip through the bundle (saved left takes
+precedence over the intent extra; deleted files fall back to the
+pick flow), the comparison recomputes on restore when both files
+are present, and a pending restored tab survives that recomputation
+instead of being forced back to Summary (manual selection clears
+the pending value). Recreation with the system picker open does not
+relaunch it. The localization sweep replaced the hardcoded English
+in the status line and Overview/ELF/Functions/Symbols/Imports/
+Exports/Strings/JNI row builders plus CfgDialog/CfgView canvas text
+with 71 `native_re_*` keys in en + zh-rCN (78 sites; en values
+byte-identical to the former literals, placeholder types preserved
+per site, existing keys reused where exact). Cfg summaries are now
+composed in the UI from `CfgGraph`'s public counts (model
+`summary()` untouched). The exported report text keeps its existing
+contract (English export with only its already-localized lines) —
+localizing the exported file is a separate product decision.
+Badge/data codes remain intentional literals. The Capstone
+download-consent dialog (`NativeReLibraries.ensureAtEntry`) now uses
+the same `BaseDialog` construction with title/message/button app
+fonts; its `proceedOnce` decline/download/cancel wiring is verbatim
+(the download path itself is network-gated and untested on device —
+the instrumented gate test forces the prompt state, asserts the
+chrome and exact size-labelled message, and clicks only
+Continue-without, after which fallback analysis proceeds).
+
+Status-strip dialogs in `UnifiedEditorFragment` now use
+`BaseDialog.builder` + `DialogUtil.showHorizontal`: jump-to-line is an
+`MpFields.outlinedText` keeping `TYPE_CLASS_TEXT` (line:col targets)
+and the record-position/set-selection contract; the charset
+single-choice dialog (and nested Info dialog) applies the app font to
+list rows and preserves dismiss-before-`changeTextFileEncoding`
+ordering; the linebreak `setItems` dialog keeps its button-less
+contract. `toggleLineEndings` and the linebreak selector now report
+via `MpFeedback`, and `showStatistics` uses `BaseDialog` with
+explicit message-dialog app-font chrome (both in this commit; the
+status-strip class passes 6/6 — first run hit an emulator
+key-dispatch wedge on the jump test, rerun clean). The Dex smali
+and both compare jump dialogs now use the same construction
+(`BaseDialog` + `MpFields.outlinedText` numeric field with dynamic
+range placeholder, errors on the `TextInputLayout`, keep-open on
+empty/out-of-range, dismiss-and-jump on valid input); the obsolete
+`dialog_jump_to_line.xml` layout and its tint-only test were
+deleted with the migration. The Smali instructions dialog followed
+in the same mold (`BaseDialog`/`builder.getContext()` inflation,
+`DialogUtil.showHorizontal`, app fonts on toolbar title, search
+query text, row prose and OK button with BOLD highlight spans
+preserved; filter/highlight logic untouched). The editor edit/file
+popup menus (`showEditMenu`/`showFileMenu`/`showSubFileMenu`) now
+go through `PopupMenus.show` (overlay context, themed icon tinting,
+shared force-icons) with populate/listener bodies verbatim, and the
+hand-rolled reflective `forceShowIcons` was deleted. The last raw
+`PopupMenu` sites in `UnifiedEditorFragment` (method-name trace
+popup, header long-press copy/locate popup, search-options popup,
+and the string-trace popup with its temp-anchor dismiss cleanup,
+whose show deferral is preserved around the synchronous
+`PopupMenus.show`) now use the shared helper too, so no raw
+`PopupMenu` construction remains in the fragment. The Dex
+reload-with-unsaved confirm, the Dex close-tab prompt (already
+`showHorizontal`-wrapped; builder source + chrome fonts were the
+remainder), and the Unified large-file read-only-enable dialog
+(shared `applyMessageDialogChrome`, extended with the negative
+button) migrated next, handlers verbatim. The Dex
+compilation-options dialog (builder-first inflation + spinner
+adapter on the dialog context, in-layout title/switch/button fonts;
+platform Spinner itself unchanged) and the exit-confirmation
+dialog (multi-choice panel on the dialog context, manual
+`keepButtonsHorizontal` dropped for `showHorizontal`, shared
+`checked[]` contract preserved) followed in the same mold. The
+Unified syntax-picker trio migrated next (retained host dialog and
+stacked export/delete dialogs on `BaseDialog`/`DialogUtil` with
+dialog-context adapter/header rows, app fonts on title/import/
+radio labels, 48dp row action buttons and import button,
+pending-refresh dismiss contract preserved). The Dex load-error
+and UI-update-error dialogs (including the `Notify_MT.Dlg_Style`
+BadToken swallow, preserved as a targeted catch around
+`showHorizontal`) and the compile-error Fix dialog migrated next;
+testing exposed that the `COMPILE_ERROR:` producer had been
+dropped in the chunked-compile refactor (`eca611c23`), leaving the
+Fix dialog unreachable — the type-tagged wrap is restored in
+`compileAndWriteDex` with its pre-refactor format. The Dex
+batch-export format dialog migrated next on the same construction
+(empty-selection toast path unchanged). The two Dex batch-failure
+dialogs (string-replace completion and rename completion, both
+stacked over their `Notify_MT` info dialogs) followed, with
+deterministic failure injection in tests (broken tab smali
+carrying a matching literal; broken referencing-class pending
+smali). Smali-flow feedback now routes through `MpFeedback`
+(all DexEditorActivity `Extensions.showMessage` sites and the
+Unified clean-control-flow/compress-format transform feedback;
+texts byte-identical, activity expressions preserved). The
+remaining Unified feedback sites (search no-matches, syntax
+import/export/delete/set results, invalid-line, go-to-dex-only and
+translation-service messages) followed, removing the last
+`Extensions` uses from the fragment. The translation-service
+picker migrated next (single-choice records-only selection, save
+validation/persist and feedback verbatim; a narrow
+`@VisibleForTesting` resolver-supplier seam makes it reachable in
+instrumentation, where no `PROCESS_TEXT` resolver exists).
+Remaining Smali actions are complete in the builder tail.
+TranslationMode page chrome (48dp rows/bottom bar,
+row app fonts, recreation scroll restore at 1.3×) is preserved in
+commit `37f3de33`; its selection-mode chrome, API-provider
+execution, draft retention and real TalkBack acceptance remain
+open. The exit-confirm slice is preserved in commit `1ed9d75f`.
+
+Toolbar title/subtitle fonts are now applied centrally in
+`BaseActivity`: after layout (onPostCreate), on
+`setSupportActionBar`, and on guarded resumes, the decor is walked
+(skipping `RecyclerView` subtrees) and direct-child `TextView`s of
+any `Toolbar` whose text matches the toolbar's title/subtitle get
+`AppFont.applyTo` (style preserved; no-op without a custom font).
+Font/theme epoch recreations re-run the walk on the new instance.
+Verified on TranslationMode (title + late-set subtitle under the
+bundled font, incl. after recreation) with WebPreview and
+status-strip suites as shared-infra regressions.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,
