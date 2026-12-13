@@ -1919,7 +1919,7 @@ Strings are sent to the external service you configured.</string>
     <string name="add_toast_dialog">Add Toast / Dialog</string>
     <string name="remove_all_toasts">Remove all toasts</string>
     <string name="inject_documents_provider">Inject Documents Provider</string>
-    <string name="inject_documents_provider_hint">Injects MT\'s DocumentsProvider into the APK, exporting the app\'s data, android_data, android_obb and user_de_data folders for root-free browsing and editing. Install the patched APK and open it once, then use Add local storage in the MT sidebar and pick the app.</string>
+    <string name="inject_documents_provider_hint">Injects MT\'s DocumentsProvider into the APK, exporting the app\'s data, android_data, android_obb and user_de_data folders for root-free browsing and editing. This is the standalone path for APKs that are not patched with LSPatch; the LSPatch patch dialog has its own DocumentsProvider option. Install the patched APK and open it once, then use Add local storage in the MT sidebar and pick the app.</string>
     <string name="logger_provider_injected">Injected documents provider %1$s (%2$s)</string>
     <string name="logger_provider_present">Documents provider already declared: %1$s</string>
     <string name="provider_injected_format">Documents provider injected: %1$s</string>
