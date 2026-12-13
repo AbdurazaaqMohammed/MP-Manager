@@ -94,7 +94,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.translation.TranslationExportDialog;
+import io.github.abdurazaaqmohammed.re.translation.TranslationExportDialog;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.codehasan.colorpicker.extensions.Extensions;

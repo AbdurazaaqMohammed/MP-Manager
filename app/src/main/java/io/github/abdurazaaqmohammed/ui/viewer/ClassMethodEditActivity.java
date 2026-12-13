@@ -31,9 +31,9 @@ import java.util.List;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassAssembler;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassMethodDraft;
-import io.github.abdurazaaqmohammed.feature.jasm.JasmMethodWriter;
+import io.github.abdurazaaqmohammed.re.jasm.ClassAssembler;
+import io.github.abdurazaaqmohammed.re.jasm.ClassMethodDraft;
+import io.github.abdurazaaqmohammed.re.jasm.JasmMethodWriter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

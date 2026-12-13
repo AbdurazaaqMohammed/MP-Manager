@@ -24,7 +24,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassAccessEditor;
+import io.github.abdurazaaqmohammed.re.jasm.ClassAccessEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

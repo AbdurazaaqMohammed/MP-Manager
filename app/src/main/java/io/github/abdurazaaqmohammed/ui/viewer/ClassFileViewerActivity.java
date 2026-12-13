@@ -14,9 +14,9 @@ import com.google.android.material.appbar.MaterialToolbar;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassArchiveEditSession;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassFileInfo;
-import io.github.abdurazaaqmohammed.feature.jasm.ClassFileParser;
+import io.github.abdurazaaqmohammed.re.jasm.ClassArchiveEditSession;
+import io.github.abdurazaaqmohammed.re.jasm.ClassFileInfo;
+import io.github.abdurazaaqmohammed.re.jasm.ClassFileParser;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

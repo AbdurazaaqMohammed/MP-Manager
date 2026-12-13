@@ -99,7 +99,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.activity.DexEditorActivity;
-import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import modder.hub.dexeditor.activity.TranslationModeActivity;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;

@@ -1,10 +1,10 @@
 package io.github.abdurazaaqmohammed.re.disasm;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.InstructionDecoder;
-import io.github.abdurazaaqmohammed.feature.arm64.Elf32DisasmSupport;
-import io.github.abdurazaaqmohammed.feature.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.feature.arm64.decoder.ArmDisasmDecoder;
-import io.github.abdurazaaqmohammed.feature.arm64.decoder.AsmStatement;
+import io.github.abdurazaaqmohammed.re.arm64.Elf32DisasmSupport;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.AsmStatement;
 
 import java.util.ArrayList;
 import java.util.List;

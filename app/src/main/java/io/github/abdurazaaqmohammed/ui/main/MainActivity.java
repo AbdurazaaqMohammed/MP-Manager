@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.feature.diff.FolderDiffEngine;
+import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;

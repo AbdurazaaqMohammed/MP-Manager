@@ -42,10 +42,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.diff.AxmlArchiveDiff;
-import io.github.abdurazaaqmohammed.feature.diff.AxmlDiffEngine;
-import io.github.abdurazaaqmohammed.feature.diff.AxmlTextSource;
-import io.github.abdurazaaqmohammed.feature.diff.AxmlTextSources;
+import io.github.abdurazaaqmohammed.re.diff.AxmlArchiveDiff;
+import io.github.abdurazaaqmohammed.re.diff.AxmlDiffEngine;
+import io.github.abdurazaaqmohammed.re.diff.AxmlTextSource;
+import io.github.abdurazaaqmohammed.re.diff.AxmlTextSources;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;

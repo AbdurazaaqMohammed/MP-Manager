@@ -38,9 +38,9 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.diff.FileHexSource;
-import io.github.abdurazaaqmohammed.feature.diff.HexDiffEngine;
-import io.github.abdurazaaqmohammed.feature.diff.HexSource;
+import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
+import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
+import io.github.abdurazaaqmohammed.re.diff.HexSource;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;

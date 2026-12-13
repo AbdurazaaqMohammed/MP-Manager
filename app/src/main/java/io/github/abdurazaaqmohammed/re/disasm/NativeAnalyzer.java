@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.re.disasm;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.feature.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 
 import java.io.IOException;
