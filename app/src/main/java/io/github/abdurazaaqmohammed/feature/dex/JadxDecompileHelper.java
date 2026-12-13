@@ -21,7 +21,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -187,8 +187,8 @@ public final class JadxDecompileHelper {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (pm != null) pm.dismiss();
                     Toast.makeText(activity, activity.getString(R.string.java_saved_to, target.getName()), Toast.LENGTH_LONG).show();
-                    if (activity instanceof MainActivity) {
-                        ((MainActivity) activity).refreshPane(true);
+                    if (activity instanceof ReHost) {
+                        ((ReHost) activity).refreshPane(true);
                     }
                 });
             } catch (Exception | LinkageError e) {

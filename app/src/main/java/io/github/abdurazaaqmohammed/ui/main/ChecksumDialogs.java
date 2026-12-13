@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import android.app.Activity;
+
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -46,7 +48,7 @@ import java.util.Locale;
 import java.util.Map;
 
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -60,10 +62,13 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class ChecksumDialogs {
 
-    private final MainActivity context;
+    private static final android.os.Handler MAIN =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private final Activity context;
     private final DialogUtil dialogUtil;
 
-    public ChecksumDialogs(MainActivity context, DialogUtil dialogUtil) {
+    public ChecksumDialogs(Activity context, DialogUtil dialogUtil) {
         this.context = context;
         this.dialogUtil = dialogUtil;
     }
@@ -233,14 +238,14 @@ public class ChecksumDialogs {
                     out.clear();
                     out.putAll(resolvedHashes);
                 }
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     for (Map.Entry<String, String> e : resolvedHashes.entrySet()) {
                         TextView tv = views.get(e.getKey());
                         if (tv != null) tv.setText(e.getValue());
                     }
                 });
             } catch (Exception e) {
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     for (TextView tv : views.values()) tv.setText("—");
                 });
                 new ErrorUtil(context).showError(e);
@@ -271,14 +276,14 @@ public class ChecksumDialogs {
                     out.clear();
                     out.putAll(hashes);
                 }
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     for (Map.Entry<String, String> e : hashes.entrySet()) {
                         TextView tv = views.get(e.getKey());
                         if (tv != null) tv.setText(e.getValue());
                     }
                 });
             } catch (Exception e) {
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     for (TextView tv : views.values()) tv.setText("—");
                 });
                 if (!TransferCancelledException.isCancellation(e)) {
@@ -300,7 +305,7 @@ public class ChecksumDialogs {
                     pm.setText(context.getString(R.string.hashing, f.getName()));
                     results.add(HashUtil.hashAll(f));
                 }
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     pm.dismiss();
                     MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
                     Context dialogContext = builder.getContext();
@@ -429,12 +434,12 @@ public class ChecksumDialogs {
             try {
                 String text = sfv ? HashUtil.generateSfv(files) : HashUtil.generateMd5(files);
                 writeManifestFile(target, text);
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     pm.dismiss();
                     Extensions.showMessage(context, context.getString(R.string.checksum_generated, target.getName()));
                     // The manifest lands in the currently browsed folder: refresh
                     // so it shows up without a manual reload.
-                    context.refreshAllPanes();
+                    if (context instanceof ReHost h) h.refreshPane(true);
                 });
             } catch (Exception e) {
                 pm.dismiss();
@@ -540,7 +545,7 @@ public class ChecksumDialogs {
             try {
                 List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(checksumFile,
                         entryOpener(context, baseDir));
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     pm.dismiss();
                     showVerifyResults(checksumFile.getName(), results);
                 });
@@ -613,7 +618,7 @@ public class ChecksumDialogs {
                 String name = manifestEntryPath.contains("/")
                         ? manifestEntryPath.substring(manifestEntryPath.lastIndexOf('/') + 1) : manifestEntryPath;
                 List<HashUtil.CheckResult> shown = results;
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     pm.dismiss();
                     showVerifyResults(name, shown);
                 });
@@ -674,7 +679,7 @@ public class ChecksumDialogs {
             try {
                 Map<String, String> h1 = HashUtil.hashAll(file1);
                 Map<String, String> h2 = HashUtil.hashAll(file2);
-                context.handler.post(() -> {
+                MAIN.post(() -> {
                     pm.dismiss();
                     View view = LayoutInflater.from(context).inflate(R.layout.dialog_hash_verify, null);
                     LinearLayout container = view.findViewById(R.id.verifyContainer);

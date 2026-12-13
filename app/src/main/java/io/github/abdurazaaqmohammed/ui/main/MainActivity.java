@@ -89,7 +89,6 @@ import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.app.UpdateController;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
 import io.github.abdurazaaqmohammed.feature.files.FileSearchController;
@@ -211,7 +210,8 @@ import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
-public class MainActivity extends BaseActivity implements PaneNavigationController.Host {
+public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
+        io.github.abdurazaaqmohammed.re.api.ReHost {
 
     private static WeakReference<MainActivity> CURRENT = new WeakReference<>(null);
 
@@ -680,7 +680,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     // "update the archive?" prompt. Resolve the archive from the
                     // staging directory first, so it works even when the pane is
                     // not the one the file came from; fall back to the pane.
-                    File stagedArchive = DexTools.archiveForStagedFile(modified.getPath());
+                    File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                            .archiveForStagedFile(modified.getPath());
                     if (stagedArchive != null) {
                         handleModifiedFileResult(data.getData(), null, stagedArchive.getAbsolutePath());
                     } else if (isStagedEditPath(modified) && paneFolderIsEditableArchive(pane1)) {
@@ -4035,6 +4036,33 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // ReHost implementation (io.github.abdurazaaqmohammed.re.api.ReHost).
+    // The reverse-engineering domain drives these instead of importing
+    // MainActivity directly; every method forwards to the existing public
+    // member, so behavior is unchanged.
+    // ------------------------------------------------------------------
+
+    @Override
+    public android.content.Context context() {
+        return this;
+    }
+
+    @Override
+    public android.os.Handler uiHandler() {
+        return handler;
+    }
+
+    @Override
+    public int theme() {
+        return theme;
+    }
+
+    @Override
+    public File paneFolder(boolean pane1) {
+        return pane1 ? pane1Folder : pane2Folder;
     }
 
     private boolean isStagedArchive(File f) {
