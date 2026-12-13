@@ -19,10 +19,14 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.appcompat.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.ImageViewCompat;
@@ -68,7 +72,6 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -109,8 +112,11 @@ public class ToolsHubActivity extends BaseActivity {
                 return true;
             }
             if (item.getItemId() == 3) {
-                new MaterialAlertDialogBuilder(this).setTitle(R.string.plugin_info)
-                        .setMessage(R.string.plugin_infos).setPositiveButton(android.R.string.ok, null).show();
+                AlertDialog infoDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                        .setTitle(R.string.plugin_info)
+                        .setMessage(R.string.plugin_infos)
+                        .setPositiveButton(android.R.string.ok, null));
+                applyChrome(infoDialog);
                 return true;
             }
             ThemeDialogs.showThemeChooser(ToolsHubActivity.this);
@@ -187,14 +193,14 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private void refreshCatalog() {
-        Extensions.showMessage(this, getString(R.string.tools_hub_refreshing));
+        MpFeedback.show(this, getString(R.string.tools_hub_refreshing), null);
         PackCatalog.refreshAsync(this, fresh -> AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
             if (isFinishing() || isDestroyed()) return;
             if (fresh != null && !fresh.isEmpty()) {
                 catalog = PackCatalog.load(this);
-                Extensions.showMessage(this, getString(R.string.tools_hub_updated));
+                MpFeedback.show(this, getString(R.string.tools_hub_updated), null);
             } else {
-                Extensions.showMessage(this, getString(R.string.tools_hub_refresh_failed));
+                MpFeedback.show(this, getString(R.string.tools_hub_refresh_failed), null);
             }
             rebuildPacks();
         }));
@@ -293,7 +299,7 @@ public class ToolsHubActivity extends BaseActivity {
             msg.append("\n\n").append(getString(R.string.tools_hub_certificate)).append("\n").append(shortDigest(digest));
             msg.append("\n\n").append(getString(R.string.tools_hub_status)).append(" ")
                     .append(getString(trusted ? R.string.tools_hub_trusted : R.string.tools_hub_not_trusted));
-            AlertDialog.Builder builder =  new MaterialAlertDialogBuilder(this)
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                             .setTitle(String.valueOf(ext.label))
                             .setMessage(msg.toString())
                             .setNegativeButton(android.R.string.cancel, null)
@@ -353,7 +359,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
                 builder.setView(controls);
             }
-            builder.show();
+            applyChrome(DialogUtil.showHorizontal(builder));
         } catch (Exception ignored) {
         }
     }
@@ -365,11 +371,12 @@ public class ToolsHubActivity extends BaseActivity {
             return;
         }
         if (!PluginHost.isTrusted(this, ext.packageName)) {
-            Extensions.showMessage(this, R.string.plugin_events_trust_first);
+            MpFeedback.show(this, getString(R.string.plugin_events_trust_first), null);
             return;
         }
         String digest = PluginHost.certDigest(this, ext.packageName);
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.plugin_events_enable)
+        AlertDialog consentDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.plugin_events_enable)
                 .setMessage(getString(R.string.plugin_events_consent,
                         ext.packageName, String.join(", ", events)))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -378,7 +385,8 @@ public class ToolsHubActivity extends BaseActivity {
                         PluginHost.setEventsEnabled(this, ext.packageName, true, events);
                         rebuildPacks();
                     }
-                }).show();
+                }));
+        applyChrome(consentDialog);
     }
 
     private String shortDigest(String hex) {
@@ -507,15 +515,15 @@ public class ToolsHubActivity extends BaseActivity {
         if (installed && expanded) {
             remove.setVisibility(View.VISIBLE);
             remove.setOnClickListener(v -> {
-                new MaterialAlertDialogBuilder(this)
+                AlertDialog removeDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(pack.title)
                         .setMessage(getString(R.string.tools_hub_remove_msg, pack.tools.size()))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.tools_hub_remove, (d, w) -> {
                             PackManager.uninstallPack(this, pack.id);
                             rebuildPacks();
-                        })
-                        .show();
+                        }));
+                applyChrome(removeDialog);
             });
         } else {
             remove.setVisibility(View.GONE);
@@ -536,13 +544,10 @@ public class ToolsHubActivity extends BaseActivity {
             action.setEnabled(!PackPrompts.isDownloading(pack.id));
         });
         card.setOnLongClickListener(v -> {
-            PopupMenu menu = new PopupMenu(this, card);
-            menu.getMenu().add(R.string.tools_hub_install_apk);
-            menu.setOnMenuItemClickListener(item -> {
+            PopupMenus.show(card, menu -> menu.add(R.string.tools_hub_install_apk), item -> {
                 pickApkForPack(pack);
                 return true;
             });
-            menu.show();
             return true;
         });
     }
@@ -583,7 +588,7 @@ public class ToolsHubActivity extends BaseActivity {
                 this, R.drawable.add_24px, getString(R.string.plugin_create_shortcut));
         String cs = getString(R.string.plugin_create_shortcut);
         shortcut.setOnLongClickListener(v -> {
-            Extensions.showMessage(this, cs);
+            MpFeedback.show(this, cs, null);
             return false;
         });
         LinearLayout.LayoutParams shortcutParams = new LinearLayout.LayoutParams(
@@ -607,17 +612,17 @@ public class ToolsHubActivity extends BaseActivity {
             if (files == null || files.length == 0 || files[0] == null) return;
             File picked = new File(files[0]);
             if (!picked.getName().toLowerCase().endsWith(".apk")) {
-                Extensions.showMessage(this, getString(R.string.tools_hub_not_apk));
+                MpFeedback.show(this, getString(R.string.tools_hub_not_apk), null);
                 return;
             }
             AppExecutors.io().execute(() -> {
                 String error = PackManager.installFromFile(this, pack, picked);
                 AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
                     if (error == null) {
-                        Extensions.showMessage(this, getString(R.string.tools_hub_installed_toast, pack.title));
+                        MpFeedback.show(this, getString(R.string.tools_hub_installed_toast, pack.title), null);
                         rebuildPacks();
                     } else {
-                        Extensions.showMessage(this, error);
+                        MpFeedback.show(this, error, null);
                     }
                 });
             });
@@ -741,8 +746,8 @@ public class ToolsHubActivity extends BaseActivity {
     private void toggleSidebarPresence(String sidebarId) {
         if (isSidebarPresent(sidebarId)) removeSidebarTool(sidebarId);
         else addSidebarTool(sidebarId);
-        Extensions.showMessage(this, getString(isSidebarPresent(sidebarId)
-                ? R.string.sidebar_tool_added : R.string.sidebar_tool_removed));
+        MpFeedback.show(this, getString(isSidebarPresent(sidebarId)
+                ? R.string.sidebar_tool_added : R.string.sidebar_tool_removed), null);
     }
 
     /**
@@ -754,13 +759,13 @@ public class ToolsHubActivity extends BaseActivity {
      * tool) offers Add, a visible row offers Remove.
      */
     private void showToolMenu(View anchor, String sidebarId, Runnable shortcut) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        if (sidebarId != null) {
-            menu.getMenu().add(0, 1, 0, isSidebarPresent(sidebarId)
-                    ? R.string.sidebar_remove_tool : R.string.sidebar_add_tool);
-        }
-        if (shortcut != null) menu.getMenu().add(0, 2, 1, R.string.plugin_create_shortcut);
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            if (sidebarId != null) {
+                menu.add(0, 1, 0, isSidebarPresent(sidebarId)
+                        ? R.string.sidebar_remove_tool : R.string.sidebar_add_tool);
+            }
+            if (shortcut != null) menu.add(0, 2, 1, R.string.plugin_create_shortcut);
+        }, item -> {
             if (item.getItemId() == 1 && sidebarId != null) {
                 toggleSidebarPresence(sidebarId);
                 return true;
@@ -771,8 +776,19 @@ public class ToolsHubActivity extends BaseActivity {
             }
             return false;
         });
-        menu.show();
     }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private List<Object> rows;
         ToolAdapter(List<Object> initial) {
