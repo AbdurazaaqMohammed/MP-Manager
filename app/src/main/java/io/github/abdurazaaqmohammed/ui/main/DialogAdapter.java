@@ -4,6 +4,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 
 import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,23 +45,30 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
     private final boolean grid;
     private final Set<String> disabledIds;
     private final OnItemClickListener listener;
+    private final Set<String> longPressIds;
     private OnItemLongClickListener longClickListener;
 
     public DialogAdapter(MainActivity context, List<FileMenuOrder.MenuItem> items, boolean isInZip, OnItemClickListener listener) {
-        this(context, items, isInZip, false, Collections.emptySet(), listener);
+        this(context, items, isInZip, false, Collections.emptySet(), listener, Collections.emptySet());
     }
 
     public DialogAdapter(MainActivity context, List<FileMenuOrder.MenuItem> items, boolean isInZip, boolean grid, OnItemClickListener listener) {
-        this(context, items, isInZip, grid, Collections.emptySet(), listener);
+        this(context, items, isInZip, grid, Collections.emptySet(), listener, Collections.emptySet());
     }
 
     public DialogAdapter(MainActivity context, List<FileMenuOrder.MenuItem> items, boolean isInZip, boolean grid, Set<String> disabledIds, OnItemClickListener listener) {
+        this(context, items, isInZip, grid, disabledIds, listener, Collections.emptySet());
+    }
+
+    public DialogAdapter(MainActivity context, List<FileMenuOrder.MenuItem> items, boolean isInZip, boolean grid,
+                         Set<String> disabledIds, OnItemClickListener listener, Set<String> longPressIds) {
         this.context = context;
         this.items = items;
         this.isInZip = isInZip;
         this.grid = grid;
         this.disabledIds = disabledIds == null ? Collections.emptySet() : disabledIds;
         this.listener = listener;
+        this.longPressIds = longPressIds == null ? Collections.emptySet() : longPressIds;
     }
 
     @NonNull
@@ -70,7 +80,17 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         FileMenuOrder.MenuItem item = items.get(position);
-        holder.label.setText(item.label());
+        // MT marks rows with extra long-press behaviour with a blue dot.
+        boolean marked = longPressIds.contains(item.id()) && !disabledIds.contains(item.id());
+        if (marked) {
+            SpannableStringBuilder label = new SpannableStringBuilder(item.label()).append(" •");
+            int dotColor = MaterialColors.getColor(holder.label, android.R.attr.colorPrimary);
+            label.setSpan(new ForegroundColorSpan(dotColor), label.length() - 1, label.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            holder.label.setText(label);
+        } else {
+            holder.label.setText(item.label());
+        }
         Drawable drawable = ResourcesCompat.getDrawable(context.getResources(), FileMenuOrder.iconFor(context, item.id(), false, false), null);
         if (drawable != null) {
             int i = Extensions.dp2px(context, 24);
@@ -94,7 +114,7 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
             int pos = holder.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION) listener.onItemClick(pos);
         });
-        if (longClickListener != null && !disabled) {
+        if (longClickListener != null && !disabled && longPressIds.contains(item.id())) {
             holder.itemView.setOnLongClickListener(v -> {
                 Haptics.perform(v, Haptics.Event.LONG_PRESS);
                 int pos = holder.getBindingAdapterPosition();
@@ -102,6 +122,7 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
                 return true;
             });
         } else {
+            holder.itemView.setOnLongClickListener(null);
             holder.itemView.setLongClickable(false);
         }
     }

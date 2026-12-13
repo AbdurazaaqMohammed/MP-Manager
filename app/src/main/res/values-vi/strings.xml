@@ -781,7 +781,6 @@
     <string name="minimized_close_all">Đóng tất cả</string>
     <string name="installed_successfully">%1$s đã được cài đặt thành công</string>
     <string name="paste_from">Dán từ</string>
-    <string name="same_pane_copy_hint">Sao chép: hãy điều hướng đến thư mục đích trong khung này rồi nhấn Dán</string>
     <string name="same_pane_move_hint">Di chuyển: hãy điều hướng đến thư mục đích trong khung này rồi nhấn Dán</string>
     <string name="same_pane_invalid_target">Không thể di chuyển thư mục vào thư mục con của chính nó</string>
     <string name="same_pane_target_gone">Thư mục đích không còn khả dụng</string>

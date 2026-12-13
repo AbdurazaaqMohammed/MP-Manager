@@ -77,11 +77,55 @@
                     android:background="?attr/selectableItemBackgroundBorderless" />
             </LinearLayout>
 
+            <!-- MT-style same-pane header: stays visible while the user
+                 navigates the active pane and picks a paste target. -->
+            <LinearLayout
+                android:id="@+id/samePaneModeHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/topBar"
+                android:background="?attr/colorSurfaceContainerHigh"
+                android:elevation="4dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="4dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/baseline_info_24"
+                    app:tint="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/samePaneModeHintText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/same_pane_copy_header"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/samePaneModeHintCancel"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@android:string/cancel"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_close"
+                    app:tint="?attr/colorOnSurface" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/panesRow"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_below="@id/topBar"
+                android:layout_below="@id/samePaneModeHint"
                 android:layout_above="@id/bottomBarContainer"
                 android:baselineAligned="false"
                 android:orientation="horizontal">

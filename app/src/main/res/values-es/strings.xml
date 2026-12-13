@@ -2240,7 +2240,6 @@ Layout Inspector
     <string name="minimize">Minimizar</string>
     <string name="minimized_processes">Procesos minimizados</string>
     <string name="minimized_close_all">Cerrar todo</string>
-    <string name="same_pane_copy_hint">Copiar: navega a la carpeta de destino en este panel y toca Pegar</string>
     <string name="same_pane_move_hint">Mover: navega a la carpeta de destino en este panel y toca Pegar</string>
     <string name="same_pane_invalid_target">No se puede mover una carpeta dentro de una de sus propias subcarpetas</string>
     <string name="same_pane_target_gone">La carpeta de destino ya no está disponible</string>

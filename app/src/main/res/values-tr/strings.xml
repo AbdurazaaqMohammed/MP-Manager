@@ -809,7 +809,6 @@ Layout Inspector
     <string name="minimized_close_all">Tümünü kapat</string>
     <string name="installed_successfully">%1$s başarıyla yüklendi</string>
     <string name="paste_from">Şuradan yapıştır</string>
-    <string name="same_pane_copy_hint">Kopyala: Bu bölmede hedef klasöre gidin, ardından Yapıştır\'a dokunun</string>
     <string name="same_pane_move_hint">Taşı: Bu bölmede hedef klasöre gidin, ardından Yapıştır\'a dokunun</string>
     <string name="same_pane_invalid_target">Bir klasör kendi alt klasörüne taşınamaz</string>
     <string name="same_pane_target_gone">Hedef klasör artık kullanılabilir değil</string>

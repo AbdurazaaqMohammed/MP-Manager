@@ -788,7 +788,6 @@
 <string name="minimized_close_all">Chiudi tutti</string>
 <string name="installed_successfully">%1$s installato con successo</string>
 <string name="paste_from">Incolla da</string>
-<string name="same_pane_copy_hint">Copia: passa alla cartella di destinazione in questo pannello, poi tocca Incolla</string>
 <string name="same_pane_move_hint">Sposta: passa alla cartella di destinazione in questo pannello, poi tocca Incolla</string>
 <string name="same_pane_invalid_target">Impossibile spostare una cartella in una sua sottocartella</string>
 <string name="same_pane_target_gone">La cartella di destinazione non è più disponibile</string>

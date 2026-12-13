@@ -788,7 +788,6 @@
 <string name="minimized_close_all">Tout fermer</string>
 <string name="installed_successfully">%1$s installée avec succès</string>
 <string name="paste_from">Coller depuis</string>
-<string name="same_pane_copy_hint">Copie : ouvrez le dossier cible dans ce panneau, puis touchez Coller</string>
 <string name="same_pane_move_hint">Déplacement : ouvrez le dossier cible dans ce panneau, puis touchez Coller</string>
 <string name="same_pane_invalid_target">Impossible de déplacer un dossier dans l’un de ses propres sous-dossiers</string>
 <string name="same_pane_target_gone">Le dossier cible n’est plus disponible</string>

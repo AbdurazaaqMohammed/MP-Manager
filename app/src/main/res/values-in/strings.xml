@@ -2392,7 +2392,6 @@
     <string name="run_script">Jalankan skrip</string>
     <string name="run_script_confirm">Apakah Anda ingin menjalankan skrip ini?\n\n%s</string>
     <string name="safety_warning_title">⚠️ Peringatan Keamanan</string>
-    <string name="same_pane_copy_hint">Salin: navigasikan ke folder tujuan di panel ini, lalu ketuk Tempel</string>
     <string name="same_pane_invalid_target">Tidak dapat memindahkan folder ke dalam subfoldernya sendiri</string>
     <string name="same_pane_move_hint">Pindah: navigasikan ke folder tujuan di panel ini, lalu ketuk Tempel</string>
     <string name="same_pane_target_gone">Folder tujuan tidak lagi tersedia</string>

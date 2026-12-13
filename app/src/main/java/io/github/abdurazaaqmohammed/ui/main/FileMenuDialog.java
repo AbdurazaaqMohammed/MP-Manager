@@ -38,6 +38,21 @@ public final class FileMenuDialog {
     public static void show(MainActivity activity, String title, List<FileMenuOrder.MenuItem> visible,
                             boolean inArchive, Set<String> disabled, Consumer<String> action,
                             Consumer<String> longPressAction) {
+        Set<String> markers = new java.util.HashSet<>();
+        if (longPressAction != null) {
+            markers.add(FileMenuOrder.COPY);
+            markers.add(FileMenuOrder.MOVE);
+        }
+        show(activity, title, visible, inArchive, disabled, action, longPressAction, markers);
+    }
+
+    /**
+     * @param longPressIds rows that actually carry a long-press action. Only
+     *                     these get the MT blue dot and a long-click handler.
+     */
+    public static void show(MainActivity activity, String title, List<FileMenuOrder.MenuItem> visible,
+                            boolean inArchive, Set<String> disabled, Consumer<String> action,
+                            Consumer<String> longPressAction, Set<String> longPressIds) {
         List<FileMenuOrder.MenuItem> items = FileMenuOrder.sortItems(activity, visible);
         AppExecutors.runOnUiIfAlive(activity, () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -45,6 +60,19 @@ public final class FileMenuDialog {
             View view = LayoutInflater.from(activity).inflate(R.layout.dialog_file_menu, null);
             ((TextView) view.findViewById(R.id.fileMenuTitle)).setText(title);
             RecyclerView list = view.findViewById(R.id.fileMenuList);
+            View hint = view.findViewById(R.id.fileMenuLongPressHint);
+            boolean hasLongPress = longPressAction != null && longPressIds != null && !longPressIds.isEmpty();
+            if (hint != null) {
+                if (hasLongPress && FileMenuOrder.showLongPressHint(activity)) {
+                    hint.setVisibility(View.VISIBLE);
+                    hint.findViewById(R.id.fileMenuLongPressHintClose).setOnClickListener(v -> {
+                        hint.setVisibility(View.GONE);
+                        FileMenuOrder.dismissLongPressHint(activity);
+                    });
+                } else {
+                    hint.setVisibility(View.GONE);
+                }
+            }
             Runnable[] dismiss = {() -> {}};
             view.findViewById(R.id.fileMenuEditButton).setOnClickListener(v -> {
                 dismiss[0].run();
@@ -59,8 +87,8 @@ public final class FileMenuDialog {
             DialogAdapter adapter = new DialogAdapter(activity, items, inArchive, grid, disabled, position -> {
                 dismiss[0].run();
                 action.accept(items.get(position).id());
-            });
-            if (longPressAction != null) {
+            }, longPressIds);
+            if (hasLongPress) {
                 adapter.setOnItemLongClickListener(position -> {
                     dismiss[0].run();
                     longPressAction.accept(items.get(position).id());

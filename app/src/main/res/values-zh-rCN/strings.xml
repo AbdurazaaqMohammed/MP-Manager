@@ -2646,7 +2646,6 @@ Layout Inspector
     <string name="run_script">运行脚本</string>
     <string name="run_script_confirm">要运行此脚本吗？\n\n%s</string>
     <string name="safety_warning_title">⚠️ 安全警告</string>
-    <string name="same_pane_copy_hint">复制：在此窗格中导航到目标文件夹，然后点按粘贴</string>
     <string name="same_pane_invalid_target">无法将文件夹移动到其自身的子文件夹中</string>
     <string name="same_pane_move_hint">移动：在此窗格中导航到目标文件夹，然后点按粘贴</string>
     <string name="same_pane_target_gone">目标文件夹已不存在</string>
