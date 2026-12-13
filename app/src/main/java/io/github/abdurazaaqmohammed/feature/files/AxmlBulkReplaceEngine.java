@@ -23,6 +23,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.domain.files.PlainXmlSearchScanner;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -100,11 +103,23 @@ public final class AxmlBulkReplaceEngine {
 
     public static Outcome run(File archive, Context context, Options options,
             boolean apply, Progress progress) {
-        return run(archive, context, options, apply, progress, MAX_ENTRY_BYTES);
+        return run(archive, context, null, options, apply, progress, MAX_ENTRY_BYTES);
+    }
+
+    public static Outcome run(File archive, Context context,
+            @Nullable ArchiveStagingSession stagingSession, Options options,
+            boolean apply, Progress progress) {
+        return run(archive, context, stagingSession, options, apply, progress, MAX_ENTRY_BYTES);
     }
 
     /** Package-private cap seam so tests can exercise oversize rejection. */
     static Outcome run(File archive, Context context, Options options,
+            boolean apply, Progress progress, int maxEntryBytes) {
+        return run(archive, context, null, options, apply, progress, maxEntryBytes);
+    }
+
+    static Outcome run(File archive, Context context,
+            @Nullable ArchiveStagingSession stagingSession, Options options,
             boolean apply, Progress progress, int maxEntryBytes) {
         Counting counting = new Counting();
         try {
@@ -139,6 +154,10 @@ public final class AxmlBulkReplaceEngine {
             counting.failed = true;
             counting.error = "Split archives are not supported";
             return counting.outcome();
+        }
+
+        if (stagingSession != null) {
+            return runStaged(archive, stagingSession, options, apply, progress, maxEntryBytes, counting);
         }
 
         boolean isApk = hasApkExtension(archive.getName());
@@ -327,6 +346,132 @@ public final class AxmlBulkReplaceEngine {
     }
 
     private record ChangedEntry(FileHeader header, @Nullable File stagedFile) {
+    }
+
+    private record StagedAxmlChange(String virtualPath, boolean existedInBase, @Nullable File stagedFile) {
+    }
+
+    private static Outcome runStaged(
+            File archive,
+            ArchiveStagingSession stagingSession,
+            Options options,
+            boolean apply,
+            @Nullable Progress progress,
+            int maxEntryBytes,
+            Counting counting) {
+        boolean isApk = hasApkExtension(archive.getName());
+        List<StagedAxmlChange> stagedChanges = new ArrayList<>();
+        try {
+            List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                    archive, ArchiveBrowseUtil.getCachedPassword(archive));
+            List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(stagingSession, baseEntries);
+            try (ZipCompat.ArchiveReader reader = ZipCompat.openReader(archive)) {
+                for (ArchiveBrowseUtil.RawEntry re : overlay) {
+                    if (counting.cancelled || counting.failed) break;
+                    if (checkpoint(progress, counting)) break;
+                    if (re.isDirectory() || re.path().endsWith("/")) continue;
+                    String name = re.path().replace('\\', '/');
+                    if (isApk && isApkSignatureEntry(name)) continue;
+                    if (!name.toLowerCase(Locale.ROOT).endsWith(".xml")) continue;
+                    if (re.size() > maxEntryBytes) {
+                        counting.skipped++;
+                        continue;
+                    }
+                    ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagingSession, baseEntries, name);
+                    if (resolved == null) continue;
+                    byte[] bytes;
+                    try (InputStream is = (resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile())
+                            ? new FileInputStream(resolved.stagedPayloadFile())
+                            : reader.openEntry(resolved.originBasePath())) {
+                        bytes = readBounded(is, maxEntryBytes);
+                    } catch (Exception e) {
+                        if (TransferCancelledException.isCancellation(e)) {
+                            counting.cancelled = true;
+                            break;
+                        }
+                        if (apply) {
+                            counting.failed = true;
+                            counting.error = "Could not read archive entry " + name + ": " + messageOf(e);
+                            break;
+                        }
+                        counting.skipped++;
+                        continue;
+                    }
+                    if (bytes == null) {
+                        counting.skipped++;
+                        continue;
+                    }
+                    if (!PlainXmlSearchScanner.isBinaryXml(bytes)) continue;
+                    if (progress != null) progress.onFile(name, counting.scanned);
+                    AxmlStringPoolPatcher.Result result;
+                    try {
+                        result = AxmlStringPoolPatcher.replace(bytes, options.mode(),
+                                options.find(), options.replacement(),
+                                options.regex(), options.matchCase());
+                    } catch (RuntimeException e) {
+                        if (TransferCancelledException.isCancellation(e)) {
+                            counting.cancelled = true;
+                        } else if (apply) {
+                            counting.failed = true;
+                            counting.error = messageOf(e);
+                        } else {
+                            counting.skipped++;
+                            continue;
+                        }
+                        break;
+                    }
+                    if (result == null) {
+                        counting.skipped++;
+                        continue;
+                    }
+                    counting.scanned++;
+                    counting.replacements += result.replacements();
+                    if (result.changed()) {
+                        counting.changed++;
+                        if (apply) {
+                            try {
+                                stagedChanges.add(new StagedAxmlChange(
+                                        name,
+                                        resolved.originBasePath() != null,
+                                        stageChangedBytes(archive, result.bytes())));
+                            } catch (IOException e) {
+                                counting.failed = true;
+                                counting.error = "Could not stage replaced entry " + name + ": " + messageOf(e);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (counting.cancelled || counting.failed || !apply || stagedChanges.isEmpty()) {
+                return counting.outcome();
+            }
+            for (StagedAxmlChange sc : stagedChanges) {
+                if (checkpoint(progress, counting)) break;
+                if (sc.stagedFile() != null) {
+                    stagingSession.stageUpsertFile(sc.virtualPath(), sc.stagedFile(), sc.existedInBase(), null);
+                }
+            }
+            return counting.outcome();
+        } catch (TransferCancelledException e) {
+            counting.cancelled = true;
+            return counting.outcome();
+        } catch (Exception e) {
+            if (TransferCancelledException.isCancellation(e)) {
+                counting.cancelled = true;
+            } else if (!counting.failed) {
+                counting.failed = true;
+                counting.error = messageOf(e);
+            }
+            return counting.outcome();
+        } finally {
+            for (StagedAxmlChange sc : stagedChanges) {
+                if (sc.stagedFile() != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    sc.stagedFile().delete();
+                }
+            }
+        }
     }
 
     /**

@@ -405,7 +405,6 @@
     <string name="decompile_options">Параметры декомпиляции</string>
     <string name="decompile">Декомпилировать</string>
     <string name="decompiled_to">Декомпилировано в %1$s</string>
-    <string name="arsc_differences">Различия ARSC</string>
     <string name="navigation">Навигация</string>
     <string name="show_strings">Показать строки</string>
     <string name="show_methods">Показать методы</string>

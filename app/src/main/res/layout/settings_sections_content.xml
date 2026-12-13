@@ -969,6 +969,29 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"
+                    android:tag="setting_item">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/deferredArchiveSaveToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deferred_archive_save"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:alpha="0.7"
+                        android:text="@string/deferred_archive_save_desc"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu"
                     android:layout_width="match_parent"
@@ -1775,6 +1798,30 @@
                     android:text="@string/backup_restore_settings"
                     android:textSize="16sp"
                     android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="10dp"
+                    android:tag="setting_item">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_cloud_backup_now"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cloud_backup_now"
+                        style="@style/Widget.MPManager.Button.Outlined" />
+
+                    <TextView
+                        android:id="@+id/cloudBackupNowSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/cloud_backup_now_summary"
+                        android:textSize="12sp"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
 
                 <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                     android:layout_width="match_parent"

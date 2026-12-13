@@ -31,6 +31,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -263,6 +266,12 @@ public final class BatchTextReplaceEngine {
 
     public static Outcome runArchive(@NonNull File archive, @NonNull String find, @NonNull String replacement,
             boolean regex, boolean matchCase, boolean subfolders, boolean apply, @Nullable Progress progress) {
+        return runArchive(archive, null, find, replacement, regex, matchCase, subfolders, apply, progress);
+    }
+
+    public static Outcome runArchive(@NonNull File archive, @Nullable ArchiveStagingSession stagingSession,
+            @NonNull String find, @NonNull String replacement,
+            boolean regex, boolean matchCase, boolean subfolders, boolean apply, @Nullable Progress progress) {
         Stats stats = new Stats();
         try {
             validateReplacement(find, replacement, regex, matchCase);
@@ -296,6 +305,11 @@ public final class BatchTextReplaceEngine {
             stats.failed = true;
             stats.error = "Split archives are not supported";
             return stats.toOutcome();
+        }
+
+        if (stagingSession != null) {
+            return runArchiveStaged(archive, stagingSession, find, replacement, regex, matchCase,
+                    subfolders, apply, progress, stats);
         }
 
         boolean isApk = hasApkExtension(archive.getName());
@@ -414,6 +428,127 @@ public final class BatchTextReplaceEngine {
     }
 
     private record ChangedEntry(FileHeader header, @Nullable File stagedFile) {
+    }
+
+    private record StagedReplacement(String virtualPath, boolean existedInBase, @Nullable File stagedFile) {
+    }
+
+    private static Outcome runArchiveStaged(
+            @NonNull File archive,
+            @NonNull ArchiveStagingSession stagingSession,
+            @NonNull String find,
+            @NonNull String replacement,
+            boolean regex,
+            boolean matchCase,
+            boolean subfolders,
+            boolean apply,
+            @Nullable Progress progress,
+            Stats stats) {
+        boolean isApk = hasApkExtension(archive.getName());
+        List<StagedReplacement> stagedReplacements = new java.util.ArrayList<>();
+        try {
+            List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                    archive, ArchiveBrowseUtil.getCachedPassword(archive));
+            List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(stagingSession, baseEntries);
+            for (ArchiveBrowseUtil.RawEntry re : overlay) {
+                if (stats.cancelled || stats.failed) break;
+                if (checkpoint(progress, stats)) break;
+                if (re.isDirectory() || re.path().endsWith("/")) continue;
+                String name = re.path().replace('\\', '/');
+                if (isApk && isApkSignatureEntry(name)) continue;
+                if (!subfolders && name.contains("/")) continue;
+                if (isBinaryName(name)) {
+                    stats.skipped++;
+                    continue;
+                }
+                ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagingSession, baseEntries, name);
+                if (resolved == null) continue;
+                byte[] bytes;
+                try (InputStream is = (resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile())
+                        ? new FileInputStream(resolved.stagedPayloadFile())
+                        : ZipCompat.openEntry(archive, resolved.originBasePath())) {
+                    bytes = readBounded(is);
+                } catch (Exception e) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        stats.cancelled = true;
+                        break;
+                    }
+                    stats.skipped++;
+                    if (apply) {
+                        stats.failed = true;
+                        stats.error = "Could not read archive entry " + name + ": " + messageOf(e);
+                        break;
+                    }
+                    continue;
+                }
+                if (bytes == null) {
+                    stats.skipped++;
+                    continue;
+                }
+                if (progress != null) progress.onEntry(archive, name, stats.scanned);
+                ReplaceResult result;
+                try {
+                    result = replaceInBytes(bytes, find, replacement, regex, matchCase);
+                } catch (RuntimeException e) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        stats.cancelled = true;
+                    } else {
+                        stats.failed = true;
+                        stats.error = messageOf(e);
+                    }
+                    break;
+                }
+                if (result == null) {
+                    stats.skipped++;
+                    continue;
+                }
+                stats.scanned++;
+                stats.occurrences += result.occurrences;
+                if (result.changed) {
+                    stats.changed++;
+                    if (apply) {
+                        try {
+                            stagedReplacements.add(new StagedReplacement(
+                                    name,
+                                    resolved.originBasePath() != null,
+                                    stageChangedBytes(archive, result.bytes)));
+                        } catch (IOException e) {
+                            stats.failed = true;
+                            stats.error = "Could not stage replaced entry " + name + ": " + messageOf(e);
+                            break;
+                        }
+                    }
+                }
+            }
+            if (stats.cancelled || stats.failed || !apply || stagedReplacements.isEmpty()) {
+                return stats.toOutcome();
+            }
+            for (StagedReplacement sr : stagedReplacements) {
+                if (checkpoint(progress, stats)) break;
+                if (sr.stagedFile() != null) {
+                    stagingSession.stageUpsertFile(sr.virtualPath(), sr.stagedFile(), sr.existedInBase(), null);
+                }
+            }
+            return stats.toOutcome();
+        } catch (TransferCancelledException e) {
+            stats.cancelled = true;
+            return stats.toOutcome();
+        } catch (Exception e) {
+            if (TransferCancelledException.isCancellation(e)) {
+                stats.cancelled = true;
+            } else if (!stats.failed) {
+                stats.failed = true;
+                stats.error = messageOf(e);
+            }
+            return stats.toOutcome();
+        } finally {
+            for (StagedReplacement sr : stagedReplacements) {
+                if (sr.stagedFile() != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    sr.stagedFile().delete();
+                }
+            }
+        }
     }
 
     /**

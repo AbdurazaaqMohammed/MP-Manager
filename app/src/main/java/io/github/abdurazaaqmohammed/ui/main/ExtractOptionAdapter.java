@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 
 public class ExtractOptionAdapter extends RecyclerView.Adapter<ExtractOptionAdapter.OptionHolder> {
 
@@ -39,13 +40,28 @@ public class ExtractOptionAdapter extends RecyclerView.Adapter<ExtractOptionAdap
     @Override
     public void onBindViewHolder(@NonNull OptionHolder holder, int position) {
         holder.icon.setImageResource(icons[position]);
-        holder.text.setText(options[position]);
+        MarqueeTextHelper.setTextPreservingMarquee(holder.text, options[position], true);
         holder.itemView.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION && listener != null) {
                 listener.onOptionClick(pos);
             }
         });
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull OptionHolder holder) {
+        MarqueeTextHelper.setActive(holder.text, true);
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull OptionHolder holder) {
+        MarqueeTextHelper.setActive(holder.text, false);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull OptionHolder holder) {
+        MarqueeTextHelper.setActive(holder.text, false);
     }
 
     @Override
@@ -61,6 +77,7 @@ public class ExtractOptionAdapter extends RecyclerView.Adapter<ExtractOptionAdap
             super(itemView);
             icon = itemView.findViewById(R.id.optionIcon);
             text = itemView.findViewById(R.id.optionText);
+            MarqueeTextHelper.configure(text);
         }
     }
 }

@@ -515,7 +515,6 @@
     <string name="decompile_options">Opsi Dekompilasi</string>
     <string name="decompile">Dekompilasi</string>
     <string name="decompiled_to">Didekompilasi ke %1$s</string>
-    <string name="arsc_differences">Perbedaan ARSC</string>
     <string name="navigation">Navigasi</string>
     <string name="show_strings">Tampilkan String</string>
     <string name="show_methods">Tampilkan Metode</string>

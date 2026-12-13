@@ -28,7 +28,7 @@
             android:id="@+id/optionIcon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="12dp"
             android:contentDescription="@string/option_icon_cd"
             app:tint="?attr/colorPrimary" />
 
@@ -36,6 +36,7 @@
             android:id="@+id/optionText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"

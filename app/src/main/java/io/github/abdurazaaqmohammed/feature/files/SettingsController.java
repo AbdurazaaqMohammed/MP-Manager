@@ -26,7 +26,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import androidx.appcompat.app.AlertDialog;
-
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
@@ -37,9 +36,12 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
+import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
@@ -48,6 +50,7 @@ import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -56,6 +59,7 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -101,6 +105,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
@@ -127,6 +132,7 @@ public class SettingsController {
     private final ExternalSettingLauncher externalSettingLauncher;
     /** Listener feedback guard while channel switches are restored programmatically. */
     private final boolean[] suppressChannelListeners = {false};
+    private final AtomicBoolean cloudBackupInFlight = new AtomicBoolean(false);
     private Runnable refreshBottomBarsUi;
     private TextView autoBackupPathText;
 
@@ -508,6 +514,11 @@ public class SettingsController {
             autoBackupSwitch.setChecked(SettingsAutoBackupManager.isAutoBackupEnabled(activity));
             autoBackupSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
                     SettingsAutoBackupManager.setAutoBackupEnabled(activity, isChecked));
+        }
+
+        View btnCloudBackupNow = settingsDialog.findViewById(R.id.btn_cloud_backup_now);
+        if (btnCloudBackupNow != null) {
+            btnCloudBackupNow.setOnClickListener(v -> performCloudBackupNow(v));
         }
 
         View btnExport = settingsDialog.findViewById(R.id.btn_export_settings);
@@ -991,11 +1002,43 @@ public class SettingsController {
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) -> {
-            AppCompatDelegate.setApplicationLocales(langTags[pos].isEmpty()
+            LocaleListCompat targetLocales = langTags[pos].isEmpty()
                     ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(langTags[pos]));
+                    : LocaleListCompat.forLanguageTags(langTags[pos]);
+            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())) {
+                return;
+            }
+            int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
+            Locale targetLocale = langTags[pos].isEmpty()
+                    ? resolveSystemLocale()
+                    : Locale.forLanguageTag(langTags[pos]);
+            int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+
+            AppCompatDelegate.setApplicationLocales(targetLocales);
             SettingsAutoBackupManager.scheduleAutoBackup();
+
+            if (oldDir != newDir) {
+                Intent mainIntent = new Intent(activity, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                if (activity instanceof MainSettingsActivity) {
+                    Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
+                    activity.startActivities(new Intent[]{mainIntent, settingsIntent});
+                } else {
+                    activity.startActivity(mainIntent);
+                }
+                activity.overridePendingTransition(0, 0);
+            }
         });
+    }
+
+    private static Locale resolveSystemLocale() {
+        android.content.res.Configuration sysCfg =
+                android.content.res.Resources.getSystem().getConfiguration();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            return sysCfg.getLocales().isEmpty() ? Locale.getDefault() : sysCfg.getLocales().get(0);
+        }
+        //noinspection deprecation
+        return sysCfg.locale != null ? sysCfg.locale : Locale.getDefault();
     }
 
     private static int matchLocaleTagIndex(String[] langTags, String current) {
@@ -1495,6 +1538,17 @@ public class SettingsController {
         showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
         showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
+
+        CompoundButton deferredArchiveSaveToggle = root.findViewById(R.id.deferredArchiveSaveToggle);
+        if (deferredArchiveSaveToggle != null) {
+            deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
+            deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
+                settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
+            });
+        }
 
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
@@ -2247,6 +2301,82 @@ public class SettingsController {
         applyChrome(rebootDialog);
     }
 
+    private void performCloudBackupNow(View button) {
+        if (!cloudBackupInFlight.compareAndSet(false, true)) return;
+        button.setEnabled(false);
+        if (button instanceof TextView) {
+            ((TextView) button).setText(R.string.cloud_backup_now_running);
+        }
+        AppExecutors.io().execute(() -> {
+            CloudBackupParser.Outcome outcome;
+            try {
+                outcome = CloudBackupTrigger.triggerNow(activity);
+            } catch (Throwable t) {
+                outcome = new CloudBackupParser.Outcome(CloudBackupParser.Status.FAILED, t.getMessage());
+            } finally {
+                cloudBackupInFlight.set(false);
+            }
+            final CloudBackupParser.Outcome finalOutcome = outcome;
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                button.setEnabled(true);
+                if (button instanceof TextView) {
+                    ((TextView) button).setText(R.string.cloud_backup_now);
+                }
+                if (finalOutcome == null) return;
+                switch (finalOutcome.status) {
+                    case SUCCESS:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_success);
+                        break;
+                    case NO_PRIVILEGE:
+                        showCloudBackupSettingsPrompt(R.string.cloud_backup_now_no_privilege);
+                        break;
+                    case BACKUP_DISABLED:
+                        showCloudBackupSettingsPrompt(R.string.cloud_backup_now_disabled);
+                        break;
+                    case TRANSPORT_REJECTED:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_rejected);
+                        break;
+                    case QUOTA_EXCEEDED:
+                        Extensions.showMessage(activity, R.string.cloud_backup_now_quota);
+                        break;
+                    case TRANSPORT_ERROR:
+                    case NOT_ALLOWED:
+                    case FAILED:
+                    default:
+                        String detail = finalOutcome.detail.isEmpty()
+                                ? finalOutcome.status.name()
+                                : finalOutcome.detail;
+                        Extensions.showMessage(activity,
+                                activity.getString(R.string.cloud_backup_now_failed, detail));
+                        break;
+                }
+            });
+        });
+    }
+
+    private void showCloudBackupSettingsPrompt(int messageRes) {
+        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.cloud_backup_now)
+                .setMessage(messageRes)
+                .setPositiveButton(R.string.open_system_backup_settings, (d, w) -> openSystemBackupSettings())
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private void openSystemBackupSettings() {
+        String[] actions = {
+                "android.settings.BACKUP_AND_RESET_SETTINGS",
+                Settings.ACTION_PRIVACY_SETTINGS,
+                Settings.ACTION_SETTINGS
+        };
+        for (String action : actions) {
+            try {
+                activity.startActivity(new Intent(action));
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) {
+            }
+        }
+    }
+
     private void updateAutoBackupPathText() {
         if (autoBackupPathText == null) return;
         autoBackupPathText.setText(activity.getString(R.string.auto_backup_path_label,
@@ -2436,6 +2566,7 @@ public class SettingsController {
             try {
                 deleteCleanableDirContents(activity.getCacheDir());
                 deleteCleanableDirContents(activity.getExternalCacheDir());
+                ArchiveStagingStore.pruneMissingFromDisk();
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
@@ -2444,6 +2575,9 @@ public class SettingsController {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 MpFeedback.show(activity, activity.getString(R.string.clear_cache_success, freedStr), null);
                 updateCacheSizeDisplay(cacheDesc);
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
             });
         });
     }
