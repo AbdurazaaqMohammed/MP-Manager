@@ -56,18 +56,12 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/SystemImageEngine.java",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java",
             // Direct consumers of re internals that relocate with their batch —
-            // each entry dies when its family moves into re/ (Phase 7/8):
-            // bytecode-viewer family (Phase 8):
-            "io/github/abdurazaaqmohammed/ui/viewer/ClassAccessEditActivity.java",
-            "io/github/abdurazaaqmohammed/ui/viewer/ClassMethodEditActivity.java",
-            "io/github/abdurazaaqmohammed/ui/viewer/BytecodeViewerActivity.java",
-            "io/github/abdurazaaqmohammed/ui/viewer/ClassFileViewerActivity.java",
-            "io/github/abdurazaaqmohammed/ui/viewer/ClassAnnotationEditActivity.java",
-            // compare family (Phase 8):
-            "io/github/abdurazaaqmohammed/ui/editor/CompareHexActivity.java",
-            "io/github/abdurazaaqmohammed/ui/editor/CompareAxmlActivity.java",
-            "io/github/abdurazaaqmohammed/ui/editor/CompareDexActivity.java",
-            "io/github/abdurazaaqmohammed/ui/editor/CompareDexOptionsDialog.java",
+            // each entry dies when its family moves into re/ (Phase 7/8). The
+            // bytecode-viewer and compare family entries died with the Phase 8
+            // relocation; the two compare consumers below were surfaced by it.
+            // compare family surviving consumers (Phase 9 gateway flip):
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java",
+            "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java",
             // arsc editor layer-2 (Phase 8):
             "io/github/abdurazaaqmohammed/feature/apk/ArscEditorPlusActivity.java",
             // apk dialogs reach into re.dex for the decompile/export flow and
@@ -90,7 +84,11 @@ public class ArchRulesTest {
     private static final List<String> RULE2_ALLOWED = List.of(
             // DexTools renders drawable previews through ui.viewer's renderer;
             // both relocate together in the bytecode-viewer batch.
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java"
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java",
+            // CompareDexActivity reads FileIconSpec for its picker icons; the
+            // spec type belongs to the shared file layer — flip when the
+            // compare batch wires the compare screens through the gateway.
+            "io/github/abdurazaaqmohammed/re/compare/CompareDexActivity.java"
     );
 
     private static final Pattern IMPORT = Pattern.compile(
